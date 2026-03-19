@@ -1,6 +1,236 @@
-"""PLLU-T1 Simulator: pllu
+"""PLLU-T1 单PLLU完整集成
 
-See docs/hardware_spec.md for specification.
-See docs/dev_guide.md for development order.
+将所有子模块(Sequencer/MAC/VEC/LUT/Reduce/PQ/Feedback/L1/DMA/Message/Barrier)
+连接在一起, 绑定全部24个Sequencer回调。
 """
-# TODO: Implement
+import numpy as np
+from sim.sequencer import Sequencer
+from sim.mac import MacArray, MacMode
+from sim.vec import vec_execute
+from sim.lut import LutUnit
+from sim.reduce import reduce_execute
+from sim.priority_queue import PriorityQueue
+from sim.feedback import FeedbackBus
+from sim.l1_sram import L1Sram
+from sim.dma import DmaController
+from sim.message import MessageUnit, Message, TX_FIFO_DEPTH
+
+
+class Pllu:
+    """单PLLU完整功能仿真"""
+
+    def __init__(self, pllu_id: int,
+                 dram_read=None, dram_write=None,
+                 message_unit=None, barrier_unit=None,
+                 l2=None):
+        self.pllu_id = pllu_id
+
+        # 内部模块
+        self.l1 = L1Sram()
+        self.mac = MacArray()
+        self.lut = LutUnit()
+        self.pq = PriorityQueue()
+        self.feedback = FeedbackBus()
+        self.dma = DmaController(
+            l1=self.l1, l2=l2,
+            dram_read=dram_read, dram_write=dram_write,
+        )
+        self.precision = 0  # SET_PREC 全局默认精度
+
+        # 外部共享模块
+        self.message_unit = message_unit
+        self.barrier_unit = barrier_unit
+        self.l2 = l2
+
+        # 消息等待状态
+        self.last_received_msg: Message | None = None
+        self._wait_msg_type: int | None = None
+
+        # Sequencer + 全部24个回调
+        self.sequencer = Sequencer(callbacks={
+            # 计算单元
+            "mac_start": self._on_mac_start,
+            "mac_config": lambda imm: self.mac.configure(imm),
+            "mac_set_scale": self._on_mac_set_scale,
+            "vec_op": self._on_vec_op,
+            "lut_exec": self._on_lut_exec,
+            "reduce_op": self._on_reduce_op,
+            "pq_push": self._on_pq_push,
+            "pq_pop": lambda: self.pq.pop(),
+            "pq_reset": lambda k: self.pq.reset(k),
+            # 配置
+            "set_route": lambda config: self.feedback.configure(config),
+            "set_lut": self._on_set_lut,
+            "set_prec": self._on_set_prec,
+            "load_l1_v": self._on_load_l1_v,
+            # 消息/同步
+            "config_msg": self._on_config_msg,
+            "send_msg": self._on_send_msg,
+            "wait_msg": self._on_wait_msg,
+            "barrier": self._on_barrier,
+            # DMA
+            "dma_req": lambda src, dst, length, base_sel, direction: (
+                self.dma.transfer(src, dst, length, base_sel, direction)
+            ),
+            "dma_req_2d": lambda dst_val, s1, s2, imm: None,  # 预留
+            "dma_wait": lambda: None,  # 功能仿真同步完成
+            "swap_buffer": lambda: self.l1.swap_buffer(),
+            # L1 SRAM
+            "l1_read_word": lambda addr: self.l1.read_word(addr),
+            "l1_write_word": lambda addr, val: self.l1.write_word(addr, val),
+            "wait_done": lambda mask: None,  # 功能仿真同步完成
+        })
+
+    # --- 计算回调 ---
+
+    def _on_mac_start(self, weight_addr: int, input_addr: int, k_count: int):
+        """MAC_START: L1读权重+激活 → compute → 结果写回L1"""
+        if self.mac.mode == MacMode.FP16:
+            # FP16: 权重(k,8,8)=k×128B, 激活(k,8)=k×16B
+            w_bytes = self.l1.read_block(weight_addr, k_count * 128)
+            weights = np.frombuffer(w_bytes, dtype=np.float16).reshape(k_count, 8, 8)
+            a_bytes = self.l1.read_block(input_addr, k_count * 16)
+            activations = np.frombuffer(a_bytes, dtype=np.float16).reshape(k_count, 8)
+        elif self.mac.mode == MacMode.W4A4:
+            # W4A4: 权重(k,8,8) INT4=k×32B, 激活(k,8) INT4=k×4B
+            w_bytes = self.l1.read_block(weight_addr, k_count * 32)
+            weights = self._unpack_int4_weights(w_bytes, k_count)
+            a_bytes = self.l1.read_block(input_addr, k_count * 4)
+            activations = self._unpack_int4_activations(a_bytes, k_count)
+        else:  # W4A8
+            w_bytes = self.l1.read_block(weight_addr, k_count * 32)
+            weights = self._unpack_int4_weights(w_bytes, k_count)
+            a_bytes = self.l1.read_block(input_addr, k_count * 8)
+            activations = np.frombuffer(a_bytes, dtype=np.int8).reshape(k_count, 8)
+
+        result = self.mac.compute(weights, activations, k_count)
+
+        # 结果写回L1 at input_addr (8×FP16 = 16B)
+        out = np.asarray(result, dtype=np.float16)
+        self.l1.write_block(input_addr, out.tobytes())
+
+    def _unpack_int4_weights(self, data: np.ndarray, k_count: int) -> np.ndarray:
+        """解包INT4权重: 每字节含2个INT4值"""
+        raw = np.frombuffer(data, dtype=np.uint8)
+        lo = (raw & 0x0F).astype(np.int8)
+        hi = ((raw >> 4) & 0x0F).astype(np.int8)
+        # 符号扩展: 4-bit有符号 (-8~7)
+        lo[lo > 7] -= 16
+        hi[hi > 7] -= 16
+        # 交织: 每32B = 64 INT4 = 8×8矩阵
+        interleaved = np.empty(len(raw) * 2, dtype=np.int8)
+        interleaved[0::2] = lo
+        interleaved[1::2] = hi
+        return interleaved.reshape(k_count, 8, 8)
+
+    def _unpack_int4_activations(self, data: np.ndarray, k_count: int) -> np.ndarray:
+        """解包INT4激活: 每字节含2个INT4值"""
+        raw = np.frombuffer(data, dtype=np.uint8)
+        lo = (raw & 0x0F).astype(np.int8)
+        hi = ((raw >> 4) & 0x0F).astype(np.int8)
+        lo[lo > 7] -= 16
+        hi[hi > 7] -= 16
+        interleaved = np.empty(len(raw) * 2, dtype=np.int8)
+        interleaved[0::2] = lo
+        interleaved[1::2] = hi
+        return interleaved.reshape(k_count, 8)
+
+    def _on_mac_set_scale(self, addr: int):
+        """MAC_SET_SCALE: L1读8×FP16 scale"""
+        data = self.l1.read_block(addr, 16)
+        scales = np.frombuffer(data, dtype=np.float16)[:8]
+        self.mac.set_scales(scales)
+
+    def _on_vec_op(self, out_addr: int, a_addr: int, b_addr: int,
+                   opcode: int, lane_mask: int):
+        """VEC_OP: L1读A/B → vec_execute → 结果写回L1"""
+        a = np.frombuffer(self.l1.read_block(a_addr, 16), dtype=np.float16)
+        b = np.frombuffer(self.l1.read_block(b_addr, 16), dtype=np.float16)
+        result = vec_execute(opcode, a, b)
+        self.l1.write_block(out_addr, np.asarray(result, dtype=np.float16).tobytes())
+
+    def _on_lut_exec(self, out_addr: int, in_addr: int, count: int):
+        """LUT_EXEC: L1读输入 → lookup → 结果写回L1"""
+        data = self.l1.read_block(in_addr, count * 2)
+        inputs = np.frombuffer(data, dtype=np.float16)[:count]
+        result = self.lut.lookup(inputs)
+        self.l1.write_block(out_addr, result.tobytes())
+
+    def _on_set_lut(self, addr: int, count: int):
+        """SET_LUT: L1读range_min/max + 表数据 → load_table"""
+        header = self.l1.read_block(addr, 4)
+        range_min = float(np.frombuffer(header[0:2], dtype=np.float16)[0])
+        range_max = float(np.frombuffer(header[2:4], dtype=np.float16)[0])
+        table_data = self.l1.read_block(addr + 4, count * 2)
+        table = np.frombuffer(table_data, dtype=np.float16)[:count]
+        self.lut.load_table(table, range_min, range_max)
+
+    def _on_reduce_op(self, dst_reg: int, src_addr: int, op: int, length: int):
+        """REDUCE_OP: L1读数据 → reduce_execute → 返回tuple"""
+        count = max(1, length) if length > 0 else 8
+        data = self.l1.read_block(src_addr, count * 2)
+        values = np.frombuffer(data, dtype=np.float16)[:count]
+        return reduce_execute(op, values)
+
+    def _on_pq_push(self, src_addr: int, index: int):
+        """PQ_PUSH: L1读FP16值 → push(value, index)"""
+        data = self.l1.read_block(src_addr, 2)
+        value = float(np.frombuffer(data, dtype=np.float16)[0])
+        self.pq.push(value, index)
+
+    # --- 配置回调 ---
+
+    def _on_set_prec(self, imm: int):
+        """SET_PREC: 记录全局默认精度"""
+        self.precision = imm & 0x3
+
+    def _on_load_l1_v(self, addr: int):
+        """LOAD_L1_V: 从L1读128-bit向量(功能仿真中返回第一个FP16值)"""
+        return self.l1.read_word(addr)
+
+    # --- 消息/同步回调 ---
+
+    def _on_config_msg(self, config: int, entry: int):
+        if self.message_unit:
+            self.message_unit.config_route(entry, config)
+
+    def _on_send_msg(self, addr: int, length: int, target: int, msg_type: int):
+        if self.message_unit:
+            return self.message_unit.send(addr, length, target, msg_type, self.l1)
+        return True
+
+    def _on_wait_msg(self, msg_type: int):
+        self._wait_msg_type = msg_type
+
+    def _on_barrier(self, imm: int):
+        if self.barrier_unit:
+            self.barrier_unit.arrive(self.pllu_id, imm)
+
+    # --- 唤醒检查 ---
+
+    def check_wakeup(self):
+        """检查唤醒条件, 满足则resume sequencer"""
+        if not self.sequencer.stalled:
+            return
+
+        reason = self.sequencer.stall_reason
+
+        if reason == "wait_msg" and self._wait_msg_type is not None:
+            if self.message_unit:
+                msg = self.message_unit.check_wait(self._wait_msg_type)
+                if msg is not None:
+                    self.last_received_msg = msg
+                    self._wait_msg_type = None
+                    self.sequencer.resume()
+
+        elif reason == "barrier":
+            if self.barrier_unit and self.barrier_unit.is_released():
+                self.sequencer.resume()
+
+        elif reason == "send_busy":
+            if self.message_unit:
+                has_space = any(
+                    len(f) < TX_FIFO_DEPTH for f in self.message_unit.tx_fifos
+                )
+                if has_space:
+                    self.sequencer.resume()
