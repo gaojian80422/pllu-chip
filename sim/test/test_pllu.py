@@ -4,6 +4,7 @@ import pytest
 from sim.l2_sram import L2Sram
 from sim.pllu import Pllu
 from sim.isa import Opcode, Instruction, encode
+from sim.lut import make_silu_table
 
 
 class TestL2Sram:
@@ -65,3 +66,136 @@ class TestPlluBasic:
         result = np.frombuffer(pllu.l1.read_block(0x300, 16), dtype=np.float16)
         expected = a + b
         np.testing.assert_array_equal(result, expected)
+
+
+class TestGemm:
+    """GEMM 8×8 FP16 矩阵乘验收测试"""
+
+    def test_gemm_8x8_fp16(self):
+        """手写GEMM微程序: 8×8矩阵乘"""
+        pllu = Pllu(pllu_id=0)
+        np.random.seed(42)
+        weights = np.random.randn(8, 8).astype(np.float16)
+        inputs = np.random.randn(8).astype(np.float16)
+        expected = (weights.astype(np.float32) @ inputs.astype(np.float32)).astype(np.float16)
+
+        pllu.l1.write_block(0x000, weights.tobytes())
+        pllu.l1.write_block(0x100, inputs.tobytes())
+
+        prog = [
+            encode(Instruction(Opcode.MAC_CONFIG, imm=0b00010)),  # FP16 mode
+            encode(Instruction(Opcode.LOAD_IMM, dst=1, imm=0x000 // 16)),
+            encode(Instruction(Opcode.LOAD_IMM, dst=2, imm=0x100 // 16)),
+            encode(Instruction(Opcode.MAC_START, src1=1, src2=2, imm=1)),
+            encode(Instruction(Opcode.HALT)),
+        ]
+        pllu.sequencer.load_program(prog)
+        pllu.sequencer.run()
+
+        result = np.frombuffer(pllu.l1.read_block(0x100, 16), dtype=np.float16)
+        np.testing.assert_allclose(result.astype(float), expected.astype(float),
+                                   rtol=1e-2, atol=1e-2)
+
+    def test_gemm_identity(self):
+        """单位矩阵乘 → 输出=输入"""
+        pllu = Pllu(pllu_id=0)
+        weights = np.eye(8, dtype=np.float16)
+        inputs = np.array([1, 2, 3, 4, 5, 6, 7, 8], dtype=np.float16)
+
+        pllu.l1.write_block(0x000, weights.tobytes())
+        pllu.l1.write_block(0x100, inputs.tobytes())
+
+        prog = [
+            encode(Instruction(Opcode.MAC_CONFIG, imm=0b00010)),
+            encode(Instruction(Opcode.LOAD_IMM, dst=1, imm=0)),
+            encode(Instruction(Opcode.LOAD_IMM, dst=2, imm=0x100 // 16)),
+            encode(Instruction(Opcode.MAC_START, src1=1, src2=2, imm=1)),
+            encode(Instruction(Opcode.HALT)),
+        ]
+        pllu.sequencer.load_program(prog)
+        pllu.sequencer.run()
+
+        result = np.frombuffer(pllu.l1.read_block(0x100, 16), dtype=np.float16)
+        np.testing.assert_array_equal(result, inputs)
+
+
+class TestActivation:
+    """激活函数验收测试"""
+
+    def test_silu_activation(self):
+        """手写activation微程序: LUT查SiLU"""
+        pllu = Pllu(pllu_id=0)
+        table, x_min, x_max = make_silu_table(256)
+
+        # L1 layout: range_min(2B) + range_max(2B) + 256 entries(512B) at 0x000
+        header = np.array([x_min, x_max], dtype=np.float16).tobytes()
+        pllu.l1.write_block(0x000, header + table.tobytes())
+
+        # Test inputs at 0x300
+        test_input = np.array([-2.0, -1.0, -0.5, 0.0, 0.5, 1.0, 2.0, 3.0],
+                              dtype=np.float16)
+        pllu.l1.write_block(0x300, test_input.tobytes())
+
+        prog = [
+            encode(Instruction(Opcode.LOAD_IMM, dst=1, imm=0x000 // 16)),
+            encode(Instruction(Opcode.SET_LUT, src1=1, imm=256)),
+            encode(Instruction(Opcode.LOAD_IMM, dst=2, imm=0x300 // 16)),
+            encode(Instruction(Opcode.LOAD_IMM, dst=3, imm=0x400 // 16)),
+            encode(Instruction(Opcode.LUT_EXEC, dst=3, src1=2, imm=8)),
+            encode(Instruction(Opcode.HALT)),
+        ]
+        pllu.sequencer.load_program(prog)
+        pllu.sequencer.run()
+
+        result = np.frombuffer(pllu.l1.read_block(0x400, 16), dtype=np.float16)
+        x = test_input.astype(np.float32)
+        expected = x / (1.0 + np.exp(-x))
+        np.testing.assert_allclose(result.astype(float), expected,
+                                   rtol=0.05, atol=0.05)
+
+
+class TestDma:
+    """DMA 通路测试"""
+
+    def test_dram_to_l1(self):
+        """DMA DRAM→L1"""
+        dram = bytearray(1024 * 1024)
+        dram[0:16] = bytes([0xAB] * 16)
+
+        def dram_read(addr, size):
+            return bytes(dram[addr:addr + size])
+
+        pllu = Pllu(pllu_id=0, dram_read=dram_read)
+        pllu.dma.set_base(0, 0)
+
+        prog = [
+            encode(Instruction(Opcode.LOAD_IMM, dst=1, imm=0)),
+            encode(Instruction(Opcode.LOAD_IMM, dst=2, imm=0x100 // 16)),
+            encode(Instruction(Opcode.DMA_REQ, src1=1, src2=2, imm=1)),
+            encode(Instruction(Opcode.HALT)),
+        ]
+        pllu.sequencer.load_program(prog)
+        pllu.sequencer.run()
+
+        result = pllu.l1.read_block(0x100, 16, is_dma=True)
+        assert bytes(result) == bytes([0xAB] * 16)
+
+    def test_l2_to_l1(self):
+        """DMA L2→L1"""
+        l2 = L2Sram()
+        l2.write_block(0x1000, bytes([0xCD] * 32))
+
+        pllu = Pllu(pllu_id=0, l2=l2)
+
+        prog = [
+            encode(Instruction(Opcode.LOAD_IMM, dst=1, imm=0x1000 // 16)),
+            encode(Instruction(Opcode.LOAD_IMM, dst=2, imm=0x200 // 16)),
+            encode(Instruction(Opcode.DMA_REQ, src1=1, src2=2,
+                               imm=2 | (0 << 10) | (2 << 12))),
+            encode(Instruction(Opcode.HALT)),
+        ]
+        pllu.sequencer.load_program(prog)
+        pllu.sequencer.run()
+
+        result = pllu.l1.read_block(0x200, 32, is_dma=True)
+        assert bytes(result) == bytes([0xCD] * 32)
