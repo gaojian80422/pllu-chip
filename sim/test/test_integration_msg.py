@@ -2,12 +2,12 @@
 import numpy as np
 import pytest
 from sim.isa import Opcode, Instruction, encode
-from sim.pllu_node import PLLUNode
+from sim.pllu import Pllu
 from sim.mesh import MeshNetwork
 from sim.barrier import BarrierUnit
 
 
-def run_system(nodes: list[PLLUNode], mesh: MeshNetwork,
+def run_system(nodes: list[Pllu], mesh: MeshNetwork,
                barrier: BarrierUnit, max_cycles: int = 1000) -> int:
     """顶层tick驱动循环"""
     for cycle in range(max_cycles):
@@ -44,13 +44,13 @@ class TestSendRecv2x2:
         mesh = MeshNetwork(rows=1, cols=2)
         barrier = BarrierUnit(num_pllus=2)
 
-        nodes = [PLLUNode(i, mesh.units[i], barrier) for i in range(2)]
+        nodes = [Pllu(i, message_unit=mesh.units[i], barrier_unit=barrier) for i in range(2)]
 
         # PLLU0: 准备数据, 配置路由, 发送消息, HALT
         # 路由: type=1, target=1 → port East(1)
         config_val = (1 << 12) | (1 << 9) | (1 << 3) | 1  # match_id=1(目标PLLU)
         nodes[0].sequencer.regs[1] = config_val & 0x7FFF  # 路由配置值
-        nodes[0].l1_sram.write_block(0x200, bytes([0xAB] * 16))
+        nodes[0].l1.write_block(0x200, bytes([0xAB] * 16))
         nodes[0].sequencer.regs[2] = 0x200 // 16  # L1地址
         nodes[0].sequencer.regs[3] = 16 // 16     # 长度=1(×16)
 
@@ -84,7 +84,7 @@ class TestBarrierIntegration:
         """2个PLLU全局barrier同步"""
         mesh = MeshNetwork(rows=1, cols=2)
         barrier = BarrierUnit(num_pllus=2)
-        nodes = [PLLUNode(i, mesh.units[i], barrier) for i in range(2)]
+        nodes = [Pllu(i, message_unit=mesh.units[i], barrier_unit=barrier) for i in range(2)]
 
         prog = [
             encode(Instruction(Opcode.BARRIER, imm=0)),
@@ -102,7 +102,7 @@ class TestBarrierIntegration:
         """64个PLLU全局barrier"""
         mesh = MeshNetwork(rows=8, cols=8)
         barrier = BarrierUnit(num_pllus=64)
-        nodes = [PLLUNode(i, mesh.units[i], barrier) for i in range(64)]
+        nodes = [Pllu(i, message_unit=mesh.units[i], barrier_unit=barrier) for i in range(64)]
 
         prog = [
             encode(Instruction(Opcode.BARRIER, imm=0)),
