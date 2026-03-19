@@ -10,6 +10,7 @@ import numpy as np
 import pytest
 from sim.pllu import Pllu
 from sim.isa import Opcode, Instruction, encode
+from sim.tile import Tile
 
 
 def cosine_similarity(a, b):
@@ -303,3 +304,52 @@ class TestAttention:
             rtol=0.05, atol=0.05,
             err_msg="Causal attention output 不匹配参考"
         )
+
+
+def test_gqa_conditional_kv_write():
+    """GQA: 仅 pllu_id%4==0 的 PLLU 写 KV Cache 到 DRAM"""
+    tile = Tile(rows=2, cols=2, dram_size=64 * 1024)
+    tile.write_pllu_ids()
+
+    kv_base = 0x1000
+    tile.set_dma_bases(kv=kv_base)
+
+    # 数据写到 DMA 侧 (L1→DRAM 读 DMA 侧)
+    for i, pllu in enumerate(tile.pllus):
+        kv_data = np.full(8, i + 1, dtype=np.float16)
+        pllu.l1.write_block(0, kv_data.tobytes(), is_dma=True)
+
+    # 微程序 (9 条, 索引 0-8):
+    #   0: LOAD_IMM R3, 3          # 掩码
+    #   1: AND_R R4, R1, R3        # R4 = pllu_id & 3
+    #   2: CMP_R R5, R4, R0, EQ   # R5 = (R4==0) ? 1 : 0
+    #   3: BRANCH_IF R5, +2        # taken → PC=5 (LOAD_IMM R6)
+    #   4: BRANCH +4               # → PC=8 (HALT)
+    #   5: LOAD_IMM R6, 0          # src slot
+    #   6: LOAD_IMM R7, 0          # dst offset
+    #   7: DMA_REQ                  # L1→DRAM
+    #   8: HALT
+    prog = [
+        encode(Instruction(Opcode.LOAD_IMM, dst=3, imm=3)),          # 0
+        encode(Instruction(Opcode.AND_R, dst=4, src1=1, src2=3)),    # 1
+        encode(Instruction(Opcode.CMP_R, dst=5, src1=4, src2=0, imm=1)),  # 2
+        encode(Instruction(Opcode.BRANCH_IF, src1=5, imm=2)),        # 3
+        encode(Instruction(Opcode.BRANCH, imm=4)),                   # 4
+        encode(Instruction(Opcode.LOAD_IMM, dst=6, imm=0)),          # 5
+        encode(Instruction(Opcode.LOAD_IMM, dst=7, imm=0)),          # 6
+        encode(Instruction(Opcode.DMA_REQ, src1=6, src2=7,
+                           imm=1 | (1 << 10) | (1 << 12))),         # 7
+        encode(Instruction(Opcode.HALT)),                            # 8
+    ]
+
+    tile.load_program(prog)
+    tile.run(max_cycles=10000)
+
+    # 验证: 只有 PLLU 0 写了 DRAM
+    kv_written = np.frombuffer(tile.dram_read_block(kv_base, 16), dtype=np.float16)
+    assert all(v == np.float16(1.0) for v in kv_written), (
+        f"KV 应为 PLLU 0 的值 (1.0), got {kv_written}")
+
+    kv_rest = np.frombuffer(tile.dram_read_block(kv_base + 16, 48), dtype=np.float16)
+    assert all(v == 0 for v in kv_rest), (
+        f"PLLU 1-3 不应写 DRAM, got {kv_rest}")
