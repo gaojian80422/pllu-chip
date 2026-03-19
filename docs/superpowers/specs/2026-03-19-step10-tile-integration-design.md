@@ -97,15 +97,20 @@ class Tile:
 MAC_CONFIG W4A4 + dequant
 MAC_SET_SCALE scales_addr
 
-; K维循环: 512次 (4096/8)
-LOOP_START 512
-  DMA_REQ weight_block(32B) → L1
-  DMA_REQ activation_block(4B) → L1
-  SWAP_BUFFER
-  MAC_START weight, activation, 1  ; accum_mode=续累加
+; 外层循环: 8轮 (64输出行 / 8行per MAC)
+LOOP_START 8
+  ; 内层K维循环: 512次 (4096/8)
+  MAC_CONFIG W4A4 + clear_accum  ; 每轮清零累加器
+  LOOP_START 512
+    DMA_REQ weight_block(32B) → L1
+    DMA_REQ activation_block(4B) → L1
+    SWAP_BUFFER
+    MAC_START weight, activation, 1  ; accum_mode=续累加
+  LOOP_END
+  ; 本轮8行结果(8×FP16=16B)写L1, 更新weight偏移
 LOOP_END
 
-; 结果(64行×8=FP16) DMA写回DRAM
+; 结果(64行=8轮×8行, 64×FP16=128B) DMA写回DRAM
 DMA_REQ L1 → DRAM
 HALT
 ```
@@ -131,9 +136,9 @@ HALT
 REDUCE_OP SUM, local_data       → local_sum (循环8次覆盖64元素)
 REDUCE_OP SUM, local_data²      → local_sum_sq
 
-; 2. 写L2 (每PLLU写2个FP16到自己的slot)
-;    L2[TEMP_BASE + pllu_id*4]     = local_sum
-;    L2[TEMP_BASE + pllu_id*4 + 2] = local_sum_sq
+; 2. 写L2 (每PLLU写2个FP32到自己的slot, 避免FP16精度损失)
+;    L2[TEMP_BASE + pllu_id*8]     = local_sum (FP32, 通过2个FP16拼接)
+;    L2[TEMP_BASE + pllu_id*8 + 4] = local_sum_sq (FP32)
 DMA_REQ L1→L2
 
 ; 3. Barrier — 等所有PLLU写完
@@ -147,7 +152,8 @@ DMA_REQ L2→L1
 
 ; 5. 归一化 + gamma/beta
 VEC SUB x, mean
-; rsqrt via LUT(reciprocal) chain
+; rsqrt 分解: sqrt(x) = exp(0.5 * log(x)), rsqrt = reciprocal(sqrt)
+; 实现: SET_LUT exp表 → LUT_EXEC log(var+eps) → VEC MUL 0.5 → LUT_EXEC exp → SET_LUT reciprocal表 → LUT_EXEC
 VEC MUL normalized, rsqrt_var
 VEC MUL result, gamma
 VEC ADD result, beta
@@ -166,10 +172,10 @@ VEC ADD result, beta
 
 ### 分组策略
 
-- 4 个 KV 头，16 个 Q 头 → GQA 4:1
-- 64 PLLU 分为 4 组（每组 16 PLLU）
-- 每组共享 1 个 KV 头
-- 每 PLLU 负责 1 个 Q 头的 8 元素（head_dim=128, 128/16=8）
+- `pllu_id % 4 == 0` 规则 → 16 个 KV writer（PLLU 0,4,8,...,60）
+- 64 PLLU 分为 16 组，每组 4 个 PLLU 共享 1 个 KV 头
+- 对应模型配置：16 KV 头，64 Q 头（GQA 4:1），head_dim=64
+- 每 PLLU 负责 1 个 Q 头（head_dim=64, MAC 8 次覆盖 64 维）
 
 ### 微程序流程
 
@@ -191,6 +197,7 @@ skip:
 BARRIER 0  ; 等KV写完
 
 ; 4. Online Softmax Attention (流式读KV Cache)
+SET_LUT exp表  ; 加载exp LUT, 用于softmax
 ; 初始化 max=-inf, sum=0, output=0
 LOOP_START seq_len
   DMA_REQ KV_cache[t] → L1
@@ -210,7 +217,7 @@ LOOP_END
 
 ### 测试 test_attention.py
 
-1. 小规模配置：hidden=128, heads=4, kv_heads=1, head_dim=32, seq_len=16
+1. 小规模配置：hidden=256, heads=16, kv_heads=4, head_dim=16, seq_len=16, 使用 16 PLLU(4×4 Mesh)
 2. 随机 Q/K/V 权重 + KV Cache
 3. 执行微程序
 4. vs numpy 参考（标准 scaled dot-product attention）
@@ -224,7 +231,8 @@ LOOP_END
 ```
 ; gate = MAC(W_gate, x)    ; 每PLLU独立计算部分隐藏维度
 ; up   = MAC(W_up, x)
-; gate_act = LUT(SiLU, gate)
+SET_LUT SiLU表             ; 加载SiLU LUT
+; gate_act = LUT_EXEC(gate) ; SiLU激活
 ; hidden = VEC MUL(gate_act, up)
 
 ; L2 all-gather: 各PLLU写自己的hidden到L2
@@ -280,3 +288,5 @@ LayerNorm1(input)
 ### 微程序辅助
 
 测试中的微程序使用 `sim/assembler.py` 的 `assemble()` 函数编写（助记符文本），不手动调用 `encode(Instruction(...))`。这更接近真实编译器输出，也更易读。
+
+**伪代码约定**：文档中 `VEC ADD/SUB/MUL` 是 `VEC_OP(imm=对应操作码)` 的简写，`LUT(func)` 是 `SET_LUT + LUT_EXEC` 的简写。实际实现时使用 ISA 标准助记符。
