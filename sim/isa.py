@@ -1,6 +1,158 @@
-"""PLLU-T1 Simulator: isa
+"""PLLU-T1 ISA定义: opcode枚举, 指令元信息, 编解码
 
-See docs/hardware_spec.md for specification.
-See docs/dev_guide.md for development order.
+See docs/hardware_spec.md §3.1-3.4 for specification.
 """
-# TODO: Implement
+import enum
+import dataclasses
+
+
+class Opcode(enum.IntEnum):
+    """35条PLLU指令opcode, 值与hardware_spec.md §3.2一致"""
+    # 数据移动 (0x00-0x05)
+    NOP = 0x00
+    LOAD_IMM = 0x01
+    LOAD_L1 = 0x02
+    STORE_L1 = 0x03
+    LOAD_L1_V = 0x04
+    MOVE = 0x05
+    # 计算触发 (0x08-0x0F)
+    MAC_START = 0x08
+    MAC_CONFIG = 0x09
+    VEC_OP = 0x0A
+    LUT_EXEC = 0x0B
+    REDUCE_OP = 0x0C
+    PQ_PUSH = 0x0D
+    PQ_POP = 0x0E
+    PQ_RESET = 0x0F
+    # 配置 (0x10-0x14)
+    SET_ROUTE = 0x10
+    SET_LUT = 0x11
+    SET_PREC = 0x12
+    CONFIG_MSG = 0x13
+    MAC_SET_SCALE = 0x14
+    # DMA (0x18-0x1B)
+    DMA_REQ = 0x18
+    DMA_REQ_2D = 0x19
+    SWAP_BUFFER = 0x1A
+    DMA_WAIT = 0x1B
+    # 同步 (0x1C-0x1F)
+    WAIT_DONE = 0x1C
+    WAIT_MSG = 0x1D
+    BARRIER = 0x1E
+    SEND_MSG = 0x1F
+    # 控制流 (0x20-0x24)
+    LOOP_START = 0x20
+    LOOP_END = 0x21
+    BRANCH_IF = 0x22
+    BRANCH = 0x23
+    HALT = 0x24
+    # 寄存器算术 (0x28-0x2F)
+    ADD_R = 0x28
+    SUB_R = 0x29
+    MUL_R = 0x2A
+    SHL_R = 0x2B
+    SHR_R = 0x2C
+    AND_R = 0x2D
+    OR_R = 0x2E
+    CMP_R = 0x2F
+
+
+@dataclasses.dataclass(frozen=True)
+class Instruction:
+    """32-bit PLLU指令, 字段存储原始无符号值"""
+    opcode: Opcode
+    dst: int = 0     # 4-bit [25:22]
+    src1: int = 0    # 4-bit [21:18]
+    src2: int = 0    # 4-bit [17:14]
+    imm: int = 0     # 14-bit [13:0], 归一化为无符号
+
+    def __post_init__(self):
+        # 归一化imm为无符号14-bit, 允许传入负数
+        object.__setattr__(self, 'imm', self.imm & 0x3FFF)
+
+
+def encode(inst: Instruction) -> int:
+    """Instruction → 32-bit uint"""
+    if not (0 <= inst.dst <= 15 and 0 <= inst.src1 <= 15 and 0 <= inst.src2 <= 15):
+        raise ValueError(f"寄存器号必须在0-15范围: dst={inst.dst}, src1={inst.src1}, src2={inst.src2}")
+    return ((inst.opcode & 0x3F) << 26 |
+            (inst.dst & 0xF) << 22 |
+            (inst.src1 & 0xF) << 18 |
+            (inst.src2 & 0xF) << 14 |
+            (inst.imm & 0x3FFF))
+
+
+def decode(word: int) -> Instruction:
+    """32-bit uint → Instruction"""
+    return Instruction(
+        opcode=Opcode((word >> 26) & 0x3F),
+        dst=(word >> 22) & 0xF,
+        src1=(word >> 18) & 0xF,
+        src2=(word >> 14) & 0xF,
+        imm=word & 0x3FFF,
+    )
+
+
+def sign_extend_14(val: int) -> int:
+    """14-bit值符号扩展为Python int"""
+    val &= 0x3FFF
+    return val - 0x4000 if val & 0x2000 else val
+
+
+# --- 指令元信息 ---
+
+@dataclasses.dataclass(frozen=True)
+class InstMeta:
+    mnemonic: str
+    operands: tuple  # 使用的字段子集, 决定汇编/反汇编的操作数格式
+    signed_imm: bool = False  # imm字段是否为有符号(反汇编时符号扩展显示)
+
+INST_META: dict = {
+    # 数据移动
+    Opcode.NOP:           InstMeta("NOP", ()),
+    Opcode.LOAD_IMM:      InstMeta("LOAD_IMM", ("dst", "imm"), signed_imm=True),
+    Opcode.LOAD_L1:       InstMeta("LOAD_L1", ("dst", "src1", "imm")),
+    Opcode.STORE_L1:      InstMeta("STORE_L1", ("src2", "src1", "imm")),
+    Opcode.LOAD_L1_V:     InstMeta("LOAD_L1_V", ("dst", "src1")),
+    Opcode.MOVE:          InstMeta("MOVE", ("dst", "src1")),
+    # 计算触发
+    Opcode.MAC_START:     InstMeta("MAC_START", ("src1", "src2", "imm")),
+    Opcode.MAC_CONFIG:    InstMeta("MAC_CONFIG", ("imm",)),
+    Opcode.VEC_OP:        InstMeta("VEC_OP", ("dst", "src1", "src2", "imm")),
+    Opcode.LUT_EXEC:      InstMeta("LUT_EXEC", ("dst", "src1", "imm")),
+    Opcode.REDUCE_OP:     InstMeta("REDUCE_OP", ("dst", "src1", "imm")),
+    Opcode.PQ_PUSH:       InstMeta("PQ_PUSH", ("src1",)),
+    Opcode.PQ_POP:        InstMeta("PQ_POP", ("dst",)),
+    Opcode.PQ_RESET:      InstMeta("PQ_RESET", ("imm",)),
+    # 配置
+    Opcode.SET_ROUTE:     InstMeta("SET_ROUTE", ("src1",)),
+    Opcode.SET_LUT:       InstMeta("SET_LUT", ("src1", "imm")),
+    Opcode.SET_PREC:      InstMeta("SET_PREC", ("imm",)),
+    Opcode.CONFIG_MSG:    InstMeta("CONFIG_MSG", ("src1", "imm")),
+    Opcode.MAC_SET_SCALE: InstMeta("MAC_SET_SCALE", ("src1",)),
+    # DMA
+    Opcode.DMA_REQ:       InstMeta("DMA_REQ", ("src1", "src2", "imm")),
+    Opcode.DMA_REQ_2D:    InstMeta("DMA_REQ_2D", ("dst", "src1", "src2", "imm")),
+    Opcode.SWAP_BUFFER:   InstMeta("SWAP_BUFFER", ()),
+    Opcode.DMA_WAIT:      InstMeta("DMA_WAIT", ()),
+    # 同步
+    Opcode.WAIT_DONE:     InstMeta("WAIT_DONE", ("imm",)),
+    Opcode.WAIT_MSG:      InstMeta("WAIT_MSG", ("imm",)),
+    Opcode.BARRIER:       InstMeta("BARRIER", ("imm",)),
+    Opcode.SEND_MSG:      InstMeta("SEND_MSG", ("src1", "src2", "imm")),
+    # 控制流
+    Opcode.LOOP_START:    InstMeta("LOOP_START", ("imm",)),
+    Opcode.LOOP_END:      InstMeta("LOOP_END", ()),
+    Opcode.BRANCH_IF:     InstMeta("BRANCH_IF", ("src1", "imm"), signed_imm=True),
+    Opcode.BRANCH:        InstMeta("BRANCH", ("imm",), signed_imm=True),
+    Opcode.HALT:          InstMeta("HALT", ()),
+    # 寄存器算术
+    Opcode.ADD_R:         InstMeta("ADD_R", ("dst", "src1", "src2")),
+    Opcode.SUB_R:         InstMeta("SUB_R", ("dst", "src1", "src2")),
+    Opcode.MUL_R:         InstMeta("MUL_R", ("dst", "src1", "src2")),
+    Opcode.SHL_R:         InstMeta("SHL_R", ("dst", "src1", "imm")),
+    Opcode.SHR_R:         InstMeta("SHR_R", ("dst", "src1", "imm")),
+    Opcode.AND_R:         InstMeta("AND_R", ("dst", "src1", "src2")),
+    Opcode.OR_R:          InstMeta("OR_R", ("dst", "src1", "src2")),
+    Opcode.CMP_R:         InstMeta("CMP_R", ("dst", "src1", "src2", "imm")),
+}

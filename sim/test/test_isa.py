@@ -1,7 +1,297 @@
-"""Tests for isa
+"""ISA编解码、汇编/反汇编测试
 
-See docs/dev_guide.md §4 for acceptance criteria.
+验收标准 (dev_guide.md §4 Step 1):
+- 35条指令编码/解码往返一致
+- 汇编 LOAD_IMM R1, 42 → 编码 → 反汇编回原文
 """
 import pytest
+from sim.isa import (
+    Opcode, Instruction, encode, decode, sign_extend_14,
+    INST_META,
+)
+from sim.assembler import assemble_line, assemble
+from sim.disassembler import disassemble
 
-# TODO: Implement
+
+# === Opcode枚举 ===
+
+def test_opcode_count():
+    # spec §3.2写"35条"但逐条数实际是40条(文档错误)
+    assert len(Opcode) == 40
+
+
+# === encode/decode ===
+
+def test_encode_decode_nop():
+    inst = Instruction(opcode=Opcode.NOP)
+    word = encode(inst)
+    assert word == 0x00000000
+    assert decode(word) == inst
+
+
+def test_encode_decode_load_imm():
+    inst = Instruction(opcode=Opcode.LOAD_IMM, dst=1, imm=42)
+    word = encode(inst)
+    assert word == (0x01 << 26) | (1 << 22) | 42
+    assert decode(word) == inst
+
+
+def test_encode_decode_add_r():
+    inst = Instruction(opcode=Opcode.ADD_R, dst=3, src1=1, src2=2)
+    word = encode(inst)
+    # opcode=0x28=101000, dst=0011, src1=0001, src2=0010, imm=0
+    expected = (0x28 << 26) | (3 << 22) | (1 << 18) | (2 << 14)
+    assert word == expected
+    assert decode(word) == inst
+
+
+def test_roundtrip_all_opcodes():
+    """35条指令encode→decode往返, 未使用字段也保留(硬件don't-care)"""
+    for op in Opcode:
+        inst = Instruction(opcode=op, dst=2, src1=5, src2=7, imm=123)
+        assert decode(encode(inst)) == inst, f"Roundtrip failed for {op.name}"
+
+
+# === sign_extend_14 ===
+
+def test_sign_extend_positive():
+    assert sign_extend_14(42) == 42
+    assert sign_extend_14(0x1FFF) == 8191
+
+def test_sign_extend_negative():
+    assert sign_extend_14(0x3FFF) == -1
+    assert sign_extend_14(0x2000) == -8192
+
+
+def test_encode_negative_imm():
+    """Instruction自动归一化负imm"""
+    inst = Instruction(opcode=Opcode.BRANCH, imm=-3)
+    assert inst.imm == 0x3FFD  # 归一化为无符号
+    word = encode(inst)
+    decoded = decode(word)
+    assert decoded == inst
+    assert sign_extend_14(decoded.imm) == -3
+
+
+def test_field_boundary():
+    inst = Instruction(opcode=Opcode.CMP_R, dst=15, src1=15, src2=15, imm=0x3FFF)
+    decoded = decode(encode(inst))
+    assert decoded.dst == 15
+    assert decoded.src1 == 15
+    assert decoded.src2 == 15
+    assert decoded.imm == 0x3FFF
+
+
+def test_field_all_zero_non_nop():
+    inst = Instruction(opcode=Opcode.ADD_R, dst=0, src1=0, src2=0, imm=0)
+    assert decode(encode(inst)) == inst
+
+
+# === INST_META ===
+
+def test_all_opcodes_have_meta():
+    for op in Opcode:
+        assert op in INST_META, f"{op.name} missing from INST_META"
+
+
+def test_meta_operand_format():
+    assert INST_META[Opcode.NOP].operands == ()
+    assert INST_META[Opcode.LOAD_IMM].operands == ("dst", "imm")
+    assert INST_META[Opcode.LOAD_L1].operands == ("dst", "src1", "imm")
+    assert INST_META[Opcode.STORE_L1].operands == ("src2", "src1", "imm")
+    assert INST_META[Opcode.ADD_R].operands == ("dst", "src1", "src2")
+    assert INST_META[Opcode.MAC_START].operands == ("src1", "src2", "imm")
+    assert INST_META[Opcode.HALT].operands == ()
+    assert INST_META[Opcode.VEC_OP].operands == ("dst", "src1", "src2", "imm")
+    assert INST_META[Opcode.SEND_MSG].operands == ("src1", "src2", "imm")
+    assert INST_META[Opcode.DMA_REQ_2D].operands == ("dst", "src1", "src2", "imm")
+
+
+def test_meta_signed_imm():
+    assert INST_META[Opcode.LOAD_IMM].signed_imm is True
+    assert INST_META[Opcode.BRANCH].signed_imm is True
+    assert INST_META[Opcode.BRANCH_IF].signed_imm is True
+    assert INST_META[Opcode.MAC_CONFIG].signed_imm is False
+
+
+# === 汇编器 ===
+
+def test_assemble_nop():
+    assert assemble_line("NOP") == 0x00000000
+
+
+def test_assemble_load_imm():
+    word = assemble_line("LOAD_IMM R1, 42")
+    assert word == encode(Instruction(Opcode.LOAD_IMM, dst=1, imm=42))
+
+
+def test_assemble_add_r():
+    word = assemble_line("ADD_R R3, R1, R2")
+    assert word == encode(Instruction(Opcode.ADD_R, dst=3, src1=1, src2=2))
+
+
+def test_assemble_mac_start():
+    word = assemble_line("MAC_START R4, R5, 8")
+    assert word == encode(Instruction(Opcode.MAC_START, src1=4, src2=5, imm=8))
+
+
+def test_assemble_halt():
+    assert assemble_line("HALT") == encode(Instruction(Opcode.HALT))
+
+
+def test_assemble_branch_negative():
+    word = assemble_line("BRANCH -3")
+    decoded = decode(word)
+    assert decoded.opcode == Opcode.BRANCH
+    assert sign_extend_14(decoded.imm) == -3
+
+
+def test_assemble_load_imm_negative():
+    word = assemble_line("LOAD_IMM R1, -1")
+    decoded = decode(word)
+    assert decoded.opcode == Opcode.LOAD_IMM
+    assert decoded.dst == 1
+    assert sign_extend_14(decoded.imm) == -1
+
+
+def test_assemble_multiline():
+    program = """
+    LOAD_IMM R1, 42
+    LOAD_IMM R2, 10
+    ADD_R R3, R1, R2
+    HALT
+    """
+    words = assemble(program)
+    assert len(words) == 4
+    assert decode(words[0]).opcode == Opcode.LOAD_IMM
+    assert decode(words[3]).opcode == Opcode.HALT
+
+
+def test_assemble_ignores_comments_and_blanks():
+    program = """
+    ; 这是注释
+    NOP
+    # 这也是注释
+    HALT
+    """
+    words = assemble(program)
+    assert len(words) == 2
+
+
+# === 反汇编器 ===
+
+def test_disassemble_nop():
+    assert disassemble(0x00000000) == "NOP"
+
+
+def test_disassemble_load_imm():
+    word = encode(Instruction(Opcode.LOAD_IMM, dst=1, imm=42))
+    assert disassemble(word) == "LOAD_IMM R1, 42"
+
+
+def test_disassemble_add_r():
+    word = encode(Instruction(Opcode.ADD_R, dst=3, src1=1, src2=2))
+    assert disassemble(word) == "ADD_R R3, R1, R2"
+
+
+def test_disassemble_halt():
+    assert disassemble(encode(Instruction(Opcode.HALT))) == "HALT"
+
+
+def test_disassemble_branch_negative():
+    word = encode(Instruction(Opcode.BRANCH, imm=-3))
+    assert disassemble(word) == "BRANCH -3"
+
+
+def test_disassemble_load_imm_negative():
+    word = encode(Instruction(Opcode.LOAD_IMM, dst=1, imm=-1))
+    assert disassemble(word) == "LOAD_IMM R1, -1"
+
+
+# === 端到端往返 ===
+
+def test_asm_disasm_roundtrip():
+    """汇编→编码→反汇编→重新汇编, 往返一致"""
+    cases = [
+        "NOP",
+        "LOAD_IMM R1, 42",
+        "LOAD_IMM R1, -1",
+        "LOAD_L1 R2, R1, 100",
+        "STORE_L1 R3, R1, 50",
+        "LOAD_L1_V R4, R1",
+        "MOVE R5, R1",
+        "MAC_START R4, R5, 8",
+        "MAC_CONFIG 19",
+        "VEC_OP R6, R7, R8, 5",
+        "LUT_EXEC R2, R1, 16",
+        "REDUCE_OP R3, R1, 5",
+        "PQ_PUSH R4",
+        "PQ_POP R3",
+        "PQ_RESET 4",
+        "SET_ROUTE R1",
+        "SET_LUT R2, 128",
+        "SET_PREC 2",
+        "CONFIG_MSG R1, 3",
+        "MAC_SET_SCALE R5",
+        "DMA_REQ R1, R2, 100",
+        "DMA_REQ_2D R3, R1, R2, 64",
+        "SWAP_BUFFER",
+        "DMA_WAIT",
+        "WAIT_DONE 15",
+        "WAIT_MSG 3",
+        "BARRIER 0",
+        "SEND_MSG R1, R2, 7",
+        "LOOP_START 32",
+        "LOOP_END",
+        "BRANCH_IF R1, -5",
+        "BRANCH -3",
+        "HALT",
+        "ADD_R R3, R1, R2",
+        "SUB_R R4, R2, R1",
+        "MUL_R R5, R3, R4",
+        "SHL_R R3, R1, 4",
+        "SHR_R R3, R1, 2",
+        "AND_R R3, R1, R2",
+        "OR_R R3, R1, R2",
+        "CMP_R R3, R1, R2, 1",
+    ]
+    for text in cases:
+        word = assemble_line(text)
+        result = disassemble(word)
+        word2 = assemble_line(result)
+        assert word == word2, f"Roundtrip failed: '{text}' -> '{result}'"
+
+
+def test_full_35_encode_decode_roundtrip():
+    """35条指令全覆盖encode→decode"""
+    for op in Opcode:
+        inst = Instruction(opcode=op, dst=2, src1=5, src2=7, imm=123)
+        word = encode(inst)
+        assert decode(word) == inst, f"Failed for {op.name}"
+
+
+# === 错误处理 ===
+
+def test_decode_reserved_opcode():
+    with pytest.raises(ValueError):
+        decode(0x06 << 26)
+
+
+def test_assemble_unknown_mnemonic():
+    with pytest.raises(ValueError):
+        assemble_line("FOOBAR R1, R2")
+
+
+def test_assemble_wrong_operand_count():
+    with pytest.raises(ValueError):
+        assemble_line("LOAD_IMM R1")
+
+
+def test_assemble_invalid_register():
+    with pytest.raises(ValueError):
+        assemble_line("LOAD_IMM R16, 42")
+
+
+def test_assemble_imm_out_of_range():
+    with pytest.raises(ValueError):
+        assemble_line("LOAD_IMM R1, 99999")
