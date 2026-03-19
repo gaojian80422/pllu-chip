@@ -60,23 +60,25 @@ class Pllu:
 - `barrier_unit: BarrierUnit` — 全局共享
 - `l2: L2Sram` — 64 PLLU 共享
 
-### 回调绑定（全部 22 个）
+### 回调绑定（全部 24 个）
 
 | 回调 | 绑定目标 | 数据流 |
 |------|---------|--------|
-| `mac_start` | `_on_mac_start` | L1 读权重+激活 → mac.compute() → 结果写回 L1 |
+| `mac_start` | `_on_mac_start` | L1 读权重+激活 → mac.compute() → 结果写回 L1(input_addr处，FP16=16B) |
 | `mac_config` | `mac.configure(imm)` | 直接配置 |
 | `mac_set_scale` | `_on_mac_set_scale` | L1 读 8×FP16 scale → mac.set_scales() |
-| `vec_op` | `_on_vec_op` | L1 读 A/B → vec_execute() → 结果写回 L1 |
+| `vec_op` | `_on_vec_op` | L1 读 A/B(各16B) → vec_execute(opcode, a, b) → 结果写回 L1(lane_mask 功能仿真忽略) |
 | `lut_exec` | `_on_lut_exec` | L1 读输入 → lut.lookup() → 结果写回 L1 |
 | `set_lut` | `_on_set_lut` | L1 读 range_min/max + 表数据 → lut.load_table() |
-| `reduce_op` | `_on_reduce_op` | L1 读数据 → reduce_execute() → 结果写入寄存器 |
-| `pq_push` | `_on_pq_push` | L1 读 value → pq.push() |
+| `reduce_op` | `_on_reduce_op` | L1 读数据 → reduce_execute(op, data) → 返回 tuple(Sequencer 自行写入寄存器) |
+| `pq_push` | `_on_pq_push` | L1 读 src_addr 处 FP16 值作 value, 第二参数 index → pq.push(value, index) |
 | `pq_pop` | `pq.pop()` | 返回 (value, index) |
 | `pq_reset` | `pq.reset(k)` | 重置队列 |
 | `set_route` | `feedback.configure()` | 配置反馈总线路由 |
-| `config_msg` | `message_unit.config_route()` | 配置消息路由表 |
-| `send_msg` | `_on_send_msg` | L1 读 payload → 路由 → TX FIFO |
+| `set_prec` | `_on_set_prec` | 设置全局默认精度 imm[1:0]（功能仿真中记录供后续使用） |
+| `load_l1_v` | `_on_load_l1_v` | 从 L1 读 128-bit(16B) 向量数据到寄存器 |
+| `config_msg` | `_on_config_msg` | 交换参数顺序后调用 message_unit.config_route(entry, config) |
+| `send_msg` | `_on_send_msg` | send_msg(payload_addr, length, target, msg_type) → message_unit.send() |
 | `wait_msg` | `_on_wait_msg` | 记录等待类型 |
 | `barrier` | `barrier_unit.arrive()` | PLLU 到达 barrier |
 | `dma_req` | `dma.transfer()` | DMA 传输 |
@@ -90,10 +92,10 @@ class Pllu:
 ### 关键回调实现细节
 
 **`_on_mac_start(weight_addr, input_addr, k_count)`**：
-1. 从 L1 读取权重：`k_count` 组 8×8 数据（每组根据精度不同大小）
-2. 从 L1 读取激活：`k_count` 组 8 元素
+1. 从 L1 读取权重：`k_count` 组 8×8 数据（FP16: k_count×128B, W4A4: k_count×32B, W4A8: k_count×64B）
+2. 从 L1 读取激活：`k_count` 组 8 元素（FP16: k_count×16B, W4A4/W4A8: k_count×8B）
 3. 调用 `mac.compute(weights, activations, k_count)`
-4. 结果 8 元素写回 L1（MAC 输出地址 = input_addr，覆盖输入）
+4. 结果 8×FP16 (16B) 写回 L1 at input_addr（设计决策：覆盖输入区域，FP16 dequant 模式下输出与输入等大）
 
 **`_on_vec_op(out_addr, a_addr, b_addr, opcode, lane_mask)`**：
 1. 从 L1 读 A 向量 (8×FP16 = 16B at a_addr)
@@ -110,6 +112,15 @@ class Pllu:
 1. 从 L1 读 count 个 FP16 输入
 2. 调用 `lut.lookup(inputs)`
 3. 结果写回 L1 at out_addr
+
+### 构造函数参数说明
+
+所有外部注入参数均可为 None（单 PLLU 单元测试场景）：
+- `dram_read=None` → DMA DRAM 方向不可用
+- `dram_write=None` → 同上
+- `message_unit=None` → 消息回调为空操作
+- `barrier_unit=None` → barrier 回调为空操作
+- `l2=None` → DMA L2 方向不可用
 
 ### check_wakeup()
 
@@ -170,6 +181,16 @@ MAC_CONFIG ...
 MAC_START ...
 HALT
 ```
+
+**测试 5：L2 DMA 通路验证**
+
+验证 L2↔L1 双向 DMA：
+```
+DMA_REQ R1, R2, imm   # L2→L1 (direction=2)
+DMA_REQ R3, R4, imm   # L1→L2 (direction=3)
+HALT
+```
+L2 写入数据 → DMA 到 L1 → 读取验证 → DMA 回 L2 → 读取验证
 
 ### pllu_node.py 迁移
 
