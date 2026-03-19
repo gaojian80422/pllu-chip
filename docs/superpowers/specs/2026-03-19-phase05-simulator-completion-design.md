@@ -41,6 +41,7 @@ DMA_REQ_2D (opcode 0x19):
     R[src1]×16 — 源地址 (DRAM/L2 侧)
     R[src2]×16 — 目标地址 (L1 侧)
     imm[6:0]   = 行数 (1-127)
+    imm[9:7]   = 保留（须为 0）
     imm[11:10] = 基地址选择 (00=WEIGHT, 01=KV, 10=ACT, 11=L2)
     imm[13:12] = 方向 (00=DRAM→L1, 01=L1→DRAM, 10=L2→L1, 11=L1→L2)
 ```
@@ -251,8 +252,8 @@ def test_moe_dispatch_combine():
 ## 8. 验收标准
 
 ### Phase 0.5a 完成标准
-- [ ] DMA_REQ_2D: 3 个测试通过
-- [ ] 错误条件: 4 个测试通过（illegal_inst + dma_bounds + route_fail + barrier_timeout）
+- [ ] DMA_REQ_2D: 4 个测试通过（基本 2D、非对齐 stride、DRAM↔L1、L2↔L1）
+- [ ] 错误条件: 5 个测试通过（illegal_inst + dma_bounds_L1 + dma_bounds_L2 + route_fail + barrier_timeout）
 - [ ] 32 层循环: 参数表轮转测试通过（4 层 × 4 PLLU）
 - [ ] RoPE: R2 → L2 → VEC 旋转测试通过
 - [ ] GQA: 条件 KV 写入测试通过
@@ -261,7 +262,7 @@ def test_moe_dispatch_combine():
 
 ### Phase 0.5b-e 完成标准
 - [ ] 0.5b: FP16 舍入 6 个 + Softmax 精度链测试通过
-- [ ] 0.5c: Debug Unit 5 个测试通过 + 周期计数接口可用
+- [ ] 0.5c: Debug Unit 6 个测试通过 + 周期计数接口可用
 - [ ] 0.5d: .pllu 加载器可读取测试模型文件
 - [ ] 0.5e: MoE 端到端测试通过
 
