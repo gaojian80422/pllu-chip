@@ -14,6 +14,7 @@ from sim.feedback import FeedbackBus
 from sim.l1_sram import L1Sram
 from sim.dma import DmaController
 from sim.message import MessageUnit, Message, TX_FIFO_DEPTH
+from sim.debug import DebugUnit
 
 
 class Pllu:
@@ -37,6 +38,7 @@ class Pllu:
         )
         self.precision = 0  # SET_PREC 全局默认精度
         self.error_status = 0  # 8-bit: [0]=dma_bounds [1]=illegal_inst [2]=route_fail [3]=barrier_timeout
+        self.debug = DebugUnit()
 
         # 外部共享模块
         self.message_unit = message_unit
@@ -258,3 +260,20 @@ class Pllu:
                 )
                 if has_space:
                     self.sequencer.resume()
+
+    # --- Debug / 性能计数 ---
+
+    def step_debug(self):
+        """每 tick 调用，更新 debug 计数器"""
+        stall = self.sequencer.stall_reason if self.sequencer.stalled else None
+        self.debug.tick(stall_reason=stall, is_mac_active=False)
+
+    def get_cycle_count(self) -> int:
+        return self.debug.ctr_cycles
+
+    def get_stall_breakdown(self) -> dict:
+        return {
+            "dma": self.debug.ctr_stall_dma,
+            "msg": self.debug.ctr_stall_msg,
+            "barrier": self.debug.ctr_stall_barrier,
+        }

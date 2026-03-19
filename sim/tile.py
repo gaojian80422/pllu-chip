@@ -81,6 +81,7 @@ class Tile:
             for pllu in self.pllus:
                 if pllu.sequencer.step():
                     all_halted = False
+                pllu.step_debug()  # 更新 debug 计数器
             self.mesh.tick()
             self.barrier.tick()
             for pllu in self.pllus:
