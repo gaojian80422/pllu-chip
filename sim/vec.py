@@ -1,6 +1,92 @@
-"""PLLU-T1 Simulator: vec
+"""PLLU-T1 VEC ALU仿真: 8-lane 16种操作
 
-See docs/hardware_spec.md for specification.
-See docs/dev_guide.md for development order.
+hardware_spec.md §3.3:
+- 8-lane SIMD, 每lane处理FP16
+- 16种操作码(0-14有效, 15保留)
+- lane掩码: imm[7:4], 4-bit控制哪些lane活跃(低4位控制lane 0-3, 高4位需扩展)
+  功能仿真中暂不实现lane掩码, 所有8 lane都执行
 """
-# TODO: Implement
+import numpy as np
+from enum import IntEnum
+
+
+class VecOp(IntEnum):
+    ADD = 0
+    SUB = 1
+    MUL = 2
+    DIV = 3
+    MAX = 4
+    MIN = 5
+    ABS = 6
+    NEG = 7
+    SELECT = 8
+    GATHER = 9
+    SCATTER = 10
+    CLAMP = 11
+    CAST_I4_F16 = 12
+    CAST_F16_I4 = 13
+    SCALE = 14
+
+
+LANES = 8
+
+
+def vec_execute(op: int, a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    """执行VEC ALU操作
+
+    Args:
+        op: 操作码 (VecOp枚举值)
+        a: 输入A, 8×FP16
+        b: 输入B, 8×FP16
+    Returns:
+        输出, 8×FP16 (CAST_F16_I4返回int8)
+    """
+    a = np.asarray(a, dtype=np.float16)
+    b = np.asarray(b, dtype=np.float16)
+    out = np.zeros(LANES, dtype=np.float16)
+
+    if op == VecOp.ADD:
+        out = a + b
+    elif op == VecOp.SUB:
+        out = a - b
+    elif op == VecOp.MUL:
+        out = a * b
+    elif op == VecOp.DIV:
+        out = a / b
+    elif op == VecOp.MAX:
+        out = np.maximum(a, b)
+    elif op == VecOp.MIN:
+        out = np.minimum(a, b)
+    elif op == VecOp.ABS:
+        out = np.abs(a)
+    elif op == VecOp.NEG:
+        out = -a
+    elif op == VecOp.SELECT:
+        out = np.where(b != 0, a, np.float16(0))
+    elif op == VecOp.GATHER:
+        indices = b.astype(np.int32) % LANES
+        out = a[indices]
+    elif op == VecOp.SCATTER:
+        indices = b.astype(np.int32) % LANES
+        out = np.zeros(LANES, dtype=np.float16)
+        for i in range(LANES):
+            out[indices[i]] = a[i]
+        return out
+    elif op == VecOp.CLAMP:
+        low, high = b[0], b[1]
+        out = np.clip(a, low, high)
+    elif op == VecOp.CAST_I4_F16:
+        # INT4(-8~7) → FP16, A的低4位作为有符号INT4
+        raw = a.view(np.uint16) & 0xF
+        signed = np.where(raw >= 8, raw.astype(np.int16) - 16, raw.astype(np.int16))
+        out = signed.astype(np.float16)
+    elif op == VecOp.CAST_F16_I4:
+        # FP16 → INT4, 截断到-8~7
+        clamped = np.clip(np.round(a).astype(np.int16), -8, 7)
+        return clamped.astype(np.int8)
+    elif op == VecOp.SCALE:
+        out = a * b[0]  # B[0]广播
+    else:
+        raise ValueError(f"未知VEC操作码: {op}")
+
+    return out.astype(np.float16)
