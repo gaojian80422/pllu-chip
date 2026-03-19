@@ -11,4 +11,5 @@ object GenerateVerilog extends App {
   )
   outCfg.generate(new FeedbackMux(cfg))
   outCfg.generate(new PriorityQueue(cfg))
+  outCfg.generate(new ReduceUnit(cfg))
 }
