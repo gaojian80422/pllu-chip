@@ -2,21 +2,21 @@
 
 ## 当前状态
 
-Phase 0 仿真器开发 — R9变更已应用，Step 7完成，准备开始 Step 8
+Phase 0 仿真器开发 — Step 8完成，准备开始 Step 9
 
 ## 下一步
 
-Step 8: message.py + barrier.py
-- 消息发送/接收/路由表匹配
-- WAIT_MSG挂起直到匹配消息到达
-- Barrier: 64个"完成"信号全到达后释放
+Step 9: pllu.py — 单PLLU完整集成
+- 连接所有子模块(Sequencer+MAC+VEC+LUT+Reduce+Feedback+L1+DMA+Message+Barrier)
+- 端到端Transformer层仿真
 
 ## 待办
 
-- Phase 0 Step 8-10 待实现
+- Phase 0 Step 9-10 待实现
 
 ## 已完成
 
+- Step 8: Message+Mesh+Barrier — 消息接口(4端口逐跳路由)+Barrier同步(树形归约6周期)+Sequencer stall/resume+PLLUNode集成, 40个测试
 - R9变更: SET_LUT范围配置、VEC DIV→保留、LUT新增Exp/Tanh/Reciprocal表、ONNX/多模态/多芯片文档
 - Step 7: Feedback+L1+DMA — 反馈总线、L1双缓冲、DMA传输, 13个测试
 - Step 6: Reduce+PQ — 6种归约+top-k队列, 22个测试
