@@ -44,7 +44,7 @@ PROGRESS.md 是状态快照，不是 devlog 副本。
 
 ### 验收标准
 
-- ISA：35条指令编解码往返一致
+- ISA：40条指令编解码往返一致
 - MAC：W4A4/W4A8/FP16三种模式 vs numpy参考值bit-exact
 - 完整Transformer层：vs llama.cpp参考余弦相似度 > 0.99
 - 所有测试用 `pytest sim/test/` 运行
@@ -61,7 +61,7 @@ PROGRESS.md 是状态快照，不是 devlog 副本。
 时钟: 500MHz | 功耗: 5.8W | 面积: ~40mm² | 封装: FCBGA-400
 
 每PLLU内部:
-  Sequencer (35条指令, 256条IRAM, 16×16-bit寄存器)
+  Sequencer (40条指令, 256条IRAM, 16×16-bit寄存器)
   → MAC Array (8×8脉动阵列, W4A4/W4A8/FP16, 含dequant+权重双缓冲)
   → VEC ALU (8-lane, 16种操作)
   → LUT (256条目, 插值)

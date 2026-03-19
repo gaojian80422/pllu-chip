@@ -12,7 +12,6 @@ Step 2: sequencer.py + test_sequencer.py
 
 ## 待办
 
-- P2: hardware_spec.md 指令计数"35条"应为"40条"（文档错误，不阻塞开发）
 - Phase 0 Step 2-10 待实现
 
 ## 已完成

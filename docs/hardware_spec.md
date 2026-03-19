@@ -86,7 +86,7 @@ pllu_tile_top
 PLLU ID: RISC-V在加载微程序时, 第0条指令的立即数填入该PLLU的ID(0-63)
 ```
 
-### 3.2 指令编码表 (35条)
+### 3.2 指令编码表 (40条)
 
 ```
 opcode  助记符              语义
@@ -162,7 +162,7 @@ opcode  助记符              语义
                               imm[1:0]=10: R[dst] = max(R[src1], R[src2])
                               imm[1:0]=11: R[dst] = min(R[src1], R[src2])
 
-指令总数: 35条 (opcode空间55%)
+指令总数: 40条 (opcode空间63%)
 保留: 0x06-0x07, 0x15-0x17, 0x25-0x27, 0x30-0x3F
 ```
 

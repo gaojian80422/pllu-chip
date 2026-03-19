@@ -7,7 +7,7 @@ import dataclasses
 
 
 class Opcode(enum.IntEnum):
-    """35条PLLU指令opcode, 值与hardware_spec.md §3.2一致"""
+    """40条PLLU指令opcode, 值与hardware_spec.md §3.2一致"""
     # 数据移动 (0x00-0x05)
     NOP = 0x00
     LOAD_IMM = 0x01

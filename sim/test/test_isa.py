@@ -1,7 +1,7 @@
 """ISA编解码、汇编/反汇编测试
 
 验收标准 (dev_guide.md §4 Step 1):
-- 35条指令编码/解码往返一致
+- 40条指令编码/解码往返一致
 - 汇编 LOAD_IMM R1, 42 → 编码 → 反汇编回原文
 """
 import pytest
@@ -46,7 +46,7 @@ def test_encode_decode_add_r():
 
 
 def test_roundtrip_all_opcodes():
-    """35条指令encode→decode往返, 未使用字段也保留(硬件don't-care)"""
+    """40条指令encode→decode往返, 未使用字段也保留(硬件don't-care)"""
     for op in Opcode:
         inst = Instruction(opcode=op, dst=2, src1=5, src2=7, imm=123)
         assert decode(encode(inst)) == inst, f"Roundtrip failed for {op.name}"
@@ -263,7 +263,7 @@ def test_asm_disasm_roundtrip():
 
 
 def test_full_35_encode_decode_roundtrip():
-    """35条指令全覆盖encode→decode"""
+    """40条指令全覆盖encode→decode"""
     for op in Opcode:
         inst = Instruction(opcode=op, dst=2, src1=5, src2=7, imm=123)
         word = encode(inst)
