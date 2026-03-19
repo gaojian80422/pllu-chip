@@ -96,3 +96,29 @@ class DmaController:
 
         self.transfer_count += 1
         return None
+
+    def transfer_2d(self, dst_val: int, src_addr: int, dst_addr: int,
+                    num_rows: int, base_sel: int, direction: int) -> str | None:
+        """2D DMA 传输
+
+        Args:
+            dst_val: R[dst] 编码: [15:8]=stride(×16B), [7:0]=row_width(×16B)
+            src_addr: 源地址(已×16)
+            dst_addr: 目标地址(已×16)
+            num_rows: 行数
+            base_sel: 基地址选择
+            direction: 传输方向
+        """
+        stride = ((dst_val >> 8) & 0xFF) * 16
+        row_width = (dst_val & 0xFF) * 16
+        for row in range(num_rows):
+            if direction in (DmaDirection.DRAM_TO_L1, DmaDirection.L2_TO_L1):
+                src = src_addr + row * stride
+                dst = dst_addr + row * row_width
+            else:
+                src = src_addr + row * row_width
+                dst = dst_addr + row * stride
+            error = self.transfer(src, dst, row_width, base_sel, direction)
+            if error:
+                return error
+        return None

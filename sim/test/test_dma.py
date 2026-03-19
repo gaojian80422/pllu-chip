@@ -237,3 +237,89 @@ def test_dma_bounds_error_l2():
     error = dma.transfer(src_offset=0x7FFFF0, dst_addr=0, length=32,
                          base_sel=0, direction=DmaDirection.L2_TO_L1)
     assert error == "dma_bounds"
+
+
+def test_dma_transfer_2d_basic():
+    """2D DMA: 4 行, 每行 16B, stride 32B"""
+    l1 = L1Sram()
+    dram = bytearray(1024)
+    for row in range(4):
+        for j in range(16):
+            dram[row * 32 + j] = row * 16 + j
+    dma = DmaController(l1=l1,
+                        dram_read=lambda addr, size: bytes(dram[addr:addr+size]))
+    dma.set_base(0, 0)
+    dma.transfer_2d(
+        dst_val=(2 << 8) | 1,  # stride=2(×16=32), row_width=1(×16=16B)
+        src_addr=0, dst_addr=0,
+        num_rows=4, base_sel=0, direction=DmaDirection.DRAM_TO_L1,
+    )
+    l1.swap_buffer()
+    for row in range(4):
+        block = l1.read_block(row * 16, 16)
+        for j in range(16):
+            assert block[j] == row * 16 + j, f"row={row}, j={j}"
+
+
+def test_dma_transfer_2d_l2_to_l1():
+    """2D DMA L2→L1 方向"""
+    from sim.l2_sram import L2Sram
+    l1 = L1Sram()
+    l2 = L2Sram()
+    for row in range(2):
+        data = np.arange(16, dtype=np.uint8) + row * 100
+        l2.write_block(0x1000 + row * 64, data)
+    dma = DmaController(l1=l1, l2=l2)
+    dma.transfer_2d(
+        dst_val=(4 << 8) | 1,  # stride=4(×16=64), row_width=1(×16=16B)
+        src_addr=0x1000, dst_addr=0,
+        num_rows=2, base_sel=DmaBaseSel.L2_DIRECT, direction=DmaDirection.L2_TO_L1,
+    )
+    l1.swap_buffer()
+    row0 = l1.read_block(0, 16)
+    row1 = l1.read_block(16, 16)
+    np.testing.assert_array_equal(row0, np.arange(16, dtype=np.uint8))
+    np.testing.assert_array_equal(row1, np.arange(16, dtype=np.uint8) + 100)
+
+
+def test_dma_transfer_2d_l1_to_dram():
+    """2D DMA L1→DRAM 方向"""
+    l1 = L1Sram()
+    writes = []
+    def dram_write(addr, data):
+        writes.append((addr, bytes(data)))
+    dma = DmaController(l1=l1, dram_write=dram_write)
+    dma.set_base(DmaBaseSel.KV, 0x2000)
+    for row in range(2):
+        data = np.full(16, row + 1, dtype=np.uint8)
+        l1.write_block(row * 16, data, is_dma=True)
+    dma.transfer_2d(
+        dst_val=(4 << 8) | 1,  # stride=4(×16=64), row_width=1(×16=16B)
+        src_addr=0, dst_addr=0,
+        num_rows=2, base_sel=DmaBaseSel.KV, direction=DmaDirection.L1_TO_DRAM,
+    )
+    assert len(writes) == 2
+    assert writes[0][0] == 0x2000
+    assert writes[1][0] == 0x2000 + 64
+
+
+def test_dma_transfer_2d_non_aligned_stride():
+    """2D DMA 非对齐 stride (stride != row_width)"""
+    l1 = L1Sram()
+    dram = bytearray(2048)
+    for row in range(3):
+        for j in range(16):
+            dram[row * 48 + j] = row * 16 + j
+    dma = DmaController(l1=l1,
+                        dram_read=lambda addr, size: bytes(dram[addr:addr+size]))
+    dma.set_base(0, 0)
+    dma.transfer_2d(
+        dst_val=(3 << 8) | 1,  # stride=3(×16=48), row_width=1(×16=16B)
+        src_addr=0, dst_addr=0,
+        num_rows=3, base_sel=0, direction=DmaDirection.DRAM_TO_L1,
+    )
+    l1.swap_buffer()
+    for row in range(3):
+        block = l1.read_block(row * 16, 16)
+        for j in range(16):
+            assert block[j] == row * 16 + j
