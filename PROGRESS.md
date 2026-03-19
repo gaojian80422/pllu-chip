@@ -2,12 +2,11 @@
 
 ## 当前状态
 
-**Phase 0.5b 计算单元配套 — 完成** (272个测试通过)
+**Phase 1 Sub1 计算单元 RTL — 完成** (Python 272 tests + cocotb 69 tests)
 
 ## 下一步
 
-Phase 1: RTL 开发 (SpinalHDL) — 五层验证体系
-- 月3: MacArray + VecAlu + LutUnit + ReduceUnit
+Phase 1 Sub2 (月4): 控制单元 RTL (Sequencer + MsgInterface) + 形式验证
 - Phase 0.5c (月4前): Debug Unit + 周期计数 (与RTL交织)
 
 ## 待解决问题
@@ -18,6 +17,7 @@ Phase 1: RTL 开发 (SpinalHDL) — 五层验证体系
 
 ## 已完成
 
+- Phase 1 Sub1: 计算单元RTL(6模块+69 cocotb tests) — FeedbackMux/PQ/Reduce/VecAlu/LUT/MAC + SpinalHDL环境
 - Phase 0.5b: 计算单元配套(+8个测试) — FP16舍入边界+Online Softmax精度链
 - Phase 0.5a: 仿真器完善(+16个测试) — DMA_REQ_2D实现+error_status统一+32层循环+RoPE+GQA+E2E
 - Step 10: Tile级协作 — Tile类(64 PLLU+Mesh+L2+DRAM)+GEMM/LayerNorm/FFN/Attention/Transformer验收, 14个测试
