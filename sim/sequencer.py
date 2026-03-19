@@ -35,6 +35,8 @@ class Sequencer:
       "send_msg": (src1_addr, length, target, msg_type) -> bool  # True成功, False=TX满
       "wait_msg": (msg_type) -> None
       "barrier": (imm) -> None
+      "set_prec": (imm) -> None  # 设置全局精度
+      "load_l1_v": (addr) -> int  # 128-bit向量读取
       "l1_read_word": (addr) -> int  # 16-bit word读取
       "l1_write_word": (addr, value) -> None  # 16-bit word写入
       "wait_done": (mask) -> None  # 等待计算完成
