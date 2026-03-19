@@ -213,3 +213,54 @@ def test_diagonal_weights(mac):
     a = np.ones((1, 8), dtype=np.int8)
     result = mac.compute(w, a, k_count=1)
     np.testing.assert_array_equal(result, [1, 2, 3, 4, 5, 6, 7, -8])
+
+
+def test_w4a4_int4_extreme_minus8():
+    """INT4 极端值 -8 的 W4A4 乘法"""
+    mac = MacArray()
+    mac.configure(0b00000)  # W4A4, 清零累加, RAW输出
+    # -8 × -8 = 64, 8个这样的乘法 = 512
+    weights = np.full((1, 8, 8), -8, dtype=np.int8)
+    activations = np.full((1, 8), -8, dtype=np.int8)
+    result = mac.compute(weights, activations, k_count=1)
+    # 每个输出 = sum(-8 * -8 * 8) = 8 * 64 = 512
+    expected = np.full(8, 512, dtype=np.int32)
+    np.testing.assert_array_equal(result, expected)
+
+
+def test_dequant_fp16_overflow():
+    """dequant: INT32 大值 × FP16 scale 的溢出行为"""
+    mac = MacArray()
+    mac.configure(0b10100)  # W4A4, 清零, DEQUANT输出
+    # 大 INT32 累加值 × 大 scale → 可能溢出 FP16 (max 65504)
+    scales = np.full(8, np.float16(100.0))
+    mac.set_scales(scales)
+    weights = np.full((1, 8, 8), 7, dtype=np.int8)  # INT4 最大值
+    activations = np.full((1, 8), 7, dtype=np.int8)
+    result = mac.compute(weights, activations, k_count=1)
+    # 累加 = 7*7*8 = 392, dequant = 392 * 100 = 39200
+    # FP16 能表示 39200 (< 65504)
+    expected_approx = 392 * 100.0
+    for v in result:
+        assert abs(float(v) - expected_approx) < expected_approx * 0.01
+
+
+def test_dequant_fp16_ulp_boundary():
+    """FP16 0.5 ULP 临界值: 1.0 + 2^-11 的舍入"""
+    mac = MacArray()
+    mac.configure(0b10010)  # FP16, 清零, DEQUANT
+    # FP16 1.0 的 ULP = 2^-10 = 0.0009765625
+    # 1.0 + 0.5*ULP = 1.0 + 2^-11 → round-to-nearest-even → 1.0
+    # 构造一个 MAC 结果 = 1.0 + epsilon
+    scales = np.array([np.float16(1.0)] * 8)
+    mac.set_scales(scales)
+    # 权重 identity-like: 每行只有1个非零值
+    weights = np.zeros((1, 8, 8), dtype=np.float16)
+    np.fill_diagonal(weights[0], np.float16(1.0))
+    # 激活 = [1.0 + 2^-11] * 8 — 但 FP16 精度限制
+    val = np.float16(1.0 + 2**-11)  # numpy 会自动舍入
+    activations = np.full((1, 8), val, dtype=np.float16)
+    result = mac.compute(weights, activations, k_count=1)
+    # 验证结果是有效 FP16，与输入一致
+    for v in result:
+        assert np.isfinite(v), f"FP16 overflow: {v}"

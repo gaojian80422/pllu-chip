@@ -288,3 +288,34 @@ def test_scale_negative():
     b = _fp16([-2, 0, 0, 0, 0, 0, 0, 0])
     np.testing.assert_array_equal(vec_execute(VecOp.SCALE, a, b),
                                    _fp16([-2, -4, -6, -8, -10, -12, -14, -16]))
+
+
+def test_add_fp16_ulp_rounding():
+    """FP16 ADD 舍入: 大数 + 小数的精度丢失"""
+    # FP16 max normal = 65504, 加一个小数
+    a = np.array([np.float16(65504)] * 8)
+    b = np.array([np.float16(1.0)] * 8)
+    result = vec_execute(VecOp.ADD, a, b)
+    # 65504 + 1 在 FP16 中: 65504 的 ULP = 64, 所以 +1 被舍入
+    for v in result:
+        assert v == np.float16(65504), f"Expected 65504, got {v}"
+
+
+def test_mul_fp16_subnormal():
+    """FP16 MUL 次正规数行为"""
+    # FP16 最小次正规数 ≈ 6e-8
+    a = np.array([np.float16(6e-5)] * 8)
+    b = np.array([np.float16(1e-3)] * 8)
+    result = vec_execute(VecOp.MUL, a, b)
+    ref = (a.astype(np.float32) * b.astype(np.float32)).astype(np.float16)
+    np.testing.assert_array_equal(result, ref)
+
+
+def test_scale_fp16_inf_handling():
+    """FP16 SCALE 溢出产生 inf"""
+    a = np.array([np.float16(65504)] * 8)
+    b = np.array([np.float16(2.0)] * 8)  # b[0] 用于 SCALE 广播
+    result = vec_execute(VecOp.SCALE, a, b)
+    # 65504 * 2 > 65504 → inf
+    for v in result:
+        assert np.isinf(v), f"Expected inf, got {v}"
