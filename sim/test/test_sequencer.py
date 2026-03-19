@@ -451,3 +451,48 @@ class TestSequencerStall:
         seq.regs[2] = 1
         seq.step()
         assert seq.stalled is False
+
+
+def test_illegal_instruction_reserved_opcode():
+    """保留 opcode 触发 illegal_inst 错误，Sequencer HALT"""
+    from sim.isa import Opcode, encode, Instruction
+    reserved_word = 0x06 << 26  # opcode 0x06 是保留区间
+    seq = Sequencer()
+    seq.load_program([reserved_word])
+    seq.run(max_cycles=10)
+    assert seq.halted
+    assert seq.error_illegal_inst
+
+
+def test_pllu_error_status_illegal_inst():
+    """Pllu 集成: 非法指令置 error_status[1]"""
+    from sim.pllu import Pllu
+    pllu = Pllu(pllu_id=0)
+    reserved_word = 0x06 << 26
+    pllu.sequencer.load_program([reserved_word])
+    pllu.sequencer.run(max_cycles=10)
+    pllu.sync_error_status()
+    assert pllu.error_status & 0x02
+    assert pllu.sequencer.halted
+
+
+def test_pllu_error_status_route_fail():
+    """Pllu 集成: 消息路由失败置 error_status[2]"""
+    from sim.pllu import Pllu
+    from sim.message import MessageUnit
+    msg_unit = MessageUnit(pllu_id=0)
+    pllu = Pllu(pllu_id=0, message_unit=msg_unit)
+    msg_unit.error_route_fail = True
+    pllu.sync_error_status()
+    assert pllu.error_status & 0x04
+
+
+def test_pllu_error_status_barrier_timeout():
+    """Pllu 集成: barrier 超时置 error_status[3]"""
+    from sim.pllu import Pllu
+    from sim.barrier import BarrierUnit
+    barrier = BarrierUnit(num_pllus=4)
+    pllu = Pllu(pllu_id=0, barrier_unit=barrier)
+    barrier.error_barrier_timeout = True
+    pllu.sync_error_status()
+    assert pllu.error_status & 0x08

@@ -892,3 +892,67 @@ class TestTransformer:
             residual_sim, residual_ref,
             err_msg="Residual data flow 不一致"
         )
+
+
+def test_multi_layer_param_table():
+    """4 层循环: LOOP_START/END + L1 参数表自动轮转
+
+    L1 参数表 (0x7E00-0x7FFF): 每层 8B (weight_offset + kv_offset + act_offset + pad)
+    微程序: 循环 4 次, 每次读不同层的参数偏移到寄存器, 存到 L1 data 区验证
+    """
+    tile = Tile(rows=2, cols=2, dram_size=64 * 1024)
+    tile.write_pllu_ids()
+
+    PARAM_TABLE_ADDR = 0x7E00
+    layer_params = [
+        (0x0100, 0x1000, 0x2000),
+        (0x0200, 0x1100, 0x2100),
+        (0x0300, 0x1200, 0x2200),
+        (0x0400, 0x1300, 0x2300),
+    ]
+
+    for pllu in tile.pllus:
+        for layer_idx, (w, k, a) in enumerate(layer_params):
+            base = PARAM_TABLE_ADDR + layer_idx * 8
+            pllu.l1.write_word(base, w)
+            pllu.l1.write_word(base + 2, k)
+            pllu.l1.write_word(base + 4, a)
+
+    # 参数表字偏移 = 0x7E00 / 2 = 0x3F00
+    # 0x3F00 超出 14-bit 有符号立即数正数范围, 用 LOAD_IMM(0x3F) + SHL_R(8) 构造
+    prog = [
+        # R4 = 0x3F, 再左移8位得 0x3F00 (参数表字地址基址)
+        encode(Instruction(Opcode.LOAD_IMM, dst=4, imm=0x3F)),
+        encode(Instruction(Opcode.SHL_R, dst=4, src1=4, imm=8)),
+        encode(Instruction(Opcode.LOAD_IMM, dst=5, imm=0)),   # 层索引
+        encode(Instruction(Opcode.LOAD_IMM, dst=6, imm=4)),   # 每层 4 字
+        encode(Instruction(Opcode.LOAD_IMM, dst=7, imm=1)),   # 常数 1
+        # LOOP 4 次
+        encode(Instruction(Opcode.LOOP_START, imm=4)),
+        # R8 = R5 * 4
+        encode(Instruction(Opcode.MUL_R, dst=8, src1=5, src2=6)),
+        # R9 = PARAM_BASE + R8
+        encode(Instruction(Opcode.ADD_R, dst=9, src1=4, src2=8)),
+        # R3 = L1[R9 + 0] (weight_offset)
+        encode(Instruction(Opcode.LOAD_L1, dst=3, src1=9, imm=0)),
+        # STORE_L1: 存到 L1[R5 + 0]
+        encode(Instruction(Opcode.STORE_L1, src2=3, src1=5, imm=0)),
+        # R5 += 1
+        encode(Instruction(Opcode.ADD_R, dst=5, src1=5, src2=7)),
+        encode(Instruction(Opcode.LOOP_END)),
+        encode(Instruction(Opcode.HALT)),
+    ]
+
+    tile.load_program(prog)
+    tile.run(max_cycles=10000)
+
+    for pllu in tile.pllus:
+        assert pllu.sequencer.halted
+        for layer_idx in range(4):
+            stored = pllu.l1.read_word(layer_idx * 2)
+            expected = layer_params[layer_idx][0]
+            assert stored == expected, (
+                f"PLLU {pllu.pllu_id} layer {layer_idx}: "
+                f"got 0x{stored:04X}, expected 0x{expected:04X}"
+            )
+        assert pllu.sequencer.regs[13] == 0

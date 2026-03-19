@@ -59,3 +59,7 @@ class L1Sram:
         phys = self._map_addr(addr, is_dma) % self.SIZE
         d = np.frombuffer(data, dtype=np.uint8) if isinstance(data, bytes) else data
         self.data[phys:phys+len(d)] = d
+
+    def check_bounds(self, addr: int, size: int) -> bool:
+        """检查地址是否越界。返回 True 表示越界。"""
+        return (addr + size) > self.SIZE

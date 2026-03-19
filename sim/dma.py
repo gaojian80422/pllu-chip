@@ -50,8 +50,8 @@ class DmaController:
             self.base_regs[sel] = addr
 
     def transfer(self, src_offset: int, dst_addr: int, length: int,
-                 base_sel: int, direction: int):
-        """执行DMA传输
+                 base_sel: int, direction: int) -> str | None:
+        """执行DMA传输。返回 None 表示成功，错误字符串表示失败。
 
         Args:
             src_offset: 源偏移(已×16)
@@ -61,25 +61,64 @@ class DmaController:
             direction: 传输方向
         """
         if direction == DmaDirection.DRAM_TO_L1:
+            if self.l1 and self.l1.check_bounds(dst_addr, length):
+                return "dma_bounds"
             dram_addr = self.base_regs[base_sel] + src_offset if base_sel < 3 else src_offset
             if self._dram_read and self.l1:
                 data = self._dram_read(dram_addr, length)
                 self.l1.write_block(dst_addr, data, is_dma=True)
 
         elif direction == DmaDirection.L1_TO_DRAM:
+            if self.l1 and self.l1.check_bounds(src_offset, length):
+                return "dma_bounds"
             dram_addr = self.base_regs[base_sel] + dst_addr if base_sel < 3 else dst_addr
             if self._dram_write and self.l1:
                 data = self.l1.read_block(src_offset, length, is_dma=True)
                 self._dram_write(dram_addr, data)
 
         elif direction == DmaDirection.L2_TO_L1:
+            if self.l2 and (src_offset + length) > self.l2.SIZE:
+                return "dma_bounds"
+            if self.l1 and self.l1.check_bounds(dst_addr, length):
+                return "dma_bounds"
             if self.l2 and self.l1:
                 data = self.l2.read_block(src_offset, length)
                 self.l1.write_block(dst_addr, data, is_dma=True)
 
         elif direction == DmaDirection.L1_TO_L2:
+            if self.l1 and self.l1.check_bounds(src_offset, length):
+                return "dma_bounds"
+            if self.l2 and (dst_addr + length) > self.l2.SIZE:
+                return "dma_bounds"
             if self.l1 and self.l2:
                 data = self.l1.read_block(src_offset, length, is_dma=True)
                 self.l2.write_block(dst_addr, data)
 
         self.transfer_count += 1
+        return None
+
+    def transfer_2d(self, dst_val: int, src_addr: int, dst_addr: int,
+                    num_rows: int, base_sel: int, direction: int) -> str | None:
+        """2D DMA 传输
+
+        Args:
+            dst_val: R[dst] 编码: [15:8]=stride(×16B), [7:0]=row_width(×16B)
+            src_addr: 源地址(已×16)
+            dst_addr: 目标地址(已×16)
+            num_rows: 行数
+            base_sel: 基地址选择
+            direction: 传输方向
+        """
+        stride = ((dst_val >> 8) & 0xFF) * 16
+        row_width = (dst_val & 0xFF) * 16
+        for row in range(num_rows):
+            if direction in (DmaDirection.DRAM_TO_L1, DmaDirection.L2_TO_L1):
+                src = src_addr + row * stride
+                dst = dst_addr + row * row_width
+            else:
+                src = src_addr + row * row_width
+                dst = dst_addr + row * stride
+            error = self.transfer(src, dst, row_width, base_sel, direction)
+            if error:
+                return error
+        return None

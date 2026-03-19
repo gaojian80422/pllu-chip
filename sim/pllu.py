@@ -36,6 +36,7 @@ class Pllu:
             dram_read=dram_read, dram_write=dram_write,
         )
         self.precision = 0  # SET_PREC 全局默认精度
+        self.error_status = 0  # 8-bit: [0]=dma_bounds [1]=illegal_inst [2]=route_fail [3]=barrier_timeout
 
         # 外部共享模块
         self.message_unit = message_unit
@@ -69,10 +70,8 @@ class Pllu:
             "wait_msg": self._on_wait_msg,
             "barrier": self._on_barrier,
             # DMA
-            "dma_req": lambda src, dst, length, base_sel, direction: (
-                self.dma.transfer(src, dst, length, base_sel, direction)
-            ),
-            "dma_req_2d": lambda dst_val, s1, s2, imm: None,  # 预留
+            "dma_req": self._on_dma_req,
+            "dma_req_2d": self._on_dma_req_2d,
             "dma_wait": lambda: None,  # 功能仿真同步完成
             "swap_buffer": lambda: self.l1.swap_buffer(),
             # L1 SRAM
@@ -179,6 +178,31 @@ class Pllu:
         self.pq.push(value, index)
 
     # --- 配置回调 ---
+
+    def _on_dma_req(self, src, dst, length, base_sel, direction):
+        """DMA_REQ 回调，带错误检测"""
+        error = self.dma.transfer(src, dst, length, base_sel, direction)
+        if error == "dma_bounds":
+            self.error_status |= 0x01
+
+    def _on_dma_req_2d(self, dst_val, src_addr, dst_addr, imm):
+        """DMA_REQ_2D 回调"""
+        num_rows = imm & 0x7F
+        base_sel = (imm >> 10) & 0x3
+        direction = (imm >> 12) & 0x3
+        error = self.dma.transfer_2d(dst_val, src_addr, dst_addr,
+                                     num_rows, base_sel, direction)
+        if error == "dma_bounds":
+            self.error_status |= 0x01
+
+    def sync_error_status(self):
+        """从各子模块同步错误标志到统一 error_status"""
+        if self.sequencer.error_illegal_inst:
+            self.error_status |= 0x02
+        if self.message_unit and hasattr(self.message_unit, 'error_route_fail') and self.message_unit.error_route_fail:
+            self.error_status |= 0x04
+        if self.barrier_unit and hasattr(self.barrier_unit, 'error_barrier_timeout') and self.barrier_unit.error_barrier_timeout:
+            self.error_status |= 0x08
 
     def _on_set_prec(self, imm: int):
         """SET_PREC: 记录全局默认精度"""

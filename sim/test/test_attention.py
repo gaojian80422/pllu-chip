@@ -10,6 +10,7 @@ import numpy as np
 import pytest
 from sim.pllu import Pllu
 from sim.isa import Opcode, Instruction, encode
+from sim.tile import Tile
 
 
 def cosine_similarity(a, b):
@@ -303,3 +304,177 @@ class TestAttention:
             rtol=0.05, atol=0.05,
             err_msg="Causal attention output 不匹配参考"
         )
+
+
+def test_gqa_conditional_kv_write():
+    """GQA: 仅 pllu_id%4==0 的 PLLU 写 KV Cache 到 DRAM"""
+    tile = Tile(rows=2, cols=2, dram_size=64 * 1024)
+    tile.write_pllu_ids()
+
+    kv_base = 0x1000
+    tile.set_dma_bases(kv=kv_base)
+
+    # 数据写到 DMA 侧 (L1→DRAM 读 DMA 侧)
+    for i, pllu in enumerate(tile.pllus):
+        kv_data = np.full(8, i + 1, dtype=np.float16)
+        pllu.l1.write_block(0, kv_data.tobytes(), is_dma=True)
+
+    # 微程序 (9 条, 索引 0-8):
+    #   0: LOAD_IMM R3, 3          # 掩码
+    #   1: AND_R R4, R1, R3        # R4 = pllu_id & 3
+    #   2: CMP_R R5, R4, R0, EQ   # R5 = (R4==0) ? 1 : 0
+    #   3: BRANCH_IF R5, +2        # taken → PC=5 (LOAD_IMM R6)
+    #   4: BRANCH +4               # → PC=8 (HALT)
+    #   5: LOAD_IMM R6, 0          # src slot
+    #   6: LOAD_IMM R7, 0          # dst offset
+    #   7: DMA_REQ                  # L1→DRAM
+    #   8: HALT
+    prog = [
+        encode(Instruction(Opcode.LOAD_IMM, dst=3, imm=3)),          # 0
+        encode(Instruction(Opcode.AND_R, dst=4, src1=1, src2=3)),    # 1
+        encode(Instruction(Opcode.CMP_R, dst=5, src1=4, src2=0, imm=1)),  # 2
+        encode(Instruction(Opcode.BRANCH_IF, src1=5, imm=2)),        # 3
+        encode(Instruction(Opcode.BRANCH, imm=4)),                   # 4
+        encode(Instruction(Opcode.LOAD_IMM, dst=6, imm=0)),          # 5
+        encode(Instruction(Opcode.LOAD_IMM, dst=7, imm=0)),          # 6
+        encode(Instruction(Opcode.DMA_REQ, src1=6, src2=7,
+                           imm=1 | (1 << 10) | (1 << 12))),         # 7
+        encode(Instruction(Opcode.HALT)),                            # 8
+    ]
+
+    tile.load_program(prog)
+    tile.run(max_cycles=10000)
+
+    # 验证: 只有 PLLU 0 写了 DRAM
+    kv_written = np.frombuffer(tile.dram_read_block(kv_base, 16), dtype=np.float16)
+    assert all(v == np.float16(1.0) for v in kv_written), (
+        f"KV 应为 PLLU 0 的值 (1.0), got {kv_written}")
+
+    kv_rest = np.frombuffer(tile.dram_read_block(kv_base + 16, 48), dtype=np.float16)
+    assert all(v == 0 for v in kv_rest), (
+        f"PLLU 1-3 不应写 DRAM, got {kv_rest}")
+
+
+def test_rope_workflow():
+    """RoPE: R2=position → L2 DMA cos/sin → VEC GATHER+MUL+SUB/ADD 旋转"""
+    tile = Tile(rows=2, cols=2, dram_size=64 * 1024)
+    tile.write_pllu_ids()
+
+    np.random.seed(77)
+    position = 42
+    head_dim = 8
+    half_dim = head_dim // 2
+
+    freqs = 1.0 / (10000.0 ** (np.arange(0, half_dim) * 2.0 / head_dim))
+    cos_vals = np.cos(position * freqs).astype(np.float16)
+    sin_vals = np.sin(position * freqs).astype(np.float16)
+    cos_full = np.repeat(cos_vals, 2).astype(np.float16)
+    sin_full = np.repeat(sin_vals, 2).astype(np.float16)
+
+    Q_vecs = [(np.random.randn(head_dim) * 0.5).astype(np.float16) for _ in range(4)]
+
+    # L2 用低地址 (slot 512, 513) 以适配 14-bit 立即数
+    ROPE_L2_BASE = 0x2000
+    tile.l2.write_block(ROPE_L2_BASE, cos_full.tobytes())
+    tile.l2.write_block(ROPE_L2_BASE + 16, sin_full.tobytes())
+
+    # 旋转辅助向量
+    swap_idx  = np.array([1, 0, 3, 2, 5, 4, 7, 6], dtype=np.float16)  # 奇偶交换索引
+    even_mask = np.array([1, 0, 1, 0, 1, 0, 1, 0], dtype=np.float16)  # 偶数位置掩码
+    odd_mask  = np.array([0, 1, 0, 1, 0, 1, 0, 1], dtype=np.float16)  # 奇数位置掩码
+
+    tile.write_position(position)
+
+    L2_COS_SLOT = ROPE_L2_BASE // 16   # 512
+    L2_SIN_SLOT = (ROPE_L2_BASE + 16) // 16  # 513
+
+    # L1 slot 分配 (DMA 侧预写, active_buf=0 时映射到 Buffer B)
+    #   0  = Q
+    #   12 = swap_idx
+    #   13 = even_mask
+    #   14 = odd_mask
+    # DMA 加载 (也写到 Buffer B):
+    #   1  = cos_full
+    #   2  = sin_full
+    # 计算临时 slot:
+    #   3  = Q_rot = GATHER(Q, swap_idx)
+    #   4  = t1 = Q * cos
+    #   5  = t2 = Q_rot * sin
+    #   6  = even_res = t1 - t2
+    #   7  = odd_res  = t1 + t2
+    #   8  = p1 = SELECT(even_res, even_mask)
+    #   9  = p2 = SELECT(odd_res,  odd_mask)
+    #   11 = result = p1 + p2
+    for i, pllu in enumerate(tile.pllus):
+        pllu.l1.write_block(0 * 16, Q_vecs[i].tobytes(), is_dma=True)
+        pllu.l1.write_block(12 * 16, swap_idx.tobytes(),  is_dma=True)
+        pllu.l1.write_block(13 * 16, even_mask.tobytes(), is_dma=True)
+        pllu.l1.write_block(14 * 16, odd_mask.tobytes(),  is_dma=True)
+
+    prog = [
+        # DMA L2→L1: cos/sin → Buffer B (DMA 侧, active_buf=0)
+        encode(Instruction(Opcode.LOAD_IMM, dst=3, imm=L2_COS_SLOT & 0x3FFF)),
+        encode(Instruction(Opcode.LOAD_IMM, dst=4, imm=1)),
+        encode(Instruction(Opcode.DMA_REQ, src1=3, src2=4,
+                           imm=1 | (0 << 10) | (2 << 12))),
+        encode(Instruction(Opcode.LOAD_IMM, dst=3, imm=L2_SIN_SLOT & 0x3FFF)),
+        encode(Instruction(Opcode.LOAD_IMM, dst=4, imm=2)),
+        encode(Instruction(Opcode.DMA_REQ, src1=3, src2=4,
+                           imm=1 | (0 << 10) | (2 << 12))),
+        # SWAP: Buffer B → 计算侧 (Q/cos/sin/swap_idx/mask 全在计算侧)
+        encode(Instruction(Opcode.SWAP_BUFFER)),
+
+        # 寄存器初始化 (slot 地址)
+        encode(Instruction(Opcode.LOAD_IMM, dst=3,  imm=0)),   # R3  = Q
+        encode(Instruction(Opcode.LOAD_IMM, dst=4,  imm=12)),  # R4  = swap_idx
+        encode(Instruction(Opcode.LOAD_IMM, dst=5,  imm=1)),   # R5  = cos
+        encode(Instruction(Opcode.LOAD_IMM, dst=6,  imm=2)),   # R6  = sin
+        encode(Instruction(Opcode.LOAD_IMM, dst=7,  imm=13)),  # R7  = even_mask
+        encode(Instruction(Opcode.LOAD_IMM, dst=8,  imm=14)),  # R8  = odd_mask
+        encode(Instruction(Opcode.LOAD_IMM, dst=9,  imm=3)),   # R9  = Q_rot
+        encode(Instruction(Opcode.LOAD_IMM, dst=10, imm=4)),   # R10 = t1
+        encode(Instruction(Opcode.LOAD_IMM, dst=11, imm=5)),   # R11 = t2
+        encode(Instruction(Opcode.LOAD_IMM, dst=12, imm=6)),   # R12 = even_res
+        encode(Instruction(Opcode.LOAD_IMM, dst=13, imm=7)),   # R13 = odd_res
+        encode(Instruction(Opcode.LOAD_IMM, dst=14, imm=8)),   # R14 = p1
+        encode(Instruction(Opcode.LOAD_IMM, dst=15, imm=11)),  # R15 = result
+
+        # Q_rot = GATHER(Q, swap_idx)   → slot 3
+        encode(Instruction(Opcode.VEC_OP, dst=9, src1=3, src2=4, imm=9)),
+        # t1 = Q * cos                  → slot 4
+        encode(Instruction(Opcode.VEC_OP, dst=10, src1=3, src2=5, imm=2)),
+        # t2 = Q_rot * sin              → slot 5
+        encode(Instruction(Opcode.VEC_OP, dst=11, src1=9, src2=6, imm=2)),
+        # even_res = t1 - t2            → slot 6
+        encode(Instruction(Opcode.VEC_OP, dst=12, src1=10, src2=11, imm=1)),
+        # odd_res = t1 + t2             → slot 7
+        encode(Instruction(Opcode.VEC_OP, dst=13, src1=10, src2=11, imm=0)),
+        # p1 = SELECT(even_res, even_mask) → slot 8 (偶数位置保留)
+        encode(Instruction(Opcode.VEC_OP, dst=14, src1=12, src2=7, imm=8)),
+        # p2 = SELECT(odd_res, odd_mask)   → slot 9 (奇数位置保留, 复用 Q_rot slot)
+        encode(Instruction(Opcode.VEC_OP, dst=9,  src1=13, src2=8, imm=8)),
+        # result = p1 + p2              → slot 11
+        encode(Instruction(Opcode.VEC_OP, dst=15, src1=14, src2=9, imm=0)),
+
+        encode(Instruction(Opcode.HALT)),
+    ]
+
+    tile.load_program(prog)
+    tile.run(max_cycles=100_000)
+
+    for i, pllu in enumerate(tile.pllus):
+        result = np.frombuffer(pllu.l1.read_block(11 * 16, 16), dtype=np.float16)
+        Q = Q_vecs[i].astype(np.float32)
+        cos_f = cos_full.astype(np.float32)
+        sin_f = sin_full.astype(np.float32)
+
+        Q_ref = np.zeros_like(Q)
+        for j in range(half_dim):
+            Q_ref[2*j]   = Q[2*j]*cos_f[2*j]   - Q[2*j+1]*sin_f[2*j]
+            Q_ref[2*j+1] = Q[2*j]*sin_f[2*j+1] + Q[2*j+1]*cos_f[2*j+1]
+        Q_ref_fp16 = Q_ref.astype(np.float16)
+
+        cos_sim = np.dot(result.astype(float), Q_ref_fp16.astype(float)) / (
+            np.linalg.norm(result.astype(float)) * np.linalg.norm(Q_ref_fp16.astype(float)) + 1e-10)
+        assert cos_sim > 0.95, (
+            f"PLLU {pllu.pllu_id} RoPE cos_sim={cos_sim:.4f}")
