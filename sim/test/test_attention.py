@@ -478,3 +478,108 @@ def test_rope_workflow():
             np.linalg.norm(result.astype(float)) * np.linalg.norm(Q_ref_fp16.astype(float)) + 1e-10)
         assert cos_sim > 0.95, (
             f"PLLU {pllu.pllu_id} RoPE cos_sim={cos_sim:.4f}")
+
+
+def test_online_softmax_precision_chain():
+    """Online Softmax 五步级联精度: Reduce(MAX)→LUT(EXP)→Reduce(SUM)→LUT(Reciprocal)→VEC(MUL)
+
+    验证从 logits 到 softmax 权重的完整精度链。
+
+    注意: make_reciprocal_table 使用对数间距, 其 range 是 [log10(x_min), log10(x_max)],
+    查表前需先对输入取 log10 转换到对数域。
+    """
+    from sim.pllu import Pllu
+    from sim.lut import make_exp_table, make_reciprocal_table
+    from sim.reduce import reduce_execute, ReduceOp
+    from sim.vec import vec_execute, VecOp
+
+    np.random.seed(55)
+    pllu = Pllu(pllu_id=0)
+
+    # 8 个 FP16 logits (包含正负值)
+    logits = np.array([2.0, 1.0, 0.1, -1.0, 3.0, -2.0, 0.5, 1.5], dtype=np.float16)
+
+    # Step 1: Reduce MAX
+    max_val = reduce_execute(ReduceOp.MAX, logits)
+    max_scalar = np.float16(max_val[0])
+
+    # Step 2: Subtract max + LUT EXP
+    shifted = (logits.astype(np.float32) - float(max_scalar)).astype(np.float16)
+    exp_table, exp_min, exp_max = make_exp_table(256)
+    pllu.lut.load_table(exp_table, exp_min, exp_max)
+    exp_vals = pllu.lut.lookup(shifted)
+
+    # Step 3: Reduce SUM
+    sum_val = reduce_execute(ReduceOp.SUM, exp_vals)
+    sum_scalar = np.float16(sum_val[0])
+
+    # Step 4: LUT Reciprocal
+    # make_reciprocal_table 使用对数间距: range 是 [log10(x_min), log10(x_max)]
+    # 查表前需将 sum_scalar 转为 log10 域
+    recip_table, recip_min, recip_max = make_reciprocal_table(256)
+    sum_log10 = np.float16(np.log10(float(sum_scalar)))
+    pllu.lut.load_table(recip_table, recip_min, recip_max)
+    inv_sum = pllu.lut.lookup(np.array([sum_log10], dtype=np.float16))
+
+    # Step 5: VEC MUL (exp_vals * inv_sum)
+    inv_sum_broadcast = np.full(8, inv_sum[0], dtype=np.float16)
+    softmax_result = vec_execute(VecOp.MUL, exp_vals, inv_sum_broadcast)
+
+    # NumPy 参考 (FP64)
+    logits_f64 = logits.astype(np.float64)
+    ref = np.exp(logits_f64 - np.max(logits_f64))
+    ref = ref / np.sum(ref)
+    ref_fp16 = ref.astype(np.float16)
+
+    # 验证: 最大绝对误差 < 0.01
+    max_abs_err = np.max(np.abs(softmax_result.astype(np.float32) - ref_fp16.astype(np.float32)))
+    assert max_abs_err < 0.01, (
+        f"Softmax max_abs_err={max_abs_err:.6f}\n"
+        f"  result={softmax_result}\n  ref={ref_fp16}")
+
+    # 验证: 和接近 1.0
+    total = np.sum(softmax_result.astype(np.float32))
+    assert abs(total - 1.0) < 0.05, f"Softmax sum={total:.4f}, expected ~1.0"
+
+
+def test_online_softmax_extreme_values():
+    """Online Softmax 极端值: 大正数和大负数
+
+    注意: make_reciprocal_table 使用对数间距, 查表前需先对输入取 log10。
+    """
+    from sim.pllu import Pllu
+    from sim.lut import make_exp_table, make_reciprocal_table
+    from sim.reduce import reduce_execute, ReduceOp
+    from sim.vec import vec_execute, VecOp
+
+    pllu = Pllu(pllu_id=0)
+
+    # 极端 logits: 一个很大，其余很小 → softmax 应接近 one-hot
+    logits = np.array([100.0, -100.0, -100.0, -100.0, -100.0, -100.0, -100.0, -100.0],
+                      dtype=np.float16)
+    # 注意: FP16 max = 65504, 100 没问题
+
+    max_val = reduce_execute(ReduceOp.MAX, logits)
+    max_scalar = np.float16(max_val[0])
+
+    shifted = (logits.astype(np.float32) - float(max_scalar)).astype(np.float16)
+    exp_table, exp_min, exp_max = make_exp_table(256)
+    pllu.lut.load_table(exp_table, exp_min, exp_max)
+    exp_vals = pllu.lut.lookup(shifted)
+
+    sum_val = reduce_execute(ReduceOp.SUM, exp_vals)
+    sum_scalar = np.float16(sum_val[0])
+
+    # make_reciprocal_table 使用对数间距, 查表前需将 sum_scalar 转为 log10 域
+    recip_table, recip_min, recip_max = make_reciprocal_table(256)
+    sum_log10 = np.float16(np.log10(float(sum_scalar)))
+    pllu.lut.load_table(recip_table, recip_min, recip_max)
+    inv_sum = pllu.lut.lookup(np.array([sum_log10], dtype=np.float16))
+
+    inv_sum_broadcast = np.full(8, inv_sum[0], dtype=np.float16)
+    softmax_result = vec_execute(VecOp.MUL, exp_vals, inv_sum_broadcast)
+
+    # 第一个元素应接近 1.0，其余接近 0.0
+    assert float(softmax_result[0]) > 0.9, f"Expected ~1.0, got {softmax_result[0]}"
+    for i in range(1, 8):
+        assert float(softmax_result[i]) < 0.01, f"Expected ~0.0, got {softmax_result[i]}"
