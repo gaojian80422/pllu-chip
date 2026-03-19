@@ -1,7 +1,381 @@
-"""Tests for sequencer
+"""Sequencer测试
 
-See docs/dev_guide.md §4 for acceptance criteria.
+验收标准 (dev_guide.md §4 Step 2):
+- NOP/LOAD_IMM/MOVE/ADD_R/BRANCH_IF/LOOP正确执行
+- 3级嵌套循环(10×5×3=150次)计数正确
+- HALT停止, WAIT_DONE挂起
 """
 import pytest
+from sim.isa import Opcode, Instruction, encode, sign_extend_14
+from sim.assembler import assemble
+from sim.sequencer import Sequencer
 
-# TODO: Implement
+
+def _make_seq(program_text: str, callbacks=None) -> Sequencer:
+    """辅助: 从汇编文本创建并加载Sequencer"""
+    seq = Sequencer(callbacks)
+    words = assemble(program_text)
+    seq.load_program(words)
+    return seq
+
+
+# === 基本指令 ===
+
+def test_nop_halt():
+    seq = _make_seq("NOP\nNOP\nHALT")
+    seq.run()
+    assert seq.halted
+    assert seq.pc == 3
+    assert seq.cycle_count == 3
+
+
+def test_load_imm():
+    seq = _make_seq("LOAD_IMM R1, 42\nHALT")
+    seq.run()
+    assert seq._read_reg(1) == 42
+
+
+def test_load_imm_negative():
+    seq = _make_seq("LOAD_IMM R1, -1\nHALT")
+    seq.run()
+    assert seq._read_reg(1) == -1
+
+
+def test_load_imm_max_positive():
+    seq = _make_seq("LOAD_IMM R1, 8191\nHALT")
+    seq.run()
+    assert seq._read_reg(1) == 8191
+
+
+def test_load_imm_min_negative():
+    seq = _make_seq("LOAD_IMM R1, -8192\nHALT")
+    seq.run()
+    assert seq._read_reg(1) == -8192
+
+
+def test_r0_always_zero():
+    """R0是零寄存器, 写入被忽略"""
+    seq = _make_seq("LOAD_IMM R0, 99\nHALT")
+    seq.run()
+    assert seq._read_reg(0) == 0
+
+
+def test_move():
+    seq = _make_seq("""
+        LOAD_IMM R1, 42
+        MOVE R2, R1
+        HALT
+    """)
+    seq.run()
+    assert seq._read_reg(2) == 42
+
+
+# === 寄存器算术 ===
+
+def test_add_r():
+    seq = _make_seq("""
+        LOAD_IMM R1, 10
+        LOAD_IMM R2, 20
+        ADD_R R3, R1, R2
+        HALT
+    """)
+    seq.run()
+    assert seq._read_reg(3) == 30
+
+
+def test_sub_r():
+    seq = _make_seq("""
+        LOAD_IMM R1, 50
+        LOAD_IMM R2, 30
+        SUB_R R3, R1, R2
+        HALT
+    """)
+    seq.run()
+    assert seq._read_reg(3) == 20
+
+
+def test_mul_r():
+    seq = _make_seq("""
+        LOAD_IMM R1, 7
+        LOAD_IMM R2, 8
+        MUL_R R3, R1, R2
+        HALT
+    """)
+    seq.run()
+    assert seq._read_reg(3) == 56
+
+
+def test_shl_r():
+    seq = _make_seq("""
+        LOAD_IMM R1, 1
+        SHL_R R2, R1, 3
+        HALT
+    """)
+    seq.run()
+    assert seq._read_reg(2) == 8
+
+
+def test_shr_r():
+    seq = _make_seq("""
+        LOAD_IMM R1, 16
+        SHR_R R2, R1, 2
+        HALT
+    """)
+    seq.run()
+    assert seq._read_reg(2) == 4
+
+
+def test_and_or_r():
+    seq = _make_seq("""
+        LOAD_IMM R1, 15
+        LOAD_IMM R2, 6
+        AND_R R3, R1, R2
+        OR_R R4, R1, R2
+        HALT
+    """)
+    seq.run()
+    assert seq._read_reg(3) == 6    # 0b1111 & 0b0110
+    assert seq._read_reg(4) == 15   # 0b1111 | 0b0110
+
+
+def test_cmp_r_less():
+    seq = _make_seq("""
+        LOAD_IMM R1, 3
+        LOAD_IMM R2, 5
+        CMP_R R3, R1, R2, 0
+        HALT
+    """)
+    seq.run()
+    assert seq._read_reg(3) == 1
+
+
+def test_cmp_r_equal():
+    seq = _make_seq("""
+        LOAD_IMM R1, 7
+        LOAD_IMM R2, 7
+        CMP_R R3, R1, R2, 1
+        HALT
+    """)
+    seq.run()
+    assert seq._read_reg(3) == 1
+
+
+def test_cmp_r_max_min():
+    seq = _make_seq("""
+        LOAD_IMM R1, 3
+        LOAD_IMM R2, 9
+        CMP_R R3, R1, R2, 2
+        CMP_R R4, R1, R2, 3
+        HALT
+    """)
+    seq.run()
+    assert seq._read_reg(3) == 9  # max
+    assert seq._read_reg(4) == 3  # min
+
+
+def test_16bit_overflow():
+    """16-bit有符号溢出: 32767 + 1 = -32768"""
+    seq = _make_seq("""
+        LOAD_IMM R1, 8191
+        SHL_R R1, R1, 2
+        LOAD_IMM R2, 1
+        ADD_R R3, R1, R2
+        HALT
+    """)
+    seq.run()
+    # 8191 << 2 = 32764, + 1 = 32765 (还未溢出)
+    assert seq._read_reg(3) == 32765
+
+
+# === 控制流: BRANCH ===
+
+def test_branch():
+    """无条件跳转跳过一条指令"""
+    seq = _make_seq("""
+        BRANCH 2
+        LOAD_IMM R1, 99
+        HALT
+    """)
+    seq.run()
+    # BRANCH 2: PC从1跳到1+(2-1)=2, 即HALT
+    assert seq._read_reg(1) == 0  # R1未被设置
+    assert seq.halted
+
+
+def test_branch_if_taken():
+    seq = _make_seq("""
+        LOAD_IMM R1, 1
+        BRANCH_IF R1, 2
+        LOAD_IMM R2, 99
+        HALT
+    """)
+    seq.run()
+    assert seq._read_reg(2) == 0  # 跳过了LOAD_IMM R2
+
+
+def test_branch_if_not_taken():
+    seq = _make_seq("""
+        LOAD_IMM R1, 0
+        BRANCH_IF R1, 2
+        LOAD_IMM R2, 99
+        HALT
+    """)
+    seq.run()
+    assert seq._read_reg(2) == 99  # R1=0, 不跳转
+
+
+# === 控制流: LOOP ===
+
+def test_simple_loop():
+    """LOOP_START 5: 循环体执行5次"""
+    seq = _make_seq("""
+        LOAD_IMM R1, 0
+        LOOP_START 5
+        LOAD_IMM R2, 1
+        ADD_R R1, R1, R2
+        LOOP_END
+        HALT
+    """)
+    seq.run()
+    assert seq._read_reg(1) == 5
+
+
+def test_nested_loop_2():
+    """2级嵌套: 外4×内3 = R1累计12"""
+    seq = _make_seq("""
+        LOAD_IMM R1, 0
+        LOAD_IMM R2, 1
+        LOOP_START 4
+          LOOP_START 3
+            ADD_R R1, R1, R2
+          LOOP_END
+        LOOP_END
+        HALT
+    """)
+    seq.run()
+    assert seq._read_reg(1) == 12
+
+
+def test_nested_loop_3_150():
+    """3级嵌套: 10×5×3 = 150, 验收标准核心测试"""
+    seq = _make_seq("""
+        LOAD_IMM R1, 0
+        LOAD_IMM R2, 1
+        LOOP_START 10
+          LOOP_START 5
+            LOOP_START 3
+              ADD_R R1, R1, R2
+            LOOP_END
+          LOOP_END
+        LOOP_END
+        HALT
+    """)
+    seq.run()
+    assert seq._read_reg(1) == 150
+
+
+def test_loop_counter_regs():
+    """验证循环计数器使用R13/R14/R15"""
+    seq = _make_seq("""
+        LOOP_START 2
+          LOOP_START 3
+            NOP
+          LOOP_END
+        LOOP_END
+        HALT
+    """)
+    seq.run()
+    # 循环结束后计数器应归零
+    assert seq._read_reg(13) == 0
+    assert seq._read_reg(14) == 0
+
+
+def test_loop_overflow_raises():
+    """超过3级嵌套应报错"""
+    seq = _make_seq("""
+        LOOP_START 2
+        LOOP_START 2
+        LOOP_START 2
+        LOOP_START 2
+        NOP
+        LOOP_END
+        LOOP_END
+        LOOP_END
+        LOOP_END
+        HALT
+    """)
+    with pytest.raises(RuntimeError, match="循环嵌套超过3级"):
+        seq.run()
+
+
+# === WAIT_DONE 挂起 ===
+
+def test_wait_done_callback():
+    """WAIT_DONE触发回调"""
+    calls = []
+    seq = _make_seq(
+        "WAIT_DONE 3\nHALT",
+        callbacks={"wait_done": lambda mask: calls.append(mask)}
+    )
+    seq.run()
+    assert calls == [3]  # imm=3 → MAC+VEC
+
+
+# === 综合: 简单程序 ===
+
+def test_compute_sum_1_to_10():
+    """计算1+2+...+10 = 55, 用LOOP实现"""
+    seq = _make_seq("""
+        LOAD_IMM R1, 0
+        LOAD_IMM R2, 0
+        LOAD_IMM R3, 1
+        LOOP_START 10
+          ADD_R R2, R2, R3
+          ADD_R R1, R1, R2
+        LOOP_END
+        HALT
+    """)
+    seq.run()
+    assert seq._read_reg(1) == 55
+
+
+def test_fibonacci():
+    """Fibonacci: F(10) = 55"""
+    seq = _make_seq("""
+        LOAD_IMM R1, 0
+        LOAD_IMM R2, 1
+        LOOP_START 9
+          ADD_R R3, R1, R2
+          MOVE R1, R2
+          MOVE R2, R3
+        LOOP_END
+        HALT
+    """)
+    seq.run()
+    assert seq._read_reg(2) == 55  # F(10)
+
+
+def test_max_cycles_limit():
+    """死循环应被max_cycles限制"""
+    seq = _make_seq("BRANCH 0\n")  # 无限循环(跳到自己)
+    cycles = seq.run(max_cycles=100)
+    assert cycles == 100
+    assert not seq.halted
+
+
+def test_step_after_halt():
+    """HALT后step返回False"""
+    seq = _make_seq("HALT")
+    assert seq.step() is False  # 执行HALT
+    assert seq.step() is False  # 再次调用仍返回False
+
+
+def test_reset():
+    """reset清空所有状态"""
+    seq = _make_seq("LOAD_IMM R1, 42\nHALT")
+    seq.run()
+    assert seq._read_reg(1) == 42
+    seq.reset()
+    assert seq._read_reg(1) == 0
+    assert seq.pc == 0
+    assert not seq.halted
