@@ -32,7 +32,7 @@ class Sequencer:
       "dma_req_2d": (dst_val, src1_addr, src2_addr, imm) -> None
       "dma_wait": () -> None
       "swap_buffer": () -> None
-      "send_msg": (src1_addr, length, target, msg_type) -> None
+      "send_msg": (src1_addr, length, target, msg_type) -> bool  # True成功, False=TX满
       "wait_msg": (msg_type) -> None
       "barrier": (imm) -> None
       "l1_read_word": (addr) -> int  # 16-bit word读取
@@ -57,6 +57,10 @@ class Sequencer:
         # 执行统计
         self.cycle_count = 0
 
+        # Stall状态
+        self.stalled = False
+        self.stall_reason = None  # "wait_msg" | "barrier" | "send_busy"
+
     def load_program(self, words: list[int], base: int = 0):
         """加载微程序到IRAM"""
         for i, w in enumerate(words):
@@ -68,6 +72,13 @@ class Sequencer:
         self.halted = False
         self._loop_stack.clear()
         self.cycle_count = 0
+        self.stalled = False
+        self.stall_reason = None
+
+    def resume(self):
+        """外部唤醒: 清除stall状态"""
+        self.stalled = False
+        self.stall_reason = None
 
     def _read_reg(self, idx: int) -> int:
         if idx == 0:
@@ -85,6 +96,9 @@ class Sequencer:
         """执行一条指令, 返回True表示还在运行"""
         if self.halted or self.pc >= self.IRAM_SIZE:
             return False
+        if self.stalled:
+            self.cycle_count += 1
+            return True  # 还在运行, 但不执行
 
         word = int(self.iram[self.pc])
         inst = decode(word)
@@ -249,19 +263,27 @@ class Sequencer:
             cb = self.callbacks.get("wait_msg")
             if cb:
                 cb(imm & 0x7)
+            self.stalled = True
+            self.stall_reason = "wait_msg"
 
         elif op == Opcode.BARRIER:
             cb = self.callbacks.get("barrier")
             if cb:
                 cb(imm)
+            self.stalled = True
+            self.stall_reason = "barrier"
 
         elif op == Opcode.SEND_MSG:
             cb = self.callbacks.get("send_msg")
             if cb:
                 target = imm & 0x3F
                 msg_type = (imm >> 6) & 0x7
-                cb(self._read_reg(src1) * 16, self._read_reg(src2) * 16,
-                   target, msg_type)
+                result = cb(self._read_reg(src1) * 16, self._read_reg(src2) * 16,
+                            target, msg_type)
+                if result is False:
+                    self.stalled = True
+                    self.stall_reason = "send_busy"
+                    self.pc -= 1  # 重试: PC回退到SEND_MSG指令
 
         # --- 控制流 ---
         elif op == Opcode.LOOP_START:

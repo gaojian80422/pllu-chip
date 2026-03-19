@@ -379,3 +379,75 @@ def test_reset():
     assert seq._read_reg(1) == 0
     assert seq.pc == 0
     assert not seq.halted
+
+
+# === Stall/Resume 测试 ===
+
+class TestSequencerStall:
+    """Sequencer 挂起/恢复测试"""
+
+    def test_stall_blocks_execution(self):
+        """stalled时step()不推进PC"""
+        seq = Sequencer()
+        seq.load_program([encode(Instruction(Opcode.NOP))] * 5)
+        seq.step()  # PC=1
+        seq.stalled = True
+        seq.stall_reason = "wait_msg"
+        seq.step()  # should not advance
+        assert seq.pc == 1
+
+    def test_resume_clears_stall(self):
+        """resume()清除stall状态"""
+        seq = Sequencer()
+        seq.stalled = True
+        seq.stall_reason = "barrier"
+        seq.resume()
+        assert seq.stalled is False
+        assert seq.stall_reason is None
+
+    def test_wait_msg_stalls(self):
+        """WAIT_MSG指令导致stall"""
+        wait_msg_called = []
+        seq = Sequencer(callbacks={
+            "wait_msg": lambda msg_type: wait_msg_called.append(msg_type)
+        })
+        seq.load_program([encode(Instruction(Opcode.WAIT_MSG, imm=3))])
+        seq.step()
+        assert seq.stalled is True
+        assert seq.stall_reason == "wait_msg"
+        assert wait_msg_called == [3]
+
+    def test_barrier_stalls(self):
+        """BARRIER指令导致stall"""
+        barrier_called = []
+        seq = Sequencer(callbacks={
+            "barrier": lambda imm: barrier_called.append(imm)
+        })
+        seq.load_program([encode(Instruction(Opcode.BARRIER, imm=0))])
+        seq.step()
+        assert seq.stalled is True
+        assert seq.stall_reason == "barrier"
+
+    def test_send_msg_stall_on_full(self):
+        """SEND_MSG回调返回False时stall"""
+        seq = Sequencer(callbacks={
+            "send_msg": lambda addr, length, target, msg_type: False
+        })
+        seq.load_program([encode(Instruction(Opcode.SEND_MSG, src1=1, src2=2, imm=5))])
+        seq.regs[1] = 10
+        seq.regs[2] = 1
+        seq.step()
+        assert seq.stalled is True
+        assert seq.stall_reason == "send_busy"
+        assert seq.pc == 0  # PC回退到SEND_MSG指令
+
+    def test_send_msg_no_stall_on_success(self):
+        """SEND_MSG回调返回True时不stall"""
+        seq = Sequencer(callbacks={
+            "send_msg": lambda addr, length, target, msg_type: True
+        })
+        seq.load_program([encode(Instruction(Opcode.SEND_MSG, src1=1, src2=2, imm=5))])
+        seq.regs[1] = 10
+        seq.regs[2] = 1
+        seq.step()
+        assert seq.stalled is False
