@@ -310,26 +310,100 @@ Step 10: tile.py + test_gemm.py + test_attention.py + test_transformer.py
 
 ---
 
-## 6. 测试策略
+## 6. 验证策略
+
+### 6.1 五层验证体系
 
 ```
-三层验证:
-  Layer 1: Python仿真器内部测试 (pytest)
-    覆盖: ISA正确性, 每个计算单元, 微程序级
-    标准: 100% ISA指令覆盖, vs numpy参考值
+Layer 1: Python仿真器内部测试 (pytest) — Phase 0
+  覆盖: ISA正确性, 每个计算单元, 微程序级, 算法级(Transformer)
+  标准: 100% ISA指令覆盖, vs numpy参考值
+  角色: RTL开发的黄金参考(golden reference)
 
-  Layer 2: cocotb RTL测试 (Verilator)
-    覆盖: 每个Scala模块的功能
-    方法: 仿真器生成输入+参考输出 → 驱动RTL → 逐周期对比
-    标准: 代码覆盖率>95%, RTL输出 == 仿真器输出
+Layer 2: cocotb RTL功能验证 (Verilator) — Phase 1
+  覆盖: 每个SpinalHDL模块的功能正确性
+  方法: 仿真器生成输入+参考输出 → 驱动RTL → 结果对比
+  标准: RTL输出 == 仿真器输出(bit-exact)
 
-  Layer 3: FPGA端到端 (真实硬件)
-    覆盖: 完整推理
-    标准: 生成token与llama.cpp一致(或在top-5内)
+Layer 3: 形式验证 (SymbiYosys) — Phase 1
+  覆盖: 控制逻辑的数学正确性证明(仿真无法穷举的状态空间)
+  重点模块和验证属性:
+    Sequencer FSM:    无死锁, PC不越界(0-255), 循环栈不溢出
+    DMA状态机:        队列不溢出/下溢, 传输完成后必回idle
+    Barrier树:        所有到达后必释放, 超时必触发error
+    L1时隙调度:       8周期轮转无冲突, MAC/DMA永不同时访问同bank
+    消息路由:         FIFO不溢出/下溢, 路由失败必置error位
+    双缓冲:           active_buf翻转后地址映射正确
+  工具: SymbiYosys(开源) + SpinalHDL formal API
+  方法: BMC(有界模型检查) + k-induction
 
-交叉验证:
-  仿真器 vs RTL: 相同微程序, 相同输入 → 输出必须bit-exact
-  仿真器 vs llama.cpp: 逐层余弦相似度>0.99
+Layer 4: 静态分析 (Lint + CDC + RDC) — Phase 1
+  4a. Lint检查:
+    工具: Verilator --lint-only 或 SpinalHDL内建检查
+    捕获: 位宽不匹配, 未驱动信号, 锁存器推断, 未使用端口
+  4b. CDC分析 (跨时钟域 — 流片必须):
+    时钟域: clk_core(500MHz) ↔ clk_dram(PHY) ↔ clk_io(125MHz)
+    规则: 所有跨域信号只走4种标准模块(async_fifo/sync_2ff/handshake/pulse)
+    工具: SpinalHDL ClockingArea自动检查 + 人工审查CDC报告
+    验证: 每条跨域路径有且仅有一种同步器, 无组合逻辑穿越
+  4c. RDC分析 (复位域交叉):
+    检查: 异步复位释放顺序, 复位域交叉点同步
+
+Layer 5: FPGA原型验证 (真实硬件) — Phase 2
+  覆盖: 系统级集成, 真实时钟和时序
+  方法: 8 PLLU配置上FPGA, 跑真实推理工作负载
+  标准: 生成token与llama.cpp一致(或在top-5内)
+  优势: 比仿真快1000×, 能发现仿真遗漏的集成问题
+```
+
+### 6.2 交叉验证矩阵
+
+```
+仿真器 vs RTL:       相同微程序+相同输入 → 输出bit-exact (cocotb)
+仿真器 vs llama.cpp: 逐层余弦相似度>0.99 (pytest)
+RTL vs 形式:         控制逻辑属性无违反 (SymbiYosys)
+RTL vs 门级:         综合后仿真 vs RTL仿真结果一致 (后端阶段)
+```
+
+### 6.3 验证工具清单
+
+```
+Phase 0 (仿真器):
+  pytest, numpy                          — 功能测试和参考值
+
+Phase 1 (RTL):
+  Verilator                              — RTL仿真引擎(cycle-accurate, 开源)
+  cocotb                                 — Python测试驱动框架
+  SymbiYosys + yosys-smtbmc              — 形式验证(BMC/k-induction)
+  SpinalHDL formal API                   — 内建形式验证支持
+  GTKWave                                — 波形查看器
+  Verilator --lint-only                  — RTL lint检查
+
+Phase 2 (FPGA+后端):
+  Vivado                                 — FPGA综合+布局布线
+  门级仿真(Verilator + SDF)              — 带时序标注的功能验证
+```
+
+### 6.4 风险等级与验证覆盖
+
+```
+致命风险 (必须多层验证覆盖):
+  CDC bug (clk_core↔clk_dram)            → Layer 4b(CDC分析) + Layer 3(形式)
+  FSM死锁 (Sequencer/DMA/Barrier)        → Layer 3(形式) + Layer 2(cocotb)
+  MAC计算精度错误                          → Layer 2(cocotb bit-exact) + Layer 1(numpy)
+
+高风险:
+  L1时隙仲裁冲突                           → Layer 3(形式) + Layer 2(cocotb)
+  Barrier树不释放/误释放                    → Layer 3(形式)
+  DMA地址越界/传输错误                      → Layer 2(cocotb) + Layer 3(断言)
+
+中风险:
+  消息路由丢失/乱序                         → Layer 2(约束随机) + Layer 3(FIFO属性)
+  双缓冲地址映射错误                        → Layer 2(cocotb) + Layer 1(pytest)
+
+低风险:
+  调试单元功能                              → Layer 2(cocotb)
+  性能计数器                                → Layer 2(cocotb)
 ```
 
 ---

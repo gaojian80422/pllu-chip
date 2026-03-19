@@ -2,12 +2,30 @@
 
 ## 当前状态
 
-**Phase 0 仿真器开发 — 全部完成** (245个测试通过)
+**Phase 0 仿真器开发 — 核心功能完成** (248个测试通过)
+
+**Phase 0.5 仿真器完善 — 待启动** (补齐RTL黄金参考所需的缺失功能和测试)
+
+## 待解决问题
+
+- P1: DMA_REQ_2D 指令仿真未实现(pllu.py回调为lambda: None)
+- P1: 错误条件未建模(illegal_inst/dma_bounds/route_fail/barrier_timeout)
+- P2: Debug Unit未仿真(性能计数器/错误检测对RTL验证有价值)
+- P2: 缺少多层循环(32层)端到端测试
+- P2: 缺少RoPE工作流测试(R2位置编码+L2 cos/sin表)
+- P2: 缺少GQA条件KV写入测试(pllu_id%4==0)
+- P2: test_e2e.py 为空(TODO)
 
 ## 下一步
 
-Phase 1: RTL 开发 (SpinalHDL)
-- 每个模块: 仿真器先行 → RTL实现 → cocotb对比
+Phase 0.5: 仿真器完善 — 补齐差距后作为RTL黄金参考
+Phase 1: RTL开发 (SpinalHDL) — 五层验证体系(cocotb+形式验证+CDC+Lint+FPGA)
+
+## 验证策略更新
+
+dev_guide.md §6 已更新为五层验证体系:
+- L1: pytest仿真器测试 | L2: cocotb RTL验证 | L3: SymbiYosys形式验证
+- L4: Lint+CDC+RDC静态分析 | L5: FPGA原型验证
 
 ## 已完成
 
