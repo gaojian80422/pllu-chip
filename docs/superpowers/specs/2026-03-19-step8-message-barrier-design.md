@@ -16,7 +16,7 @@
 ### ISA 指令（已在 isa.py 中定义）
 
 - **CONFIG_MSG (0x13)**：配置 8 条目路由表，src1=配置值, imm[2:0]=条目号
-- **SEND_MSG (0x1F)**：发送消息，src1=L1 数据地址, src2=长度, imm[5:0]=目标 ID, imm[8:6]=消息类型
+- **SEND_MSG (0x1F)**：发送消息，src1=L1 数据地址(R[src1]×16), src2=长度(R[src2]×16B, 最大256B), imm[5:0]=目标 ID, imm[8:6]=消息类型
 - **WAIT_MSG (0x1D)**：等待特定类型消息到达，imm[2:0]=消息类型
 - **BARRIER (0x1E)**：同步屏障，imm=0 全局，imm>0 分组
 
@@ -26,7 +26,7 @@
 
 ### Message 数据结构
 
-对应硬件 144-bit（16-bit header + 128-bit payload）：
+每个 flit 为 144-bit（16-bit header + 128-bit payload），完整消息由 1-16 个 flit 组成，payload 最大 256B：
 
 ```python
 @dataclass
@@ -51,8 +51,8 @@ class Message:
 
 - **4 个发送 FIFO**（每端口 4 slot）
 - **1 个共享接收缓冲**（4 slot，所有端口合并入队）
-- **8 条目路由表**：`(match_type[2:0], match_src[5:0], output_port[1:0], enable)`
-- `send(payload_addr, length, target_id, msg_type, l1_sram)`：从 L1 读数据，查路由表选端口，入队 TX
+- **8 条目路由表**：`(match_type[2:0], match_src[5:0], output_port[2:0], enable)`
+- `send(payload_addr, length, target_id, msg_type, l1_sram) -> bool`：从 L1 读数据，查路由表选端口，入队 TX。返回 True 成功，False 表示 TX FIFO 满。路由表无匹配条目时设置 `error_status[2]=route_fail`
 - `check_wait(msg_type) -> Message | None`：检查接收缓冲中是否有匹配消息，有则出队返回
 - `config_route(entry, config_value)`：写路由表条目
 - 统计：`ctr_stall_msg`（等待消息的周期数）
@@ -110,8 +110,8 @@ class BarrierUnit:
 ### 同步流程
 
 1. PLLU 执行 BARRIER → `arrive(pllu_id, imm)`
-2. `imm=0`：全局，检查所有 num_pllus 个 PLLU
-3. `imm>0`：分组，仅检查 `barrier_mask` 中置位的 PLLU
+2. `imm=0`：使用 `barrier_mask` 寄存器中的掩码（默认全部 PLLU 参与，可由 RISC-V MMIO 配置）
+3. `imm>0`：分组 barrier，仅检查 `barrier_mask` 中置位的 PLLU
 4. 到达的 PLLU 进入挂起状态（Sequencer PC 不前进）
 5. 所有参与者到达 → 启动 6 周期倒计时 → 倒计时结束统一释放
 
@@ -142,7 +142,7 @@ self.stall_reason = None  # "wait_msg" | "barrier" | "send_busy"
 - `step()` 入口：`if self.stalled: return`（PC 不前进）
 - `WAIT_MSG`：回调后设置 `stalled=True, stall_reason="wait_msg"`
 - `BARRIER`：回调后设置 `stalled=True, stall_reason="barrier"`
-- `SEND_MSG`：如果 TX FIFO 满（回调返回 False），设置 `stalled=True, stall_reason="send_busy"`
+- `SEND_MSG`：如果 TX FIFO 满（回调返回 False），设置 `stalled=True, stall_reason="send_busy"`。需将 sequencer.py 中 `send_msg` 回调签名从 `-> None` 改为 `-> bool`
 - `resume()`：外部调用，清除 stalled 状态
 
 ### PLLUNode（sim/pllu_node.py）
