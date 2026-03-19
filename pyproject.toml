@@ -1,6 +1,6 @@
 [build-system]
 requires = ["setuptools>=68.0"]
-build-backend = "setuptools.backends._legacy:_Backend"
+build-backend = "setuptools.build_meta"
 
 [project]
 name = "pllu-sim"
@@ -16,6 +16,9 @@ dev = [
     "pytest>=7.0",
     "pytest-cov>=4.0",
 ]
+
+[tool.setuptools.packages.find]
+include = ["sim*"]
 
 [tool.pytest.ini_options]
 testpaths = ["sim/test"]

@@ -4,31 +4,43 @@
 
 PLLU-T1是一颗28nm AI推理加速芯片。64个可编程处理单元(PLLU)通过8×8 Mesh互联，配合4颗LPDDR5-6400 DRAM(87GB/s)，通过GbE连接Host PC进行LLM推理。
 
-当前阶段：**Phase 0 — Python功能仿真器开发**
+## 语言要求
+- 交互语言用中文
+- 除代码外其他用中文，文档，代码注释等
+
+## 任何时候忽略 `archive` 归档目录
+
+## 工作流
+
+- 新会话先读 `PROGRESS.md`
+- 简单明确的任务直接做，复杂任务使用 superpowers skills（brainstorming → writing-plans → executing-plans）
+- 重要发现立即写入 `devlog/findings/stepN-findings.md`
+- Step 完成后更新 `PROGRESS.md` + 如有值得记录的方法论洞见，简洁描述进入 `devlog/methodology.md`
+
+## 问题管理
+
+实验验证后必须显式执行问题识别与分级，确保重要问题不被埋没在 findings 中。
+
+| 级别 | 含义 | 处理时机 | 示例 |
+|------|------|---------|------|
+| **P0 阻塞** | 阻止当前 Step 继续 | 立即解决 | 核心机制不工作、测试无法通过 |
+| **P1 重要** | 影响设计/架构 | 当前 Step 内解决 | 阈值跨域失效、机制触发条件不合理 |
+| **P2 改进** | 设计债务 | 记录到 PROGRESS.md | 性能优化、边界情况处理 |
+| **P3 观察** | 有价值的观察 | 记录到 devlog | 非预期但不影响功能的现象 |
+
+## PROGRESS.md 防膨胀规则
+
+PROGRESS.md 是状态快照，不是 devlog 副本。
+
+**只允许包含**：当前阶段、每 Step 一行状态摘要、待解决问题（P2+）、已完成列表、下一步规划。
+
+**禁止包含**：详细发现、数据表格、文件列表、已解决问题的历史。超过 200 行需审查。
 
 ## 关键文档
 
 - `docs/hardware_spec.md` — **硬件规格冻结文档**（唯一技术规范，812行）。ISA编码、模块接口、寄存器映射、时钟域、数据流全部在此。任何编码问题先查此文档。
 - `docs/dev_guide.md` — **开发指南**（开发方法，396行）。目录结构、开发顺序、验收标准、设计约束。
-
-## 当前任务：Python功能仿真器
-
-按 `docs/dev_guide.md` §4 Phase 0 的 Step 1-10 顺序开发。每一步必须通过测试后再进入下一步。
-
-### 开发顺序
-
-```
-Step 1:  sim/isa.py + sim/assembler.py + sim/disassembler.py + sim/test/test_isa.py
-Step 2:  sim/sequencer.py + sim/test/test_sequencer.py
-Step 3:  sim/mac.py + sim/test/test_mac.py
-Step 4:  sim/vec.py + sim/test/test_vec.py
-Step 5:  sim/lut.py + sim/test/test_lut.py
-Step 6:  sim/reduce.py + sim/priority_queue.py + sim/test/test_reduce.py
-Step 7:  sim/feedback.py + sim/l1_sram.py + sim/dma.py + 相关测试
-Step 8:  sim/message.py + sim/barrier.py + 相关测试
-Step 9:  sim/pllu.py (单PLLU集成) + sim/test/test_gemm.py
-Step 10: sim/tile.py + sim/test/test_attention.py + test_layernorm.py + test_transformer.py
-```
+- `archive` — 所有归档文件存放在此
 
 ### 验收标准
 
@@ -75,6 +87,8 @@ Step 10: sim/tile.py + sim/test/test_attention.py + test_layernorm.py + test_tra
 
 ```bash
 cd pllu-chip
+python3 -m venv venv
+source venv/bin/activate 
 pip install -e ".[dev]"
 pytest sim/test/ -v
 ```
