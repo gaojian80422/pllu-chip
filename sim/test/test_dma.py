@@ -213,3 +213,27 @@ def test_l1_bounds_check():
     assert not l1.check_bounds(0x7FF0, 16)
     assert l1.check_bounds(0xFFF0, 32)
     assert l1.check_bounds(0x10000, 16)
+
+
+def test_dma_bounds_error_l1():
+    """DMA 传输超出 L1 范围触发 error"""
+    l1 = L1Sram()
+    dram = bytearray(1024)
+    dma = DmaController(l1=l1,
+                        dram_read=lambda addr, size: bytes(dram[addr:addr+size]))
+    dma.set_base(0, 0)
+    error = dma.transfer(src_offset=0, dst_addr=0xFFF0, length=64,
+                         base_sel=0, direction=DmaDirection.DRAM_TO_L1)
+    assert error == "dma_bounds"
+    assert dma.transfer_count == 0
+
+
+def test_dma_bounds_error_l2():
+    """DMA 传输超出 L2 范围触发 error"""
+    from sim.l2_sram import L2Sram
+    l1 = L1Sram()
+    l2 = L2Sram()
+    dma = DmaController(l1=l1, l2=l2)
+    error = dma.transfer(src_offset=0x7FFFF0, dst_addr=0, length=32,
+                         base_sel=0, direction=DmaDirection.L2_TO_L1)
+    assert error == "dma_bounds"
