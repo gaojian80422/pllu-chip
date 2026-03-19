@@ -87,6 +87,8 @@ PROGRESS.md 是状态快照，不是 devlog 副本。
 12. **ONNX支持**: opset23+ Attention/RotaryEmbedding高级算子直接映射; 36个LLM算子全覆盖
 13. **多模态**: 零硬件改动, Vision Encoder的Patch Embedding=MatMul, ViT层复用Transformer模板
 14. **多芯片板卡**: 零芯片改动, 板载GbE交换芯片, 软件完全透明
+15. **RoPE sin/cos预计算**: 表由编译器生成存入.pllu文件, 模型加载时DMA到L2(512KB)。RISC-V每token写R2=current_position到各PLLU, 微程序用R2算L2偏移取cos/sin值。无需硬件三角函数。
+16. **PLLU寄存器约定**: R0=0(硬件), R1=pllu_id(加载时写入), R2=current_position(每token由RISC-V更新), R3-R12=通用, R13-R15=循环计数器
 
 ## 运行测试
 

@@ -373,6 +373,8 @@ FPGA阶段替代:
     quant_type[1]   = 0=W4A4, 1=W4A8, 2=FP16
     num_experts[2]  = MoE专家数(Dense=0)
     top_k_experts[1]= 激活专家数
+    rope_dim[2]       = RoPE维度 (通常=head_dim/2)
+    max_seq_len[4]    = 最大序列长度
     padding[...]    = 填充到256B
     
   Microprogram Section:
@@ -382,6 +384,11 @@ FPGA阶段替代:
       length[2]     = 指令数
       instructions[length×4B]
   
+  RoPE Table Section:
+    cos_table[max_seq_len × rope_dim × 2B]  FP16
+    sin_table[max_seq_len × rope_dim × 2B]  FP16
+    (由编译工具预计算: cos/sin(pos × freq[i]), freq[i]=1/10000^(2i/head_dim))
+
   Weight Section:
     per layer:
       layer_type[1]

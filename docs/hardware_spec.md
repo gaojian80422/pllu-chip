@@ -78,12 +78,12 @@ pllu_tile_top
 
 寄存器文件: 16 × 16-bit
   R0  = 零寄存器 (读=0, 写忽略)
-  R1-R12 = 通用寄存器
+  R1  = PLLU ID (RISC-V加载微程序时第0条LOAD_IMM填入, 0-63)
+  R2  = current_position (RISC-V每token通过MMIO写入, decode位置)
+  R3-R12 = 通用寄存器
   R13 = 循环计数器0 (LC0, LOOP_START/END自动操作)
   R14 = 循环计数器1 (LC1)
   R15 = 循环计数器2 (LC2)
-
-PLLU ID: RISC-V在加载微程序时, 第0条指令的立即数填入该PLLU的ID(0-63)
 ```
 
 ### 3.2 指令编码表 (40条)
@@ -443,9 +443,10 @@ Bank: 32 × 256KB/bank
 
 空间划分 (编译器/固件管理):
   0x000000 - 0x6FFFFF  专家缓存区 (7MB, 3个热点专家×2.36MB)
-  0x700000 - 0x7EFFFF  临时激活区 (960KB, FFN all-gather/LayerNorm归约)
+  0x700000 - 0x77FFFF  RoPE cos/sin表 (512KB, 模型加载时从DRAM DMA)
+  0x780000 - 0x7EFFFF  临时激活区 (448KB, FFN all-gather/LayerNorm归约)
   0x7F0000 - 0x7FFFFF  Logits缓冲区 (64KB, RISC-V采样用)
-  Dense模型: 全部8MB可作临时区
+  Dense模型: 专家缓存区可全部作临时区(7MB+448KB)
 ```
 
 ### 4.7 Debug Unit (每PLLU)
@@ -680,11 +681,15 @@ Host连接后:
 
 ```
 1. Host→Tile: TCP发送token_id (4B)
-2. RISC-V: 更新DMA_BASE_ACT(embedding偏移) → 启动64 PLLUs(交错启动)
+2. RISC-V:
+   更新DMA_BASE(WEIGHT/KV/ACT) →
+   写R2=current_position到64个PLLU(64次MMIO写, ~0.3μs) →
+   交错启动PLLUs
 3. PLLUs自主执行32层(参数表在L1, 不需RISC-V层间介入):
    每层:
      a. 从DRAM DMA权重→L1(双缓冲)
      b. QKV投影(MAC W4A4+dequant) → Q/K/V向量
+     b2. RoPE: 微程序用R2(position)算L2偏移, DMA cos/sin值(128B each)从L2→L1, VEC MUL执行旋转
      c. KV写入DRAM(仅pllu_id%4==0的PLLU, DMA L1→DRAM)
      d. Attention: Q@KV(流式读KV Cache) + online softmax + V加权
      e. Output投影(MAC)
@@ -908,6 +913,17 @@ MoE:
 不支持(LLM不需要):
   Conv2D/MaxPool等视觉算子 → Patch Embedding可分解为MatMul
   If/Loop控制流 → MoE用标准算子分解
+
+已知限制(不影响LLM推理, 记录供参考):
+  conv1d/conv2d通用:  需im2col+MatMul分解, 效率~25%。Patch Embedding(kernel=stride)除外=全效率
+  sort/argsort:       无全排序。仅PQ top-k(k≤8)。采样top-40+由RISC-V处理
+  topk(k>8):          PQ限k≤8, 更大k由RISC-V辅助(堆排序)
+  sin/cos:            无硬件三角函数。RoPE用预计算表(L2存储, DMA加载)
+  pow(一般n):         n=2用MUL(x,x); 其他用LUT(log)+MUL(n)+LUT(exp)链。LLM只用n=2
+  floor/ceil/round:   无硬件取整。量化round在MAC dequant内完成
+  bitwise(VEC级):     无向量位运算。寄存器级AND_R/OR_R可用
+  cumprod/nonzero/unique: 不支持, LLM不需要
+  Mamba/SSM:          可运行(conv1d分解+循环scan)但效率低, 非v1目标
 
 多模态(Vision):
   Patch Embedding的Conv2D(kernel=stride=16) → 等价MatMul, MAC直接执行
