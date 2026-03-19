@@ -1,62 +1,59 @@
-"""PLLU-T1 LUT单元仿真: 256条目查找表 + 线性插值
+"""PLLU-T1 LUT单元仿真: 256条目查找表 + 线性插值 + 范围配置
 
-hardware_spec.md §4.1 LUT_EXEC:
-- 256条目, 每条目FP16值
-- 输入FP16 → 查表 + 线性插值 → 输出FP16
-- 用于非线性激活函数: GELU, SiLU, Sigmoid等
-
-插值方法:
-  输入x映射到[0, 255]范围(通过input_min/input_max线性映射)
-  idx = floor(mapped), frac = mapped - idx
-  result = table[idx] * (1-frac) + table[idx+1] * frac
+hardware_spec.md §4.1b LUT Unit (R9变更):
+- SET_LUT数据格式: range_min(2B FP16) + range_max(2B FP16) + N个FP16条目
+- 查表: normalized = clamp((input - range_min) * inv_range, 0, 1)
+        index = normalized * (N-1)
+        output = lerp(table[floor(index)], table[ceil(index)], frac(index))
+- inv_range = 1/(range_max - range_min), 硬件在SET_LUT时预计算
 """
 import numpy as np
 
 
 class LutUnit:
-    """256条目LUT + 线性插值"""
+    """256条目LUT + 范围配置 + 线性插值"""
 
     TABLE_SIZE = 256
 
     def __init__(self):
         self.table = np.zeros(self.TABLE_SIZE, dtype=np.float16)
-        self.input_min = np.float16(-8.0)  # 输入映射范围下界
-        self.input_max = np.float16(8.0)   # 输入映射范围上界
+        self.range_min = np.float16(-8.0)
+        self.range_max = np.float16(8.0)
+        self.inv_range = np.float16(1.0 / 16.0)  # 预计算
 
     def load_table(self, values: np.ndarray, input_min: float = -8.0,
                    input_max: float = 8.0):
-        """加载查找表
+        """加载查找表 + 范围配置
 
-        Args:
-            values: 256个FP16值
-            input_min: 输入映射下界
-            input_max: 输入映射上界
+        对应SET_LUT指令: 从数据头部读range, 然后读条目, 预计算inv_range
         """
         n = min(len(values), self.TABLE_SIZE)
         self.table[:n] = np.asarray(values[:n], dtype=np.float16)
-        self.input_min = np.float16(input_min)
-        self.input_max = np.float16(input_max)
+        self.range_min = np.float16(input_min)
+        self.range_max = np.float16(input_max)
+        # 预计算inv_range (硬件在SET_LUT时做)
+        self.inv_range = np.float32(1.0 / (float(input_max) - float(input_min)))
 
     def lookup(self, inputs: np.ndarray) -> np.ndarray:
         """查表 + 线性插值
 
-        Args:
-            inputs: FP16输入数组
-        Returns:
-            FP16输出数组, 与inputs等长
+        normalized = clamp((input - range_min) * inv_range, 0, 1)
+        index = normalized * (TABLE_SIZE - 1)
+        output = lerp(table[floor], table[ceil], frac)
         """
-        x = np.asarray(inputs, dtype=np.float32)  # 用float32做插值运算避免精度损失
-        x_min = float(self.input_min)
-        x_max = float(self.input_max)
+        x = np.asarray(inputs, dtype=np.float32)
+        r_min = float(self.range_min)
+
+        # 归一化到[0, 1]
+        normalized = (x - r_min) * float(self.inv_range)
+        normalized = np.clip(normalized, 0.0, 1.0)
 
         # 映射到[0, TABLE_SIZE-1]
-        mapped = (x - x_min) / (x_max - x_min) * (self.TABLE_SIZE - 1)
-        mapped = np.clip(mapped, 0, self.TABLE_SIZE - 1)
+        mapped = normalized * (self.TABLE_SIZE - 1)
 
         idx = np.floor(mapped).astype(np.int32)
         frac = mapped - idx.astype(np.float32)
 
-        # 边界: idx不超过TABLE_SIZE-2以保证idx+1有效
         idx = np.clip(idx, 0, self.TABLE_SIZE - 2)
 
         t = self.table.astype(np.float32)
@@ -64,26 +61,61 @@ class LutUnit:
         return result.astype(np.float16)
 
 
+# === 预置表生成函数 ===
+
 def make_gelu_table(n: int = 256, x_min: float = -8.0,
                     x_max: float = 8.0) -> tuple:
-    """生成GELU查找表"""
+    """GELU: range [-8, 8]"""
     from scipy.special import erf  # type: ignore
     x = np.linspace(x_min, x_max, n, dtype=np.float64)
     y = 0.5 * x * (1.0 + erf(x / np.sqrt(2.0)))
     return y.astype(np.float16), x_min, x_max
 
 
-def make_silu_table(n: int = 256, x_min: float = -8.0,
-                    x_max: float = 8.0) -> tuple:
-    """生成SiLU(Swish)查找表"""
+def make_silu_table(n: int = 256, x_min: float = -12.0,
+                    x_max: float = 12.0) -> tuple:
+    """SiLU(Swish): range [-12, 12] (R9扩展范围)"""
     x = np.linspace(x_min, x_max, n, dtype=np.float64)
     y = x / (1.0 + np.exp(-x))
     return y.astype(np.float16), x_min, x_max
 
 
-def make_sigmoid_table(n: int = 256, x_min: float = -8.0,
-                       x_max: float = 8.0) -> tuple:
-    """生成Sigmoid查找表"""
+def make_sigmoid_table(n: int = 256, x_min: float = -12.0,
+                       x_max: float = 12.0) -> tuple:
+    """Sigmoid: range [-12, 12] (R9扩展范围)"""
     x = np.linspace(x_min, x_max, n, dtype=np.float64)
     y = 1.0 / (1.0 + np.exp(-x))
     return y.astype(np.float16), x_min, x_max
+
+
+def make_exp_table(n: int = 256, x_min: float = -17.0,
+                   x_max: float = 11.0) -> tuple:
+    """Exp: range [-17, 11] (FP16不溢出范围)"""
+    x = np.linspace(x_min, x_max, n, dtype=np.float64)
+    y = np.exp(x)
+    # FP16 max ≈ 65504, exp(11) ≈ 59874
+    y = np.clip(y, 0, 65504)
+    return y.astype(np.float16), x_min, x_max
+
+
+def make_tanh_table(n: int = 256, x_min: float = -4.0,
+                    x_max: float = 4.0) -> tuple:
+    """Tanh: range [-4, 4]"""
+    x = np.linspace(x_min, x_max, n, dtype=np.float64)
+    y = np.tanh(x)
+    return y.astype(np.float16), x_min, x_max
+
+
+def make_reciprocal_table(n: int = 256, x_min: float = 0.001,
+                          x_max: float = 1000.0) -> tuple:
+    """Reciprocal(1/x): range [log10(0.001), log10(1000)] = [-3, 3]
+
+    对数间距: 实际使用log10(x)作为LUT输入, 输出1/x。
+    调用时需先对输入取log10, 查表后得到reciprocal值。
+    LUT范围设为[-3, 3]对应x∈[0.001, 1000]。
+    """
+    log_min, log_max = np.log10(x_min), np.log10(x_max)
+    log_x = np.linspace(log_min, log_max, n, dtype=np.float64)
+    x = 10.0 ** log_x
+    y = 1.0 / x
+    return y.astype(np.float16), log_min, log_max

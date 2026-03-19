@@ -73,24 +73,14 @@ def test_mul_negative():
                                    _fp16([-2, -4, -6, -8, -2, -4, -6, -8]))
 
 
-# === DIV ===
+# === DIV (保留，不实现) ===
 
-def test_div_basic():
-    a = _fp16([8, 6, 4, 2, 10, 12, 14, 16])
-    b = _fp16([2, 2, 2, 2, 2, 2, 2, 2])
-    np.testing.assert_array_equal(vec_execute(VecOp.DIV, a, b),
-                                   _fp16([4, 3, 2, 1, 5, 6, 7, 8]))
-
-def test_div_by_one():
+def test_div_reserved():
+    """VEC DIV(opcode 3)已保留, 应抛出错误"""
     a = _fp16([1, 2, 3, 4, 5, 6, 7, 8])
-    b = _fp16([1]*8)
-    np.testing.assert_array_equal(vec_execute(VecOp.DIV, a, b), a)
-
-def test_div_negative():
-    a = _fp16([4, -4, 4, -4, 4, -4, 4, -4])
-    b = _fp16([2, 2, -2, -2, 2, 2, -2, -2])
-    np.testing.assert_array_equal(vec_execute(VecOp.DIV, a, b),
-                                   _fp16([2, -2, -2, 2, 2, -2, -2, 2]))
+    b = _fp16([2, 2, 2, 2, 2, 2, 2, 2])
+    with pytest.raises(ValueError, match="已保留"):
+        vec_execute(3, a, b)
 
 
 # === MAX/MIN ===

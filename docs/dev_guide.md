@@ -128,7 +128,8 @@ pllu-chip/
 │   │   ├── pllu_debug.py         # 交互式调试CLI
 │   │   ├── pllu_trace.py         # 推理trace分析
 │   │   ├── pllu_compare.py       # vs llama.cpp精度对比
-│   │   ├── gguf_to_pllu.py       # GGUF→.pllu格式转换
+│   │   ├── gguf_to_pllu.py       # GGUF→.pllu (Phase 2, 最快落地路径)
+│   │   ├── onnx_to_pllu.py       # ONNX→.pllu (Phase 3, 通用路径)
 │   │   └── benchmark.py          # 性能基准测试
 │   └── setup.py
 ├── fpga/                          # FPGA验证 (Phase 2)
@@ -184,8 +185,16 @@ Step 4: vec.py + test_vec.py
         SCALE广播乘正确
 
 Step 5: lut.py + test_lut.py
-  验收: 加载GELU/SiLU/Sigmoid表 → 查表+线性插值
-        vs numpy实现的最大绝对误差 < 2^-10 (FP16精度)
+  验收: 实现带范围配置的LUT (range_min, range_max, 256条FP16)
+        预置表:
+          GELU:       range [-8, 8]
+          SiLU:       range [-12, 12]
+          Sigmoid:    range [-12, 12]
+          Exp:        range [-17, 11]
+          Tanh:       range [-4, 4]
+          Reciprocal: range [0.001, 1000] (对数间距)
+        每种函数: 查表+线性插值 vs numpy, 最大绝对误差 < 2^-10 (FP16精度)
+        边界测试: 输入超出range时正确clamp到边界table值
 
 Step 6: reduce.py + priority_queue.py + test_reduce.py
   验收: SUM/MAX/ARGMAX对8个随机值正确
@@ -284,6 +293,21 @@ Step 10: tile.py + test_gemm.py + test_attention.py + test_transformer.py
 - FPGA版: NUM_PLLU=8, L1=32KB, L2=256KB, DDR4
 - ASIC版: NUM_PLLU=64, L1=64KB, L2=8MB, LPDDR5
 
+### 5.7 多模态(图片/视频)支持
+- 硬件和ISA零改动。多模态LLM的Vision Encoder输出是标准token序列。
+- Patch Embedding (Conv2D kernel=stride) 等价于MatMul, MAC直接执行。
+- ViT Transformer层复用标准微程序模板。
+- v1推荐: Host端做图片预处理+Patch Embedding, 传embedding给Tile。
+  Tile不感知文本/视觉token区别, 只看到更长的序列。
+- 协议扩展: Host端可选新增消息类型传原始patch数据, 或直接在
+  INFERENCE_START中传token embedding而非token ID。
+
+### 5.8 多芯片板卡
+- PLLU-T1芯片零改动。板载GbE交换芯片($3)实现chip-to-chip互联。
+- 板内延迟和外部交换机一样(~140μs, GbE协议栈主导)。
+- 固件/Host Runtime不感知同板/跨板, 每颗芯片独立IP。
+- v2如加SerDes, 板内通信可加速70×(对4+Tile长prompt Prefill有意义)。
+
 ---
 
 ## 6. 测试策略
@@ -371,7 +395,39 @@ FPGA阶段替代:
 
 ---
 
-## 9. 常用参考
+## 9. 编译器路径
+
+三条路径, 分阶段实现, 输出相同的.pllu文件:
+
+```
+Phase 2: GGUF直转 (gguf_to_pllu.py, ~1000行Python)
+  输入: llama.cpp量化好的GGUF文件(Q4_K_M/Q4_K_S)
+  方法: 读GGUF权重+元数据, 按模型结构(Llama/Qwen/Phi)选择微程序模板
+  覆盖: 结构已知的模型(Llama 1-8B, Qwen 0.5-3B, Phi-2/3)
+  优点: 最快能跑, 量化已做好, 不依赖ONNX/PyTorch
+
+Phase 3: ONNX编译器 (onnx_to_pllu.py, ~3000行Python)
+  输入: ONNX模型文件(推荐opset 23+, 含Attention/RotaryEmbedding高级算子)
+  方法: 遍历ONNX图, 每种算子映射到PLLU微程序模板
+  覆盖: 任何能导出为ONNX的模型
+  优点: 通用; opset23高级算子免去模式匹配
+  限制: MoE动态路由需分解为标准算子; INT4量化需编译时处理或GGUF辅助
+
+Phase 4+: MLIR后端 (需团队, 3-6人月)
+  输入: torch-mlir或onnx-mlir的Linalg IR
+  方法: PLLU MLIR Dialect + 自动tiling/fusion
+  优点: 全局优化, 最高性能
+  限制: 需要MLIR专业知识和更多人力
+
+三条路径共享:
+  .pllu文件格式(§8)
+  微程序模板库(sim/中验证过的GEMM/Attention/FFN/LayerNorm模板)
+  量化scale格式
+```
+
+---
+
+## 10. 常用参考
 
 ```
 性能目标 (单Tile, 87GB/s, 500MHz):

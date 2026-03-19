@@ -2,7 +2,7 @@
 
 hardware_spec.md §3.3:
 - 8-lane SIMD, 每lane处理FP16
-- 16种操作码(0-14有效, 15保留)
+- 15种操作码(0-2,4-14有效, 3和15保留; DIV通过LUT reciprocal+MUL实现)
 - lane掩码: imm[7:4], 4-bit控制哪些lane活跃(低4位控制lane 0-3, 高4位需扩展)
   功能仿真中暂不实现lane掩码, 所有8 lane都执行
 """
@@ -14,7 +14,7 @@ class VecOp(IntEnum):
     ADD = 0
     SUB = 1
     MUL = 2
-    DIV = 3
+    # 3 = 保留(无硬件除法器, 用LUT reciprocal + MUL替代)
     MAX = 4
     MIN = 5
     ABS = 6
@@ -51,8 +51,8 @@ def vec_execute(op: int, a: np.ndarray, b: np.ndarray) -> np.ndarray:
         out = a - b
     elif op == VecOp.MUL:
         out = a * b
-    elif op == VecOp.DIV:
-        out = a / b
+    elif op == 3:
+        raise ValueError("VEC DIV(opcode 3)已保留, 使用LUT(reciprocal)+MUL替代")
     elif op == VecOp.MAX:
         out = np.maximum(a, b)
     elif op == VecOp.MIN:

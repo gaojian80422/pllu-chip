@@ -118,7 +118,11 @@ opcode  助记符              语义
 010000  SET_ROUTE  src1     反馈总线: R[src1]低8位配置4个mux
                               [1:0]=MAC_in源, [3:2]=VEC_in源, [5:4]=LUT_in源, [7:6]=Reduce_in源
                               每2bit: 00=MAC_out, 01=VEC_out, 10=LUT_out, 11=Reduce_out
-010001  SET_LUT    src1,imm LUT表加载: 从L1[R[src1]×16]加载imm个条目
+010001  SET_LUT    src1,imm LUT表加载: 从L1[R[src1]×16]加载数据
+                            数据格式: range_min(2B FP16) + range_max(2B FP16) + imm个FP16条目
+                            查表时: idx = clamp((input - range_min) * inv_range, 0, 1) × (imm-1)
+                            输出 = lerp(table[floor(idx)], table[ceil(idx)], frac(idx))
+                            inv_range = 1/(range_max - range_min), 由硬件在SET_LUT时预计算
 010010  SET_PREC   imm      全局默认精度: imm[1:0]
 010011  CONFIG_MSG src1,imm 消息路由表: 条目imm[2:0]的配置 = R[src1]
 010100  MAC_SET_SCALE src1  MAC dequant scale: 从L1[R[src1]×16]加载8×FP16 scale到MAC
@@ -172,7 +176,7 @@ opcode  助记符              语义
 0000 ADD      out[i] = A[i] + B[i]
 0001 SUB      out[i] = A[i] - B[i]
 0010 MUL      out[i] = A[i] * B[i]
-0011 DIV      out[i] = A[i] / B[i] (FP16)
+0011 (保留，不实现硬件除法器)
 0100 MAX      out[i] = max(A[i], B[i])
 0101 MIN      out[i] = min(A[i], B[i])
 0110 ABS      out[i] = |A[i]|
@@ -240,6 +244,42 @@ fb_in                 I     128   反馈输入
   Output dequant: 8×(INT32 × FP16_scale → FP16), 在累加完成后1周期执行
   INT4×INT4模式: 每PE 4个4-bit乘法器, 4×打包
   流水线: 权重加载(2周期, 隐藏在上一块计算中) + 计算流水(8周期) = 8周期/块(持续态)
+```
+
+### 4.1b LUT Unit
+
+```
+信号名                方向  位宽  说明
+───────────────────────────────────────────────────
+clk, rst_n            I     1
+// 配置 (from Sequencer)
+lut_load              I     1     加载脉冲
+lut_load_addr         I     16    L1中LUT数据地址(×16B)
+lut_load_count        I     8     条目数(最大256)
+// 执行
+lut_exec              I     1     执行脉冲
+lut_in_addr           I     16    输入数据L1地址(×16B)
+lut_out_addr          I     16    输出数据L1地址(×16B)
+lut_count             I     8     处理元素数
+lut_done              O     1     完成
+// 反馈
+fb_out                O     128
+fb_in                 I     128
+
+内部:
+  256 × FP16 查表存储
+  range_min, range_max, inv_range: 3个FP16寄存器(SET_LUT时从数据头部加载)
+  归一化逻辑: (x - range_min) × inv_range → [0,1]
+  线性插值: 1个FP16乘法器 + 1个FP16加法器
+  延迟: 2周期(归一化+查表 | 插值)
+
+预置LUT表(固件启动时加载到L1, 按需SET_LUT到各PLLU):
+  GELU:    range [-8, 8],  256条目
+  SiLU:    range [-12, 12], 256条目
+  Sigmoid: range [-12, 12], 256条目
+  Exp:     range [-17, 11], 256条目 (FP16不溢出范围)
+  Tanh:    range [-4, 4],  256条目
+  Reciprocal(1/x): range [0.001, 1000], 256条目 (对数间距)
 ```
 
 ### 4.2 Sequencer
@@ -587,6 +627,16 @@ CDC标准模块库(全项目复用):
   UART: 波特率可编程
 ```
 
+```
+FP16除法实现:
+  不设硬件除法器。编译器将所有除法分解为:
+    LUT_EXEC(reciprocal_table, divisor) → VEC_OP(MUL, dividend, reciprocal)
+  即 a/b = a × (1/b), 其中 1/b 通过 LUT 查表得到。
+  Reciprocal LUT: range [0.001, 1000], 对数间距256条目, 精度匹配FP16。
+  延迟: 2周期(LUT) + 1周期(MUL) = 3周期, vs 假设的硬件除法器1周期。
+  面积节省: 每PLLU省~5K gates(无除法器)。
+```
+
 ---
 
 ## 9. 电源状态
@@ -805,6 +855,90 @@ I/O ring:                                         ~4.0 mm²
   PMIC (DC-DC/LDO: 5V→3.3V/1.8V/1.1V/0.9V)
 
 模组尺寸: 60mm × 40mm, 8层PCB
+```
+
+---
+
+## 18. ONNX算子覆盖 (LLM推理)
+
+PLLU支持的ONNX算子映射(opset 23+):
+
+```
+计算密集:
+  MatMul/Gemm           → MAC Array (GEMM微程序模板)
+  Attention (opset23)   → 完整attention微程序模板 (含GQA/KV Cache)
+  RotaryEmbedding(op23) → VEC(GATHER+MUL+ADD) 模板
+
+激活函数 (全部通过LUT查表):
+  Relu                  → VEC MAX(x, 0)
+  Gelu/Silu/Sigmoid/Tanh/Exp/Sqrt → LUT(带范围配置)
+  Softmax               → Reduce MAX + LUT(exp) + Reduce SUM + LUT(reciprocal) + VEC MUL
+
+归一化:
+  LayerNormalization    → Reduce SUM + VEC + L2全局归约 + Barrier (2次归约)
+  RMSNorm(常见于Llama/Qwen) → Reduce SUM(x²) + LUT(rsqrt) + VEC MUL (1次归约, 比LayerNorm简单)
+
+形状操作 (编译器处理, 不生成指令):
+  Reshape/Squeeze/Unsqueeze/Expand/Flatten/Slice/Split → 地址重映射
+  Transpose → 大多被编译器消除; 必要时用DMA 2D strided copy
+  Concat(KV Cache) → 追加写入, 更新seq_len, 不移动数据
+
+逐元素算术:
+  Add/Sub/Mul         → VEC ADD/SUB/MUL
+  Div                 → LUT(reciprocal) + VEC MUL (无硬件除法器)
+  Neg/Abs/Clip        → VEC NEG/ABS/CLAMP
+  Where               → VEC SELECT
+  Cast                → VEC CAST_I4_F16 / CAST_F16_I4
+  Pow(x²)             → VEC MUL(x, x)
+
+归约:
+  ReduceSum/Mean/Max/Min → Reduce单元对应模式
+  ArgMax/ArgMin          → Reduce ARGMAX/ARGMIN
+
+量化:
+  QuantizeLinear      → VEC SCALE + CAST
+  DequantizeLinear    → MAC内置dequant
+  MatMulInteger       → MAC INT4/INT8模式
+
+MoE:
+  TopK                → PriorityQueue (k≤8, MoE通常top-2)
+  Gather(专家选择)     → DMA从L2读专家权重
+  Scatter(combine)    → DMA写回L2 (编译器生成地址序列)
+
+不支持(LLM不需要):
+  Conv2D/MaxPool等视觉算子 → Patch Embedding可分解为MatMul
+  If/Loop控制流 → MoE用标准算子分解
+
+多模态(Vision):
+  Patch Embedding的Conv2D(kernel=stride=16) → 等价MatMul, MAC直接执行
+  ViT Transformer层 → 复用标准Transformer微程序模板
+  Host端做图片预处理, Tile端只看到更长的token序列, 零硬件改动
+```
+
+---
+
+## 19. 多芯片板卡 (PLLU-T1 ×4)
+
+PLLU-T1芯片不需要任何改动。多芯片板卡是纯PCB集成。
+
+```
+板载互联: GbE交换芯片(RTL8367S, 5端口L2交换, ~$3)
+  4端口连4颗PLLU-T1, 1端口连外部RJ45(上行)
+  板内chip-to-chip延迟: ~140μs (和外部交换机一样, GbE协议栈主导)
+  板间扩展: 外部RJ45连交换机, 无限扩展, 和单Tile板完全一样
+
+供电: USB-C PD 20V/2A (40W) 或 12V DC
+功耗: 4 × 5.8W = 23.2W
+散热: 大面积散热片(热阻2°C/W), 被动散热可行
+
+软件影响: 零
+  每颗芯片独立启动/DHCP/通信, 固件不感知同板/跨板
+  Host Runtime通过Discovery发现4个Tile, 自动分配PP/EP
+
+产品线:
+  PLLU-T1单Tile:  $149-249, 5.8W,  1-3B模型甜区
+  PLLU-T1四合一:  $499-799, 23.2W, 8-14B模型, 或4路独立1-3B服务
+  多板集群:       $1K-3K, 30B+ MoE
 ```
 
 ---

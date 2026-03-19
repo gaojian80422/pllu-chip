@@ -82,6 +82,11 @@ PROGRESS.md 是状态快照，不是 devlog 副本。
 7. **KV Cache写入**: 仅 pllu_id % 4 == 0 的PLLU写(GQA 4:1)
 8. **采样**: logits DMA到L2, RISC-V从L2(AXI 0x2000_0000)读取做top-k
 9. **层循环**: PLLUs自主执行32层(参数表在L1 0x7E00-0x7FFF), 不需RISC-V层间介入
+10. **LUT范围配置**: SET_LUT同时加载range_min/range_max/table, 不同激活函数用不同范围
+11. **无硬件除法器**: VEC DIV通过LUT(reciprocal)+MUL实现, 编译器自动分解
+12. **ONNX支持**: opset23+ Attention/RotaryEmbedding高级算子直接映射; 36个LLM算子全覆盖
+13. **多模态**: 零硬件改动, Vision Encoder的Patch Embedding=MatMul, ViT层复用Transformer模板
+14. **多芯片板卡**: 零芯片改动, 板载GbE交换芯片, 软件完全透明
 
 ## 运行测试
 
