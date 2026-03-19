@@ -14,4 +14,5 @@ object GenerateVerilog extends App {
   outCfg.generate(new ReduceUnit(cfg))
   outCfg.generate(new VecAlu(cfg))
   outCfg.generate(new LutUnit(cfg))
+  outCfg.generate(new MacArray(cfg))
 }
