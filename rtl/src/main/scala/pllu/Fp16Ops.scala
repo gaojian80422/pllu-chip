@@ -1,0 +1,311 @@
+package pllu
+
+import spinal.core._
+
+/** IEEE 754 FP16 运算辅助对象
+  *
+  * FP16格式: [15]=sign, [14:10]=exponent(5-bit, bias=15), [9:0]=mantissa(10-bit, hidden bit)
+  * 特殊值: 0x0000=+0, 0x8000=-0, 0x7C00=+inf, 0xFC00=-inf, exp=31&man!=0 -> NaN
+  *
+  * 提供: 比较、乘法、加法、减法 (纯组合逻辑)
+  */
+object Fp16Ops {
+  val EXP_BITS = 5
+  val MAN_BITS = 10
+  val BIAS     = 15
+
+  /** 提取 FP16 字段 */
+  def sign(a: Bits): Bool        = a(15)
+  def exp(a: Bits): UInt         = a(14 downto 10).asUInt
+  def man(a: Bits): UInt         = a(9 downto 0).asUInt
+
+  /** 是否为零 (包括 +0 和 -0) */
+  def isZero(a: Bits): Bool      = (a(14 downto 0) === B(0, 15 bits))
+
+  /** 是否为 Inf */
+  def isInf(a: Bits): Bool       = (exp(a) === 31) && (man(a) === 0)
+
+  /** 是否为 NaN */
+  def isNaN(a: Bits): Bool       = (exp(a) === 31) && (man(a) =/= 0)
+
+  /** FP16 比较: a > b (与 ReduceUnit 一致) */
+  def fp16_gt(a: Bits, b: Bits): Bool = {
+    val sa = sign(a)
+    val sb = sign(b)
+    val ma = a(14 downto 0).asUInt
+    val mb = b(14 downto 0).asUInt
+    ((!sa) && sb && !(isZero(a) && isZero(b))) ||
+    ((!sa) && (!sb) && (ma > mb)) ||
+    (sa && sb && (ma < mb))
+  }
+
+  /** FP16 比较: a >= b */
+  def fp16_ge(a: Bits, b: Bits): Bool = {
+    !fp16_gt(b, a)
+  }
+
+  // =========================================================================
+  // FP16 乘法 (纯组合逻辑)
+  // =========================================================================
+  def fp16_mul(a: Bits, b: Bits): Bits = {
+    val result = Bits(16 bits)
+
+    val a_sign = sign(a)
+    val b_sign = sign(b)
+    val a_exp  = exp(a)
+    val b_exp  = exp(b)
+    val a_man  = man(a)
+    val b_man  = man(b)
+    val res_sign = a_sign ^ b_sign
+
+    val a_is_zero = isZero(a)
+    val b_is_zero = isZero(b)
+    val a_is_inf  = isInf(a)
+    val b_is_inf  = isInf(b)
+    val a_is_nan  = isNaN(a)
+    val b_is_nan  = isNaN(b)
+
+    when (a_is_nan || b_is_nan) {
+      result := B"16'h7E00"
+    } .elsewhen ((a_is_inf && b_is_zero) || (a_is_zero && b_is_inf)) {
+      result := B"16'h7E00"
+    } .elsewhen (a_is_inf || b_is_inf) {
+      result := res_sign ## B"5'b11111" ## B"10'b0000000000"
+    } .elsewhen (a_is_zero || b_is_zero) {
+      result := res_sign ## B(0, 15 bits)
+    } .otherwise {
+      // 带隐含位的尾数: 1.mantissa (11 bits)
+      val a_full = (U(1, 1 bits) @@ a_man)  // 11 bits
+      val b_full = (U(1, 1 bits) @@ b_man)  // 11 bits
+
+      // 乘法: 11 x 11 = 22 bits
+      // 结果格式: product[21:0], 隐含位乘积在 [21] 或 [20]
+      // 范围: [1.0 * 1.0, 2.0 * 2.0) = [1.0, 4.0)
+      // 如果 product[21] = 1: 值 >= 2.0, 需要右移1位, 指数+1
+      // 如果 product[21] = 0: 值在 [1.0, 2.0), product[20] = 1
+      val product = (a_full * b_full)  // 22 bits
+
+      val prod_msb = product(21)
+
+      // 指数: a_exp + b_exp - bias + (prod_msb ? 1 : 0)
+      // 使用有符号计算防止溢出
+      val exp_sum = (a_exp.resize(8).asSInt + b_exp.resize(8).asSInt -
+                     S(BIAS, 8 bits) + prod_msb.asUInt.resize(8).asSInt)
+
+      // 归一化的尾数 (去掉隐含位, 取高10位用于结果)
+      // 如果 prod_msb: 隐含位在 [21], 尾数 = product[20:11], 舍入位 = product[10]
+      // 否则:         隐含位在 [20], 尾数 = product[19:10], 舍入位 = product[9]
+      val raw_man = UInt(10 bits)
+      val round_bit = Bool()
+      when (prod_msb) {
+        raw_man   := product(20 downto 11)
+        round_bit := product(10)
+      } .otherwise {
+        raw_man   := product(19 downto 10)
+        round_bit := product(9)
+      }
+
+      // 舍入 (使用 11 bits 检测溢出)
+      val man_plus = (raw_man.resize(11) + round_bit.asUInt.resize(11))
+      val man_carry = man_plus(10)  // 舍入导致尾数溢出
+      val final_exp = (exp_sum + man_carry.asUInt.resize(8).asSInt)
+      val final_man = UInt(10 bits)
+      when (man_carry) {
+        final_man := 0
+      } .otherwise {
+        final_man := man_plus(9 downto 0)
+      }
+
+      // 溢出/下溢检测
+      when (final_exp >= 31) {
+        result := res_sign ## B"5'b11111" ## B"10'b0000000000"
+      } .elsewhen (final_exp <= 0) {
+        result := res_sign ## B(0, 15 bits)
+      } .otherwise {
+        result := res_sign ## final_exp(4 downto 0).asBits ## final_man.asBits
+      }
+    }
+    result
+  }
+
+  // =========================================================================
+  // FP16 加法 (纯组合逻辑)
+  //
+  // 步骤:
+  //   1. 特殊值 (NaN, Inf, Zero)
+  //   2. 比较指数, swap 使 large 是较大指数
+  //   3. 将 small 尾数右移 exp_diff 位对齐
+  //   4. 根据符号做有效加法或有效减法
+  //   5. 归一化 (前导零计数 + 左移)
+  //   6. 舍入
+  //   7. 溢出/下溢检查
+  // =========================================================================
+  def fp16_add(a: Bits, b: Bits): Bits = {
+    val result = Bits(16 bits)
+
+    val a_sign = sign(a)
+    val b_sign = sign(b)
+    val a_exp  = exp(a)
+    val b_exp  = exp(b)
+    val a_man  = man(a)
+    val b_man  = man(b)
+
+    val a_is_zero = isZero(a)
+    val b_is_zero = isZero(b)
+    val a_is_inf  = isInf(a)
+    val b_is_inf  = isInf(b)
+    val a_is_nan  = isNaN(a)
+    val b_is_nan  = isNaN(b)
+
+    when (a_is_nan || b_is_nan) {
+      result := B"16'h7E00"
+    } .elsewhen (a_is_inf && b_is_inf) {
+      when (a_sign =/= b_sign) {
+        result := B"16'h7E00"
+      } .otherwise {
+        result := a
+      }
+    } .elsewhen (a_is_inf) {
+      result := a
+    } .elsewhen (b_is_inf) {
+      result := b
+    } .elsewhen (a_is_zero && b_is_zero) {
+      result := B(0, 16 bits)
+    } .elsewhen (a_is_zero) {
+      result := b
+    } .elsewhen (b_is_zero) {
+      result := a
+    } .otherwise {
+      // 带隐含位的尾数 (11 bits: 1.xxxxxxxxxx)
+      val a_full = (U(1, 1 bits) @@ a_man)  // 11 bits
+      val b_full = (U(1, 1 bits) @@ b_man)  // 11 bits
+
+      // 确定哪个指数更大, swap 保证 large_exp >= small_exp
+      val swap = (b_exp > a_exp) || ((b_exp === a_exp) && (b_full > a_full))
+
+      val large_sign = Mux(swap, b_sign, a_sign)
+      val small_sign = Mux(swap, a_sign, b_sign)
+      val large_exp  = Mux(swap, b_exp,  a_exp)
+      val small_exp  = Mux(swap, a_exp,  b_exp)
+      val large_man  = Mux(swap, b_full, a_full)
+      val small_man  = Mux(swap, a_full, b_full)
+
+      val exp_diff = (large_exp - small_exp).resize(5)  // 0~30
+
+      // 扩展到 13 bits: 11 bit mantissa + 2 guard bits
+      // 格式: [12] = 隐含位, [11:2] = mantissa, [1:0] = guard bits
+      val large_ext = (large_man @@ U(0, 2 bits))  // 13 bits
+      val small_ext = (small_man @@ U(0, 2 bits))  // 13 bits
+
+      // 对齐: small_ext >> exp_diff
+      // exp_diff 最大为 30, 超过 13 bits 则结果为 0
+      val small_aligned = UInt(13 bits)
+      when (exp_diff >= 13) {
+        small_aligned := 0
+      } .otherwise {
+        small_aligned := small_ext |>> exp_diff
+      }
+
+      // 有效加法 vs 有效减法
+      val eff_sub = (large_sign =/= small_sign)
+
+      // 尾数运算 (14 bits 防溢出)
+      val man_sum = UInt(14 bits)
+      when (eff_sub) {
+        man_sum := large_ext.resize(14) - small_aligned.resize(14)
+      } .otherwise {
+        man_sum := large_ext.resize(14) + small_aligned.resize(14)
+      }
+
+      val res_sign = large_sign
+
+      when (man_sum === 0) {
+        result := B(0, 16 bits)
+      } .otherwise {
+        // 归一化
+        // 正常情况: 隐含位在 bit[12] (对应 large_ext 的 bit[12])
+        // 加法溢出: bit[13] = 1
+        // 减法: 可能需要左移
+
+        // 找到最高位 1 的位置 (14 bits: bit[13] 到 bit[0])
+        // msb_pos: 最高位1在哪一位
+        val msb_pos = UInt(4 bits)
+        msb_pos := 0
+        when (man_sum(13)) { msb_pos := 13 }
+        .elsewhen (man_sum(12)) { msb_pos := 12 }
+        .elsewhen (man_sum(11)) { msb_pos := 11 }
+        .elsewhen (man_sum(10)) { msb_pos := 10 }
+        .elsewhen (man_sum(9))  { msb_pos := 9 }
+        .elsewhen (man_sum(8))  { msb_pos := 8 }
+        .elsewhen (man_sum(7))  { msb_pos := 7 }
+        .elsewhen (man_sum(6))  { msb_pos := 6 }
+        .elsewhen (man_sum(5))  { msb_pos := 5 }
+        .elsewhen (man_sum(4))  { msb_pos := 4 }
+        .elsewhen (man_sum(3))  { msb_pos := 3 }
+        .elsewhen (man_sum(2))  { msb_pos := 2 }
+        .elsewhen (man_sum(1))  { msb_pos := 1 }
+        .otherwise              { msb_pos := 0 }
+
+        // 归一化: 将最高位1移到 bit[12]
+        // shift_amount = msb_pos - 12 (正=右移, 负=左移)
+        // 指数调整 = msb_pos - 12 (加法进位+1, 减法消位-N)
+        //
+        // 新指数 = large_exp + (msb_pos - 12)
+        // 尾数: 移位后取 [11:2] (去掉隐含位[12]和 guard bits [1:0])
+        // 舍入: bit[1]
+
+        val res_exp = SInt(8 bits)
+        res_exp := large_exp.resize(8).asSInt + msb_pos.resize(8).asSInt - S(12, 8 bits)
+
+        // 归一化移位: 使最高位1在 bit[12]
+        val normalized = UInt(14 bits)
+        switch (msb_pos) {
+          is(13) { normalized := man_sum |>> 1 }
+          is(12) { normalized := man_sum }
+          is(11) { normalized := man_sum |<< 1 }
+          is(10) { normalized := man_sum |<< 2 }
+          is(9)  { normalized := man_sum |<< 3 }
+          is(8)  { normalized := man_sum |<< 4 }
+          is(7)  { normalized := man_sum |<< 5 }
+          is(6)  { normalized := man_sum |<< 6 }
+          is(5)  { normalized := man_sum |<< 7 }
+          is(4)  { normalized := man_sum |<< 8 }
+          is(3)  { normalized := man_sum |<< 9 }
+          is(2)  { normalized := man_sum |<< 10 }
+          is(1)  { normalized := man_sum |<< 11 }
+          default { normalized := man_sum |<< 12 }
+        }
+
+        // 提取尾数: normalized[11:2] (去掉 bit[12] 隐含位, 去掉 [1:0] guard bits)
+        val raw_man = normalized(11 downto 2)
+        val round_bit = normalized(1)
+
+        // 舍入
+        val man_plus = raw_man.resize(11) + round_bit.asUInt.resize(11)
+        val man_carry = man_plus(10)
+        val final_exp = res_exp + man_carry.asUInt.resize(8).asSInt
+        val final_man = UInt(10 bits)
+        when (man_carry) {
+          final_man := 0
+        } .otherwise {
+          final_man := man_plus(9 downto 0)
+        }
+
+        when (final_exp >= 31) {
+          result := res_sign ## B"5'b11111" ## B"10'b0000000000"
+        } .elsewhen (final_exp <= 0) {
+          result := res_sign ## B(0, 15 bits)
+        } .otherwise {
+          result := res_sign ## final_exp(4 downto 0).asBits ## final_man.asBits
+        }
+      }
+    }
+    result
+  }
+
+  /** FP16 减法: a - b = a + (-b) */
+  def fp16_sub(a: Bits, b: Bits): Bits = {
+    val b_neg = (~b(15)) ## b(14 downto 0)
+    fp16_add(a, b_neg)
+  }
+}
