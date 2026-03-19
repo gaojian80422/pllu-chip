@@ -1,0 +1,35 @@
+package pllu
+
+import spinal.core._
+
+case class PlluConfig(
+  numPllus:      Int = 64,
+  meshRows:      Int = 8,
+  meshCols:      Int = 8,
+  macSize:       Int = 8,
+  vecLanes:      Int = 8,
+  lutEntries:    Int = 256,
+  l1SizeKB:      Int = 64,
+  l2SizeKB:      Int = 8192,
+  l2Banks:       Int = 32,
+  iramDepth:     Int = 256,
+  numRegs:       Int = 16,
+  regWidth:      Int = 16,
+  dmaQueueDepth: Int = 32,
+  hasBarrier:    Boolean = true,
+  hasDebug:      Boolean = true,
+  hasPerfCtr:    Boolean = true,
+) {
+  require(numPllus == meshRows * meshCols)
+  def l1SizeBytes: Int = l1SizeKB * 1024
+  def l1AddrWidth: Int = log2Up(l1SizeBytes)
+  def iramAddrWidth: Int = log2Up(iramDepth)
+}
+
+object PlluConfig {
+  def asic = PlluConfig()
+  def fpga = PlluConfig(numPllus = 8, meshRows = 2, meshCols = 4,
+    l1SizeKB = 32, l2SizeKB = 256, l2Banks = 8, dmaQueueDepth = 8, hasPerfCtr = false)
+  def sim  = PlluConfig(numPllus = 4, meshRows = 2, meshCols = 2,
+    l1SizeKB = 32, l2SizeKB = 256, l2Banks = 8, dmaQueueDepth = 8)
+}
