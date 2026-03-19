@@ -204,3 +204,12 @@ def test_dma_double_buffer_isolation():
     l1.swap_buffer()
     result = l1.read_block(0, 16)
     assert all(b == 0xFF for b in result)
+
+
+def test_l1_bounds_check():
+    """L1 地址越界检测"""
+    l1 = L1Sram()
+    assert not l1.check_bounds(0, 16)
+    assert not l1.check_bounds(0x7FF0, 16)
+    assert l1.check_bounds(0xFFF0, 32)
+    assert l1.check_bounds(0x10000, 16)
