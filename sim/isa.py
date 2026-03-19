@@ -55,6 +55,8 @@ class Opcode(enum.IntEnum):
     AND_R = 0x2D
     OR_R = 0x2E
     CMP_R = 0x2F
+    # 哨兵值(非真实指令)
+    RESERVED = 0x3F  # decode() 遇到无效 opcode 时返回此值
 
 
 @dataclasses.dataclass(frozen=True)
@@ -84,8 +86,13 @@ def encode(inst: Instruction) -> int:
 
 def decode(word: int) -> Instruction:
     """32-bit uint → Instruction"""
+    raw_opcode = (word >> 26) & 0x3F
+    try:
+        opcode = Opcode(raw_opcode)
+    except ValueError:
+        opcode = Opcode.RESERVED
     return Instruction(
-        opcode=Opcode((word >> 26) & 0x3F),
+        opcode=opcode,
         dst=(word >> 22) & 0xF,
         src1=(word >> 18) & 0xF,
         src2=(word >> 14) & 0xF,
@@ -155,4 +162,5 @@ INST_META: dict = {
     Opcode.AND_R:         InstMeta("AND_R", ("dst", "src1", "src2")),
     Opcode.OR_R:          InstMeta("OR_R", ("dst", "src1", "src2")),
     Opcode.CMP_R:         InstMeta("CMP_R", ("dst", "src1", "src2", "imm")),
+    Opcode.RESERVED:      InstMeta("RESERVED", ()),
 }

@@ -62,6 +62,7 @@ class Sequencer:
         # Stall状态
         self.stalled = False
         self.stall_reason = None  # "wait_msg" | "barrier" | "send_busy"
+        self.error_illegal_inst = False
 
     def load_program(self, words: list[int], base: int = 0):
         """加载微程序到IRAM"""
@@ -76,6 +77,7 @@ class Sequencer:
         self.cycle_count = 0
         self.stalled = False
         self.stall_reason = None
+        self.error_illegal_inst = False
 
     def resume(self):
         """外部唤醒: 清除stall状态"""
@@ -358,3 +360,8 @@ class Sequencer:
                 self._write_reg(dst, max(a, b))
             elif mode == 3:  # min
                 self._write_reg(dst, min(a, b))
+
+        # --- 保留 opcode ---
+        else:
+            self.error_illegal_inst = True
+            self.halted = True

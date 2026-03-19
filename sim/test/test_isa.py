@@ -16,8 +16,8 @@ from sim.disassembler import disassemble
 # === Opcode枚举 ===
 
 def test_opcode_count():
-    # spec §3.2写"35条"但逐条数实际是40条(文档错误)
-    assert len(Opcode) == 40
+    # spec §3.2写"35条"但逐条数实际是40条(文档错误), +1哨兵RESERVED
+    assert len(Opcode) == 41
 
 
 # === encode/decode ===
@@ -273,8 +273,9 @@ def test_full_35_encode_decode_roundtrip():
 # === 错误处理 ===
 
 def test_decode_reserved_opcode():
-    with pytest.raises(ValueError):
-        decode(0x06 << 26)
+    # 无效 opcode 不再抛异常, 而是返回带 RESERVED opcode 的指令
+    inst = decode(0x06 << 26)
+    assert inst.opcode == Opcode.RESERVED
 
 
 def test_assemble_unknown_mnemonic():
