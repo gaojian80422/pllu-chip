@@ -14,6 +14,13 @@
 | 形式验证 | 按风险等级分批引入 | 致命风险模块立即加，低风险最后补 |
 | 配置 | ASIC 64 PLLU 优先 | 直接对标最终产品 |
 | 执行策略 | 严格月度分期（方案 A） | 与 dev_guide.md 一致，每月可验证交付 |
+| 月度微调 | PQ/FeedbackMux 前移月3，L2/CDC 归入月5 | 学习曲线考虑 + 存储完整性 |
+| L1 调度器 | `l1_scheduler` 合并入 `L1Sram.scala` | 紧耦合，但对外暴露时隙仲裁接口，cocotb 可独立测试 |
+| VEC 操作 | 14 种有效操作（含 2 个保留编码） | 与 hardware_spec.md 一致 |
+| Reduce CUSTOM | CUSTOM 操作(110) Phase 1 暂不实现 | 仅 LLM 推理不需要，RTL 留接口预留 |
+| RDC 分析 | 推迟到 Phase 2 后端阶段 | Phase 1 聚焦功能正确性 |
+| 门级仿真 | Phase 1 末尾试跑，Phase 2 全量 | 月7 用 Yosys 综合后做基本功能验证 |
+| PLL/pad_ring | ASIC 后端处理，RTL 阶段用时钟门控替代 | 无需 Phase 1 实现 |
 
 ## 2. 子项目分解
 
@@ -77,16 +84,24 @@ test/
 │   ├── test_vec_alu.py            # Sub1
 │   ├── test_lut_unit.py           # Sub1
 │   ├── test_reduce_unit.py        # Sub1
+│   ├── test_feedback_mux.py       # Sub1
+│   ├── test_priority_queue.py     # Sub1
 │   ├── test_sequencer.py          # Sub2
-│   ├── test_pllu_unit.py          # Sub5
+│   ├── test_msg_interface.py      # Sub2
+│   ├── test_l1_sram.py            # Sub3
+│   ├── test_l2_sram.py            # Sub3
 │   ├── test_dma.py                # Sub3
+│   ├── test_barrier_tree.py       # Sub3
+│   ├── test_pllu_unit.py          # Sub5
 │   ├── test_tile_top.py           # Sub5
 │   └── test_e2e_inference.py      # Sub5
 ├── formal/                        # SymbiYosys 形式验证
 │   ├── sequencer_fsm.sby          # Sub2
+│   ├── msg_interface.sby          # Sub2: FIFO 溢出属性
 │   ├── l1_timeslot.sby            # Sub3
 │   ├── barrier_tree.sby           # Sub3
-│   └── dma_fsm.sby                # Sub3
+│   ├── dma_fsm.sby                # Sub3
+│   └── async_fifo.sby             # Sub3: Gray 码 + 跨域正确性
 └── Makefile                       # Verilator 编译 + cocotb 运行
 ```
 
@@ -95,6 +110,8 @@ test/
 ```scala
 case class PlluConfig(
   numPllus:      Int = 64,
+  meshRows:      Int = 8,
+  meshCols:      Int = 8,
   l1SizeKB:      Int = 64,
   l2SizeKB:      Int = 8192,
   l2Banks:       Int = 32,
@@ -107,13 +124,18 @@ case class PlluConfig(
   hasBarrier:    Boolean = true,
   hasDebug:      Boolean = true,
   hasPerfCtr:    Boolean = true,
+  dramType:      String = "LPDDR5",
+  gbeEnable:     Boolean = true,
 )
 
 object PlluConfig {
   def asic = PlluConfig()
-  def fpga = PlluConfig(numPllus=8, l1SizeKB=32, l2SizeKB=256, l2Banks=8,
-                         dmaQueueDepth=8, hasPerfCtr=false)
-  def sim  = PlluConfig(numPllus=4, l1SizeKB=32, l2SizeKB=256, l2Banks=8,
+  def fpga = PlluConfig(numPllus=8, meshRows=2, meshCols=4,
+                         l1SizeKB=32, l2SizeKB=256, l2Banks=8,
+                         dmaQueueDepth=8, hasPerfCtr=false,
+                         dramType="DDR4")
+  def sim  = PlluConfig(numPllus=4, meshRows=2, meshCols=2,
+                         l1SizeKB=32, l2SizeKB=256, l2Banks=8,
                          dmaQueueDepth=8)
 }
 ```
@@ -129,6 +151,7 @@ object PlluConfig {
 3. Verilator 5.x  — apt install verilator 或源码编译 (需 5.006+)
 4. cocotb 1.8+    — pip install cocotb cocotb-test
 5. 验证: sbt compile + verilator --version + python -c "import cocotb"
+6. CI: GitHub Actions 配置 (sbt compile + Verilator lint + cocotb 回归)
 ```
 
 ### 6 个计算单元模块
@@ -144,6 +167,7 @@ Input:  mac_start, mac_mode[1:0], mac_accum, mac_output_mode
         scale_wr, scale_addr[15:0]
         l1_rd_data[127:0], l1_rd_grant
 Output: mac_done, mac_busy
+        l1_rd_req, l1_rd_addr[15:0]       # L1 读请求（向调度器）
         result_fp16[127:0], result_raw[255:0]
         fb_out[127:0]
 Input:  fb_in[127:0]
@@ -186,12 +210,15 @@ Input:  fb_in[127:0]
 
 **功能：** 256 条目 FP16 查找表 + 线性插值
 
-**端口：**
+**端口（L1 地址模式，与硬件规格一致）：**
 ```
-Input:  lut_load, lut_load_data[15:0], lut_load_addr[7:0]
-        lut_exec, lut_in_data[15:0]
+Input:  lut_load, lut_load_addr[15:0], lut_load_count[7:0]  # 从 L1 批量加载表数据
+        lut_exec, lut_in_addr[15:0], lut_out_addr[15:0], lut_count[7:0]  # 批量处理
         range_min[15:0], range_max[15:0]
-Output: lut_done, lut_out_data[15:0], fb_out[127:0]
+        l1_rd_data[127:0], l1_rd_grant
+Output: lut_done, l1_rd_req, l1_rd_addr[15:0]  # L1 读请求
+        l1_wr_req, l1_wr_addr[15:0], l1_wr_data[127:0]  # L1 写请求
+        fb_out[127:0]
 Input:  fb_in[127:0]
 ```
 
@@ -285,7 +312,7 @@ async def test_mac_w4a4_vs_sim(dut):
 
 ### 模块
 
-- **Sequencer.scala** — 256×32 IRAM, 16×16 寄存器, 2 级流水(Fetch|Decode+Execute), 3 级硬件循环, 40 条指令, 24 个回调接口
+- **Sequencer.scala** — 系统最复杂模块，详细设计在 Sub2 spec 中展开。概要: 256×32 IRAM, 16×16 寄存器, 2 级流水(Fetch|Decode+Execute), 3 级硬件循环(栈深3, R13-R15), 40 条指令, 24 个外部接口(trigger/done). Stall: WAIT_DONE/WAIT_MSG/BARRIER/DMA_WAIT 阻塞流水线
 - **MsgInterface.scala** — 4 端口消息接口, 8 条目路由表, TX FIFO(4 slot/端口), RX 缓冲(4 slot 共享)
 
 ### 形式验证 (SymbiYosys)
@@ -348,18 +375,35 @@ CDC (AsyncFifo):
 
 ### 模块
 
+**RISC-V 子系统：**
 - **VexRiscv 集成** — SpinalHDL 原生 RV32IMC 核心，直接实例化
+- **RiscvSram.scala** — 96KB 固件 SRAM（32KB 代码 + 32KB lwIP + 32KB 栈），SpinalHDL `Mem` 生成
+- **InterruptCtrl.scala** — 8 源优先级中断控制器（PLLU error/DMA done/GbE rx/timer/uart/sd/watchdog/gpio）
+- **Watchdog.scala** — 1 秒超时硬件看门狗（500MHz 下 29-bit 计数器）
+
+**总线：**
 - **AxiInterconnect.scala** — AXI4 总线矩阵（VexRiscv ↔ L2 ↔ DMA ↔ 外设 MMIO）
-- **LiteEth 集成** — Migen→Verilog 黑盒实例化
-- **DebugUnit.scala** — 单步/断点/5 性能计数器/错误状态/MMIO 接口
+
+**外设（黑盒 Verilog 实例化）：**
+- **LiteDRAM 集成** — DRAM 控制器，Migen→Verilog 黑盒（DMA 通过它访问 LPDDR5）
+- **LiteEth 集成** — GbE MAC，Migen→Verilog 黑盒
+- **SdController** — SD 卡控制器（开源 IP 或 SPI 模式实现）
+- **SpiFlashCtrl** — SPI Flash 读写（SpinalHDL 原生或黑盒）
+- **UartCtrl** — UART 串口（SpinalHDL 原生，SpinalHDL lib 自带）
+- **GpioCtrl** — GPIO（LED×3 + 按钮×1，SpinalHDL 原生）
+- **TimerCtrl** — 32-bit 自由运行定时器 + 比较中断（SpinalHDL 原生）
 
 ### 前置依赖
-- Phase 0.5c（Debug Unit Python 仿真）须在月4前完成
+- Phase 0.5c（Debug Unit Python 仿真）须在月3后半程穿插完成
+- LiteDRAM / LiteEth 需提前生成 Verilog（Migen 环境，可在月5末预研）
 
 ### cocotb 验证
 - RISC-V 启动 → MMIO 读写 PLLU 寄存器
 - RISC-V 加载微程序到 IRAM
+- 中断控制器：8 源优先级触发
 - GbE loopback 收发
+- UART echo
+- Watchdog 超时复位
 
 ## 8. Sub5 月7 — 顶层集成
 
