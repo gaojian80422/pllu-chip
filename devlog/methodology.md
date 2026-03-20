@@ -23,3 +23,11 @@ N 级移位寄存器 + 1 级输入 latch = N+1 周期总延迟。BarrierTree 规
 ## sim/asic 双配置 Verilog 生成
 
 cocotb 测试用 sim 配置（小存储/少 PLLU）避免仿真过慢。在 GenerateVerilog.scala 中同时生成 ASIC 和 sim 配置，sim 版用 `.setDefinitionName("XxxSim")` 区分模块名。cocotb TOPLEVEL 指向 sim 版。
+
+## AxiLite4 手写vs工厂模式选择
+
+AxiLite4SlaveFactory 适合固定地址寄存器映射（InterruptCtrl、GlobalCtrl等）。但对于全地址透传（PlluDebugBridge）或总线互联（AxiInterconnect），需手写AXI状态机。判断标准：地址空间是否静态可枚举。
+
+## 黑盒IP行为模型
+
+外部IP（LiteDRAM/LiteEth）在RTL阶段用Verilog行为模型替代。行为模型只需实现AXI协议握手+基本功能（内存读写/MMIO寄存器），放在`external/*/build/`目录。cocotb通过`VERILOG_SOURCES=`覆盖默认路径。
