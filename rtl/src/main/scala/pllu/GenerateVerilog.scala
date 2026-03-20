@@ -42,4 +42,6 @@ object GenerateVerilog extends App {
   outCfg.generate(Watchdog(width = 8).setDefinitionName("WatchdogSim"))
   outCfg.generate(RiscvSram(sizeBytes = 96 * 1024))
   outCfg.generate(RiscvSram(sizeBytes = 1024).setDefinitionName("RiscvSramSim"))
+  outCfg.generate(GlobalCtrl(numPllus = 64))
+  outCfg.generate(GlobalCtrl(numPllus = 4).setDefinitionName("GlobalCtrlSim"))
 }

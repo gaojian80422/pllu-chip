@@ -10,14 +10,14 @@ Phase 1 Sub4 (月6): SoC 集成 (VexRiscv + AXI + 外设)
 
 ## 待解决问题
 
-- P2(已解决): Sequencer BMC PASS — boolector 3.2.4(1秒), 修复: 旧手写formal有pc<255 off-by-one + 缺assumeInitial + Sequencer添加overflow→halt保护
+无
 
 ## 已完成
 
 - Phase 0.5e: MoE端到端工作流(+12个测试) — 参数化框架(MoEConfig/L2Layout/Weights)+numpy参考+Tile仿真驱动(Router PQ+Expert FFN微程序+Combiner加权求和)+修复sequencer _write_reg float16
 - Phase 1 Sub3: 存储系统RTL(8模块+~30 cocotb tests+4 BMC) — CDC(Sync2FF/PulseSync/HandshakeSync/AsyncFifo)+L1Sram(时隙+双缓冲)+L2Sram(优先级仲裁)+DmaController(队列+4方向)+BarrierTree(6周期释放)
 - Phase 0.5d: .pllu微程序加载器(+9个测试) — PlluModelLoader/Writer + 测试夹具生成(2层4头dim=16) + 往返一致性验证
-- Sub2 T9: SymbiYosys形式验证 — SeqLoopStack BMC PASS(depth=20,13s) + MsgFifo BMC PASS(depth=15,50s)
+- Sub2 T9: SymbiYosys形式验证 — SeqLoopStack BMC PASS(depth=20,13s) + MsgFifo BMC PASS(depth=15,50s) + Sequencer BMC PASS(depth=10,boolector 1s)
 - Phase 1 Sub2: 控制单元RTL(7模块+~40 cocotb tests) — Sequencer(2级流水线,40指令)/MsgFifo/MsgInterface + 形式断言(内联)
 - Phase 0.5c: Debug Unit仿真(+6个测试) — 5个性能计数器+alive_counter+DMA stall估算+Pllu集成
 - Phase 1 Sub1: 计算单元RTL(6模块+69 cocotb tests) — FeedbackMux/PQ/Reduce/VecAlu/LUT/MAC + SpinalHDL环境
