@@ -1,0 +1,7 @@
+# SymbiYosys 工作目录 (运行时生成)
+*_bmc/
+*_prove/
+*_cover/
+
+# sby 状态数据库
+*/status.sqlite

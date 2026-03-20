@@ -1,0 +1,21 @@
+# SymbiYosys 形式验证配置: MsgFifo
+# 验证: FIFO count 永不超过 depth (4), full/empty 标志与 count 一致
+#
+# 运行: sby -f test/formal/msg_fifo.sby  (从项目根目录)
+
+[tasks]
+bmc
+
+[options]
+bmc: mode bmc
+bmc: depth 15
+
+[engines]
+smtbmc z3
+
+[script]
+read -formal MsgFifo_formal.v
+prep -top MsgFifo
+
+[files]
+rtl/gen/formal/MsgFifo_formal.v

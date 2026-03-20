@@ -1,0 +1,21 @@
+# SymbiYosys 形式验证配置: SeqLoopStack
+# 验证: 循环栈深度永不超过 3, push 溢出时 overflow 信号正确置位
+#
+# 运行: sby -f test/formal/seq_loop_stack.sby  (从项目根目录)
+
+[tasks]
+bmc
+
+[options]
+bmc: mode bmc
+bmc: depth 20
+
+[engines]
+smtbmc z3
+
+[script]
+read -formal SeqLoopStack_formal.v
+prep -top SeqLoopStack
+
+[files]
+rtl/gen/formal/SeqLoopStack_formal.v

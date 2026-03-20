@@ -13,10 +13,11 @@ Phase 1 Sub3 (月5): 存储系统 RTL (L1/L2/DMA/Barrier/CDC)
 
 - P2: .pllu 微程序加载器(Phase 0.5d, 月5前)
 - P2: MoE 端到端工作流测试(Phase 0.5e, 月6前)
-- P2: SymbiYosys 形式验证工具未安装(yosys+sby), Sub2 形式验证待补
+- P2: Sequencer BMC — 含256×32bit IRAM导致z3模型过大(555KB)超时，需安装boolector/bitwuzla
 
 ## 已完成
 
+- Sub2 T9: SymbiYosys形式验证 — SeqLoopStack BMC PASS(depth=20,13s) + MsgFifo BMC PASS(depth=15,50s)
 - Phase 1 Sub2: 控制单元RTL(7模块+~40 cocotb tests) — Sequencer(2级流水线,40指令)/MsgFifo/MsgInterface + 形式断言(内联)
 - Phase 0.5c: Debug Unit仿真(+6个测试) — 5个性能计数器+alive_counter+DMA stall估算+Pllu集成
 - Phase 1 Sub1: 计算单元RTL(6模块+69 cocotb tests) — FeedbackMux/PQ/Reduce/VecAlu/LUT/MAC + SpinalHDL环境

@@ -1,0 +1,32 @@
+# SymbiYosys 形式验证配置: Sequencer FSM
+# 验证: PC 永不越界 (< 256), HALT 后 io_halted 持续有效
+#
+# 注意: Sequencer 含 256×32bit IRAM, 导致 z3 SMT 模型过大 (555KB)
+# z3 在步骤 0 即超时 (>10分钟).
+# 替代方案: 使用 boolector 求解器 (当前系统未安装)
+#   engines = smtbmc boolector
+# 或: 提取无 IRAM 的 Sequencer 子集单独验证
+#
+# 已验证子模块:
+#   - SeqLoopStack: PASS (depth=20, 13秒) - 循环栈深度 <= 3
+#   - MsgFifo: PASS (depth=15, 50秒) - count <= depth
+#
+# 运行: sby -f test/formal/sequencer_fsm.sby  (从项目根目录)
+# 当前状态: TODO - 需安装 boolector 或 bitwuzla
+
+[tasks]
+bmc
+
+[options]
+bmc: mode bmc
+bmc: depth 10
+
+[engines]
+smtbmc z3
+
+[script]
+read -formal Sequencer_formal.v
+prep -top Sequencer
+
+[files]
+rtl/gen/formal/Sequencer_formal.v
