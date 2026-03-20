@@ -2,20 +2,19 @@
 
 ## 当前状态
 
-**Phase 1 Sub3 存储系统 RTL — 完成** (Python 287 tests + cocotb ~140 tests + 6 BMC PASS)
+**Phase 0.5e MoE端到端 — 完成** (Python 299 tests + cocotb ~140 tests + 6 BMC PASS)
 
 ## 下一步
 
 Phase 1 Sub4 (月6): SoC 集成 (VexRiscv + AXI + 外设)
-- Phase 0.5e (月6前): MoE 端到端工作流测试
 
 ## 待解决问题
 
-- P2: MoE 端到端工作流测试(Phase 0.5e, 月6前)
 - P2(已解决): Sequencer BMC PASS — boolector 3.2.4(1秒), 修复: 旧手写formal有pc<255 off-by-one + 缺assumeInitial + Sequencer添加overflow→halt保护
 
 ## 已完成
 
+- Phase 0.5e: MoE端到端工作流(+12个测试) — 参数化框架(MoEConfig/L2Layout/Weights)+numpy参考+Tile仿真驱动(Router PQ+Expert FFN微程序+Combiner加权求和)+修复sequencer _write_reg float16
 - Phase 1 Sub3: 存储系统RTL(8模块+~30 cocotb tests+4 BMC) — CDC(Sync2FF/PulseSync/HandshakeSync/AsyncFifo)+L1Sram(时隙+双缓冲)+L2Sram(优先级仲裁)+DmaController(队列+4方向)+BarrierTree(6周期释放)
 - Phase 0.5d: .pllu微程序加载器(+9个测试) — PlluModelLoader/Writer + 测试夹具生成(2层4头dim=16) + 往返一致性验证
 - Sub2 T9: SymbiYosys形式验证 — SeqLoopStack BMC PASS(depth=20,13s) + MsgFifo BMC PASS(depth=15,50s)

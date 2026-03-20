@@ -89,9 +89,12 @@ class Sequencer:
             return 0  # R0 = 零寄存器
         return int(self.regs[idx])
 
-    def _write_reg(self, idx: int, val: int):
+    def _write_reg(self, idx: int, val):
         if idx == 0:
             return  # R0 写忽略
+        # float16 → 位模式 (PQ_POP 返回 np.float16)
+        if isinstance(val, (np.floating, float)):
+            val = int(np.float16(val).view(np.uint16))
         # 截断为16-bit有符号: 先用numpy数组视图确保正确二进制补码转换
         tmp = np.array([val & 0xFFFF], dtype=np.uint16).view(np.int16)
         self.regs[idx] = tmp[0]
