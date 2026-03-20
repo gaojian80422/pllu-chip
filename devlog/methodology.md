@@ -43,3 +43,11 @@ VexRiscv只能转为AXI4 full，但slave都是AxiLite4。用纯组合Axi4ToAxiLi
 ## 总线仲裁器组合环路
 
 VexRiscv内部`dBus.ready → pipeline hazard → iBus.cmd.valid`可与仲裁器的公平性逻辑形成组合环路。解决：在IBus AR通道加`m2sPipe()`寄存valid/payload，增加1拍取指延迟但打断环路。
+
+## 形式验证中 past() 的 reset 守卫
+
+SpinalHDL `past()` 内部寄存器不受reset控制。凡是 `past(io.xxx)` 的断言，需加 `!past(clockDomain.isResetActive)` 守卫，否则reset释放后第一周期会触发假失败。这是SpinalHDL形式验证的通用陷阱。
+
+## 大规模SoC的子代理驱动开发
+
+18个模块的SoC集成适合subagent-driven-development：每个模块派遣独立子代理实现+测试+提交，主代理只做协调和审查。关键经验：(1)前几个模块积累的API发现（reset信号名、factory API限制）需传递给后续子代理；(2)简单模块用haiku/sonnet，复杂集成模块（RiscvSubsystem）用opus；(3)spec审查可并行后台运行。
