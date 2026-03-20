@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : TimerCtrl
-// Git hash  : 082d9feadee9019c598d15cde21c053848d1a165
+// Git hash  : 4e04e96e0a793a593c41299373dedbdd94d12a87
 
 `timescale 1ns/1ps
 

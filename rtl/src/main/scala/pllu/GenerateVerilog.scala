@@ -47,4 +47,5 @@ object GenerateVerilog extends App {
   outCfg.generate(GpioCtrl())
   outCfg.generate(UartCtrl())
   outCfg.generate(TimerCtrl())
+  outCfg.generate(SpiFlashCtrl())
 }
