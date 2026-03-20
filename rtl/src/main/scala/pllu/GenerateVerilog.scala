@@ -52,4 +52,6 @@ object GenerateVerilog extends App {
   outCfg.generate(PlluDebugBridge(numPllus = 64))
   outCfg.generate(PlluDebugBridge(numPllus = 4).setDefinitionName("PlluDebugBridgeSim"))
   outCfg.generate(AxiCdcBridge())
+  outCfg.generate(AxiInterconnect(simMode = false))
+  outCfg.generate(AxiInterconnect(simMode = true).setDefinitionName("AxiInterconnectSim"))
 }
