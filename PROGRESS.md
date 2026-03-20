@@ -2,18 +2,21 @@
 
 ## 当前状态
 
-**Phase 1 Sub4 SoC集成 — 完成** (Python 299 tests + cocotb 228 tests + 9 BMC PASS)
+**Phase 1 Sub5 顶层集成 — 完成** (Python 299 tests + cocotb 248 tests + 9 BMC PASS)
 
 ## 下一步
 
-Phase 1 Sub5 (月7): 顶层集成 (PlluUnit/PlluCluster/PlluTileTop)
+Phase 2: FPGA验证 (8 PLLU配置上FPGA, Alinx AXU15EG)
 
 ## 待解决问题
 
-无
+- P2: PlluUnit微程序驱动测试(MAC/VEC数据流验证)和PlluTileTop集成测试待补充
+- P2: BMC形式验证(PlluUnit双缓冲不变式、PlluCluster地址解码)待补充
+- P2: L2 plluPort暂tie-off(Phase 2 MoE时补Mesh-L2桥)
 
 ## 已完成
 
+- Phase 1 Sub5: 顶层集成(6新模块+20 cocotb tests) — PlluUnit(13子模块连线+调试寄存器映射)+MeshInterconnect(2D网格纯连线)+PlluCluster(N个PlluUnit+Mesh+Barrier)+DmaRequestArbiter(round-robin)+MmioDecoder(MMIO二级解码10外设)+PlluTileTop(芯片顶层16子模块+AXI互联+DMA仲裁+L2适配+中断连接), 全量sim配置Verilog编译通过
 - Phase 1 Sub4: SoC集成(18模块+~88 cocotb tests+3 BMC+C固件) — VexRiscv RV32IMC+Axi4ToAxiLite4+AxiLite4SimpleArbiter+AxiInterconnect(手写解码器)+AxiCdcBridge(5通道toggle CDC)+全外设(InterruptCtrl/Watchdog/RiscvSram/GlobalCtrl/GPIO/UART/Timer/SPI/SD)+PlluDebugBridge+LiteDRAM/LiteEth BlackBox+C固件工具链(riscv64-linux-gnu-gcc)
 - Phase 0.5e: MoE端到端工作流(+12个测试) — 参数化框架(MoEConfig/L2Layout/Weights)+numpy参考+Tile仿真驱动(Router PQ+Expert FFN微程序+Combiner加权求和)+修复sequencer _write_reg float16
 - Phase 1 Sub3: 存储系统RTL(8模块+~30 cocotb tests+4 BMC) — CDC(Sync2FF/PulseSync/HandshakeSync/AsyncFifo)+L1Sram(时隙+双缓冲)+L2Sram(优先级仲裁)+DmaController(队列+4方向)+BarrierTree(6周期释放)
