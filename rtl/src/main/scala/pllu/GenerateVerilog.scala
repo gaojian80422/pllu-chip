@@ -1,6 +1,7 @@
 package pllu
 
 import spinal.core._
+import pllu.cdc._
 
 object GenerateVerilog extends App {
   val cfg = PlluConfig.asic
@@ -21,4 +22,5 @@ object GenerateVerilog extends App {
   outCfg.generate(Sequencer(cfg))
   outCfg.generate(MsgFifo(dataWidth = 144, depth = 4))
   outCfg.generate(MsgInterface())
+  outCfg.generate(Sync2FF())
 }
