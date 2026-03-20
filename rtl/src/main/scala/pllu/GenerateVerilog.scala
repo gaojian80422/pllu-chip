@@ -64,4 +64,6 @@ object GenerateVerilog extends App {
   outCfg.generate(DmaRequestArbiter(numPllus = 4))
   // PlluCluster (sim配置, numPllus=4, 2×2 mesh)
   outCfg.generate(PlluCluster(PlluConfig.sim))
+  // PlluTileTop (sim配置, 芯片顶层集成)
+  outCfg.generate(PlluTileTop(PlluConfig.sim))
 }
