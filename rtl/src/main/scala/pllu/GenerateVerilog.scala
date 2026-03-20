@@ -49,4 +49,6 @@ object GenerateVerilog extends App {
   outCfg.generate(TimerCtrl())
   outCfg.generate(SpiFlashCtrl())
   outCfg.generate(SdController())
+  outCfg.generate(PlluDebugBridge(numPllus = 64))
+  outCfg.generate(PlluDebugBridge(numPllus = 4).setDefinitionName("PlluDebugBridgeSim"))
 }
