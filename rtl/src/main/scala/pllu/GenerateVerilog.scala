@@ -45,4 +45,5 @@ object GenerateVerilog extends App {
   outCfg.generate(GlobalCtrl(numPllus = 64))
   outCfg.generate(GlobalCtrl(numPllus = 4).setDefinitionName("GlobalCtrlSim"))
   outCfg.generate(GpioCtrl())
+  outCfg.generate(UartCtrl())
 }

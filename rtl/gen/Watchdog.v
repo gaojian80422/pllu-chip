@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : Watchdog
-// Git hash  : c7ce9d5d42c396f7111082f1ab296f749b40b448
+// Git hash  : 262401ba4d0b143e517336d5f8ffbd459711e8ec
 
 `timescale 1ns/1ps
 
