@@ -64,6 +64,9 @@ case class DmaController(cfg: PlluConfig) extends Component {
     // 状态
     val busy     = out Bool()
     val queueCnt = out UInt(log2Up(dmaQueueDepth + 1) bits)
+
+    // PLLU 标识 (透传, 由外部 L1 demux 逻辑使用)
+    val plluId = in UInt(6 bits)
   }
 
   // ===========================================================================

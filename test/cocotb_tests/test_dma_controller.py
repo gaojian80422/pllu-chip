@@ -46,6 +46,7 @@ async def reset_dut(dut):
     dut.io_l2Grant.value = 0
     dut.io_l1RdData.value = 0
     dut.io_l1Grant.value = 0
+    dut.io_plluId.value = 0
     await RisingEdge(dut.clk)
     await RisingEdge(dut.clk)
     dut.reset.value = 0
