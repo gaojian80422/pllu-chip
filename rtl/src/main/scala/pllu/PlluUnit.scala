@@ -1,0 +1,509 @@
+package pllu
+
+import spinal.core._
+
+/** PlluUnit — 单PLLU顶层集成模块
+  *
+  * 将13个子模块连接成一个完整的可编程处理单元:
+  *   Sequencer -> MacArray / VecAlu / LutUnit / ReduceUnit / PriorityQueue
+  *   FeedbackMux (4:4反馈总线)
+  *   L1Sram (64KB, 时隙调度, 双缓冲)
+  *   MsgInterface (4端口消息)
+  *
+  * 外部接口:
+  *   DMA请求 (透传到外部DmaController)
+  *   DMA L1端口 (DmaController读写本PLLU的L1)
+  *   消息端口 (4方向, 连MeshInterconnect)
+  *   Barrier (连BarrierTree)
+  *   调试桥 (PlluDebugBridge访问)
+  *   GlobalCtrl启停
+  */
+case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
+  val io = new Bundle {
+    // ========== DMA请求 (透传给外部DmaController) ==========
+    val dmaReq      = out Bool()
+    val dmaReq2d    = out Bool()
+    val dmaSrcOfs   = out UInt(16 bits)
+    val dmaDstAddr  = out UInt(16 bits)
+    val dmaLen      = out UInt(10 bits)
+    val dmaBaseSel  = out UInt(2 bits)
+    val dmaDir      = out UInt(2 bits)
+    val dmaDst2d    = out UInt(16 bits)
+    val dmaImm2d    = out UInt(14 bits)
+    val dmaDone     = in  Bool()
+
+    // ========== DMA L1端口 (DmaController读写本PLLU的L1) ==========
+    val dmaL1Req    = in  Bool()
+    val dmaL1Wr     = in  Bool()
+    val dmaL1Addr   = in  UInt(cfg.l1AddrWidth bits)
+    val dmaL1WrData = in  Bits(128 bits)
+    val dmaL1RdData = out Bits(128 bits)
+    val dmaL1Grant  = out Bool()
+
+    // ========== 消息端口 (4方向, 连MeshInterconnect) ==========
+    val txValid     = out Vec(Bool(), 4)
+    val txData      = out Vec(Bits(144 bits), 4)
+    val txReady     = in  Vec(Bool(), 4)
+    val rxValid     = in  Vec(Bool(), 4)
+    val rxData      = in  Vec(Bits(144 bits), 4)
+    val rxReady     = out Vec(Bool(), 4)
+
+    // ========== Barrier ==========
+    val barrierReq  = out Bool()
+    val barrierDone = in  Bool()
+
+    // ========== 调试桥 ==========
+    val debugAddr   = in  UInt(8 bits)
+    val debugWrData = in  Bits(32 bits)
+    val debugWrEn   = in  Bool()
+    val debugRdData = out Bits(32 bits)
+
+    // ========== 状态 ==========
+    val busy        = out Bool()
+    val halted      = out Bool()
+    val error       = out Bits(8 bits)
+
+    // ========== GlobalCtrl启停 ==========
+    val start       = in  Bool()
+    val stop        = in  Bool()
+  }
+
+  // ==========================================================================
+  // 子模块例化
+  // ==========================================================================
+  val seq           = Sequencer(cfg)
+  val macArray      = MacArray(cfg)
+  val vecAlu        = VecAlu(cfg)
+  val lutUnit       = LutUnit(cfg)
+  val reduceUnit    = ReduceUnit(cfg)
+  val feedbackMux   = FeedbackMux(cfg)
+  val priorityQueue = PriorityQueue(cfg)
+  val l1Sram        = L1Sram(cfg)
+  val msgInterface  = MsgInterface()
+
+  // ==========================================================================
+  // FeedbackMux输出端寄存器 (打断组合环路)
+  // VecAlu/ReduceUnit是纯组合逻辑, 直连FeedbackMux会形成组合环
+  // ==========================================================================
+  val fbMacIn    = RegNext(feedbackMux.io.mac_in)    init(B(0, 128 bits))
+  val fbVecIn    = RegNext(feedbackMux.io.vec_in)    init(B(0, 128 bits))
+  val fbLutIn    = RegNext(feedbackMux.io.lut_in)    init(B(0, 128 bits))
+  val fbReduceIn = RegNext(feedbackMux.io.reduce_in) init(B(0, 128 bits))
+
+  // ==========================================================================
+  // 调试寄存器
+  // ==========================================================================
+  // IRAM写地址寄存器 (调试桥写0x80设置, 写0x84触发IRAM写入并自动递增)
+  val iramAddrReg = Reg(UInt(cfg.iramAddrWidth bits)) init(0)
+  // 性能计数器
+  val ctrCycles   = Reg(UInt(32 bits)) init(0)
+  val ctrMac      = Reg(UInt(32 bits)) init(0)
+  val ctrStallDma = Reg(UInt(32 bits)) init(0)
+  val ctrStallMsg = Reg(UInt(32 bits)) init(0)
+  val ctrStallBar = Reg(UInt(32 bits)) init(0)
+  val ctrAlive    = Reg(UInt(32 bits)) init(0)
+  // 错误状态
+  val errorReg    = Reg(Bits(8 bits)) init(0)
+  // 调试控制
+  val debugHalt   = Reg(Bool()) init(False)
+  val debugStep   = Reg(Bool()) init(False)
+  val debugRun    = Reg(Bool()) init(False)
+
+  // ==========================================================================
+  // Sequencer 控制
+  // ==========================================================================
+  // start来自GlobalCtrl或调试桥run命令
+  seq.io.start := io.start || debugRun
+  // stop暂时通过外部stop信号 (GlobalCtrl)
+  // Sequencer没有直接的stop端口, 依赖HALT指令
+
+  // IRAM加载 (来自调试桥)
+  seq.io.iramWr     := False
+  seq.io.iramWrAddr := iramAddrReg
+  seq.io.iramWrData := B(0, 32 bits)
+
+  // ==========================================================================
+  // Sequencer → MacArray 连线
+  // ==========================================================================
+  macArray.io.start       := seq.io.mac.start
+  macArray.io.mode        := seq.io.mac.mode
+  macArray.io.accum       := seq.io.mac.accum
+  macArray.io.output_mode := seq.io.mac.outputMode
+  macArray.io.scale_load  := seq.io.mac.scaleLoad
+
+  // MAC done/busy → Sequencer
+  seq.io.mac.done := macArray.io.done
+  seq.io.mac.busy := macArray.io.busy
+
+  // MAC权重/激活数据来自L1 SRAM macRd端口
+  // MAC需要256-bit权重 + 128-bit激活, 通过L1的128-bit macRd端口分时传输
+  // 简化版: macRdData直接连128-bit激活, 权重暂用激活扩展
+  // 实际上MAC的weights(256 bits)需要两拍读取, 这里先简化连接
+  macArray.io.activations := l1Sram.io.macRdData
+  macArray.io.weights     := l1Sram.io.macRdData ## l1Sram.io.macRdData  // 简化: 后续完善双拍读权重
+
+  // MAC scale数据来自L1 (通过Sequencer的scaleAddr)
+  // 简化: scale_data连接L1读出的128-bit (scale_load时需要L1数据)
+  macArray.io.scale_data := l1Sram.io.macRdData
+
+  // MAC地址 → L1 macRd端口
+  // MAC有weightAddr和inputAddr, L1只有一个macRd端口
+  // 简化: macRdAddr在时隙0/4读激活(inputAddr), 时隙1/2读权重(weightAddr)
+  // 这里先连inputAddr, 后续Task中完善时隙内地址选择
+  l1Sram.io.macRdReq  := seq.io.mac.start || macArray.io.busy
+  l1Sram.io.macRdAddr := seq.io.mac.inputAddr.resize(cfg.l1AddrWidth)
+
+  // ==========================================================================
+  // Sequencer → VecAlu 连线
+  // ==========================================================================
+  vecAlu.io.start     := seq.io.vec.start
+  vecAlu.io.opcode    := seq.io.vec.opcode
+  vecAlu.io.lane_mask := seq.io.vec.laneMask
+
+  // VEC数据来自反馈总线或L1
+  // VEC的a_data/b_data来自feedbackMux的vec_in (当使用反馈总线时)
+  // 或者来自L1 (通过Sequencer的L1端口)
+  // 简化: a_data连反馈总线输出(寄存后), b_data也连反馈总线
+  vecAlu.io.a_data := fbVecIn
+  vecAlu.io.b_data := fbVecIn
+
+  // VEC done → Sequencer
+  seq.io.vec.done := vecAlu.io.done
+
+  // ==========================================================================
+  // Sequencer → LutUnit 连线
+  // ==========================================================================
+  lutUnit.io.exec_en   := seq.io.lut.exec
+  lutUnit.io.load_en   := seq.io.lut.load || seq.io.config.setLut
+
+  // LUT是单值处理 (exec_in是16-bit)
+  // 反馈总线到LUT: 提取128-bit中的第一个16-bit元素 (寄存后)
+  lutUnit.io.exec_in := fbLutIn(15 downto 0)
+
+  // LUT加载: 地址和数据来自L1
+  lutUnit.io.load_addr := seq.io.lut.loadAddr(7 downto 0)
+  lutUnit.io.load_data := seq.io.l1.rdata.asBits
+
+  // LUT范围配置 (load_en && load_addr==0时锁存)
+  // 范围参数来自Sequencer的config接口
+  lutUnit.io.range_min := B(0, 16 bits)  // 使用默认范围, 实际配置通过SET_LUT指令
+  lutUnit.io.range_max := B(0, 16 bits)
+  lutUnit.io.range_inv := B(0, 16 bits)
+
+  // LUT done → Sequencer
+  seq.io.lut.done := lutUnit.io.exec_done
+
+  // ==========================================================================
+  // Sequencer → ReduceUnit 连线
+  // ==========================================================================
+  reduceUnit.io.start  := seq.io.reduce.start
+  reduceUnit.io.op     := seq.io.reduce.op
+  reduceUnit.io.length := seq.io.reduce.length
+
+  // Reduce数据来自反馈总线 (寄存后)
+  reduceUnit.io.in_data := fbReduceIn
+
+  // Reduce结果 → Sequencer
+  seq.io.reduce.result := reduceUnit.io.result
+  seq.io.reduce.done   := reduceUnit.io.done
+
+  // ==========================================================================
+  // Sequencer → PriorityQueue 连线
+  // ==========================================================================
+  priorityQueue.io.push       := seq.io.pq.push
+  priorityQueue.io.pop        := seq.io.pq.pop
+  priorityQueue.io.reset_k    := seq.io.pq.reset
+  priorityQueue.io.push_value := fbReduceIn(15 downto 0)  // 值来自反馈总线第一元素 (寄存后)
+  priorityQueue.io.push_index := seq.io.pq.pushIndex.asBits
+  priorityQueue.io.k          := seq.io.pq.resetK
+
+  // PQ结果 → Sequencer
+  seq.io.pq.popValue := priorityQueue.io.pop_value
+  seq.io.pq.popIndex := priorityQueue.io.pop_index
+  seq.io.pq.done     := priorityQueue.io.done
+
+  // ==========================================================================
+  // FeedbackMux 连线
+  // ==========================================================================
+  // 4个输入来自各计算单元输出
+  feedbackMux.io.mac_out    := macArray.io.result_fp16
+  feedbackMux.io.vec_out    := vecAlu.io.result
+  // LUT输出16-bit, 扩展到128-bit (复制8次, 保持第一个元素有效)
+  feedbackMux.io.lut_out    := lutUnit.io.exec_out ## lutUnit.io.exec_out ##
+                               lutUnit.io.exec_out ## lutUnit.io.exec_out ##
+                               lutUnit.io.exec_out ## lutUnit.io.exec_out ##
+                               lutUnit.io.exec_out ## lutUnit.io.exec_out
+  feedbackMux.io.reduce_out := reduceUnit.io.prefix_out
+
+  // 配置: 来自Sequencer的SET_ROUTE指令
+  feedbackMux.io.config := seq.io.config.routeVal
+
+  // ==========================================================================
+  // L1 SRAM 连线
+  // ==========================================================================
+  // 双缓冲控制: SWAP_BUFFER指令
+  l1Sram.io.swap := seq.io.dma.swap
+
+  // DMA端口 (外部DmaController → L1)
+  l1Sram.io.dmaReq    := io.dmaL1Req
+  l1Sram.io.dmaWr     := io.dmaL1Wr
+  l1Sram.io.dmaAddr   := io.dmaL1Addr
+  l1Sram.io.dmaWrData := io.dmaL1WrData
+  io.dmaL1RdData      := l1Sram.io.dmaRdData
+  io.dmaL1Grant       := l1Sram.io.dmaGrant
+
+  // Sequencer端口 (slot 6)
+  l1Sram.io.seqRdReq  := seq.io.l1.readWord || seq.io.l1.readVec
+  l1Sram.io.seqWrReq  := seq.io.l1.writeWord
+  l1Sram.io.seqAddr   := seq.io.l1.addr.resize(cfg.l1AddrWidth)
+  l1Sram.io.seqWrData := seq.io.l1.wdata.asBits
+
+  // Sequencer L1读数据返回
+  seq.io.l1.rdata   := l1Sram.io.seqRdData.asSInt
+  seq.io.l1.vecData := l1Sram.io.seqRdData.asSInt  // LOAD_L1_V也通过seqRdData
+
+  // Debug端口 (slot 7) — 调试桥读L1
+  l1Sram.io.dbgRdReq  := False  // 暂不连接调试L1读, 后续完善
+  l1Sram.io.dbgRdAddr := U(0, cfg.l1AddrWidth bits)
+
+  // ==========================================================================
+  // Sequencer → DMA 透传到外部IO
+  // ==========================================================================
+  io.dmaReq     := seq.io.dma.req
+  io.dmaReq2d   := seq.io.dma.req2d
+  io.dmaSrcOfs  := seq.io.dma.srcOffset
+  io.dmaDstAddr := seq.io.dma.dstAddr
+  io.dmaLen     := seq.io.dma.length
+  io.dmaBaseSel := seq.io.dma.baseSel
+  io.dmaDir     := seq.io.dma.direction
+  io.dmaDst2d   := seq.io.dma.dst2dVal
+  io.dmaImm2d   := seq.io.dma.imm2d
+  seq.io.dma.done := io.dmaDone
+
+  // ==========================================================================
+  // MsgInterface 连线
+  // ==========================================================================
+  msgInterface.io.pllu_id := U(plluId, 6 bits)
+
+  // Sequencer → MsgInterface 发送
+  msgInterface.io.send_req     := seq.io.msgSend.send
+  msgInterface.io.send_target  := seq.io.msgSend.target
+  msgInterface.io.send_type    := seq.io.msgSend.msgType
+  // 消息payload: 简化连接, 暂用L1读数据扩展到128-bit
+  msgInterface.io.send_payload := l1Sram.io.seqRdData ## l1Sram.io.seqRdData ##
+                                  l1Sram.io.seqRdData ## l1Sram.io.seqRdData ##
+                                  l1Sram.io.seqRdData ## l1Sram.io.seqRdData ##
+                                  l1Sram.io.seqRdData ## l1Sram.io.seqRdData
+
+  // MsgInterface → Sequencer 发送确认
+  seq.io.msgSend.success := msgInterface.io.send_ack
+  seq.io.msgSend.done    := msgInterface.io.send_ack
+
+  // 消息端口 (4方向, 连MeshInterconnect)
+  for (i <- 0 until 4) {
+    io.txValid(i) := msgInterface.io.tx_valid(i)
+    io.txData(i)  := msgInterface.io.tx_data(i)
+    msgInterface.io.tx_ready(i) := io.txReady(i)
+
+    msgInterface.io.rx_valid(i) := io.rxValid(i)
+    msgInterface.io.rx_data(i)  := io.rxData(i)
+    io.rxReady(i) := msgInterface.io.rx_ready(i)
+  }
+
+  // 路由表配置 (来自Sequencer CONFIG_MSG指令)
+  msgInterface.io.route_wr     := seq.io.config.configMsg
+  msgInterface.io.route_entry  := seq.io.config.msgEntry
+  msgInterface.io.route_config := seq.io.config.msgConfig.asBits
+
+  // 消息接收确认 (用于释放RX FIFO)
+  msgInterface.io.rx_msg_ack := False  // 简化: 后续在Sequencer扩展中处理
+
+  // ==========================================================================
+  // Sync 接口 (Barrier + 消息接收 + 计算完成)
+  // ==========================================================================
+  // Barrier
+  io.barrierReq := seq.io.sync.barrier
+  seq.io.sync.barrierReleased := io.barrierDone
+
+  // 消息到达 (来自MsgInterface RX)
+  seq.io.sync.msgArrived := msgInterface.io.rx_msg_valid
+
+  // computeDone: 4-bit, 分别对应 MAC/VEC/LUT/Reduce
+  val computeDoneBits = Bits(4 bits)
+  computeDoneBits(0) := macArray.io.done
+  computeDoneBits(1) := vecAlu.io.done
+  computeDoneBits(2) := lutUnit.io.exec_done
+  computeDoneBits(3) := reduceUnit.io.done
+  seq.io.sync.computeDone := computeDoneBits
+
+  // ==========================================================================
+  // 性能计数器逻辑
+  // ==========================================================================
+  when(!seq.io.halted) {
+    ctrCycles := ctrCycles + 1
+  }
+  when(macArray.io.busy) {
+    ctrMac := ctrMac + 1
+  }
+  when(seq.io.dma.waitDma && !io.dmaDone) {
+    ctrStallDma := ctrStallDma + 1
+  }
+  when(seq.io.sync.waitMsg && !msgInterface.io.rx_msg_valid) {
+    ctrStallMsg := ctrStallMsg + 1
+  }
+  when(seq.io.sync.barrier && !io.barrierDone) {
+    ctrStallBar := ctrStallBar + 1
+  }
+  when(!seq.io.halted) {
+    ctrAlive := ctrAlive + 1
+  }
+
+  // 错误状态收集
+  when(seq.io.errorIllegalInst) {
+    errorReg(0) := True
+  }
+  when(msgInterface.io.error_route_fail) {
+    errorReg(1) := True
+  }
+
+  // ==========================================================================
+  // 调试寄存器映射 (hardware_spec 5)
+  // ==========================================================================
+  // 调试读逻辑 (组合, 根据debugAddr返回数据)
+  val dbgRdData = Bits(32 bits)
+  dbgRdData := B(0, 32 bits)
+
+  switch(io.debugAddr) {
+    // 0x00: DEBUG_CTRL
+    is(U"8'h00") {
+      dbgRdData(0) := debugHalt
+      dbgRdData(1) := debugStep
+      dbgRdData(2) := debugRun
+    }
+    // 0x04: BREAKPOINT (暂不实现)
+    is(U"8'h04") {
+      dbgRdData := B(0, 32 bits)
+    }
+    // 0x08: PC
+    is(U"8'h08") {
+      dbgRdData := seq.io.debugPc.asBits.resize(32)
+    }
+    // 0x0C: STATUS
+    is(U"8'h0C") {
+      dbgRdData(0) := !seq.io.halted       // running
+      dbgRdData(1) := seq.io.halted         // halted
+      dbgRdData(2) := seq.io.errorIllegalInst // error
+      dbgRdData(3) := seq.io.sync.waitMsg   // wait_msg
+      dbgRdData(4) := seq.io.dma.waitDma    // wait_dma
+      dbgRdData(5) := seq.io.sync.barrier   // barrier
+    }
+    // 0x30: ERROR_STATUS
+    is(U"8'h30") {
+      dbgRdData := errorReg.resize(32)
+    }
+    // 0x40: CTR_CYCLES
+    is(U"8'h40") {
+      dbgRdData := ctrCycles.asBits
+    }
+    // 0x44: CTR_MAC
+    is(U"8'h44") {
+      dbgRdData := ctrMac.asBits
+    }
+    // 0x48: CTR_STALL_DMA
+    is(U"8'h48") {
+      dbgRdData := ctrStallDma.asBits
+    }
+    // 0x4C: CTR_STALL_MSG
+    is(U"8'h4C") {
+      dbgRdData := ctrStallMsg.asBits
+    }
+    // 0x50: CTR_STALL_BAR
+    is(U"8'h50") {
+      dbgRdData := ctrStallBar.asBits
+    }
+    // 0x54: ALIVE_CTR
+    is(U"8'h54") {
+      dbgRdData := ctrAlive.asBits
+    }
+    // 0x80: IRAM_ADDR
+    is(U"8'h80") {
+      dbgRdData := iramAddrReg.asBits.resize(32)
+    }
+    // 0x84: IRAM_DATA (写only, 读返回0)
+    is(U"8'h84") {
+      dbgRdData := B(0, 32 bits)
+    }
+  }
+
+  // 寄存器文件读 (0x10-0x2E, 每个2字节, 按4字节对齐读)
+  // 地址 0x10 + i*2 对应 REG[i]
+  // 由于debugAddr是8-bit, 我们匹配地址范围
+  for (i <- 0 until cfg.numRegs) {
+    when(io.debugAddr === U(0x10 + i * 2, 8 bits)) {
+      dbgRdData := seq.io.debugRegs(i).asBits.resize(32)
+    }
+  }
+
+  // 路由表读 (0x90-0x9E, 每个2字节)
+  // 暂不实现路由表回读
+
+  io.debugRdData := dbgRdData
+
+  // ==========================================================================
+  // 调试写逻辑
+  // ==========================================================================
+  // 清除单周期脉冲
+  debugStep := False
+  debugRun  := False
+
+  when(io.debugWrEn) {
+    switch(io.debugAddr) {
+      // 0x00: DEBUG_CTRL
+      is(U"8'h00") {
+        debugHalt := io.debugWrData(0)
+        debugStep := io.debugWrData(1)
+        debugRun  := io.debugWrData(2)
+      }
+      // 0x30: ERROR_STATUS (W1C)
+      is(U"8'h30") {
+        // Write-1-to-clear
+        errorReg := errorReg & ~io.debugWrData(7 downto 0)
+      }
+      // 0x80: IRAM_ADDR
+      is(U"8'h80") {
+        iramAddrReg := io.debugWrData.asUInt.resized
+      }
+      // 0x84: IRAM_DATA (写触发IRAM写入, 自动递增地址)
+      is(U"8'h84") {
+        seq.io.iramWr     := True
+        seq.io.iramWrAddr := iramAddrReg
+        seq.io.iramWrData := io.debugWrData
+        iramAddrReg       := iramAddrReg + 1
+      }
+    }
+
+    // 路由表写 (0x90-0x9E)
+    for (i <- 0 until 8) {
+      when(io.debugAddr === U(0x90 + i * 2, 8 bits)) {
+        msgInterface.io.route_wr     := True
+        msgInterface.io.route_entry  := U(i, 3 bits)
+        msgInterface.io.route_config := io.debugWrData(15 downto 0)
+      }
+    }
+  }
+
+  // ==========================================================================
+  // 状态输出
+  // ==========================================================================
+  io.busy   := !seq.io.halted
+  io.halted := seq.io.halted
+  io.error  := errorReg
+
+  // ==========================================================================
+  // 复位/停止逻辑
+  // ==========================================================================
+  when(io.stop) {
+    // 强制停止: 暂时通过halt方式, Sequencer下一拍检测到halt
+    // Sequencer没有直接stop端口, 在后续版本中可以扩展
+  }
+}

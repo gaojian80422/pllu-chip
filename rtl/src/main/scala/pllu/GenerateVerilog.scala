@@ -57,4 +57,5 @@ object GenerateVerilog extends App {
   outCfg.generate(Axi4ToAxiLite4())
   outCfg.generate(AxiLite4SimpleArbiter())
   outCfg.generate(RiscvSubsystem())
+  outCfg.generate(PlluUnit(PlluConfig.sim, 0))
 }
