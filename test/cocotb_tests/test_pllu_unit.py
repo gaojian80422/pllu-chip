@@ -456,11 +456,10 @@ async def test_dma_req_output(dut):
 async def test_dma_wait_signal(dut):
     """DMA_REQ + DMA_WAIT + HALT 微程序 — 验证 DMA_WAIT 信号输出
 
-    Sequencer 当前实现: DMA_WAIT 只发出 waitDma=1 的单周期信号, 不实际挂起。
-    验证: io_dmaReq 和 waitDma 信号均出现, 且程序正常 HALT。
+    DMA_WAIT 执行后 Sequencer 进入 stall 状态 (stallWait=3'b001),
+    需要 io_dmaDone=1 才能释放。
 
-    注: PlluUnit 不直接暴露 waitDma 到顶层IO, 但可通过 debug STATUS 寄存器
-    (0x0C) 的 bit4 读取。这里简化为验证程序正常 HALT 即可。
+    验证: io_dmaReq 脉冲出现, DMA_WAIT stall 后注入 dmaDone 才 HALT。
     """
     await reset_dut(dut)
 
@@ -473,12 +472,32 @@ async def test_dma_wait_signal(dut):
     ]
     await load_program(dut, program)
 
-    halted, saw_dma_req = await start_and_monitor(
-        dut, 'io_dmaReq', max_cycles=200
-    )
+    # 启动执行
+    dut.io_start.value = 1
+    await RisingEdge(dut.clk)
+    dut.io_start.value = 0
 
-    assert halted, "DMA_REQ + DMA_WAIT 后程序应正常 HALT"
+    # 等待 DMA_REQ 脉冲出现
+    saw_dma_req = False
+    for _ in range(30):
+        await RisingEdge(dut.clk)
+        if int(dut.io_dmaReq.value) == 1:
+            saw_dma_req = True
+
     assert saw_dma_req, "DMA_REQ 指令应触发 io_dmaReq 脉冲"
+
+    # DMA_WAIT stall 中, 注入 dmaDone 释放
+    dut.io_dmaDone.value = 1
+    await RisingEdge(dut.clk)
+    dut.io_dmaDone.value = 0
+
+    for _ in range(20):
+        await RisingEdge(dut.clk)
+        if int(dut.io_halted.value) == 1:
+            break
+
+    halted = int(dut.io_halted.value)
+    assert halted == 1, "DMA_REQ + DMA_WAIT + dmaDone 后程序应正常 HALT"
     dut._log.info("test_dma_wait_signal PASSED")
 
 
@@ -532,10 +551,10 @@ async def test_msg_send_output(dut):
 async def test_barrier_handshake(dut):
     """BARRIER 微程序 — 验证 barrierReq 信号输出
 
-    BARRIER 指令: Sequencer 发出 sync.barrier=1 (单周期)。
-    PlluUnit 连线: io_barrierReq = seq.io.sync.barrier。
-
-    Sequencer 当前无实际挂起机制, 所以 barrier 只是单周期脉冲。
+    BARRIER 指令: Sequencer 发出 sync.barrier=1 后进入 stall (stallWait=3'b100),
+    需要 io_barrierDone=1 才能释放。
+    PlluUnit 连线: io_barrierReq = seq.io.sync.barrier,
+                    io_barrierDone → seq.io.sync.barrierReleased。
     """
     await reset_dut(dut)
 
@@ -547,12 +566,32 @@ async def test_barrier_handshake(dut):
     ]
     await load_program(dut, program)
 
-    halted, saw_barrier = await start_and_monitor(
-        dut, 'io_barrierReq', max_cycles=200
-    )
+    # 启动执行
+    dut.io_start.value = 1
+    await RisingEdge(dut.clk)
+    dut.io_start.value = 0
 
-    assert halted, "BARRIER 后程序应正常 HALT"
+    # 等待 barrierReq 脉冲出现
+    saw_barrier = False
+    for _ in range(30):
+        await RisingEdge(dut.clk)
+        if int(dut.io_barrierReq.value) == 1:
+            saw_barrier = True
+
     assert saw_barrier, "BARRIER 指令应触发 io_barrierReq 脉冲"
+
+    # BARRIER stall 中, 注入 barrierDone 释放
+    dut.io_barrierDone.value = 1
+    await RisingEdge(dut.clk)
+    dut.io_barrierDone.value = 0
+
+    for _ in range(20):
+        await RisingEdge(dut.clk)
+        if int(dut.io_halted.value) == 1:
+            break
+
+    halted = int(dut.io_halted.value)
+    assert halted == 1, "BARRIER + barrierDone 后程序应正常 HALT"
     dut._log.info("test_barrier_handshake PASSED")
 
 
@@ -635,3 +674,158 @@ async def test_debug_perf_counters(dut):
         f"CTR_CYCLES ({ctr_cycles}) 应等于 CTR_ALIVE ({ctr_alive})"
     )
     dut._log.info(f"test_debug_perf_counters PASSED (cycles={ctr_cycles})")
+
+
+# ==================== Stall 集成测试 ====================
+
+@cocotb.test()
+async def test_dma_wait_stall_integrated(dut):
+    """DMA_WAIT stall 集成测试 — 验证 DMA_WAIT 真正挂起 Sequencer 直到 dmaDone
+
+    微程序: LOAD_IMM R3,0x10 → LOAD_IMM R4,0x20
+            → DMA_REQ(src1=R3,src2=R4,imm=16) → DMA_WAIT
+            → LOAD_IMM R5,77 → HALT
+
+    Stall 机制:
+      Sequencer 执行 DMA_WAIT 时设 stallWait=3'b001,
+      isStalled=1 阻止 PC 前进, 直到 io_dma_done=1 才清除 stall。
+
+    验证:
+      1. 启动后程序被 DMA_WAIT 挂住, halted 保持为 0
+      2. 注入 io_dmaDone=1 释放 stall
+      3. 最终 halted=1, R5=77 证明 DMA_WAIT 后续指令正确执行
+    """
+    await reset_dut(dut)
+
+    program = [
+        make_inst(Opcode.LOAD_IMM, dst=3, imm=0x10),   # R3 = 0x10
+        make_inst(Opcode.LOAD_IMM, dst=4, imm=0x20),   # R4 = 0x20
+        make_inst(Opcode.DMA_REQ, src1=3, src2=4, imm=16),  # DMA请求
+        make_inst(Opcode.DMA_WAIT),                     # stall 等待 DMA 完成
+        make_inst(Opcode.LOAD_IMM, dst=5, imm=77),     # R5 = 77 (stall释放后才执行)
+        make_inst(Opcode.HALT),
+    ]
+    await load_program(dut, program)
+
+    # 启动执行
+    dut.io_start.value = 1
+    await RisingEdge(dut.clk)
+    dut.io_start.value = 0
+
+    # 等待足够多周期让 DMA_WAIT 被执行并进入 stall 状态
+    # Sequencer 2 级流水: start → deValid → 执行, 前 3 条指令约 5-8 周期
+    for _ in range(30):
+        await RisingEdge(dut.clk)
+
+    # 此时应被 DMA_WAIT 挂住, halted 应为 0
+    halted = int(dut.io_halted.value)
+    assert halted == 0, (
+        f"DMA_WAIT 应阻塞执行, halted 应为 0, 实际 {halted}"
+    )
+
+    # 注入 io_dmaDone=1 释放 stall (单周期脉冲)
+    dut.io_dmaDone.value = 1
+    await RisingEdge(dut.clk)
+    dut.io_dmaDone.value = 0
+
+    # 等待后续指令执行完毕 (LOAD_IMM R5,77 + HALT)
+    for _ in range(20):
+        await RisingEdge(dut.clk)
+        if int(dut.io_halted.value) == 1:
+            break
+
+    halted = int(dut.io_halted.value)
+    assert halted == 1, f"dmaDone 释放后应 HALT, 实际 halted={halted}"
+
+    # 验证 R5=77, 证明 DMA_WAIT 后续指令正确执行
+    val = await read_debug_reg_sync(dut, 5)
+    assert val == 77, f"R5 应为 77, 实际 {val}"
+    dut._log.info("test_dma_wait_stall_integrated PASSED")
+
+
+@cocotb.test()
+async def test_barrier_stall_integrated(dut):
+    """BARRIER stall 集成测试 — 验证 BARRIER 真正挂起 Sequencer 直到 barrierDone
+
+    微程序: BARRIER → HALT
+
+    Stall 机制:
+      Sequencer 执行 BARRIER 时设 stallWait=3'b100,
+      isStalled=1 阻止 PC 前进, 直到 io_sync_barrierReleased=1 才清除。
+      PlluUnit 连线: io_barrierDone → Sequencer.io_sync_barrierReleased
+
+    验证:
+      1. 启动后程序被 BARRIER 挂住, halted=0
+      2. 注入 io_barrierDone=1 释放
+      3. 最终 halted=1
+    """
+    await reset_dut(dut)
+
+    program = [
+        make_inst(Opcode.BARRIER),
+        make_inst(Opcode.HALT),
+    ]
+    await load_program(dut, program)
+
+    # 启动执行
+    dut.io_start.value = 1
+    await RisingEdge(dut.clk)
+    dut.io_start.value = 0
+
+    # 等待 BARRIER 被执行并进入 stall
+    for _ in range(20):
+        await RisingEdge(dut.clk)
+
+    # 应被 BARRIER 挂住
+    halted = int(dut.io_halted.value)
+    assert halted == 0, (
+        f"BARRIER 应阻塞执行, halted 应为 0, 实际 {halted}"
+    )
+
+    # 注入 io_barrierDone=1 释放 stall (单周期脉冲)
+    dut.io_barrierDone.value = 1
+    await RisingEdge(dut.clk)
+    dut.io_barrierDone.value = 0
+
+    # 等待 HALT 执行
+    for _ in range(20):
+        await RisingEdge(dut.clk)
+        if int(dut.io_halted.value) == 1:
+            break
+
+    halted = int(dut.io_halted.value)
+    assert halted == 1, f"barrierDone 释放后应 HALT, 实际 halted={halted}"
+    dut._log.info("test_barrier_stall_integrated PASSED")
+
+
+@cocotb.test()
+async def test_wait_done_stall_integrated(dut):
+    """WAIT_DONE stall 集成测试 — 验证 WAIT_DONE 等待 MAC done 后继续
+
+    微程序: MAC_CONFIG(W4A4) → MAC_START(src1=0,src2=1,imm=1) → WAIT_DONE(imm=0b0001) → HALT
+
+    Stall 机制:
+      MAC_START 触发 MacArray FSM: IDLE → COMPUTE → DONE (done_reg=1 单周期脉冲)。
+      WAIT_DONE imm[0]=1 表示等待 computeDoneBits[0] (即 macArray.done)。
+      Sequencer 设 stallWait=3'b010, stallWaitMask=4'b0001,
+      当 (computeDone & mask) == mask 时解除 stall。
+
+    验证:
+      MAC_START 后 MAC 自动计算并产生 done,
+      WAIT_DONE 等到 done 后继续, 最终 halted=1。
+    """
+    await reset_dut(dut)
+
+    program = [
+        make_inst(Opcode.MAC_CONFIG, imm=0b00000),  # W4A4, 不累加, RAW模式
+        make_inst(Opcode.MAC_START, src1=0, src2=0, imm=1),  # K=1
+        make_inst(Opcode.WAIT_DONE, imm=0b0001),    # 等待 MAC done (bit 0)
+        make_inst(Opcode.HALT),
+    ]
+    await load_program(dut, program)
+
+    await start_and_wait(dut, max_cycles=500)
+
+    halted = int(dut.io_halted.value)
+    assert halted == 1, f"WAIT_DONE 后应 HALT, 实际 halted={halted}"
+    dut._log.info("test_wait_done_stall_integrated PASSED")
