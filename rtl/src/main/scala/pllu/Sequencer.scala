@@ -341,11 +341,16 @@ case class Sequencer(cfg: PlluConfig) extends Component {
       }
     }
 
-    // LOOP_START: push 到循环栈
+    // LOOP_START: push 到循环栈 (检查 overflow 防止第4层嵌套)
     when(d.isLoopStart) {
       loopStack.io.push      := True
       loopStack.io.pushPc    := pc + 1   // pc 指向 LOOP_START, +1 是循环体第一条
       loopStack.io.pushCount := d.imm
+      when(loopStack.io.overflow) {
+        // 栈已满(3层), 第4次push被SeqLoopStack忽略
+        // 视为非法指令, HALT + 置error
+        haltedReg := True
+      }
     }
 
     // LOOP_END: 检查计数器
@@ -602,5 +607,11 @@ case class Sequencer(cfg: PlluConfig) extends Component {
     nextPc := target
   } elsewhen(running && !haltedReg && deValid && !flushNext && loopJumpBack) {
     nextPc := loopStack.io.topPc
+  }
+
+  // ==================== 形式验证 ====================
+  GenerationFlags.formal {
+    import spinal.core.formal._
+    assumeInitial(clockDomain.isResetActive)
   }
 }

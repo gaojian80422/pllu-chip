@@ -12,7 +12,7 @@ Phase 1 Sub4 (月6): SoC 集成 (VexRiscv + AXI + 外设)
 ## 待解决问题
 
 - P2: MoE 端到端工作流测试(Phase 0.5e, 月6前)
-- P1: Sequencer BMC FAIL(step 5) — boolector 3.2.4已安装(1秒完成), 发现真实bug: 4层LOOP_START嵌套导致栈溢出wrap, 需在Sequencer中检查loopStack.overflow
+- P2(已解决): Sequencer BMC PASS — boolector 3.2.4(1秒), 修复: 旧手写formal有pc<255 off-by-one + 缺assumeInitial + Sequencer添加overflow→halt保护
 
 ## 已完成
 

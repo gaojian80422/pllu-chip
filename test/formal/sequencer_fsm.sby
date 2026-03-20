@@ -1,17 +1,9 @@
 # SymbiYosys 形式验证配置: Sequencer FSM
-# 验证: SeqLoopStack 深度 <= 3
+# 验证: SeqLoopStack depthReg <= 3 + overflow 正确性
 #
 # boolector 3.2.4 (源码编译) 1秒内完成 (z3 需>10分钟)
 #
-# 当前状态: FAIL at step 5
-#   SeqLoopStack depthReg <= 3 断言被合法反例触发:
-#   IRAM 中 4 个连续 LOOP_START → 栈溢出 wrap
-#   Sequencer 未检查 overflow，需要在 LOOP_START 执行时
-#   判断 loopStack.io.overflow 并跳过 push 或触发 error
-#
-# 已验证子模块 (独立):
-#   - SeqLoopStack: PASS (depth=20, boolector, <1秒)
-#   - MsgFifo: PASS (depth=15, z3, 50秒)
+# 运行: sby -f test/formal/sequencer_fsm.sby
 
 [tasks]
 bmc
@@ -24,8 +16,8 @@ bmc: depth 10
 smtbmc boolector
 
 [script]
-read -formal Sequencer_formal.v
+read -formal Sequencer.v
 prep -top Sequencer
 
 [files]
-rtl/gen/formal/Sequencer_formal.v
+rtl/gen/formal/Sequencer.v
