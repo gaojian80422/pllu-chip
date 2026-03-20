@@ -242,7 +242,7 @@ SPI Master，单字节收发，无中断。
 | 模块 | 测试用例 | 数量 |
 |------|---------|------|
 | InterruptCtrl | 单源触发、多源优先级、enable屏蔽、W1C清除、全源并发 | ~8 |
-| Watchdog | 正常喂狗、超时复位、disable不计数 | ~4 |
+| Watchdog | 正常喂狗不超时、停止喂狗超时复位、复位后立即递减、reload重置计数器 | ~4 |
 | GlobalCtrl | 寄存器读写、64-bit分次写入原子性、PLLU_START/STOP脉冲、TEMPERATURE读取 | ~8 |
 | PlluDebugBridge | 地址解码(PLLU 0/31/63)、读写往返 | ~5 |
 | RiscvSram | AXI读写、字节使能、hex初始化 | ~4 |
