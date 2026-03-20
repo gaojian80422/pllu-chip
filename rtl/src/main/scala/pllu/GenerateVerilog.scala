@@ -22,6 +22,7 @@ object GenerateVerilog extends App {
   outCfg.generate(Sequencer(cfg))
   outCfg.generate(MsgFifo(dataWidth = 144, depth = 4))
   outCfg.generate(MsgInterface())
+  outCfg.generate(L1Sram(cfg))
   outCfg.generate(Sync2FF())
   outCfg.generate(PulseSync())
   outCfg.generate(HandshakeSync(dataWidth = 8))

@@ -1,0 +1,24 @@
+# SymbiYosys 形式验证配置: L1Sram 时隙调度
+# 验证: grant 互斥 + 各端口 grant 只在正确时隙
+#
+# 使用轻量包装器 (仅 slotCounter + grant 逻辑, 无 SRAM),
+# 断言与 L1Sram.scala GenerationFlags.formal 中的断言等价
+#
+# 运行: sby -f test/formal/l1_timeslot.sby  (从项目根目录)
+
+[tasks]
+bmc
+
+[options]
+bmc: mode bmc
+bmc: depth 20
+
+[engines]
+smtbmc z3
+
+[script]
+read -formal l1_timeslot_formal.v
+prep -top L1TimeslotFormal
+
+[files]
+test/formal/l1_timeslot_formal.v

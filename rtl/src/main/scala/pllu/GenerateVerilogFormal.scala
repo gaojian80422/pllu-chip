@@ -32,4 +32,10 @@ object GenerateVerilogFormal extends App {
 
   // AsyncFifo (Gray码指针一致性 + 元素数量 <= depth)
   formalConfig.generate(AsyncFifo(dataWidth = 8, depth = 4))
+
+  // L1Sram (时隙调度 + grant 互斥)
+  // 使用极小内存配置加速 z3 求解 (grant 逻辑与内存大小无关)
+  val formalL1Cfg = PlluConfig(numPllus = 4, meshRows = 2, meshCols = 2,
+    l1SizeKB = 1, l2SizeKB = 256, l2Banks = 8, dmaQueueDepth = 8)
+  formalConfig.generate(L1Sram(formalL1Cfg))
 }
