@@ -16,4 +16,6 @@ object GenerateVerilog extends App {
   outCfg.generate(new LutUnit(cfg))
   outCfg.generate(new MacArray(cfg))
   outCfg.generate(SeqRegFile(cfg))
+  outCfg.generate(SeqLoopStack(cfg))
+  outCfg.generate(SeqDecode(cfg))
 }
