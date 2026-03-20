@@ -23,6 +23,9 @@ object GenerateVerilog extends App {
   outCfg.generate(MsgFifo(dataWidth = 144, depth = 4))
   outCfg.generate(MsgInterface())
   outCfg.generate(L1Sram(cfg))
+  outCfg.generate(BarrierTree(cfg))
+  // sim 配置 BarrierTree (numPllus=4) 用于 cocotb 测试
+  outCfg.generate(BarrierTree(PlluConfig.sim).setDefinitionName("BarrierTreeSim"))
   outCfg.generate(Sync2FF())
   outCfg.generate(PulseSync())
   outCfg.generate(HandshakeSync(dataWidth = 8))

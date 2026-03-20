@@ -38,4 +38,7 @@ object GenerateVerilogFormal extends App {
   val formalL1Cfg = PlluConfig(numPllus = 4, meshRows = 2, meshCols = 2,
     l1SizeKB = 1, l2SizeKB = 256, l2Banks = 8, dmaQueueDepth = 8)
   formalConfig.generate(L1Sram(formalL1Cfg))
+
+  // BarrierTree (released 粘性 + arrived 单调递增)
+  formalConfig.generate(BarrierTree(cfg))
 }

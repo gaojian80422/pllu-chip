@@ -1,0 +1,21 @@
+# SymbiYosys 形式验证配置: BarrierTree
+# 验证: released 粘性 (除非 barrierReset) + arrived bits 单调递增
+#
+# 运行: sby -f test/formal/barrier_tree.sby  (从项目根目录)
+
+[tasks]
+bmc
+
+[options]
+bmc: mode bmc
+bmc: depth 20
+
+[engines]
+smtbmc z3
+
+[script]
+read -formal BarrierTree.v
+prep -top BarrierTree
+
+[files]
+rtl/gen/formal/BarrierTree.v
