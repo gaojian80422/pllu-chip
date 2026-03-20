@@ -28,4 +28,3 @@ vivado*.log
 *.hex
 test/cocotb_tests/results.xml
 test/cocotb_tests/sim_build/
-archive/
