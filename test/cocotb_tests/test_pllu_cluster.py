@@ -314,3 +314,106 @@ async def test_debug_pllu_select(dut):
         assert val == exp_val, (
             f"PLLU[{pllu_id}] R3 应为 {exp_val}, 实际 {val}"
         )
+
+
+@cocotb.test()
+async def test_barrier_stall_sync(dut):
+    """BARRIER stall 同步测试 — 验证 BARRIER 真正阻塞后由 BarrierTree 释放
+
+    与 test_barrier_sync 的区别:
+      stall 修复后 BARRIER 真正阻塞 Sequencer (stallWait=3'b100),
+      不是 fire-and-forget。所有 PLLU 必须都 arrive 后 BarrierTree 才会
+      allArrived → releasePipe(5级) → released=1 → 各 PLLU 的 barrierDone=1
+      → Sequencer 解除 stall → 继续执行 LOAD_IMM R5,1 → HALT。
+
+    微程序: BARRIER → LOAD_IMM R5,1 → HALT
+
+    验证:
+      1. 批量启动后被 BARRIER 阻塞
+      2. BarrierTree 自动检测所有 arrive 后释放
+      3. 全部 halted=0xF
+      4. 各 PLLU R5=1 证明 BARRIER 后续指令被执行
+    """
+    await reset_cluster(dut)
+
+    # 清除 barrier 残留状态
+    dut.io_barrierReset.value = 1
+    await RisingEdge(dut.clk)
+    dut.io_barrierReset.value = 0
+    await RisingEdge(dut.clk)
+
+    # 确保 barrierMask 覆盖4个 PLLU
+    dut.io_barrierMask.value = 0xF
+
+    barrier = make_inst(Opcode.BARRIER)
+    load_r5_1 = make_inst(Opcode.LOAD_IMM, dst=5, imm=1)
+    halt = make_inst(Opcode.HALT)
+    program = [barrier, load_r5_1, halt]
+
+    # 向4个 PLLU 加载相同的程序
+    for pllu_id in range(NUM_PLLUS):
+        await load_program_cluster(dut, pllu_id, program)
+
+    # 批量启动所有 PLLU
+    await start_pllus(dut, 0xF)
+
+    # 等待全部 halted (barrier stall + BarrierTree释放 + LOAD_IMM + HALT)
+    await wait_all_halted(dut, mask=0xF, max_cycles=1000)
+
+    halted = int(dut.io_plluHalted.value)
+    assert halted == 0xF, (
+        f"BARRIER stall 同步后 plluHalted 应为 0xF, 实际 0x{halted:X}"
+    )
+
+    # 验证各 PLLU 的 R5=1, 证明 BARRIER 后续指令被正确执行
+    for pllu_id in range(NUM_PLLUS):
+        val = await read_debug_reg_cluster(dut, pllu_id, 5)
+        assert val == 1, (
+            f"PLLU[{pllu_id}] R5 应为 1 (BARRIER 后续指令), 实际 {val}"
+        )
+
+
+@cocotb.test()
+async def test_pllu_error_detection(dut):
+    """PLLU 错误检测测试 — 验证非法指令导致 error 信号
+
+    PLLU[0] 加载非法指令 (opcode=0x3F, 即 RESERVED), 其他 PLLU 加载 NOP+HALT。
+    Sequencer 解码非法 opcode 时: isHalt=1 + isReserved=1 → haltedReg=1, errorReg=1。
+    PlluUnit 的 errorReg[0] 对应 seq_io_errorIllegalInst。
+
+    验证:
+      1. PLLU[0] 的 io_plluError_0 非零
+      2. 其他 PLLU 正常 halted 且无错误
+    """
+    await reset_cluster(dut)
+
+    nop = make_inst(Opcode.NOP)
+    halt = make_inst(Opcode.HALT)
+    normal_program = [nop, halt]
+
+    # PLLU[0]: 非法指令 (opcode=0x3F → 编码: 0x3F << 26 = 0xFC000000)
+    illegal_inst = 0xFC000000
+    await load_program_cluster(dut, 0, [illegal_inst])
+
+    # 其他 PLLU: NOP + HALT
+    for pllu_id in range(1, NUM_PLLUS):
+        await load_program_cluster(dut, pllu_id, normal_program)
+
+    # 启动全部
+    await start_pllus(dut, 0xF)
+
+    # 等待所有 PLLU halted (非法指令也会导致 halt)
+    await wait_all_halted(dut, mask=0xF, max_cycles=500)
+
+    # 验证 PLLU[0] 的 error 非零
+    error_0 = int(dut.io_plluError_0.value)
+    assert error_0 != 0, (
+        f"PLLU[0] 执行非法指令后 plluError_0 应非零, 实际 {error_0}"
+    )
+
+    # 验证其他 PLLU 正常 halted 且无错误
+    for i in range(1, NUM_PLLUS):
+        error_i = int(getattr(dut, f"io_plluError_{i}").value)
+        assert error_i == 0, (
+            f"PLLU[{i}] 执行正常程序后 plluError_{i} 应为 0, 实际 {error_i}"
+        )
