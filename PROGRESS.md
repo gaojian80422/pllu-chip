@@ -2,20 +2,22 @@
 
 ## 当前状态
 
-**Phase 0.5c Debug Unit — 完成** (Python 278 tests + cocotb 69 tests)
+**Phase 1 Sub2 控制单元 RTL — 完成** (Python 278 tests + cocotb ~110 tests)
 
 ## 下一步
 
-Phase 1 Sub2 (月4): 控制单元 RTL (Sequencer + MsgInterface) + 形式验证
-- Phase 0.5c (月4前): Debug Unit + 周期计数 (与RTL交织)
+Phase 1 Sub3 (月5): 存储系统 RTL (L1/L2/DMA/Barrier/CDC)
+- Phase 0.5d (月5前): .pllu 微程序加载器
 
 ## 待解决问题
 
 - P2: .pllu 微程序加载器(Phase 0.5d, 月5前)
 - P2: MoE 端到端工作流测试(Phase 0.5e, 月6前)
+- P2: SymbiYosys 形式验证工具未安装(yosys+sby), Sub2 形式验证待补
 
 ## 已完成
 
+- Phase 1 Sub2: 控制单元RTL(7模块+~40 cocotb tests) — Sequencer(2级流水线,40指令)/MsgFifo/MsgInterface + 形式断言(内联)
 - Phase 0.5c: Debug Unit仿真(+6个测试) — 5个性能计数器+alive_counter+DMA stall估算+Pllu集成
 - Phase 1 Sub1: 计算单元RTL(6模块+69 cocotb tests) — FeedbackMux/PQ/Reduce/VecAlu/LUT/MAC + SpinalHDL环境
 - Phase 0.5b: 计算单元配套(+8个测试) — FP16舍入边界+Online Softmax精度链
