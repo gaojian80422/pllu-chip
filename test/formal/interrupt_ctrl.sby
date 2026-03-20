@@ -1,0 +1,21 @@
+# SymbiYosys 形式验证配置: InterruptCtrl
+# 验证: irq ↔ (pending & enable).orR + source 置位后 pending 更新正确
+#
+# 运行: sby -f test/formal/interrupt_ctrl.sby  (从项目根目录)
+
+[tasks]
+bmc
+
+[options]
+bmc: mode bmc
+bmc: depth 20
+
+[engines]
+smtbmc boolector
+
+[script]
+read -formal InterruptCtrl.v
+prep -top InterruptCtrl
+
+[files]
+rtl/gen/formal/InterruptCtrl.v

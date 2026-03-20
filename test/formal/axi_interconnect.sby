@@ -1,0 +1,23 @@
+# SymbiYosys 形式验证配置: AxiInterconnect
+# 验证: 写/读 FSM 状态互斥 + 状态一致性 (wIdle XOR wWaitB, rIdle ↔ !arSent)
+#
+# 使用 simMode=true (3个从机, 小地址空间) 加速求解
+#
+# 运行: sby -f test/formal/axi_interconnect.sby  (从项目根目录)
+
+[tasks]
+bmc
+
+[options]
+bmc: mode bmc
+bmc: depth 20
+
+[engines]
+smtbmc boolector
+
+[script]
+read -formal AxiInterconnectFormal.v
+prep -top AxiInterconnectFormal
+
+[files]
+rtl/gen/formal/AxiInterconnectFormal.v

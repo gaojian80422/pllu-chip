@@ -32,4 +32,19 @@ case class Watchdog(width: Int = 29) extends Component {
   }
 
   io.timeout := (counter === 0)
+
+  // =========================================================================
+  // 形式验证断言
+  // =========================================================================
+  GenerationFlags.formal {
+    import spinal.core.formal._
+    assumeInitial(clockDomain.isResetActive)
+
+    // 计数器永远不超过最大值
+    assert(counter <= U(maxVal, width bits))
+
+    // timeout iff counter == 0
+    when(counter === 0) { assert(io.timeout) }
+    when(counter =/= 0) { assert(!io.timeout) }
+  }
 }

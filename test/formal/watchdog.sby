@@ -1,0 +1,21 @@
+# SymbiYosys 形式验证配置: Watchdog
+# 验证: counter 永不超过 maxVal + timeout ↔ counter==0
+#
+# 运行: sby -f test/formal/watchdog.sby  (从项目根目录)
+
+[tasks]
+bmc
+
+[options]
+bmc: mode bmc
+bmc: depth 20
+
+[engines]
+smtbmc boolector
+
+[script]
+read -formal WatchdogFormal.v
+prep -top WatchdogFormal
+
+[files]
+rtl/gen/formal/WatchdogFormal.v

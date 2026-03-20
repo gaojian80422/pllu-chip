@@ -2,6 +2,7 @@ package pllu
 
 import spinal.core._
 import pllu.cdc._
+import pllu.soc._
 
 /** 生成带形式断言的 Verilog/SystemVerilog，用于 SymbiYosys BMC 验证
   *
@@ -44,4 +45,15 @@ object GenerateVerilogFormal extends App {
 
   // DmaController (队列计数 <= depth + IDLE+empty → !busy)
   formalConfig.generate(DmaController(cfg))
+
+  // InterruptCtrl (irq ↔ (pending & enable).orR + source → pending)
+  formalConfig.generate(InterruptCtrl())
+
+  // Watchdog (counter <= maxVal + timeout ↔ counter==0)
+  // 用小位宽(8位)加速形式验证，逻辑与位宽无关
+  formalConfig.generate(Watchdog(width = 8).setDefinitionName("WatchdogFormal"))
+
+  // AxiInterconnect (FSM状态互斥 + 写/读状态一致性)
+  // simMode=true: 3个从机，小地址空间，加速求解
+  formalConfig.generate(AxiInterconnect(simMode = true).setDefinitionName("AxiInterconnectFormal"))
 }

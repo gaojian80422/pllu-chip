@@ -58,4 +58,26 @@ case class InterruptCtrl(numSources: Int = 8) extends Component {
 
   // IRQ输出
   io.irq := (pending & enable).orR
+
+  // =========================================================================
+  // 形式验证断言
+  // =========================================================================
+  GenerationFlags.formal {
+    import spinal.core.formal._
+    assumeInitial(clockDomain.isResetActive)
+
+    // irq 等价于 (pending & enable).orR
+    assert(io.irq === (pending & enable).orR)
+
+    // 源信号高电平 → 下一周期 pending 对应位必须置位
+    // 注意: pending 在同一周期更新 (组合前馈)，新值 = (pending | sources) & ~clearVal
+    // 所以: sources(i) 高 → 当前周期 pending 新值(寄存器输入)已含该位
+    // 用 past 检查: 上一周期 sources(i) 高 → 本周期 pending(i) 高（除非同时清除）
+    // 注意: 需排除 reset 刚退出的周期（past(reset) 时 pending 被强制清零）
+    for (i <- 0 until numSources) {
+      when(!past(clockDomain.isResetActive) && past(io.sources(i)) && !past(clearVal(i))) {
+        assert(pending(i))
+      }
+    }
+  }
 }

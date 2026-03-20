@@ -247,4 +247,39 @@ case class AxiInterconnect(simMode: Boolean = false) extends Component {
     rIdle  := True
     arSent := False
   }
+
+  // =========================================================================
+  // 形式验证断言
+  // =========================================================================
+  GenerationFlags.formal {
+    import spinal.core.formal._
+    assumeInitial(clockDomain.isResetActive)
+
+    // 写通道状态互斥: wIdle 和 wWaitB 不能同时为 True
+    assert(!(wIdle && wWaitB))
+
+    // IDLE 状态: 没有从机 B 被 assert ready (wSelReg 无意义)
+    // WAIT_B 状态: 恰好一个从机 B.ready 被置位
+    when(wWaitB) {
+      val bReadyCount = slaveList.zipWithIndex.foldLeft(U(0, 2 bits)) { case (acc, (sl, idx)) =>
+        acc +^ sl.b.ready.asUInt(1 bits)
+      }
+      assert(bReadyCount <= 1)
+    }
+
+    // 读通道: rIdle 时 !arSent (不能在 IDLE 且已发AR)
+    // 非 rIdle 时 arSent 已锁存
+    when(rIdle) {
+      assert(!arSent)
+    }
+
+    // 写通道状态一致性: 非 IDLE 非 WAIT_B 不可能出现
+    assert(wIdle || wWaitB)
+
+    // 读通道状态一致性: arSent 只在 !rIdle 时为 True（通过 rIdle && !arSent 入口）
+    // 等价上面的 when(rIdle) assert(!arSent)，再加反向
+    when(!rIdle) {
+      assert(arSent)
+    }
+  }
 }
