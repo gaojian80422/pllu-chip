@@ -59,4 +59,6 @@ object GenerateVerilog extends App {
   outCfg.generate(RiscvSubsystem())
   outCfg.generate(PlluUnit(PlluConfig.sim, 0))
   outCfg.generate(MeshInterconnect(PlluConfig.sim))
+  // sim配置 DmaRequestArbiter (numPllus=4) 用于cocotb测试
+  outCfg.generate(DmaRequestArbiter(numPllus = 4))
 }
