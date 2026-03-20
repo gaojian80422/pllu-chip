@@ -41,4 +41,7 @@ object GenerateVerilogFormal extends App {
 
   // BarrierTree (released 粘性 + arrived 单调递增)
   formalConfig.generate(BarrierTree(cfg))
+
+  // DmaController (队列计数 <= depth + IDLE+empty → !busy)
+  formalConfig.generate(DmaController(cfg))
 }

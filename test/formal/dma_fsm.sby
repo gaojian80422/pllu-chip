@@ -1,0 +1,24 @@
+# SymbiYosys 形式验证配置: DmaController FSM
+# 验证: 队列计数 <= depth, IDLE+empty → !busy, FSM 状态合法
+#
+# 使用轻量包装器 (仅 FSM + 队列计数逻辑, 无 Mem),
+# 断言与 DmaController.scala GenerationFlags.formal 中的断言等价
+#
+# 运行: sby -f test/formal/dma_fsm.sby  (从项目根目录)
+
+[tasks]
+bmc
+
+[options]
+bmc: mode bmc
+bmc: depth 15
+
+[engines]
+smtbmc z3
+
+[script]
+read -formal dma_fsm_formal.v
+prep -top DmaFsmFormal
+
+[files]
+test/formal/dma_fsm_formal.v

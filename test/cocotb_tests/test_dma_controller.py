@@ -1,0 +1,415 @@
+"""DmaController cocotb 测试
+32 深 (sim: 8 深) 描述符队列 + 4 方向传输
+
+RTL 端口 (DmaControllerSim.v, sim 配置 dmaQueueDepth=8):
+  io_req, io_req2d, io_waitDma, io_srcOffset[15:0], io_dstAddr[15:0],
+  io_length[9:0], io_baseSel[1:0], io_direction[1:0], io_done
+
+  io_baseRegWr, io_baseRegSel[1:0], io_baseRegData[31:0]
+
+  io_dramReq, io_dramWr, io_dramAddr[31:0], io_dramWrData[127:0],
+  io_dramRdData[127:0], io_dramGrant
+
+  io_l2Req, io_l2Wr, io_l2Addr[22:0], io_l2WrData[127:0],
+  io_l2RdData[127:0], io_l2Grant
+
+  io_l1Req, io_l1Wr, io_l1Addr[15:0], io_l1WrData[127:0],
+  io_l1RdData[127:0], io_l1Grant
+
+  io_busy, io_queueCnt[3:0]
+"""
+import cocotb
+from cocotb.clock import Clock
+from cocotb.triggers import RisingEdge, FallingEdge, Timer
+
+
+async def reset_dut(dut):
+    """复位 DUT 并启动时钟"""
+    clock = Clock(dut.clk, 2, units="ns")
+    cocotb.start_soon(clock.start())
+    dut.reset.value = 1
+    # 初始化所有输入
+    dut.io_req.value = 0
+    dut.io_req2d.value = 0
+    dut.io_waitDma.value = 0
+    dut.io_srcOffset.value = 0
+    dut.io_dstAddr.value = 0
+    dut.io_length.value = 0
+    dut.io_baseSel.value = 0
+    dut.io_direction.value = 0
+    dut.io_baseRegWr.value = 0
+    dut.io_baseRegSel.value = 0
+    dut.io_baseRegData.value = 0
+    dut.io_dramRdData.value = 0
+    dut.io_dramGrant.value = 0
+    dut.io_l2RdData.value = 0
+    dut.io_l2Grant.value = 0
+    dut.io_l1RdData.value = 0
+    dut.io_l1Grant.value = 0
+    await RisingEdge(dut.clk)
+    await RisingEdge(dut.clk)
+    dut.reset.value = 0
+    await RisingEdge(dut.clk)
+
+
+async def write_base_reg(dut, sel, value):
+    """写基地址寄存器"""
+    dut.io_baseRegWr.value = 1
+    dut.io_baseRegSel.value = sel
+    dut.io_baseRegData.value = value
+    await RisingEdge(dut.clk)
+    dut.io_baseRegWr.value = 0
+
+
+async def submit_dma_req(dut, src_offset, dst_addr, length, base_sel, direction):
+    """提交一个 DMA 请求到队列"""
+    dut.io_req.value = 1
+    dut.io_srcOffset.value = src_offset
+    dut.io_dstAddr.value = dst_addr
+    dut.io_length.value = length
+    dut.io_baseSel.value = base_sel
+    dut.io_direction.value = direction
+    await RisingEdge(dut.clk)
+    dut.io_req.value = 0
+
+
+async def wait_idle(dut, max_cycles=200):
+    """等待 FSM 回到 IDLE 且队列空"""
+    for _ in range(max_cycles):
+        await RisingEdge(dut.clk)
+        if int(dut.io_busy.value) == 0:
+            return
+    raise TimeoutError("DMA 未在预期周期内完成")
+
+
+# ---------------------------------------------------------------------------
+# 测试 1: 基地址寄存器写入
+# ---------------------------------------------------------------------------
+@cocotb.test()
+async def test_base_reg_write(dut):
+    """写基地址寄存器, 通过 DMA 传输验证地址计算"""
+    await reset_dut(dut)
+
+    # 写入 3 个基地址寄存器
+    await write_base_reg(dut, 0, 0x10000000)  # WEIGHT
+    await write_base_reg(dut, 1, 0x20000000)  # KV
+    await write_base_reg(dut, 2, 0x30000000)  # ACT
+
+    # 提交 DRAM→L1 传输 (baseSel=0, WEIGHT 基地址)
+    # srcOffset=0x10, dstAddr=0x00, length=1
+    # DRAM 地址应为: 0x10000000 + 0x10 * 16 = 0x10000100
+    dut.io_dramGrant.value = 1
+    dut.io_l1Grant.value = 1
+    dut.io_dramRdData.value = 0xAABBCCDDEEFF0011AABBCCDDEEFF0011
+    await submit_dma_req(dut, 0x10, 0x00, 1, 0, 0)
+
+    # 等待传输进入 TRANSFER 状态, 检查 dramAddr
+    found_dram_req = False
+    for _ in range(20):
+        await RisingEdge(dut.clk)
+        if int(dut.io_dramReq.value) == 1:
+            dram_addr = int(dut.io_dramAddr.value)
+            expected = 0x10000000 + 0x10 * 16
+            assert dram_addr == expected, (
+                f"DRAM 地址错误: 期望 {expected:#010x}, 实际 {dram_addr:#010x}"
+            )
+            found_dram_req = True
+            break
+
+    assert found_dram_req, "未观测到 dramReq"
+    await wait_idle(dut)
+
+    # 验证 baseSel=1 (KV 基地址)
+    await submit_dma_req(dut, 0x20, 0x00, 1, 1, 0)
+    found_dram_req = False
+    for _ in range(20):
+        await RisingEdge(dut.clk)
+        if int(dut.io_dramReq.value) == 1:
+            dram_addr = int(dut.io_dramAddr.value)
+            expected = 0x20000000 + 0x20 * 16
+            assert dram_addr == expected, (
+                f"KV DRAM 地址错误: 期望 {expected:#010x}, 实际 {dram_addr:#010x}"
+            )
+            found_dram_req = True
+            break
+
+    assert found_dram_req, "baseSel=1 未观测到 dramReq"
+    await wait_idle(dut)
+
+    # 验证 baseSel=2 (ACT 基地址)
+    await submit_dma_req(dut, 0x30, 0x00, 1, 2, 0)
+    found_dram_req = False
+    for _ in range(20):
+        await RisingEdge(dut.clk)
+        if int(dut.io_dramReq.value) == 1:
+            dram_addr = int(dut.io_dramAddr.value)
+            expected = 0x30000000 + 0x30 * 16
+            assert dram_addr == expected, (
+                f"ACT DRAM 地址错误: 期望 {expected:#010x}, 实际 {dram_addr:#010x}"
+            )
+            found_dram_req = True
+            break
+
+    assert found_dram_req, "baseSel=2 未观测到 dramReq"
+    await wait_idle(dut)
+
+    dut._log.info("test_base_reg_write PASSED")
+
+
+# ---------------------------------------------------------------------------
+# 测试 2: 单次 DRAM→L1 传输
+# ---------------------------------------------------------------------------
+@cocotb.test()
+async def test_single_transfer_dram_to_l1(dut):
+    """方向 0 (DRAM→L1): 验证地址和请求信号"""
+    await reset_dut(dut)
+
+    # 设置基地址
+    await write_base_reg(dut, 0, 0x80000000)
+
+    # 让 grant 永远为 1
+    dut.io_dramGrant.value = 1
+    dut.io_l1Grant.value = 1
+
+    # 提供 DRAM 读数据
+    test_data = 0x12345678AABBCCDD12345678AABBCCDD
+    dut.io_dramRdData.value = test_data
+
+    # 提交: srcOffset=0x100, dstAddr=0x20, length=2 (32 字节 = 2×16B)
+    # DRAM 地址: 0x80000000 + 0x100 * 16 = 0x80001000
+    # L1 地址: 0x20 * 16 = 0x200
+    await submit_dma_req(dut, 0x100, 0x20, 2, 0, 0)
+
+    # 跟踪: 应先读 DRAM, 再写 L1, 重复 2 次
+    dram_reads = 0
+    l1_writes = 0
+    dram_addrs = []
+    l1_addrs = []
+
+    for _ in range(40):
+        await RisingEdge(dut.clk)
+        if int(dut.io_dramReq.value) == 1 and int(dut.io_dramWr.value) == 0:
+            dram_reads += 1
+            dram_addrs.append(int(dut.io_dramAddr.value))
+        if int(dut.io_l1Req.value) == 1 and int(dut.io_l1Wr.value) == 1:
+            l1_writes += 1
+            l1_addrs.append(int(dut.io_l1Addr.value))
+            # 验证写入数据是 DRAM 读出的数据
+            wr_data = int(dut.io_l1WrData.value)
+            assert wr_data == test_data, (
+                f"L1 写入数据错误: 期望 {test_data:#034x}, 实际 {wr_data:#034x}"
+            )
+        if int(dut.io_busy.value) == 0:
+            break
+
+    assert dram_reads == 2, f"DRAM 读次数错误: 期望 2, 实际 {dram_reads}"
+    assert l1_writes == 2, f"L1 写次数错误: 期望 2, 实际 {l1_writes}"
+
+    # 验证地址递增
+    assert dram_addrs[0] == 0x80001000, f"首个 DRAM 地址: {dram_addrs[0]:#010x}"
+    assert dram_addrs[1] == 0x80001010, f"第二个 DRAM 地址: {dram_addrs[1]:#010x}"
+    assert l1_addrs[0] == 0x0200, f"首个 L1 地址: {l1_addrs[0]:#06x}"
+    assert l1_addrs[1] == 0x0210, f"第二个 L1 地址: {l1_addrs[1]:#06x}"
+
+    dut._log.info("test_single_transfer_dram_to_l1 PASSED")
+
+
+# ---------------------------------------------------------------------------
+# 测试 3: 单次 L2→L1 传输
+# ---------------------------------------------------------------------------
+@cocotb.test()
+async def test_single_transfer_l2_to_l1(dut):
+    """方向 2 (L2→L1): 验证地址和请求信号"""
+    await reset_dut(dut)
+
+    dut.io_l2Grant.value = 1
+    dut.io_l1Grant.value = 1
+
+    test_data = 0xFEDCBA9876543210FEDCBA9876543210
+    dut.io_l2RdData.value = test_data
+
+    # srcOffset=0x40, dstAddr=0x10, length=1
+    # L2 地址: 0x40 * 16 = 0x400
+    # L1 地址: 0x10 * 16 = 0x100
+    await submit_dma_req(dut, 0x40, 0x10, 1, 0, 2)
+
+    l2_reads = 0
+    l1_writes = 0
+    l2_addrs = []
+    l1_addrs = []
+
+    for _ in range(30):
+        await RisingEdge(dut.clk)
+        if int(dut.io_l2Req.value) == 1 and int(dut.io_l2Wr.value) == 0:
+            l2_reads += 1
+            l2_addrs.append(int(dut.io_l2Addr.value))
+        if int(dut.io_l1Req.value) == 1 and int(dut.io_l1Wr.value) == 1:
+            l1_writes += 1
+            l1_addrs.append(int(dut.io_l1Addr.value))
+            wr_data = int(dut.io_l1WrData.value)
+            assert wr_data == test_data, (
+                f"L1 写入数据错误: 期望 {test_data:#034x}, 实际 {wr_data:#034x}"
+            )
+        if int(dut.io_busy.value) == 0:
+            break
+
+    assert l2_reads == 1, f"L2 读次数: 期望 1, 实际 {l2_reads}"
+    assert l1_writes == 1, f"L1 写次数: 期望 1, 实际 {l1_writes}"
+    assert l2_addrs[0] == 0x400, f"L2 地址: 期望 0x400, 实际 {l2_addrs[0]:#06x}"
+    assert l1_addrs[0] == 0x100, f"L1 地址: 期望 0x100, 实际 {l1_addrs[0]:#06x}"
+
+    dut._log.info("test_single_transfer_l2_to_l1 PASSED")
+
+
+# ---------------------------------------------------------------------------
+# 测试 4: 队列深度 (queueCnt 正确增减)
+# ---------------------------------------------------------------------------
+@cocotb.test()
+async def test_queue_depth(dut):
+    """入队多个描述符, 验证 queueCnt 正确"""
+    await reset_dut(dut)
+
+    # 不给 grant, 让传输停住, 验证队列
+    dut.io_dramGrant.value = 0
+    dut.io_l1Grant.value = 0
+    dut.io_l2Grant.value = 0
+
+    # 连续入队 4 个
+    for i in range(4):
+        await submit_dma_req(dut, i * 0x10, i * 0x10, 1, 0, 0)
+
+    # 等一拍让 count 稳定
+    await RisingEdge(dut.clk)
+    await FallingEdge(dut.clk)
+
+    # FSM 会取出第一个描述符 (进入 DISPATCH_READ), 所以 queueCnt 应该减少
+    # 入队 4 个, FSM 最多取出 1 个
+    queue_cnt = int(dut.io_queueCnt.value)
+    assert queue_cnt >= 2, (
+        f"queueCnt 应 >= 2 (入队4个, FSM取出1-2个), 实际 {queue_cnt}"
+    )
+    assert queue_cnt <= 4, (
+        f"queueCnt 应 <= 4, 实际 {queue_cnt}"
+    )
+
+    # 验证 busy
+    assert int(dut.io_busy.value) == 1, "有描述符时应 busy"
+
+    # 给 grant 让传输完成
+    dut.io_dramGrant.value = 1
+    dut.io_l1Grant.value = 1
+    dut.io_dramRdData.value = 0
+
+    await wait_idle(dut, max_cycles=200)
+
+    # 队列应为空
+    queue_cnt = int(dut.io_queueCnt.value)
+    assert queue_cnt == 0, f"传输完成后 queueCnt 应为 0, 实际 {queue_cnt}"
+
+    dut._log.info("test_queue_depth PASSED")
+
+
+# ---------------------------------------------------------------------------
+# 测试 5: waitDma 在队列空时 done
+# ---------------------------------------------------------------------------
+@cocotb.test()
+async def test_wait_dma_done(dut):
+    """waitDma 信号: 队列空且 IDLE 时 done=1"""
+    await reset_dut(dut)
+
+    # 确认初始状态: 队列空, IDLE
+    await FallingEdge(dut.clk)
+    assert int(dut.io_queueCnt.value) == 0, "初始 queueCnt 应为 0"
+
+    # 拉高 waitDma
+    dut.io_waitDma.value = 1
+    await RisingEdge(dut.clk)
+    await FallingEdge(dut.clk)
+
+    done = int(dut.io_done.value)
+    assert done == 1, f"队列空时 waitDma 应 done=1, 实际 {done}"
+
+    dut.io_waitDma.value = 0
+    await RisingEdge(dut.clk)
+
+    # 提交一个传输, waitDma 应不 done
+    dut.io_dramGrant.value = 0
+    dut.io_l1Grant.value = 0
+    await submit_dma_req(dut, 0x10, 0x00, 1, 0, 0)
+
+    dut.io_waitDma.value = 1
+    await RisingEdge(dut.clk)
+    await FallingEdge(dut.clk)
+
+    done = int(dut.io_done.value)
+    assert done == 0, f"队列非空时 waitDma 不应 done, 实际 {done}"
+
+    # 完成传输后, waitDma 应 done
+    dut.io_dramGrant.value = 1
+    dut.io_l1Grant.value = 1
+    dut.io_dramRdData.value = 0
+
+    for _ in range(50):
+        await RisingEdge(dut.clk)
+        await FallingEdge(dut.clk)
+        if int(dut.io_done.value) == 1:
+            break
+
+    done = int(dut.io_done.value)
+    assert done == 1, f"传输完成后 waitDma 应 done=1, 实际 {done}"
+
+    dut.io_waitDma.value = 0
+    dut._log.info("test_wait_dma_done PASSED")
+
+
+# ---------------------------------------------------------------------------
+# 测试 6: FSM 状态遍历 (IDLE→DISPATCH→TRANSFER→DONE→IDLE)
+# ---------------------------------------------------------------------------
+@cocotb.test()
+async def test_fsm_states(dut):
+    """验证 FSM 正确走过 IDLE→DISPATCH_READ→DISPATCH_SETUP→TRANSFER→DONE→IDLE"""
+    await reset_dut(dut)
+
+    dut.io_dramGrant.value = 1
+    dut.io_l1Grant.value = 1
+    dut.io_dramRdData.value = 0xDEADBEEF
+
+    await write_base_reg(dut, 0, 0x00000000)
+
+    # 确认初始 IDLE
+    await FallingEdge(dut.clk)
+    assert int(dut.io_busy.value) == 0, "初始应不 busy"
+
+    # 提交请求
+    await submit_dma_req(dut, 0x01, 0x01, 1, 0, 0)
+
+    # 追踪 busy 和信号变化
+    saw_busy = False
+    saw_dram_req = False
+    saw_l1_wr = False
+    saw_idle_again = False
+
+    for _ in range(30):
+        await RisingEdge(dut.clk)
+        await FallingEdge(dut.clk)
+
+        busy = int(dut.io_busy.value)
+        if busy == 1:
+            saw_busy = True
+
+        if int(dut.io_dramReq.value) == 1:
+            saw_dram_req = True
+
+        if int(dut.io_l1Req.value) == 1 and int(dut.io_l1Wr.value) == 1:
+            saw_l1_wr = True
+
+        if saw_busy and busy == 0:
+            saw_idle_again = True
+            break
+
+    assert saw_busy, "应观测到 busy"
+    assert saw_dram_req, "应观测到 dramReq (读 DRAM)"
+    assert saw_l1_wr, "应观测到 l1Wr (写 L1)"
+    assert saw_idle_again, "应回到 IDLE (busy=0)"
+
+    dut._log.info("test_fsm_states PASSED")

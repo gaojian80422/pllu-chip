@@ -29,6 +29,9 @@ object GenerateVerilog extends App {
   outCfg.generate(L2Sram(cfg))
   // sim 配置 L2Sram (256KB) 用于 cocotb 测试
   outCfg.generate(L2Sram(PlluConfig.sim).setDefinitionName("L2Sram"))
+  outCfg.generate(DmaController(cfg))
+  // sim 配置 DmaController (dmaQueueDepth=8) 用于 cocotb 测试
+  outCfg.generate(DmaController(PlluConfig.sim).setDefinitionName("DmaControllerSim"))
   outCfg.generate(Sync2FF())
   outCfg.generate(PulseSync())
   outCfg.generate(HandshakeSync(dataWidth = 8))
