@@ -38,4 +38,6 @@ object GenerateVerilog extends App {
   outCfg.generate(HandshakeSync(dataWidth = 8))
   outCfg.generate(AsyncFifo(dataWidth = 8, depth = 8))
   outCfg.generate(InterruptCtrl())
+  outCfg.generate(Watchdog(width = 29))
+  outCfg.generate(Watchdog(width = 8).setDefinitionName("WatchdogSim"))
 }
