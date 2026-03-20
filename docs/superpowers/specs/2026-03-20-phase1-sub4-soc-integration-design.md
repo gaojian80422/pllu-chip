@@ -38,7 +38,7 @@ Sub4将VexRiscv RISC-V处理器、AXI互联总线、全部外设集成为完整S
 | 模块 | 职责 | 复杂度 |
 |------|------|--------|
 | UartCtrl.scala | TX/RX 8B FIFO，波特率分频，AxiLite4 slave | 低 |
-| GpioCtrl.scala | 3 LED输出 + 2输入(卡检测/复位按钮)，方向寄存器 | 低 |
+| GpioCtrl.scala | 3 LED输出 + 2输入(卡检测/复位按钮) + 温度ADC接口，方向寄存器 | 低 |
 | TimerCtrl.scala | 32-bit自由运行计数器 + 比较匹配中断 | 低 |
 | SdController.scala | SD 4-bit模式，命令/数据接口，512B扇区缓冲 | 中 |
 | SpiFlashCtrl.scala | SPI Master，单字节收发，CPOL/CPHA可配 | 低-中 |
@@ -55,7 +55,7 @@ Sub4将VexRiscv RISC-V处理器、AXI互联总线、全部外设集成为完整S
 
 | 模块 | 职责 | 复杂度 |
 |------|------|--------|
-| GlobalCtrl.scala | CHIP_ID/PLLU_ENABLE/PLLU_START/ERROR_MAP/BARRIER_MASK/WDT_RELOAD @ 0x8000_0000 | 低-中 |
+| GlobalCtrl.scala | CHIP_ID/CHIP_STATUS/PLLU_ENABLE/PLLU_START/PLLU_STOP/ERROR_MAP/BARRIER_MASK/TEMPERATURE/WDT_RELOAD @ 0x8000_0000 | 中 |
 | PlluDebugBridge.scala | 64个PLLU调试寄存器代理，addr[13:8]=pllu_id @ 0x8000_1000 | 中 |
 
 ## 地址映射与AXI拓扑
@@ -106,30 +106,33 @@ io:
   irq     : Bool output            // (pending & enable) =/= 0
 ```
 
-中断源映射: 0=DMA完成, 1=GbE接收, 2=GbE发送, 3=SD完成, 4=温度告警, 5=保留, 6=定时器, 7=PLLU异常。
+中断源映射: 0=DMA完成, 1=GbE接收, 2=GbE发送, 3=SD完成, 4=温度告警, 5=UART接收(原规格保留位，Sub4分配), 6=定时器, 7=PLLU异常。
 
 ### Watchdog
 
 ```
 io:
   reload  : Bool input             // GlobalCtrl WDT_RELOAD写脉冲
-  enable  : Bool input             // GlobalCtrl WDT使能
   timeout : Bool output            // 超时 -> 全局复位
 ```
+
+复位后自动使能，WDT_RELOAD写入时重置计数器。硬件规格无独立WDT_ENABLE寄存器。
 
 29-bit递减计数器，2^29 / 500MHz ≈ 1.07秒。
 
 ### GlobalCtrl
 
 ```
-8个32-bit寄存器 @ 0x8000_0000:
-  CHIP_ID       (RO,  32-bit) 硬编码常量
-  PLLU_ENABLE   (RW,  64-bit, 2次32-bit写，写高位触发)
-  PLLU_START    (W,   64-bit, 写1脉冲)
-  ERROR_MAP     (RO,  64-bit)
-  BARRIER_MASK  (RW,  64-bit)
-  WDT_RELOAD    (W,   写任意值触发喂狗)
-  WDT_ENABLE    (RW,  1-bit)
+寄存器 @ 0x8000_0000 (与hardware_spec.md §5完全对齐):
+  +0x000 CHIP_ID       (RO,  32-bit) 硬编码常量
+  +0x004 CHIP_STATUS   (RO,  32-bit) [0]=running,[1]=error
+  +0x008 PLLU_ENABLE   (RW,  64-bit, 低32位+0x008/高32位+0x00C，写高位触发)
+  +0x010 PLLU_START    (W,   64-bit, 写1脉冲)
+  +0x018 PLLU_STOP     (W,   64-bit, 写1停止Sequencer)
+  +0x020 ERROR_MAP     (RO,  64-bit)
+  +0x028 BARRIER_MASK  (RW,  64-bit)
+  +0x030 TEMPERATURE   (RO,  16-bit, °C×16，来自GpioCtrl温度ADC)
+  +0x034 WDT_RELOAD    (W,   写任意值触发喂狗)
 ```
 
 ### PlluDebugBridge
@@ -165,10 +168,13 @@ io:
 ### UartCtrl
 
 ```
-4个寄存器 @ 0x8000_9000 (clk_io域):
-  TX_DATA(W), RX_DATA(R), STATUS(R: tx_empty/rx_ready), BAUD_DIV(RW)
+4个寄存器 @ 0x8000_9000 (clk_io域, 与hardware_spec.md对齐):
+  +0x000 UART_TX_DATA  (W)
+  +0x004 UART_RX_DATA  (R)
+  +0x008 UART_STATUS   (R, [0]=tx_ready,[1]=rx_valid)
+  +0x00C UART_BAUD_DIV (RW)
 io:
-  axi, uart_tx, uart_rx, irq(rx_ready)
+  axi, uart_tx, uart_rx, irq(rx_valid → 中断源#5)
 ```
 
 8B TX/RX FIFO。默认115200 @ 125MHz -> BAUD_DIV=1084。
@@ -179,27 +185,36 @@ io:
 3个寄存器 @ 0x8000_A000 (clk_io域):
   GPIO_OUT(RW), GPIO_IN(RO), GPIO_DIR(RW)
 io:
-  axi, gpio_out(3 bits), gpio_in(2 bits)
+  axi, gpio_out(3 bits), gpio_in(2 bits), temp_adc(16 bits input)
 ```
 
-无中断，纯轮询。
+无中断，纯轮询。温度ADC输入经GpioCtrl采集后通过内部信号送到GlobalCtrl的TEMPERATURE寄存器。
 
 ### TimerCtrl
 
 ```
 3个寄存器 @ 0x8000_C000 (clk_io域):
-  TIMER_COUNT(RO), TIMER_CMP(RW), TIMER_CTRL(RW: enable/clear)
+  +0x000 TIMER_COUNT (RO, 32-bit)
+  +0x004 TIMER_CMP   (RW, 32-bit, 比较值→中断6)
+  +0x008 TIMER_CTRL  (RW, [0]=使能,[1]=自动重装)
 io:
   axi, irq(比较匹配)
 ```
 
-1ms tick -> CMP=125000 @ 125MHz。
+注: hardware_spec.md中TIMER_COUNT标注"自由运行@500MHz"与时钟域表(clk_io=125MHz)存在矛盾。
+本设计选择clk_io域(与时钟域表一致)，1ms tick → CMP=125000 @ 125MHz。需回填hardware_spec修正。
 
 ### SdController
 
 ```
-8个寄存器 @ 0x8000_7000 (clk_io域):
-  SD_CMD, SD_ARG, SD_RSP, SD_DATA_ADDR, SD_DATA_LEN, SD_STATUS, SD_CTRL, SD_CLK_DIV
+7个寄存器 @ 0x8000_7000 (clk_io域, 与hardware_spec.md对齐):
+  +0x000 SD_STATUS    (R,  [0]=card_detect,[1]=busy,[2]=error)
+  +0x004 SD_CMD       (W,  SD命令)
+  +0x008 SD_ARG       (RW, 参数)
+  +0x00C SD_RESP      (R,  响应)
+  +0x010 SD_DATA_ADDR (RW, 数据DMA地址)
+  +0x014 SD_DATA_LEN  (RW, 16-bit长度)
+  +0x018 SD_DATA_CTRL (W,  [0]=读,[1]=写)
 io:
   axi, sd_clk, sd_cmd, sd_dat(4 bits), irq(传输完成)
 ```
@@ -209,8 +224,11 @@ io:
 ### SpiFlashCtrl
 
 ```
-4个寄存器 @ 0x8000_8000 (clk_io域):
-  SPI_DATA(RW), SPI_STATUS(RO), SPI_CTRL(RW), SPI_CLK_DIV(RW)
+4个寄存器 @ 0x8000_8000 (clk_io域, hardware_spec仅标注"标准SPI Flash控制器"，以下为Sub4补全定义):
+  +0x000 SPI_DATA     (RW, 收发数据)
+  +0x004 SPI_STATUS   (RO, [0]=busy,[1]=rx_valid)
+  +0x008 SPI_CTRL     (RW, [0]=cs_n,[1]=cpol,[2]=cpha)
+  +0x00C SPI_CLK_DIV  (RW, 时钟分频)
 io:
   axi, spi_clk, spi_mosi, spi_miso, spi_cs_n
 ```
@@ -225,7 +243,7 @@ SPI Master，单字节收发，无中断。
 |------|---------|------|
 | InterruptCtrl | 单源触发、多源优先级、enable屏蔽、W1C清除、全源并发 | ~8 |
 | Watchdog | 正常喂狗、超时复位、disable不计数 | ~4 |
-| GlobalCtrl | 寄存器读写、64-bit分次写入原子性、PLLU_START脉冲 | ~6 |
+| GlobalCtrl | 寄存器读写、64-bit分次写入原子性、PLLU_START/STOP脉冲、TEMPERATURE读取 | ~8 |
 | PlluDebugBridge | 地址解码(PLLU 0/31/63)、读写往返 | ~5 |
 | RiscvSram | AXI读写、字节使能、hex初始化 | ~4 |
 | AxiCdcBridge | 跨域正确性、背靠背事务、复位恢复 | ~6 |
