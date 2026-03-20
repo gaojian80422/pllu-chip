@@ -4,7 +4,7 @@
 
 在 Python 仿真器层面验证 MoE (Mixture of Experts) 完整数据流，为后续 RTL cocotb 测试提供黄金参考。
 
-**验收标准**: 8 个测试全部通过，完整 MoE 层 vs numpy 参考余弦相似度 > 0.99。
+**验收标准**: 8 个测试全部通过，完整 MoE 层 vs numpy 参考余弦相似度 > 0.95。
 
 ## 2. 范围
 
@@ -131,7 +131,7 @@ class MoESimRunner:
 
     def run_router(self, hidden: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         """Phase 1: Router PLLU 执行 GEMM+softmax+PQ
-        微程序: MAC(W_router) → LUT(exp) → REDUCE(sum) → VEC(div) → PQ → DMA写L2"""
+        微程序: MAC(W_router) → LUT(exp) → REDUCE(sum) → LUT(recip)+VEC(mul) → PQ → DMA写L2"""
 
     def run_dispatch(self, hidden: np.ndarray, expert_ids: np.ndarray) -> None:
         """Phase 2a: Python 协调将 hidden_state 写入选中 expert 的 L2 区域"""
@@ -152,7 +152,9 @@ class MoESimRunner:
 关键设计:
 - 每个 phase 的微程序由 runner 根据 config 动态生成，不硬编码
 - Python 充当 RISC-V 角色协调各 phase（与现有 test_e2e 模式一致）
-- 只给选中的 Expert PLLU 加载程序，未选中的保持 HALT
+- 每个 phase 通过 `pllu.sequencer.load_program()` 逐 PLLU 加载不同程序（不用 `tile.load_program()` 广播）
+- 未选中的 Expert PLLU 加载单条 HALT 指令
+- 每个 phase 开始前，调用 `pllu.sequencer.reset()` 重置所有参与 PLLU 的 Sequencer 状态（与 test_e2e._run_phase 模式一致）
 
 ## 5. MoE 各阶段微程序设计
 
@@ -167,10 +169,16 @@ Router PLLU 执行:
 1. MAC_CONFIG FP16
 2. 对每个 expert 分组做 MAC_START(W_router_chunk, hidden) → scores
    (8×8 MAC 每次产 8 个 score, 多轮覆盖全部 experts)
+   注意: num_experts 非 8 倍数时, W_router 需 zero-pad 到 8 的倍数行
 3. SET_LUT exp 表 → LUT_EXEC(scores) → exp_scores
 4. REDUCE_OP sum(exp_scores) → total
-5. VEC_OP div: exp_scores / total → softmax_scores
-6. PQ_RESET(top_k) → LOOP: PQ_PUSH(score[i], i) → PQ_POP × k
+5. LUT(reciprocal, total) → recip; VEC_OP MUL(exp_scores, recip) → softmax_scores
+   (硬件无除法器, VEC DIV 保留不可用, 必须用 LUT reciprocal + MUL)
+6. PQ_RESET(top_k)
+   LOOP i=0..num_experts-1: 将 score[i] 存到 L1 slot i → PQ_PUSH(src=i)
+   (PQ_PUSH 的 R[src1] 同时作为 L1 读地址和 expert index,
+    因此 score 必须按 expert_id 顺序排列在对应 L1 slot)
+   PQ_POP × k → 读出 (score, expert_id) 对
 7. 结果写回 L1 → DMA_REQ L1→L2 (ids + scores + hidden_state)
 8. HALT
 ```
@@ -190,8 +198,8 @@ Expert PLLU 微程序:
 1. DMA_REQ L2→L1: 读 hidden
 2. SWAP_BUFFER
 3. MAC_CONFIG FP16
-4. MAC_START(W_gate, hidden) → gate
-5. MAC_START(W_up, hidden) → up
+4. MAC_START(W_gate, hidden_copy1) → gate  (hidden 需两份副本在 L1)
+5. MAC_START(W_up, hidden_copy2) → up      (MAC 会覆写 input_addr, 与 test_ffn 同)
 6. SET_LUT silu → LUT_EXEC(gate) → silu_gate
 7. VEC_OP MUL(silu_gate, up) → intermediate
 8. MAC_START(W_down, intermediate) → output
@@ -199,7 +207,9 @@ Expert PLLU 微程序:
 10. HALT
 ```
 
-W_gate/W_up/W_down 由 Python 在 phase 开始前 DMA 到各 Expert PLLU 的 L1。
+L1 布局要点:
+- hidden 需预加载两份副本 (MAC_START 覆写 input_addr)
+- W_gate/W_up/W_down 由 Python 在 phase 开始前写入各 Expert PLLU 的 L1
 
 ### 5.3 Phase 3 — Combine
 
@@ -238,15 +248,17 @@ class TestMoEStages:
 
     def test_expert_ffn_correctness(self):
         """选中 expert 的 FFN 输出 vs numpy"""
-        # 验证: 每个选中 expert 的输出余弦相似度 > 0.99
+        # 验证: 每个选中 expert 的输出余弦相似度 > 0.95
 
     def test_combine_weighted_sum(self):
         """Combiner 加权求和 vs numpy"""
-        # 验证: combine 输出 vs numpy 参考余弦相似度 > 0.99
+        # 验证: combine 输出 vs numpy 参考余弦相似度 > 0.95
 
     def test_inactive_experts_idle(self):
-        """未选中 expert 周期计数 = 0"""
-        # 验证: 未选中 PLLU 的 debug.ctr_cycles 未增长
+        """未选中 expert 在 expert 执行阶段周期计数无增长"""
+        # 方法: 记录 expert phase 前的 ctr_cycles, phase 后比较 delta
+        # 未选中 PLLU 加载单条 HALT, delta 应 <= 1 (仅初始 tick)
+        # 选中 PLLU 的 delta 应 >> 1
 ```
 
 ### 6.2 端到端变体 (测试 6-8)
@@ -260,19 +272,19 @@ class TestMoEEndToEnd:
         # PLLU 0=router, 1-2=expert(只用2个), 3=combiner
         # 注意: 4 experts 但 Tile 只有 4 PLLU, expert_pllus=[0,1,2,3]
         # 需 router/combiner 复用 expert PLLU → 分 phase 不冲突
-        # 验证: run_full 输出 vs numpy 余弦相似度 > 0.99
+        # 验证: run_full 输出 vs numpy 余弦相似度 > 0.95
 
     def test_gate_score_close(self):
         """两个 gate score 差 < 0.01 时仍正确"""
         # 用特殊 seed/权重构造接近的 scores
-        # 验证: 选择稳定, 输出 vs numpy 余弦相似度 > 0.99
+        # 验证: 选择稳定, 输出 vs numpy 余弦相似度 > 0.95
 
     def test_moe_full_e2e(self):
-        """完整 MoE 层: 8 experts, top-2, 余弦相似度 > 0.99"""
+        """完整 MoE 层: 8 experts, top-2, 余弦相似度 > 0.95"""
         # config: Tile(2,4)→8 PLLU 或 Tile(4,4)→16 PLLU
         # 8 experts 需要 8 expert PLLU + 1 router + 1 combiner = 10 PLLU
         # 用 Tile(2,5)=10 PLLU 或 Tile(4,4)=16 PLLU
-        # 验证: run_full 输出 vs numpy 余弦相似度 > 0.99
+        # 验证: run_full 输出 vs numpy 余弦相似度 > 0.95
 ```
 
 ### 6.3 test_4experts_top1 PLLU 复用说明
@@ -285,7 +297,7 @@ class TestMoEEndToEnd:
 
 - [ ] 8 个测试全部通过 (`pytest sim/test/test_moe.py -v`)
 - [ ] 分阶段测试 (1-5): 各阶段输出与 numpy 参考一致
-- [ ] 端到端测试 (6-8): 余弦相似度 > 0.99
+- [ ] 端到端测试 (6-8): 余弦相似度 > 0.95
 - [ ] 未选中 expert 未执行 (周期计数验证)
 - [ ] 现有 287 个测试不受影响 (回归通过)
 
@@ -297,7 +309,16 @@ class TestMoEEndToEnd:
 
 不修改现有文件。
 
-## 9. 与后续阶段的接口
+## 9. 已知简化与后续改进
+
+- **消息信令**: 硬件 spec §11.4 提到 expert 完成后用 SEND_MSG/WAIT_MSG 通知。
+  本阶段用 Python 顺序协调代替（功能等价）。后续 RTL cocotb 测试应增加消息信令变体。
+- **L2 地址区域**: 测试用 base_slot=256 (字节地址 0x1000) 落在 expert cache 区域。
+  真实系统中 MoE 临时缓冲应在 temp activation 区域 (0x780000+)。测试隔离运行无冲突。
+- **相似度阈值**: 使用 0.95 与现有 test_e2e/test_ffn 对齐。MoE 链路更长 (router softmax
+  + expert FFN + weighted combine)，FP16 累积误差更大。
+
+## 10. 与后续阶段的接口
 
 - **RTL cocotb**: MoEReference 直接作为 golden 参考
 - **Compiler**: MoEL2Layout 的地址规则可被编译器采用
