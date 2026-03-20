@@ -40,4 +40,6 @@ object GenerateVerilog extends App {
   outCfg.generate(InterruptCtrl())
   outCfg.generate(Watchdog(width = 29))
   outCfg.generate(Watchdog(width = 8).setDefinitionName("WatchdogSim"))
+  outCfg.generate(RiscvSram(sizeBytes = 96 * 1024))
+  outCfg.generate(RiscvSram(sizeBytes = 1024).setDefinitionName("RiscvSramSim"))
 }
