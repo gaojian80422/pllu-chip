@@ -2,7 +2,7 @@
 
 ## 当前状态
 
-**Phase 1 Sub1 计算单元 RTL — 完成** (Python 272 tests + cocotb 69 tests)
+**Phase 0.5c Debug Unit — 完成** (Python 278 tests + cocotb 69 tests)
 
 ## 下一步
 
@@ -11,12 +11,12 @@ Phase 1 Sub2 (月4): 控制单元 RTL (Sequencer + MsgInterface) + 形式验证
 
 ## 待解决问题
 
-- P2: Debug Unit未仿真(Phase 0.5c, 月4前)
 - P2: .pllu 微程序加载器(Phase 0.5d, 月5前)
 - P2: MoE 端到端工作流测试(Phase 0.5e, 月6前)
 
 ## 已完成
 
+- Phase 0.5c: Debug Unit仿真(+6个测试) — 5个性能计数器+alive_counter+DMA stall估算+Pllu集成
 - Phase 1 Sub1: 计算单元RTL(6模块+69 cocotb tests) — FeedbackMux/PQ/Reduce/VecAlu/LUT/MAC + SpinalHDL环境
 - Phase 0.5b: 计算单元配套(+8个测试) — FP16舍入边界+Online Softmax精度链
 - Phase 0.5a: 仿真器完善(+16个测试) — DMA_REQ_2D实现+error_status统一+32层循环+RoPE+GQA+E2E

@@ -1,0 +1,452 @@
+"""
+Sequencer cocotb 测试
+2级流水线 (Fetch | Decode+Execute), 40条指令
+"""
+import cocotb
+from cocotb.clock import Clock
+from cocotb.triggers import RisingEdge
+import sys
+import os
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..'))
+from sim.isa import Opcode, Instruction, encode
+from sim.sequencer import Sequencer as SimSequencer
+
+
+# ==================== 辅助函数 ====================
+
+async def reset_dut(dut):
+    """复位 DUT"""
+    clock = Clock(dut.clk, 2, units="ns")
+    cocotb.start_soon(clock.start())
+    dut.reset.value = 1
+    dut.io_start.value = 0
+    dut.io_iramWr.value = 0
+    dut.io_iramWrAddr.value = 0
+    dut.io_iramWrData.value = 0
+    # 驱动所有 input 接口信号为 0
+    dut.io_mac_done.value = 0
+    dut.io_mac_busy.value = 0
+    dut.io_vec_done.value = 0
+    dut.io_lut_done.value = 0
+    dut.io_reduce_result.value = 0
+    dut.io_reduce_done.value = 0
+    dut.io_pq_popValue.value = 0
+    dut.io_pq_popIndex.value = 0
+    dut.io_pq_done.value = 0
+    dut.io_dma_done.value = 0
+    dut.io_l1_rdata.value = 0
+    dut.io_l1_vecData.value = 0
+    dut.io_sync_msgArrived.value = 0
+    dut.io_sync_barrierReleased.value = 0
+    dut.io_sync_computeDone.value = 0
+    dut.io_msgSend_success.value = 0
+    dut.io_msgSend_done.value = 0
+    await RisingEdge(dut.clk)
+    await RisingEdge(dut.clk)
+    dut.reset.value = 0
+    await RisingEdge(dut.clk)
+
+
+async def load_iram(dut, program):
+    """加载微程序到 IRAM"""
+    for i, word in enumerate(program):
+        dut.io_iramWr.value = 1
+        dut.io_iramWrAddr.value = i
+        dut.io_iramWrData.value = word
+        await RisingEdge(dut.clk)
+    dut.io_iramWr.value = 0
+    await RisingEdge(dut.clk)
+
+
+async def start_and_wait(dut, max_cycles=500):
+    """启动 sequencer 并等待 HALT"""
+    dut.io_start.value = 1
+    await RisingEdge(dut.clk)
+    dut.io_start.value = 0
+    for _ in range(max_cycles):
+        await RisingEdge(dut.clk)
+        if int(dut.io_halted.value) == 1:
+            return
+    raise TimeoutError("Sequencer did not halt within max_cycles")
+
+
+def read_reg(dut, idx):
+    """读取寄存器值 (有符号)"""
+    sig = getattr(dut, f"io_debugRegs_{idx}")
+    raw = int(sig.value)
+    # 16-bit 有符号转换
+    if raw >= 0x8000:
+        raw -= 0x10000
+    return raw
+
+
+def make_inst(opcode, dst=0, src1=0, src2=0, imm=0):
+    """构造指令并编码"""
+    return encode(Instruction(opcode, dst, src1, src2, imm))
+
+
+# ==================== 测试用例 ====================
+
+@cocotb.test()
+async def test_nop_halt(dut):
+    """[NOP, HALT] -> halted=True, PC 正确"""
+    await reset_dut(dut)
+    prog = [
+        make_inst(Opcode.NOP),
+        make_inst(Opcode.HALT),
+    ]
+    await load_iram(dut, prog)
+    await start_and_wait(dut)
+    assert int(dut.io_halted.value) == 1, "Should be halted"
+
+
+@cocotb.test()
+async def test_load_imm(dut):
+    """LOAD_IMM R3, 42 -> R3=42"""
+    await reset_dut(dut)
+    prog = [
+        make_inst(Opcode.LOAD_IMM, dst=3, imm=42),
+        make_inst(Opcode.HALT),
+    ]
+    await load_iram(dut, prog)
+    await start_and_wait(dut)
+    val = read_reg(dut, 3)
+    assert val == 42, f"R3 should be 42, got {val}"
+
+
+@cocotb.test()
+async def test_load_imm_negative(dut):
+    """LOAD_IMM R3, -1 -> R3=-1 (14-bit 符号扩展)"""
+    await reset_dut(dut)
+    prog = [
+        make_inst(Opcode.LOAD_IMM, dst=3, imm=-1),
+        make_inst(Opcode.HALT),
+    ]
+    await load_iram(dut, prog)
+    await start_and_wait(dut)
+    val = read_reg(dut, 3)
+    assert val == -1, f"R3 should be -1, got {val}"
+
+
+@cocotb.test()
+async def test_move(dut):
+    """LOAD_IMM R3, 99 -> MOVE R4, R3 -> R4=99"""
+    await reset_dut(dut)
+    prog = [
+        make_inst(Opcode.LOAD_IMM, dst=3, imm=99),
+        make_inst(Opcode.MOVE, dst=4, src1=3),
+        make_inst(Opcode.HALT),
+    ]
+    await load_iram(dut, prog)
+    await start_and_wait(dut)
+    assert read_reg(dut, 4) == 99, f"R4 should be 99, got {read_reg(dut, 4)}"
+
+
+@cocotb.test()
+async def test_add_r(dut):
+    """LOAD_IMM R3,10 -> LOAD_IMM R4,20 -> ADD_R R5,R3,R4 -> R5=30"""
+    await reset_dut(dut)
+    prog = [
+        make_inst(Opcode.LOAD_IMM, dst=3, imm=10),
+        make_inst(Opcode.LOAD_IMM, dst=4, imm=20),
+        make_inst(Opcode.ADD_R, dst=5, src1=3, src2=4),
+        make_inst(Opcode.HALT),
+    ]
+    await load_iram(dut, prog)
+    await start_and_wait(dut)
+    val = read_reg(dut, 5)
+    assert val == 30, f"R5 should be 30, got {val}"
+
+
+@cocotb.test()
+async def test_sub_r(dut):
+    """SUB_R: 20 - 7 = 13"""
+    await reset_dut(dut)
+    prog = [
+        make_inst(Opcode.LOAD_IMM, dst=3, imm=20),
+        make_inst(Opcode.LOAD_IMM, dst=4, imm=7),
+        make_inst(Opcode.SUB_R, dst=5, src1=3, src2=4),
+        make_inst(Opcode.HALT),
+    ]
+    await load_iram(dut, prog)
+    await start_and_wait(dut)
+    val = read_reg(dut, 5)
+    assert val == 13, f"R5 should be 13, got {val}"
+
+
+@cocotb.test()
+async def test_mul_r(dut):
+    """MUL_R: 3 * 4 = 12"""
+    await reset_dut(dut)
+    prog = [
+        make_inst(Opcode.LOAD_IMM, dst=3, imm=3),
+        make_inst(Opcode.LOAD_IMM, dst=4, imm=4),
+        make_inst(Opcode.MUL_R, dst=5, src1=3, src2=4),
+        make_inst(Opcode.HALT),
+    ]
+    await load_iram(dut, prog)
+    await start_and_wait(dut)
+    val = read_reg(dut, 5)
+    assert val == 12, f"R5 should be 12, got {val}"
+
+
+@cocotb.test()
+async def test_shl_r(dut):
+    """SHL_R: 1 << 3 = 8"""
+    await reset_dut(dut)
+    prog = [
+        make_inst(Opcode.LOAD_IMM, dst=3, imm=1),
+        make_inst(Opcode.SHL_R, dst=5, src1=3, imm=3),
+        make_inst(Opcode.HALT),
+    ]
+    await load_iram(dut, prog)
+    await start_and_wait(dut)
+    val = read_reg(dut, 5)
+    assert val == 8, f"R5 should be 8, got {val}"
+
+
+@cocotb.test()
+async def test_shr_r(dut):
+    """SHR_R: 8 >> 2 = 2 (逻辑右移)"""
+    await reset_dut(dut)
+    prog = [
+        make_inst(Opcode.LOAD_IMM, dst=3, imm=8),
+        make_inst(Opcode.SHR_R, dst=5, src1=3, imm=2),
+        make_inst(Opcode.HALT),
+    ]
+    await load_iram(dut, prog)
+    await start_and_wait(dut)
+    val = read_reg(dut, 5)
+    assert val == 2, f"R5 should be 2, got {val}"
+
+
+@cocotb.test()
+async def test_and_or_r(dut):
+    """AND_R/OR_R 位运算"""
+    await reset_dut(dut)
+    prog = [
+        make_inst(Opcode.LOAD_IMM, dst=3, imm=0x0F),
+        make_inst(Opcode.LOAD_IMM, dst=4, imm=0x33),
+        make_inst(Opcode.AND_R, dst=5, src1=3, src2=4),  # 0x0F & 0x33 = 0x03
+        make_inst(Opcode.OR_R, dst=6, src1=3, src2=4),   # 0x0F | 0x33 = 0x3F
+        make_inst(Opcode.HALT),
+    ]
+    await load_iram(dut, prog)
+    await start_and_wait(dut)
+    and_val = read_reg(dut, 5)
+    or_val = read_reg(dut, 6)
+    assert and_val == 0x03, f"AND: R5 should be 0x03, got {and_val:#x}"
+    assert or_val == 0x3F, f"OR: R6 should be 0x3F, got {or_val:#x}"
+
+
+@cocotb.test()
+async def test_cmp_r_lt(dut):
+    """CMP_R LT: (3 < 4) = 1"""
+    await reset_dut(dut)
+    prog = [
+        make_inst(Opcode.LOAD_IMM, dst=3, imm=3),
+        make_inst(Opcode.LOAD_IMM, dst=4, imm=4),
+        make_inst(Opcode.CMP_R, dst=5, src1=3, src2=4, imm=0),  # LT
+        make_inst(Opcode.HALT),
+    ]
+    await load_iram(dut, prog)
+    await start_and_wait(dut)
+    val = read_reg(dut, 5)
+    assert val == 1, f"CMP LT: R5 should be 1, got {val}"
+
+
+@cocotb.test()
+async def test_cmp_r_eq(dut):
+    """CMP_R EQ: (5 == 5) = 1, (5 == 3) = 0"""
+    await reset_dut(dut)
+    prog = [
+        make_inst(Opcode.LOAD_IMM, dst=3, imm=5),
+        make_inst(Opcode.LOAD_IMM, dst=4, imm=5),
+        make_inst(Opcode.CMP_R, dst=5, src1=3, src2=4, imm=1),  # EQ -> 1
+        make_inst(Opcode.LOAD_IMM, dst=4, imm=3),
+        make_inst(Opcode.CMP_R, dst=6, src1=3, src2=4, imm=1),  # EQ -> 0
+        make_inst(Opcode.HALT),
+    ]
+    await load_iram(dut, prog)
+    await start_and_wait(dut)
+    val5 = read_reg(dut, 5)
+    val6 = read_reg(dut, 6)
+    assert val5 == 1, f"CMP EQ (5==5): R5 should be 1, got {val5}"
+    assert val6 == 0, f"CMP EQ (5==3): R6 should be 0, got {val6}"
+
+
+@cocotb.test()
+async def test_branch(dut):
+    """BRANCH +2 -> 跳过 1 条指令"""
+    await reset_dut(dut)
+    # 地址: 0: BRANCH +2
+    #        1: LOAD_IMM R3, 99  (应被跳过)
+    #        2: LOAD_IMM R4, 42
+    #        3: HALT
+    # BRANCH 在地址0执行, Python语义: pc(已+1=1) += sext(+2) -1 = 1+2-1 = 2
+    # RTL 语义: pc(指向0) + sext(+2) = 2
+    prog = [
+        make_inst(Opcode.BRANCH, imm=2),
+        make_inst(Opcode.LOAD_IMM, dst=3, imm=99),   # 被跳过
+        make_inst(Opcode.LOAD_IMM, dst=4, imm=42),
+        make_inst(Opcode.HALT),
+    ]
+    await load_iram(dut, prog)
+    await start_and_wait(dut)
+    assert read_reg(dut, 3) == 0, f"R3 should be 0 (skipped), got {read_reg(dut, 3)}"
+    assert read_reg(dut, 4) == 42, f"R4 should be 42, got {read_reg(dut, 4)}"
+
+
+@cocotb.test()
+async def test_branch_if_taken(dut):
+    """BRANCH_IF: R3 != 0 -> 跳转"""
+    await reset_dut(dut)
+    # 0: LOAD_IMM R3, 1
+    # 1: BRANCH_IF R3, +2    -> pc = 1 + 2 = 3
+    # 2: LOAD_IMM R4, 99     (被跳过)
+    # 3: LOAD_IMM R5, 42
+    # 4: HALT
+    prog = [
+        make_inst(Opcode.LOAD_IMM, dst=3, imm=1),
+        make_inst(Opcode.BRANCH_IF, src1=3, imm=2),
+        make_inst(Opcode.LOAD_IMM, dst=4, imm=99),
+        make_inst(Opcode.LOAD_IMM, dst=5, imm=42),
+        make_inst(Opcode.HALT),
+    ]
+    await load_iram(dut, prog)
+    await start_and_wait(dut)
+    assert read_reg(dut, 4) == 0, f"R4 should be 0 (skipped), got {read_reg(dut, 4)}"
+    assert read_reg(dut, 5) == 42, f"R5 should be 42, got {read_reg(dut, 5)}"
+
+
+@cocotb.test()
+async def test_branch_if_not_taken(dut):
+    """BRANCH_IF: R3 == 0 -> 不跳转"""
+    await reset_dut(dut)
+    # 0: LOAD_IMM R3, 0 (R3 已是0, 这里确保)
+    # 1: BRANCH_IF R3, +2    -> R3=0, 不跳
+    # 2: LOAD_IMM R4, 42     (应该执行)
+    # 3: HALT
+    prog = [
+        make_inst(Opcode.LOAD_IMM, dst=3, imm=0),
+        make_inst(Opcode.BRANCH_IF, src1=3, imm=2),
+        make_inst(Opcode.LOAD_IMM, dst=4, imm=42),
+        make_inst(Opcode.HALT),
+    ]
+    await load_iram(dut, prog)
+    await start_and_wait(dut)
+    assert read_reg(dut, 4) == 42, f"R4 should be 42 (not skipped), got {read_reg(dut, 4)}"
+
+
+@cocotb.test()
+async def test_simple_loop(dut):
+    """LOOP_START 3 -> ADD_R R3,R3,R4 -> LOOP_END -> R3=3*10=30, R13=0"""
+    await reset_dut(dut)
+    # R4 = 10, R3 = 0
+    # Loop 3 times: R3 += R4 each time
+    # After loop: R3 = 30, R13 = 0 (loop counter cleared)
+    prog = [
+        make_inst(Opcode.LOAD_IMM, dst=4, imm=10),
+        make_inst(Opcode.LOOP_START, imm=3),
+        make_inst(Opcode.ADD_R, dst=3, src1=3, src2=4),
+        make_inst(Opcode.LOOP_END),
+        make_inst(Opcode.HALT),
+    ]
+    await load_iram(dut, prog)
+    await start_and_wait(dut)
+    r3 = read_reg(dut, 3)
+    r13 = read_reg(dut, 13)
+    assert r3 == 30, f"R3 should be 30, got {r3}"
+    assert r13 == 0, f"R13 should be 0, got {r13}"
+
+
+@cocotb.test()
+async def test_nested_loop_2(dut):
+    """2级嵌套循环"""
+    await reset_dut(dut)
+    # R3 = 0, R4 = 1
+    # outer loop 3x:
+    #   inner loop 2x:
+    #     R3 += R4
+    # R3 = 3 * 2 * 1 = 6
+    prog = [
+        make_inst(Opcode.LOAD_IMM, dst=4, imm=1),
+        make_inst(Opcode.LOOP_START, imm=3),       # outer
+        make_inst(Opcode.LOOP_START, imm=2),       # inner
+        make_inst(Opcode.ADD_R, dst=3, src1=3, src2=4),
+        make_inst(Opcode.LOOP_END),                 # end inner
+        make_inst(Opcode.LOOP_END),                 # end outer
+        make_inst(Opcode.HALT),
+    ]
+    await load_iram(dut, prog)
+    await start_and_wait(dut)
+    r3 = read_reg(dut, 3)
+    assert r3 == 6, f"R3 should be 6, got {r3}"
+
+
+@cocotb.test()
+async def test_r0_always_zero(dut):
+    """写 R0 后仍为 0"""
+    await reset_dut(dut)
+    prog = [
+        make_inst(Opcode.LOAD_IMM, dst=0, imm=42),
+        make_inst(Opcode.HALT),
+    ]
+    await load_iram(dut, prog)
+    await start_and_wait(dut)
+    val = read_reg(dut, 0)
+    assert val == 0, f"R0 should be 0, got {val}"
+
+
+@cocotb.test()
+async def test_illegal_inst(dut):
+    """保留 opcode -> error + halt"""
+    await reset_dut(dut)
+    # opcode 0x06 是保留的
+    illegal = (0x06 << 26)
+    prog = [illegal]
+    await load_iram(dut, prog)
+    await start_and_wait(dut)
+    assert int(dut.io_halted.value) == 1, "Should be halted"
+    assert int(dut.io_errorIllegalInst.value) == 1, "Should have error"
+
+
+@cocotb.test()
+async def test_vs_sim_fibonacci(dut):
+    """斐波那契程序: 对比 Python 仿真器最终寄存器状态"""
+    await reset_dut(dut)
+    # Fibonacci: R3=0, R4=1, loop 8 次: R5=R3+R4, R3=R4, R4=R5
+    # After 8 iterations: fib(0)=0, fib(1)=1, fib(2)=1, ..., fib(9)=34
+    # R3 = fib(8) = 21, R4 = fib(9) = 34
+    prog_insts = [
+        Instruction(Opcode.LOAD_IMM, dst=3, imm=0),     # R3 = 0 (fib_a)
+        Instruction(Opcode.LOAD_IMM, dst=4, imm=1),     # R4 = 1 (fib_b)
+        Instruction(Opcode.LOOP_START, imm=8),           # loop 8 times
+        Instruction(Opcode.ADD_R, dst=5, src1=3, src2=4),# R5 = R3 + R4
+        Instruction(Opcode.MOVE, dst=3, src1=4),         # R3 = R4
+        Instruction(Opcode.MOVE, dst=4, src1=5),         # R4 = R5
+        Instruction(Opcode.LOOP_END),
+        Instruction(Opcode.HALT),
+    ]
+    prog = [encode(i) for i in prog_insts]
+
+    # Python 仿真器执行
+    sim = SimSequencer()
+    sim.load_program(prog)
+    sim.run()
+
+    # RTL 执行
+    await load_iram(dut, prog)
+    await start_and_wait(dut)
+
+    # 对比所有寄存器
+    for i in range(16):
+        sim_val = int(sim.regs[i])
+        rtl_val = read_reg(dut, i)
+        assert sim_val == rtl_val, \
+            f"R{i} mismatch: sim={sim_val}, rtl={rtl_val}"
+
+    # 验证具体值
+    assert read_reg(dut, 3) == 21, f"R3 (fib_a) should be 21, got {read_reg(dut, 3)}"
+    assert read_reg(dut, 4) == 34, f"R4 (fib_b) should be 34, got {read_reg(dut, 4)}"

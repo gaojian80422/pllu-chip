@@ -18,4 +18,5 @@ object GenerateVerilog extends App {
   outCfg.generate(SeqRegFile(cfg))
   outCfg.generate(SeqLoopStack(cfg))
   outCfg.generate(SeqDecode(cfg))
+  outCfg.generate(Sequencer(cfg))
 }

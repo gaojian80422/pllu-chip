@@ -1,0 +1,606 @@
+package pllu
+
+import spinal.core._
+
+/**
+  * PLLU Sequencer 顶层模块
+  * 2级流水线: Fetch (F) | Decode+Execute (DE)
+  * 40条指令, 3级嵌套循环
+  */
+case class Sequencer(cfg: PlluConfig) extends Component {
+  val io = new Bundle {
+    // 控制
+    val start   = in  Bool()
+    val halted  = out Bool()
+    val stalled = out Bool()
+    val errorIllegalInst = out Bool()
+
+    // IRAM 加载 (RISC-V 写)
+    val iramWr     = in  Bool()
+    val iramWrAddr = in  UInt(cfg.iramAddrWidth bits)
+    val iramWrData = in  Bits(32 bits)
+
+    // 调试 (用于 cocotb 对比)
+    val debugPc   = out UInt(cfg.iramAddrWidth bits)
+    val debugRegs = out Vec(SInt(cfg.regWidth bits), cfg.numRegs)
+
+    // 接口束 (全部定义在 SeqInterfaces.scala)
+    val mac     = MacInterface(cfg)
+    val vec     = VecInterface(cfg)
+    val lut     = LutInterface(cfg)
+    val reduce  = ReduceInterface(cfg)
+    val pq      = PqInterface()
+    val dma     = DmaInterface()
+    val l1      = L1Interface()
+    val sync    = SyncInterface()
+    val msgSend = MsgSendInterface()
+    val config  = ConfigInterface()
+  }
+
+  // ==================== IRAM ====================
+  val iram = Mem(Bits(32 bits), cfg.iramDepth)
+
+  // ==================== 子模块实例化 ====================
+  val regFile   = SeqRegFile(cfg)
+  val loopStack = SeqLoopStack(cfg)
+  val decoder   = SeqDecode(cfg)
+
+  // ==================== 状态寄存器 ====================
+  val running   = Reg(Bool()) init(False)
+  val haltedReg = Reg(Bool()) init(False)
+  val errorReg  = Reg(Bool()) init(False)
+
+  // PC 寄存器
+  val pc        = Reg(UInt(cfg.iramAddrWidth bits)) init(0)
+  // DE 阶段有效标志
+  val deValid   = Reg(Bool()) init(False)
+  // DE 阶段正在执行的指令 (从 IRAM readSync 读出)
+  val fetchedInst = Bits(32 bits)
+  // flush: 分支后清除已取出的指令
+  val flushNext = Reg(Bool()) init(False)
+
+  // ==================== 接口默认值 ====================
+  // MAC
+  io.mac.start      := False
+  io.mac.mode       := 0
+  io.mac.accum      := False
+  io.mac.outputMode := False
+  io.mac.weightAddr := 0
+  io.mac.inputAddr  := 0
+  io.mac.kCount     := 0
+  io.mac.scaleLoad  := False
+  io.mac.scaleAddr  := 0
+
+  // VEC
+  io.vec.start    := False
+  io.vec.opcode   := 0
+  io.vec.laneMask := 0
+  io.vec.outAddr  := 0
+  io.vec.aAddr    := 0
+  io.vec.bAddr    := 0
+
+  // LUT
+  io.lut.exec      := False
+  io.lut.load      := False
+  io.lut.inAddr    := 0
+  io.lut.outAddr   := 0
+  io.lut.count     := 0
+  io.lut.loadAddr  := 0
+  io.lut.loadCount := 0
+
+  // Reduce
+  io.reduce.start   := False
+  io.reduce.op      := 0
+  io.reduce.length  := 0
+  io.reduce.srcAddr := 0
+  io.reduce.dstReg  := 0
+
+  // PQ
+  io.pq.push      := False
+  io.pq.pop       := False
+  io.pq.reset     := False
+  io.pq.pushAddr  := 0
+  io.pq.pushIndex := 0
+  io.pq.resetK    := 0
+
+  // DMA
+  io.dma.req       := False
+  io.dma.req2d     := False
+  io.dma.waitDma   := False
+  io.dma.swap      := False
+  io.dma.srcOffset := 0
+  io.dma.dstAddr   := 0
+  io.dma.length    := 0
+  io.dma.baseSel   := 0
+  io.dma.direction := 0
+  io.dma.dst2dVal  := 0
+  io.dma.imm2d     := 0
+
+  // L1
+  io.l1.readWord  := False
+  io.l1.writeWord := False
+  io.l1.readVec   := False
+  io.l1.addr      := 0
+  io.l1.wdata     := 0
+
+  // Sync
+  io.sync.waitDone        := False
+  io.sync.waitDoneMask    := 0
+  io.sync.waitMsg         := False
+  io.sync.waitMsgType     := 0
+  io.sync.barrier         := False
+  io.sync.barrierImm      := 0
+
+  // MsgSend
+  io.msgSend.send    := False
+  io.msgSend.srcAddr := 0
+  io.msgSend.length  := 0
+  io.msgSend.target  := 0
+  io.msgSend.msgType := 0
+
+  // Config
+  io.config.setRoute    := False
+  io.config.setLut      := False
+  io.config.setPrec     := False
+  io.config.configMsg   := False
+  io.config.macSetScale := False
+  io.config.routeVal    := 0
+  io.config.lutAddr     := 0
+  io.config.lutCount    := 0
+  io.config.precVal     := 0
+  io.config.msgConfig   := 0
+  io.config.msgEntry    := 0
+  io.config.scaleAddr   := 0
+
+  // ==================== LoopStack 默认值 ====================
+  loopStack.io.push      := False
+  loopStack.io.pop       := False
+  loopStack.io.decr      := False
+  loopStack.io.pushPc    := 0
+  loopStack.io.pushCount := 0
+
+  // ==================== RegFile 默认值 ====================
+  // raddr1/2/3 直接由 decode 驱动，不设默认值
+  regFile.io.wen    := False
+  regFile.io.waddr  := 0
+  regFile.io.wdata  := 0
+
+  // ==================== debugRegs: 暴露寄存器文件内容 ====================
+  for (i <- 0 until cfg.numRegs) {
+    io.debugRegs(i) := regFile.io.debugRegs(i)
+  }
+
+  // ==================== 输出 ====================
+  io.halted           := haltedReg
+  io.stalled          := False
+  io.errorIllegalInst := errorReg
+  io.debugPc          := pc
+
+  // ==================== IRAM 写入 (RISC-V) ====================
+  when(io.iramWr) {
+    iram.write(io.iramWrAddr, io.iramWrData)
+  }
+
+  // ==================== Fetch 阶段 ====================
+  // readSync: 地址在当前周期给出，数据在下一周期可用
+  // nextPc 用于 readSync 地址
+  // - deValid=False (初始/flush后): 读 pc (当前指令)
+  // - deValid=True, 正常: 读 pc+1 (预取下一条)
+  // - deValid=True, 分支: 读分支目标
+  val nextPc = UInt(cfg.iramAddrWidth bits)
+  nextPc := pc  // 默认: 读当前 pc (初始 / flush 后)
+  when(deValid && !flushNext) {
+    nextPc := pc + 1  // 正常预取: 下一条
+  }
+
+  fetchedInst := iram.readSync(
+    address = nextPc,
+    enable  = running && !haltedReg
+  )
+
+  // ==================== Start 逻辑 ====================
+  when(io.start && !running) {
+    running   := True
+    haltedReg := False
+    errorReg  := False
+    pc        := 0
+    deValid   := False
+    flushNext := False
+  }
+
+  // ==================== Decode 阶段 ====================
+  decoder.io.inst := fetchedInst
+  val d = decoder.io.decoded
+
+  // ==================== 14-bit 符号扩展 ====================
+  val immSext = SInt(cfg.regWidth bits)
+  when(d.imm(13)) {
+    // 负数: 高位填1
+    immSext := (B"11" ## d.imm.asBits).asSInt.resized
+  } otherwise {
+    immSext := d.imm.asSInt.resized
+  }
+
+  // ==================== 寄存器文件读取 (组合逻辑，DE阶段) ====================
+  regFile.io.raddr1 := d.src1
+  regFile.io.raddr2 := d.src2
+  regFile.io.raddr3 := d.dst   // 第三读端口: VEC_OP/LUT_EXEC/DMA_REQ_2D 需要读 dst 寄存器
+  val src1Val = regFile.io.rdata1
+  val src2Val = regFile.io.rdata2
+  val dstVal  = regFile.io.rdata3
+
+  // ==================== ALU ====================
+  val aluResult = SInt(cfg.regWidth bits)
+  aluResult := 0
+
+  when(d.isAddR) {
+    aluResult := (src1Val + src2Val).resized
+  } elsewhen(d.isSubR) {
+    aluResult := (src1Val - src2Val).resized
+  } elsewhen(d.isMulR) {
+    // 16-bit * 16-bit, 取低16位
+    val mulFull = src1Val * src2Val
+    aluResult := mulFull.resize(cfg.regWidth)
+  } elsewhen(d.isShlR) {
+    // 逻辑左移, 移位量来自 imm[3:0]
+    val shamt = d.imm(3 downto 0)
+    aluResult := (src1Val |<< shamt).resized
+  } elsewhen(d.isShrR) {
+    // 逻辑右移: 先转无符号再移位
+    val shamt = d.imm(3 downto 0)
+    val unsignedVal = src1Val.asUInt
+    aluResult := (unsignedVal |>> shamt).resize(cfg.regWidth).asSInt
+  } elsewhen(d.isAndR) {
+    aluResult := (src1Val.asBits & src2Val.asBits).asSInt
+  } elsewhen(d.isOrR) {
+    aluResult := (src1Val.asBits | src2Val.asBits).asSInt
+  } elsewhen(d.isCmpR) {
+    val cmpMode = d.imm(1 downto 0)
+    switch(cmpMode) {
+      is(0) { // LT
+        aluResult := Mux(src1Val < src2Val, S(1, cfg.regWidth bits), S(0, cfg.regWidth bits))
+      }
+      is(1) { // EQ
+        aluResult := Mux(src1Val === src2Val, S(1, cfg.regWidth bits), S(0, cfg.regWidth bits))
+      }
+      is(2) { // MAX
+        aluResult := Mux(src1Val > src2Val, src1Val, src2Val)
+      }
+      is(3) { // MIN
+        aluResult := Mux(src1Val < src2Val, src1Val, src2Val)
+      }
+    }
+  }
+
+  // ==================== 寄存器写回数据选择 ====================
+  val regWriteData = SInt(cfg.regWidth bits)
+  regWriteData := 0
+  switch(d.regWriteSrc) {
+    is(0) { // SRC_IMM (LOAD_IMM)
+      regWriteData := immSext
+    }
+    is(1) { // SRC_L1 (LOAD_L1)
+      regWriteData := io.l1.rdata
+    }
+    is(2) { // SRC_VEC (LOAD_L1_V)
+      regWriteData := io.l1.vecData
+    }
+    is(3) { // SRC_REG (MOVE)
+      regWriteData := src1Val
+    }
+    is(4) { // SRC_REDUCE
+      regWriteData := io.reduce.result(15 downto 0).asSInt
+    }
+    is(5) { // SRC_PQ
+      regWriteData := io.pq.popValue.asSInt
+    }
+    is(6) { // SRC_ALU
+      regWriteData := aluResult
+    }
+  }
+
+  // ==================== Execute 阶段 (DE 阶段的 Execute 部分) ====================
+  // 分支偏移量 (有符号扩展到 iramAddrWidth+1 位用于计算)
+  val branchOffset = SInt((cfg.iramAddrWidth + 1) bits)
+  branchOffset := immSext.resize(cfg.iramAddrWidth + 1)
+
+  // branchTaken: 表示实际执行了分支跳转
+  val branchTaken  = Bool()
+  branchTaken := False
+
+  // loopJumpBack: LOOP_END 需要跳回
+  val loopJumpBack = Bool()
+  loopJumpBack := False
+
+  // LOOP_END 需要读循环计数器: 通过 raddr2 读取
+  when(d.isLoopEnd) {
+    regFile.io.raddr2 := loopStack.io.topReg
+  }
+  val loopCounterVal = regFile.io.rdata2
+
+  when(running && !haltedReg && deValid && !flushNext) {
+    // === 控制流指令 ===
+
+    // HALT
+    when(d.isHalt) {
+      haltedReg := True
+      when(d.isReserved) {
+        errorReg := True
+      }
+    }
+
+    // BRANCH (无条件跳转)
+    when(d.isBranch) {
+      branchTaken := True
+    }
+
+    // BRANCH_IF (条件跳转)
+    when(d.isBranchIf) {
+      when(src1Val =/= 0) {
+        branchTaken := True
+      }
+    }
+
+    // LOOP_START: push 到循环栈
+    when(d.isLoopStart) {
+      loopStack.io.push      := True
+      loopStack.io.pushPc    := pc + 1   // pc 指向 LOOP_START, +1 是循环体第一条
+      loopStack.io.pushCount := d.imm
+    }
+
+    // LOOP_END: 检查计数器
+    when(d.isLoopEnd && !loopStack.io.empty) {
+      val counter = loopCounterVal  // 通过 raddr2 读取 (SInt)
+      when(counter - 1 > 0) {
+        // 计数器 > 1: 递减并跳回
+        loopStack.io.decr := True
+        loopJumpBack := True
+        // 递减循环计数器: 写回 counter - 1
+        regFile.io.wen   := True
+        regFile.io.waddr := loopStack.io.topReg
+        regFile.io.wdata := (counter - 1).resized
+      } otherwise {
+        // 计数器 <= 1: 出栈, 写0到计数器寄存器
+        loopStack.io.pop := True
+        // 直接写0到计数器寄存器 (不依赖 loopStack.regWen)
+        regFile.io.wen   := True
+        regFile.io.waddr := loopStack.io.topReg
+        regFile.io.wdata := S(0, cfg.regWidth bits)
+      }
+    }
+
+    // 寄存器写回 (非 LOOP_END，且有写回需求)
+    when(d.regWriteEn && !d.isLoopEnd) {
+      regFile.io.wen   := True
+      regFile.io.waddr := d.dst
+      regFile.io.wdata := regWriteData
+    }
+
+    // LoopStack 的 regWen: LOOP_START push 时写初始计数值
+    when(loopStack.io.regWen && d.isLoopStart) {
+      regFile.io.wen   := True
+      regFile.io.waddr := loopStack.io.regAddr
+      regFile.io.wdata := loopStack.io.regData.asSInt.resized
+    }
+
+    // === 数据移动指令 ===
+
+    // LOAD_L1: addr = (R[src1] + imm) * 2
+    when(d.isLoadL1) {
+      io.l1.readWord := True
+      io.l1.addr     := ((src1Val.asUInt.resize(16) + d.imm.resize(16)) |<< 1).resized
+    }
+
+    // STORE_L1: addr = (R[src1] + imm) * 2, data = R[src2]
+    when(d.isStoreL1) {
+      io.l1.writeWord := True
+      io.l1.addr      := ((src1Val.asUInt.resize(16) + d.imm.resize(16)) |<< 1).resized
+      io.l1.wdata     := src2Val
+    }
+
+    // LOAD_L1_V: addr = R[src1] * 16
+    when(d.isLoadL1V) {
+      io.l1.readVec := True
+      io.l1.addr    := (src1Val.asUInt.resize(16) |<< 4).resized
+    }
+
+    // === 计算触发 ===
+
+    // MAC_START
+    when(d.isMacStart) {
+      io.mac.start      := True
+      io.mac.weightAddr := (src1Val.asUInt.resize(16) |<< 4).resized
+      io.mac.inputAddr  := (src2Val.asUInt.resize(16) |<< 4).resized
+      io.mac.kCount     := d.imm
+    }
+
+    // MAC_CONFIG: imm 编码 mode/accum/outputMode
+    when(d.isMacConfig) {
+      io.mac.mode       := d.imm(1 downto 0)
+      io.mac.accum      := d.imm(2)
+      io.mac.outputMode := d.imm(3)
+    }
+
+    // VEC_OP
+    when(d.isVecOp) {
+      io.vec.start    := True
+      io.vec.opcode   := d.imm(3 downto 0)
+      io.vec.laneMask := d.imm(7 downto 4).asBits.resize(8)
+      io.vec.outAddr  := (dstVal.asUInt.resize(16) |<< 4).resized
+      io.vec.aAddr    := (src1Val.asUInt.resize(16) |<< 4).resized
+      io.vec.bAddr    := (src2Val.asUInt.resize(16) |<< 4).resized
+    }
+
+    // LUT_EXEC
+    when(d.isLutExec) {
+      io.lut.exec    := True
+      io.lut.outAddr := (dstVal.asUInt.resize(16) |<< 4).resized
+      io.lut.inAddr  := (src1Val.asUInt.resize(16) |<< 4).resized
+      io.lut.count   := d.imm(7 downto 0)
+    }
+
+    // REDUCE_OP
+    when(d.isReduceOp) {
+      io.reduce.start   := True
+      io.reduce.op      := d.imm(2 downto 0)
+      io.reduce.length  := d.imm(6 downto 3)
+      io.reduce.srcAddr := (src1Val.asUInt.resize(16) |<< 4).resized
+      io.reduce.dstReg  := d.dst
+    }
+
+    // PQ_PUSH
+    when(d.isPqPush) {
+      io.pq.push      := True
+      io.pq.pushAddr  := (src1Val.asUInt.resize(16) |<< 4).resized
+      io.pq.pushIndex := src1Val.asUInt.resize(16)
+    }
+
+    // PQ_POP
+    when(d.isPqPop) {
+      io.pq.pop := True
+    }
+
+    // PQ_RESET
+    when(d.isPqReset) {
+      io.pq.reset  := True
+      io.pq.resetK := d.imm(2 downto 0)
+    }
+
+    // === 配置 ===
+
+    // SET_ROUTE
+    when(d.isSetRoute) {
+      io.config.setRoute := True
+      io.config.routeVal := src1Val.asBits.resize(8)
+    }
+
+    // SET_LUT
+    when(d.isSetLut) {
+      io.config.setLut   := True
+      io.config.lutAddr  := (src1Val.asUInt.resize(16) |<< 4).resized
+      io.config.lutCount := d.imm
+    }
+
+    // SET_PREC
+    when(d.isSetPrec) {
+      io.config.setPrec := True
+      io.config.precVal := d.imm(1 downto 0)
+    }
+
+    // CONFIG_MSG
+    when(d.isConfigMsg) {
+      io.config.configMsg := True
+      io.config.msgConfig := src1Val.asUInt.resize(16)
+      io.config.msgEntry  := d.imm(2 downto 0)
+    }
+
+    // MAC_SET_SCALE
+    when(d.isMacSetScale) {
+      io.config.macSetScale := True
+      io.config.scaleAddr   := (src1Val.asUInt.resize(16) |<< 4).resized
+    }
+
+    // === DMA ===
+
+    // DMA_REQ
+    when(d.isDmaReq) {
+      io.dma.req       := True
+      io.dma.srcOffset := (src1Val.asUInt.resize(16) |<< 4).resized
+      io.dma.dstAddr   := (src2Val.asUInt.resize(16) |<< 4).resized
+      io.dma.length    := d.imm(9 downto 0)
+      io.dma.baseSel   := d.imm(11 downto 10)
+      io.dma.direction := d.imm(13 downto 12)
+    }
+
+    // DMA_REQ_2D
+    when(d.isDmaReq2d) {
+      io.dma.req2d     := True
+      io.dma.dst2dVal  := dstVal.asUInt.resize(16)
+      io.dma.srcOffset := (src1Val.asUInt.resize(16) |<< 4).resized
+      io.dma.dstAddr   := (src2Val.asUInt.resize(16) |<< 4).resized
+      io.dma.imm2d     := d.imm
+    }
+
+    // SWAP_BUFFER
+    when(d.isSwapBuffer) {
+      io.dma.swap := True
+    }
+
+    // DMA_WAIT: stall 标记 (简化: 通过 io.dma.waitDma 通知)
+    when(d.isDmaWait) {
+      io.dma.waitDma := True
+    }
+
+    // === 同步 ===
+
+    // WAIT_DONE
+    when(d.isWaitDone) {
+      io.sync.waitDone     := True
+      io.sync.waitDoneMask := d.imm(3 downto 0).asBits
+    }
+
+    // WAIT_MSG
+    when(d.isWaitMsg) {
+      io.sync.waitMsg     := True
+      io.sync.waitMsgType := d.imm(2 downto 0)
+    }
+
+    // BARRIER
+    when(d.isBarrier) {
+      io.sync.barrier    := True
+      io.sync.barrierImm := d.imm
+    }
+
+    // SEND_MSG
+    when(d.isSendMsg) {
+      io.msgSend.send    := True
+      io.msgSend.srcAddr := (src1Val.asUInt.resize(16) |<< 4).resized
+      io.msgSend.length  := (src2Val.asUInt.resize(16) |<< 4).resized
+      io.msgSend.target  := d.imm(5 downto 0)
+      io.msgSend.msgType := d.imm(8 downto 6)
+    }
+  }
+
+  // ==================== PC 更新逻辑 ====================
+  when(running && !haltedReg) {
+    when(deValid && !flushNext) {
+      // 正常递进: pc + 1
+      pc := pc + 1
+
+      when(branchTaken) {
+        // BRANCH/BRANCH_IF: 目标 = pc + sign_extend(imm)
+        // Python 仿真器: self.pc(已+1) += sign_extend_14(imm) - 1
+        // 等效: pc_after = pc_before + sign_extend_14(imm)
+        // 这里 pc 还是当前指令地址, 目标 = pc + sext(imm)
+        val target = (pc.asSInt.resize(cfg.iramAddrWidth + 1) + branchOffset).asUInt.resize(cfg.iramAddrWidth)
+        pc := target
+        flushNext := True
+      }
+
+      when(loopJumpBack) {
+        pc := loopStack.io.topPc
+        flushNext := True
+      }
+
+      when(d.isHalt) {
+        pc := pc
+      }
+    } elsewhen(flushNext) {
+      // Bubble 周期: 清除 flush, 下一拍 DE 可执行
+      flushNext := False
+      deValid   := True
+    } otherwise {
+      // start 后第一拍: 等待 readSync
+      deValid := True
+    }
+  }
+
+  // ==================== Fetch 地址 (nextPc) 修正 ====================
+  // 分支发生时，readSync 地址需要用分支目标
+  when(running && !haltedReg && deValid && !flushNext && branchTaken) {
+    val target = (pc.asSInt.resize(cfg.iramAddrWidth + 1) + branchOffset).asUInt.resize(cfg.iramAddrWidth)
+    nextPc := target
+  } elsewhen(running && !haltedReg && deValid && !flushNext && loopJumpBack) {
+    nextPc := loopStack.io.topPc
+  }
+}

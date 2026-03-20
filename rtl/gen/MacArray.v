@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : MacArray
-// Git hash  : 5ccf9403c114ba30c91fb7d03dc165f45208c6cf
+// Git hash  : fb996c7fb70d031a39b4a5ee88297fcc6be96eed
 
 `timescale 1ns/1ps
 
