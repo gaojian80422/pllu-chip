@@ -48,4 +48,5 @@ object GenerateVerilog extends App {
   outCfg.generate(UartCtrl())
   outCfg.generate(TimerCtrl())
   outCfg.generate(SpiFlashCtrl())
+  outCfg.generate(SdController())
 }
