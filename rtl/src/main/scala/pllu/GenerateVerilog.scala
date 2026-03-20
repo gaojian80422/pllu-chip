@@ -54,4 +54,5 @@ object GenerateVerilog extends App {
   outCfg.generate(AxiCdcBridge())
   outCfg.generate(AxiInterconnect(simMode = false))
   outCfg.generate(AxiInterconnect(simMode = true).setDefinitionName("AxiInterconnectSim"))
+  outCfg.generate(Axi4ToAxiLite4())
 }
