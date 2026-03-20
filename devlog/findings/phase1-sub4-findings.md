@@ -31,3 +31,11 @@ SpinalHDL的`StreamFifo`接口复杂（Stream协议），对简单UART不适合�
 ## 行为模型测试策略
 
 LiteDRAM/LiteEth等黑盒IP，用Verilog行为模型（简单AXI内存/MMIO寄存器）替代真实IP进行cocotb测试。行为模型只需正确实现AXI协议，不需要功能完整。cocotb通过`VERILOG_SOURCES=`参数指定行为模型路径。
+
+## VexRiscv 集成三要点
+
+1. **总线转换必须在 cpu.rework {} 内**: `setAsDirectionLess()` + `toAxi4*()` 创建 cpu 内部逻辑和新端口。从父组件调用会导致 HIERARCHY VIOLATION。参考 VexRiscvAxi4WithIntegratedJtag demo。
+
+2. **中断端口保持原样、从父组件直接驱动**: `CsrPlugin.timerInterrupt/softwareInterrupt` 和 `ExternalInterruptArrayPlugin.externalInterruptArray` 是 cpu 的 `in()` 端口，不做 `setAsDirectionLess()`，直接通过 plugin 引用赋值。注意: `CsrPlugin.externalInterrupt` 由 ExternalInterruptArrayPlugin 内部驱动，父组件不需要也不能连接。
+
+3. **IBus AR 需 m2sPipe() 打断组合环路**: VexRiscv 内部 `dBus.ready → pipeline hazard → iBus.cmd.valid` 与仲裁器 `forceFair(ibusWantRead) → dbusAwReady` 形成组合环路。在 IBus AR 通道加 m2sPipe() 寄存 valid/payload 即可打断（增加1拍取指延迟，不影响正确性）。
