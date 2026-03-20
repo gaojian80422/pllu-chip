@@ -450,3 +450,136 @@ async def test_vs_sim_fibonacci(dut):
     # 验证具体值
     assert read_reg(dut, 3) == 21, f"R3 (fib_a) should be 21, got {read_reg(dut, 3)}"
     assert read_reg(dut, 4) == 34, f"R4 (fib_b) should be 34, got {read_reg(dut, 4)}"
+
+
+# ==================== Stall 机制测试 ====================
+
+@cocotb.test()
+async def test_dma_wait_stalls_pc(dut):
+    """DMA_WAIT 阻塞 PC 直到 dma_done 到达"""
+    await reset_dut(dut)
+    # 微程序: NOP, DMA_WAIT, LOAD_IMM R3 99, HALT
+    prog = [
+        make_inst(Opcode.NOP),
+        make_inst(Opcode.DMA_WAIT),
+        make_inst(Opcode.LOAD_IMM, dst=3, imm=99),
+        make_inst(Opcode.HALT),
+    ]
+    await load_iram(dut, prog)
+
+    # 启动 sequencer（不使用 start_and_wait，需要手动控制时序）
+    dut.io_start.value = 1
+    await RisingEdge(dut.clk)
+    dut.io_start.value = 0
+
+    # 等待足够周期让 DMA_WAIT 进入 stall 状态
+    for _ in range(10):
+        await RisingEdge(dut.clk)
+
+    # 验证: stalled=1, halted=0, R3 还没被写入 99
+    assert int(dut.io_stalled.value) == 1, "Should be stalled on DMA_WAIT"
+    assert int(dut.io_halted.value) == 0, "Should NOT be halted yet"
+    assert read_reg(dut, 3) == 0, f"R3 should still be 0 (PC stalled), got {read_reg(dut, 3)}"
+
+    # 再等几个周期确认仍然 stalled
+    for _ in range(5):
+        await RisingEdge(dut.clk)
+    assert int(dut.io_stalled.value) == 1, "Should still be stalled"
+
+    # 注入 dma_done 释放 stall
+    dut.io_dma_done.value = 1
+    await RisingEdge(dut.clk)
+    dut.io_dma_done.value = 0
+
+    # 等待 LOAD_IMM 和 HALT 执行完
+    for _ in range(20):
+        await RisingEdge(dut.clk)
+        if int(dut.io_halted.value) == 1:
+            break
+
+    # 验证: halted=1, stalled=0, R3=99
+    assert int(dut.io_halted.value) == 1, "Should be halted after dma_done"
+    assert int(dut.io_stalled.value) == 0, "Should not be stalled after release"
+    val = read_reg(dut, 3)
+    assert val == 99, f"R3 should be 99 after stall release, got {val}"
+
+
+@cocotb.test()
+async def test_barrier_stalls_pc(dut):
+    """BARRIER 阻塞 PC 直到 barrierReleased 到达"""
+    await reset_dut(dut)
+    # 微程序: BARRIER, LOAD_IMM R3 42, HALT
+    prog = [
+        make_inst(Opcode.BARRIER),
+        make_inst(Opcode.LOAD_IMM, dst=3, imm=42),
+        make_inst(Opcode.HALT),
+    ]
+    await load_iram(dut, prog)
+
+    # 启动
+    dut.io_start.value = 1
+    await RisingEdge(dut.clk)
+    dut.io_start.value = 0
+
+    # 等待进入 stall 状态
+    for _ in range(10):
+        await RisingEdge(dut.clk)
+
+    # 验证: stalled=1, halted=0
+    assert int(dut.io_stalled.value) == 1, "Should be stalled on BARRIER"
+    assert int(dut.io_halted.value) == 0, "Should NOT be halted yet"
+
+    # 注入 barrierReleased 释放 stall
+    dut.io_sync_barrierReleased.value = 1
+    await RisingEdge(dut.clk)
+    dut.io_sync_barrierReleased.value = 0
+
+    # 等待执行完 LOAD_IMM 和 HALT
+    for _ in range(20):
+        await RisingEdge(dut.clk)
+        if int(dut.io_halted.value) == 1:
+            break
+
+    # 验证: halted=1
+    assert int(dut.io_halted.value) == 1, "Should be halted after barrier release"
+    assert int(dut.io_stalled.value) == 0, "Should not be stalled after release"
+
+
+@cocotb.test()
+async def test_wait_done_stalls_pc(dut):
+    """WAIT_DONE imm=0b0001 (等 MAC done) 阻塞 PC 直到 computeDone 匹配"""
+    await reset_dut(dut)
+    # 微程序: WAIT_DONE imm=0b0001, HALT
+    prog = [
+        make_inst(Opcode.WAIT_DONE, imm=0b0001),
+        make_inst(Opcode.HALT),
+    ]
+    await load_iram(dut, prog)
+
+    # 启动
+    dut.io_start.value = 1
+    await RisingEdge(dut.clk)
+    dut.io_start.value = 0
+
+    # 等待进入 stall 状态
+    for _ in range(10):
+        await RisingEdge(dut.clk)
+
+    # 验证: stalled=1, halted=0
+    assert int(dut.io_stalled.value) == 1, "Should be stalled on WAIT_DONE"
+    assert int(dut.io_halted.value) == 0, "Should NOT be halted yet"
+
+    # 注入 computeDone=0b0001 释放 stall
+    dut.io_sync_computeDone.value = 0b0001
+    await RisingEdge(dut.clk)
+    dut.io_sync_computeDone.value = 0
+
+    # 等待执行到 HALT
+    for _ in range(20):
+        await RisingEdge(dut.clk)
+        if int(dut.io_halted.value) == 1:
+            break
+
+    # 验证: halted=1
+    assert int(dut.io_halted.value) == 1, "Should be halted after computeDone"
+    assert int(dut.io_stalled.value) == 0, "Should not be stalled after release"
