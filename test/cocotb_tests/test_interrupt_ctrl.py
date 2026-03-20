@@ -1,0 +1,311 @@
+# test/cocotb_tests/test_interrupt_ctrl.py
+"""InterruptCtrl cocotb验证测试
+
+RTL端口 (来自InterruptCtrl.v, SpinalHDL生成):
+  AXI-Lite输入:
+    io_axi_aw_valid / io_axi_aw_payload_addr[7:0] / io_axi_aw_payload_prot[2:0]
+    io_axi_w_valid / io_axi_w_payload_data[31:0] / io_axi_w_payload_strb[3:0]
+    io_axi_b_ready
+    io_axi_ar_valid / io_axi_ar_payload_addr[7:0] / io_axi_ar_payload_prot[2:0]
+    io_axi_r_ready
+  AXI-Lite输出:
+    io_axi_aw_ready / io_axi_w_ready
+    io_axi_b_valid / io_axi_b_payload_resp[1:0]
+    io_axi_ar_ready
+    io_axi_r_valid / io_axi_r_payload_data[31:0] / io_axi_r_payload_resp[1:0]
+  其他:
+    io_sources[7:0] — 中断源输入
+    io_irq          — 中断输出
+    clk / reset     — 时钟/复位(高有效)
+
+寄存器映射:
+  0x00 INT_PENDING (RO)
+  0x04 INT_ENABLE  (RW)
+  0x08 INT_CLEAR   (W1C)
+"""
+import cocotb
+from cocotb.clock import Clock
+from cocotb.triggers import RisingEdge, Timer
+from axi_helpers import axi_write, axi_read
+
+
+# ---------------------------------------------------------------------------
+# 本地复位辅助函数（reset高有效，与reset_dut不同）
+# ---------------------------------------------------------------------------
+async def reset_dut(dut):
+    """高有效复位：拉高reset 3周期"""
+    dut.reset.value = 1
+    dut.io_sources.value = 0
+    # 初始化AXI信号
+    dut.io_axi_aw_valid.value = 0
+    dut.io_axi_aw_payload_addr.value = 0
+    dut.io_axi_aw_payload_prot.value = 0
+    dut.io_axi_w_valid.value = 0
+    dut.io_axi_w_payload_data.value = 0
+    dut.io_axi_w_payload_strb.value = 0xF
+    dut.io_axi_b_ready.value = 0
+    dut.io_axi_ar_valid.value = 0
+    dut.io_axi_ar_payload_addr.value = 0
+    dut.io_axi_ar_payload_prot.value = 0
+    dut.io_axi_r_ready.value = 0
+    for _ in range(3):
+        await RisingEdge(dut.clk)
+    dut.reset.value = 0
+    await RisingEdge(dut.clk)
+
+
+# ---------------------------------------------------------------------------
+# 覆盖axi_helpers的write/read以使用"io_axi"前缀（与axi_helpers默认一致）
+# ---------------------------------------------------------------------------
+async def write_reg(dut, addr, data):
+    """写InterruptCtrl寄存器"""
+    await axi_write(dut, addr, data, strb=0xF, prefix="io_axi")
+
+
+async def read_reg(dut, addr):
+    """读InterruptCtrl寄存器，返回值"""
+    return await axi_read(dut, addr, prefix="io_axi")
+
+
+# ---------------------------------------------------------------------------
+# 测试1: 单个中断源触发→pending置位→irq拉高
+# ---------------------------------------------------------------------------
+@cocotb.test()
+async def test_single_source_trigger(dut):
+    """单个中断源触发→pending置位→irq拉高"""
+    cocotb.start_soon(Clock(dut.clk, 10, units="ns").start())
+    await reset_dut(dut)
+
+    # 先使能所有中断
+    await write_reg(dut, 0x04, 0xFF)
+
+    # 触发第0个中断源（拉高一周期）
+    dut.io_sources.value = 0x01
+    await RisingEdge(dut.clk)
+    dut.io_sources.value = 0
+
+    # 等一周期让pending更新
+    await RisingEdge(dut.clk)
+
+    # 读pending
+    pending = await read_reg(dut, 0x00)
+    assert pending & 0x01, f"pending bit0应为1，实际={hex(pending)}"
+
+    # irq应拉高
+    await RisingEdge(dut.clk)
+    assert int(dut.io_irq.value) == 1, f"irq应为1，实际={int(dut.io_irq.value)}"
+
+
+# ---------------------------------------------------------------------------
+# 测试2: 使能掩码屏蔽→source触发但irq不拉高
+# ---------------------------------------------------------------------------
+@cocotb.test()
+async def test_enable_mask(dut):
+    """使能掩码屏蔽→source触发但irq不拉高"""
+    cocotb.start_soon(Clock(dut.clk, 10, units="ns").start())
+    await reset_dut(dut)
+
+    # enable=0x00（全屏蔽）
+    await write_reg(dut, 0x04, 0x00)
+
+    # 触发第2个中断源
+    dut.io_sources.value = 0x04
+    await RisingEdge(dut.clk)
+    dut.io_sources.value = 0
+    await RisingEdge(dut.clk)
+
+    # pending应置位
+    pending = await read_reg(dut, 0x00)
+    assert pending & 0x04, f"pending bit2应为1，实际={hex(pending)}"
+
+    # irq应为0（被掩码屏蔽）
+    await RisingEdge(dut.clk)
+    assert int(dut.io_irq.value) == 0, f"irq应为0（掩码屏蔽），实际={int(dut.io_irq.value)}"
+
+
+# ---------------------------------------------------------------------------
+# 测试3: W1C清除→写1清除对应pending位
+# ---------------------------------------------------------------------------
+@cocotb.test()
+async def test_w1c_clear(dut):
+    """W1C清除→写1清除对应pending位"""
+    cocotb.start_soon(Clock(dut.clk, 10, units="ns").start())
+    await reset_dut(dut)
+
+    # 使能所有，触发第1个中断源
+    await write_reg(dut, 0x04, 0xFF)
+    dut.io_sources.value = 0x02
+    await RisingEdge(dut.clk)
+    dut.io_sources.value = 0
+    await RisingEdge(dut.clk)
+
+    # 确认pending bit1已置位
+    pending = await read_reg(dut, 0x00)
+    assert pending & 0x02, f"清除前pending bit1应为1，实际={hex(pending)}"
+
+    # 写INT_CLEAR清除bit1
+    await write_reg(dut, 0x08, 0x02)
+    await RisingEdge(dut.clk)
+
+    # 读pending应为0
+    pending = await read_reg(dut, 0x00)
+    assert not (pending & 0x02), f"清除后pending bit1应为0，实际={hex(pending)}"
+
+    # irq应为0
+    assert int(dut.io_irq.value) == 0, f"清除后irq应为0，实际={int(dut.io_irq.value)}"
+
+
+# ---------------------------------------------------------------------------
+# 测试4: 8个中断源全部触发和清除
+# ---------------------------------------------------------------------------
+@cocotb.test()
+async def test_all_8_sources(dut):
+    """8个中断源全部触发和清除"""
+    cocotb.start_soon(Clock(dut.clk, 10, units="ns").start())
+    await reset_dut(dut)
+
+    # 使能全部
+    await write_reg(dut, 0x04, 0xFF)
+
+    # 一次性触发所有8个源
+    dut.io_sources.value = 0xFF
+    await RisingEdge(dut.clk)
+    dut.io_sources.value = 0
+    await RisingEdge(dut.clk)
+
+    # pending应全部置位
+    pending = await read_reg(dut, 0x00)
+    assert pending == 0xFF, f"全部pending应为0xFF，实际={hex(pending)}"
+    assert int(dut.io_irq.value) == 1, "所有源触发后irq应为1"
+
+    # 清除全部
+    await write_reg(dut, 0x08, 0xFF)
+    await RisingEdge(dut.clk)
+
+    # pending应全部清除
+    pending = await read_reg(dut, 0x00)
+    assert pending == 0x00, f"全清后pending应为0，实际={hex(pending)}"
+    assert int(dut.io_irq.value) == 0, "全清后irq应为0"
+
+
+# ---------------------------------------------------------------------------
+# 测试5: 多源逐个触发，pending位独立维护
+# ---------------------------------------------------------------------------
+@cocotb.test()
+async def test_priority_maintained(dut):
+    """多源逐个触发，pending位独立维护"""
+    cocotb.start_soon(Clock(dut.clk, 10, units="ns").start())
+    await reset_dut(dut)
+
+    await write_reg(dut, 0x04, 0xFF)
+
+    # 依次触发第0、3、7个中断源
+    for bit in [0, 3, 7]:
+        dut.io_sources.value = 1 << bit
+        await RisingEdge(dut.clk)
+    dut.io_sources.value = 0
+    await RisingEdge(dut.clk)
+
+    # pending应有bit0、bit3、bit7
+    expected = (1 << 0) | (1 << 3) | (1 << 7)
+    pending = await read_reg(dut, 0x00)
+    assert (pending & expected) == expected, f"pending应包含bit0/3/7，实际={hex(pending)}"
+
+    # 逐个清除bit0
+    await write_reg(dut, 0x08, 0x01)
+    await RisingEdge(dut.clk)
+    pending = await read_reg(dut, 0x00)
+    assert not (pending & 0x01), f"清除bit0后pending[0]应为0，实际={hex(pending)}"
+    assert pending & (1 << 3), f"bit3应仍然置位，实际={hex(pending)}"
+    assert pending & (1 << 7), f"bit7应仍然置位，实际={hex(pending)}"
+
+
+# ---------------------------------------------------------------------------
+# 测试6: 源持续拉高→清除后立即重新pending
+# ---------------------------------------------------------------------------
+@cocotb.test()
+async def test_source_held_high(dut):
+    """源持续拉高→清除后立即重新pending"""
+    cocotb.start_soon(Clock(dut.clk, 10, units="ns").start())
+    await reset_dut(dut)
+
+    await write_reg(dut, 0x04, 0xFF)
+
+    # 源bit5持续拉高
+    dut.io_sources.value = 0x20
+    await RisingEdge(dut.clk)
+    await RisingEdge(dut.clk)
+
+    # 确认pending已置位
+    pending = await read_reg(dut, 0x00)
+    assert pending & 0x20, f"持续源pending bit5应为1，实际={hex(pending)}"
+
+    # 写清除（源仍然拉高）
+    await write_reg(dut, 0x08, 0x20)
+    # 清除和源置位同周期发生，pending应维持
+    await RisingEdge(dut.clk)
+
+    # 由于源持续高，清除后应立即重新pending
+    pending = await read_reg(dut, 0x00)
+    assert pending & 0x20, f"源持续高时清除后应立即重新pending，实际={hex(pending)}"
+
+    # 停止源
+    dut.io_sources.value = 0
+    # 再次清除
+    await write_reg(dut, 0x08, 0x20)
+    await RisingEdge(dut.clk)
+    pending = await read_reg(dut, 0x00)
+    assert not (pending & 0x20), f"源停止后清除，pending bit5应为0，实际={hex(pending)}"
+
+
+# ---------------------------------------------------------------------------
+# 测试7: 动态切换enable→irq实时反映
+# ---------------------------------------------------------------------------
+@cocotb.test()
+async def test_enable_toggle(dut):
+    """动态切换enable→irq实时反映"""
+    cocotb.start_soon(Clock(dut.clk, 10, units="ns").start())
+    await reset_dut(dut)
+
+    # 触发bit4，enable=0（屏蔽）
+    await write_reg(dut, 0x04, 0x00)
+    dut.io_sources.value = 0x10
+    await RisingEdge(dut.clk)
+    dut.io_sources.value = 0
+    await RisingEdge(dut.clk)
+
+    # irq应为0
+    await RisingEdge(dut.clk)
+    assert int(dut.io_irq.value) == 0, "enable=0时irq应为0"
+
+    # 打开enable bit4
+    await write_reg(dut, 0x04, 0x10)
+    await RisingEdge(dut.clk)
+
+    # irq应为1
+    assert int(dut.io_irq.value) == 1, "enable bit4打开后irq应为1"
+
+    # 关闭enable bit4
+    await write_reg(dut, 0x04, 0x00)
+    await RisingEdge(dut.clk)
+
+    # irq应为0
+    assert int(dut.io_irq.value) == 0, "enable bit4关闭后irq应为0"
+
+
+# ---------------------------------------------------------------------------
+# 测试8: 读回enable寄存器值
+# ---------------------------------------------------------------------------
+@cocotb.test()
+async def test_read_enable_register(dut):
+    """读回enable寄存器值"""
+    cocotb.start_soon(Clock(dut.clk, 10, units="ns").start())
+    await reset_dut(dut)
+
+    # 写不同模式并读回
+    test_patterns = [0x00, 0xFF, 0xA5, 0x55, 0xAA, 0x0F, 0xF0, 0x01]
+    for pattern in test_patterns:
+        await write_reg(dut, 0x04, pattern)
+        await RisingEdge(dut.clk)
+        val = await read_reg(dut, 0x04)
+        assert (val & 0xFF) == pattern, f"enable读回应为{hex(pattern)}，实际={hex(val & 0xFF)}"

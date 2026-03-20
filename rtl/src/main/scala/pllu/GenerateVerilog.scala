@@ -2,6 +2,7 @@ package pllu
 
 import spinal.core._
 import pllu.cdc._
+import pllu.soc._
 
 object GenerateVerilog extends App {
   val cfg = PlluConfig.asic
@@ -36,4 +37,5 @@ object GenerateVerilog extends App {
   outCfg.generate(PulseSync())
   outCfg.generate(HandshakeSync(dataWidth = 8))
   outCfg.generate(AsyncFifo(dataWidth = 8, depth = 8))
+  outCfg.generate(InterruptCtrl())
 }
