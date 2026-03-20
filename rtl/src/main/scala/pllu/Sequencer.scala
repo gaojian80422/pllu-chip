@@ -59,6 +59,12 @@ case class Sequencer(cfg: PlluConfig) extends Component {
   // flush: 分支后清除已取出的指令
   val flushNext = Reg(Bool()) init(False)
 
+  // Stall等待机制
+  // stallWait: 0=不等待, 1=DMA_WAIT, 2=WAIT_DONE, 3=WAIT_MSG, 4=BARRIER
+  val stallWait     = Reg(UInt(3 bits)) init(0)
+  val stallWaitMask = Reg(Bits(4 bits)) init(0)  // WAIT_DONE的掩码
+  val isStalled     = stallWait =/= 0
+
   // ==================== 接口默认值 ====================
   // MAC
   io.mac.start      := False
@@ -172,7 +178,7 @@ case class Sequencer(cfg: PlluConfig) extends Component {
 
   // ==================== 输出 ====================
   io.halted           := haltedReg
-  io.stalled          := False
+  io.stalled          := isStalled
   io.errorIllegalInst := errorReg
   io.debugPc          := pc
 
@@ -195,7 +201,7 @@ case class Sequencer(cfg: PlluConfig) extends Component {
 
   fetchedInst := iram.readSync(
     address = nextPc,
-    enable  = running && !haltedReg
+    enable  = running && !haltedReg && !isStalled
   )
 
   // ==================== Start 逻辑 ====================
@@ -318,7 +324,18 @@ case class Sequencer(cfg: PlluConfig) extends Component {
   }
   val loopCounterVal = regFile.io.rdata2
 
-  when(running && !haltedReg && deValid && !flushNext) {
+  // ==================== Stall 退出逻辑 ====================
+  // stall期间检查done信号，满足条件时清除stallWait，下一周期恢复执行
+  when(running && !haltedReg && isStalled) {
+    switch(stallWait) {
+      is(1) { when(io.dma.done) { stallWait := 0 } }
+      is(2) { when((io.sync.computeDone & stallWaitMask) === stallWaitMask) { stallWait := 0 } }
+      is(3) { when(io.sync.msgArrived) { stallWait := 0 } }
+      is(4) { when(io.sync.barrierReleased) { stallWait := 0 } }
+    }
+  }
+
+  when(running && !haltedReg && deValid && !flushNext && !isStalled) {
     // === 控制流指令 ===
 
     // HALT
@@ -531,29 +548,34 @@ case class Sequencer(cfg: PlluConfig) extends Component {
       io.dma.swap := True
     }
 
-    // DMA_WAIT: stall 标记 (简化: 通过 io.dma.waitDma 通知)
+    // DMA_WAIT: 挂起PC直到DMA完成
     when(d.isDmaWait) {
       io.dma.waitDma := True
+      stallWait := 1
     }
 
     // === 同步 ===
 
-    // WAIT_DONE
+    // WAIT_DONE: 挂起PC直到指定计算单元完成
     when(d.isWaitDone) {
       io.sync.waitDone     := True
       io.sync.waitDoneMask := d.imm(3 downto 0).asBits
+      stallWait     := 2
+      stallWaitMask := d.imm(3 downto 0).asBits
     }
 
-    // WAIT_MSG
+    // WAIT_MSG: 挂起PC直到消息到达
     when(d.isWaitMsg) {
       io.sync.waitMsg     := True
       io.sync.waitMsgType := d.imm(2 downto 0)
+      stallWait := 3
     }
 
-    // BARRIER
+    // BARRIER: 挂起PC直到屏障释放
     when(d.isBarrier) {
       io.sync.barrier    := True
       io.sync.barrierImm := d.imm
+      stallWait := 4
     }
 
     // SEND_MSG
@@ -567,7 +589,7 @@ case class Sequencer(cfg: PlluConfig) extends Component {
   }
 
   // ==================== PC 更新逻辑 ====================
-  when(running && !haltedReg) {
+  when(running && !haltedReg && !isStalled) {
     when(deValid && !flushNext) {
       // 正常递进: pc + 1
       pc := pc + 1
@@ -602,7 +624,7 @@ case class Sequencer(cfg: PlluConfig) extends Component {
 
   // ==================== Fetch 地址 (nextPc) 修正 ====================
   // 分支发生时，readSync 地址需要用分支目标
-  when(running && !haltedReg && deValid && !flushNext && branchTaken) {
+  when(running && !haltedReg && deValid && !flushNext && !isStalled && branchTaken) {
     val target = (pc.asSInt.resize(cfg.iramAddrWidth + 1) + branchOffset).asUInt.resize(cfg.iramAddrWidth)
     nextPc := target
   } elsewhen(running && !haltedReg && deValid && !flushNext && loopJumpBack) {
