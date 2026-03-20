@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : PlluDebugBridge
-// Git hash  : 6f8b733f24f830c6b5918dbf7b108c1001a204f5
+// Git hash  : e39b597c0ad3a20f16a3f5b006e21d7726151e71
 
 `timescale 1ns/1ps
 
