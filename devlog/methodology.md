@@ -1,0 +1,25 @@
+# 方法论洞见
+
+## 形式验证含 SRAM 模块的策略
+
+**问题**: 含 SpinalHDL `Mem` 的模块（即使 1KB）会导致 z3 SMT 模型膨胀，step 0 即超时。
+
+**方案**: 分离控制逻辑和数据路径。为 grant 互斥、FSM 活性等纯控制断言，创建不含 Mem 的等价轻量 Verilog 包装器单独做 BMC。数据路径正确性通过 cocotb 对比 Python 黄金参考验证。
+
+**适用**: L1Sram、DmaController 等含大存储的模块。
+
+## SpinalHDL 形式验证生成
+
+`GenerationFlags.formal { ... }` 在 SpinalHDL 1.12.0 + Scala App trait 下会 NPE。正确方式是 `SpinalConfig(...).includeFormal`，断言仍用 `GenerationFlags.formal { assert(...) }` 编写。形式验证模块必须包含 `assumeInitial(clockDomain.isResetActive)`。
+
+## cocotb readSync 采样时序
+
+SpinalHDL `mem.readSync(addr)` 在 posedge 采样地址。cocotb 中**同周期 FallingEdge** 数据即稳定可采样，不必等下一个 RisingEdge。测试不能假设 SRAM reset 后内容为零。
+
+## 流水线延迟计数
+
+N 级移位寄存器 + 1 级输入 latch = N+1 周期总延迟。BarrierTree 规格要求 6 周期，实现为 5 级 shift + 1 级 arrived latch。初版错用 6 级导致 7 周期，cocotb 精确时序测试发现并修正。
+
+## sim/asic 双配置 Verilog 生成
+
+cocotb 测试用 sim 配置（小存储/少 PLLU）避免仿真过慢。在 GenerateVerilog.scala 中同时生成 ASIC 和 sim 配置，sim 版用 `.setDefinitionName("XxxSim")` 区分模块名。cocotb TOPLEVEL 指向 sim 版。

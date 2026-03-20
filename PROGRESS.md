@@ -2,20 +2,21 @@
 
 ## 当前状态
 
-**Phase 1 Sub3 存储系统 RTL — 进行中** (L2Sram 完成)
+**Phase 1 Sub3 存储系统 RTL — 完成** (Python 287 tests + cocotb ~140 tests + 6 BMC PASS)
 
 ## 下一步
 
-Phase 1 Sub3: DmaController RTL (32深队列+4方向+cocotb)
+Phase 1 Sub4 (月6): SoC 集成 (VexRiscv + AXI + 外设)
+- Phase 0.5e (月6前): MoE 端到端工作流测试
 
 ## 待解决问题
 
 - P2: MoE 端到端工作流测试(Phase 0.5e, 月6前)
-- P2: Sequencer BMC — 含256×32bit IRAM导致z3模型过大(555KB)超时，需安装boolector/bitwuzla
+- P2: Sequencer BMC — z3模型过大超时, boolector 1.5(Ubuntu包)太旧不兼容SymbiYosys, 需boolector 3.x源码编译
 
 ## 已完成
 
-- Phase 1 Sub3 L2Sram RTL(+5 cocotb tests) — 8MB 32-bank 三端口优先级仲裁(DMA>PLLU>RV) + 固定优先级仲裁 + 内联形式断言
+- Phase 1 Sub3: 存储系统RTL(8模块+~30 cocotb tests+4 BMC) — CDC(Sync2FF/PulseSync/HandshakeSync/AsyncFifo)+L1Sram(时隙+双缓冲)+L2Sram(优先级仲裁)+DmaController(队列+4方向)+BarrierTree(6周期释放)
 - Phase 0.5d: .pllu微程序加载器(+9个测试) — PlluModelLoader/Writer + 测试夹具生成(2层4头dim=16) + 往返一致性验证
 - Sub2 T9: SymbiYosys形式验证 — SeqLoopStack BMC PASS(depth=20,13s) + MsgFifo BMC PASS(depth=15,50s)
 - Phase 1 Sub2: 控制单元RTL(7模块+~40 cocotb tests) — Sequencer(2级流水线,40指令)/MsgFifo/MsgInterface + 形式断言(内联)
