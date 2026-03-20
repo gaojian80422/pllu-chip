@@ -12,7 +12,7 @@ Phase 1 Sub4 (月6): SoC 集成 (VexRiscv + AXI + 外设)
 ## 待解决问题
 
 - P2: MoE 端到端工作流测试(Phase 0.5e, 月6前)
-- P2: Sequencer BMC — z3模型过大超时, boolector 1.5(Ubuntu包)太旧不兼容SymbiYosys, 需boolector 3.x源码编译
+- P1: Sequencer BMC FAIL(step 5) — boolector 3.2.4已安装(1秒完成), 发现真实bug: 4层LOOP_START嵌套导致栈溢出wrap, 需在Sequencer中检查loopStack.overflow
 
 ## 已完成
 

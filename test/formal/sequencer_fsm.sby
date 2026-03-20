@@ -1,18 +1,17 @@
 # SymbiYosys 形式验证配置: Sequencer FSM
-# 验证: PC 永不越界 (< 256), HALT 后 io_halted 持续有效
+# 验证: SeqLoopStack 深度 <= 3
 #
-# 注意: Sequencer 含 256×32bit IRAM, 导致 z3 SMT 模型过大 (555KB)
-# z3 在步骤 0 即超时 (>10分钟).
-# boolector 1.5.118 (Ubuntu 包) 太旧不兼容 SymbiYosys。
-# 需要: boolector 3.x 源码编译 或 bitwuzla CLI
-# 或: 提取无 IRAM 的 Sequencer 子集单独验证
+# boolector 3.2.4 (源码编译) 1秒内完成 (z3 需>10分钟)
 #
-# 已验证子模块:
-#   - SeqLoopStack: PASS (depth=20, 13秒) - 循环栈深度 <= 3
-#   - MsgFifo: PASS (depth=15, 50秒) - count <= depth
+# 当前状态: FAIL at step 5
+#   SeqLoopStack depthReg <= 3 断言被合法反例触发:
+#   IRAM 中 4 个连续 LOOP_START → 栈溢出 wrap
+#   Sequencer 未检查 overflow，需要在 LOOP_START 执行时
+#   判断 loopStack.io.overflow 并跳过 push 或触发 error
 #
-# 运行: sby -f test/formal/sequencer_fsm.sby  (从项目根目录)
-# 当前状态: TODO - 需 boolector 3.x 或 bitwuzla CLI
+# 已验证子模块 (独立):
+#   - SeqLoopStack: PASS (depth=20, boolector, <1秒)
+#   - MsgFifo: PASS (depth=15, z3, 50秒)
 
 [tasks]
 bmc
@@ -22,7 +21,7 @@ bmc: mode bmc
 bmc: depth 10
 
 [engines]
-smtbmc z3
+smtbmc boolector
 
 [script]
 read -formal Sequencer_formal.v

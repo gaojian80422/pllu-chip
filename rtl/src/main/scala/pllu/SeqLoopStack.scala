@@ -103,6 +103,8 @@ case class SeqLoopStack(cfg: PlluConfig) extends Component {
 
   // 形式断言
   GenerationFlags.formal {
+    import spinal.core.formal._
+    assumeInitial(clockDomain.isResetActive)
     assert(depthReg <= 3)
     when(io.push && depthReg >= 3) {
       assert(io.overflow)

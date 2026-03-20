@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : SeqLoopStack
-// Git hash  : 1342a2adcfa05ca04b1cc4b58ef9971623c6fef5
+// Git hash  : a818b5b5d913c2c985523969d80aff3062149dca
 
 `timescale 1ns/1ps
 
@@ -18,8 +18,8 @@ module SeqLoopStack (
   output reg           io_regWen,
   output reg  [3:0]    io_regAddr,
   output reg  [15:0]   io_regData,
-  input  wire          clk,
-  input  wire          reset
+  input  wire          reset,
+  input  wire          clk
 );
 
   wire       [3:0]    _zz__zz_io_regAddr;
@@ -36,9 +36,21 @@ module SeqLoopStack (
   wire                when_SeqLoopStack_l63;
   wire       [3:0]    _zz_io_regAddr;
   wire                when_SeqLoopStack_l93;
-  wire                when_SeqLoopStack_l107;
+  wire                when_SeqLoopStack_l109;
 
   assign _zz__zz_io_regAddr = {2'd0, depthReg};
+  initial begin
+    `ifndef SYNTHESIS
+      `ifdef FORMAL
+        assume(reset); // SeqLoopStack.scala:L107
+      `else
+        if(!reset) begin
+          $display("ERROR "); // SeqLoopStack.scala:L107
+        end
+      `endif
+    `endif
+  end
+
   assign io_depth = depthReg;
   assign io_empty = (depthReg == 2'b00);
   always @(*) begin
@@ -133,7 +145,7 @@ module SeqLoopStack (
   assign when_SeqLoopStack_l63 = (2'b11 <= depthReg);
   assign _zz_io_regAddr = (4'b1101 + _zz__zz_io_regAddr);
   assign when_SeqLoopStack_l93 = (2'b00 < depthReg);
-  assign when_SeqLoopStack_l107 = (io_push && (2'b11 <= depthReg));
+  assign when_SeqLoopStack_l109 = (io_push && (2'b11 <= depthReg));
   always @(posedge clk or posedge reset) begin
     if(reset) begin
       stackPc_0 <= 8'h0;
@@ -173,21 +185,21 @@ module SeqLoopStack (
       end
       `ifndef SYNTHESIS
         `ifdef FORMAL
-          assert((depthReg <= 2'b11)); // SeqLoopStack.scala:L106
+          assert((depthReg <= 2'b11)); // SeqLoopStack.scala:L108
         `else
           if(!(depthReg <= 2'b11)) begin
-            $display("FAILURE "); // SeqLoopStack.scala:L106
+            $display("FAILURE "); // SeqLoopStack.scala:L108
             $finish;
           end
         `endif
       `endif
-      if(when_SeqLoopStack_l107) begin
+      if(when_SeqLoopStack_l109) begin
         `ifndef SYNTHESIS
           `ifdef FORMAL
-            assert(io_overflow); // SeqLoopStack.scala:L108
+            assert(io_overflow); // SeqLoopStack.scala:L110
           `else
             if(!io_overflow) begin
-              $display("FAILURE "); // SeqLoopStack.scala:L108
+              $display("FAILURE "); // SeqLoopStack.scala:L110
               $finish;
             end
           `endif
