@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : MsgInterface
-// Git hash  : 43a05bdd98d63eccfabb4c472a4803e1544f7ba1
+// Git hash  : 4798128b6388edb4b7ef59a22719ea8f5d356668
 
 `timescale 1ns/1ps
 

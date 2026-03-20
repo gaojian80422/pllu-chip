@@ -56,6 +56,7 @@ object GenerateVerilog extends App {
   outCfg.generate(AxiInterconnect(simMode = true).setDefinitionName("AxiInterconnectSim"))
   outCfg.generate(Axi4ToAxiLite4())
   outCfg.generate(AxiLite4SimpleArbiter())
+  outCfg.generate(MmioDecoder())
   outCfg.generate(RiscvSubsystem())
   outCfg.generate(PlluUnit(PlluConfig.sim, 0))
   outCfg.generate(MeshInterconnect(PlluConfig.sim))
