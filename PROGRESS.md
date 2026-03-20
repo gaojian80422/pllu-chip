@@ -2,20 +2,20 @@
 
 ## 当前状态
 
-**Phase 1 Sub4 SoC集成 — 进行中** (15/15外设模块完成, 75 cocotb tests, 剩余: RiscvSubsystem集成+C固件+形式验证)
+**Phase 1 Sub4 SoC集成 — RTL完成** (18模块+86 cocotb tests, 剩余: C固件工具链+形式验证+回归收尾)
 
 ## 下一步
 
-Phase 1 Sub4 剩余: Task 16 RiscvSubsystem(VexRiscv总线适配+全模块组装) → Task 17 C固件工具链 → Task 18 形式验证(3 BMC) → Task 19-20 回归+收尾
+Phase 1 Sub4 收尾: Task 17 C固件工具链 → Task 18 形式验证(3 BMC) → Task 19 GenerateVerilog回归 → Task 20 PROGRESS更新
 
 ## 待解决问题
 
-- P2: AxiLite4CrossbarFactory在SpinalHDL 1.12.0中不存在，AxiInterconnect已用手写地址解码器替代
-- P2: VexRiscv IBus/DBus到AxiLite4的适配方案待Task 16确认
+- P2(已解决): AxiLite4CrossbarFactory不存在 → 手写地址解码器替代
+- P2(已解决): VexRiscv总线适配 → Axi4ToAxiLite4 adapter + AxiLite4SimpleArbiter + cpu.rework{}内转换
 
 ## 已完成
 
-- Phase 1 Sub4 (进行中): SoC外设模块RTL(15模块+75 cocotb tests) — InterruptCtrl/Watchdog/RiscvSram/GlobalCtrl/GpioCtrl/UartCtrl/TimerCtrl/SpiFlashCtrl/SdController/PlluDebugBridge/AxiCdcBridge/LiteDRAM BlackBox/LiteEth BlackBox/AxiInterconnect
+- Phase 1 Sub4 (RTL完成): SoC集成RTL(18模块+86 cocotb tests) — 外设15模块+Axi4ToAxiLite4+AxiLite4SimpleArbiter+RiscvSubsystem(VexRiscv RV32IMC, cpu.rework{}总线转换+m2sPipe防组合环路)
 - Phase 0.5e: MoE端到端工作流(+12个测试) — 参数化框架(MoEConfig/L2Layout/Weights)+numpy参考+Tile仿真驱动(Router PQ+Expert FFN微程序+Combiner加权求和)+修复sequencer _write_reg float16
 - Phase 1 Sub3: 存储系统RTL(8模块+~30 cocotb tests+4 BMC) — CDC(Sync2FF/PulseSync/HandshakeSync/AsyncFifo)+L1Sram(时隙+双缓冲)+L2Sram(优先级仲裁)+DmaController(队列+4方向)+BarrierTree(6周期释放)
 - Phase 0.5d: .pllu微程序加载器(+9个测试) — PlluModelLoader/Writer + 测试夹具生成(2层4头dim=16) + 往返一致性验证

@@ -31,3 +31,15 @@ AxiLite4SlaveFactory 适合固定地址寄存器映射（InterruptCtrl、GlobalC
 ## 黑盒IP行为模型
 
 外部IP（LiteDRAM/LiteEth）在RTL阶段用Verilog行为模型替代。行为模型只需实现AXI协议握手+基本功能（内存读写/MMIO寄存器），放在`external/*/build/`目录。cocotb通过`VERILOG_SOURCES=`覆盖默认路径。
+
+## VexRiscv集成：cpu.rework{}模式
+
+VexRiscv plugin在build()阶段创建IO端口。总线转换（`iBus.toAxi4ReadOnly()`等）必须在`cpu.rework{}`块内执行，先`setAsDirectionLess()`解除原方向再转换。从父组件直接调用会触发HIERARCHY VIOLATION。中断端口（`externalInterruptArray`/`timerInterrupt`）保持原方向，从父组件通过plugin引用直接驱动。
+
+## AXI4→AxiLite4降级策略
+
+VexRiscv只能转为AXI4 full，但slave都是AxiLite4。用纯组合Axi4ToAxiLite4 adapter剥离id/burst/len等信号（0延迟）。关键：Axi4Config中将不需要的字段设为false（`useId=false, useBurst=false`等），使生成的Verilog极简。VexRiscv Simple plugins不发burst，降级安全。
+
+## 总线仲裁器组合环路
+
+VexRiscv内部`dBus.ready → pipeline hazard → iBus.cmd.valid`可与仲裁器的公平性逻辑形成组合环路。解决：在IBus AR通道加`m2sPipe()`寄存valid/payload，增加1拍取指延迟但打断环路。
