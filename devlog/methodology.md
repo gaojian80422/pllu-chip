@@ -51,3 +51,19 @@ SpinalHDL `past()` 内部寄存器不受reset控制。凡是 `past(io.xxx)` 的�
 ## 大规模SoC的子代理驱动开发
 
 18个模块的SoC集成适合subagent-driven-development：每个模块派遣独立子代理实现+测试+提交，主代理只做协调和审查。关键经验：(1)前几个模块积累的API发现（reset信号名、factory API限制）需传递给后续子代理；(2)简单模块用haiku/sonnet，复杂集成模块（RiscvSubsystem）用opus；(3)spec审查可并行后台运行。
+
+## 顶层集成的自底向上策略
+
+Sub5（6个顶层模块）验证了自底向上集成的有效性：先PlluUnit（最复杂，13子模块连线）→再MeshInterconnect（最简单，纯连线）→PlluCluster→PlluTileTop。每层编译通过后再往上走，bug定位容易。关键经验：(1)骨架代码先跑通编译，精确信号连线在编译报错指引下迭代修正；(2)独立辅助模块（DmaRequestArbiter/MmioDecoder）可与主路径并行开发；(3)PlluTileTop（16子模块）仅靠编译驱动就能完成大部分连线工作。
+
+## SpinalHDL嵌套Vec的赋值纪律
+
+`Vec(Vec(...), N)` 的信号不能用"默认值+覆盖"模式（会触发ASSIGNMENT OVERLAP），必须确保每个信号恰好赋值一次。最佳做法：先遍历所有有效连接赋值，再单独处理边界/默认情况。这与标准`when/otherwise`模式不同。
+
+## FeedbackMux组合环路打断
+
+纯组合计算单元（VecAlu/ReduceUnit）的输出经FeedbackMux路由回自身输入会形成组合环。在mux输出端加RegNext（1拍延迟）打断。对Sequencer顺序执行模型无功能影响，但需在形式验证中考虑这1拍延迟。
+
+## 位宽截断的隐式风险
+
+SpinalHDL的`.resize(N)`对UInt是静默截断高位，不产生警告。在rrPtr溢出判断、地址比较等场景极易出错。最佳实践：溢出比较用`arbBits+1`位中间变量，或显式用`when(x >= U(max))`避免截断。
