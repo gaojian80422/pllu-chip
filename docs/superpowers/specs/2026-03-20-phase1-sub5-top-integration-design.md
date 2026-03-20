@@ -11,7 +11,7 @@ Sub5是Phase 1的最后一步，将Sub1-Sub4完成的30个RTL模块组装成完�
 | 决策 | 选择 | 理由 |
 |------|------|------|
 | 范围 | 4模块统一做，每个配cocotb测试 | — |
-| L1 Scheduler | 沿用L1Sram内置调度，不拆分 | 已通过cocotb+BMC验证。注：hardware_spec §2中l1_scheduler列为独立模块，Sub1实现时已集成到L1Sram内部，Sub5沿用此决策 |
+| L1 Scheduler | 沿用L1Sram内置调度，不拆分 | hardware_spec §2中l1_scheduler列为独立模块，Sub1实现时已集成到L1Sram内部（含slotCounter+mux），经cocotb+BMC验证。拆分不带来额外可测试性或可复用性收益，且引入模块间时序协调风险 |
 | MeshInterconnect | 纯连线模块，路由在MsgInterface内 | 与仿真器模型一致 |
 | Sequencer回调 | 直接输出控制信号，PlluUnit做连线 | SeqDecode已有，加Controller无收益 |
 | PLL/pad_ring | 不纳入RTL，顶层暴露3个时钟输入 | 模拟IP无仿真价值 |
@@ -59,8 +59,12 @@ class PlluUnitIO(config: PlluConfig) extends Bundle {
   val barrierReq  = out Bool()
   val barrierDone = in Bool()
 
-  // 注：PLLU不直接连L2。所有L2访问通过DMA路径：
-  //   Sequencer → DMA_REQ → DmaController → L2Sram
+  // 注：hardware_spec §4.6定义L2有plluPort(Port 2)供PLLU直接读写，
+  // 主要用于MoE数据流(dispatch/combine)。Phase 1 Sub5暂不连接此端口，
+  // 原因：(1)当前无MoE RTL测试用例，(2)64个PLLU共享单一plluPort需要
+  // 额外仲裁器(Mesh-L2桥)，复杂度高。所有PLLU↔L2数据流通过DMA完成。
+  // L2Sram的plluPort在PlluTileTop中tie-off(req=false)。
+  // Phase 2实现MoE时再补充Mesh-L2桥。
 
   // 调试（可选）— PlluDebugBridge作为AXI到调试信号的桥
   // 内部连接Sequencer的debug信号（halt/step/breakpoint/pc/regs/perfCtrs）
@@ -84,6 +88,7 @@ Sequencer decode输出的控制信号直接驱动各单元：
 - `seq.io.pqPush/Pop/Reset` → `priorityQueue.io`
 - `seq.io.setRoute` → `feedbackMux.io.config`
 - `seq.io.setLut` → `lutUnit.io.loadTable`
+- `seq.io.swapBuffer` → `l1Sram.io.swap`（双缓冲切换脉冲）
 - `seq.io.dmaReq` → 转发到外部 `io.dmaReq`
 - `seq.io.msgSend` → `msgInterface.io.send`
 - `seq.io.barrierReq` → 外部 `io.barrierReq`
@@ -283,7 +288,9 @@ RiscvSubsystem.axiMaster
                                                └── 0x8000_C000 → TimerCtrl
 ```
 
-**MmioDecoder**：新增的二级解码模块，类似AxiInterconnect但针对MMIO区段。接收slave3的AXI请求，根据地址[15:12]分发到各外设。实现简单：纯组合地址解码+mux，约150行Scala。
+**MmioDecoder**：新增的二级解码模块，类似AxiInterconnect但针对MMIO区段。接收slave3传来的32位AXI地址，根据地址[15:12]做粗粒度外设选择，部分外设内部做更细粒度解码（如PlluDebugBridge用地址[13:8]选PLLU ID）。实现：纯组合地址解码+mux，约150行Scala。
+
+**Watchdog控制路径**：Watchdog通过GlobalCtrl的WDT_RELOAD寄存器(0x8000_0034)控制，不需要独立MMIO地址空间。GlobalCtrl输出wdtReload脉冲连接Watchdog.io.reload。
 
 **PlluDebugBridge地址映射**：hardware_spec定义每个PLLU占0x100地址空间（0x8000_1000 + n×0x100）。PlluDebugBridge接收完整的MMIO区段，内部解码PLLU ID并转发到对应PLLU。这与Sub4已有的PlluDebugBridge设计一致。
 
@@ -307,6 +314,20 @@ PlluCluster.dmaReqs[0:N-1]   (N个Stream)
 - DmaController完成传输后，通过pllu_id路由L1写回到正确的PLLU
 - 仲裁策略：round-robin，确保公平；Stream背压自动处理队满情况
 - 约80行Scala
+
+**DmaController接口适配**（Sub5需修改现有DmaController）：
+
+现有DmaController的IO是裸信号（Bool req + 字段），需改造：
+1. 请求接口：从`io.req`(Bool) + `io.direction/len/...`改为`io.dmaReq`(Stream(DmaRequest))
+   - DmaRequest结构体包含：pllu_id, direction, srcAddr, dstAddr, length
+   - DmaRequestArbiter输出直接连接此Stream
+2. L1端口：从单一`io.l1Req/l1Addr/...`改为带pllu_id路由的多路端口
+   - 方案A（推荐）：DmaController内部不变，PlluTileTop层增加L1 demux
+     - DmaController仍输出单一L1端口
+     - PlluTileTop根据当前DMA传输的pllu_id，用mux/demux将L1信号路由到正确PLLU的dmaL1Port
+   - 方案B：DmaController直接输出Vec(L1Port, N) — 过重，不推荐
+3. 改造工作量：DmaController ~50行接口变更 + PlluTileTop L1 demux ~60行
+4. Sub4现有的DmaController cocotb测试需回归验证改造不破坏功能
 
 ### 时钟域分配
 
@@ -469,7 +490,7 @@ DMA基地址通过DmaController（0x8000_5000）配置，是全局共享的。
 11. `test_gemm_2pllu` — 2 PLLU协作GEMM
 12. `test_status_reporting` — 状态位向量
 
-### test_tile_top.py（~14个用例）
+### test_tile_top.py（~15个用例）
 
 **启动与MMIO**：
 1. `test_riscv_boot` — RISC-V从SRAM启动
@@ -491,11 +512,14 @@ DMA基地址通过DmaController（0x8000_5000）配置，是全局共享的。
 11. `test_interrupt_pllu_error` — PLLU异常→中断[7]→RISC-V响应
 12. `test_watchdog_integration` — Watchdog超时触发
 
-**时钟域**：
-13. `test_cdc_uart` — clk_core域通过CDC桥访问clk_io域UART
-14. `test_multi_clock_boot` — 三时钟域同时运行，系统正常
+**DmaController回归**：
+13. `test_dma_single_pllu_regression` — DmaController改造后单PLLU DMA功能不退化
 
-**总计~56个cocotb用例**。
+**时钟域**：
+14. `test_cdc_uart` — clk_core域通过CDC桥访问clk_io域UART
+15. `test_multi_clock_boot` — 三时钟域同时运行，系统正常
+
+**总计~57个cocotb用例**。
 
 ## 形式验证
 
@@ -528,7 +552,7 @@ DMA基地址通过DmaController（0x8000_5000）配置，是全局共享的。
 ## 验收标准
 
 - 6个RTL模块全部生成Verilog无报错
-- ~56个cocotb测试全部PASS
+- ~57个cocotb测试全部PASS
 - PlluUnit微程序测试结果与Python仿真器bit-exact
 - 地址映射与hardware_spec §5-6完全一致
 - BMC验证通过（至少PlluUnit双缓冲+PlluCluster地址解码）
