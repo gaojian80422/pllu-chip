@@ -44,4 +44,5 @@ object GenerateVerilog extends App {
   outCfg.generate(RiscvSram(sizeBytes = 1024).setDefinitionName("RiscvSramSim"))
   outCfg.generate(GlobalCtrl(numPllus = 64))
   outCfg.generate(GlobalCtrl(numPllus = 4).setDefinitionName("GlobalCtrlSim"))
+  outCfg.generate(GpioCtrl())
 }
