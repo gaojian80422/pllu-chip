@@ -67,3 +67,11 @@ Sub5（6个顶层模块）验证了自底向上集成的有效性：先PlluUnit�
 ## 位宽截断的隐式风险
 
 SpinalHDL的`.resize(N)`对UInt是静默截断高位，不产生警告。在rrPtr溢出判断、地址比较等场景极易出错。最佳实践：溢出比较用`arbBits+1`位中间变量，或显式用`when(x >= U(max))`避免截断。
+
+## BMC memory_map替代轻量包装器
+
+Sub3方法论建议"为含Mem模块创建不含Mem的轻量包装器做BMC"。Sub5发现SymbiYosys的`memory_map`命令可直接在原始Verilog上将Mem映射为无约束任意值，配合`setundef -anyseq -undriven`，无需额外包装器。PlluUnit(含L1+IRAM+MsgFifo)从超时降到41秒PASS。推荐优先用`memory_map`，仅在需要精确约束Mem内容时才建包装器。
+
+## cocotb层次路径预加载固件
+
+顶层集成测试需要RISC-V固件但不想依赖交叉编译器时，可通过cocotb层次路径（如`dut.riscvSram_1.mem0`）直接写入SRAM。手写少量RISC-V机器码（`lui`/`sw`/`j`等3-4条指令）足以验证端到端数据通路。12个周期即可观察到GPIO/LED变化，仿真极快。

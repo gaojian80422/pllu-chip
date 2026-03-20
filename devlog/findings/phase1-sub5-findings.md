@@ -47,3 +47,27 @@
 **现象**: DmaRequestArbiter使用outDone上升沿检测推进rrPtr。cocotb在`RisingEdge`后立即赋值（同一delta cycle），该值在下一个posedge才被寄存器采样。若在`FallingEdge`后赋值outDone=1，下一个posedge采样时outDone与outDonePrev同时为1，上升沿检测失效。
 
 **解决**: 在RisingEdge后赋值（标准cocotb驱动时序），确保信号变化被正确采样为上升沿。
+
+## F8: Sequencer无实际stall机制 — DMA_WAIT/BARRIER/WAIT_DONE仅发单周期信号
+
+**现象**: PlluUnit微程序驱动测试发现，DMA_WAIT/BARRIER/WAIT_DONE指令在Sequencer中只产生单周期脉冲信号，不会挂起PC等待done。Sequencer继续取指执行下一条指令。
+
+**影响**: 当前Sequencer是"fire-and-forget"模型——发出请求后立即继续。这与Python仿真器的行为（阻塞等待done）不同。对于实际推理workload，如果微程序依赖DMA完成才能继续计算，需要在微程序中用LOAD_IMM+BRANCH_IF轮询状态寄存器，或在PlluUnit层加硬件stall逻辑。
+
+**处理**: 当前cocotb测试已适配此行为。实际firmware/微程序设计时需要注意。
+
+## F9: BMC含大Mem模块的memory_map技巧
+
+**现象**: PlluUnit含L1Sram（64KB Mem）+ IRAM（256×32-bit Mem）+ MsgFifo Mem，直接BMC在step 1即超时（SMT求解器在Mem数组上爆炸）。
+
+**解决**: 在.sby的`[script]`中加`memory_map`命令，将Mem内容映射为无约束的任意序列值，SMT求解器只关注控制逻辑。再配合`setundef -anyseq -undriven`消除未驱动信号。PlluUnit(depth=10)从超时降到41秒PASS。
+
+**与Sub3方法论的差异**: Sub3的策略是"创建不含Mem的轻量包装器"。Sub5发现`memory_map`命令可以直接在原始Verilog上使用，无需额外包装器，更简洁。
+
+## F10: cocotb层次路径预加载RISC-V固件
+
+**现象**: PlluTileTop集成测试需要RISC-V固件，但编译riscv-gcc工具链依赖复杂。
+
+**解决**: 通过cocotb层次路径`dut.riscvSram_1.mem0~mem3`直接写入内存内容（4个byte-lane SRAM），在复位期间完成固件预加载。手写RISC-V机器码（如`lui`+`sw`+`j`）绕过编译器依赖。
+
+**端到端验证路径**: 手写机器码 → RiscvSram → VexRiscv取指 → AXI Interconnect → MmioDecoder → GpioCtrl → io_led，完整覆盖SoC数据通路，仅12个周期即可观察到LED变化。
