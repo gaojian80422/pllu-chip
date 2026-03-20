@@ -1,0 +1,122 @@
+package pllu
+
+import spinal.core._
+
+case class MacInterface(cfg: PlluConfig) extends Bundle {
+  val start       = out Bool()
+  val mode        = out UInt(2 bits)
+  val accum       = out Bool()
+  val outputMode  = out Bool()
+  val weightAddr  = out UInt(16 bits)
+  val inputAddr   = out UInt(16 bits)
+  val kCount      = out UInt(14 bits)
+  val scaleLoad   = out Bool()
+  val scaleAddr   = out UInt(16 bits)
+  val done        = in  Bool()
+  val busy        = in  Bool()
+}
+
+case class VecInterface(cfg: PlluConfig) extends Bundle {
+  val start    = out Bool()
+  val opcode   = out UInt(4 bits)
+  val laneMask = out Bits(8 bits)
+  val outAddr  = out UInt(16 bits)
+  val aAddr    = out UInt(16 bits)
+  val bAddr    = out UInt(16 bits)
+  val done     = in  Bool()
+}
+
+case class LutInterface(cfg: PlluConfig) extends Bundle {
+  val exec      = out Bool()
+  val load      = out Bool()
+  val inAddr    = out UInt(16 bits)
+  val outAddr   = out UInt(16 bits)
+  val count     = out UInt(8 bits)
+  val loadAddr  = out UInt(16 bits)
+  val loadCount = out UInt(8 bits)
+  val done      = in  Bool()
+}
+
+case class ReduceInterface(cfg: PlluConfig) extends Bundle {
+  val start   = out Bool()
+  val op      = out UInt(3 bits)
+  val length  = out UInt(4 bits)
+  val srcAddr = out UInt(16 bits)
+  val dstReg  = out UInt(4 bits)
+  val result  = in  Bits(32 bits)
+  val done    = in  Bool()
+}
+
+case class PqInterface() extends Bundle {
+  val push      = out Bool()
+  val pop       = out Bool()
+  val reset     = out Bool()
+  val pushAddr  = out UInt(16 bits)
+  val pushIndex = out UInt(16 bits)
+  val resetK    = out UInt(3 bits)
+  val popValue  = in  Bits(16 bits)
+  val popIndex  = in  Bits(16 bits)
+  val done      = in  Bool()
+}
+
+case class DmaInterface() extends Bundle {
+  val req       = out Bool()
+  val req2d     = out Bool()
+  val waitDma   = out Bool()
+  val swap      = out Bool()
+  val srcOffset = out UInt(16 bits)
+  val dstAddr   = out UInt(16 bits)
+  val length    = out UInt(10 bits)
+  val baseSel   = out UInt(2 bits)
+  val direction = out UInt(2 bits)
+  val dst2dVal  = out UInt(16 bits)
+  val imm2d     = out UInt(14 bits)
+  val done      = in  Bool()
+}
+
+case class L1Interface() extends Bundle {
+  val readWord  = out Bool()
+  val writeWord = out Bool()
+  val readVec   = out Bool()
+  val addr      = out UInt(16 bits)
+  val wdata     = out SInt(16 bits)
+  val rdata     = in  SInt(16 bits)
+  val vecData   = in  SInt(16 bits)
+}
+
+case class MsgSendInterface() extends Bundle {
+  val send    = out Bool()
+  val srcAddr = out UInt(16 bits)
+  val length  = out UInt(16 bits)
+  val target  = out UInt(6 bits)
+  val msgType = out UInt(3 bits)
+  val success = in  Bool()
+  val done    = in  Bool()
+}
+
+case class SyncInterface() extends Bundle {
+  val waitDone        = out Bool()
+  val waitDoneMask    = out Bits(4 bits)
+  val waitMsg         = out Bool()
+  val waitMsgType     = out UInt(3 bits)
+  val barrier         = out Bool()
+  val barrierImm      = out UInt(14 bits)
+  val msgArrived      = in  Bool()
+  val barrierReleased = in  Bool()
+  val computeDone     = in  Bits(4 bits)
+}
+
+case class ConfigInterface() extends Bundle {
+  val setRoute    = out Bool()
+  val setLut      = out Bool()
+  val setPrec     = out Bool()
+  val configMsg   = out Bool()
+  val macSetScale = out Bool()
+  val routeVal    = out Bits(8 bits)
+  val lutAddr     = out UInt(16 bits)
+  val lutCount    = out UInt(14 bits)
+  val precVal     = out UInt(2 bits)
+  val msgConfig   = out UInt(16 bits)
+  val msgEntry    = out UInt(3 bits)
+  val scaleAddr   = out UInt(16 bits)
+}
