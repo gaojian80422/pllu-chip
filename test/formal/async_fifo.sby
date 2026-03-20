@@ -1,0 +1,21 @@
+# SymbiYosys 形式验证配置: AsyncFifo
+# 验证: Gray码指针一致性 + 元素数量 <= depth (4)
+#
+# 运行: sby -f test/formal/async_fifo.sby  (从项目根目录)
+
+[tasks]
+bmc
+
+[options]
+bmc: mode bmc
+bmc: depth 20
+
+[engines]
+smtbmc z3
+
+[script]
+read -formal AsyncFifo.v
+prep -top AsyncFifo
+
+[files]
+rtl/gen/formal/AsyncFifo.v

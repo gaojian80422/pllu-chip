@@ -25,4 +25,5 @@ object GenerateVerilog extends App {
   outCfg.generate(Sync2FF())
   outCfg.generate(PulseSync())
   outCfg.generate(HandshakeSync(dataWidth = 8))
+  outCfg.generate(AsyncFifo(dataWidth = 8, depth = 8))
 }
