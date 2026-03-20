@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : PriorityQueue
-// Git hash  : 1342a2adcfa05ca04b1cc4b58ef9971623c6fef5
+// Git hash  : 4426ad8dbda91060c25e315e3c64cc505c050d8f
 
 `timescale 1ns/1ps
 
