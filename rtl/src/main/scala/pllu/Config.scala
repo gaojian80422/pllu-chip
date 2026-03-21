@@ -39,5 +39,5 @@ object PlluConfig {
     l1SizeKB = 32, l2SizeKB = 256, l2Banks = 8, dmaQueueDepth = 8, hasPerfCtr = false,
     iramDepth = 128)
   def sim  = PlluConfig(numPllus = 4, meshRows = 2, meshCols = 2,
-    l1SizeKB = 32, l2SizeKB = 256, l2Banks = 8, dmaQueueDepth = 8)
+    l1SizeKB = 32, l2SizeKB = 256, l2Banks = 1, dmaQueueDepth = 8)
 }
