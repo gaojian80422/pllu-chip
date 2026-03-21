@@ -42,6 +42,7 @@ class L1Sram:
     def read_word(self, addr: int, is_dma: bool = False) -> int:
         """读16-bit word, addr是字节地址"""
         phys = self._map_addr(addr, is_dma) % self.SIZE
+        assert phys + 2 <= self.SIZE, f"L1 read_word OOB: {phys}+2 > {self.SIZE}"
         return int(self.data[phys]) | (int(self.data[phys + 1]) << 8)
 
     def write_word(self, addr: int, value: int, is_dma: bool = False):
@@ -54,12 +55,14 @@ class L1Sram:
     def read_block(self, addr: int, size: int, is_dma: bool = False) -> np.ndarray:
         """读取连续字节块"""
         phys = self._map_addr(addr, is_dma) % self.SIZE
+        assert phys + size <= self.SIZE, f"L1 read_block OOB: {phys}+{size} > {self.SIZE}"
         return self.data[phys:phys+size].copy()
 
     def write_block(self, addr: int, data: bytes | np.ndarray, is_dma: bool = False):
         """写入连续字节块"""
         phys = self._map_addr(addr, is_dma) % self.SIZE
         d = np.frombuffer(data, dtype=np.uint8) if isinstance(data, bytes) else data
+        assert phys + len(d) <= self.SIZE, f"L1 write_block OOB: {phys}+{len(d)} > {self.SIZE}"
         self.data[phys:phys+len(d)] = d
 
     def check_bounds(self, addr: int, size: int) -> bool:
