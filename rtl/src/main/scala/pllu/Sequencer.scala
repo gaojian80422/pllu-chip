@@ -377,7 +377,8 @@ case class Sequencer(cfg: PlluConfig) extends Component {
       is(4) { when(io.sync.barrierReleased) { stallWait := 0; barrierLatched := False } }
       is(5) { // L2操作等待
         // stall期间持续驱动L2请求信号
-        io.l2.req    := l2ReqReg
+        // 写操作必须等L1数据锁存完成后才向L2发请求
+        io.l2.req    := l2ReqReg && (!l2WrReg || l2WrDataLatched)
         io.l2.wr     := l2WrReg
         io.l2.addr   := l2AddrReg
         io.l2.wrData := l2WrDataReg  // L2_STORE_V: 使用锁存的128-bit数据
