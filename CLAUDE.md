@@ -40,6 +40,7 @@ PROGRESS.md 是状态快照，不是 devlog 副本。
 
 - `docs/hardware_spec.md` — **硬件规格冻结文档**（唯一技术规范，812行）。ISA编码、模块接口、寄存器映射、时钟域、数据流全部在此。任何编码问题先查此文档。
 - `docs/dev_guide.md` — **开发指南**（开发方法，396行）。目录结构、开发顺序、验收标准、设计约束。
+- `docs/pre-tapeout-checklist.md` — **流片前检查列表**
 - `archive` — 所有归档文件存放在此
 
 ### 验收标准
