@@ -17,13 +17,20 @@ Phase 2: FPGA验证
 - FPGA 板上功能验证 (UART 通信 → IRAM 加载 → 基础指令执行)
 - cocotb RTL 测试适配（VecAlu 2周期/LUT 3周期/MacV2 新接口/ReduceUnit 2周期）
 
+cocotb测试V2审查适配已完成:
+- test_timer_ctrl: matched读回+W1C测试(I15)
+- test_sequencer: IRAM写保护(C4)+L2_STORE_V guard(C3)
+- test_l2_sram: DMA无条件优先级(I10)
+- test_interrupt_ctrl: 9源UART(I17)
+- test_dma_controller: 2D DMA(I9)
+- test_mac_array: CLZ FP16等价性(I5)
+
 ## 待解决问题
 
 | 问题 | 严重度 | 后续处理 |
 |------|--------|---------|
 | SD 控制器响应/数据传输 | P1 | 需要 SD 启动时实现 |
 | PQ k 编码 | P1 | 验证后决定 |
-| cocotb 测试适配新RTL接口 | P1 | FPGA Phase 2 前 |
 | MAC 脉动阵列权重双缓冲 | P2 | 性能优化 |
 | DmaController 1D/2D传输逻辑去重 | P2 | M7 TODO已标注 |
 | 2D DMA地址溢出检测 | P2 | M8 TODO已标注 |
@@ -31,6 +38,7 @@ Phase 2: FPGA验证
 
 ## 已完成
 
+- cocotb测试V2审查适配(8项): TimerCtrl W1C/Sequencer IRAM guard+L2_STORE_V/L2Sram DMA优先级/InterruptCtrl 9源/DMA 2D/MAC CLZ
 - 全仓库审查V2修复(38项): 6维度审查→5验证agent排除8误报→3批修复(P0×2+P1×8+P2×6+P3×4+Minor×18), 331 tests PASS, 15 commits
 - 全仓库审查33项全量修复: Spec1(13项)+Spec2(9项)+Spec3(11项), 331 tests PASS, hardware_spec v2.1
 - 全仓库审查修复(20项): P0×4+P1×16, 303 tests PASS
