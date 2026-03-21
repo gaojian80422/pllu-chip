@@ -311,6 +311,7 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
   seq.io.l1.rdata    := l1Sram.io.seqRdData.asSInt
   seq.io.l1.vecData  := l1Sram.io.seqRdData.asSInt  // LOAD_L1_V也通过seqRdData
   seq.io.l1.vecRd128 := l1Sram.io.seqRdVec          // 128-bit向量读 (L2_STORE_V)
+  seq.io.l1.seqGrant := l1Sram.io.seqGrant           // L1 grant反馈 (L2_STORE_V等待)
 
   // Debug端口 (slot 7) — 调试桥读L1 (通过iramAddrReg指定地址)
   l1Sram.io.dbgRdReq  := False  // 读0x88时由下方逻辑置位

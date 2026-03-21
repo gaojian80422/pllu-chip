@@ -86,6 +86,7 @@ case class L1Interface() extends Bundle {
   val vecData   = in  SInt(16 bits)
   val vecRd128  = in  Bits(128 bits)   // 128-bit向量读数据 (L2_STORE_V读L1)
   val vecWr128  = out Bits(128 bits)   // 128-bit向量写数据 (L2_LOAD_V写L1)
+  val seqGrant  = in  Bool()           // L1 slot 6 grant反馈 (L2_STORE_V等待确认)
 }
 
 case class MsgSendInterface() extends Bundle {

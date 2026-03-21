@@ -364,8 +364,8 @@ case class Sequencer(cfg: PlluConfig) extends Component {
         io.l2.addr   := l2AddrReg
         io.l2.wrData := l2WrDataReg  // L2_STORE_V: 使用锁存的128-bit数据
 
-        // L2_STORE_V: stall第一拍锁存L1读出的128-bit向量数据
-        when(l2WrReg && !l2WrDataLatched) {
+        // L2_STORE_V: 等待L1 seqGrant确认后再锁存128-bit向量数据
+        when(l2WrReg && !l2WrDataLatched && io.l1.seqGrant) {
           l2WrDataReg     := io.l1.vecRd128
           l2WrDataLatched := True
         }
