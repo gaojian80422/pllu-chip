@@ -137,22 +137,48 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
   seq.io.mac.busy := macArray.io.busy
 
   // MAC权重/激活数据来自L1 SRAM macRd端口
-  // MAC需要256-bit权重 + 128-bit激活, 通过L1的128-bit macRd端口分时传输
-  // 简化版: macRdData直接连128-bit激活, 权重暂用激活扩展
-  // 实际上MAC的weights(256 bits)需要两拍读取, 这里先简化连接
+  // L1的128-bit macRd端口在不同时隙分时传输:
+  //   slot 0/4: 读激活 (inputAddr)
+  //   slot 1:   读权重低128-bit (weightAddr)
+  //   slot 2:   读权重高128-bit (weightAddr + 16)
+  // macRdData有1拍延迟, 所以锁存时机是slot比发地址晚1拍
+
+  // 权重拼接: 锁存slot 1/2读出的数据
+  val weightLow  = Reg(Bits(128 bits)) init(0)
+  val weightHigh = Reg(Bits(128 bits)) init(0)
+
+  // slotCounter的值是当前正在执行的slot, macRdData在下一拍有效
+  // 所以当slotCounter==2时, 上一拍slot 1发出的地址对应的数据刚好可用
+  // 当slotCounter==3时, 上一拍slot 2发出的地址对应的数据刚好可用
+  // readSync: slot N发地址 + macGrant有效, slot N+1数据可用于macRdData
+  // 用RegNext(slotCounter)和RegNext(macGrant)追踪数据有效性
+  val slotPrev = RegNext(l1Sram.io.slotCounter) init(0)
+  val macGrantPrev = RegNext(l1Sram.io.macGrant) init(False)
+  when(macGrantPrev && slotPrev === 1) {
+    weightLow := l1Sram.io.macRdData
+  }
+  when(macGrantPrev && slotPrev === 2) {
+    weightHigh := l1Sram.io.macRdData
+  }
+
   macArray.io.activations := l1Sram.io.macRdData
-  macArray.io.weights     := l1Sram.io.macRdData ## l1Sram.io.macRdData  // 简化: 后续完善双拍读权重
+  macArray.io.weights     := weightHigh ## weightLow
 
   // MAC scale数据来自L1 (通过Sequencer的scaleAddr)
-  // 简化: scale_data连接L1读出的128-bit (scale_load时需要L1数据)
   macArray.io.scale_data := l1Sram.io.macRdData
 
   // MAC地址 → L1 macRd端口
-  // MAC有weightAddr和inputAddr, L1只有一个macRd端口
-  // 简化: macRdAddr在时隙0/4读激活(inputAddr), 时隙1/2读权重(weightAddr)
-  // 这里先连inputAddr, 后续Task中完善时隙内地址选择
+  // 根据时隙选择地址: slot 0/4读激活, slot 1读权重低半, slot 2读权重高半
   l1Sram.io.macRdReq  := seq.io.mac.start || macArray.io.busy
-  l1Sram.io.macRdAddr := seq.io.mac.inputAddr.resize(cfg.l1AddrWidth)
+  val macAddrMux = UInt(cfg.l1AddrWidth bits)
+  when(l1Sram.io.slotCounter === 1) {
+    macAddrMux := seq.io.mac.weightAddr.resize(cfg.l1AddrWidth)
+  } .elsewhen(l1Sram.io.slotCounter === 2) {
+    macAddrMux := (seq.io.mac.weightAddr + 16).resize(cfg.l1AddrWidth)  // 高128-bit = weightAddr + 16 bytes
+  } .otherwise {
+    macAddrMux := seq.io.mac.inputAddr.resize(cfg.l1AddrWidth)  // slot 0/4: 激活地址
+  }
+  l1Sram.io.macRdAddr := macAddrMux
 
   // ==========================================================================
   // Sequencer → VecAlu 连线
@@ -161,12 +187,12 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
   vecAlu.io.opcode    := seq.io.vec.opcode
   vecAlu.io.lane_mask := seq.io.vec.laneMask
 
-  // VEC数据来自反馈总线或L1
-  // VEC的a_data/b_data来自feedbackMux的vec_in (当使用反馈总线时)
-  // 或者来自L1 (通过Sequencer的L1端口)
-  // 简化: a_data连反馈总线输出(寄存后), b_data也连反馈总线
+  // VEC数据来源:
+  //   a_data: 反馈总线输出 (来自上一个计算单元, 如MAC→VEC)
+  //   b_data: L1 SRAM macRdData (通过MAC读端口读取的128-bit向量数据)
+  // 这样两个操作数可以来自不同数据源
   vecAlu.io.a_data := fbVecIn
-  vecAlu.io.b_data := fbVecIn
+  vecAlu.io.b_data := l1Sram.io.macRdData
 
   // VEC done → Sequencer
   seq.io.vec.done := vecAlu.io.done
@@ -185,11 +211,21 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
   lutUnit.io.load_addr := seq.io.lut.loadAddr(7 downto 0)
   lutUnit.io.load_data := seq.io.l1.rdata.asBits
 
-  // LUT范围配置 (load_en && load_addr==0时锁存)
-  // 范围参数来自Sequencer的config接口
-  lutUnit.io.range_min := B(0, 16 bits)  // 使用默认范围, 实际配置通过SET_LUT指令
-  lutUnit.io.range_max := B(0, 16 bits)
-  lutUnit.io.range_inv := B(0, 16 bits)
+  // LUT范围配置: SET_LUT指令执行时从L1 macRdData提取range_min/range_max/range_inv
+  // 数据格式: [15:0]=range_min, [31:16]=range_max, [47:32]=range_inv (FP16, 编译器预计算)
+  val lutRangeMin = Reg(Bits(16 bits)) init(B"16'hC800")  // 默认FP16(-8.0), 与LutUnit默认值一致
+  val lutRangeMax = Reg(Bits(16 bits)) init(B"16'h4800")  // 默认FP16(+8.0)
+  val lutRangeInv = Reg(Bits(16 bits)) init(B"16'h2C00")  // 默认FP16(1/16=0.0625)
+
+  when(seq.io.config.setLut) {
+    lutRangeMin := l1Sram.io.macRdData(15 downto 0)
+    lutRangeMax := l1Sram.io.macRdData(31 downto 16)
+    lutRangeInv := l1Sram.io.macRdData(47 downto 32)
+  }
+
+  lutUnit.io.range_min := lutRangeMin
+  lutUnit.io.range_max := lutRangeMax
+  lutUnit.io.range_inv := lutRangeInv
 
   // LUT done → Sequencer
   seq.io.lut.done := lutUnit.io.exec_done
