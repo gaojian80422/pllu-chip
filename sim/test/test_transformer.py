@@ -691,9 +691,9 @@ class TestTransformer:
             f"Phase 6 (最终输出 vs 仿真参考) cos_sim={sim_final_exact:.6f}"
         )
 
-        # 同时与纯 numpy 参考比较 — 允许误差累积但仍要合理
+        # 同时与纯 numpy 参考比较 — 两级阈值: 仿真级 > 0.99, 纯参考级 > 0.95
         sim_final_numpy = cosine_similarity(final_sim, output_ref)
-        assert sim_final_numpy > 0.90, (
+        assert sim_final_numpy > 0.95, (
             f"Phase 6 (最终输出 vs numpy 参考) cos_sim={sim_final_numpy:.6f}"
         )
 

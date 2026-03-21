@@ -172,6 +172,77 @@ def test_l2_load_v_wakeup():
     assert pllu.sequencer.halted
 
 
+def test_l2_store_v():
+    """L2_STORE_V should transfer 128-bit from L1 to L2 and not hang"""
+    l2 = L2Sram()
+    pllu = Pllu(pllu_id=0, l2=l2)
+
+    # 写入已知的 128-bit 数据(8个FP16值)到 L1
+    test_data = np.array([1.0, 2.0, 3.0, 4.0, 5.5, 6.5, 7.5, 8.5],
+                         dtype=np.float16)
+    l1_addr = 0x200
+    pllu.l1.write_block(l1_addr, test_data.tobytes())
+
+    # L2_STORE_V: L2[(R[src1]+sext(imm))*16] <- L1[R[src2]*16]
+    # src2 → L1 地址 (slot), src1 → L2 地址 (slot), imm → 偏移
+    l1_slot = l1_addr // 16       # R[src2] = 0x20
+    l2_slot = 0x100 // 16         # R[src1] = 0x10, L2 目标地址 0x100
+    pllu.sequencer._write_reg(3, l2_slot)  # src1 → R3 = L2 slot
+    pllu.sequencer._write_reg(4, l1_slot)  # src2 → R4 = L1 slot
+
+    # 编码 L2_STORE_V: src2=R4, src1=R3, imm=0
+    insts = [
+        encode(Instruction(Opcode.L2_STORE_V, src1=3, src2=4, imm=0)),
+        encode(Instruction(Opcode.HALT)),
+    ]
+    for i, inst in enumerate(insts):
+        pllu.sequencer.iram[i] = inst
+
+    # 执行 tick 循环直到 halted
+    for _ in range(10):
+        pllu.tick()
+
+    assert not pllu.sequencer.stalled, "L2_STORE_V should not leave sequencer stalled"
+    assert pllu.sequencer.halted
+
+    # 验证 L2 中数据与 L1 源数据一致
+    l2_data = l2.read_block(0x100, 16)
+    result = np.frombuffer(l2_data, dtype=np.float16)
+    np.testing.assert_array_equal(result, test_data)
+
+
+def test_set_prec():
+    """SET_PREC should update Pllu.precision"""
+    pllu = Pllu(pllu_id=0)
+    assert pllu.precision == 0  # 默认值
+
+    # SET_PREC imm=2 → precision = 2
+    prog = [
+        encode(Instruction(Opcode.SET_PREC, imm=2)),
+        encode(Instruction(Opcode.HALT)),
+    ]
+    pllu.sequencer.load_program(prog)
+    pllu.sequencer.run()
+
+    assert pllu.precision == 2
+    assert pllu.sequencer.halted
+
+
+def test_set_prec_mask():
+    """SET_PREC should only use lowest 2 bits of imm"""
+    pllu = Pllu(pllu_id=0)
+
+    # SET_PREC imm=0x07 → precision = 0x07 & 0x3 = 3
+    prog = [
+        encode(Instruction(Opcode.SET_PREC, imm=7)),
+        encode(Instruction(Opcode.HALT)),
+    ]
+    pllu.sequencer.load_program(prog)
+    pllu.sequencer.run()
+
+    assert pllu.precision == 3
+
+
 class TestDma:
     """DMA 通路测试"""
 

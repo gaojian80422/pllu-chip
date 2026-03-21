@@ -100,6 +100,23 @@ def test_argmin_basic():
     assert val == np.float16(1)
 
 
+def test_argmin_tie_returns_first():
+    """多个相同最小值, argmin返回第一个索引"""
+    data = np.array([5, 1, 3, 1, 7, 1, 2, 4], dtype=np.float16)
+    idx, val = reduce_execute(ReduceOp.ARGMIN, data)
+    assert idx == 1, f"expected first min index 1, got {idx}"
+    assert val == np.float16(1)
+
+
+def test_argmin_random_vs_numpy():
+    """随机数据 ARGMIN vs np.argmin 参考"""
+    rng = np.random.default_rng(99)
+    data = rng.standard_normal(8).astype(np.float16)
+    idx, val = reduce_execute(ReduceOp.ARGMIN, data)
+    assert idx == int(np.argmin(data))
+    assert val == data[idx]
+
+
 # === PREFIX_SUM ===
 
 def test_prefix_sum_basic():

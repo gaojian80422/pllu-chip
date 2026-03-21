@@ -453,6 +453,18 @@ class TestSequencerStall:
         assert seq.stalled is False
 
 
+def test_dma_wait():
+    """DMA_WAIT should execute without hanging in functional sim"""
+    seq = _make_seq("""
+        LOAD_IMM R1, 42
+        DMA_WAIT
+        HALT
+    """)
+    seq.run(max_cycles=10)
+    assert seq.halted is True
+    assert seq._read_reg(1) == 42
+
+
 def test_illegal_instruction_reserved_opcode():
     """保留 opcode 触发 illegal_inst 错误，Sequencer HALT"""
     from sim.isa import Opcode, encode, Instruction
