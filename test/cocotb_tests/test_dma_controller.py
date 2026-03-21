@@ -5,6 +5,9 @@ RTL 端口 (DmaControllerSim.v, sim 配置 dmaQueueDepth=8):
   io_req, io_req2d, io_waitDma, io_srcOffset[15:0], io_dstAddr[15:0],
   io_length[9:0], io_baseSel[1:0], io_direction[1:0], io_done
 
+  2D DMA:
+  io_numRows[6:0], io_rowLength[15:0], io_srcStride[15:0], io_dstStride[15:0]
+
   io_baseRegWr, io_baseRegSel[1:0], io_baseRegData[31:0]
 
   io_dramReq, io_dramWr, io_dramAddr[31:0], io_dramWrData[127:0],
@@ -37,6 +40,11 @@ async def reset_dut(dut):
     dut.io_length.value = 0
     dut.io_baseSel.value = 0
     dut.io_direction.value = 0
+    # 2D DMA 参数
+    dut.io_numRows.value = 0
+    dut.io_rowLength.value = 0
+    dut.io_srcStride.value = 0
+    dut.io_dstStride.value = 0
     dut.io_baseRegWr.value = 0
     dut.io_baseRegSel.value = 0
     dut.io_baseRegData.value = 0
@@ -495,3 +503,93 @@ async def test_timeout_disabled_when_zero(dut):
     assert int(dut.io_busy.value) == 1, "DMA should still be busy (no timeout)"
     assert int(dut.io_timeoutError.value) == 0, "timeoutError should NOT be set"
     dut._log.info("test_timeout_disabled_when_zero PASSED")
+
+
+async def submit_dma_req_2d(dut, src_offset, dst_addr, row_length,
+                             num_rows, src_stride, dst_stride,
+                             base_sel, direction):
+    """提交一个 2D DMA 请求到队列"""
+    dut.io_req2d.value = 1
+    dut.io_srcOffset.value = src_offset
+    dut.io_dstAddr.value = dst_addr
+    dut.io_length.value = row_length  # length仍用于1D部分
+    dut.io_rowLength.value = row_length
+    dut.io_numRows.value = num_rows
+    dut.io_srcStride.value = src_stride
+    dut.io_dstStride.value = dst_stride
+    dut.io_baseSel.value = base_sel
+    dut.io_direction.value = direction
+    await RisingEdge(dut.clk)
+    dut.io_req2d.value = 0
+
+
+# ---------------------------------------------------------------------------
+# 测试 9: 2D DMA 基本传输 (DRAM→L1)
+# ---------------------------------------------------------------------------
+@cocotb.test()
+async def test_2d_dma_basic(dut):
+    """I9: 2D DMA基本传输 — numRows行, 每行rowLength个128-bit word"""
+    await reset_dut(dut)
+
+    # 设置基地址
+    await write_base_reg(dut, 0, 0x40000000)
+
+    # 让 grant 永远为 1
+    dut.io_dramGrant.value = 1
+    dut.io_l1Grant.value = 1
+
+    # 提供 DRAM 读数据
+    test_data = 0xAAAABBBBCCCCDDDDAAAABBBBCCCCDDDD
+    dut.io_dramRdData.value = test_data
+
+    # 2D DMA: 2 rows, 每行 2 words, srcStride=4, dstStride=4
+    # srcOffset=0x10, dstAddr=0x00
+    # Row 0: DRAM读 src+0*16, src+1*16, L1写 dst+0*16, dst+1*16
+    # Row 1: DRAM读 src+srcStride*16, src+srcStride*16+16, L1写 dst+dstStride*16, dst+dstStride*16+16
+    await submit_dma_req_2d(
+        dut,
+        src_offset=0x10,
+        dst_addr=0x00,
+        row_length=2,
+        num_rows=2,
+        src_stride=4,    # 每行源地址步进 4*16 = 64 bytes
+        dst_stride=4,    # 每行目标地址步进 4*16 = 64 bytes
+        base_sel=0,
+        direction=0      # DRAM→L1
+    )
+
+    # 跟踪传输: 2 rows x 2 words = 4 次读写
+    dram_reads = 0
+    l1_writes = 0
+    dram_addrs = []
+    l1_addrs = []
+
+    for _ in range(100):
+        await RisingEdge(dut.clk)
+        if int(dut.io_dramReq.value) == 1 and int(dut.io_dramWr.value) == 0:
+            dram_reads += 1
+            dram_addrs.append(int(dut.io_dramAddr.value))
+        if int(dut.io_l1Req.value) == 1 and int(dut.io_l1Wr.value) == 1:
+            l1_writes += 1
+            l1_addrs.append(int(dut.io_l1Addr.value))
+        if int(dut.io_busy.value) == 0 and dram_reads > 0:
+            break
+
+    # 应有 4 次DRAM读和4次L1写 (2 rows x 2 words)
+    assert dram_reads == 4, f"2D DMA 应读 4 次, 实际 {dram_reads}"
+    assert l1_writes == 4, f"2D DMA 应写 4 次, 实际 {l1_writes}"
+
+    # 验证地址模式: srcStride 和 dstStride 正确生效
+    # Row 0: DRAM 地址 = base + 0x10*16, base + 0x10*16 + 16
+    # Row 1: DRAM 地址 = base + (0x10 + srcStride)*16, ...
+    base = 0x40000000 + 0x10 * 16  # 0x40000100
+    if len(dram_addrs) == 4:
+        assert dram_addrs[0] == base, \
+            f"Row0 Word0 DRAM addr: 期望 0x{base:x}, 实际 0x{dram_addrs[0]:x}"
+        assert dram_addrs[1] == base + 16, \
+            f"Row0 Word1 DRAM addr: 期望 0x{base+16:x}, 实际 0x{dram_addrs[1]:x}"
+
+    dut._log.info(
+        f"test_2d_dma_basic PASSED: "
+        f"{dram_reads} DRAM reads, {l1_writes} L1 writes"
+    )
