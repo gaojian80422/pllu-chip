@@ -99,7 +99,7 @@ case class L2Sram(cfg: PlluConfig) extends Component {
     val rvStarveCtr  = Reg(UInt(8 bits)) init(0)
     val forceRvGrant = rvStarveCtr >= 200
 
-    val dmaGrant  = dmaHit && !forceRvGrant
+    val dmaGrant  = dmaHit  // DMA无条件最高优先级
     val plluGrant = plluHit && !dmaHit && !forceRvGrant
     val rvGrant   = rvHit && (!dmaHit && !plluHit || forceRvGrant)
 
