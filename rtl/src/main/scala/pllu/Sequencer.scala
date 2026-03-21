@@ -404,6 +404,9 @@ case class Sequencer(cfg: PlluConfig) extends Component {
       is(6) { // VEC_OP 2级流水线等待
         when(io.vec.done) { stallWait := 0 }
       }
+      is(7) { // LUT_EXEC 3级流水线等待
+        when(io.lut.done) { stallWait := 0 }
+      }
     }
   }
 
@@ -527,12 +530,13 @@ case class Sequencer(cfg: PlluConfig) extends Component {
       stallWait       := 6  // stall等待VecAlu 2级流水线完成
     }
 
-    // LUT_EXEC
+    // LUT_EXEC: 触发3级流水线LutUnit, stall等待done
     when(d.isLutExec) {
       io.lut.exec    := True
       io.lut.outAddr := (dstVal.asUInt.resize(16) |<< 4).resized
       io.lut.inAddr  := (src1Val.asUInt.resize(16) |<< 4).resized
       io.lut.count   := d.imm(7 downto 0)
+      stallWait      := 7  // stall等待LutUnit 3级流水线完成
     }
 
     // REDUCE_OP

@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : PlluCluster
-// Git hash  : 4b09737f55d0297224ee7a1acc145ea4cf9b7411
+// Git hash  : a2dc978c688dcbc43d52e358a782303eccc3562e
 
 `timescale 1ns/1ps
 
@@ -11463,31 +11463,35 @@ module LutUnit (
   wire       [10:0]   _zz__zz_when_Fp16Ops_l121_5;
   wire       [10:0]   _zz__zz_when_Fp16Ops_l121_5_1;
   wire       [0:0]    _zz__zz_when_Fp16Ops_l121_5_2;
-  wire       [7:0]    _zz__zz_c0_mapped_1;
-  wire       [7:0]    _zz__zz_c0_mapped_1_1;
-  wire       [7:0]    _zz__zz_c0_mapped_1_2;
-  wire       [7:0]    _zz__zz_c0_mapped_1_3;
-  wire       [7:0]    _zz__zz_c0_mapped_1_4;
-  wire       [4:0]    _zz__zz_c0_mapped_1_5;
-  wire       [7:0]    _zz__zz_c0_mapped_1_6;
-  wire       [7:0]    _zz__zz_c0_mapped_1_7;
-  wire       [4:0]    _zz__zz_c0_mapped_1_8;
-  wire       [7:0]    _zz__zz_c0_mapped_1_9;
-  wire       [7:0]    _zz__zz_c0_mapped_1_10;
-  wire       [0:0]    _zz__zz_c0_mapped_1_11;
-  wire       [7:0]    _zz__zz_c0_mapped_1_12;
-  wire       [7:0]    _zz__zz_c0_mapped_1_13;
-  wire       [0:0]    _zz__zz_c0_mapped_1_14;
-  wire       [4:0]    _zz_c0_mapped_3;
-  wire       [1:0]    _zz_c0_idx;
-  wire       [2:0]    _zz_c0_idx_1;
-  wire       [3:0]    _zz_c0_idx_2;
-  wire       [4:0]    _zz_c0_idx_3;
-  wire       [5:0]    _zz_c0_idx_4;
-  wire       [6:0]    _zz_c0_idx_5;
-  wire       [7:0]    _zz_c0_next_addr;
-  wire       [4:0]    _zz_c0_frac_fp_2;
-  wire       [4:0]    _zz_c0_frac_fp_3;
+  wire       [7:0]    _zz__zz_c1_mapped_1;
+  wire       [7:0]    _zz__zz_c1_mapped_1_1;
+  wire       [7:0]    _zz__zz_c1_mapped_1_2;
+  wire       [7:0]    _zz__zz_c1_mapped_1_3;
+  wire       [7:0]    _zz__zz_c1_mapped_1_4;
+  wire       [4:0]    _zz__zz_c1_mapped_1_5;
+  wire       [7:0]    _zz__zz_c1_mapped_1_6;
+  wire       [7:0]    _zz__zz_c1_mapped_1_7;
+  wire       [4:0]    _zz__zz_c1_mapped_1_8;
+  wire       [7:0]    _zz__zz_c1_mapped_1_9;
+  wire       [7:0]    _zz__zz_c1_mapped_1_10;
+  wire       [0:0]    _zz__zz_c1_mapped_1_11;
+  wire       [7:0]    _zz__zz_c1_mapped_1_12;
+  wire       [7:0]    _zz__zz_c1_mapped_1_13;
+  wire       [0:0]    _zz__zz_c1_mapped_1_14;
+  wire       [4:0]    _zz_c1_mapped_3;
+  wire       [1:0]    _zz_c1_idx;
+  wire       [2:0]    _zz_c1_idx_1;
+  wire       [3:0]    _zz_c1_idx_2;
+  wire       [4:0]    _zz_c1_idx_3;
+  wire       [5:0]    _zz_c1_idx_4;
+  wire       [6:0]    _zz_c1_idx_5;
+  wire       [7:0]    _zz_c1_next_addr;
+  wire       [4:0]    _zz_c1_frac_fp_2;
+  wire       [4:0]    _zz_c1_frac_fp_3;
+  wire                _zz_ramMem_port;
+  wire                _zz_r2_base;
+  wire                _zz_ramMem_port_1;
+  wire                _zz_r2_next;
   wire       [13:0]   _zz__zz_when_Fp16Ops_l232_5;
   wire       [13:0]   _zz__zz_when_Fp16Ops_l232_5_1;
   wire       [13:0]   _zz__zz_when_Fp16Ops_l232_5_2;
@@ -11496,54 +11500,54 @@ module LutUnit (
   wire       [9:0]    _zz__zz_when_Fp16Ops_l298_3_1;
   wire       [10:0]   _zz__zz_when_Fp16Ops_l298_3_2;
   wire       [0:0]    _zz__zz_when_Fp16Ops_l298_3_3;
-  wire       [7:0]    _zz__zz_c1_one_m_frac_5;
-  wire       [7:0]    _zz__zz_c1_one_m_frac_5_1;
-  wire       [7:0]    _zz__zz_c1_one_m_frac_5_2;
-  wire       [7:0]    _zz__zz_c1_one_m_frac_5_3;
-  wire       [7:0]    _zz__zz_c1_one_m_frac_5_4;
-  wire       [7:0]    _zz__zz_c1_one_m_frac_5_5;
-  wire       [7:0]    _zz__zz_c1_one_m_frac_5_6;
-  wire       [7:0]    _zz__zz_c1_one_m_frac_5_7;
-  wire       [0:0]    _zz__zz_c1_one_m_frac_5_8;
-  wire       [4:0]    _zz_c1_one_m_frac_7;
+  wire       [7:0]    _zz__zz_c2_one_m_frac_5;
+  wire       [7:0]    _zz__zz_c2_one_m_frac_5_1;
+  wire       [7:0]    _zz__zz_c2_one_m_frac_5_2;
+  wire       [7:0]    _zz__zz_c2_one_m_frac_5_3;
+  wire       [7:0]    _zz__zz_c2_one_m_frac_5_4;
+  wire       [7:0]    _zz__zz_c2_one_m_frac_5_5;
+  wire       [7:0]    _zz__zz_c2_one_m_frac_5_6;
+  wire       [7:0]    _zz__zz_c2_one_m_frac_5_7;
+  wire       [0:0]    _zz__zz_c2_one_m_frac_5_8;
+  wire       [4:0]    _zz_c2_one_m_frac_7;
   wire       [10:0]   _zz__zz_when_Fp16Ops_l121_8;
   wire       [10:0]   _zz__zz_when_Fp16Ops_l121_8_1;
   wire       [0:0]    _zz__zz_when_Fp16Ops_l121_8_2;
-  wire       [7:0]    _zz__zz_c1_term0_1;
-  wire       [7:0]    _zz__zz_c1_term0_1_1;
-  wire       [7:0]    _zz__zz_c1_term0_1_2;
-  wire       [7:0]    _zz__zz_c1_term0_1_3;
-  wire       [7:0]    _zz__zz_c1_term0_1_4;
-  wire       [4:0]    _zz__zz_c1_term0_1_5;
-  wire       [7:0]    _zz__zz_c1_term0_1_6;
-  wire       [7:0]    _zz__zz_c1_term0_1_7;
-  wire       [4:0]    _zz__zz_c1_term0_1_8;
-  wire       [7:0]    _zz__zz_c1_term0_1_9;
-  wire       [7:0]    _zz__zz_c1_term0_1_10;
-  wire       [0:0]    _zz__zz_c1_term0_1_11;
-  wire       [7:0]    _zz__zz_c1_term0_1_12;
-  wire       [7:0]    _zz__zz_c1_term0_1_13;
-  wire       [0:0]    _zz__zz_c1_term0_1_14;
-  wire       [4:0]    _zz_c1_term0_3;
+  wire       [7:0]    _zz__zz_c2_term0_1;
+  wire       [7:0]    _zz__zz_c2_term0_1_1;
+  wire       [7:0]    _zz__zz_c2_term0_1_2;
+  wire       [7:0]    _zz__zz_c2_term0_1_3;
+  wire       [7:0]    _zz__zz_c2_term0_1_4;
+  wire       [4:0]    _zz__zz_c2_term0_1_5;
+  wire       [7:0]    _zz__zz_c2_term0_1_6;
+  wire       [7:0]    _zz__zz_c2_term0_1_7;
+  wire       [4:0]    _zz__zz_c2_term0_1_8;
+  wire       [7:0]    _zz__zz_c2_term0_1_9;
+  wire       [7:0]    _zz__zz_c2_term0_1_10;
+  wire       [0:0]    _zz__zz_c2_term0_1_11;
+  wire       [7:0]    _zz__zz_c2_term0_1_12;
+  wire       [7:0]    _zz__zz_c2_term0_1_13;
+  wire       [0:0]    _zz__zz_c2_term0_1_14;
+  wire       [4:0]    _zz_c2_term0_3;
   wire       [10:0]   _zz__zz_when_Fp16Ops_l121_11;
   wire       [10:0]   _zz__zz_when_Fp16Ops_l121_11_1;
   wire       [0:0]    _zz__zz_when_Fp16Ops_l121_11_2;
-  wire       [7:0]    _zz__zz_c1_term1_1;
-  wire       [7:0]    _zz__zz_c1_term1_1_1;
-  wire       [7:0]    _zz__zz_c1_term1_1_2;
-  wire       [7:0]    _zz__zz_c1_term1_1_3;
-  wire       [7:0]    _zz__zz_c1_term1_1_4;
-  wire       [4:0]    _zz__zz_c1_term1_1_5;
-  wire       [7:0]    _zz__zz_c1_term1_1_6;
-  wire       [7:0]    _zz__zz_c1_term1_1_7;
-  wire       [4:0]    _zz__zz_c1_term1_1_8;
-  wire       [7:0]    _zz__zz_c1_term1_1_9;
-  wire       [7:0]    _zz__zz_c1_term1_1_10;
-  wire       [0:0]    _zz__zz_c1_term1_1_11;
-  wire       [7:0]    _zz__zz_c1_term1_1_12;
-  wire       [7:0]    _zz__zz_c1_term1_1_13;
-  wire       [0:0]    _zz__zz_c1_term1_1_14;
-  wire       [4:0]    _zz_c1_term1_3;
+  wire       [7:0]    _zz__zz_c2_term1_1;
+  wire       [7:0]    _zz__zz_c2_term1_1_1;
+  wire       [7:0]    _zz__zz_c2_term1_1_2;
+  wire       [7:0]    _zz__zz_c2_term1_1_3;
+  wire       [7:0]    _zz__zz_c2_term1_1_4;
+  wire       [4:0]    _zz__zz_c2_term1_1_5;
+  wire       [7:0]    _zz__zz_c2_term1_1_6;
+  wire       [7:0]    _zz__zz_c2_term1_1_7;
+  wire       [4:0]    _zz__zz_c2_term1_1_8;
+  wire       [7:0]    _zz__zz_c2_term1_1_9;
+  wire       [7:0]    _zz__zz_c2_term1_1_10;
+  wire       [0:0]    _zz__zz_c2_term1_1_11;
+  wire       [7:0]    _zz__zz_c2_term1_1_12;
+  wire       [7:0]    _zz__zz_c2_term1_1_13;
+  wire       [0:0]    _zz__zz_c2_term1_1_14;
+  wire       [4:0]    _zz_c2_term1_3;
   wire       [13:0]   _zz__zz_when_Fp16Ops_l232_8;
   wire       [13:0]   _zz__zz_when_Fp16Ops_l232_8_1;
   wire       [13:0]   _zz__zz_when_Fp16Ops_l232_8_2;
@@ -11552,21 +11556,21 @@ module LutUnit (
   wire       [9:0]    _zz__zz_when_Fp16Ops_l298_5_1;
   wire       [10:0]   _zz__zz_when_Fp16Ops_l298_5_2;
   wire       [0:0]    _zz__zz_when_Fp16Ops_l298_5_3;
-  wire       [7:0]    _zz__zz_c1_interp_4;
-  wire       [7:0]    _zz__zz_c1_interp_4_1;
-  wire       [7:0]    _zz__zz_c1_interp_4_2;
-  wire       [7:0]    _zz__zz_c1_interp_4_3;
-  wire       [7:0]    _zz__zz_c1_interp_4_4;
-  wire       [7:0]    _zz__zz_c1_interp_4_5;
-  wire       [7:0]    _zz__zz_c1_interp_4_6;
-  wire       [7:0]    _zz__zz_c1_interp_4_7;
-  wire       [0:0]    _zz__zz_c1_interp_4_8;
-  wire       [4:0]    _zz_c1_interp_6;
+  wire       [7:0]    _zz__zz_c2_interp_4;
+  wire       [7:0]    _zz__zz_c2_interp_4_1;
+  wire       [7:0]    _zz__zz_c2_interp_4_2;
+  wire       [7:0]    _zz__zz_c2_interp_4_3;
+  wire       [7:0]    _zz__zz_c2_interp_4_4;
+  wire       [7:0]    _zz__zz_c2_interp_4_5;
+  wire       [7:0]    _zz__zz_c2_interp_4_6;
+  wire       [7:0]    _zz__zz_c2_interp_4_7;
+  wire       [0:0]    _zz__zz_c2_interp_4_8;
+  wire       [4:0]    _zz_c2_interp_6;
   reg                 _zz_1;
   reg        [15:0]   reg_rmin;
   reg        [15:0]   reg_rmax;
   reg        [15:0]   reg_rinv;
-  wire                when_LutUnit_l59;
+  wire                when_LutUnit_l67;
   wire       [15:0]   FP16_255;
   wire       [15:0]   FP16_ONE;
   wire       [15:0]   FP16_ZERO;
@@ -11652,10 +11656,14 @@ module LutUnit (
   wire                when_Fp16Ops_l80;
   wire                when_Fp16Ops_l82;
   reg        [15:0]   c0_norm;
+  reg                 p0_valid;
+  reg        [15:0]   p0_norm;
+  reg                 p0_above;
+  reg                 p0_clamped;
   wire       [15:0]   _zz_when_Fp16Ops_l76_2;
   wire       [15:0]   _zz_when_Fp16Ops_l76_3;
-  reg        [15:0]   c0_mapped;
-  wire                _zz_c0_mapped;
+  reg        [15:0]   c1_mapped;
+  wire                _zz_c1_mapped;
   wire                _zz_when_Fp16Ops_l78_4;
   wire                _zz_when_Fp16Ops_l78_5;
   wire                _zz_when_Fp16Ops_l78_6;
@@ -11667,68 +11675,68 @@ module LutUnit (
   reg                 _zz_when_Fp16Ops_l121_4;
   wire       [10:0]   _zz_when_Fp16Ops_l121_5;
   wire                when_Fp16Ops_l121_1;
-  wire       [7:0]    _zz_c0_mapped_1;
-  reg        [9:0]    _zz_c0_mapped_2;
+  wire       [7:0]    _zz_c1_mapped_1;
+  reg        [9:0]    _zz_c1_mapped_2;
   wire                when_Fp16Ops_l128_1;
   wire                when_Fp16Ops_l130_1;
   wire                when_Fp16Ops_l78_1;
   wire                when_Fp16Ops_l80_1;
   wire                when_Fp16Ops_l82_1;
-  wire       [4:0]    c0_exp_u;
-  wire       [9:0]    c0_man_u;
-  wire                c0_sign_b;
-  wire       [10:0]   c0_full;
-  reg        [7:0]    c0_idx;
-  reg        [7:0]    c0_frac;
-  wire                when_LutUnit_l137;
-  wire       [4:0]    _zz_when_LutUnit_l151;
+  wire       [4:0]    c1_exp_u;
+  wire       [9:0]    c1_man_u;
+  wire                c1_sign_b;
+  wire       [10:0]   c1_full;
+  reg        [7:0]    c1_idx;
+  reg        [7:0]    c1_frac;
+  wire                when_LutUnit_l140;
+  wire       [4:0]    _zz_when_LutUnit_l149;
+  wire                when_LutUnit_l149;
+  wire                when_LutUnit_l150;
   wire                when_LutUnit_l151;
   wire                when_LutUnit_l152;
   wire                when_LutUnit_l153;
   wire                when_LutUnit_l154;
   wire                when_LutUnit_l155;
   wire                when_LutUnit_l156;
-  wire                when_LutUnit_l157;
-  wire                when_LutUnit_l158;
-  wire       [4:0]    _zz_when_LutUnit_l163;
+  wire       [4:0]    _zz_when_LutUnit_l160;
+  wire                when_LutUnit_l160;
   wire                when_LutUnit_l163;
-  wire                when_LutUnit_l167;
-  wire                when_LutUnit_l170;
-  wire                when_LutUnit_l173;
-  wire                when_LutUnit_l176;
-  wire                when_LutUnit_l179;
-  wire                when_LutUnit_l182;
-  wire                when_LutUnit_l140;
-  wire                when_LutUnit_l144;
-  wire       [7:0]    c0_base_addr;
-  wire       [7:0]    c0_next_addr;
-  reg        [15:0]   c0_frac_fp;
+  wire                when_LutUnit_l166;
+  wire                when_LutUnit_l169;
+  wire                when_LutUnit_l172;
+  wire                when_LutUnit_l175;
+  wire                when_LutUnit_l178;
+  wire                when_LutUnit_l143;
+  wire                when_LutUnit_l146;
+  wire       [7:0]    c1_base_addr;
+  wire       [7:0]    c1_next_addr;
+  reg        [15:0]   c1_frac_fp;
+  wire                when_LutUnit_l193;
+  reg        [2:0]    _zz_c1_frac_fp;
+  wire                when_LutUnit_l198;
+  wire                when_LutUnit_l199;
+  wire                when_LutUnit_l200;
+  wire                when_LutUnit_l201;
+  wire                when_LutUnit_l202;
+  wire                when_LutUnit_l203;
   wire                when_LutUnit_l204;
-  reg        [2:0]    _zz_c0_frac_fp;
+  reg        [9:0]    _zz_c1_frac_fp_1;
+  wire                when_LutUnit_l209;
   wire                when_LutUnit_l210;
   wire                when_LutUnit_l211;
   wire                when_LutUnit_l212;
   wire                when_LutUnit_l213;
   wire                when_LutUnit_l214;
   wire                when_LutUnit_l215;
-  wire                when_LutUnit_l216;
-  reg        [9:0]    _zz_c0_frac_fp_1;
-  wire                when_LutUnit_l222;
-  wire                when_LutUnit_l223;
-  wire                when_LutUnit_l224;
-  wire                when_LutUnit_l225;
-  wire                when_LutUnit_l226;
-  wire                when_LutUnit_l227;
-  wire                when_LutUnit_l228;
-  wire       [15:0]   r1_base;
-  wire       [15:0]   r1_next;
-  reg                 r1_valid;
-  reg        [15:0]   r1_frac_fp;
-  reg                 r1_clamped;
-  wire       [15:0]   _zz_c1_one_m_frac;
-  wire       [15:0]   _zz_c1_one_m_frac_1;
-  wire       [15:0]   _zz_c1_one_m_frac_2;
-  reg        [15:0]   c1_one_m_frac;
+  wire       [15:0]   r2_base;
+  wire       [15:0]   r2_next;
+  reg                 p1_valid;
+  reg        [15:0]   p1_frac_fp;
+  reg                 p1_clamped;
+  wire       [15:0]   _zz_c2_one_m_frac;
+  wire       [15:0]   _zz_c2_one_m_frac_1;
+  wire       [15:0]   _zz_c2_one_m_frac_2;
+  reg        [15:0]   c2_one_m_frac;
   wire                _zz_when_Fp16Ops_l173_2;
   wire                _zz_when_Fp16Ops_l173_3;
   wire       [4:0]    _zz_when_Fp16Ops_l213_3;
@@ -11742,8 +11750,8 @@ module LutUnit (
   wire       [10:0]   _zz_when_Fp16Ops_l224_3;
   wire       [10:0]   _zz_when_Fp16Ops_l224_4;
   wire                _zz_when_Fp16Ops_l224_5;
-  wire                _zz_c1_one_m_frac_3;
-  wire       [4:0]    _zz_c1_one_m_frac_4;
+  wire                _zz_c2_one_m_frac_3;
+  wire       [4:0]    _zz_c2_one_m_frac_4;
   wire       [4:0]    _zz_when_Fp16Ops_l213_5;
   wire       [12:0]   _zz_when_Fp16Ops_l232_3;
   reg        [12:0]   _zz_when_Fp16Ops_l232_4;
@@ -11768,16 +11776,16 @@ module LutUnit (
   reg        [13:0]   _zz_when_Fp16Ops_l298_2;
   wire       [10:0]   _zz_when_Fp16Ops_l298_3;
   wire                when_Fp16Ops_l298_1;
-  wire       [7:0]    _zz_c1_one_m_frac_5;
-  reg        [9:0]    _zz_c1_one_m_frac_6;
+  wire       [7:0]    _zz_c2_one_m_frac_5;
+  reg        [9:0]    _zz_c2_one_m_frac_6;
   wire                when_Fp16Ops_l304_1;
   wire                when_Fp16Ops_l306_1;
   wire                when_Fp16Ops_l172_1;
   wire                when_Fp16Ops_l182_1;
   wire       [15:0]   _zz_when_Fp16Ops_l76_4;
   wire       [15:0]   _zz_when_Fp16Ops_l76_5;
-  reg        [15:0]   c1_term0;
-  wire                _zz_c1_term0;
+  reg        [15:0]   c2_term0;
+  wire                _zz_c2_term0;
   wire                _zz_when_Fp16Ops_l78_8;
   wire                _zz_when_Fp16Ops_l78_9;
   wire                _zz_when_Fp16Ops_l78_10;
@@ -11789,8 +11797,8 @@ module LutUnit (
   reg                 _zz_when_Fp16Ops_l121_7;
   wire       [10:0]   _zz_when_Fp16Ops_l121_8;
   wire                when_Fp16Ops_l121_2;
-  wire       [7:0]    _zz_c1_term0_1;
-  reg        [9:0]    _zz_c1_term0_2;
+  wire       [7:0]    _zz_c2_term0_1;
+  reg        [9:0]    _zz_c2_term0_2;
   wire                when_Fp16Ops_l128_2;
   wire                when_Fp16Ops_l130_2;
   wire                when_Fp16Ops_l78_2;
@@ -11798,8 +11806,8 @@ module LutUnit (
   wire                when_Fp16Ops_l82_2;
   wire       [15:0]   _zz_when_Fp16Ops_l76_6;
   wire       [15:0]   _zz_when_Fp16Ops_l76_7;
-  reg        [15:0]   c1_term1;
-  wire                _zz_c1_term1;
+  reg        [15:0]   c2_term1;
+  wire                _zz_c2_term1;
   wire                _zz_when_Fp16Ops_l78_12;
   wire                _zz_when_Fp16Ops_l78_13;
   wire                _zz_when_Fp16Ops_l78_14;
@@ -11811,16 +11819,16 @@ module LutUnit (
   reg                 _zz_when_Fp16Ops_l121_10;
   wire       [10:0]   _zz_when_Fp16Ops_l121_11;
   wire                when_Fp16Ops_l121_3;
-  wire       [7:0]    _zz_c1_term1_1;
-  reg        [9:0]    _zz_c1_term1_2;
+  wire       [7:0]    _zz_c2_term1_1;
+  reg        [9:0]    _zz_c2_term1_2;
   wire                when_Fp16Ops_l128_3;
   wire                when_Fp16Ops_l130_3;
   wire                when_Fp16Ops_l78_3;
   wire                when_Fp16Ops_l80_3;
   wire                when_Fp16Ops_l82_3;
-  wire       [15:0]   _zz_c1_interp;
-  wire       [15:0]   _zz_c1_interp_1;
-  reg        [15:0]   c1_interp;
+  wire       [15:0]   _zz_c2_interp;
+  wire       [15:0]   _zz_c2_interp_1;
+  reg        [15:0]   c2_interp;
   wire                _zz_when_Fp16Ops_l173_4;
   wire                _zz_when_Fp16Ops_l173_5;
   wire       [4:0]    _zz_when_Fp16Ops_l213_6;
@@ -11834,8 +11842,8 @@ module LutUnit (
   wire       [10:0]   _zz_when_Fp16Ops_l224_6;
   wire       [10:0]   _zz_when_Fp16Ops_l224_7;
   wire                _zz_when_Fp16Ops_l224_8;
-  wire                _zz_c1_interp_2;
-  wire       [4:0]    _zz_c1_interp_3;
+  wire                _zz_c2_interp_2;
+  wire       [4:0]    _zz_c2_interp_3;
   wire       [4:0]    _zz_when_Fp16Ops_l213_8;
   wire       [12:0]   _zz_when_Fp16Ops_l232_6;
   reg        [12:0]   _zz_when_Fp16Ops_l232_7;
@@ -11860,13 +11868,13 @@ module LutUnit (
   reg        [13:0]   _zz_when_Fp16Ops_l298_4;
   wire       [10:0]   _zz_when_Fp16Ops_l298_5;
   wire                when_Fp16Ops_l298_2;
-  wire       [7:0]    _zz_c1_interp_4;
-  reg        [9:0]    _zz_c1_interp_5;
+  wire       [7:0]    _zz_c2_interp_4;
+  reg        [9:0]    _zz_c2_interp_5;
   wire                when_Fp16Ops_l304_2;
   wire                when_Fp16Ops_l306_2;
   wire                when_Fp16Ops_l172_2;
   wire                when_Fp16Ops_l182_2;
-  wire       [15:0]   c1_out;
+  wire       [15:0]   c2_out;
   reg [15:0] ramMem [0:255];
 
   assign _zz__zz_when_Fp16Ops_l232_2 = {1'd0, _zz_when_Fp16Ops_l232};
@@ -11909,31 +11917,31 @@ module LutUnit (
   assign _zz__zz_when_Fp16Ops_l121_5 = {1'd0, _zz_when_Fp16Ops_l121_3};
   assign _zz__zz_when_Fp16Ops_l121_5_2 = _zz_when_Fp16Ops_l121_4;
   assign _zz__zz_when_Fp16Ops_l121_5_1 = {10'd0, _zz__zz_when_Fp16Ops_l121_5_2};
-  assign _zz__zz_c0_mapped_1 = ($signed(_zz__zz_c0_mapped_1_1) + $signed(_zz__zz_c0_mapped_1_9));
-  assign _zz__zz_c0_mapped_1_1 = ($signed(_zz__zz_c0_mapped_1_2) - $signed(8'h0f));
-  assign _zz__zz_c0_mapped_1_2 = ($signed(_zz__zz_c0_mapped_1_3) + $signed(_zz__zz_c0_mapped_1_6));
-  assign _zz__zz_c0_mapped_1_3 = _zz__zz_c0_mapped_1_4;
-  assign _zz__zz_c0_mapped_1_5 = _zz_when_Fp16Ops_l76_2[14 : 10];
-  assign _zz__zz_c0_mapped_1_4 = {3'd0, _zz__zz_c0_mapped_1_5};
-  assign _zz__zz_c0_mapped_1_6 = _zz__zz_c0_mapped_1_7;
-  assign _zz__zz_c0_mapped_1_8 = _zz_when_Fp16Ops_l76_3[14 : 10];
-  assign _zz__zz_c0_mapped_1_7 = {3'd0, _zz__zz_c0_mapped_1_8};
-  assign _zz__zz_c0_mapped_1_9 = _zz__zz_c0_mapped_1_10;
-  assign _zz__zz_c0_mapped_1_11 = when_Fp16Ops_l108_1;
-  assign _zz__zz_c0_mapped_1_10 = {7'd0, _zz__zz_c0_mapped_1_11};
-  assign _zz__zz_c0_mapped_1_12 = _zz__zz_c0_mapped_1_13;
-  assign _zz__zz_c0_mapped_1_14 = when_Fp16Ops_l121_1;
-  assign _zz__zz_c0_mapped_1_13 = {7'd0, _zz__zz_c0_mapped_1_14};
-  assign _zz_c0_mapped_3 = _zz_c0_mapped_1[4 : 0];
-  assign _zz_c0_idx = c0_full[10 : 9];
-  assign _zz_c0_idx_1 = c0_full[10 : 8];
-  assign _zz_c0_idx_2 = c0_full[10 : 7];
-  assign _zz_c0_idx_3 = c0_full[10 : 6];
-  assign _zz_c0_idx_4 = c0_full[10 : 5];
-  assign _zz_c0_idx_5 = c0_full[10 : 4];
-  assign _zz_c0_next_addr = (c0_base_addr + 8'h01);
-  assign _zz_c0_frac_fp_2 = (_zz_c0_frac_fp_3 + 5'h07);
-  assign _zz_c0_frac_fp_3 = {2'd0, _zz_c0_frac_fp};
+  assign _zz__zz_c1_mapped_1 = ($signed(_zz__zz_c1_mapped_1_1) + $signed(_zz__zz_c1_mapped_1_9));
+  assign _zz__zz_c1_mapped_1_1 = ($signed(_zz__zz_c1_mapped_1_2) - $signed(8'h0f));
+  assign _zz__zz_c1_mapped_1_2 = ($signed(_zz__zz_c1_mapped_1_3) + $signed(_zz__zz_c1_mapped_1_6));
+  assign _zz__zz_c1_mapped_1_3 = _zz__zz_c1_mapped_1_4;
+  assign _zz__zz_c1_mapped_1_5 = _zz_when_Fp16Ops_l76_2[14 : 10];
+  assign _zz__zz_c1_mapped_1_4 = {3'd0, _zz__zz_c1_mapped_1_5};
+  assign _zz__zz_c1_mapped_1_6 = _zz__zz_c1_mapped_1_7;
+  assign _zz__zz_c1_mapped_1_8 = _zz_when_Fp16Ops_l76_3[14 : 10];
+  assign _zz__zz_c1_mapped_1_7 = {3'd0, _zz__zz_c1_mapped_1_8};
+  assign _zz__zz_c1_mapped_1_9 = _zz__zz_c1_mapped_1_10;
+  assign _zz__zz_c1_mapped_1_11 = when_Fp16Ops_l108_1;
+  assign _zz__zz_c1_mapped_1_10 = {7'd0, _zz__zz_c1_mapped_1_11};
+  assign _zz__zz_c1_mapped_1_12 = _zz__zz_c1_mapped_1_13;
+  assign _zz__zz_c1_mapped_1_14 = when_Fp16Ops_l121_1;
+  assign _zz__zz_c1_mapped_1_13 = {7'd0, _zz__zz_c1_mapped_1_14};
+  assign _zz_c1_mapped_3 = _zz_c1_mapped_1[4 : 0];
+  assign _zz_c1_idx = c1_full[10 : 9];
+  assign _zz_c1_idx_1 = c1_full[10 : 8];
+  assign _zz_c1_idx_2 = c1_full[10 : 7];
+  assign _zz_c1_idx_3 = c1_full[10 : 6];
+  assign _zz_c1_idx_4 = c1_full[10 : 5];
+  assign _zz_c1_idx_5 = c1_full[10 : 4];
+  assign _zz_c1_next_addr = (c1_base_addr + 8'h01);
+  assign _zz_c1_frac_fp_2 = (_zz_c1_frac_fp_3 + 5'h07);
+  assign _zz_c1_frac_fp_3 = {2'd0, _zz_c1_frac_fp};
   assign _zz__zz_when_Fp16Ops_l232_5 = {1'd0, _zz_when_Fp16Ops_l232_3};
   assign _zz__zz_when_Fp16Ops_l232_5_1 = {1'd0, _zz_when_Fp16Ops_l232_4};
   assign _zz__zz_when_Fp16Ops_l232_5_2 = {1'd0, _zz_when_Fp16Ops_l232_3};
@@ -11942,54 +11950,54 @@ module LutUnit (
   assign _zz__zz_when_Fp16Ops_l298_3 = {1'd0, _zz__zz_when_Fp16Ops_l298_3_1};
   assign _zz__zz_when_Fp16Ops_l298_3_3 = _zz_when_Fp16Ops_l298_2[1];
   assign _zz__zz_when_Fp16Ops_l298_3_2 = {10'd0, _zz__zz_when_Fp16Ops_l298_3_3};
-  assign _zz__zz_c1_one_m_frac_5 = ($signed(_zz__zz_c1_one_m_frac_5_1) - $signed(8'h0c));
-  assign _zz__zz_c1_one_m_frac_5_1 = ($signed(_zz__zz_c1_one_m_frac_5_2) + $signed(_zz__zz_c1_one_m_frac_5_4));
-  assign _zz__zz_c1_one_m_frac_5_2 = _zz__zz_c1_one_m_frac_5_3;
-  assign _zz__zz_c1_one_m_frac_5_3 = {3'd0, _zz_c1_one_m_frac_4};
-  assign _zz__zz_c1_one_m_frac_5_4 = _zz__zz_c1_one_m_frac_5_5;
-  assign _zz__zz_c1_one_m_frac_5_5 = {4'd0, switch_Fp16Ops_l272_1};
-  assign _zz__zz_c1_one_m_frac_5_6 = _zz__zz_c1_one_m_frac_5_7;
-  assign _zz__zz_c1_one_m_frac_5_8 = when_Fp16Ops_l298_1;
-  assign _zz__zz_c1_one_m_frac_5_7 = {7'd0, _zz__zz_c1_one_m_frac_5_8};
-  assign _zz_c1_one_m_frac_7 = _zz_c1_one_m_frac_5[4 : 0];
+  assign _zz__zz_c2_one_m_frac_5 = ($signed(_zz__zz_c2_one_m_frac_5_1) - $signed(8'h0c));
+  assign _zz__zz_c2_one_m_frac_5_1 = ($signed(_zz__zz_c2_one_m_frac_5_2) + $signed(_zz__zz_c2_one_m_frac_5_4));
+  assign _zz__zz_c2_one_m_frac_5_2 = _zz__zz_c2_one_m_frac_5_3;
+  assign _zz__zz_c2_one_m_frac_5_3 = {3'd0, _zz_c2_one_m_frac_4};
+  assign _zz__zz_c2_one_m_frac_5_4 = _zz__zz_c2_one_m_frac_5_5;
+  assign _zz__zz_c2_one_m_frac_5_5 = {4'd0, switch_Fp16Ops_l272_1};
+  assign _zz__zz_c2_one_m_frac_5_6 = _zz__zz_c2_one_m_frac_5_7;
+  assign _zz__zz_c2_one_m_frac_5_8 = when_Fp16Ops_l298_1;
+  assign _zz__zz_c2_one_m_frac_5_7 = {7'd0, _zz__zz_c2_one_m_frac_5_8};
+  assign _zz_c2_one_m_frac_7 = _zz_c2_one_m_frac_5[4 : 0];
   assign _zz__zz_when_Fp16Ops_l121_8 = {1'd0, _zz_when_Fp16Ops_l121_6};
   assign _zz__zz_when_Fp16Ops_l121_8_2 = _zz_when_Fp16Ops_l121_7;
   assign _zz__zz_when_Fp16Ops_l121_8_1 = {10'd0, _zz__zz_when_Fp16Ops_l121_8_2};
-  assign _zz__zz_c1_term0_1 = ($signed(_zz__zz_c1_term0_1_1) + $signed(_zz__zz_c1_term0_1_9));
-  assign _zz__zz_c1_term0_1_1 = ($signed(_zz__zz_c1_term0_1_2) - $signed(8'h0f));
-  assign _zz__zz_c1_term0_1_2 = ($signed(_zz__zz_c1_term0_1_3) + $signed(_zz__zz_c1_term0_1_6));
-  assign _zz__zz_c1_term0_1_3 = _zz__zz_c1_term0_1_4;
-  assign _zz__zz_c1_term0_1_5 = _zz_when_Fp16Ops_l76_4[14 : 10];
-  assign _zz__zz_c1_term0_1_4 = {3'd0, _zz__zz_c1_term0_1_5};
-  assign _zz__zz_c1_term0_1_6 = _zz__zz_c1_term0_1_7;
-  assign _zz__zz_c1_term0_1_8 = _zz_when_Fp16Ops_l76_5[14 : 10];
-  assign _zz__zz_c1_term0_1_7 = {3'd0, _zz__zz_c1_term0_1_8};
-  assign _zz__zz_c1_term0_1_9 = _zz__zz_c1_term0_1_10;
-  assign _zz__zz_c1_term0_1_11 = when_Fp16Ops_l108_2;
-  assign _zz__zz_c1_term0_1_10 = {7'd0, _zz__zz_c1_term0_1_11};
-  assign _zz__zz_c1_term0_1_12 = _zz__zz_c1_term0_1_13;
-  assign _zz__zz_c1_term0_1_14 = when_Fp16Ops_l121_2;
-  assign _zz__zz_c1_term0_1_13 = {7'd0, _zz__zz_c1_term0_1_14};
-  assign _zz_c1_term0_3 = _zz_c1_term0_1[4 : 0];
+  assign _zz__zz_c2_term0_1 = ($signed(_zz__zz_c2_term0_1_1) + $signed(_zz__zz_c2_term0_1_9));
+  assign _zz__zz_c2_term0_1_1 = ($signed(_zz__zz_c2_term0_1_2) - $signed(8'h0f));
+  assign _zz__zz_c2_term0_1_2 = ($signed(_zz__zz_c2_term0_1_3) + $signed(_zz__zz_c2_term0_1_6));
+  assign _zz__zz_c2_term0_1_3 = _zz__zz_c2_term0_1_4;
+  assign _zz__zz_c2_term0_1_5 = _zz_when_Fp16Ops_l76_4[14 : 10];
+  assign _zz__zz_c2_term0_1_4 = {3'd0, _zz__zz_c2_term0_1_5};
+  assign _zz__zz_c2_term0_1_6 = _zz__zz_c2_term0_1_7;
+  assign _zz__zz_c2_term0_1_8 = _zz_when_Fp16Ops_l76_5[14 : 10];
+  assign _zz__zz_c2_term0_1_7 = {3'd0, _zz__zz_c2_term0_1_8};
+  assign _zz__zz_c2_term0_1_9 = _zz__zz_c2_term0_1_10;
+  assign _zz__zz_c2_term0_1_11 = when_Fp16Ops_l108_2;
+  assign _zz__zz_c2_term0_1_10 = {7'd0, _zz__zz_c2_term0_1_11};
+  assign _zz__zz_c2_term0_1_12 = _zz__zz_c2_term0_1_13;
+  assign _zz__zz_c2_term0_1_14 = when_Fp16Ops_l121_2;
+  assign _zz__zz_c2_term0_1_13 = {7'd0, _zz__zz_c2_term0_1_14};
+  assign _zz_c2_term0_3 = _zz_c2_term0_1[4 : 0];
   assign _zz__zz_when_Fp16Ops_l121_11 = {1'd0, _zz_when_Fp16Ops_l121_9};
   assign _zz__zz_when_Fp16Ops_l121_11_2 = _zz_when_Fp16Ops_l121_10;
   assign _zz__zz_when_Fp16Ops_l121_11_1 = {10'd0, _zz__zz_when_Fp16Ops_l121_11_2};
-  assign _zz__zz_c1_term1_1 = ($signed(_zz__zz_c1_term1_1_1) + $signed(_zz__zz_c1_term1_1_9));
-  assign _zz__zz_c1_term1_1_1 = ($signed(_zz__zz_c1_term1_1_2) - $signed(8'h0f));
-  assign _zz__zz_c1_term1_1_2 = ($signed(_zz__zz_c1_term1_1_3) + $signed(_zz__zz_c1_term1_1_6));
-  assign _zz__zz_c1_term1_1_3 = _zz__zz_c1_term1_1_4;
-  assign _zz__zz_c1_term1_1_5 = _zz_when_Fp16Ops_l76_6[14 : 10];
-  assign _zz__zz_c1_term1_1_4 = {3'd0, _zz__zz_c1_term1_1_5};
-  assign _zz__zz_c1_term1_1_6 = _zz__zz_c1_term1_1_7;
-  assign _zz__zz_c1_term1_1_8 = _zz_when_Fp16Ops_l76_7[14 : 10];
-  assign _zz__zz_c1_term1_1_7 = {3'd0, _zz__zz_c1_term1_1_8};
-  assign _zz__zz_c1_term1_1_9 = _zz__zz_c1_term1_1_10;
-  assign _zz__zz_c1_term1_1_11 = when_Fp16Ops_l108_3;
-  assign _zz__zz_c1_term1_1_10 = {7'd0, _zz__zz_c1_term1_1_11};
-  assign _zz__zz_c1_term1_1_12 = _zz__zz_c1_term1_1_13;
-  assign _zz__zz_c1_term1_1_14 = when_Fp16Ops_l121_3;
-  assign _zz__zz_c1_term1_1_13 = {7'd0, _zz__zz_c1_term1_1_14};
-  assign _zz_c1_term1_3 = _zz_c1_term1_1[4 : 0];
+  assign _zz__zz_c2_term1_1 = ($signed(_zz__zz_c2_term1_1_1) + $signed(_zz__zz_c2_term1_1_9));
+  assign _zz__zz_c2_term1_1_1 = ($signed(_zz__zz_c2_term1_1_2) - $signed(8'h0f));
+  assign _zz__zz_c2_term1_1_2 = ($signed(_zz__zz_c2_term1_1_3) + $signed(_zz__zz_c2_term1_1_6));
+  assign _zz__zz_c2_term1_1_3 = _zz__zz_c2_term1_1_4;
+  assign _zz__zz_c2_term1_1_5 = _zz_when_Fp16Ops_l76_6[14 : 10];
+  assign _zz__zz_c2_term1_1_4 = {3'd0, _zz__zz_c2_term1_1_5};
+  assign _zz__zz_c2_term1_1_6 = _zz__zz_c2_term1_1_7;
+  assign _zz__zz_c2_term1_1_8 = _zz_when_Fp16Ops_l76_7[14 : 10];
+  assign _zz__zz_c2_term1_1_7 = {3'd0, _zz__zz_c2_term1_1_8};
+  assign _zz__zz_c2_term1_1_9 = _zz__zz_c2_term1_1_10;
+  assign _zz__zz_c2_term1_1_11 = when_Fp16Ops_l108_3;
+  assign _zz__zz_c2_term1_1_10 = {7'd0, _zz__zz_c2_term1_1_11};
+  assign _zz__zz_c2_term1_1_12 = _zz__zz_c2_term1_1_13;
+  assign _zz__zz_c2_term1_1_14 = when_Fp16Ops_l121_3;
+  assign _zz__zz_c2_term1_1_13 = {7'd0, _zz__zz_c2_term1_1_14};
+  assign _zz_c2_term1_3 = _zz_c2_term1_1[4 : 0];
   assign _zz__zz_when_Fp16Ops_l232_8 = {1'd0, _zz_when_Fp16Ops_l232_6};
   assign _zz__zz_when_Fp16Ops_l232_8_1 = {1'd0, _zz_when_Fp16Ops_l232_7};
   assign _zz__zz_when_Fp16Ops_l232_8_2 = {1'd0, _zz_when_Fp16Ops_l232_6};
@@ -11998,16 +12006,18 @@ module LutUnit (
   assign _zz__zz_when_Fp16Ops_l298_5 = {1'd0, _zz__zz_when_Fp16Ops_l298_5_1};
   assign _zz__zz_when_Fp16Ops_l298_5_3 = _zz_when_Fp16Ops_l298_4[1];
   assign _zz__zz_when_Fp16Ops_l298_5_2 = {10'd0, _zz__zz_when_Fp16Ops_l298_5_3};
-  assign _zz__zz_c1_interp_4 = ($signed(_zz__zz_c1_interp_4_1) - $signed(8'h0c));
-  assign _zz__zz_c1_interp_4_1 = ($signed(_zz__zz_c1_interp_4_2) + $signed(_zz__zz_c1_interp_4_4));
-  assign _zz__zz_c1_interp_4_2 = _zz__zz_c1_interp_4_3;
-  assign _zz__zz_c1_interp_4_3 = {3'd0, _zz_c1_interp_3};
-  assign _zz__zz_c1_interp_4_4 = _zz__zz_c1_interp_4_5;
-  assign _zz__zz_c1_interp_4_5 = {4'd0, switch_Fp16Ops_l272_2};
-  assign _zz__zz_c1_interp_4_6 = _zz__zz_c1_interp_4_7;
-  assign _zz__zz_c1_interp_4_8 = when_Fp16Ops_l298_2;
-  assign _zz__zz_c1_interp_4_7 = {7'd0, _zz__zz_c1_interp_4_8};
-  assign _zz_c1_interp_6 = _zz_c1_interp_4[4 : 0];
+  assign _zz__zz_c2_interp_4 = ($signed(_zz__zz_c2_interp_4_1) - $signed(8'h0c));
+  assign _zz__zz_c2_interp_4_1 = ($signed(_zz__zz_c2_interp_4_2) + $signed(_zz__zz_c2_interp_4_4));
+  assign _zz__zz_c2_interp_4_2 = _zz__zz_c2_interp_4_3;
+  assign _zz__zz_c2_interp_4_3 = {3'd0, _zz_c2_interp_3};
+  assign _zz__zz_c2_interp_4_4 = _zz__zz_c2_interp_4_5;
+  assign _zz__zz_c2_interp_4_5 = {4'd0, switch_Fp16Ops_l272_2};
+  assign _zz__zz_c2_interp_4_6 = _zz__zz_c2_interp_4_7;
+  assign _zz__zz_c2_interp_4_8 = when_Fp16Ops_l298_2;
+  assign _zz__zz_c2_interp_4_7 = {7'd0, _zz__zz_c2_interp_4_8};
+  assign _zz_c2_interp_6 = _zz_c2_interp_4[4 : 0];
+  assign _zz_r2_base = 1'b1;
+  assign _zz_r2_next = 1'b1;
   always @(posedge clk) begin
     if(_zz_1) begin
       ramMem[io_load_addr] <= io_load_data;
@@ -12015,14 +12025,14 @@ module LutUnit (
   end
 
   always @(posedge clk) begin
-    if(io_exec_en) begin
-      ramMem_spinal_port1 <= ramMem[c0_base_addr];
+    if(_zz_r2_base) begin
+      ramMem_spinal_port1 <= ramMem[c1_base_addr];
     end
   end
 
   always @(posedge clk) begin
-    if(io_exec_en) begin
-      ramMem_spinal_port2 <= ramMem[c0_next_addr];
+    if(_zz_r2_next) begin
+      ramMem_spinal_port2 <= ramMem[c1_next_addr];
     end
   end
 
@@ -12033,7 +12043,7 @@ module LutUnit (
     end
   end
 
-  assign when_LutUnit_l59 = (io_load_en && (io_load_addr == 8'h0));
+  assign when_LutUnit_l67 = (io_load_en && (io_load_addr == 8'h0));
   assign FP16_255 = 16'h5bf8;
   assign FP16_ONE = 16'h3c00;
   assign FP16_ZERO = 16'h0;
@@ -12348,9 +12358,9 @@ module LutUnit (
     end
   end
 
-  assign _zz_when_Fp16Ops_l76_2 = (((c0_norm[14 : 10] == 5'h0) && (c0_norm[9 : 0] != 10'h0)) ? {c0_norm[15],15'h0} : c0_norm);
+  assign _zz_when_Fp16Ops_l76_2 = (((p0_norm[14 : 10] == 5'h0) && (p0_norm[9 : 0] != 10'h0)) ? {p0_norm[15],15'h0} : p0_norm);
   assign _zz_when_Fp16Ops_l76_3 = (((FP16_255[14 : 10] == 5'h0) && (FP16_255[9 : 0] != 10'h0)) ? {FP16_255[15],15'h0} : FP16_255);
-  assign _zz_c0_mapped = (_zz_when_Fp16Ops_l76_2[15] ^ _zz_when_Fp16Ops_l76_3[15]);
+  assign _zz_c1_mapped = (_zz_when_Fp16Ops_l76_2[15] ^ _zz_when_Fp16Ops_l76_3[15]);
   assign _zz_when_Fp16Ops_l78_4 = (_zz_when_Fp16Ops_l76_2[14 : 0] == 15'h0);
   assign _zz_when_Fp16Ops_l78_5 = (_zz_when_Fp16Ops_l76_3[14 : 0] == 15'h0);
   assign _zz_when_Fp16Ops_l78_6 = ((_zz_when_Fp16Ops_l76_2[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_2[9 : 0] == 10'h0));
@@ -12358,24 +12368,24 @@ module LutUnit (
   assign when_Fp16Ops_l76_1 = (((_zz_when_Fp16Ops_l76_2[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_2[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l76_3[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_3[9 : 0] != 10'h0)));
   always @(*) begin
     if(when_Fp16Ops_l76_1) begin
-      c0_mapped = 16'h7e00;
+      c1_mapped = 16'h7e00;
     end else begin
       if(when_Fp16Ops_l78_1) begin
-        c0_mapped = 16'h7e00;
+        c1_mapped = 16'h7e00;
       end else begin
         if(when_Fp16Ops_l80_1) begin
-          c0_mapped = {{_zz_c0_mapped,5'h1f},10'h0};
+          c1_mapped = {{_zz_c1_mapped,5'h1f},10'h0};
         end else begin
           if(when_Fp16Ops_l82_1) begin
-            c0_mapped = {_zz_c0_mapped,15'h0};
+            c1_mapped = {_zz_c1_mapped,15'h0};
           end else begin
             if(when_Fp16Ops_l128_1) begin
-              c0_mapped = {{_zz_c0_mapped,5'h1f},10'h0};
+              c1_mapped = {{_zz_c1_mapped,5'h1f},10'h0};
             end else begin
               if(when_Fp16Ops_l130_1) begin
-                c0_mapped = {_zz_c0_mapped,15'h0};
+                c1_mapped = {_zz_c1_mapped,15'h0};
               end else begin
-                c0_mapped = {{_zz_c0_mapped,_zz_c0_mapped_3},_zz_c0_mapped_2};
+                c1_mapped = {{_zz_c1_mapped,_zz_c1_mapped_3},_zz_c1_mapped_2};
               end
             end
           end
@@ -12404,57 +12414,57 @@ module LutUnit (
 
   assign _zz_when_Fp16Ops_l121_5 = (_zz__zz_when_Fp16Ops_l121_5 + _zz__zz_when_Fp16Ops_l121_5_1);
   assign when_Fp16Ops_l121_1 = _zz_when_Fp16Ops_l121_5[10];
-  assign _zz_c0_mapped_1 = ($signed(_zz__zz_c0_mapped_1) + $signed(_zz__zz_c0_mapped_1_12));
+  assign _zz_c1_mapped_1 = ($signed(_zz__zz_c1_mapped_1) + $signed(_zz__zz_c1_mapped_1_12));
   always @(*) begin
     if(when_Fp16Ops_l121_1) begin
-      _zz_c0_mapped_2 = 10'h0;
+      _zz_c1_mapped_2 = 10'h0;
     end else begin
-      _zz_c0_mapped_2 = _zz_when_Fp16Ops_l121_5[9 : 0];
+      _zz_c1_mapped_2 = _zz_when_Fp16Ops_l121_5[9 : 0];
     end
   end
 
-  assign when_Fp16Ops_l128_1 = ($signed(8'h1f) <= $signed(_zz_c0_mapped_1));
-  assign when_Fp16Ops_l130_1 = ($signed(_zz_c0_mapped_1) <= $signed(8'h0));
+  assign when_Fp16Ops_l128_1 = ($signed(8'h1f) <= $signed(_zz_c1_mapped_1));
+  assign when_Fp16Ops_l130_1 = ($signed(_zz_c1_mapped_1) <= $signed(8'h0));
   assign when_Fp16Ops_l78_1 = ((_zz_when_Fp16Ops_l78_6 && _zz_when_Fp16Ops_l78_5) || (_zz_when_Fp16Ops_l78_4 && _zz_when_Fp16Ops_l78_7));
   assign when_Fp16Ops_l80_1 = (_zz_when_Fp16Ops_l78_6 || _zz_when_Fp16Ops_l78_7);
   assign when_Fp16Ops_l82_1 = (_zz_when_Fp16Ops_l78_4 || _zz_when_Fp16Ops_l78_5);
-  assign c0_exp_u = c0_mapped[14 : 10];
-  assign c0_man_u = c0_mapped[9 : 0];
-  assign c0_sign_b = c0_mapped[15];
-  assign c0_full = {1'b1,c0_man_u};
+  assign c1_exp_u = c1_mapped[14 : 10];
+  assign c1_man_u = c1_mapped[9 : 0];
+  assign c1_sign_b = c1_mapped[15];
+  assign c1_full = {1'b1,c1_man_u};
   always @(*) begin
-    c0_idx = 8'h0;
-    if(when_LutUnit_l137) begin
-      c0_idx = 8'h0;
+    c1_idx = 8'h0;
+    if(when_LutUnit_l140) begin
+      c1_idx = 8'h0;
     end else begin
-      if(when_LutUnit_l140) begin
-        c0_idx = 8'hff;
+      if(when_LutUnit_l143) begin
+        c1_idx = 8'hff;
       end else begin
-        if(when_LutUnit_l144) begin
-          c0_idx = 8'h0;
+        if(when_LutUnit_l146) begin
+          c1_idx = 8'h0;
         end else begin
-          if(when_LutUnit_l163) begin
-            c0_idx = 8'h01;
+          if(when_LutUnit_l160) begin
+            c1_idx = 8'h01;
           end else begin
-            if(when_LutUnit_l167) begin
-              c0_idx = {6'd0, _zz_c0_idx};
+            if(when_LutUnit_l163) begin
+              c1_idx = {6'd0, _zz_c1_idx};
             end else begin
-              if(when_LutUnit_l170) begin
-                c0_idx = {5'd0, _zz_c0_idx_1};
+              if(when_LutUnit_l166) begin
+                c1_idx = {5'd0, _zz_c1_idx_1};
               end else begin
-                if(when_LutUnit_l173) begin
-                  c0_idx = {4'd0, _zz_c0_idx_2};
+                if(when_LutUnit_l169) begin
+                  c1_idx = {4'd0, _zz_c1_idx_2};
                 end else begin
-                  if(when_LutUnit_l176) begin
-                    c0_idx = {3'd0, _zz_c0_idx_3};
+                  if(when_LutUnit_l172) begin
+                    c1_idx = {3'd0, _zz_c1_idx_3};
                   end else begin
-                    if(when_LutUnit_l179) begin
-                      c0_idx = {2'd0, _zz_c0_idx_4};
+                    if(when_LutUnit_l175) begin
+                      c1_idx = {2'd0, _zz_c1_idx_4};
                     end else begin
-                      if(when_LutUnit_l182) begin
-                        c0_idx = {1'd0, _zz_c0_idx_5};
+                      if(when_LutUnit_l178) begin
+                        c1_idx = {1'd0, _zz_c1_idx_5};
                       end else begin
-                        c0_idx = c0_full[10 : 3];
+                        c1_idx = c1_full[10 : 3];
                       end
                     end
                   end
@@ -12468,39 +12478,39 @@ module LutUnit (
   end
 
   always @(*) begin
-    c0_frac = 8'h0;
-    if(when_LutUnit_l137) begin
-      c0_frac = 8'h0;
+    c1_frac = 8'h0;
+    if(when_LutUnit_l140) begin
+      c1_frac = 8'h0;
     end else begin
-      if(when_LutUnit_l140) begin
-        c0_frac = 8'h0;
+      if(when_LutUnit_l143) begin
+        c1_frac = 8'h0;
       end else begin
-        if(when_LutUnit_l144) begin
-          if(when_LutUnit_l151) begin
-            c0_frac = c0_full[10 : 3];
+        if(when_LutUnit_l146) begin
+          if(when_LutUnit_l149) begin
+            c1_frac = c1_full[10 : 3];
           end else begin
-            if(when_LutUnit_l152) begin
-              c0_frac = {c0_full[10 : 4],1'b0};
+            if(when_LutUnit_l150) begin
+              c1_frac = {c1_full[10 : 4],1'b0};
             end else begin
-              if(when_LutUnit_l153) begin
-                c0_frac = {c0_full[10 : 5],2'b00};
+              if(when_LutUnit_l151) begin
+                c1_frac = {c1_full[10 : 5],2'b00};
               end else begin
-                if(when_LutUnit_l154) begin
-                  c0_frac = {c0_full[10 : 6],3'b000};
+                if(when_LutUnit_l152) begin
+                  c1_frac = {c1_full[10 : 6],3'b000};
                 end else begin
-                  if(when_LutUnit_l155) begin
-                    c0_frac = {c0_full[10 : 7],4'b0000};
+                  if(when_LutUnit_l153) begin
+                    c1_frac = {c1_full[10 : 7],4'b0000};
                   end else begin
-                    if(when_LutUnit_l156) begin
-                      c0_frac = {c0_full[10 : 8],5'h0};
+                    if(when_LutUnit_l154) begin
+                      c1_frac = {c1_full[10 : 8],5'h0};
                     end else begin
-                      if(when_LutUnit_l157) begin
-                        c0_frac = {c0_full[10 : 9],6'h0};
+                      if(when_LutUnit_l155) begin
+                        c1_frac = {c1_full[10 : 9],6'h0};
                       end else begin
-                        if(when_LutUnit_l158) begin
-                          c0_frac = {c0_full[10 : 10],7'h0};
+                        if(when_LutUnit_l156) begin
+                          c1_frac = {c1_full[10 : 10],7'h0};
                         end else begin
-                          c0_frac = 8'h0;
+                          c1_frac = 8'h0;
                         end
                       end
                     end
@@ -12510,28 +12520,28 @@ module LutUnit (
             end
           end
         end else begin
-          if(when_LutUnit_l163) begin
-            c0_frac = c0_full[9 : 2];
+          if(when_LutUnit_l160) begin
+            c1_frac = c1_full[9 : 2];
           end else begin
-            if(when_LutUnit_l167) begin
-              c0_frac = c0_full[8 : 1];
+            if(when_LutUnit_l163) begin
+              c1_frac = c1_full[8 : 1];
             end else begin
-              if(when_LutUnit_l170) begin
-                c0_frac = c0_full[7 : 0];
+              if(when_LutUnit_l166) begin
+                c1_frac = c1_full[7 : 0];
               end else begin
-                if(when_LutUnit_l173) begin
-                  c0_frac = {c0_full[6 : 0],1'b0};
+                if(when_LutUnit_l169) begin
+                  c1_frac = {c1_full[6 : 0],1'b0};
                 end else begin
-                  if(when_LutUnit_l176) begin
-                    c0_frac = {c0_full[5 : 0],2'b00};
+                  if(when_LutUnit_l172) begin
+                    c1_frac = {c1_full[5 : 0],2'b00};
                   end else begin
-                    if(when_LutUnit_l179) begin
-                      c0_frac = {c0_full[4 : 0],3'b000};
+                    if(when_LutUnit_l175) begin
+                      c1_frac = {c1_full[4 : 0],3'b000};
                     end else begin
-                      if(when_LutUnit_l182) begin
-                        c0_frac = {c0_full[3 : 0],4'b0000};
+                      if(when_LutUnit_l178) begin
+                        c1_frac = {c1_full[3 : 0],4'b0000};
                       end else begin
-                        c0_frac = {c0_full[2 : 0],5'h0};
+                        c1_frac = {c1_full[2 : 0],5'h0};
                       end
                     end
                   end
@@ -12544,61 +12554,61 @@ module LutUnit (
     end
   end
 
-  assign when_LutUnit_l137 = (c0_sign_b || (c0_exp_u == 5'h0));
-  assign _zz_when_LutUnit_l151 = (5'h11 - c0_exp_u);
-  assign when_LutUnit_l151 = (_zz_when_LutUnit_l151 <= 5'h03);
-  assign when_LutUnit_l152 = (_zz_when_LutUnit_l151 == 5'h04);
-  assign when_LutUnit_l153 = (_zz_when_LutUnit_l151 == 5'h05);
-  assign when_LutUnit_l154 = (_zz_when_LutUnit_l151 == 5'h06);
-  assign when_LutUnit_l155 = (_zz_when_LutUnit_l151 == 5'h07);
-  assign when_LutUnit_l156 = (_zz_when_LutUnit_l151 == 5'h08);
-  assign when_LutUnit_l157 = (_zz_when_LutUnit_l151 == 5'h09);
-  assign when_LutUnit_l158 = (_zz_when_LutUnit_l151 == 5'h0a);
-  assign _zz_when_LutUnit_l163 = (c0_exp_u - 5'h0f);
-  assign when_LutUnit_l163 = (_zz_when_LutUnit_l163 == 5'h0);
-  assign when_LutUnit_l167 = (_zz_when_LutUnit_l163 == 5'h01);
-  assign when_LutUnit_l170 = (_zz_when_LutUnit_l163 == 5'h02);
-  assign when_LutUnit_l173 = (_zz_when_LutUnit_l163 == 5'h03);
-  assign when_LutUnit_l176 = (_zz_when_LutUnit_l163 == 5'h04);
-  assign when_LutUnit_l179 = (_zz_when_LutUnit_l163 == 5'h05);
-  assign when_LutUnit_l182 = (_zz_when_LutUnit_l163 == 5'h06);
-  assign when_LutUnit_l140 = (5'h17 <= c0_exp_u);
-  assign when_LutUnit_l144 = (c0_exp_u < 5'h0f);
-  assign c0_base_addr = (c0_above ? 8'hff : ((8'hfe < c0_idx) ? 8'hfe : c0_idx));
-  assign c0_next_addr = (c0_above ? 8'hff : _zz_c0_next_addr);
-  assign when_LutUnit_l204 = (c0_frac == 8'h0);
+  assign when_LutUnit_l140 = (c1_sign_b || (c1_exp_u == 5'h0));
+  assign _zz_when_LutUnit_l149 = (5'h11 - c1_exp_u);
+  assign when_LutUnit_l149 = (_zz_when_LutUnit_l149 <= 5'h03);
+  assign when_LutUnit_l150 = (_zz_when_LutUnit_l149 == 5'h04);
+  assign when_LutUnit_l151 = (_zz_when_LutUnit_l149 == 5'h05);
+  assign when_LutUnit_l152 = (_zz_when_LutUnit_l149 == 5'h06);
+  assign when_LutUnit_l153 = (_zz_when_LutUnit_l149 == 5'h07);
+  assign when_LutUnit_l154 = (_zz_when_LutUnit_l149 == 5'h08);
+  assign when_LutUnit_l155 = (_zz_when_LutUnit_l149 == 5'h09);
+  assign when_LutUnit_l156 = (_zz_when_LutUnit_l149 == 5'h0a);
+  assign _zz_when_LutUnit_l160 = (c1_exp_u - 5'h0f);
+  assign when_LutUnit_l160 = (_zz_when_LutUnit_l160 == 5'h0);
+  assign when_LutUnit_l163 = (_zz_when_LutUnit_l160 == 5'h01);
+  assign when_LutUnit_l166 = (_zz_when_LutUnit_l160 == 5'h02);
+  assign when_LutUnit_l169 = (_zz_when_LutUnit_l160 == 5'h03);
+  assign when_LutUnit_l172 = (_zz_when_LutUnit_l160 == 5'h04);
+  assign when_LutUnit_l175 = (_zz_when_LutUnit_l160 == 5'h05);
+  assign when_LutUnit_l178 = (_zz_when_LutUnit_l160 == 5'h06);
+  assign when_LutUnit_l143 = (5'h17 <= c1_exp_u);
+  assign when_LutUnit_l146 = (c1_exp_u < 5'h0f);
+  assign c1_base_addr = (p0_above ? 8'hff : ((8'hfe < c1_idx) ? 8'hfe : c1_idx));
+  assign c1_next_addr = (p0_above ? 8'hff : _zz_c1_next_addr);
+  assign when_LutUnit_l193 = (c1_frac == 8'h0);
   always @(*) begin
-    if(when_LutUnit_l204) begin
-      c0_frac_fp = FP16_ZERO;
+    if(when_LutUnit_l193) begin
+      c1_frac_fp = FP16_ZERO;
     end else begin
-      c0_frac_fp = {{1'b0,_zz_c0_frac_fp_2},_zz_c0_frac_fp_1};
+      c1_frac_fp = {{1'b0,_zz_c1_frac_fp_2},_zz_c1_frac_fp_1};
     end
   end
 
   always @(*) begin
-    _zz_c0_frac_fp = 3'b000;
-    if(when_LutUnit_l210) begin
-      _zz_c0_frac_fp = 3'b111;
+    _zz_c1_frac_fp = 3'b000;
+    if(when_LutUnit_l198) begin
+      _zz_c1_frac_fp = 3'b111;
     end else begin
-      if(when_LutUnit_l211) begin
-        _zz_c0_frac_fp = 3'b110;
+      if(when_LutUnit_l199) begin
+        _zz_c1_frac_fp = 3'b110;
       end else begin
-        if(when_LutUnit_l212) begin
-          _zz_c0_frac_fp = 3'b101;
+        if(when_LutUnit_l200) begin
+          _zz_c1_frac_fp = 3'b101;
         end else begin
-          if(when_LutUnit_l213) begin
-            _zz_c0_frac_fp = 3'b100;
+          if(when_LutUnit_l201) begin
+            _zz_c1_frac_fp = 3'b100;
           end else begin
-            if(when_LutUnit_l214) begin
-              _zz_c0_frac_fp = 3'b011;
+            if(when_LutUnit_l202) begin
+              _zz_c1_frac_fp = 3'b011;
             end else begin
-              if(when_LutUnit_l215) begin
-                _zz_c0_frac_fp = 3'b010;
+              if(when_LutUnit_l203) begin
+                _zz_c1_frac_fp = 3'b010;
               end else begin
-                if(when_LutUnit_l216) begin
-                  _zz_c0_frac_fp = 3'b001;
+                if(when_LutUnit_l204) begin
+                  _zz_c1_frac_fp = 3'b001;
                 end else begin
-                  _zz_c0_frac_fp = 3'b000;
+                  _zz_c1_frac_fp = 3'b000;
                 end
               end
             end
@@ -12608,37 +12618,37 @@ module LutUnit (
     end
   end
 
-  assign when_LutUnit_l210 = c0_frac[7];
-  assign when_LutUnit_l211 = c0_frac[6];
-  assign when_LutUnit_l212 = c0_frac[5];
-  assign when_LutUnit_l213 = c0_frac[4];
-  assign when_LutUnit_l214 = c0_frac[3];
-  assign when_LutUnit_l215 = c0_frac[2];
-  assign when_LutUnit_l216 = c0_frac[1];
-  assign when_LutUnit_l222 = (_zz_c0_frac_fp == 3'b111);
+  assign when_LutUnit_l198 = c1_frac[7];
+  assign when_LutUnit_l199 = c1_frac[6];
+  assign when_LutUnit_l200 = c1_frac[5];
+  assign when_LutUnit_l201 = c1_frac[4];
+  assign when_LutUnit_l202 = c1_frac[3];
+  assign when_LutUnit_l203 = c1_frac[2];
+  assign when_LutUnit_l204 = c1_frac[1];
+  assign when_LutUnit_l209 = (_zz_c1_frac_fp == 3'b111);
   always @(*) begin
-    if(when_LutUnit_l222) begin
-      _zz_c0_frac_fp_1 = {c0_frac[6 : 0],3'b000};
+    if(when_LutUnit_l209) begin
+      _zz_c1_frac_fp_1 = {c1_frac[6 : 0],3'b000};
     end else begin
-      if(when_LutUnit_l223) begin
-        _zz_c0_frac_fp_1 = {c0_frac[5 : 0],4'b0000};
+      if(when_LutUnit_l210) begin
+        _zz_c1_frac_fp_1 = {c1_frac[5 : 0],4'b0000};
       end else begin
-        if(when_LutUnit_l224) begin
-          _zz_c0_frac_fp_1 = {c0_frac[4 : 0],5'h0};
+        if(when_LutUnit_l211) begin
+          _zz_c1_frac_fp_1 = {c1_frac[4 : 0],5'h0};
         end else begin
-          if(when_LutUnit_l225) begin
-            _zz_c0_frac_fp_1 = {c0_frac[3 : 0],6'h0};
+          if(when_LutUnit_l212) begin
+            _zz_c1_frac_fp_1 = {c1_frac[3 : 0],6'h0};
           end else begin
-            if(when_LutUnit_l226) begin
-              _zz_c0_frac_fp_1 = {c0_frac[2 : 0],7'h0};
+            if(when_LutUnit_l213) begin
+              _zz_c1_frac_fp_1 = {c1_frac[2 : 0],7'h0};
             end else begin
-              if(when_LutUnit_l227) begin
-                _zz_c0_frac_fp_1 = {c0_frac[1 : 0],8'h0};
+              if(when_LutUnit_l214) begin
+                _zz_c1_frac_fp_1 = {c1_frac[1 : 0],8'h0};
               end else begin
-                if(when_LutUnit_l228) begin
-                  _zz_c0_frac_fp_1 = {c0_frac[0 : 0],9'h0};
+                if(when_LutUnit_l215) begin
+                  _zz_c1_frac_fp_1 = {c1_frac[0 : 0],9'h0};
                 end else begin
-                  _zz_c0_frac_fp_1 = 10'h0;
+                  _zz_c1_frac_fp_1 = 10'h0;
                 end
               end
             end
@@ -12648,62 +12658,62 @@ module LutUnit (
     end
   end
 
-  assign when_LutUnit_l223 = (_zz_c0_frac_fp == 3'b110);
-  assign when_LutUnit_l224 = (_zz_c0_frac_fp == 3'b101);
-  assign when_LutUnit_l225 = (_zz_c0_frac_fp == 3'b100);
-  assign when_LutUnit_l226 = (_zz_c0_frac_fp == 3'b011);
-  assign when_LutUnit_l227 = (_zz_c0_frac_fp == 3'b010);
-  assign when_LutUnit_l228 = (_zz_c0_frac_fp == 3'b001);
-  assign r1_base = ramMem_spinal_port1;
-  assign r1_next = ramMem_spinal_port2;
-  assign _zz_c1_one_m_frac = {(! r1_frac_fp[15]),r1_frac_fp[14 : 0]};
-  assign _zz_c1_one_m_frac_1 = (((FP16_ONE[14 : 10] == 5'h0) && (FP16_ONE[9 : 0] != 10'h0)) ? {FP16_ONE[15],15'h0} : FP16_ONE);
-  assign _zz_c1_one_m_frac_2 = (((_zz_c1_one_m_frac[14 : 10] == 5'h0) && (_zz_c1_one_m_frac[9 : 0] != 10'h0)) ? {_zz_c1_one_m_frac[15],15'h0} : _zz_c1_one_m_frac);
-  assign _zz_when_Fp16Ops_l173_2 = _zz_c1_one_m_frac_1[15];
-  assign _zz_when_Fp16Ops_l173_3 = _zz_c1_one_m_frac_2[15];
-  assign _zz_when_Fp16Ops_l213_3 = _zz_c1_one_m_frac_1[14 : 10];
-  assign _zz_when_Fp16Ops_l213_4 = _zz_c1_one_m_frac_2[14 : 10];
-  assign when_Fp16Ops_l184_1 = (_zz_c1_one_m_frac_1[14 : 0] == 15'h0);
-  assign when_Fp16Ops_l186_1 = (_zz_c1_one_m_frac_2[14 : 0] == 15'h0);
-  assign when_Fp16Ops_l178_1 = ((_zz_c1_one_m_frac_1[14 : 10] == 5'h1f) && (_zz_c1_one_m_frac_1[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l180_1 = ((_zz_c1_one_m_frac_2[14 : 10] == 5'h1f) && (_zz_c1_one_m_frac_2[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l170_1 = (((_zz_c1_one_m_frac_1[14 : 10] == 5'h1f) && (_zz_c1_one_m_frac_1[9 : 0] != 10'h0)) || ((_zz_c1_one_m_frac_2[14 : 10] == 5'h1f) && (_zz_c1_one_m_frac_2[9 : 0] != 10'h0)));
+  assign when_LutUnit_l210 = (_zz_c1_frac_fp == 3'b110);
+  assign when_LutUnit_l211 = (_zz_c1_frac_fp == 3'b101);
+  assign when_LutUnit_l212 = (_zz_c1_frac_fp == 3'b100);
+  assign when_LutUnit_l213 = (_zz_c1_frac_fp == 3'b011);
+  assign when_LutUnit_l214 = (_zz_c1_frac_fp == 3'b010);
+  assign when_LutUnit_l215 = (_zz_c1_frac_fp == 3'b001);
+  assign r2_base = ramMem_spinal_port1;
+  assign r2_next = ramMem_spinal_port2;
+  assign _zz_c2_one_m_frac = {(! p1_frac_fp[15]),p1_frac_fp[14 : 0]};
+  assign _zz_c2_one_m_frac_1 = (((FP16_ONE[14 : 10] == 5'h0) && (FP16_ONE[9 : 0] != 10'h0)) ? {FP16_ONE[15],15'h0} : FP16_ONE);
+  assign _zz_c2_one_m_frac_2 = (((_zz_c2_one_m_frac[14 : 10] == 5'h0) && (_zz_c2_one_m_frac[9 : 0] != 10'h0)) ? {_zz_c2_one_m_frac[15],15'h0} : _zz_c2_one_m_frac);
+  assign _zz_when_Fp16Ops_l173_2 = _zz_c2_one_m_frac_1[15];
+  assign _zz_when_Fp16Ops_l173_3 = _zz_c2_one_m_frac_2[15];
+  assign _zz_when_Fp16Ops_l213_3 = _zz_c2_one_m_frac_1[14 : 10];
+  assign _zz_when_Fp16Ops_l213_4 = _zz_c2_one_m_frac_2[14 : 10];
+  assign when_Fp16Ops_l184_1 = (_zz_c2_one_m_frac_1[14 : 0] == 15'h0);
+  assign when_Fp16Ops_l186_1 = (_zz_c2_one_m_frac_2[14 : 0] == 15'h0);
+  assign when_Fp16Ops_l178_1 = ((_zz_c2_one_m_frac_1[14 : 10] == 5'h1f) && (_zz_c2_one_m_frac_1[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l180_1 = ((_zz_c2_one_m_frac_2[14 : 10] == 5'h1f) && (_zz_c2_one_m_frac_2[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l170_1 = (((_zz_c2_one_m_frac_1[14 : 10] == 5'h1f) && (_zz_c2_one_m_frac_1[9 : 0] != 10'h0)) || ((_zz_c2_one_m_frac_2[14 : 10] == 5'h1f) && (_zz_c2_one_m_frac_2[9 : 0] != 10'h0)));
   always @(*) begin
     if(when_Fp16Ops_l170_1) begin
-      c1_one_m_frac = 16'h7e00;
+      c2_one_m_frac = 16'h7e00;
     end else begin
       if(when_Fp16Ops_l172_1) begin
         if(when_Fp16Ops_l173_1) begin
-          c1_one_m_frac = 16'h7e00;
+          c2_one_m_frac = 16'h7e00;
         end else begin
-          c1_one_m_frac = _zz_c1_one_m_frac_1;
+          c2_one_m_frac = _zz_c2_one_m_frac_1;
         end
       end else begin
         if(when_Fp16Ops_l178_1) begin
-          c1_one_m_frac = _zz_c1_one_m_frac_1;
+          c2_one_m_frac = _zz_c2_one_m_frac_1;
         end else begin
           if(when_Fp16Ops_l180_1) begin
-            c1_one_m_frac = _zz_c1_one_m_frac_2;
+            c2_one_m_frac = _zz_c2_one_m_frac_2;
           end else begin
             if(when_Fp16Ops_l182_1) begin
-              c1_one_m_frac = 16'h0;
+              c2_one_m_frac = 16'h0;
             end else begin
               if(when_Fp16Ops_l184_1) begin
-                c1_one_m_frac = _zz_c1_one_m_frac_2;
+                c2_one_m_frac = _zz_c2_one_m_frac_2;
               end else begin
                 if(when_Fp16Ops_l186_1) begin
-                  c1_one_m_frac = _zz_c1_one_m_frac_1;
+                  c2_one_m_frac = _zz_c2_one_m_frac_1;
                 end else begin
                   if(when_Fp16Ops_l232_1) begin
-                    c1_one_m_frac = 16'h0;
+                    c2_one_m_frac = 16'h0;
                   end else begin
                     if(when_Fp16Ops_l304_1) begin
-                      c1_one_m_frac = {{_zz_c1_one_m_frac_3,5'h1f},10'h0};
+                      c2_one_m_frac = {{_zz_c2_one_m_frac_3,5'h1f},10'h0};
                     end else begin
                       if(when_Fp16Ops_l306_1) begin
-                        c1_one_m_frac = {_zz_c1_one_m_frac_3,15'h0};
+                        c2_one_m_frac = {_zz_c2_one_m_frac_3,15'h0};
                       end else begin
-                        c1_one_m_frac = {{_zz_c1_one_m_frac_3,_zz_c1_one_m_frac_7},_zz_c1_one_m_frac_6};
+                        c2_one_m_frac = {{_zz_c2_one_m_frac_3,_zz_c2_one_m_frac_7},_zz_c2_one_m_frac_6};
                       end
                     end
                   end
@@ -12717,12 +12727,12 @@ module LutUnit (
   end
 
   assign when_Fp16Ops_l173_1 = (_zz_when_Fp16Ops_l173_2 != _zz_when_Fp16Ops_l173_3);
-  assign _zz_when_Fp16Ops_l224_3 = {1'b1,_zz_c1_one_m_frac_1[9 : 0]};
-  assign _zz_when_Fp16Ops_l224_4 = {1'b1,_zz_c1_one_m_frac_2[9 : 0]};
+  assign _zz_when_Fp16Ops_l224_3 = {1'b1,_zz_c2_one_m_frac_1[9 : 0]};
+  assign _zz_when_Fp16Ops_l224_4 = {1'b1,_zz_c2_one_m_frac_2[9 : 0]};
   assign _zz_when_Fp16Ops_l224_5 = ((_zz_when_Fp16Ops_l213_3 < _zz_when_Fp16Ops_l213_4) || ((_zz_when_Fp16Ops_l213_4 == _zz_when_Fp16Ops_l213_3) && (_zz_when_Fp16Ops_l224_3 < _zz_when_Fp16Ops_l224_4)));
-  assign _zz_c1_one_m_frac_3 = (_zz_when_Fp16Ops_l224_5 ? _zz_when_Fp16Ops_l173_3 : _zz_when_Fp16Ops_l173_2);
-  assign _zz_c1_one_m_frac_4 = (_zz_when_Fp16Ops_l224_5 ? _zz_when_Fp16Ops_l213_4 : _zz_when_Fp16Ops_l213_3);
-  assign _zz_when_Fp16Ops_l213_5 = (_zz_c1_one_m_frac_4 - (_zz_when_Fp16Ops_l224_5 ? _zz_when_Fp16Ops_l213_3 : _zz_when_Fp16Ops_l213_4));
+  assign _zz_c2_one_m_frac_3 = (_zz_when_Fp16Ops_l224_5 ? _zz_when_Fp16Ops_l173_3 : _zz_when_Fp16Ops_l173_2);
+  assign _zz_c2_one_m_frac_4 = (_zz_when_Fp16Ops_l224_5 ? _zz_when_Fp16Ops_l213_4 : _zz_when_Fp16Ops_l213_3);
+  assign _zz_when_Fp16Ops_l213_5 = (_zz_c2_one_m_frac_4 - (_zz_when_Fp16Ops_l224_5 ? _zz_when_Fp16Ops_l213_3 : _zz_when_Fp16Ops_l213_4));
   assign _zz_when_Fp16Ops_l232_3 = {(_zz_when_Fp16Ops_l224_5 ? _zz_when_Fp16Ops_l224_4 : _zz_when_Fp16Ops_l224_3),2'b00};
   assign when_Fp16Ops_l213_1 = (5'h0d <= _zz_when_Fp16Ops_l213_5);
   always @(*) begin
@@ -12733,7 +12743,7 @@ module LutUnit (
     end
   end
 
-  assign when_Fp16Ops_l224_1 = (_zz_c1_one_m_frac_3 != (_zz_when_Fp16Ops_l224_5 ? _zz_when_Fp16Ops_l173_2 : _zz_when_Fp16Ops_l173_3));
+  assign when_Fp16Ops_l224_1 = (_zz_c2_one_m_frac_3 != (_zz_when_Fp16Ops_l224_5 ? _zz_when_Fp16Ops_l173_2 : _zz_when_Fp16Ops_l173_3));
   always @(*) begin
     if(when_Fp16Ops_l224_1) begin
       _zz_when_Fp16Ops_l232_5 = (_zz__zz_when_Fp16Ops_l232_5 - _zz__zz_when_Fp16Ops_l232_5_1);
@@ -12862,22 +12872,22 @@ module LutUnit (
 
   assign _zz_when_Fp16Ops_l298_3 = (_zz__zz_when_Fp16Ops_l298_3 + _zz__zz_when_Fp16Ops_l298_3_2);
   assign when_Fp16Ops_l298_1 = _zz_when_Fp16Ops_l298_3[10];
-  assign _zz_c1_one_m_frac_5 = ($signed(_zz__zz_c1_one_m_frac_5) + $signed(_zz__zz_c1_one_m_frac_5_6));
+  assign _zz_c2_one_m_frac_5 = ($signed(_zz__zz_c2_one_m_frac_5) + $signed(_zz__zz_c2_one_m_frac_5_6));
   always @(*) begin
     if(when_Fp16Ops_l298_1) begin
-      _zz_c1_one_m_frac_6 = 10'h0;
+      _zz_c2_one_m_frac_6 = 10'h0;
     end else begin
-      _zz_c1_one_m_frac_6 = _zz_when_Fp16Ops_l298_3[9 : 0];
+      _zz_c2_one_m_frac_6 = _zz_when_Fp16Ops_l298_3[9 : 0];
     end
   end
 
-  assign when_Fp16Ops_l304_1 = ($signed(8'h1f) <= $signed(_zz_c1_one_m_frac_5));
-  assign when_Fp16Ops_l306_1 = ($signed(_zz_c1_one_m_frac_5) <= $signed(8'h0));
+  assign when_Fp16Ops_l304_1 = ($signed(8'h1f) <= $signed(_zz_c2_one_m_frac_5));
+  assign when_Fp16Ops_l306_1 = ($signed(_zz_c2_one_m_frac_5) <= $signed(8'h0));
   assign when_Fp16Ops_l172_1 = (when_Fp16Ops_l178_1 && when_Fp16Ops_l180_1);
   assign when_Fp16Ops_l182_1 = (when_Fp16Ops_l184_1 && when_Fp16Ops_l186_1);
-  assign _zz_when_Fp16Ops_l76_4 = (((r1_base[14 : 10] == 5'h0) && (r1_base[9 : 0] != 10'h0)) ? {r1_base[15],15'h0} : r1_base);
-  assign _zz_when_Fp16Ops_l76_5 = (((c1_one_m_frac[14 : 10] == 5'h0) && (c1_one_m_frac[9 : 0] != 10'h0)) ? {c1_one_m_frac[15],15'h0} : c1_one_m_frac);
-  assign _zz_c1_term0 = (_zz_when_Fp16Ops_l76_4[15] ^ _zz_when_Fp16Ops_l76_5[15]);
+  assign _zz_when_Fp16Ops_l76_4 = (((r2_base[14 : 10] == 5'h0) && (r2_base[9 : 0] != 10'h0)) ? {r2_base[15],15'h0} : r2_base);
+  assign _zz_when_Fp16Ops_l76_5 = (((c2_one_m_frac[14 : 10] == 5'h0) && (c2_one_m_frac[9 : 0] != 10'h0)) ? {c2_one_m_frac[15],15'h0} : c2_one_m_frac);
+  assign _zz_c2_term0 = (_zz_when_Fp16Ops_l76_4[15] ^ _zz_when_Fp16Ops_l76_5[15]);
   assign _zz_when_Fp16Ops_l78_8 = (_zz_when_Fp16Ops_l76_4[14 : 0] == 15'h0);
   assign _zz_when_Fp16Ops_l78_9 = (_zz_when_Fp16Ops_l76_5[14 : 0] == 15'h0);
   assign _zz_when_Fp16Ops_l78_10 = ((_zz_when_Fp16Ops_l76_4[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_4[9 : 0] == 10'h0));
@@ -12885,24 +12895,24 @@ module LutUnit (
   assign when_Fp16Ops_l76_2 = (((_zz_when_Fp16Ops_l76_4[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_4[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l76_5[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_5[9 : 0] != 10'h0)));
   always @(*) begin
     if(when_Fp16Ops_l76_2) begin
-      c1_term0 = 16'h7e00;
+      c2_term0 = 16'h7e00;
     end else begin
       if(when_Fp16Ops_l78_2) begin
-        c1_term0 = 16'h7e00;
+        c2_term0 = 16'h7e00;
       end else begin
         if(when_Fp16Ops_l80_2) begin
-          c1_term0 = {{_zz_c1_term0,5'h1f},10'h0};
+          c2_term0 = {{_zz_c2_term0,5'h1f},10'h0};
         end else begin
           if(when_Fp16Ops_l82_2) begin
-            c1_term0 = {_zz_c1_term0,15'h0};
+            c2_term0 = {_zz_c2_term0,15'h0};
           end else begin
             if(when_Fp16Ops_l128_2) begin
-              c1_term0 = {{_zz_c1_term0,5'h1f},10'h0};
+              c2_term0 = {{_zz_c2_term0,5'h1f},10'h0};
             end else begin
               if(when_Fp16Ops_l130_2) begin
-                c1_term0 = {_zz_c1_term0,15'h0};
+                c2_term0 = {_zz_c2_term0,15'h0};
               end else begin
-                c1_term0 = {{_zz_c1_term0,_zz_c1_term0_3},_zz_c1_term0_2};
+                c2_term0 = {{_zz_c2_term0,_zz_c2_term0_3},_zz_c2_term0_2};
               end
             end
           end
@@ -12931,23 +12941,23 @@ module LutUnit (
 
   assign _zz_when_Fp16Ops_l121_8 = (_zz__zz_when_Fp16Ops_l121_8 + _zz__zz_when_Fp16Ops_l121_8_1);
   assign when_Fp16Ops_l121_2 = _zz_when_Fp16Ops_l121_8[10];
-  assign _zz_c1_term0_1 = ($signed(_zz__zz_c1_term0_1) + $signed(_zz__zz_c1_term0_1_12));
+  assign _zz_c2_term0_1 = ($signed(_zz__zz_c2_term0_1) + $signed(_zz__zz_c2_term0_1_12));
   always @(*) begin
     if(when_Fp16Ops_l121_2) begin
-      _zz_c1_term0_2 = 10'h0;
+      _zz_c2_term0_2 = 10'h0;
     end else begin
-      _zz_c1_term0_2 = _zz_when_Fp16Ops_l121_8[9 : 0];
+      _zz_c2_term0_2 = _zz_when_Fp16Ops_l121_8[9 : 0];
     end
   end
 
-  assign when_Fp16Ops_l128_2 = ($signed(8'h1f) <= $signed(_zz_c1_term0_1));
-  assign when_Fp16Ops_l130_2 = ($signed(_zz_c1_term0_1) <= $signed(8'h0));
+  assign when_Fp16Ops_l128_2 = ($signed(8'h1f) <= $signed(_zz_c2_term0_1));
+  assign when_Fp16Ops_l130_2 = ($signed(_zz_c2_term0_1) <= $signed(8'h0));
   assign when_Fp16Ops_l78_2 = ((_zz_when_Fp16Ops_l78_10 && _zz_when_Fp16Ops_l78_9) || (_zz_when_Fp16Ops_l78_8 && _zz_when_Fp16Ops_l78_11));
   assign when_Fp16Ops_l80_2 = (_zz_when_Fp16Ops_l78_10 || _zz_when_Fp16Ops_l78_11);
   assign when_Fp16Ops_l82_2 = (_zz_when_Fp16Ops_l78_8 || _zz_when_Fp16Ops_l78_9);
-  assign _zz_when_Fp16Ops_l76_6 = (((r1_next[14 : 10] == 5'h0) && (r1_next[9 : 0] != 10'h0)) ? {r1_next[15],15'h0} : r1_next);
-  assign _zz_when_Fp16Ops_l76_7 = (((r1_frac_fp[14 : 10] == 5'h0) && (r1_frac_fp[9 : 0] != 10'h0)) ? {r1_frac_fp[15],15'h0} : r1_frac_fp);
-  assign _zz_c1_term1 = (_zz_when_Fp16Ops_l76_6[15] ^ _zz_when_Fp16Ops_l76_7[15]);
+  assign _zz_when_Fp16Ops_l76_6 = (((r2_next[14 : 10] == 5'h0) && (r2_next[9 : 0] != 10'h0)) ? {r2_next[15],15'h0} : r2_next);
+  assign _zz_when_Fp16Ops_l76_7 = (((p1_frac_fp[14 : 10] == 5'h0) && (p1_frac_fp[9 : 0] != 10'h0)) ? {p1_frac_fp[15],15'h0} : p1_frac_fp);
+  assign _zz_c2_term1 = (_zz_when_Fp16Ops_l76_6[15] ^ _zz_when_Fp16Ops_l76_7[15]);
   assign _zz_when_Fp16Ops_l78_12 = (_zz_when_Fp16Ops_l76_6[14 : 0] == 15'h0);
   assign _zz_when_Fp16Ops_l78_13 = (_zz_when_Fp16Ops_l76_7[14 : 0] == 15'h0);
   assign _zz_when_Fp16Ops_l78_14 = ((_zz_when_Fp16Ops_l76_6[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_6[9 : 0] == 10'h0));
@@ -12955,24 +12965,24 @@ module LutUnit (
   assign when_Fp16Ops_l76_3 = (((_zz_when_Fp16Ops_l76_6[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_6[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l76_7[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_7[9 : 0] != 10'h0)));
   always @(*) begin
     if(when_Fp16Ops_l76_3) begin
-      c1_term1 = 16'h7e00;
+      c2_term1 = 16'h7e00;
     end else begin
       if(when_Fp16Ops_l78_3) begin
-        c1_term1 = 16'h7e00;
+        c2_term1 = 16'h7e00;
       end else begin
         if(when_Fp16Ops_l80_3) begin
-          c1_term1 = {{_zz_c1_term1,5'h1f},10'h0};
+          c2_term1 = {{_zz_c2_term1,5'h1f},10'h0};
         end else begin
           if(when_Fp16Ops_l82_3) begin
-            c1_term1 = {_zz_c1_term1,15'h0};
+            c2_term1 = {_zz_c2_term1,15'h0};
           end else begin
             if(when_Fp16Ops_l128_3) begin
-              c1_term1 = {{_zz_c1_term1,5'h1f},10'h0};
+              c2_term1 = {{_zz_c2_term1,5'h1f},10'h0};
             end else begin
               if(when_Fp16Ops_l130_3) begin
-                c1_term1 = {_zz_c1_term1,15'h0};
+                c2_term1 = {_zz_c2_term1,15'h0};
               end else begin
-                c1_term1 = {{_zz_c1_term1,_zz_c1_term1_3},_zz_c1_term1_2};
+                c2_term1 = {{_zz_c2_term1,_zz_c2_term1_3},_zz_c2_term1_2};
               end
             end
           end
@@ -13001,67 +13011,67 @@ module LutUnit (
 
   assign _zz_when_Fp16Ops_l121_11 = (_zz__zz_when_Fp16Ops_l121_11 + _zz__zz_when_Fp16Ops_l121_11_1);
   assign when_Fp16Ops_l121_3 = _zz_when_Fp16Ops_l121_11[10];
-  assign _zz_c1_term1_1 = ($signed(_zz__zz_c1_term1_1) + $signed(_zz__zz_c1_term1_1_12));
+  assign _zz_c2_term1_1 = ($signed(_zz__zz_c2_term1_1) + $signed(_zz__zz_c2_term1_1_12));
   always @(*) begin
     if(when_Fp16Ops_l121_3) begin
-      _zz_c1_term1_2 = 10'h0;
+      _zz_c2_term1_2 = 10'h0;
     end else begin
-      _zz_c1_term1_2 = _zz_when_Fp16Ops_l121_11[9 : 0];
+      _zz_c2_term1_2 = _zz_when_Fp16Ops_l121_11[9 : 0];
     end
   end
 
-  assign when_Fp16Ops_l128_3 = ($signed(8'h1f) <= $signed(_zz_c1_term1_1));
-  assign when_Fp16Ops_l130_3 = ($signed(_zz_c1_term1_1) <= $signed(8'h0));
+  assign when_Fp16Ops_l128_3 = ($signed(8'h1f) <= $signed(_zz_c2_term1_1));
+  assign when_Fp16Ops_l130_3 = ($signed(_zz_c2_term1_1) <= $signed(8'h0));
   assign when_Fp16Ops_l78_3 = ((_zz_when_Fp16Ops_l78_14 && _zz_when_Fp16Ops_l78_13) || (_zz_when_Fp16Ops_l78_12 && _zz_when_Fp16Ops_l78_15));
   assign when_Fp16Ops_l80_3 = (_zz_when_Fp16Ops_l78_14 || _zz_when_Fp16Ops_l78_15);
   assign when_Fp16Ops_l82_3 = (_zz_when_Fp16Ops_l78_12 || _zz_when_Fp16Ops_l78_13);
-  assign _zz_c1_interp = (((c1_term0[14 : 10] == 5'h0) && (c1_term0[9 : 0] != 10'h0)) ? {c1_term0[15],15'h0} : c1_term0);
-  assign _zz_c1_interp_1 = (((c1_term1[14 : 10] == 5'h0) && (c1_term1[9 : 0] != 10'h0)) ? {c1_term1[15],15'h0} : c1_term1);
-  assign _zz_when_Fp16Ops_l173_4 = _zz_c1_interp[15];
-  assign _zz_when_Fp16Ops_l173_5 = _zz_c1_interp_1[15];
-  assign _zz_when_Fp16Ops_l213_6 = _zz_c1_interp[14 : 10];
-  assign _zz_when_Fp16Ops_l213_7 = _zz_c1_interp_1[14 : 10];
-  assign when_Fp16Ops_l184_2 = (_zz_c1_interp[14 : 0] == 15'h0);
-  assign when_Fp16Ops_l186_2 = (_zz_c1_interp_1[14 : 0] == 15'h0);
-  assign when_Fp16Ops_l178_2 = ((_zz_c1_interp[14 : 10] == 5'h1f) && (_zz_c1_interp[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l180_2 = ((_zz_c1_interp_1[14 : 10] == 5'h1f) && (_zz_c1_interp_1[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l170_2 = (((_zz_c1_interp[14 : 10] == 5'h1f) && (_zz_c1_interp[9 : 0] != 10'h0)) || ((_zz_c1_interp_1[14 : 10] == 5'h1f) && (_zz_c1_interp_1[9 : 0] != 10'h0)));
+  assign _zz_c2_interp = (((c2_term0[14 : 10] == 5'h0) && (c2_term0[9 : 0] != 10'h0)) ? {c2_term0[15],15'h0} : c2_term0);
+  assign _zz_c2_interp_1 = (((c2_term1[14 : 10] == 5'h0) && (c2_term1[9 : 0] != 10'h0)) ? {c2_term1[15],15'h0} : c2_term1);
+  assign _zz_when_Fp16Ops_l173_4 = _zz_c2_interp[15];
+  assign _zz_when_Fp16Ops_l173_5 = _zz_c2_interp_1[15];
+  assign _zz_when_Fp16Ops_l213_6 = _zz_c2_interp[14 : 10];
+  assign _zz_when_Fp16Ops_l213_7 = _zz_c2_interp_1[14 : 10];
+  assign when_Fp16Ops_l184_2 = (_zz_c2_interp[14 : 0] == 15'h0);
+  assign when_Fp16Ops_l186_2 = (_zz_c2_interp_1[14 : 0] == 15'h0);
+  assign when_Fp16Ops_l178_2 = ((_zz_c2_interp[14 : 10] == 5'h1f) && (_zz_c2_interp[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l180_2 = ((_zz_c2_interp_1[14 : 10] == 5'h1f) && (_zz_c2_interp_1[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l170_2 = (((_zz_c2_interp[14 : 10] == 5'h1f) && (_zz_c2_interp[9 : 0] != 10'h0)) || ((_zz_c2_interp_1[14 : 10] == 5'h1f) && (_zz_c2_interp_1[9 : 0] != 10'h0)));
   always @(*) begin
     if(when_Fp16Ops_l170_2) begin
-      c1_interp = 16'h7e00;
+      c2_interp = 16'h7e00;
     end else begin
       if(when_Fp16Ops_l172_2) begin
         if(when_Fp16Ops_l173_2) begin
-          c1_interp = 16'h7e00;
+          c2_interp = 16'h7e00;
         end else begin
-          c1_interp = _zz_c1_interp;
+          c2_interp = _zz_c2_interp;
         end
       end else begin
         if(when_Fp16Ops_l178_2) begin
-          c1_interp = _zz_c1_interp;
+          c2_interp = _zz_c2_interp;
         end else begin
           if(when_Fp16Ops_l180_2) begin
-            c1_interp = _zz_c1_interp_1;
+            c2_interp = _zz_c2_interp_1;
           end else begin
             if(when_Fp16Ops_l182_2) begin
-              c1_interp = 16'h0;
+              c2_interp = 16'h0;
             end else begin
               if(when_Fp16Ops_l184_2) begin
-                c1_interp = _zz_c1_interp_1;
+                c2_interp = _zz_c2_interp_1;
               end else begin
                 if(when_Fp16Ops_l186_2) begin
-                  c1_interp = _zz_c1_interp;
+                  c2_interp = _zz_c2_interp;
                 end else begin
                   if(when_Fp16Ops_l232_2) begin
-                    c1_interp = 16'h0;
+                    c2_interp = 16'h0;
                   end else begin
                     if(when_Fp16Ops_l304_2) begin
-                      c1_interp = {{_zz_c1_interp_2,5'h1f},10'h0};
+                      c2_interp = {{_zz_c2_interp_2,5'h1f},10'h0};
                     end else begin
                       if(when_Fp16Ops_l306_2) begin
-                        c1_interp = {_zz_c1_interp_2,15'h0};
+                        c2_interp = {_zz_c2_interp_2,15'h0};
                       end else begin
-                        c1_interp = {{_zz_c1_interp_2,_zz_c1_interp_6},_zz_c1_interp_5};
+                        c2_interp = {{_zz_c2_interp_2,_zz_c2_interp_6},_zz_c2_interp_5};
                       end
                     end
                   end
@@ -13075,12 +13085,12 @@ module LutUnit (
   end
 
   assign when_Fp16Ops_l173_2 = (_zz_when_Fp16Ops_l173_4 != _zz_when_Fp16Ops_l173_5);
-  assign _zz_when_Fp16Ops_l224_6 = {1'b1,_zz_c1_interp[9 : 0]};
-  assign _zz_when_Fp16Ops_l224_7 = {1'b1,_zz_c1_interp_1[9 : 0]};
+  assign _zz_when_Fp16Ops_l224_6 = {1'b1,_zz_c2_interp[9 : 0]};
+  assign _zz_when_Fp16Ops_l224_7 = {1'b1,_zz_c2_interp_1[9 : 0]};
   assign _zz_when_Fp16Ops_l224_8 = ((_zz_when_Fp16Ops_l213_6 < _zz_when_Fp16Ops_l213_7) || ((_zz_when_Fp16Ops_l213_7 == _zz_when_Fp16Ops_l213_6) && (_zz_when_Fp16Ops_l224_6 < _zz_when_Fp16Ops_l224_7)));
-  assign _zz_c1_interp_2 = (_zz_when_Fp16Ops_l224_8 ? _zz_when_Fp16Ops_l173_5 : _zz_when_Fp16Ops_l173_4);
-  assign _zz_c1_interp_3 = (_zz_when_Fp16Ops_l224_8 ? _zz_when_Fp16Ops_l213_7 : _zz_when_Fp16Ops_l213_6);
-  assign _zz_when_Fp16Ops_l213_8 = (_zz_c1_interp_3 - (_zz_when_Fp16Ops_l224_8 ? _zz_when_Fp16Ops_l213_6 : _zz_when_Fp16Ops_l213_7));
+  assign _zz_c2_interp_2 = (_zz_when_Fp16Ops_l224_8 ? _zz_when_Fp16Ops_l173_5 : _zz_when_Fp16Ops_l173_4);
+  assign _zz_c2_interp_3 = (_zz_when_Fp16Ops_l224_8 ? _zz_when_Fp16Ops_l213_7 : _zz_when_Fp16Ops_l213_6);
+  assign _zz_when_Fp16Ops_l213_8 = (_zz_c2_interp_3 - (_zz_when_Fp16Ops_l224_8 ? _zz_when_Fp16Ops_l213_6 : _zz_when_Fp16Ops_l213_7));
   assign _zz_when_Fp16Ops_l232_6 = {(_zz_when_Fp16Ops_l224_8 ? _zz_when_Fp16Ops_l224_7 : _zz_when_Fp16Ops_l224_6),2'b00};
   assign when_Fp16Ops_l213_2 = (5'h0d <= _zz_when_Fp16Ops_l213_8);
   always @(*) begin
@@ -13091,7 +13101,7 @@ module LutUnit (
     end
   end
 
-  assign when_Fp16Ops_l224_2 = (_zz_c1_interp_2 != (_zz_when_Fp16Ops_l224_8 ? _zz_when_Fp16Ops_l173_4 : _zz_when_Fp16Ops_l173_5));
+  assign when_Fp16Ops_l224_2 = (_zz_c2_interp_2 != (_zz_when_Fp16Ops_l224_8 ? _zz_when_Fp16Ops_l173_4 : _zz_when_Fp16Ops_l173_5));
   always @(*) begin
     if(when_Fp16Ops_l224_2) begin
       _zz_when_Fp16Ops_l232_8 = (_zz__zz_when_Fp16Ops_l232_8 - _zz__zz_when_Fp16Ops_l232_8_1);
@@ -13220,43 +13230,49 @@ module LutUnit (
 
   assign _zz_when_Fp16Ops_l298_5 = (_zz__zz_when_Fp16Ops_l298_5 + _zz__zz_when_Fp16Ops_l298_5_2);
   assign when_Fp16Ops_l298_2 = _zz_when_Fp16Ops_l298_5[10];
-  assign _zz_c1_interp_4 = ($signed(_zz__zz_c1_interp_4) + $signed(_zz__zz_c1_interp_4_6));
+  assign _zz_c2_interp_4 = ($signed(_zz__zz_c2_interp_4) + $signed(_zz__zz_c2_interp_4_6));
   always @(*) begin
     if(when_Fp16Ops_l298_2) begin
-      _zz_c1_interp_5 = 10'h0;
+      _zz_c2_interp_5 = 10'h0;
     end else begin
-      _zz_c1_interp_5 = _zz_when_Fp16Ops_l298_5[9 : 0];
+      _zz_c2_interp_5 = _zz_when_Fp16Ops_l298_5[9 : 0];
     end
   end
 
-  assign when_Fp16Ops_l304_2 = ($signed(8'h1f) <= $signed(_zz_c1_interp_4));
-  assign when_Fp16Ops_l306_2 = ($signed(_zz_c1_interp_4) <= $signed(8'h0));
+  assign when_Fp16Ops_l304_2 = ($signed(8'h1f) <= $signed(_zz_c2_interp_4));
+  assign when_Fp16Ops_l306_2 = ($signed(_zz_c2_interp_4) <= $signed(8'h0));
   assign when_Fp16Ops_l172_2 = (when_Fp16Ops_l178_2 && when_Fp16Ops_l180_2);
   assign when_Fp16Ops_l182_2 = (when_Fp16Ops_l184_2 && when_Fp16Ops_l186_2);
-  assign c1_out = (r1_clamped ? r1_base : c1_interp);
-  assign io_exec_done = r1_valid;
-  assign io_exec_out = c1_out;
+  assign c2_out = (p1_clamped ? r2_base : c2_interp);
+  assign io_exec_done = p1_valid;
+  assign io_exec_out = c2_out;
   always @(posedge clk or posedge reset) begin
     if(reset) begin
       reg_rmin <= 16'hc800;
       reg_rmax <= 16'h4800;
       reg_rinv <= 16'h2c00;
-      r1_valid <= 1'b0;
-      r1_frac_fp <= 16'h0;
-      r1_clamped <= 1'b0;
+      p0_valid <= 1'b0;
+      p0_norm <= 16'h0;
+      p0_above <= 1'b0;
+      p0_clamped <= 1'b0;
+      p1_valid <= 1'b0;
+      p1_frac_fp <= 16'h0;
+      p1_clamped <= 1'b0;
     end else begin
-      if(when_LutUnit_l59) begin
+      if(when_LutUnit_l67) begin
         reg_rmin <= io_range_min;
         reg_rmax <= io_range_max;
         reg_rinv <= io_range_inv;
       end
+      p0_valid <= io_exec_en;
       if(io_exec_en) begin
-        r1_valid <= 1'b1;
-        r1_frac_fp <= c0_frac_fp;
-        r1_clamped <= (c0_below || c0_above);
-      end else begin
-        r1_valid <= 1'b0;
+        p0_norm <= c0_norm;
+        p0_above <= c0_above;
+        p0_clamped <= (c0_below || c0_above);
       end
+      p1_valid <= p0_valid;
+      p1_frac_fp <= c1_frac_fp;
+      p1_clamped <= p0_clamped;
     end
   end
 
@@ -36442,7 +36458,7 @@ module Sequencer (
   wire       [15:0]   _zz_aluResult_1;
   wire       [15:0]   _zz_regWriteData;
   wire       [15:0]   _zz_regWriteData_1;
-  wire       [15:0]   _zz_when_Sequencer_l449;
+  wire       [15:0]   _zz_when_Sequencer_l452;
   wire       [15:0]   _zz_io_l1_addr;
   wire       [15:0]   _zz_io_l1_addr_1;
   wire       [15:0]   _zz_io_l1_addr_2;
@@ -36506,20 +36522,20 @@ module Sequencer (
   wire                when_Sequencer_l372;
   wire                when_Sequencer_l375;
   wire                when_Sequencer_l386;
-  wire                when_Sequencer_l410;
-  wire                when_Sequencer_l428;
-  wire                when_Sequencer_l447;
-  wire                when_Sequencer_l449;
-  wire                when_Sequencer_l468;
-  wire                when_Sequencer_l475;
-  wire                when_Sequencer_l547;
+  wire                when_Sequencer_l413;
+  wire                when_Sequencer_l431;
+  wire                when_Sequencer_l450;
+  wire                when_Sequencer_l452;
+  wire                when_Sequencer_l471;
+  wire                when_Sequencer_l478;
+  wire                when_Sequencer_l551;
   wire       [22:0]   _zz_io_l2_addr;
   wire       [22:0]   _zz_io_l2_addr_1;
-  wire                when_Sequencer_l719;
-  wire                when_Sequencer_l724;
-  wire                when_Sequencer_l725;
-  wire                when_Sequencer_l759;
-  wire                when_Sequencer_l762;
+  wire                when_Sequencer_l723;
+  wire                when_Sequencer_l728;
+  wire                when_Sequencer_l729;
+  wire                when_Sequencer_l763;
+  wire                when_Sequencer_l766;
   reg [31:0] iram [0:255];
 
   assign _zz_immSext = decoder_io_decoded_imm;
@@ -36527,7 +36543,7 @@ module Sequencer (
   assign _zz_aluResult_1 = (regFile_io_rdata1 >>> decoder_io_decoded_imm[3 : 0]);
   assign _zz_regWriteData = io_reduce_result[31 : 16];
   assign _zz_regWriteData_1 = io_reduce_result[15 : 0];
-  assign _zz_when_Sequencer_l449 = ($signed(regFile_io_rdata2) - $signed(16'h0001));
+  assign _zz_when_Sequencer_l452 = ($signed(regFile_io_rdata2) - $signed(16'h0001));
   assign _zz_io_l1_addr = (regFile_io_rdata1 + _zz_io_l1_addr_1);
   assign _zz_io_l1_addr_1 = {2'd0, decoder_io_decoded_imm};
   assign _zz_io_l1_addr_2 = (regFile_io_rdata1 + _zz_io_l1_addr_3);
@@ -36675,7 +36691,7 @@ module Sequencer (
   assign isStalled = (stallWait != 3'b000);
   always @(*) begin
     io_mac_start = 1'b0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isMacStart) begin
         io_mac_start = 1'b1;
       end
@@ -36684,7 +36700,7 @@ module Sequencer (
 
   always @(*) begin
     io_mac_mode = 2'b00;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isMacConfig) begin
         io_mac_mode = decoder_io_decoded_imm[1 : 0];
       end
@@ -36693,7 +36709,7 @@ module Sequencer (
 
   always @(*) begin
     io_mac_accum = 1'b0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isMacConfig) begin
         io_mac_accum = (|decoder_io_decoded_imm[3 : 2]);
       end
@@ -36702,7 +36718,7 @@ module Sequencer (
 
   always @(*) begin
     io_mac_outputMode = 1'b0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isMacConfig) begin
         io_mac_outputMode = decoder_io_decoded_imm[4];
       end
@@ -36711,7 +36727,7 @@ module Sequencer (
 
   always @(*) begin
     io_mac_weightAddr = 16'h0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isMacStart) begin
         io_mac_weightAddr = (regFile_io_rdata1 <<< 4);
       end
@@ -36720,7 +36736,7 @@ module Sequencer (
 
   always @(*) begin
     io_mac_inputAddr = 16'h0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isMacStart) begin
         io_mac_inputAddr = (regFile_io_rdata2 <<< 4);
       end
@@ -36729,7 +36745,7 @@ module Sequencer (
 
   always @(*) begin
     io_mac_kCount = 14'h0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isMacStart) begin
         io_mac_kCount = decoder_io_decoded_imm;
       end
@@ -36740,7 +36756,7 @@ module Sequencer (
   assign io_mac_scaleAddr = 16'h0;
   always @(*) begin
     io_vec_start = 1'b0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isVecOp) begin
         io_vec_start = 1'b1;
       end
@@ -36749,7 +36765,7 @@ module Sequencer (
 
   always @(*) begin
     io_vec_opcode = 4'b0000;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isVecOp) begin
         io_vec_opcode = decoder_io_decoded_imm[3 : 0];
       end
@@ -36758,7 +36774,7 @@ module Sequencer (
 
   always @(*) begin
     io_vec_laneMask = 8'h0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isVecOp) begin
         io_vec_laneMask = decoder_io_decoded_imm[11 : 4];
       end
@@ -36767,7 +36783,7 @@ module Sequencer (
 
   always @(*) begin
     io_vec_outAddr = 16'h0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isVecOp) begin
         io_vec_outAddr = (regFile_io_rdata3 <<< 4);
       end
@@ -36776,7 +36792,7 @@ module Sequencer (
 
   always @(*) begin
     io_vec_aAddr = 16'h0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isVecOp) begin
         io_vec_aAddr = (regFile_io_rdata1 <<< 4);
       end
@@ -36785,7 +36801,7 @@ module Sequencer (
 
   always @(*) begin
     io_vec_bAddr = 16'h0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isVecOp) begin
         io_vec_bAddr = (regFile_io_rdata2 <<< 4);
       end
@@ -36794,7 +36810,7 @@ module Sequencer (
 
   always @(*) begin
     io_lut_exec = 1'b0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isLutExec) begin
         io_lut_exec = 1'b1;
       end
@@ -36804,7 +36820,7 @@ module Sequencer (
   assign io_lut_load = 1'b0;
   always @(*) begin
     io_lut_inAddr = 16'h0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isLutExec) begin
         io_lut_inAddr = (regFile_io_rdata1 <<< 4);
       end
@@ -36813,7 +36829,7 @@ module Sequencer (
 
   always @(*) begin
     io_lut_outAddr = 16'h0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isLutExec) begin
         io_lut_outAddr = (regFile_io_rdata3 <<< 4);
       end
@@ -36822,7 +36838,7 @@ module Sequencer (
 
   always @(*) begin
     io_lut_count = 8'h0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isLutExec) begin
         io_lut_count = decoder_io_decoded_imm[7 : 0];
       end
@@ -36833,7 +36849,7 @@ module Sequencer (
   assign io_lut_loadCount = 8'h0;
   always @(*) begin
     io_reduce_start = 1'b0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isReduceOp) begin
         io_reduce_start = 1'b1;
       end
@@ -36842,7 +36858,7 @@ module Sequencer (
 
   always @(*) begin
     io_reduce_op = 3'b000;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isReduceOp) begin
         io_reduce_op = decoder_io_decoded_imm[2 : 0];
       end
@@ -36851,7 +36867,7 @@ module Sequencer (
 
   always @(*) begin
     io_reduce_length = 4'b0000;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isReduceOp) begin
         io_reduce_length = decoder_io_decoded_imm[6 : 3];
       end
@@ -36860,7 +36876,7 @@ module Sequencer (
 
   always @(*) begin
     io_reduce_srcAddr = 16'h0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isReduceOp) begin
         io_reduce_srcAddr = (regFile_io_rdata1 <<< 4);
       end
@@ -36869,7 +36885,7 @@ module Sequencer (
 
   always @(*) begin
     io_reduce_dstReg = 4'b0000;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isReduceOp) begin
         io_reduce_dstReg = decoder_io_decoded_dst;
       end
@@ -36878,7 +36894,7 @@ module Sequencer (
 
   always @(*) begin
     io_pq_push = 1'b0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isPqPush) begin
         io_pq_push = 1'b1;
       end
@@ -36887,7 +36903,7 @@ module Sequencer (
 
   always @(*) begin
     io_pq_pop = 1'b0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isPqPop) begin
         io_pq_pop = 1'b1;
       end
@@ -36896,7 +36912,7 @@ module Sequencer (
 
   always @(*) begin
     io_pq_reset = 1'b0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isPqReset) begin
         io_pq_reset = 1'b1;
       end
@@ -36905,7 +36921,7 @@ module Sequencer (
 
   always @(*) begin
     io_pq_pushAddr = 16'h0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isPqPush) begin
         io_pq_pushAddr = (regFile_io_rdata1 <<< 4);
       end
@@ -36914,7 +36930,7 @@ module Sequencer (
 
   always @(*) begin
     io_pq_pushIndex = 16'h0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isPqPush) begin
         io_pq_pushIndex = regFile_io_rdata1;
       end
@@ -36923,7 +36939,7 @@ module Sequencer (
 
   always @(*) begin
     io_pq_resetK = 3'b000;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isPqReset) begin
         io_pq_resetK = decoder_io_decoded_imm[2 : 0];
       end
@@ -36932,7 +36948,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_req = 1'b0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isDmaReq) begin
         io_dma_req = 1'b1;
       end
@@ -36941,7 +36957,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_req2d = 1'b0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isDmaReq2d) begin
         io_dma_req2d = 1'b1;
       end
@@ -36951,7 +36967,7 @@ module Sequencer (
   assign io_dma_waitDma = waitDmaLatched;
   always @(*) begin
     io_dma_swap = 1'b0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isSwapBuffer) begin
         io_dma_swap = 1'b1;
       end
@@ -36960,7 +36976,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_srcOffset = 16'h0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isDmaReq) begin
         io_dma_srcOffset = (regFile_io_rdata1 <<< 4);
       end
@@ -36972,7 +36988,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_dstAddr = 16'h0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isDmaReq) begin
         io_dma_dstAddr = (regFile_io_rdata2 <<< 4);
       end
@@ -36984,7 +37000,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_length = 10'h0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isDmaReq) begin
         io_dma_length = decoder_io_decoded_imm[9 : 0];
       end
@@ -36993,7 +37009,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_baseSel = 2'b00;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isDmaReq) begin
         io_dma_baseSel = decoder_io_decoded_imm[11 : 10];
       end
@@ -37002,7 +37018,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_direction = 2'b00;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isDmaReq) begin
         io_dma_direction = decoder_io_decoded_imm[13 : 12];
       end
@@ -37011,7 +37027,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_dst2dVal = 16'h0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isDmaReq2d) begin
         io_dma_dst2dVal = regFile_io_rdata3;
       end
@@ -37020,7 +37036,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_imm2d = 14'h0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isDmaReq2d) begin
         io_dma_imm2d = decoder_io_decoded_imm;
       end
@@ -37029,7 +37045,7 @@ module Sequencer (
 
   always @(*) begin
     io_l1_readWord = 1'b0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isLoadL1) begin
         io_l1_readWord = 1'b1;
       end
@@ -37038,7 +37054,7 @@ module Sequencer (
 
   always @(*) begin
     io_l1_writeWord = 1'b0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isStoreL1) begin
         io_l1_writeWord = 1'b1;
       end
@@ -37047,7 +37063,7 @@ module Sequencer (
 
   always @(*) begin
     io_l1_readVec = 1'b0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isLoadL1V) begin
         io_l1_readVec = 1'b1;
       end
@@ -37089,7 +37105,7 @@ module Sequencer (
         end
       endcase
     end
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isLoadL1) begin
         io_l1_addr = (_zz_io_l1_addr <<< 1);
       end
@@ -37107,7 +37123,7 @@ module Sequencer (
 
   always @(*) begin
     io_l1_wdata = 16'h0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isStoreL1) begin
         io_l1_wdata = regFile_io_rdata2;
       end
@@ -37134,7 +37150,7 @@ module Sequencer (
   assign io_sync_waitDone = waitDoneLatched;
   always @(*) begin
     io_sync_waitDoneMask = 4'b0000;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isWaitDone) begin
         io_sync_waitDoneMask = decoder_io_decoded_imm[3 : 0];
       end
@@ -37144,7 +37160,7 @@ module Sequencer (
   assign io_sync_waitMsg = waitMsgLatched;
   always @(*) begin
     io_sync_waitMsgType = 3'b000;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isWaitMsg) begin
         io_sync_waitMsgType = decoder_io_decoded_imm[2 : 0];
       end
@@ -37154,7 +37170,7 @@ module Sequencer (
   assign io_sync_barrier = barrierLatched;
   always @(*) begin
     io_sync_barrierImm = 14'h0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isBarrier) begin
         io_sync_barrierImm = decoder_io_decoded_imm;
       end
@@ -37163,7 +37179,7 @@ module Sequencer (
 
   always @(*) begin
     io_msgSend_send = 1'b0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isSendMsg) begin
         io_msgSend_send = 1'b1;
       end
@@ -37172,7 +37188,7 @@ module Sequencer (
 
   always @(*) begin
     io_msgSend_srcAddr = 16'h0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isSendMsg) begin
         io_msgSend_srcAddr = (regFile_io_rdata1 <<< 4);
       end
@@ -37181,7 +37197,7 @@ module Sequencer (
 
   always @(*) begin
     io_msgSend_length = 16'h0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isSendMsg) begin
         io_msgSend_length = (regFile_io_rdata2 <<< 4);
       end
@@ -37190,7 +37206,7 @@ module Sequencer (
 
   always @(*) begin
     io_msgSend_target = 6'h0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isSendMsg) begin
         io_msgSend_target = decoder_io_decoded_imm[5 : 0];
       end
@@ -37199,7 +37215,7 @@ module Sequencer (
 
   always @(*) begin
     io_msgSend_msgType = 3'b000;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isSendMsg) begin
         io_msgSend_msgType = decoder_io_decoded_imm[8 : 6];
       end
@@ -37217,7 +37233,7 @@ module Sequencer (
         end
       endcase
     end
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isL2LoadV) begin
         io_l2_req = 1'b1;
       end
@@ -37238,7 +37254,7 @@ module Sequencer (
         end
       endcase
     end
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isL2LoadV) begin
         io_l2_wr = 1'b0;
       end
@@ -37259,7 +37275,7 @@ module Sequencer (
         end
       endcase
     end
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isL2LoadV) begin
         io_l2_addr = _zz_io_l2_addr;
       end
@@ -37284,7 +37300,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_setRoute = 1'b0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isSetRoute) begin
         io_config_setRoute = 1'b1;
       end
@@ -37293,7 +37309,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_setLut = 1'b0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isSetLut) begin
         io_config_setLut = 1'b1;
       end
@@ -37302,7 +37318,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_setPrec = 1'b0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isSetPrec) begin
         io_config_setPrec = 1'b1;
       end
@@ -37311,7 +37327,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_configMsg = 1'b0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isConfigMsg) begin
         io_config_configMsg = 1'b1;
       end
@@ -37320,7 +37336,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_macSetScale = 1'b0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isMacSetScale) begin
         io_config_macSetScale = 1'b1;
       end
@@ -37329,7 +37345,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_routeVal = 8'h0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isSetRoute) begin
         io_config_routeVal = _zz_io_config_routeVal[7:0];
       end
@@ -37338,7 +37354,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_lutAddr = 16'h0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isSetLut) begin
         io_config_lutAddr = (regFile_io_rdata1 <<< 4);
       end
@@ -37347,7 +37363,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_lutCount = 14'h0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isSetLut) begin
         io_config_lutCount = decoder_io_decoded_imm;
       end
@@ -37356,7 +37372,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_precVal = 2'b00;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isSetPrec) begin
         io_config_precVal = decoder_io_decoded_imm[1 : 0];
       end
@@ -37365,7 +37381,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_msgConfig = 16'h0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isConfigMsg) begin
         io_config_msgConfig = regFile_io_rdata1;
       end
@@ -37374,7 +37390,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_msgEntry = 3'b000;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isConfigMsg) begin
         io_config_msgEntry = decoder_io_decoded_imm[2 : 0];
       end
@@ -37383,7 +37399,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_scaleAddr = 16'h0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isMacSetScale) begin
         io_config_scaleAddr = (regFile_io_rdata1 <<< 4);
       end
@@ -37392,7 +37408,7 @@ module Sequencer (
 
   always @(*) begin
     loopStack_io_push = 1'b0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isLoopStart) begin
         loopStack_io_push = 1'b1;
       end
@@ -37401,9 +37417,9 @@ module Sequencer (
 
   always @(*) begin
     loopStack_io_pop = 1'b0;
-    if(when_Sequencer_l410) begin
-      if(when_Sequencer_l447) begin
-        if(!when_Sequencer_l449) begin
+    if(when_Sequencer_l413) begin
+      if(when_Sequencer_l450) begin
+        if(!when_Sequencer_l452) begin
           loopStack_io_pop = 1'b1;
         end
       end
@@ -37412,9 +37428,9 @@ module Sequencer (
 
   always @(*) begin
     loopStack_io_decr = 1'b0;
-    if(when_Sequencer_l410) begin
-      if(when_Sequencer_l447) begin
-        if(when_Sequencer_l449) begin
+    if(when_Sequencer_l413) begin
+      if(when_Sequencer_l450) begin
+        if(when_Sequencer_l452) begin
           loopStack_io_decr = 1'b1;
         end
       end
@@ -37423,7 +37439,7 @@ module Sequencer (
 
   always @(*) begin
     loopStack_io_pushPc = 8'h0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isLoopStart) begin
         loopStack_io_pushPc = (pc + 8'h01);
       end
@@ -37432,7 +37448,7 @@ module Sequencer (
 
   always @(*) begin
     loopStack_io_pushCount = 14'h0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isLoopStart) begin
         loopStack_io_pushCount = decoder_io_decoded_imm;
       end
@@ -37441,18 +37457,18 @@ module Sequencer (
 
   always @(*) begin
     regFile_io_wen = 1'b0;
-    if(when_Sequencer_l410) begin
-      if(when_Sequencer_l447) begin
-        if(when_Sequencer_l449) begin
+    if(when_Sequencer_l413) begin
+      if(when_Sequencer_l450) begin
+        if(when_Sequencer_l452) begin
           regFile_io_wen = 1'b1;
         end else begin
           regFile_io_wen = 1'b1;
         end
       end
-      if(when_Sequencer_l468) begin
+      if(when_Sequencer_l471) begin
         regFile_io_wen = 1'b1;
       end
-      if(when_Sequencer_l475) begin
+      if(when_Sequencer_l478) begin
         regFile_io_wen = 1'b1;
       end
     end
@@ -37463,18 +37479,18 @@ module Sequencer (
 
   always @(*) begin
     regFile_io_waddr = 4'b0000;
-    if(when_Sequencer_l410) begin
-      if(when_Sequencer_l447) begin
-        if(when_Sequencer_l449) begin
+    if(when_Sequencer_l413) begin
+      if(when_Sequencer_l450) begin
+        if(when_Sequencer_l452) begin
           regFile_io_waddr = loopStack_io_topReg;
         end else begin
           regFile_io_waddr = loopStack_io_topReg;
         end
       end
-      if(when_Sequencer_l468) begin
+      if(when_Sequencer_l471) begin
         regFile_io_waddr = decoder_io_decoded_dst;
       end
-      if(when_Sequencer_l475) begin
+      if(when_Sequencer_l478) begin
         regFile_io_waddr = loopStack_io_regAddr;
       end
     end
@@ -37485,18 +37501,18 @@ module Sequencer (
 
   always @(*) begin
     regFile_io_wdata = 16'h0;
-    if(when_Sequencer_l410) begin
-      if(when_Sequencer_l447) begin
-        if(when_Sequencer_l449) begin
+    if(when_Sequencer_l413) begin
+      if(when_Sequencer_l450) begin
+        if(when_Sequencer_l452) begin
           regFile_io_wdata = ($signed(regFile_io_rdata2) - $signed(16'h0001));
         end else begin
           regFile_io_wdata = 16'h0;
         end
       end
-      if(when_Sequencer_l468) begin
+      if(when_Sequencer_l471) begin
         regFile_io_wdata = regWriteData;
       end
-      if(when_Sequencer_l475) begin
+      if(when_Sequencer_l478) begin
         regFile_io_wdata = loopStack_io_regData;
       end
     end
@@ -37531,10 +37547,10 @@ module Sequencer (
     if(when_Sequencer_l231) begin
       nextPc = (pc + 8'h01);
     end
-    if(when_Sequencer_l759) begin
+    if(when_Sequencer_l763) begin
       nextPc = _zz_nextPc[7:0];
     end else begin
-      if(when_Sequencer_l762) begin
+      if(when_Sequencer_l766) begin
         nextPc = loopStack_io_topPc;
       end
     end
@@ -37641,12 +37657,12 @@ module Sequencer (
   assign branchOffset = immSext[8:0];
   always @(*) begin
     branchTaken = 1'b0;
-    if(when_Sequencer_l410) begin
+    if(when_Sequencer_l413) begin
       if(decoder_io_decoded_isBranch) begin
         branchTaken = 1'b1;
       end
       if(decoder_io_decoded_isBranchIf) begin
-        if(when_Sequencer_l428) begin
+        if(when_Sequencer_l431) begin
           branchTaken = 1'b1;
         end
       end
@@ -37655,9 +37671,9 @@ module Sequencer (
 
   always @(*) begin
     loopJumpBack = 1'b0;
-    if(when_Sequencer_l410) begin
-      if(when_Sequencer_l447) begin
-        if(when_Sequencer_l449) begin
+    if(when_Sequencer_l413) begin
+      if(when_Sequencer_l450) begin
+        if(when_Sequencer_l452) begin
           loopJumpBack = 1'b1;
         end
       end
@@ -37667,20 +37683,20 @@ module Sequencer (
   assign when_Sequencer_l372 = ((running && (! haltedReg)) && isStalled);
   assign when_Sequencer_l375 = ((io_sync_computeDone & stallWaitMask) == stallWaitMask);
   assign when_Sequencer_l386 = ((l2WrReg && (! l2WrDataLatched)) && io_l1_seqGrant);
-  assign when_Sequencer_l410 = ((((running && (! haltedReg)) && deValid) && (! flushNext)) && (! isStalled));
-  assign when_Sequencer_l428 = ($signed(regFile_io_rdata1) != $signed(16'h0));
-  assign when_Sequencer_l447 = (decoder_io_decoded_isLoopEnd && (! loopStack_io_empty));
-  assign when_Sequencer_l449 = ($signed(16'h0) < $signed(_zz_when_Sequencer_l449));
-  assign when_Sequencer_l468 = ((decoder_io_decoded_regWriteEn && (! decoder_io_decoded_isLoopEnd)) && (! argWritePending));
-  assign when_Sequencer_l475 = (loopStack_io_regWen && decoder_io_decoded_isLoopStart);
-  assign when_Sequencer_l547 = ((decoder_io_decoded_imm[2 : 0] == 3'b011) || (decoder_io_decoded_imm[2 : 0] == 3'b100));
+  assign when_Sequencer_l413 = ((((running && (! haltedReg)) && deValid) && (! flushNext)) && (! isStalled));
+  assign when_Sequencer_l431 = ($signed(regFile_io_rdata1) != $signed(16'h0));
+  assign when_Sequencer_l450 = (decoder_io_decoded_isLoopEnd && (! loopStack_io_empty));
+  assign when_Sequencer_l452 = ($signed(16'h0) < $signed(_zz_when_Sequencer_l452));
+  assign when_Sequencer_l471 = ((decoder_io_decoded_regWriteEn && (! decoder_io_decoded_isLoopEnd)) && (! argWritePending));
+  assign when_Sequencer_l478 = (loopStack_io_regWen && decoder_io_decoded_isLoopStart);
+  assign when_Sequencer_l551 = ((decoder_io_decoded_imm[2 : 0] == 3'b011) || (decoder_io_decoded_imm[2 : 0] == 3'b100));
   assign _zz_io_l2_addr = (_zz__zz_io_l2_addr <<< 4);
   assign _zz_io_l2_addr_1 = (_zz__zz_io_l2_addr_1_1 <<< 4);
-  assign when_Sequencer_l719 = ((io_stop && running) && (! isStalled));
-  assign when_Sequencer_l724 = ((running && (! haltedReg)) && (! isStalled));
-  assign when_Sequencer_l725 = (deValid && (! flushNext));
-  assign when_Sequencer_l759 = (((((running && (! haltedReg)) && deValid) && (! flushNext)) && (! isStalled)) && branchTaken);
-  assign when_Sequencer_l762 = ((((running && (! haltedReg)) && deValid) && (! flushNext)) && loopJumpBack);
+  assign when_Sequencer_l723 = ((io_stop && running) && (! isStalled));
+  assign when_Sequencer_l728 = ((running && (! haltedReg)) && (! isStalled));
+  assign when_Sequencer_l729 = (deValid && (! flushNext));
+  assign when_Sequencer_l763 = (((((running && (! haltedReg)) && deValid) && (! flushNext)) && (! isStalled)) && branchTaken);
+  assign when_Sequencer_l766 = ((((running && (! haltedReg)) && deValid) && (! flushNext)) && loopJumpBack);
   always @(posedge clk or posedge reset) begin
     if(reset) begin
       running <= 1'b0;
@@ -37763,11 +37779,16 @@ module Sequencer (
               stallWait <= 3'b000;
             end
           end
+          3'b111 : begin
+            if(io_lut_done) begin
+              stallWait <= 3'b000;
+            end
+          end
           default : begin
           end
         endcase
       end
-      if(when_Sequencer_l410) begin
+      if(when_Sequencer_l413) begin
         if(decoder_io_decoded_isHalt) begin
           haltedReg <= 1'b1;
           if(decoder_io_decoded_isReserved) begin
@@ -37783,8 +37804,11 @@ module Sequencer (
         if(decoder_io_decoded_isVecOp) begin
           stallWait <= 3'b110;
         end
+        if(decoder_io_decoded_isLutExec) begin
+          stallWait <= 3'b111;
+        end
         if(decoder_io_decoded_isReduceOp) begin
-          if(when_Sequencer_l547) begin
+          if(when_Sequencer_l551) begin
             argWritePending <= 1'b1;
             argWriteAddr <= (decoder_io_decoded_dst + 4'b0001);
             argWriteData <= io_reduce_result[15 : 0];
@@ -37827,11 +37851,11 @@ module Sequencer (
       if(argWritePending) begin
         argWritePending <= 1'b0;
       end
-      if(when_Sequencer_l719) begin
+      if(when_Sequencer_l723) begin
         haltedReg <= 1'b1;
       end
-      if(when_Sequencer_l724) begin
-        if(when_Sequencer_l725) begin
+      if(when_Sequencer_l728) begin
+        if(when_Sequencer_l729) begin
           pc <= (pc + 8'h01);
           if(branchTaken) begin
             pc <= _zz_pc[7:0];
