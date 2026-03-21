@@ -127,8 +127,8 @@ case class L1Sram(cfg: PlluConfig) extends Component {
   // Sequencer: slot 6, DMA 不请求时
   seqGrantReg := sharedSlot && !io.dmaReq && (io.seqRdReq || io.seqWrReq)
 
-  // Debug: slot 7
-  dbgGrantReg := dbgSlot && io.dbgRdReq
+  // Debug: slot 7 (RMW pending 时抑制, 防止地址被劫持返回脏数据)
+  dbgGrantReg := dbgSlot && io.dbgRdReq && !seqRmwPending
 
   io.macGrant := macGrantReg
   io.dmaGrant := dmaGrantReg
