@@ -53,6 +53,9 @@ case class PlluCluster(cfg: PlluConfig) extends Component {
     val l2RdData    = in  Vec(Bits(128 bits),  cfg.numPllus)
     val l2Done      = in  Vec(Bool(),          cfg.numPllus)
 
+    // ========== DMA_WAIT信号汇总 ==========
+    val plluWaitDma = out Vec(Bool(), cfg.numPllus)
+
     // ========== 状态 ==========
     val plluBusy   = out Bits(cfg.numPllus bits)
     val plluHalted = out Bits(cfg.numPllus bits)
@@ -136,6 +139,7 @@ case class PlluCluster(cfg: PlluConfig) extends Component {
   // DMA请求透传 (Vec形式)
   // ==========================================================================
   for (i <- 0 until cfg.numPllus) {
+    io.plluWaitDma(i) := pllus(i).io.dmaWaitDma
     io.dmaReq(i)      := pllus(i).io.dmaReq
     io.dmaReq2d(i)    := pllus(i).io.dmaReq2d
     io.dmaSrcOfs(i)   := pllus(i).io.dmaSrcOfs

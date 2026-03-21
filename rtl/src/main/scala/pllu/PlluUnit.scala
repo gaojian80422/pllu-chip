@@ -67,6 +67,9 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
     val l2RdData    = in  Bits(128 bits)
     val l2Done      = in  Bool()
 
+    // ========== DMA_WAIT信号 (Sequencer → 外部DmaController) ==========
+    val dmaWaitDma  = out Bool()
+
     // ========== 状态 ==========
     val busy        = out Bool()
     val halted      = out Bool()
@@ -320,6 +323,7 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
   // ==========================================================================
   // Sequencer → DMA 透传到外部IO
   // ==========================================================================
+  io.dmaWaitDma := seq.io.dma.waitDma
   io.dmaReq     := seq.io.dma.req
   io.dmaReq2d   := seq.io.dma.req2d
   io.dmaSrcOfs  := seq.io.dma.srcOffset

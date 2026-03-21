@@ -11,10 +11,11 @@ import spinal.core._
   *   - 32 深描述符队列 (ASIC), 8 深 (sim)
   *   - Phase 1: 单时钟域 (CDC 集成到 Sub5)
   *
-  * FSM: IDLE → DISPATCH_READ → DISPATCH_SETUP → TRANSFER → DONE → IDLE
+  * FSM: IDLE → DISPATCH_READ → DISPATCH_SETUP → TRANSFER ⇄ WAIT_DATA → DONE → IDLE
   *   - DISPATCH_READ: readSync 出队描述符 (数据下周期可用)
-  *   - DISPATCH_SETUP: 计算物理地址
-  *   - TRANSFER: 每周期 128-bit, 等 grant 推进
+  *   - DISPATCH_SETUP: 锁存描述符, 递增 rdPtr, 计算物理地址
+  *   - TRANSFER: 每周期 128-bit, 等 grant 推进; 读 grant 后转 WAIT_DATA
+  *   - WAIT_DATA: readSync 数据 1 拍延迟后锁存, 回 TRANSFER 写阶段
   *   - DONE: 完成, 检查队列是否有更多描述符
   */
 case class DmaController(cfg: PlluConfig) extends Component {
@@ -120,7 +121,7 @@ case class DmaController(cfg: PlluConfig) extends Component {
   // FSM
   // ===========================================================================
   object DmaState extends SpinalEnum {
-    val IDLE, DISPATCH_READ, DISPATCH_SETUP, TRANSFER, DONE = newElement()
+    val IDLE, DISPATCH_READ, DISPATCH_SETUP, TRANSFER, WAIT_DATA, DONE = newElement()
   }
 
   val state = Reg(DmaState()) init(DmaState.IDLE)
@@ -153,9 +154,6 @@ case class DmaController(cfg: PlluConfig) extends Component {
   val readDataBuf   = Reg(Bits(128 bits)) init(0)
   val readPhase     = Reg(Bool()) init(False)  // True=正在读, False=正在写
 
-  // 出队标记
-  val dequeued = Reg(Bool()) init(False)
-
   // 默认输出
   io.dramReq    := False
   io.dramWr     := False
@@ -181,24 +179,20 @@ case class DmaController(cfg: PlluConfig) extends Component {
       // 有描述符待处理: 开始出队
       when(!queueEmpty) {
         state := DmaState.DISPATCH_READ
-        dequeued := False
       }
     }
 
     is(DmaState.DISPATCH_READ) {
       // readSync 地址已在上周期 rdPtr 上, 数据下一拍可用
-      // 更新 rdPtr 和 count
-      when(!dequeued) {
-        rdPtr := (rdPtr === dmaQueueDepth - 1) ? U(0) | (rdPtr + 1)
-        count := count - 1
-        dequeued := True
-      }
+      // 不在此处更新 rdPtr — readSync 需要 rdPtr 保持稳定一拍
       state := DmaState.DISPATCH_SETUP
     }
 
     is(DmaState.DISPATCH_SETUP) {
       // readSync 数据现在可用
       curDesc := readData
+      // rdPtr 递增在此处: readSync 数据已锁存, 可安全推进
+      rdPtr := (rdPtr === dmaQueueDepth - 1) ? U(0) | (rdPtr + 1)
 
       // 计算物理地址
       val desc = readData
@@ -258,13 +252,12 @@ case class DmaController(cfg: PlluConfig) extends Component {
           // ---------------------------------------------------------------
           is(U"2'b00") {
             when(readPhase) {
-              // 读 DRAM
+              // 读 DRAM (readSync: grant 后需等 1 拍取数据)
               io.dramReq := True
               io.dramWr  := False
               io.dramAddr := dramAddrReg
               when(io.dramGrant) {
-                readDataBuf := io.dramRdData
-                readPhase := False
+                state := DmaState.WAIT_DATA
               }
             } otherwise {
               // 写 L1
@@ -285,13 +278,12 @@ case class DmaController(cfg: PlluConfig) extends Component {
           // ---------------------------------------------------------------
           is(U"2'b01") {
             when(readPhase) {
-              // 读 L1
+              // 读 L1 (readSync: grant 后需等 1 拍取数据)
               io.l1Req  := True
               io.l1Wr   := False
               io.l1Addr := l1AddrReg
               when(io.l1Grant) {
-                readDataBuf := io.l1RdData
-                readPhase := False
+                state := DmaState.WAIT_DATA
               }
             } otherwise {
               // 写 DRAM
@@ -312,13 +304,12 @@ case class DmaController(cfg: PlluConfig) extends Component {
           // ---------------------------------------------------------------
           is(U"2'b10") {
             when(readPhase) {
-              // 读 L2
+              // 读 L2 (readSync: grant 后需等 1 拍取数据)
               io.l2Req  := True
               io.l2Wr   := False
               io.l2Addr := l2AddrReg
               when(io.l2Grant) {
-                readDataBuf := io.l2RdData
-                readPhase := False
+                state := DmaState.WAIT_DATA
               }
             } otherwise {
               // 写 L1
@@ -339,13 +330,12 @@ case class DmaController(cfg: PlluConfig) extends Component {
           // ---------------------------------------------------------------
           is(U"2'b11") {
             when(readPhase) {
-              // 读 L1
+              // 读 L1 (readSync: grant 后需等 1 拍取数据)
               io.l1Req  := True
               io.l1Wr   := False
               io.l1Addr := l1AddrReg
               when(io.l1Grant) {
-                readDataBuf := io.l1RdData
-                readPhase := False
+                state := DmaState.WAIT_DATA
               }
             } otherwise {
               // 写 L2
@@ -372,18 +362,36 @@ case class DmaController(cfg: PlluConfig) extends Component {
       }
     }
 
+    is(DmaState.WAIT_DATA) {
+      // readSync 数据在 grant 后 1 拍可用
+      // 根据方向选择读数据源
+      when(curDesc.direction === U"2'b00") {
+        readDataBuf := io.dramRdData    // DRAM→L1: 源是 DRAM
+      } elsewhen(curDesc.direction === U"2'b10") {
+        readDataBuf := io.l2RdData      // L2→L1: 源是 L2
+      } otherwise {
+        readDataBuf := io.l1RdData      // L1→DRAM / L1→L2: 源是 L1
+      }
+      readPhase := False
+      state := DmaState.TRANSFER
+    }
+
     is(DmaState.DONE) {
+      io.done := True   // 单周期done脉冲
       // 回到 IDLE, 检查队列
       state := DmaState.IDLE
     }
   }
 
-  // count 更新: 入队 +1, 出队 -1 (出队在 DISPATCH_READ)
-  // 注意: 入队和出队可能同时发生
-  when(enqueue && !(state === DmaState.DISPATCH_READ && !dequeued)) {
+  // Unified count logic — single write point to avoid last-writer-wins
+  val dequeueNow = (state === DmaState.DISPATCH_SETUP)
+  when(enqueue && dequeueNow) {
+    // simultaneous enqueue+dequeue: count unchanged
+  }.elsewhen(enqueue) {
     count := count + 1
+  }.elsewhen(dequeueNow) {
+    count := count - 1
   }
-  // 出队已在 DISPATCH_READ 中处理
 
   // ===========================================================================
   // 形式验证断言
