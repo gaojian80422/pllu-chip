@@ -83,6 +83,11 @@ case class Sequencer(cfg: PlluConfig) extends Component {
   val l2WrDataReg      = Reg(Bits(128 bits)) init(0)  // L2_STORE_V: 锁存L1读出的128-bit
   val l2WrDataLatched  = Reg(Bool()) init(False)       // L2_STORE_V: 数据已锁存标志
 
+  // ARGMAX/ARGMIN 延迟写 R[dst+1] (regFile 单写端口, 需额外1周期+bubble)
+  val argWritePending = Reg(Bool()) init(False)
+  val argWriteAddr    = Reg(UInt(4 bits)) init(0)
+  val argWriteData    = Reg(SInt(cfg.regWidth bits)) init(0)
+
   // ==================== 接口默认值 ====================
   // MAC
   io.mac.start      := False
@@ -326,7 +331,13 @@ case class Sequencer(cfg: PlluConfig) extends Component {
       regWriteData := src1Val
     }
     is(4) { // SRC_REDUCE
-      regWriteData := io.reduce.result(15 downto 0).asSInt
+      // ARGMAX(op=3)/ARGMIN(op=4): R[dst]=index(result[31:16]), R[dst+1]=value(result[15:0])
+      // 其他reduce ops: R[dst]=value(result[15:0])
+      val isArgOp = d.imm(2 downto 0) === 3 || d.imm(2 downto 0) === 4
+      regWriteData := Mux(isArgOp,
+        io.reduce.result(31 downto 16).asSInt,
+        io.reduce.result(15 downto 0).asSInt
+      )
     }
     is(5) { // SRC_PQ
       regWriteData := io.pq.popValue.asSInt
@@ -449,8 +460,16 @@ case class Sequencer(cfg: PlluConfig) extends Component {
       }
     }
 
-    // 寄存器写回 (非 LOOP_END，且有写回需求)
-    when(d.regWriteEn && !d.isLoopEnd) {
+    // ARGMAX/ARGMIN 延迟写 R[dst+1]: 上一周期的pending, 优先级最高
+    when(argWritePending) {
+      regFile.io.wen   := True
+      regFile.io.waddr := argWriteAddr
+      regFile.io.wdata := argWriteData
+      argWritePending  := False
+    }
+
+    // 寄存器写回 (非 LOOP_END，且有写回需求，且不与argWrite冲突)
+    when(d.regWriteEn && !d.isLoopEnd && !argWritePending) {
       regFile.io.wen   := True
       regFile.io.waddr := d.dst
       regFile.io.wdata := regWriteData
@@ -526,6 +545,14 @@ case class Sequencer(cfg: PlluConfig) extends Component {
       io.reduce.length  := d.imm(6 downto 3)
       io.reduce.srcAddr := (src1Val.asUInt.resize(16) |<< 4).resized
       io.reduce.dstReg  := d.dst
+      // ARGMAX/ARGMIN: 锁存 value 到下一周期写 R[dst+1], 插入 bubble
+      val isArgOp = d.imm(2 downto 0) === 3 || d.imm(2 downto 0) === 4
+      when(isArgOp) {
+        argWritePending := True
+        argWriteAddr    := (d.dst + 1).resize(4)
+        argWriteData    := io.reduce.result(15 downto 0).asSInt
+        flushNext       := True
+      }
     }
 
     // PQ_PUSH
