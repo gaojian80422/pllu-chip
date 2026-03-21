@@ -524,6 +524,16 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
   dmaController.io.direction := dmaArbiter.io.outDir
   dmaController.io.plluId    := dmaArbiter.io.outPlluId.resize(6)
 
+  // 2D DMA 参数 (DmaRequestArbiter → DmaController)
+  // numRows = outImm2d[6:0]
+  // rowLength = outSrcOfs (R[src1]×16, 已在Sequencer做移位)
+  // srcStride = outDstAddr (R[src2]×16, 已在Sequencer做移位)
+  // dstStride = outDst2d (R[dst]的原始值, 需要×16得字节偏移)
+  dmaController.io.numRows   := dmaArbiter.io.outImm2d(6 downto 0)
+  dmaController.io.rowLength := dmaArbiter.io.outSrcOfs
+  dmaController.io.srcStride := dmaArbiter.io.outDstAddr
+  dmaController.io.dstStride := (dmaArbiter.io.outDst2d |<< 4).resized
+
   // DmaController.done → DmaRequestArbiter → PlluCluster
   dmaArbiter.io.outDone := dmaController.io.done
   for (i <- 0 until cfg.numPllus) {

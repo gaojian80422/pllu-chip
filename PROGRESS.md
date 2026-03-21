@@ -2,17 +2,19 @@
 
 ## 当前状态
 
-**全仓库审查修复完成 — 20项 P0+P1 bug fix** (Python 303 tests PASS)
+**S8+S9 完成 — RTL 最后 2 大项** (Python 331 tests PASS, Verilog全量编译通过)
 
-- 6维度并行审查(60+问题): 计算RTL+控制RTL+存储/SoC RTL+Python sim+测试覆盖+外设RTL
-- 20项修复(4×P0+16×P1): DMA描述符/AXI仲裁器/lane_mask/FP16 denorm/WAIT_DMA/ARGMAX结果格式 等
-- ARGMAX/ARGMIN: R[dst]=index+R[dst+1]=value, 延迟写+bubble机制
-- 时序优化(VecAlu/Reduce/LUT流水线)留待 FPGA 验证
+- S8: DmaController 2D DMA FSM (4新状态: SETUP_2D/ROW_TRANSFER/ROW_WAIT_DATA/ROW_CHECK)
+- S9: PlluFpgaTop 单时钟域版 + PlluAsicTop 骨架 (均含 PlluSocCore 例化+外设stub)
+- PlluFpgaTop: FpgaPll BlackBox + 2FF复位同步器 + LiteDRAM + UART直连 + LED
+- PlluAsicTop: 3时钟域输入 + PlluSocCore + UART + DRAM placeholder
 
 ## 下一步
 
-Phase 2: FPGA验证 (8 PLLU配置上FPGA, 实现 PlluFpgaTop)
-- Top 2 缺口: PlluFpgaTop实现 → DDR4接入
+Phase 2: FPGA验证
+- DDR4 MIG IP 接入 (替换 PlluFpgaTop DRAM stub)
+- XDC 约束文件 + Vivado 综合
+- FPGA 板上功能验证 (UART 通信 → IRAM 加载 → 基础指令执行)
 
 ## 待解决问题
 
@@ -25,6 +27,7 @@ Phase 2: FPGA验证 (8 PLLU配置上FPGA, 实现 PlluFpgaTop)
 
 ## 已完成
 
+- S8+S9: DmaController 2D DMA FSM(SETUP_2D→ROW_TRANSFER⇄ROW_WAIT_DATA→ROW_CHECK, 继承上次DMA_REQ地址/方向) + PlluFpgaTop(FpgaPll+2FF复位+LiteDRAM+UART+LED, fpga配置8 PLLUs) + PlluAsicTop骨架(3时钟域+PlluSocCore+DRAM placeholder), 全量Verilog编译PASS+331 tests PASS
 - 全仓库审查修复(20项): P0×4(DMA描述符off-by-one+AXI仲裁器地址丢失+VEC_OP lane_mask 8-bit+ISA编码修正) + P1×16(DMA读时序WAIT_DATA+WAIT_DMA功能链+L2 AXI grant检查+PlluL2Bridge读延迟+L1 debug/RMW冲突+L2_STORE_V seqGrant+Sequencer同步信号锁存+LOOP_START errorReg+ReduceUnit fp16_gt统一+FP16 denorm flush-to-zero+PQ负数比较+UART FIFO竞争+UART IRQ 9源+L2 stall唤醒+ARGMAX结果格式修正+硬件规格更新), 303 tests PASS
 - 未解决问题修复(4项): ReduceUnit fp16Add升级为Fp16Ops.fp16_add + DMA超时机制(20-bit可配+sticky error+read-to-clear) + RISC-V DRAM接入LiteDRAM(删stub+io.rvDramAxi) + 中断映射修正(bit4=TempAlert+bit5=Watchdog+新增TempAlert模块+GlobalCtrl TEMP_THRESHOLD@0x38), 全量回归PASS
 - SoC平台分层解耦: PlluTileTop→PlluSocCore+PlluSimTop(三层分离)+PhysicalPorts(DramPort/SdPort/SpiPort)+SD/SPI真实连接+GbE AxiLite预留+FpgaTop/AsicTop骨架, 全量测试PASS

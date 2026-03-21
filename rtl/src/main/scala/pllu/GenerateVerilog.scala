@@ -72,4 +72,8 @@ object GenerateVerilog extends App {
   outCfg.generate(PlluCluster(PlluConfig.sim))
   // PlluSimTop (sim配置, 仿真平台顶层)
   outCfg.generate(PlluSimTop(PlluConfig.sim))
+  // PlluFpgaTop (fpga配置, 8 PLLUs, 2×4 mesh)
+  outCfg.generate(PlluFpgaTop(PlluConfig.fpga))
+  // PlluAsicTop (asic配置, 64 PLLUs, 8×8 mesh)
+  outCfg.generate(PlluAsicTop(PlluConfig.asic))
 }

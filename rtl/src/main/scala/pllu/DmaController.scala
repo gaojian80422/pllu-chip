@@ -2,7 +2,7 @@ package pllu
 
 import spinal.core._
 
-/** DMA Controller: 32 深描述符队列 + 4 方向传输
+/** DMA Controller: 32 深描述符队列 + 4 方向传输 + 2D DMA
   *
   * hardware_spec.md §4.4:
   *   - 3 个 32-bit 基地址寄存器 (WEIGHT/KV/ACT)
@@ -11,12 +11,19 @@ import spinal.core._
   *   - 32 深描述符队列 (ASIC), 8 深 (sim)
   *   - Phase 1: 单时钟域 (CDC 集成到 Sub5)
   *
-  * FSM: IDLE → DISPATCH_READ → DISPATCH_SETUP → TRANSFER ⇄ WAIT_DATA → DONE → IDLE
+  * 1D FSM: IDLE → DISPATCH_READ → DISPATCH_SETUP → TRANSFER ⇄ WAIT_DATA → DONE → IDLE
   *   - DISPATCH_READ: readSync 出队描述符 (数据下周期可用)
   *   - DISPATCH_SETUP: 锁存描述符, 递增 rdPtr, 计算物理地址
   *   - TRANSFER: 每周期 128-bit, 等 grant 推进; 读 grant 后转 WAIT_DATA
   *   - WAIT_DATA: readSync 数据 1 拍延迟后锁存, 回 TRANSFER 写阶段
   *   - DONE: 完成, 检查队列是否有更多描述符
+  *
+  * 2D FSM 扩展:
+  *   IDLE → [req2d?] → SETUP_2D → ROW_TRANSFER ⇄ ROW_WAIT_DATA → ROW_CHECK → [rows_done? → DONE : → ROW_TRANSFER]
+  *   - SETUP_2D: 锁存2D参数, 使用上一次DMA_REQ的direction/baseSel/起始地址
+  *   - ROW_TRANSFER: 每行的1D传输, 与TRANSFER逻辑类似
+  *   - ROW_WAIT_DATA: 等readSync数据, 与WAIT_DATA逻辑类似
+  *   - ROW_CHECK: 行完成后更新地址(+stride), 递减行计数器
   */
 case class DmaController(cfg: PlluConfig) extends Component {
   val dmaQueueDepth = cfg.dmaQueueDepth
@@ -24,7 +31,7 @@ case class DmaController(cfg: PlluConfig) extends Component {
   val io = new Bundle {
     // 来自 Sequencer (对应 DmaInterface, swap 不经过 DmaController)
     val req       = in  Bool()
-    val req2d     = in  Bool()     // Phase 1 reserved
+    val req2d     = in  Bool()     // 2D DMA 请求
     val waitDma   = in  Bool()
     val srcOffset = in  UInt(16 bits)
     val dstAddr   = in  UInt(16 bits)
@@ -32,6 +39,12 @@ case class DmaController(cfg: PlluConfig) extends Component {
     val baseSel   = in  UInt(2 bits)
     val direction = in  UInt(2 bits)
     val done      = out Bool()
+
+    // 2D DMA 参数 (来自 DmaRequestArbiter, 源自 Sequencer DMA_REQ_2D)
+    val numRows   = in  UInt(7 bits)    // 行数 (1-128), imm[6:0]
+    val srcStride = in  UInt(16 bits)   // 源行间步长 (R[src2], 已×16)
+    val dstStride = in  UInt(16 bits)   // 目标行间步长 (R[dst], 已×16)
+    val rowLength = in  UInt(16 bits)   // 每行字节数 (R[src1], 已×16)
 
     // 基地址寄存器 (RISC-V MMIO)
     val baseRegWr   = in  Bool()
@@ -121,7 +134,8 @@ case class DmaController(cfg: PlluConfig) extends Component {
   // FSM
   // ===========================================================================
   object DmaState extends SpinalEnum {
-    val IDLE, DISPATCH_READ, DISPATCH_SETUP, TRANSFER, WAIT_DATA, DONE = newElement()
+    val IDLE, DISPATCH_READ, DISPATCH_SETUP, TRANSFER, WAIT_DATA, DONE,
+        SETUP_2D, ROW_TRANSFER, ROW_WAIT_DATA, ROW_CHECK = newElement()
   }
 
   val state = Reg(DmaState()) init(DmaState.IDLE)
@@ -154,6 +168,25 @@ case class DmaController(cfg: PlluConfig) extends Component {
   val readDataBuf   = Reg(Bits(128 bits)) init(0)
   val readPhase     = Reg(Bool()) init(False)  // True=正在读, False=正在写
 
+  // ===========================================================================
+  // 2D DMA 寄存器
+  // ===========================================================================
+  val rowsRemaining  = Reg(UInt(7 bits)) init(0)      // 剩余行数
+  val rowBytesLeft   = Reg(UInt(16 bits)) init(0)      // 当前行剩余字节数
+  val rowLengthReg   = Reg(UInt(16 bits)) init(0)      // 每行字节数 (锁存)
+  val srcStrideReg   = Reg(UInt(16 bits)) init(0)      // 源行间步长 (锁存)
+  val dstStrideReg   = Reg(UInt(16 bits)) init(0)      // 目标行间步长 (锁存)
+  // 2D 行首地址 (每行传输开始时的地址基准)
+  val srcRowBase     = Reg(UInt(32 bits)) init(0)      // 源端行首地址 (DRAM/L2)
+  val dstRowBase     = Reg(UInt(16 bits)) init(0)      // 目标端行首地址 (L1)
+  // 锁存的 direction/baseSel/起始地址 (继承上一次 DMA_REQ)
+  val latchedDir     = Reg(UInt(2 bits)) init(0)
+  val latchedBaseSel = Reg(UInt(2 bits)) init(0)
+  // 上一次 DMA_REQ 的起始地址 (DISPATCH_SETUP 时锁存)
+  val latchedDramAddr = Reg(UInt(32 bits)) init(0)
+  val latchedL2Addr   = Reg(UInt(23 bits)) init(0)
+  val latchedL1Addr   = Reg(UInt(16 bits)) init(0)
+
   // 默认输出
   io.dramReq    := False
   io.dramWr     := False
@@ -170,14 +203,39 @@ case class DmaController(cfg: PlluConfig) extends Component {
   io.busy       := state =/= DmaState.IDLE || !queueEmpty
   io.done       := False
 
+  // 锁存 direction/baseSel: 每次 DMA_REQ 入队时更新 (2D DMA 继承)
+  when(enqueue) {
+    latchedDir     := io.direction
+    latchedBaseSel := io.baseSel
+  }
+
+  // 2D DMA 参数锁存寄存器 (在 req2d 脉冲周期捕获, SETUP_2D 使用)
+  val req2dRowLength = Reg(UInt(16 bits)) init(0)
+  val req2dSrcStride = Reg(UInt(16 bits)) init(0)
+  val req2dDstStride = Reg(UInt(16 bits)) init(0)
+  val req2dNumRows   = Reg(UInt(7 bits)) init(0)
+  val req2dSrcOffset = Reg(UInt(16 bits)) init(0)
+  val req2dDstAddr   = Reg(UInt(16 bits)) init(0)
+
   switch(state) {
     is(DmaState.IDLE) {
       // waitDma: 队列空且 FSM 空闲时 done
       when(io.waitDma && queueEmpty) {
         io.done := True
       }
+      // 2D DMA 请求优先检查 (不经过描述符队列, 直接启动)
+      // 在 IDLE→SETUP_2D 转换时锁存所有2D参数 (单周期脉冲, 下周期可能无效)
+      when(io.req2d) {
+        req2dRowLength := io.rowLength
+        req2dSrcStride := io.srcStride
+        req2dDstStride := io.dstStride
+        req2dNumRows   := io.numRows
+        req2dSrcOffset := io.srcOffset
+        req2dDstAddr   := io.dstAddr
+        state := DmaState.SETUP_2D
+      }
       // 有描述符待处理: 开始出队
-      when(!queueEmpty) {
+      .elsewhen(!queueEmpty) {
         state := DmaState.DISPATCH_READ
       }
     }
@@ -235,6 +293,36 @@ case class DmaController(cfg: PlluConfig) extends Component {
       bytesRemaining := (desc.length << 4).resize(14 bits)  // length × 16
       readPhase := True  // 开始时先读
       timeoutCounter := io.timeoutCfg  // 初始化超时计数器
+
+      // 锁存起始地址 (2D DMA 继承), 使用本周期计算的地址值
+      // 注意: SpinalHDL Reg 写入后同一周期读取仍得到旧值,
+      // 所以必须重新计算与 dramAddrReg 赋值相同的表达式
+      switch(desc.direction) {
+        is(U"2'b00") {
+          latchedDramAddr := Mux(desc.baseSel < 3,
+            baseRegs(desc.baseSel.resized) + srcOff16, srcOff16)
+          latchedL1Addr   := dstOff16
+          latchedL2Addr   := l2AddrReg  // 保持
+        }
+        is(U"2'b01") {
+          val dstLatch32 = (desc.dstAddr << 4).resize(32 bits)
+          latchedL1Addr   := (desc.srcOffset << 4).resize(16 bits)
+          latchedDramAddr := Mux(desc.baseSel < 3,
+            baseRegs(desc.baseSel.resized) + dstLatch32, dstLatch32)
+          latchedL2Addr   := l2AddrReg  // 保持
+        }
+        is(U"2'b10") {
+          latchedL2Addr   := srcOff16.resize(23 bits)
+          latchedL1Addr   := dstOff16
+          latchedDramAddr := dramAddrReg  // 保持
+        }
+        is(U"2'b11") {
+          latchedL1Addr   := (desc.srcOffset << 4).resize(16 bits)
+          latchedL2Addr   := (desc.dstAddr << 4).resize(23 bits)
+          latchedDramAddr := dramAddrReg  // 保持
+        }
+      }
+
       state := DmaState.TRANSFER
     }
 
@@ -374,6 +462,223 @@ case class DmaController(cfg: PlluConfig) extends Component {
       }
       readPhase := False
       state := DmaState.TRANSFER
+    }
+
+    // =================================================================
+    // 2D DMA FSM 状态
+    // =================================================================
+
+    is(DmaState.SETUP_2D) {
+      // 使用上一次 DMA_REQ 锁存的 direction/baseSel
+      curDesc.direction := latchedDir
+      curDesc.baseSel   := latchedBaseSel
+      // 使用 IDLE 周期锁存的2D参数
+      rowLengthReg  := req2dRowLength
+      srcStrideReg  := req2dSrcStride
+      dstStrideReg  := req2dDstStride
+      rowsRemaining := req2dNumRows
+
+      // 首行地址使用上一次 DMA_REQ 的起始地址 (latchedDramAddr/latchedL2Addr/latchedL1Addr)
+      // 这些在 DISPATCH_SETUP 时被锁存, 保存了上一次 DMA_REQ 计算的起始位置
+      switch(latchedDir) {
+        is(U"2'b00") {
+          // DRAM→L1: 继承上次 DRAM/L1 起始地址
+          dramAddrReg := latchedDramAddr
+          l1AddrReg   := latchedL1Addr
+          srcRowBase  := latchedDramAddr
+          dstRowBase  := latchedL1Addr
+        }
+        is(U"2'b01") {
+          // L1→DRAM: 继承上次 L1/DRAM 起始地址
+          l1AddrReg   := latchedL1Addr
+          dramAddrReg := latchedDramAddr
+          srcRowBase  := latchedL1Addr.resize(32)
+          dstRowBase  := latchedL1Addr  // dstRowBase 跟踪L1侧
+        }
+        is(U"2'b10") {
+          // L2→L1
+          l2AddrReg  := latchedL2Addr
+          l1AddrReg  := latchedL1Addr
+          srcRowBase := latchedL2Addr.resize(32)
+          dstRowBase := latchedL1Addr
+        }
+        is(U"2'b11") {
+          // L1→L2
+          l1AddrReg  := latchedL1Addr
+          l2AddrReg  := latchedL2Addr
+          srcRowBase := latchedL1Addr.resize(32)
+          dstRowBase := latchedL1Addr
+        }
+      }
+
+      rowBytesLeft   := req2dRowLength
+      readPhase      := True
+      timeoutCounter := io.timeoutCfg
+      state          := DmaState.ROW_TRANSFER
+    }
+
+    is(DmaState.ROW_TRANSFER) {
+      when(rowBytesLeft === 0) {
+        state := DmaState.ROW_CHECK
+      } elsewhen(io.timeoutCfg =/= 0 && timeoutCounter === 0) {
+        // 超时
+        timeoutErrorReg := True
+        state := DmaState.DONE
+      } otherwise {
+        // 复用 1D TRANSFER 的读写逻辑, 使用 curDesc.direction
+        switch(curDesc.direction) {
+          is(U"2'b00") {
+            when(readPhase) {
+              io.dramReq := True
+              io.dramWr  := False
+              io.dramAddr := dramAddrReg
+              when(io.dramGrant) {
+                state := DmaState.ROW_WAIT_DATA
+              }
+            } otherwise {
+              io.l1Req    := True
+              io.l1Wr     := True
+              io.l1Addr   := l1AddrReg
+              io.l1WrData := readDataBuf
+              when(io.l1Grant) {
+                dramAddrReg  := dramAddrReg + 16
+                l1AddrReg    := l1AddrReg + 16
+                rowBytesLeft := rowBytesLeft - 16
+                readPhase    := True
+              }
+            }
+          }
+          is(U"2'b01") {
+            when(readPhase) {
+              io.l1Req  := True
+              io.l1Wr   := False
+              io.l1Addr := l1AddrReg
+              when(io.l1Grant) {
+                state := DmaState.ROW_WAIT_DATA
+              }
+            } otherwise {
+              io.dramReq    := True
+              io.dramWr     := True
+              io.dramAddr   := dramAddrReg
+              io.dramWrData := readDataBuf
+              when(io.dramGrant) {
+                l1AddrReg    := l1AddrReg + 16
+                dramAddrReg  := dramAddrReg + 16
+                rowBytesLeft := rowBytesLeft - 16
+                readPhase    := True
+              }
+            }
+          }
+          is(U"2'b10") {
+            when(readPhase) {
+              io.l2Req  := True
+              io.l2Wr   := False
+              io.l2Addr := l2AddrReg
+              when(io.l2Grant) {
+                state := DmaState.ROW_WAIT_DATA
+              }
+            } otherwise {
+              io.l1Req    := True
+              io.l1Wr     := True
+              io.l1Addr   := l1AddrReg
+              io.l1WrData := readDataBuf
+              when(io.l1Grant) {
+                l2AddrReg    := l2AddrReg + 16
+                l1AddrReg    := l1AddrReg + 16
+                rowBytesLeft := rowBytesLeft - 16
+                readPhase    := True
+              }
+            }
+          }
+          is(U"2'b11") {
+            when(readPhase) {
+              io.l1Req  := True
+              io.l1Wr   := False
+              io.l1Addr := l1AddrReg
+              when(io.l1Grant) {
+                state := DmaState.ROW_WAIT_DATA
+              }
+            } otherwise {
+              io.l2Req    := True
+              io.l2Wr     := True
+              io.l2Addr   := l2AddrReg
+              io.l2WrData := readDataBuf
+              when(io.l2Grant) {
+                l1AddrReg    := l1AddrReg + 16
+                l2AddrReg    := l2AddrReg + 16
+                rowBytesLeft := rowBytesLeft - 16
+                readPhase    := True
+              }
+            }
+          }
+        }
+        // 超时计数器
+        val anyGrant2d = io.dramGrant || io.l2Grant || io.l1Grant
+        when(anyGrant2d) {
+          timeoutCounter := io.timeoutCfg
+        } elsewhen(io.timeoutCfg =/= 0 && timeoutCounter =/= 0) {
+          timeoutCounter := timeoutCounter - 1
+        }
+      }
+    }
+
+    is(DmaState.ROW_WAIT_DATA) {
+      // readSync 数据在 grant 后 1 拍可用 (与 WAIT_DATA 逻辑相同)
+      when(curDesc.direction === U"2'b00") {
+        readDataBuf := io.dramRdData
+      } elsewhen(curDesc.direction === U"2'b10") {
+        readDataBuf := io.l2RdData
+      } otherwise {
+        readDataBuf := io.l1RdData
+      }
+      readPhase := False
+      state := DmaState.ROW_TRANSFER
+    }
+
+    is(DmaState.ROW_CHECK) {
+      // 当前行传输完成, 检查是否还有更多行
+      when(rowsRemaining <= 1) {
+        // 所有行完成
+        state := DmaState.DONE
+      } otherwise {
+        // 更新行首地址: 加步长
+        rowsRemaining := rowsRemaining - 1
+
+        switch(curDesc.direction) {
+          is(U"2'b00") {
+            // DRAM→L1: src(DRAM)加srcStride, dst(L1)加dstStride
+            srcRowBase  := srcRowBase + srcStrideReg.resize(32)
+            dstRowBase  := dstRowBase + dstStrideReg
+            dramAddrReg := srcRowBase + srcStrideReg.resize(32)
+            l1AddrReg   := dstRowBase + dstStrideReg
+          }
+          is(U"2'b01") {
+            // L1→DRAM: src(L1)加srcStride, dst(DRAM)加dstStride
+            srcRowBase  := srcRowBase + srcStrideReg.resize(32)
+            dstRowBase  := dstRowBase + dstStrideReg
+            l1AddrReg   := srcRowBase.resize(16) + srcStrideReg
+            dramAddrReg := (dstRowBase + dstStrideReg).resize(32)
+          }
+          is(U"2'b10") {
+            // L2→L1: src(L2)加srcStride, dst(L1)加dstStride
+            srcRowBase  := srcRowBase + srcStrideReg.resize(32)
+            dstRowBase  := dstRowBase + dstStrideReg
+            l2AddrReg   := (srcRowBase + srcStrideReg.resize(32)).resize(23)
+            l1AddrReg   := dstRowBase + dstStrideReg
+          }
+          is(U"2'b11") {
+            // L1→L2: src(L1)加srcStride, dst(L2)加dstStride
+            srcRowBase  := srcRowBase + srcStrideReg.resize(32)
+            dstRowBase  := dstRowBase + dstStrideReg
+            l1AddrReg   := srcRowBase.resize(16) + srcStrideReg
+            l2AddrReg   := (dstRowBase + dstStrideReg).resize(23)
+          }
+        }
+
+        rowBytesLeft := rowLengthReg
+        readPhase    := True
+        state        := DmaState.ROW_TRANSFER
+      }
     }
 
     is(DmaState.DONE) {
