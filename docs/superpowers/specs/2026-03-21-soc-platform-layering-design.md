@@ -84,13 +84,15 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
     val spi       = master(SpiPort())
 
     // UART
-    val uart_tx   = out Bool()
-    val uart_rx   = in  Bool()
+    val uartTx = out Bool()
+    val uartRx = in  Bool()
 
-    // GPIO + LED
-    val gpio_out  = out Bits(8 bits)
-    val gpio_in   = in  Bits(8 bits)
-    val led       = out Bits(3 bits)
+    // LED
+    val led = out Bits(3 bits)
+
+    // GPIO
+    val gpioIn  = in  Bits(8 bits)
+    val gpioOut = out Bits(8 bits)
   }
 }
 ```
@@ -142,11 +144,11 @@ case class PlluSimTop(cfg: PlluConfig) extends Component {
   socCore.io.rst_io_n := !ClockDomain.current.readResetWire
 
   // UART/GPIO/LED 直通
-  io.uartTx := socCore.io.uart_tx
-  socCore.io.uart_rx := io.uartRx
+  io.uartTx := socCore.io.uartTx
+  socCore.io.uartRx := io.uartRx
   io.led := socCore.io.led
-  io.gpioOut := socCore.io.gpio_out
-  socCore.io.gpio_in := io.gpioIn
+  io.gpioOut := socCore.io.gpioOut
+  socCore.io.gpioIn := io.gpioIn
 
   // DRAM 直通（让 cocotb 测试可以观测/驱动）
   io.dramReq    := socCore.io.dram.req
