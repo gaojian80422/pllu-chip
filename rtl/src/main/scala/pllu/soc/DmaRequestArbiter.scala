@@ -26,6 +26,8 @@ case class DmaRequestArbiter(numPllus: Int = 4) extends Component {
     val plluLen     = in  Vec(UInt(10 bits), numPllus)
     val plluBaseSel = in  Vec(UInt(2 bits), numPllus)
     val plluDir     = in  Vec(UInt(2 bits), numPllus)
+    val plluDst2d   = in  Vec(UInt(16 bits), numPllus)
+    val plluImm2d   = in  Vec(UInt(14 bits), numPllus)
 
     // 仲裁后输出的单路请求（送往DmaController）
     val outReq     = out Bool()
@@ -35,6 +37,8 @@ case class DmaRequestArbiter(numPllus: Int = 4) extends Component {
     val outLen     = out UInt(10 bits)
     val outBaseSel = out UInt(2 bits)
     val outDir     = out UInt(2 bits)
+    val outDst2d   = out UInt(16 bits)
+    val outImm2d   = out UInt(14 bits)
     val outPlluId  = out UInt(arbBits bits)
 
     // 完成信号：来自DmaController，路由到正确的PLLU
@@ -72,6 +76,8 @@ case class DmaRequestArbiter(numPllus: Int = 4) extends Component {
   io.outLen     := io.plluLen(selId)
   io.outBaseSel := io.plluBaseSel(selId)
   io.outDir     := io.plluDir(selId)
+  io.outDst2d   := io.plluDst2d(selId)
+  io.outImm2d   := io.plluImm2d(selId)
   io.outPlluId  := selId
 
   // ===========================================================================

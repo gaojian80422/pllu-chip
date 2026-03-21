@@ -460,6 +460,8 @@ case class PlluTileTop(cfg: PlluConfig) extends Component {
     dmaArbiter.io.plluLen(i)     := plluCluster.io.dmaLen(i)
     dmaArbiter.io.plluBaseSel(i) := plluCluster.io.dmaBaseSel(i)
     dmaArbiter.io.plluDir(i)     := plluCluster.io.dmaDir(i)
+    dmaArbiter.io.plluDst2d(i)   := plluCluster.io.dmaDst2d(i)
+    dmaArbiter.io.plluImm2d(i)   := plluCluster.io.dmaImm2d(i)
   }
 
   // DmaRequestArbiter → DmaController

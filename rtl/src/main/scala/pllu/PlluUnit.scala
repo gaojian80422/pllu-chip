@@ -1,6 +1,7 @@
 package pllu
 
 import spinal.core._
+import spinal.core.formal._
 
 /** PlluUnit — 单PLLU顶层集成模块
   *
@@ -235,8 +236,10 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
                                lutUnit.io.exec_out ## lutUnit.io.exec_out
   feedbackMux.io.reduce_out := reduceUnit.io.prefix_out
 
-  // 配置: 来自Sequencer的SET_ROUTE指令
-  feedbackMux.io.config := seq.io.config.routeVal
+  // 配置: 来自Sequencer的SET_ROUTE指令 (锁存, routeVal只在执行周期有效)
+  val feedbackConfig = Reg(Bits(8 bits)) init(0)
+  when(seq.io.config.setRoute) { feedbackConfig := seq.io.config.routeVal }
+  feedbackMux.io.config := feedbackConfig
 
   // ==========================================================================
   // L1 SRAM 连线
@@ -345,14 +348,10 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
   when(macArray.io.busy) {
     ctrMac := ctrMac + 1
   }
-  when(seq.io.dma.waitDma && !io.dmaDone) {
+  // stall周期计数: 使用seq.io.stalled信号(持续为True直到stall解除)
+  // 简化方案: 所有stall统一计入ctrStallDma
+  when(seq.io.stalled) {
     ctrStallDma := ctrStallDma + 1
-  }
-  when(seq.io.sync.waitMsg && !msgInterface.io.rx_msg_valid) {
-    ctrStallMsg := ctrStallMsg + 1
-  }
-  when(seq.io.sync.barrier && !io.barrierDone) {
-    ctrStallBar := ctrStallBar + 1
   }
   when(!seq.io.halted) {
     ctrAlive := ctrAlive + 1
@@ -503,7 +502,31 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
   // 复位/停止逻辑
   // ==========================================================================
   when(io.stop) {
-    // 强制停止: 暂时通过halt方式, Sequencer下一拍检测到halt
-    // Sequencer没有直接stop端口, 在后续版本中可以扩展
+    // TODO: Sequencer目前没有stop输入端口, 后续版本需添加
+    // 暂时通过置位debugHalt间接停止(Sequencer下次start前会清除)
+    debugHalt := True
+  }
+
+  // ==========================================================================
+  // 形式验证断言
+  // ==========================================================================
+  GenerationFlags.formal {
+    assumeInitial(clockDomain.isResetActive)
+
+    // 属性1: L1同一时刻最多一个grant (互斥)
+    val grantCount = l1Sram.io.macGrant.asUInt(3 bits) +^
+                     l1Sram.io.dmaGrant.asUInt(3 bits) +^
+                     l1Sram.io.seqGrant.asUInt(3 bits) +^
+                     l1Sram.io.dbgGrant.asUInt(3 bits)
+    assert(grantCount <= 1)
+
+    // 属性2: 双缓冲不变式 — MAC读半区 ≠ DMA写半区 (当两者同时有grant时)
+    when(l1Sram.io.macGrant && l1Sram.io.dmaGrant && l1Sram.io.dmaWr) {
+      assert(l1Sram.io.macRdAddr.msb =/= l1Sram.io.dmaAddr.msb)
+    }
+
+    // 属性3: halted 与 busy 互斥 (状态一致性)
+    // busy = !halted, halted = halted, 两者不应同时为真
+    assert(!(io.busy && io.halted))
   }
 }

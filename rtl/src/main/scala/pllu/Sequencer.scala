@@ -206,12 +206,14 @@ case class Sequencer(cfg: PlluConfig) extends Component {
 
   // ==================== Start 逻辑 ====================
   when(io.start && !running) {
-    running   := True
-    haltedReg := False
-    errorReg  := False
-    pc        := 0
-    deValid   := False
-    flushNext := False
+    running       := True
+    haltedReg     := False
+    errorReg      := False
+    pc            := 0
+    deValid       := False
+    flushNext     := False
+    stallWait     := 0
+    stallWaitMask := 0
   }
 
   // ==================== Decode 阶段 ====================
@@ -436,11 +438,11 @@ case class Sequencer(cfg: PlluConfig) extends Component {
       io.mac.kCount     := d.imm
     }
 
-    // MAC_CONFIG: imm 编码 mode/accum/outputMode
+    // MAC_CONFIG: imm[1:0]=精度, imm[3:2]=累加, imm[4]=输出模式
     when(d.isMacConfig) {
       io.mac.mode       := d.imm(1 downto 0)
-      io.mac.accum      := d.imm(2)
-      io.mac.outputMode := d.imm(3)
+      io.mac.accum      := d.imm(3 downto 2).orR  // imm[3:2]非零即续累加
+      io.mac.outputMode := d.imm(4)               // imm[4]=输出模式
     }
 
     // VEC_OP

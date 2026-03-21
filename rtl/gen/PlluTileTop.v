@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : PlluTileTop
-// Git hash  : 542012037c6c0cb1c65014000a282cee95b5041d
+// Git hash  : 3d2d1af80d664733c76413226a099747093655f9
 
 `timescale 1ns/1ps
 
@@ -131,6 +131,8 @@ module PlluTileTop (
   wire       [9:0]    dmaArbiter_io_outLen;
   wire       [1:0]    dmaArbiter_io_outBaseSel;
   wire       [1:0]    dmaArbiter_io_outDir;
+  wire       [15:0]   dmaArbiter_io_outDst2d;
+  wire       [13:0]   dmaArbiter_io_outImm2d;
   wire       [1:0]    dmaArbiter_io_outPlluId;
   wire                dmaArbiter_io_plluDone_0;
   wire                dmaArbiter_io_plluDone_1;
@@ -458,42 +460,42 @@ module PlluTileTop (
   reg        [31:0]   dmaAxiSlave_rData;
   wire                when_PlluTileTop_l325;
   wire                when_PlluTileTop_l336;
-  reg                 when_PlluTileTop_l564;
-  reg                 _zz_when_PlluTileTop_l574;
-  reg                 _zz_when_PlluTileTop_l574_1;
-  wire                when_PlluTileTop_l574;
-  reg                 _zz_when_PlluTileTop_l583;
-  wire                when_PlluTileTop_l583;
-  reg                 _zz_when_PlluTileTop_l593;
-  reg                 _zz_when_PlluTileTop_l602;
-  wire                when_PlluTileTop_l593;
-  wire                when_PlluTileTop_l602;
-  reg                 when_PlluTileTop_l564_1;
-  reg                 _zz_when_PlluTileTop_l574_2;
-  reg                 _zz_when_PlluTileTop_l574_3;
-  wire                when_PlluTileTop_l574_1;
-  reg                 _zz_when_PlluTileTop_l583_1;
-  wire                when_PlluTileTop_l583_1;
-  reg                 _zz_when_PlluTileTop_l593_1;
-  reg                 _zz_when_PlluTileTop_l602_1;
-  wire                when_PlluTileTop_l593_1;
-  wire                when_PlluTileTop_l602_1;
-  reg                 when_PlluTileTop_l564_2;
-  reg                 _zz_when_PlluTileTop_l574_4;
-  reg                 _zz_when_PlluTileTop_l574_5;
-  wire                when_PlluTileTop_l574_2;
-  reg                 _zz_when_PlluTileTop_l583_2;
-  wire                when_PlluTileTop_l583_2;
-  reg                 _zz_when_PlluTileTop_l593_2;
-  reg                 _zz_when_PlluTileTop_l602_2;
-  wire                when_PlluTileTop_l593_2;
-  wire                when_PlluTileTop_l602_2;
+  reg                 when_PlluTileTop_l566;
+  reg                 _zz_when_PlluTileTop_l576;
+  reg                 _zz_when_PlluTileTop_l576_1;
+  wire                when_PlluTileTop_l576;
+  reg                 _zz_when_PlluTileTop_l585;
+  wire                when_PlluTileTop_l585;
+  reg                 _zz_when_PlluTileTop_l595;
+  reg                 _zz_when_PlluTileTop_l604;
+  wire                when_PlluTileTop_l595;
+  wire                when_PlluTileTop_l604;
+  reg                 when_PlluTileTop_l566_1;
+  reg                 _zz_when_PlluTileTop_l576_2;
+  reg                 _zz_when_PlluTileTop_l576_3;
+  wire                when_PlluTileTop_l576_1;
+  reg                 _zz_when_PlluTileTop_l585_1;
+  wire                when_PlluTileTop_l585_1;
+  reg                 _zz_when_PlluTileTop_l595_1;
+  reg                 _zz_when_PlluTileTop_l604_1;
+  wire                when_PlluTileTop_l595_1;
+  wire                when_PlluTileTop_l604_1;
+  reg                 when_PlluTileTop_l566_2;
+  reg                 _zz_when_PlluTileTop_l576_4;
+  reg                 _zz_when_PlluTileTop_l576_5;
+  wire                when_PlluTileTop_l576_2;
+  reg                 _zz_when_PlluTileTop_l585_2;
+  wire                when_PlluTileTop_l585_2;
+  reg                 _zz_when_PlluTileTop_l595_2;
+  reg                 _zz_when_PlluTileTop_l604_2;
+  wire                when_PlluTileTop_l595_2;
+  wire                when_PlluTileTop_l604_2;
   wire                plluAnyError;
   reg        [3:0]    errorBits;
-  wire                when_PlluTileTop_l501;
-  wire                when_PlluTileTop_l501_1;
-  wire                when_PlluTileTop_l501_2;
-  wire                when_PlluTileTop_l501_3;
+  wire                when_PlluTileTop_l503;
+  wire                when_PlluTileTop_l503_1;
+  wire                when_PlluTileTop_l503_2;
+  wire                when_PlluTileTop_l503_3;
 
   assign _zz_dmaAxiSlave_rData_1 = dmaController_1_io_queueCnt;
   assign _zz_dmaAxiSlave_rData = {12'd0, _zz_dmaAxiSlave_rData_1};
@@ -667,6 +669,14 @@ module PlluTileTop (
     .io_plluDir_1     (plluCluster_1_io_dmaDir_1[1:0]     ), //i
     .io_plluDir_2     (plluCluster_1_io_dmaDir_2[1:0]     ), //i
     .io_plluDir_3     (plluCluster_1_io_dmaDir_3[1:0]     ), //i
+    .io_plluDst2d_0   (plluCluster_1_io_dmaDst2d_0[15:0]  ), //i
+    .io_plluDst2d_1   (plluCluster_1_io_dmaDst2d_1[15:0]  ), //i
+    .io_plluDst2d_2   (plluCluster_1_io_dmaDst2d_2[15:0]  ), //i
+    .io_plluDst2d_3   (plluCluster_1_io_dmaDst2d_3[15:0]  ), //i
+    .io_plluImm2d_0   (plluCluster_1_io_dmaImm2d_0[13:0]  ), //i
+    .io_plluImm2d_1   (plluCluster_1_io_dmaImm2d_1[13:0]  ), //i
+    .io_plluImm2d_2   (plluCluster_1_io_dmaImm2d_2[13:0]  ), //i
+    .io_plluImm2d_3   (plluCluster_1_io_dmaImm2d_3[13:0]  ), //i
     .io_outReq        (dmaArbiter_io_outReq               ), //o
     .io_outReq2d      (dmaArbiter_io_outReq2d             ), //o
     .io_outSrcOfs     (dmaArbiter_io_outSrcOfs[15:0]      ), //o
@@ -674,6 +684,8 @@ module PlluTileTop (
     .io_outLen        (dmaArbiter_io_outLen[9:0]          ), //o
     .io_outBaseSel    (dmaArbiter_io_outBaseSel[1:0]      ), //o
     .io_outDir        (dmaArbiter_io_outDir[1:0]          ), //o
+    .io_outDst2d      (dmaArbiter_io_outDst2d[15:0]       ), //o
+    .io_outImm2d      (dmaArbiter_io_outImm2d[13:0]       ), //o
     .io_outPlluId     (dmaArbiter_io_outPlluId[1:0]       ), //o
     .io_outDone       (dmaController_1_io_done            ), //i
     .io_plluDone_0    (dmaArbiter_io_plluDone_0           ), //o
@@ -885,59 +897,59 @@ module PlluTileTop (
     .io_slv_2_r_payload_data  (dmaAxiSlave_rData[31:0]                        ), //i
     .io_slv_2_r_payload_resp  (2'b00                                          ), //i
     .io_slv_3_aw_valid        (mmioDecoder_1_io_slv_3_aw_valid                ), //o
-    .io_slv_3_aw_ready        (when_PlluTileTop_l564                          ), //i
+    .io_slv_3_aw_ready        (when_PlluTileTop_l566                          ), //i
     .io_slv_3_aw_payload_addr (mmioDecoder_1_io_slv_3_aw_payload_addr[31:0]   ), //o
     .io_slv_3_aw_payload_prot (mmioDecoder_1_io_slv_3_aw_payload_prot[2:0]    ), //o
     .io_slv_3_w_valid         (mmioDecoder_1_io_slv_3_w_valid                 ), //o
-    .io_slv_3_w_ready         (when_PlluTileTop_l564                          ), //i
+    .io_slv_3_w_ready         (when_PlluTileTop_l566                          ), //i
     .io_slv_3_w_payload_data  (mmioDecoder_1_io_slv_3_w_payload_data[31:0]    ), //o
     .io_slv_3_w_payload_strb  (mmioDecoder_1_io_slv_3_w_payload_strb[3:0]     ), //o
-    .io_slv_3_b_valid         (_zz_when_PlluTileTop_l583                      ), //i
+    .io_slv_3_b_valid         (_zz_when_PlluTileTop_l585                      ), //i
     .io_slv_3_b_ready         (mmioDecoder_1_io_slv_3_b_ready                 ), //o
     .io_slv_3_b_payload_resp  (2'b00                                          ), //i
     .io_slv_3_ar_valid        (mmioDecoder_1_io_slv_3_ar_valid                ), //o
-    .io_slv_3_ar_ready        (_zz_when_PlluTileTop_l593                      ), //i
+    .io_slv_3_ar_ready        (_zz_when_PlluTileTop_l595                      ), //i
     .io_slv_3_ar_payload_addr (mmioDecoder_1_io_slv_3_ar_payload_addr[31:0]   ), //o
     .io_slv_3_ar_payload_prot (mmioDecoder_1_io_slv_3_ar_payload_prot[2:0]    ), //o
-    .io_slv_3_r_valid         (_zz_when_PlluTileTop_l602                      ), //i
+    .io_slv_3_r_valid         (_zz_when_PlluTileTop_l604                      ), //i
     .io_slv_3_r_ready         (mmioDecoder_1_io_slv_3_r_ready                 ), //o
     .io_slv_3_r_payload_data  (32'h0                                          ), //i
     .io_slv_3_r_payload_resp  (2'b00                                          ), //i
     .io_slv_4_aw_valid        (mmioDecoder_1_io_slv_4_aw_valid                ), //o
-    .io_slv_4_aw_ready        (when_PlluTileTop_l564_1                        ), //i
+    .io_slv_4_aw_ready        (when_PlluTileTop_l566_1                        ), //i
     .io_slv_4_aw_payload_addr (mmioDecoder_1_io_slv_4_aw_payload_addr[31:0]   ), //o
     .io_slv_4_aw_payload_prot (mmioDecoder_1_io_slv_4_aw_payload_prot[2:0]    ), //o
     .io_slv_4_w_valid         (mmioDecoder_1_io_slv_4_w_valid                 ), //o
-    .io_slv_4_w_ready         (when_PlluTileTop_l564_1                        ), //i
+    .io_slv_4_w_ready         (when_PlluTileTop_l566_1                        ), //i
     .io_slv_4_w_payload_data  (mmioDecoder_1_io_slv_4_w_payload_data[31:0]    ), //o
     .io_slv_4_w_payload_strb  (mmioDecoder_1_io_slv_4_w_payload_strb[3:0]     ), //o
-    .io_slv_4_b_valid         (_zz_when_PlluTileTop_l583_1                    ), //i
+    .io_slv_4_b_valid         (_zz_when_PlluTileTop_l585_1                    ), //i
     .io_slv_4_b_ready         (mmioDecoder_1_io_slv_4_b_ready                 ), //o
     .io_slv_4_b_payload_resp  (2'b00                                          ), //i
     .io_slv_4_ar_valid        (mmioDecoder_1_io_slv_4_ar_valid                ), //o
-    .io_slv_4_ar_ready        (_zz_when_PlluTileTop_l593_1                    ), //i
+    .io_slv_4_ar_ready        (_zz_when_PlluTileTop_l595_1                    ), //i
     .io_slv_4_ar_payload_addr (mmioDecoder_1_io_slv_4_ar_payload_addr[31:0]   ), //o
     .io_slv_4_ar_payload_prot (mmioDecoder_1_io_slv_4_ar_payload_prot[2:0]    ), //o
-    .io_slv_4_r_valid         (_zz_when_PlluTileTop_l602_1                    ), //i
+    .io_slv_4_r_valid         (_zz_when_PlluTileTop_l604_1                    ), //i
     .io_slv_4_r_ready         (mmioDecoder_1_io_slv_4_r_ready                 ), //o
     .io_slv_4_r_payload_data  (32'h0                                          ), //i
     .io_slv_4_r_payload_resp  (2'b00                                          ), //i
     .io_slv_5_aw_valid        (mmioDecoder_1_io_slv_5_aw_valid                ), //o
-    .io_slv_5_aw_ready        (when_PlluTileTop_l564_2                        ), //i
+    .io_slv_5_aw_ready        (when_PlluTileTop_l566_2                        ), //i
     .io_slv_5_aw_payload_addr (mmioDecoder_1_io_slv_5_aw_payload_addr[31:0]   ), //o
     .io_slv_5_aw_payload_prot (mmioDecoder_1_io_slv_5_aw_payload_prot[2:0]    ), //o
     .io_slv_5_w_valid         (mmioDecoder_1_io_slv_5_w_valid                 ), //o
-    .io_slv_5_w_ready         (when_PlluTileTop_l564_2                        ), //i
+    .io_slv_5_w_ready         (when_PlluTileTop_l566_2                        ), //i
     .io_slv_5_w_payload_data  (mmioDecoder_1_io_slv_5_w_payload_data[31:0]    ), //o
     .io_slv_5_w_payload_strb  (mmioDecoder_1_io_slv_5_w_payload_strb[3:0]     ), //o
-    .io_slv_5_b_valid         (_zz_when_PlluTileTop_l583_2                    ), //i
+    .io_slv_5_b_valid         (_zz_when_PlluTileTop_l585_2                    ), //i
     .io_slv_5_b_ready         (mmioDecoder_1_io_slv_5_b_ready                 ), //o
     .io_slv_5_b_payload_resp  (2'b00                                          ), //i
     .io_slv_5_ar_valid        (mmioDecoder_1_io_slv_5_ar_valid                ), //o
-    .io_slv_5_ar_ready        (_zz_when_PlluTileTop_l593_2                    ), //i
+    .io_slv_5_ar_ready        (_zz_when_PlluTileTop_l595_2                    ), //i
     .io_slv_5_ar_payload_addr (mmioDecoder_1_io_slv_5_ar_payload_addr[31:0]   ), //o
     .io_slv_5_ar_payload_prot (mmioDecoder_1_io_slv_5_ar_payload_prot[2:0]    ), //o
-    .io_slv_5_r_valid         (_zz_when_PlluTileTop_l602_2                    ), //i
+    .io_slv_5_r_valid         (_zz_when_PlluTileTop_l604_2                    ), //i
     .io_slv_5_r_ready         (mmioDecoder_1_io_slv_5_r_ready                 ), //o
     .io_slv_5_r_payload_data  (32'h0                                          ), //i
     .io_slv_5_r_payload_resp  (2'b00                                          ), //i
@@ -1285,18 +1297,18 @@ module PlluTileTop (
   assign when_PlluTileTop_l314 = (dmaAxiSlave_bPending && mmioDecoder_1_io_slv_2_b_ready);
   assign when_PlluTileTop_l325 = (dmaAxiSlave_rIdle && mmioDecoder_1_io_slv_2_ar_valid);
   assign when_PlluTileTop_l336 = (dmaAxiSlave_rValid && mmioDecoder_1_io_slv_2_r_ready);
-  assign when_PlluTileTop_l574 = ((when_PlluTileTop_l564 && (_zz_when_PlluTileTop_l574 || (when_PlluTileTop_l564 && mmioDecoder_1_io_slv_3_aw_valid))) && (_zz_when_PlluTileTop_l574_1 || (when_PlluTileTop_l564 && mmioDecoder_1_io_slv_3_w_valid)));
-  assign when_PlluTileTop_l583 = (_zz_when_PlluTileTop_l583 && mmioDecoder_1_io_slv_3_b_ready);
-  assign when_PlluTileTop_l593 = (_zz_when_PlluTileTop_l593 && mmioDecoder_1_io_slv_3_ar_valid);
-  assign when_PlluTileTop_l602 = (_zz_when_PlluTileTop_l602 && mmioDecoder_1_io_slv_3_r_ready);
-  assign when_PlluTileTop_l574_1 = ((when_PlluTileTop_l564_1 && (_zz_when_PlluTileTop_l574_2 || (when_PlluTileTop_l564_1 && mmioDecoder_1_io_slv_4_aw_valid))) && (_zz_when_PlluTileTop_l574_3 || (when_PlluTileTop_l564_1 && mmioDecoder_1_io_slv_4_w_valid)));
-  assign when_PlluTileTop_l583_1 = (_zz_when_PlluTileTop_l583_1 && mmioDecoder_1_io_slv_4_b_ready);
-  assign when_PlluTileTop_l593_1 = (_zz_when_PlluTileTop_l593_1 && mmioDecoder_1_io_slv_4_ar_valid);
-  assign when_PlluTileTop_l602_1 = (_zz_when_PlluTileTop_l602_1 && mmioDecoder_1_io_slv_4_r_ready);
-  assign when_PlluTileTop_l574_2 = ((when_PlluTileTop_l564_2 && (_zz_when_PlluTileTop_l574_4 || (when_PlluTileTop_l564_2 && mmioDecoder_1_io_slv_5_aw_valid))) && (_zz_when_PlluTileTop_l574_5 || (when_PlluTileTop_l564_2 && mmioDecoder_1_io_slv_5_w_valid)));
-  assign when_PlluTileTop_l583_2 = (_zz_when_PlluTileTop_l583_2 && mmioDecoder_1_io_slv_5_b_ready);
-  assign when_PlluTileTop_l593_2 = (_zz_when_PlluTileTop_l593_2 && mmioDecoder_1_io_slv_5_ar_valid);
-  assign when_PlluTileTop_l602_2 = (_zz_when_PlluTileTop_l602_2 && mmioDecoder_1_io_slv_5_r_ready);
+  assign when_PlluTileTop_l576 = ((when_PlluTileTop_l566 && (_zz_when_PlluTileTop_l576 || (when_PlluTileTop_l566 && mmioDecoder_1_io_slv_3_aw_valid))) && (_zz_when_PlluTileTop_l576_1 || (when_PlluTileTop_l566 && mmioDecoder_1_io_slv_3_w_valid)));
+  assign when_PlluTileTop_l585 = (_zz_when_PlluTileTop_l585 && mmioDecoder_1_io_slv_3_b_ready);
+  assign when_PlluTileTop_l595 = (_zz_when_PlluTileTop_l595 && mmioDecoder_1_io_slv_3_ar_valid);
+  assign when_PlluTileTop_l604 = (_zz_when_PlluTileTop_l604 && mmioDecoder_1_io_slv_3_r_ready);
+  assign when_PlluTileTop_l576_1 = ((when_PlluTileTop_l566_1 && (_zz_when_PlluTileTop_l576_2 || (when_PlluTileTop_l566_1 && mmioDecoder_1_io_slv_4_aw_valid))) && (_zz_when_PlluTileTop_l576_3 || (when_PlluTileTop_l566_1 && mmioDecoder_1_io_slv_4_w_valid)));
+  assign when_PlluTileTop_l585_1 = (_zz_when_PlluTileTop_l585_1 && mmioDecoder_1_io_slv_4_b_ready);
+  assign when_PlluTileTop_l595_1 = (_zz_when_PlluTileTop_l595_1 && mmioDecoder_1_io_slv_4_ar_valid);
+  assign when_PlluTileTop_l604_1 = (_zz_when_PlluTileTop_l604_1 && mmioDecoder_1_io_slv_4_r_ready);
+  assign when_PlluTileTop_l576_2 = ((when_PlluTileTop_l566_2 && (_zz_when_PlluTileTop_l576_4 || (when_PlluTileTop_l566_2 && mmioDecoder_1_io_slv_5_aw_valid))) && (_zz_when_PlluTileTop_l576_5 || (when_PlluTileTop_l566_2 && mmioDecoder_1_io_slv_5_w_valid)));
+  assign when_PlluTileTop_l585_2 = (_zz_when_PlluTileTop_l585_2 && mmioDecoder_1_io_slv_5_b_ready);
+  assign when_PlluTileTop_l595_2 = (_zz_when_PlluTileTop_l595_2 && mmioDecoder_1_io_slv_5_ar_valid);
+  assign when_PlluTileTop_l604_2 = (_zz_when_PlluTileTop_l604_2 && mmioDecoder_1_io_slv_5_r_ready);
   assign uartCtrl_1_io_axi_aw_payload_addr = mmioDecoder_1_io_slv_6_aw_payload_addr[7:0];
   assign uartCtrl_1_io_axi_ar_payload_addr = mmioDecoder_1_io_slv_6_ar_payload_addr[7:0];
   assign gpioCtrl_1_io_axi_aw_payload_addr = mmioDecoder_1_io_slv_7_aw_payload_addr[7:0];
@@ -1326,40 +1338,40 @@ module PlluTileTop (
   assign plluCluster_1_io_dmaL1Addr_3 = dmaController_1_io_l1Addr[14:0];
   always @(*) begin
     dmaController_1_io_l1Grant = 1'b0;
-    if(when_PlluTileTop_l501) begin
+    if(when_PlluTileTop_l503) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_0;
     end
-    if(when_PlluTileTop_l501_1) begin
+    if(when_PlluTileTop_l503_1) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_1;
     end
-    if(when_PlluTileTop_l501_2) begin
+    if(when_PlluTileTop_l503_2) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_2;
     end
-    if(when_PlluTileTop_l501_3) begin
+    if(when_PlluTileTop_l503_3) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_3;
     end
   end
 
   always @(*) begin
     dmaController_1_io_l1RdData = 128'h0;
-    if(when_PlluTileTop_l501) begin
+    if(when_PlluTileTop_l503) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_0;
     end
-    if(when_PlluTileTop_l501_1) begin
+    if(when_PlluTileTop_l503_1) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_1;
     end
-    if(when_PlluTileTop_l501_2) begin
+    if(when_PlluTileTop_l503_2) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_2;
     end
-    if(when_PlluTileTop_l501_3) begin
+    if(when_PlluTileTop_l503_3) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_3;
     end
   end
 
-  assign when_PlluTileTop_l501 = (dmaController_1_io_plluId == 6'h0);
-  assign when_PlluTileTop_l501_1 = (dmaController_1_io_plluId == 6'h01);
-  assign when_PlluTileTop_l501_2 = (dmaController_1_io_plluId == 6'h02);
-  assign when_PlluTileTop_l501_3 = (dmaController_1_io_plluId == 6'h03);
+  assign when_PlluTileTop_l503 = (dmaController_1_io_plluId == 6'h0);
+  assign when_PlluTileTop_l503_1 = (dmaController_1_io_plluId == 6'h01);
+  assign when_PlluTileTop_l503_2 = (dmaController_1_io_plluId == 6'h02);
+  assign when_PlluTileTop_l503_3 = (dmaController_1_io_plluId == 6'h03);
   assign io_dramReq = dmaController_1_io_dramReq;
   assign io_dramWr = dmaController_1_io_dramWr;
   assign io_dramAddr = dmaController_1_io_dramAddr;
@@ -1397,24 +1409,24 @@ module PlluTileTop (
       dmaAxiSlave_rIdle <= 1'b1;
       dmaAxiSlave_rValid <= 1'b0;
       dmaAxiSlave_rData <= 32'h0;
-      when_PlluTileTop_l564 <= 1'b1;
-      _zz_when_PlluTileTop_l574 <= 1'b0;
-      _zz_when_PlluTileTop_l574_1 <= 1'b0;
-      _zz_when_PlluTileTop_l583 <= 1'b0;
-      _zz_when_PlluTileTop_l593 <= 1'b1;
-      _zz_when_PlluTileTop_l602 <= 1'b0;
-      when_PlluTileTop_l564_1 <= 1'b1;
-      _zz_when_PlluTileTop_l574_2 <= 1'b0;
-      _zz_when_PlluTileTop_l574_3 <= 1'b0;
-      _zz_when_PlluTileTop_l583_1 <= 1'b0;
-      _zz_when_PlluTileTop_l593_1 <= 1'b1;
-      _zz_when_PlluTileTop_l602_1 <= 1'b0;
-      when_PlluTileTop_l564_2 <= 1'b1;
-      _zz_when_PlluTileTop_l574_4 <= 1'b0;
-      _zz_when_PlluTileTop_l574_5 <= 1'b0;
-      _zz_when_PlluTileTop_l583_2 <= 1'b0;
-      _zz_when_PlluTileTop_l593_2 <= 1'b1;
-      _zz_when_PlluTileTop_l602_2 <= 1'b0;
+      when_PlluTileTop_l566 <= 1'b1;
+      _zz_when_PlluTileTop_l576 <= 1'b0;
+      _zz_when_PlluTileTop_l576_1 <= 1'b0;
+      _zz_when_PlluTileTop_l585 <= 1'b0;
+      _zz_when_PlluTileTop_l595 <= 1'b1;
+      _zz_when_PlluTileTop_l604 <= 1'b0;
+      when_PlluTileTop_l566_1 <= 1'b1;
+      _zz_when_PlluTileTop_l576_2 <= 1'b0;
+      _zz_when_PlluTileTop_l576_3 <= 1'b0;
+      _zz_when_PlluTileTop_l585_1 <= 1'b0;
+      _zz_when_PlluTileTop_l595_1 <= 1'b1;
+      _zz_when_PlluTileTop_l604_1 <= 1'b0;
+      when_PlluTileTop_l566_2 <= 1'b1;
+      _zz_when_PlluTileTop_l576_4 <= 1'b0;
+      _zz_when_PlluTileTop_l576_5 <= 1'b0;
+      _zz_when_PlluTileTop_l585_2 <= 1'b0;
+      _zz_when_PlluTileTop_l595_2 <= 1'b1;
+      _zz_when_PlluTileTop_l604_2 <= 1'b0;
     end else begin
       if(l2AxiAdapter_wIdle) begin
         if(axiInterconnect_1_io_slv1_aw_valid) begin
@@ -1506,83 +1518,83 @@ module PlluTileTop (
         dmaAxiSlave_rValid <= 1'b0;
         dmaAxiSlave_rIdle <= 1'b1;
       end
-      if(when_PlluTileTop_l564) begin
+      if(when_PlluTileTop_l566) begin
         if(mmioDecoder_1_io_slv_3_aw_valid) begin
-          _zz_when_PlluTileTop_l574 <= 1'b1;
+          _zz_when_PlluTileTop_l576 <= 1'b1;
         end
         if(mmioDecoder_1_io_slv_3_w_valid) begin
-          _zz_when_PlluTileTop_l574_1 <= 1'b1;
+          _zz_when_PlluTileTop_l576_1 <= 1'b1;
         end
       end
-      if(when_PlluTileTop_l574) begin
-        when_PlluTileTop_l564 <= 1'b0;
-        _zz_when_PlluTileTop_l583 <= 1'b1;
-        _zz_when_PlluTileTop_l574 <= 1'b0;
-        _zz_when_PlluTileTop_l574_1 <= 1'b0;
+      if(when_PlluTileTop_l576) begin
+        when_PlluTileTop_l566 <= 1'b0;
+        _zz_when_PlluTileTop_l585 <= 1'b1;
+        _zz_when_PlluTileTop_l576 <= 1'b0;
+        _zz_when_PlluTileTop_l576_1 <= 1'b0;
       end
-      if(when_PlluTileTop_l583) begin
-        _zz_when_PlluTileTop_l583 <= 1'b0;
-        when_PlluTileTop_l564 <= 1'b1;
+      if(when_PlluTileTop_l585) begin
+        _zz_when_PlluTileTop_l585 <= 1'b0;
+        when_PlluTileTop_l566 <= 1'b1;
       end
-      if(when_PlluTileTop_l593) begin
-        _zz_when_PlluTileTop_l593 <= 1'b0;
-        _zz_when_PlluTileTop_l602 <= 1'b1;
+      if(when_PlluTileTop_l595) begin
+        _zz_when_PlluTileTop_l595 <= 1'b0;
+        _zz_when_PlluTileTop_l604 <= 1'b1;
       end
-      if(when_PlluTileTop_l602) begin
-        _zz_when_PlluTileTop_l602 <= 1'b0;
-        _zz_when_PlluTileTop_l593 <= 1'b1;
+      if(when_PlluTileTop_l604) begin
+        _zz_when_PlluTileTop_l604 <= 1'b0;
+        _zz_when_PlluTileTop_l595 <= 1'b1;
       end
-      if(when_PlluTileTop_l564_1) begin
+      if(when_PlluTileTop_l566_1) begin
         if(mmioDecoder_1_io_slv_4_aw_valid) begin
-          _zz_when_PlluTileTop_l574_2 <= 1'b1;
+          _zz_when_PlluTileTop_l576_2 <= 1'b1;
         end
         if(mmioDecoder_1_io_slv_4_w_valid) begin
-          _zz_when_PlluTileTop_l574_3 <= 1'b1;
+          _zz_when_PlluTileTop_l576_3 <= 1'b1;
         end
       end
-      if(when_PlluTileTop_l574_1) begin
-        when_PlluTileTop_l564_1 <= 1'b0;
-        _zz_when_PlluTileTop_l583_1 <= 1'b1;
-        _zz_when_PlluTileTop_l574_2 <= 1'b0;
-        _zz_when_PlluTileTop_l574_3 <= 1'b0;
+      if(when_PlluTileTop_l576_1) begin
+        when_PlluTileTop_l566_1 <= 1'b0;
+        _zz_when_PlluTileTop_l585_1 <= 1'b1;
+        _zz_when_PlluTileTop_l576_2 <= 1'b0;
+        _zz_when_PlluTileTop_l576_3 <= 1'b0;
       end
-      if(when_PlluTileTop_l583_1) begin
-        _zz_when_PlluTileTop_l583_1 <= 1'b0;
-        when_PlluTileTop_l564_1 <= 1'b1;
+      if(when_PlluTileTop_l585_1) begin
+        _zz_when_PlluTileTop_l585_1 <= 1'b0;
+        when_PlluTileTop_l566_1 <= 1'b1;
       end
-      if(when_PlluTileTop_l593_1) begin
-        _zz_when_PlluTileTop_l593_1 <= 1'b0;
-        _zz_when_PlluTileTop_l602_1 <= 1'b1;
+      if(when_PlluTileTop_l595_1) begin
+        _zz_when_PlluTileTop_l595_1 <= 1'b0;
+        _zz_when_PlluTileTop_l604_1 <= 1'b1;
       end
-      if(when_PlluTileTop_l602_1) begin
-        _zz_when_PlluTileTop_l602_1 <= 1'b0;
-        _zz_when_PlluTileTop_l593_1 <= 1'b1;
+      if(when_PlluTileTop_l604_1) begin
+        _zz_when_PlluTileTop_l604_1 <= 1'b0;
+        _zz_when_PlluTileTop_l595_1 <= 1'b1;
       end
-      if(when_PlluTileTop_l564_2) begin
+      if(when_PlluTileTop_l566_2) begin
         if(mmioDecoder_1_io_slv_5_aw_valid) begin
-          _zz_when_PlluTileTop_l574_4 <= 1'b1;
+          _zz_when_PlluTileTop_l576_4 <= 1'b1;
         end
         if(mmioDecoder_1_io_slv_5_w_valid) begin
-          _zz_when_PlluTileTop_l574_5 <= 1'b1;
+          _zz_when_PlluTileTop_l576_5 <= 1'b1;
         end
       end
-      if(when_PlluTileTop_l574_2) begin
-        when_PlluTileTop_l564_2 <= 1'b0;
-        _zz_when_PlluTileTop_l583_2 <= 1'b1;
-        _zz_when_PlluTileTop_l574_4 <= 1'b0;
-        _zz_when_PlluTileTop_l574_5 <= 1'b0;
+      if(when_PlluTileTop_l576_2) begin
+        when_PlluTileTop_l566_2 <= 1'b0;
+        _zz_when_PlluTileTop_l585_2 <= 1'b1;
+        _zz_when_PlluTileTop_l576_4 <= 1'b0;
+        _zz_when_PlluTileTop_l576_5 <= 1'b0;
       end
-      if(when_PlluTileTop_l583_2) begin
-        _zz_when_PlluTileTop_l583_2 <= 1'b0;
-        when_PlluTileTop_l564_2 <= 1'b1;
+      if(when_PlluTileTop_l585_2) begin
+        _zz_when_PlluTileTop_l585_2 <= 1'b0;
+        when_PlluTileTop_l566_2 <= 1'b1;
       end
-      if(when_PlluTileTop_l593_2) begin
-        _zz_when_PlluTileTop_l593_2 <= 1'b0;
-        _zz_when_PlluTileTop_l602_2 <= 1'b1;
+      if(when_PlluTileTop_l595_2) begin
+        _zz_when_PlluTileTop_l595_2 <= 1'b0;
+        _zz_when_PlluTileTop_l604_2 <= 1'b1;
       end
-      if(when_PlluTileTop_l602_2) begin
-        _zz_when_PlluTileTop_l602_2 <= 1'b0;
-        _zz_when_PlluTileTop_l593_2 <= 1'b1;
+      if(when_PlluTileTop_l604_2) begin
+        _zz_when_PlluTileTop_l604_2 <= 1'b0;
+        _zz_when_PlluTileTop_l595_2 <= 1'b1;
       end
     end
   end
@@ -5173,6 +5185,14 @@ module DmaRequestArbiter (
   input  wire [1:0]    io_plluDir_1,
   input  wire [1:0]    io_plluDir_2,
   input  wire [1:0]    io_plluDir_3,
+  input  wire [15:0]   io_plluDst2d_0,
+  input  wire [15:0]   io_plluDst2d_1,
+  input  wire [15:0]   io_plluDst2d_2,
+  input  wire [15:0]   io_plluDst2d_3,
+  input  wire [13:0]   io_plluImm2d_0,
+  input  wire [13:0]   io_plluImm2d_1,
+  input  wire [13:0]   io_plluImm2d_2,
+  input  wire [13:0]   io_plluImm2d_3,
   output wire          io_outReq,
   output wire          io_outReq2d,
   output wire [15:0]   io_outSrcOfs,
@@ -5180,6 +5200,8 @@ module DmaRequestArbiter (
   output wire [9:0]    io_outLen,
   output wire [1:0]    io_outBaseSel,
   output wire [1:0]    io_outDir,
+  output wire [15:0]   io_outDst2d,
+  output wire [13:0]   io_outImm2d,
   output wire [1:0]    io_outPlluId,
   input  wire          io_outDone,
   output wire          io_plluDone_0,
@@ -5195,49 +5217,51 @@ module DmaRequestArbiter (
   wire       [3:0]    _zz__zz_selId_2;
   wire       [3:0]    _zz__zz_selId_3;
   wire       [2:0]    _zz__zz_selId_4;
-  reg                 _zz_when_DmaRequestArbiter_l57;
+  reg                 _zz_when_DmaRequestArbiter_l61;
   wire       [2:0]    _zz__zz_selId_1_1;
   wire       [2:0]    _zz__zz_selId_1_2;
   wire       [3:0]    _zz__zz_selId_1_3;
   wire       [3:0]    _zz__zz_selId_1_4;
   wire       [2:0]    _zz__zz_selId_1_5;
-  reg                 _zz_when_DmaRequestArbiter_l57_1;
+  reg                 _zz_when_DmaRequestArbiter_l61_1;
   wire       [2:0]    _zz__zz_selId_2_1;
   wire       [2:0]    _zz__zz_selId_2_2;
   wire       [3:0]    _zz__zz_selId_2_3;
   wire       [3:0]    _zz__zz_selId_2_4;
   wire       [2:0]    _zz__zz_selId_2_5;
-  reg                 _zz_when_DmaRequestArbiter_l57_2;
+  reg                 _zz_when_DmaRequestArbiter_l61_2;
   wire       [2:0]    _zz__zz_selId_3_1;
   wire       [2:0]    _zz__zz_selId_3_2;
   wire       [3:0]    _zz__zz_selId_3_3;
   wire       [3:0]    _zz__zz_selId_3_4;
   wire       [2:0]    _zz__zz_selId_3_5;
-  reg                 _zz_when_DmaRequestArbiter_l57_3;
+  reg                 _zz_when_DmaRequestArbiter_l61_3;
   reg                 _zz_io_outReq2d;
   reg        [15:0]   _zz_io_outSrcOfs;
   reg        [15:0]   _zz_io_outDstAddr;
   reg        [9:0]    _zz_io_outLen;
   reg        [1:0]    _zz_io_outBaseSel;
   reg        [1:0]    _zz_io_outDir;
+  reg        [15:0]   _zz_io_outDst2d;
+  reg        [13:0]   _zz_io_outImm2d;
   wire       [2:0]    _zz__zz_rrPtr;
   reg        [1:0]    rrPtr;
   reg        [1:0]    selId;
   wire       [1:0]    _zz_selId;
-  wire                when_DmaRequestArbiter_l57;
+  wire                when_DmaRequestArbiter_l61;
   wire       [1:0]    _zz_selId_1;
-  wire                when_DmaRequestArbiter_l57_1;
+  wire                when_DmaRequestArbiter_l61_1;
   wire       [1:0]    _zz_selId_2;
-  wire                when_DmaRequestArbiter_l57_2;
+  wire                when_DmaRequestArbiter_l61_2;
   wire       [1:0]    _zz_selId_3;
-  wire                when_DmaRequestArbiter_l57_3;
+  wire                when_DmaRequestArbiter_l61_3;
   wire                anyReq;
   reg        [1:0]    winId;
   reg                 outDonePrev;
   wire                outDoneRise;
-  wire                when_DmaRequestArbiter_l88;
+  wire                when_DmaRequestArbiter_l94;
   wire       [2:0]    _zz_rrPtr;
-  wire                when_DmaRequestArbiter_l104;
+  wire                when_DmaRequestArbiter_l110;
 
   assign _zz__zz_selId = (_zz__zz_selId_1 % 3'b100);
   assign _zz__zz_selId_2 = (_zz__zz_selId_3 + {1'b0,3'b011});
@@ -5262,37 +5286,37 @@ module DmaRequestArbiter (
   assign _zz__zz_rrPtr = {1'd0, winId};
   always @(*) begin
     case(_zz_selId)
-      2'b00 : _zz_when_DmaRequestArbiter_l57 = io_plluReq_0;
-      2'b01 : _zz_when_DmaRequestArbiter_l57 = io_plluReq_1;
-      2'b10 : _zz_when_DmaRequestArbiter_l57 = io_plluReq_2;
-      default : _zz_when_DmaRequestArbiter_l57 = io_plluReq_3;
+      2'b00 : _zz_when_DmaRequestArbiter_l61 = io_plluReq_0;
+      2'b01 : _zz_when_DmaRequestArbiter_l61 = io_plluReq_1;
+      2'b10 : _zz_when_DmaRequestArbiter_l61 = io_plluReq_2;
+      default : _zz_when_DmaRequestArbiter_l61 = io_plluReq_3;
     endcase
   end
 
   always @(*) begin
     case(_zz_selId_1)
-      2'b00 : _zz_when_DmaRequestArbiter_l57_1 = io_plluReq_0;
-      2'b01 : _zz_when_DmaRequestArbiter_l57_1 = io_plluReq_1;
-      2'b10 : _zz_when_DmaRequestArbiter_l57_1 = io_plluReq_2;
-      default : _zz_when_DmaRequestArbiter_l57_1 = io_plluReq_3;
+      2'b00 : _zz_when_DmaRequestArbiter_l61_1 = io_plluReq_0;
+      2'b01 : _zz_when_DmaRequestArbiter_l61_1 = io_plluReq_1;
+      2'b10 : _zz_when_DmaRequestArbiter_l61_1 = io_plluReq_2;
+      default : _zz_when_DmaRequestArbiter_l61_1 = io_plluReq_3;
     endcase
   end
 
   always @(*) begin
     case(_zz_selId_2)
-      2'b00 : _zz_when_DmaRequestArbiter_l57_2 = io_plluReq_0;
-      2'b01 : _zz_when_DmaRequestArbiter_l57_2 = io_plluReq_1;
-      2'b10 : _zz_when_DmaRequestArbiter_l57_2 = io_plluReq_2;
-      default : _zz_when_DmaRequestArbiter_l57_2 = io_plluReq_3;
+      2'b00 : _zz_when_DmaRequestArbiter_l61_2 = io_plluReq_0;
+      2'b01 : _zz_when_DmaRequestArbiter_l61_2 = io_plluReq_1;
+      2'b10 : _zz_when_DmaRequestArbiter_l61_2 = io_plluReq_2;
+      default : _zz_when_DmaRequestArbiter_l61_2 = io_plluReq_3;
     endcase
   end
 
   always @(*) begin
     case(_zz_selId_3)
-      2'b00 : _zz_when_DmaRequestArbiter_l57_3 = io_plluReq_0;
-      2'b01 : _zz_when_DmaRequestArbiter_l57_3 = io_plluReq_1;
-      2'b10 : _zz_when_DmaRequestArbiter_l57_3 = io_plluReq_2;
-      default : _zz_when_DmaRequestArbiter_l57_3 = io_plluReq_3;
+      2'b00 : _zz_when_DmaRequestArbiter_l61_3 = io_plluReq_0;
+      2'b01 : _zz_when_DmaRequestArbiter_l61_3 = io_plluReq_1;
+      2'b10 : _zz_when_DmaRequestArbiter_l61_3 = io_plluReq_2;
+      default : _zz_when_DmaRequestArbiter_l61_3 = io_plluReq_3;
     endcase
   end
 
@@ -5305,6 +5329,8 @@ module DmaRequestArbiter (
         _zz_io_outLen = io_plluLen_0;
         _zz_io_outBaseSel = io_plluBaseSel_0;
         _zz_io_outDir = io_plluDir_0;
+        _zz_io_outDst2d = io_plluDst2d_0;
+        _zz_io_outImm2d = io_plluImm2d_0;
       end
       2'b01 : begin
         _zz_io_outReq2d = io_plluReq2d_1;
@@ -5313,6 +5339,8 @@ module DmaRequestArbiter (
         _zz_io_outLen = io_plluLen_1;
         _zz_io_outBaseSel = io_plluBaseSel_1;
         _zz_io_outDir = io_plluDir_1;
+        _zz_io_outDst2d = io_plluDst2d_1;
+        _zz_io_outImm2d = io_plluImm2d_1;
       end
       2'b10 : begin
         _zz_io_outReq2d = io_plluReq2d_2;
@@ -5321,6 +5349,8 @@ module DmaRequestArbiter (
         _zz_io_outLen = io_plluLen_2;
         _zz_io_outBaseSel = io_plluBaseSel_2;
         _zz_io_outDir = io_plluDir_2;
+        _zz_io_outDst2d = io_plluDst2d_2;
+        _zz_io_outImm2d = io_plluImm2d_2;
       end
       default : begin
         _zz_io_outReq2d = io_plluReq2d_3;
@@ -5329,34 +5359,36 @@ module DmaRequestArbiter (
         _zz_io_outLen = io_plluLen_3;
         _zz_io_outBaseSel = io_plluBaseSel_3;
         _zz_io_outDir = io_plluDir_3;
+        _zz_io_outDst2d = io_plluDst2d_3;
+        _zz_io_outImm2d = io_plluImm2d_3;
       end
     endcase
   end
 
   always @(*) begin
     selId = 2'b00;
-    if(when_DmaRequestArbiter_l57) begin
+    if(when_DmaRequestArbiter_l61) begin
       selId = _zz_selId;
     end
-    if(when_DmaRequestArbiter_l57_1) begin
+    if(when_DmaRequestArbiter_l61_1) begin
       selId = _zz_selId_1;
     end
-    if(when_DmaRequestArbiter_l57_2) begin
+    if(when_DmaRequestArbiter_l61_2) begin
       selId = _zz_selId_2;
     end
-    if(when_DmaRequestArbiter_l57_3) begin
+    if(when_DmaRequestArbiter_l61_3) begin
       selId = _zz_selId_3;
     end
   end
 
   assign _zz_selId = _zz__zz_selId[1:0];
-  assign when_DmaRequestArbiter_l57 = _zz_when_DmaRequestArbiter_l57;
+  assign when_DmaRequestArbiter_l61 = _zz_when_DmaRequestArbiter_l61;
   assign _zz_selId_1 = _zz__zz_selId_1_1[1:0];
-  assign when_DmaRequestArbiter_l57_1 = _zz_when_DmaRequestArbiter_l57_1;
+  assign when_DmaRequestArbiter_l61_1 = _zz_when_DmaRequestArbiter_l61_1;
   assign _zz_selId_2 = _zz__zz_selId_2_1[1:0];
-  assign when_DmaRequestArbiter_l57_2 = _zz_when_DmaRequestArbiter_l57_2;
+  assign when_DmaRequestArbiter_l61_2 = _zz_when_DmaRequestArbiter_l61_2;
   assign _zz_selId_3 = _zz__zz_selId_3_1[1:0];
-  assign when_DmaRequestArbiter_l57_3 = _zz_when_DmaRequestArbiter_l57_3;
+  assign when_DmaRequestArbiter_l61_3 = _zz_when_DmaRequestArbiter_l61_3;
   assign anyReq = (((io_plluReq_0 || io_plluReq_1) || io_plluReq_2) || io_plluReq_3);
   assign io_outReq = anyReq;
   assign io_outReq2d = _zz_io_outReq2d;
@@ -5365,15 +5397,17 @@ module DmaRequestArbiter (
   assign io_outLen = _zz_io_outLen;
   assign io_outBaseSel = _zz_io_outBaseSel;
   assign io_outDir = _zz_io_outDir;
+  assign io_outDst2d = _zz_io_outDst2d;
+  assign io_outImm2d = _zz_io_outImm2d;
   assign io_outPlluId = selId;
   assign outDoneRise = (io_outDone && (! outDonePrev));
-  assign when_DmaRequestArbiter_l88 = (anyReq && (! io_outDone));
+  assign when_DmaRequestArbiter_l94 = (anyReq && (! io_outDone));
   assign io_plluDone_0 = (io_outDone && (winId == 2'b00));
   assign io_plluDone_1 = (io_outDone && (winId == 2'b01));
   assign io_plluDone_2 = (io_outDone && (winId == 2'b10));
   assign io_plluDone_3 = (io_outDone && (winId == 2'b11));
   assign _zz_rrPtr = (_zz__zz_rrPtr + 3'b001);
-  assign when_DmaRequestArbiter_l104 = (3'b100 <= _zz_rrPtr);
+  assign when_DmaRequestArbiter_l110 = (3'b100 <= _zz_rrPtr);
   always @(posedge clk or posedge reset) begin
     if(reset) begin
       rrPtr <= 2'b00;
@@ -5381,11 +5415,11 @@ module DmaRequestArbiter (
       outDonePrev <= 1'b0;
     end else begin
       outDonePrev <= io_outDone;
-      if(when_DmaRequestArbiter_l88) begin
+      if(when_DmaRequestArbiter_l94) begin
         winId <= selId;
       end
       if(outDoneRise) begin
-        if(when_DmaRequestArbiter_l104) begin
+        if(when_DmaRequestArbiter_l110) begin
           rrPtr <= 2'b00;
         end else begin
           rrPtr <= _zz_rrPtr[1:0];
@@ -6590,14 +6624,14 @@ module PlluCluster (
   reg        [3:0]    arriveVec;
   wire       [1:0]    plluSel;
   wire       [7:0]    plluOffset;
-  wire                when_PlluCluster_l113;
-  wire                when_PlluCluster_l113_1;
-  wire                when_PlluCluster_l113_2;
-  wire                when_PlluCluster_l113_3;
-  wire                when_PlluCluster_l121;
-  wire                when_PlluCluster_l121_1;
-  wire                when_PlluCluster_l121_2;
-  wire                when_PlluCluster_l121_3;
+  wire                when_PlluCluster_l114;
+  wire                when_PlluCluster_l114_1;
+  wire                when_PlluCluster_l114_2;
+  wire                when_PlluCluster_l114_3;
+  wire                when_PlluCluster_l122;
+  wire                when_PlluCluster_l122_1;
+  wire                when_PlluCluster_l122_2;
+  wire                when_PlluCluster_l122_3;
   reg        [3:0]    busyBits;
   reg        [3:0]    haltedBits;
 
@@ -6939,56 +6973,56 @@ module PlluCluster (
   assign plluOffset = io_debugAddr[7 : 0];
   always @(*) begin
     pllus_0_io_debugWrEn = 1'b0;
-    if(when_PlluCluster_l113) begin
+    if(when_PlluCluster_l114) begin
       pllus_0_io_debugWrEn = io_debugWrEn;
     end
   end
 
   always @(*) begin
     pllus_1_io_debugWrEn = 1'b0;
-    if(when_PlluCluster_l113_1) begin
+    if(when_PlluCluster_l114_1) begin
       pllus_1_io_debugWrEn = io_debugWrEn;
     end
   end
 
   always @(*) begin
     pllus_2_io_debugWrEn = 1'b0;
-    if(when_PlluCluster_l113_2) begin
+    if(when_PlluCluster_l114_2) begin
       pllus_2_io_debugWrEn = io_debugWrEn;
     end
   end
 
   always @(*) begin
     pllus_3_io_debugWrEn = 1'b0;
-    if(when_PlluCluster_l113_3) begin
+    if(when_PlluCluster_l114_3) begin
       pllus_3_io_debugWrEn = io_debugWrEn;
     end
   end
 
-  assign when_PlluCluster_l113 = (plluSel == 2'b00);
-  assign when_PlluCluster_l113_1 = (plluSel == 2'b01);
-  assign when_PlluCluster_l113_2 = (plluSel == 2'b10);
-  assign when_PlluCluster_l113_3 = (plluSel == 2'b11);
+  assign when_PlluCluster_l114 = (plluSel == 2'b00);
+  assign when_PlluCluster_l114_1 = (plluSel == 2'b01);
+  assign when_PlluCluster_l114_2 = (plluSel == 2'b10);
+  assign when_PlluCluster_l114_3 = (plluSel == 2'b11);
   always @(*) begin
     io_debugRdData = pllus_0_io_debugRdData;
-    if(when_PlluCluster_l121) begin
+    if(when_PlluCluster_l122) begin
       io_debugRdData = pllus_0_io_debugRdData;
     end
-    if(when_PlluCluster_l121_1) begin
+    if(when_PlluCluster_l122_1) begin
       io_debugRdData = pllus_1_io_debugRdData;
     end
-    if(when_PlluCluster_l121_2) begin
+    if(when_PlluCluster_l122_2) begin
       io_debugRdData = pllus_2_io_debugRdData;
     end
-    if(when_PlluCluster_l121_3) begin
+    if(when_PlluCluster_l122_3) begin
       io_debugRdData = pllus_3_io_debugRdData;
     end
   end
 
-  assign when_PlluCluster_l121 = (plluSel == 2'b00);
-  assign when_PlluCluster_l121_1 = (plluSel == 2'b01);
-  assign when_PlluCluster_l121_2 = (plluSel == 2'b10);
-  assign when_PlluCluster_l121_3 = (plluSel == 2'b11);
+  assign when_PlluCluster_l122 = (plluSel == 2'b00);
+  assign when_PlluCluster_l122_1 = (plluSel == 2'b01);
+  assign when_PlluCluster_l122_2 = (plluSel == 2'b10);
+  assign when_PlluCluster_l122_3 = (plluSel == 2'b11);
   assign io_dmaReq_0 = pllus_0_io_dmaReq;
   assign io_dmaReq2d_0 = pllus_0_io_dmaReq2d;
   assign io_dmaSrcOfs_0 = pllus_0_io_dmaSrcOfs;
@@ -12281,44 +12315,42 @@ module PlluUnit_3 (
   reg        [31:0]   ctrCycles;
   reg        [31:0]   ctrMac;
   reg        [31:0]   ctrStallDma;
-  reg        [31:0]   ctrStallMsg;
-  reg        [31:0]   ctrStallBar;
+  wire       [31:0]   ctrStallMsg;
+  wire       [31:0]   ctrStallBar;
   reg        [31:0]   ctrAlive;
   reg        [7:0]    errorReg;
   reg                 debugHalt;
   reg                 debugStep;
   reg                 debugRun;
+  reg        [7:0]    feedbackConfig;
   reg        [3:0]    computeDoneBits;
-  wire                when_PlluUnit_l342;
-  wire                when_PlluUnit_l348;
-  wire                when_PlluUnit_l351;
-  wire                when_PlluUnit_l354;
-  wire                when_PlluUnit_l357;
+  wire                when_PlluUnit_l345;
+  wire                when_PlluUnit_l356;
   reg        [31:0]   dbgRdData;
-  wire                when_PlluUnit_l442;
-  wire                when_PlluUnit_l442_1;
-  wire                when_PlluUnit_l442_2;
-  wire                when_PlluUnit_l442_3;
-  wire                when_PlluUnit_l442_4;
-  wire                when_PlluUnit_l442_5;
-  wire                when_PlluUnit_l442_6;
-  wire                when_PlluUnit_l442_7;
-  wire                when_PlluUnit_l442_8;
-  wire                when_PlluUnit_l442_9;
-  wire                when_PlluUnit_l442_10;
-  wire                when_PlluUnit_l442_11;
-  wire                when_PlluUnit_l442_12;
-  wire                when_PlluUnit_l442_13;
-  wire                when_PlluUnit_l442_14;
-  wire                when_PlluUnit_l442_15;
-  wire                when_PlluUnit_l487;
-  wire                when_PlluUnit_l487_1;
-  wire                when_PlluUnit_l487_2;
-  wire                when_PlluUnit_l487_3;
-  wire                when_PlluUnit_l487_4;
-  wire                when_PlluUnit_l487_5;
-  wire                when_PlluUnit_l487_6;
-  wire                when_PlluUnit_l487_7;
+  wire                when_PlluUnit_l441;
+  wire                when_PlluUnit_l441_1;
+  wire                when_PlluUnit_l441_2;
+  wire                when_PlluUnit_l441_3;
+  wire                when_PlluUnit_l441_4;
+  wire                when_PlluUnit_l441_5;
+  wire                when_PlluUnit_l441_6;
+  wire                when_PlluUnit_l441_7;
+  wire                when_PlluUnit_l441_8;
+  wire                when_PlluUnit_l441_9;
+  wire                when_PlluUnit_l441_10;
+  wire                when_PlluUnit_l441_11;
+  wire                when_PlluUnit_l441_12;
+  wire                when_PlluUnit_l441_13;
+  wire                when_PlluUnit_l441_14;
+  wire                when_PlluUnit_l441_15;
+  wire                when_PlluUnit_l486;
+  wire                when_PlluUnit_l486_1;
+  wire                when_PlluUnit_l486_2;
+  wire                when_PlluUnit_l486_3;
+  wire                when_PlluUnit_l486_4;
+  wire                when_PlluUnit_l486_5;
+  wire                when_PlluUnit_l486_6;
+  wire                when_PlluUnit_l486_7;
 
   assign _zz_dbgRdData = seq_io_debugPc;
   assign _zz_dbgRdData_1 = iramAddrReg;
@@ -12505,7 +12537,7 @@ module PlluUnit_3 (
     .io_prefix_out (reduceUnit_4_io_prefix_out[127:0])  //o
   );
   FeedbackMux feedbackMux_4 (
-    .io_config     (seq_io_config_routeVal[7:0]      ), //i
+    .io_config     (feedbackConfig[7:0]              ), //i
     .io_mac_out    (macArray_4_io_result_fp16[127:0] ), //i
     .io_vec_out    (vecAlu_4_io_result[127:0]        ), //i
     .io_lut_out    (feedbackMux_4_io_lut_out[127:0]  ), //i
@@ -12601,6 +12633,8 @@ module PlluUnit_3 (
     .clk                 (clk                                    ), //i
     .reset               (reset                                  )  //i
   );
+  assign ctrStallMsg = 32'h0;
+  assign ctrStallBar = 32'h0;
   assign seq_io_start = (io_start || debugRun);
   always @(*) begin
     seq_io_iramWr = 1'b0;
@@ -12683,28 +12717,28 @@ module PlluUnit_3 (
   always @(*) begin
     msgInterface_4_io_route_wr = seq_io_config_configMsg;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l487) begin
+      if(when_PlluUnit_l486) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l487_1) begin
+      if(when_PlluUnit_l486_1) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l487_2) begin
+      if(when_PlluUnit_l486_2) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l487_3) begin
+      if(when_PlluUnit_l486_3) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l487_4) begin
+      if(when_PlluUnit_l486_4) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l487_5) begin
+      if(when_PlluUnit_l486_5) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l487_6) begin
+      if(when_PlluUnit_l486_6) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l487_7) begin
+      if(when_PlluUnit_l486_7) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
     end
@@ -12713,28 +12747,28 @@ module PlluUnit_3 (
   always @(*) begin
     msgInterface_4_io_route_entry = seq_io_config_msgEntry;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l487) begin
+      if(when_PlluUnit_l486) begin
         msgInterface_4_io_route_entry = 3'b000;
       end
-      if(when_PlluUnit_l487_1) begin
+      if(when_PlluUnit_l486_1) begin
         msgInterface_4_io_route_entry = 3'b001;
       end
-      if(when_PlluUnit_l487_2) begin
+      if(when_PlluUnit_l486_2) begin
         msgInterface_4_io_route_entry = 3'b010;
       end
-      if(when_PlluUnit_l487_3) begin
+      if(when_PlluUnit_l486_3) begin
         msgInterface_4_io_route_entry = 3'b011;
       end
-      if(when_PlluUnit_l487_4) begin
+      if(when_PlluUnit_l486_4) begin
         msgInterface_4_io_route_entry = 3'b100;
       end
-      if(when_PlluUnit_l487_5) begin
+      if(when_PlluUnit_l486_5) begin
         msgInterface_4_io_route_entry = 3'b101;
       end
-      if(when_PlluUnit_l487_6) begin
+      if(when_PlluUnit_l486_6) begin
         msgInterface_4_io_route_entry = 3'b110;
       end
-      if(when_PlluUnit_l487_7) begin
+      if(when_PlluUnit_l486_7) begin
         msgInterface_4_io_route_entry = 3'b111;
       end
     end
@@ -12743,28 +12777,28 @@ module PlluUnit_3 (
   always @(*) begin
     msgInterface_4_io_route_config = seq_io_config_msgConfig;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l487) begin
+      if(when_PlluUnit_l486) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l487_1) begin
+      if(when_PlluUnit_l486_1) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l487_2) begin
+      if(when_PlluUnit_l486_2) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l487_3) begin
+      if(when_PlluUnit_l486_3) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l487_4) begin
+      if(when_PlluUnit_l486_4) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l487_5) begin
+      if(when_PlluUnit_l486_5) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l487_6) begin
+      if(when_PlluUnit_l486_6) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l487_7) begin
+      if(when_PlluUnit_l486_7) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
     end
@@ -12778,11 +12812,8 @@ module PlluUnit_3 (
     computeDoneBits[3] = reduceUnit_4_io_done;
   end
 
-  assign when_PlluUnit_l342 = (! seq_io_halted);
-  assign when_PlluUnit_l348 = (seq_io_dma_waitDma && (! io_dmaDone));
-  assign when_PlluUnit_l351 = (seq_io_sync_waitMsg && (! msgInterface_4_io_rx_msg_valid));
-  assign when_PlluUnit_l354 = (seq_io_sync_barrier && (! io_barrierDone));
-  assign when_PlluUnit_l357 = (! seq_io_halted);
+  assign when_PlluUnit_l345 = (! seq_io_halted);
+  assign when_PlluUnit_l356 = (! seq_io_halted);
   always @(*) begin
     dbgRdData = 32'h0;
     case(io_debugAddr)
@@ -12835,81 +12866,81 @@ module PlluUnit_3 (
       default : begin
       end
     endcase
-    if(when_PlluUnit_l442) begin
+    if(when_PlluUnit_l441) begin
       dbgRdData = {16'd0, _zz_dbgRdData_2};
     end
-    if(when_PlluUnit_l442_1) begin
+    if(when_PlluUnit_l441_1) begin
       dbgRdData = {16'd0, _zz_dbgRdData_3};
     end
-    if(when_PlluUnit_l442_2) begin
+    if(when_PlluUnit_l441_2) begin
       dbgRdData = {16'd0, _zz_dbgRdData_4};
     end
-    if(when_PlluUnit_l442_3) begin
+    if(when_PlluUnit_l441_3) begin
       dbgRdData = {16'd0, _zz_dbgRdData_5};
     end
-    if(when_PlluUnit_l442_4) begin
+    if(when_PlluUnit_l441_4) begin
       dbgRdData = {16'd0, _zz_dbgRdData_6};
     end
-    if(when_PlluUnit_l442_5) begin
+    if(when_PlluUnit_l441_5) begin
       dbgRdData = {16'd0, _zz_dbgRdData_7};
     end
-    if(when_PlluUnit_l442_6) begin
+    if(when_PlluUnit_l441_6) begin
       dbgRdData = {16'd0, _zz_dbgRdData_8};
     end
-    if(when_PlluUnit_l442_7) begin
+    if(when_PlluUnit_l441_7) begin
       dbgRdData = {16'd0, _zz_dbgRdData_9};
     end
-    if(when_PlluUnit_l442_8) begin
+    if(when_PlluUnit_l441_8) begin
       dbgRdData = {16'd0, _zz_dbgRdData_10};
     end
-    if(when_PlluUnit_l442_9) begin
+    if(when_PlluUnit_l441_9) begin
       dbgRdData = {16'd0, _zz_dbgRdData_11};
     end
-    if(when_PlluUnit_l442_10) begin
+    if(when_PlluUnit_l441_10) begin
       dbgRdData = {16'd0, _zz_dbgRdData_12};
     end
-    if(when_PlluUnit_l442_11) begin
+    if(when_PlluUnit_l441_11) begin
       dbgRdData = {16'd0, _zz_dbgRdData_13};
     end
-    if(when_PlluUnit_l442_12) begin
+    if(when_PlluUnit_l441_12) begin
       dbgRdData = {16'd0, _zz_dbgRdData_14};
     end
-    if(when_PlluUnit_l442_13) begin
+    if(when_PlluUnit_l441_13) begin
       dbgRdData = {16'd0, _zz_dbgRdData_15};
     end
-    if(when_PlluUnit_l442_14) begin
+    if(when_PlluUnit_l441_14) begin
       dbgRdData = {16'd0, _zz_dbgRdData_16};
     end
-    if(when_PlluUnit_l442_15) begin
+    if(when_PlluUnit_l441_15) begin
       dbgRdData = {16'd0, _zz_dbgRdData_17};
     end
   end
 
-  assign when_PlluUnit_l442 = (io_debugAddr == 8'h10);
-  assign when_PlluUnit_l442_1 = (io_debugAddr == 8'h12);
-  assign when_PlluUnit_l442_2 = (io_debugAddr == 8'h14);
-  assign when_PlluUnit_l442_3 = (io_debugAddr == 8'h16);
-  assign when_PlluUnit_l442_4 = (io_debugAddr == 8'h18);
-  assign when_PlluUnit_l442_5 = (io_debugAddr == 8'h1a);
-  assign when_PlluUnit_l442_6 = (io_debugAddr == 8'h1c);
-  assign when_PlluUnit_l442_7 = (io_debugAddr == 8'h1e);
-  assign when_PlluUnit_l442_8 = (io_debugAddr == 8'h20);
-  assign when_PlluUnit_l442_9 = (io_debugAddr == 8'h22);
-  assign when_PlluUnit_l442_10 = (io_debugAddr == 8'h24);
-  assign when_PlluUnit_l442_11 = (io_debugAddr == 8'h26);
-  assign when_PlluUnit_l442_12 = (io_debugAddr == 8'h28);
-  assign when_PlluUnit_l442_13 = (io_debugAddr == 8'h2a);
-  assign when_PlluUnit_l442_14 = (io_debugAddr == 8'h2c);
-  assign when_PlluUnit_l442_15 = (io_debugAddr == 8'h2e);
+  assign when_PlluUnit_l441 = (io_debugAddr == 8'h10);
+  assign when_PlluUnit_l441_1 = (io_debugAddr == 8'h12);
+  assign when_PlluUnit_l441_2 = (io_debugAddr == 8'h14);
+  assign when_PlluUnit_l441_3 = (io_debugAddr == 8'h16);
+  assign when_PlluUnit_l441_4 = (io_debugAddr == 8'h18);
+  assign when_PlluUnit_l441_5 = (io_debugAddr == 8'h1a);
+  assign when_PlluUnit_l441_6 = (io_debugAddr == 8'h1c);
+  assign when_PlluUnit_l441_7 = (io_debugAddr == 8'h1e);
+  assign when_PlluUnit_l441_8 = (io_debugAddr == 8'h20);
+  assign when_PlluUnit_l441_9 = (io_debugAddr == 8'h22);
+  assign when_PlluUnit_l441_10 = (io_debugAddr == 8'h24);
+  assign when_PlluUnit_l441_11 = (io_debugAddr == 8'h26);
+  assign when_PlluUnit_l441_12 = (io_debugAddr == 8'h28);
+  assign when_PlluUnit_l441_13 = (io_debugAddr == 8'h2a);
+  assign when_PlluUnit_l441_14 = (io_debugAddr == 8'h2c);
+  assign when_PlluUnit_l441_15 = (io_debugAddr == 8'h2e);
   assign io_debugRdData = dbgRdData;
-  assign when_PlluUnit_l487 = (io_debugAddr == 8'h90);
-  assign when_PlluUnit_l487_1 = (io_debugAddr == 8'h92);
-  assign when_PlluUnit_l487_2 = (io_debugAddr == 8'h94);
-  assign when_PlluUnit_l487_3 = (io_debugAddr == 8'h96);
-  assign when_PlluUnit_l487_4 = (io_debugAddr == 8'h98);
-  assign when_PlluUnit_l487_5 = (io_debugAddr == 8'h9a);
-  assign when_PlluUnit_l487_6 = (io_debugAddr == 8'h9c);
-  assign when_PlluUnit_l487_7 = (io_debugAddr == 8'h9e);
+  assign when_PlluUnit_l486 = (io_debugAddr == 8'h90);
+  assign when_PlluUnit_l486_1 = (io_debugAddr == 8'h92);
+  assign when_PlluUnit_l486_2 = (io_debugAddr == 8'h94);
+  assign when_PlluUnit_l486_3 = (io_debugAddr == 8'h96);
+  assign when_PlluUnit_l486_4 = (io_debugAddr == 8'h98);
+  assign when_PlluUnit_l486_5 = (io_debugAddr == 8'h9a);
+  assign when_PlluUnit_l486_6 = (io_debugAddr == 8'h9c);
+  assign when_PlluUnit_l486_7 = (io_debugAddr == 8'h9e);
   assign io_busy = (! seq_io_halted);
   assign io_halted = seq_io_halted;
   assign io_error = errorReg;
@@ -12923,34 +12954,30 @@ module PlluUnit_3 (
       ctrCycles <= 32'h0;
       ctrMac <= 32'h0;
       ctrStallDma <= 32'h0;
-      ctrStallMsg <= 32'h0;
-      ctrStallBar <= 32'h0;
       ctrAlive <= 32'h0;
       errorReg <= 8'h0;
       debugHalt <= 1'b0;
       debugStep <= 1'b0;
       debugRun <= 1'b0;
+      feedbackConfig <= 8'h0;
     end else begin
       fbMacIn <= feedbackMux_4_io_mac_in;
       fbVecIn <= feedbackMux_4_io_vec_in;
       fbLutIn <= feedbackMux_4_io_lut_in;
       fbReduceIn <= feedbackMux_4_io_reduce_in;
-      if(when_PlluUnit_l342) begin
+      if(seq_io_config_setRoute) begin
+        feedbackConfig <= seq_io_config_routeVal;
+      end
+      if(when_PlluUnit_l345) begin
         ctrCycles <= (ctrCycles + 32'h00000001);
       end
       if(macArray_4_io_busy) begin
         ctrMac <= (ctrMac + 32'h00000001);
       end
-      if(when_PlluUnit_l348) begin
+      if(seq_io_stalled) begin
         ctrStallDma <= (ctrStallDma + 32'h00000001);
       end
-      if(when_PlluUnit_l351) begin
-        ctrStallMsg <= (ctrStallMsg + 32'h00000001);
-      end
-      if(when_PlluUnit_l354) begin
-        ctrStallBar <= (ctrStallBar + 32'h00000001);
-      end
-      if(when_PlluUnit_l357) begin
+      if(when_PlluUnit_l356) begin
         ctrAlive <= (ctrAlive + 32'h00000001);
       end
       if(seq_io_errorIllegalInst) begin
@@ -12980,6 +13007,9 @@ module PlluUnit_3 (
           default : begin
           end
         endcase
+      end
+      if(io_stop) begin
+        debugHalt <= 1'b1;
       end
     end
   end
@@ -13234,44 +13264,42 @@ module PlluUnit_2 (
   reg        [31:0]   ctrCycles;
   reg        [31:0]   ctrMac;
   reg        [31:0]   ctrStallDma;
-  reg        [31:0]   ctrStallMsg;
-  reg        [31:0]   ctrStallBar;
+  wire       [31:0]   ctrStallMsg;
+  wire       [31:0]   ctrStallBar;
   reg        [31:0]   ctrAlive;
   reg        [7:0]    errorReg;
   reg                 debugHalt;
   reg                 debugStep;
   reg                 debugRun;
+  reg        [7:0]    feedbackConfig;
   reg        [3:0]    computeDoneBits;
-  wire                when_PlluUnit_l342;
-  wire                when_PlluUnit_l348;
-  wire                when_PlluUnit_l351;
-  wire                when_PlluUnit_l354;
-  wire                when_PlluUnit_l357;
+  wire                when_PlluUnit_l345;
+  wire                when_PlluUnit_l356;
   reg        [31:0]   dbgRdData;
-  wire                when_PlluUnit_l442;
-  wire                when_PlluUnit_l442_1;
-  wire                when_PlluUnit_l442_2;
-  wire                when_PlluUnit_l442_3;
-  wire                when_PlluUnit_l442_4;
-  wire                when_PlluUnit_l442_5;
-  wire                when_PlluUnit_l442_6;
-  wire                when_PlluUnit_l442_7;
-  wire                when_PlluUnit_l442_8;
-  wire                when_PlluUnit_l442_9;
-  wire                when_PlluUnit_l442_10;
-  wire                when_PlluUnit_l442_11;
-  wire                when_PlluUnit_l442_12;
-  wire                when_PlluUnit_l442_13;
-  wire                when_PlluUnit_l442_14;
-  wire                when_PlluUnit_l442_15;
-  wire                when_PlluUnit_l487;
-  wire                when_PlluUnit_l487_1;
-  wire                when_PlluUnit_l487_2;
-  wire                when_PlluUnit_l487_3;
-  wire                when_PlluUnit_l487_4;
-  wire                when_PlluUnit_l487_5;
-  wire                when_PlluUnit_l487_6;
-  wire                when_PlluUnit_l487_7;
+  wire                when_PlluUnit_l441;
+  wire                when_PlluUnit_l441_1;
+  wire                when_PlluUnit_l441_2;
+  wire                when_PlluUnit_l441_3;
+  wire                when_PlluUnit_l441_4;
+  wire                when_PlluUnit_l441_5;
+  wire                when_PlluUnit_l441_6;
+  wire                when_PlluUnit_l441_7;
+  wire                when_PlluUnit_l441_8;
+  wire                when_PlluUnit_l441_9;
+  wire                when_PlluUnit_l441_10;
+  wire                when_PlluUnit_l441_11;
+  wire                when_PlluUnit_l441_12;
+  wire                when_PlluUnit_l441_13;
+  wire                when_PlluUnit_l441_14;
+  wire                when_PlluUnit_l441_15;
+  wire                when_PlluUnit_l486;
+  wire                when_PlluUnit_l486_1;
+  wire                when_PlluUnit_l486_2;
+  wire                when_PlluUnit_l486_3;
+  wire                when_PlluUnit_l486_4;
+  wire                when_PlluUnit_l486_5;
+  wire                when_PlluUnit_l486_6;
+  wire                when_PlluUnit_l486_7;
 
   assign _zz_dbgRdData = seq_io_debugPc;
   assign _zz_dbgRdData_1 = iramAddrReg;
@@ -13458,7 +13486,7 @@ module PlluUnit_2 (
     .io_prefix_out (reduceUnit_4_io_prefix_out[127:0])  //o
   );
   FeedbackMux feedbackMux_4 (
-    .io_config     (seq_io_config_routeVal[7:0]      ), //i
+    .io_config     (feedbackConfig[7:0]              ), //i
     .io_mac_out    (macArray_4_io_result_fp16[127:0] ), //i
     .io_vec_out    (vecAlu_4_io_result[127:0]        ), //i
     .io_lut_out    (feedbackMux_4_io_lut_out[127:0]  ), //i
@@ -13554,6 +13582,8 @@ module PlluUnit_2 (
     .clk                 (clk                                    ), //i
     .reset               (reset                                  )  //i
   );
+  assign ctrStallMsg = 32'h0;
+  assign ctrStallBar = 32'h0;
   assign seq_io_start = (io_start || debugRun);
   always @(*) begin
     seq_io_iramWr = 1'b0;
@@ -13636,28 +13666,28 @@ module PlluUnit_2 (
   always @(*) begin
     msgInterface_4_io_route_wr = seq_io_config_configMsg;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l487) begin
+      if(when_PlluUnit_l486) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l487_1) begin
+      if(when_PlluUnit_l486_1) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l487_2) begin
+      if(when_PlluUnit_l486_2) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l487_3) begin
+      if(when_PlluUnit_l486_3) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l487_4) begin
+      if(when_PlluUnit_l486_4) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l487_5) begin
+      if(when_PlluUnit_l486_5) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l487_6) begin
+      if(when_PlluUnit_l486_6) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l487_7) begin
+      if(when_PlluUnit_l486_7) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
     end
@@ -13666,28 +13696,28 @@ module PlluUnit_2 (
   always @(*) begin
     msgInterface_4_io_route_entry = seq_io_config_msgEntry;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l487) begin
+      if(when_PlluUnit_l486) begin
         msgInterface_4_io_route_entry = 3'b000;
       end
-      if(when_PlluUnit_l487_1) begin
+      if(when_PlluUnit_l486_1) begin
         msgInterface_4_io_route_entry = 3'b001;
       end
-      if(when_PlluUnit_l487_2) begin
+      if(when_PlluUnit_l486_2) begin
         msgInterface_4_io_route_entry = 3'b010;
       end
-      if(when_PlluUnit_l487_3) begin
+      if(when_PlluUnit_l486_3) begin
         msgInterface_4_io_route_entry = 3'b011;
       end
-      if(when_PlluUnit_l487_4) begin
+      if(when_PlluUnit_l486_4) begin
         msgInterface_4_io_route_entry = 3'b100;
       end
-      if(when_PlluUnit_l487_5) begin
+      if(when_PlluUnit_l486_5) begin
         msgInterface_4_io_route_entry = 3'b101;
       end
-      if(when_PlluUnit_l487_6) begin
+      if(when_PlluUnit_l486_6) begin
         msgInterface_4_io_route_entry = 3'b110;
       end
-      if(when_PlluUnit_l487_7) begin
+      if(when_PlluUnit_l486_7) begin
         msgInterface_4_io_route_entry = 3'b111;
       end
     end
@@ -13696,28 +13726,28 @@ module PlluUnit_2 (
   always @(*) begin
     msgInterface_4_io_route_config = seq_io_config_msgConfig;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l487) begin
+      if(when_PlluUnit_l486) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l487_1) begin
+      if(when_PlluUnit_l486_1) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l487_2) begin
+      if(when_PlluUnit_l486_2) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l487_3) begin
+      if(when_PlluUnit_l486_3) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l487_4) begin
+      if(when_PlluUnit_l486_4) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l487_5) begin
+      if(when_PlluUnit_l486_5) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l487_6) begin
+      if(when_PlluUnit_l486_6) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l487_7) begin
+      if(when_PlluUnit_l486_7) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
     end
@@ -13731,11 +13761,8 @@ module PlluUnit_2 (
     computeDoneBits[3] = reduceUnit_4_io_done;
   end
 
-  assign when_PlluUnit_l342 = (! seq_io_halted);
-  assign when_PlluUnit_l348 = (seq_io_dma_waitDma && (! io_dmaDone));
-  assign when_PlluUnit_l351 = (seq_io_sync_waitMsg && (! msgInterface_4_io_rx_msg_valid));
-  assign when_PlluUnit_l354 = (seq_io_sync_barrier && (! io_barrierDone));
-  assign when_PlluUnit_l357 = (! seq_io_halted);
+  assign when_PlluUnit_l345 = (! seq_io_halted);
+  assign when_PlluUnit_l356 = (! seq_io_halted);
   always @(*) begin
     dbgRdData = 32'h0;
     case(io_debugAddr)
@@ -13788,81 +13815,81 @@ module PlluUnit_2 (
       default : begin
       end
     endcase
-    if(when_PlluUnit_l442) begin
+    if(when_PlluUnit_l441) begin
       dbgRdData = {16'd0, _zz_dbgRdData_2};
     end
-    if(when_PlluUnit_l442_1) begin
+    if(when_PlluUnit_l441_1) begin
       dbgRdData = {16'd0, _zz_dbgRdData_3};
     end
-    if(when_PlluUnit_l442_2) begin
+    if(when_PlluUnit_l441_2) begin
       dbgRdData = {16'd0, _zz_dbgRdData_4};
     end
-    if(when_PlluUnit_l442_3) begin
+    if(when_PlluUnit_l441_3) begin
       dbgRdData = {16'd0, _zz_dbgRdData_5};
     end
-    if(when_PlluUnit_l442_4) begin
+    if(when_PlluUnit_l441_4) begin
       dbgRdData = {16'd0, _zz_dbgRdData_6};
     end
-    if(when_PlluUnit_l442_5) begin
+    if(when_PlluUnit_l441_5) begin
       dbgRdData = {16'd0, _zz_dbgRdData_7};
     end
-    if(when_PlluUnit_l442_6) begin
+    if(when_PlluUnit_l441_6) begin
       dbgRdData = {16'd0, _zz_dbgRdData_8};
     end
-    if(when_PlluUnit_l442_7) begin
+    if(when_PlluUnit_l441_7) begin
       dbgRdData = {16'd0, _zz_dbgRdData_9};
     end
-    if(when_PlluUnit_l442_8) begin
+    if(when_PlluUnit_l441_8) begin
       dbgRdData = {16'd0, _zz_dbgRdData_10};
     end
-    if(when_PlluUnit_l442_9) begin
+    if(when_PlluUnit_l441_9) begin
       dbgRdData = {16'd0, _zz_dbgRdData_11};
     end
-    if(when_PlluUnit_l442_10) begin
+    if(when_PlluUnit_l441_10) begin
       dbgRdData = {16'd0, _zz_dbgRdData_12};
     end
-    if(when_PlluUnit_l442_11) begin
+    if(when_PlluUnit_l441_11) begin
       dbgRdData = {16'd0, _zz_dbgRdData_13};
     end
-    if(when_PlluUnit_l442_12) begin
+    if(when_PlluUnit_l441_12) begin
       dbgRdData = {16'd0, _zz_dbgRdData_14};
     end
-    if(when_PlluUnit_l442_13) begin
+    if(when_PlluUnit_l441_13) begin
       dbgRdData = {16'd0, _zz_dbgRdData_15};
     end
-    if(when_PlluUnit_l442_14) begin
+    if(when_PlluUnit_l441_14) begin
       dbgRdData = {16'd0, _zz_dbgRdData_16};
     end
-    if(when_PlluUnit_l442_15) begin
+    if(when_PlluUnit_l441_15) begin
       dbgRdData = {16'd0, _zz_dbgRdData_17};
     end
   end
 
-  assign when_PlluUnit_l442 = (io_debugAddr == 8'h10);
-  assign when_PlluUnit_l442_1 = (io_debugAddr == 8'h12);
-  assign when_PlluUnit_l442_2 = (io_debugAddr == 8'h14);
-  assign when_PlluUnit_l442_3 = (io_debugAddr == 8'h16);
-  assign when_PlluUnit_l442_4 = (io_debugAddr == 8'h18);
-  assign when_PlluUnit_l442_5 = (io_debugAddr == 8'h1a);
-  assign when_PlluUnit_l442_6 = (io_debugAddr == 8'h1c);
-  assign when_PlluUnit_l442_7 = (io_debugAddr == 8'h1e);
-  assign when_PlluUnit_l442_8 = (io_debugAddr == 8'h20);
-  assign when_PlluUnit_l442_9 = (io_debugAddr == 8'h22);
-  assign when_PlluUnit_l442_10 = (io_debugAddr == 8'h24);
-  assign when_PlluUnit_l442_11 = (io_debugAddr == 8'h26);
-  assign when_PlluUnit_l442_12 = (io_debugAddr == 8'h28);
-  assign when_PlluUnit_l442_13 = (io_debugAddr == 8'h2a);
-  assign when_PlluUnit_l442_14 = (io_debugAddr == 8'h2c);
-  assign when_PlluUnit_l442_15 = (io_debugAddr == 8'h2e);
+  assign when_PlluUnit_l441 = (io_debugAddr == 8'h10);
+  assign when_PlluUnit_l441_1 = (io_debugAddr == 8'h12);
+  assign when_PlluUnit_l441_2 = (io_debugAddr == 8'h14);
+  assign when_PlluUnit_l441_3 = (io_debugAddr == 8'h16);
+  assign when_PlluUnit_l441_4 = (io_debugAddr == 8'h18);
+  assign when_PlluUnit_l441_5 = (io_debugAddr == 8'h1a);
+  assign when_PlluUnit_l441_6 = (io_debugAddr == 8'h1c);
+  assign when_PlluUnit_l441_7 = (io_debugAddr == 8'h1e);
+  assign when_PlluUnit_l441_8 = (io_debugAddr == 8'h20);
+  assign when_PlluUnit_l441_9 = (io_debugAddr == 8'h22);
+  assign when_PlluUnit_l441_10 = (io_debugAddr == 8'h24);
+  assign when_PlluUnit_l441_11 = (io_debugAddr == 8'h26);
+  assign when_PlluUnit_l441_12 = (io_debugAddr == 8'h28);
+  assign when_PlluUnit_l441_13 = (io_debugAddr == 8'h2a);
+  assign when_PlluUnit_l441_14 = (io_debugAddr == 8'h2c);
+  assign when_PlluUnit_l441_15 = (io_debugAddr == 8'h2e);
   assign io_debugRdData = dbgRdData;
-  assign when_PlluUnit_l487 = (io_debugAddr == 8'h90);
-  assign when_PlluUnit_l487_1 = (io_debugAddr == 8'h92);
-  assign when_PlluUnit_l487_2 = (io_debugAddr == 8'h94);
-  assign when_PlluUnit_l487_3 = (io_debugAddr == 8'h96);
-  assign when_PlluUnit_l487_4 = (io_debugAddr == 8'h98);
-  assign when_PlluUnit_l487_5 = (io_debugAddr == 8'h9a);
-  assign when_PlluUnit_l487_6 = (io_debugAddr == 8'h9c);
-  assign when_PlluUnit_l487_7 = (io_debugAddr == 8'h9e);
+  assign when_PlluUnit_l486 = (io_debugAddr == 8'h90);
+  assign when_PlluUnit_l486_1 = (io_debugAddr == 8'h92);
+  assign when_PlluUnit_l486_2 = (io_debugAddr == 8'h94);
+  assign when_PlluUnit_l486_3 = (io_debugAddr == 8'h96);
+  assign when_PlluUnit_l486_4 = (io_debugAddr == 8'h98);
+  assign when_PlluUnit_l486_5 = (io_debugAddr == 8'h9a);
+  assign when_PlluUnit_l486_6 = (io_debugAddr == 8'h9c);
+  assign when_PlluUnit_l486_7 = (io_debugAddr == 8'h9e);
   assign io_busy = (! seq_io_halted);
   assign io_halted = seq_io_halted;
   assign io_error = errorReg;
@@ -13876,34 +13903,30 @@ module PlluUnit_2 (
       ctrCycles <= 32'h0;
       ctrMac <= 32'h0;
       ctrStallDma <= 32'h0;
-      ctrStallMsg <= 32'h0;
-      ctrStallBar <= 32'h0;
       ctrAlive <= 32'h0;
       errorReg <= 8'h0;
       debugHalt <= 1'b0;
       debugStep <= 1'b0;
       debugRun <= 1'b0;
+      feedbackConfig <= 8'h0;
     end else begin
       fbMacIn <= feedbackMux_4_io_mac_in;
       fbVecIn <= feedbackMux_4_io_vec_in;
       fbLutIn <= feedbackMux_4_io_lut_in;
       fbReduceIn <= feedbackMux_4_io_reduce_in;
-      if(when_PlluUnit_l342) begin
+      if(seq_io_config_setRoute) begin
+        feedbackConfig <= seq_io_config_routeVal;
+      end
+      if(when_PlluUnit_l345) begin
         ctrCycles <= (ctrCycles + 32'h00000001);
       end
       if(macArray_4_io_busy) begin
         ctrMac <= (ctrMac + 32'h00000001);
       end
-      if(when_PlluUnit_l348) begin
+      if(seq_io_stalled) begin
         ctrStallDma <= (ctrStallDma + 32'h00000001);
       end
-      if(when_PlluUnit_l351) begin
-        ctrStallMsg <= (ctrStallMsg + 32'h00000001);
-      end
-      if(when_PlluUnit_l354) begin
-        ctrStallBar <= (ctrStallBar + 32'h00000001);
-      end
-      if(when_PlluUnit_l357) begin
+      if(when_PlluUnit_l356) begin
         ctrAlive <= (ctrAlive + 32'h00000001);
       end
       if(seq_io_errorIllegalInst) begin
@@ -13933,6 +13956,9 @@ module PlluUnit_2 (
           default : begin
           end
         endcase
+      end
+      if(io_stop) begin
+        debugHalt <= 1'b1;
       end
     end
   end
@@ -14187,44 +14213,42 @@ module PlluUnit_1 (
   reg        [31:0]   ctrCycles;
   reg        [31:0]   ctrMac;
   reg        [31:0]   ctrStallDma;
-  reg        [31:0]   ctrStallMsg;
-  reg        [31:0]   ctrStallBar;
+  wire       [31:0]   ctrStallMsg;
+  wire       [31:0]   ctrStallBar;
   reg        [31:0]   ctrAlive;
   reg        [7:0]    errorReg;
   reg                 debugHalt;
   reg                 debugStep;
   reg                 debugRun;
+  reg        [7:0]    feedbackConfig;
   reg        [3:0]    computeDoneBits;
-  wire                when_PlluUnit_l342;
-  wire                when_PlluUnit_l348;
-  wire                when_PlluUnit_l351;
-  wire                when_PlluUnit_l354;
-  wire                when_PlluUnit_l357;
+  wire                when_PlluUnit_l345;
+  wire                when_PlluUnit_l356;
   reg        [31:0]   dbgRdData;
-  wire                when_PlluUnit_l442;
-  wire                when_PlluUnit_l442_1;
-  wire                when_PlluUnit_l442_2;
-  wire                when_PlluUnit_l442_3;
-  wire                when_PlluUnit_l442_4;
-  wire                when_PlluUnit_l442_5;
-  wire                when_PlluUnit_l442_6;
-  wire                when_PlluUnit_l442_7;
-  wire                when_PlluUnit_l442_8;
-  wire                when_PlluUnit_l442_9;
-  wire                when_PlluUnit_l442_10;
-  wire                when_PlluUnit_l442_11;
-  wire                when_PlluUnit_l442_12;
-  wire                when_PlluUnit_l442_13;
-  wire                when_PlluUnit_l442_14;
-  wire                when_PlluUnit_l442_15;
-  wire                when_PlluUnit_l487;
-  wire                when_PlluUnit_l487_1;
-  wire                when_PlluUnit_l487_2;
-  wire                when_PlluUnit_l487_3;
-  wire                when_PlluUnit_l487_4;
-  wire                when_PlluUnit_l487_5;
-  wire                when_PlluUnit_l487_6;
-  wire                when_PlluUnit_l487_7;
+  wire                when_PlluUnit_l441;
+  wire                when_PlluUnit_l441_1;
+  wire                when_PlluUnit_l441_2;
+  wire                when_PlluUnit_l441_3;
+  wire                when_PlluUnit_l441_4;
+  wire                when_PlluUnit_l441_5;
+  wire                when_PlluUnit_l441_6;
+  wire                when_PlluUnit_l441_7;
+  wire                when_PlluUnit_l441_8;
+  wire                when_PlluUnit_l441_9;
+  wire                when_PlluUnit_l441_10;
+  wire                when_PlluUnit_l441_11;
+  wire                when_PlluUnit_l441_12;
+  wire                when_PlluUnit_l441_13;
+  wire                when_PlluUnit_l441_14;
+  wire                when_PlluUnit_l441_15;
+  wire                when_PlluUnit_l486;
+  wire                when_PlluUnit_l486_1;
+  wire                when_PlluUnit_l486_2;
+  wire                when_PlluUnit_l486_3;
+  wire                when_PlluUnit_l486_4;
+  wire                when_PlluUnit_l486_5;
+  wire                when_PlluUnit_l486_6;
+  wire                when_PlluUnit_l486_7;
 
   assign _zz_dbgRdData = seq_io_debugPc;
   assign _zz_dbgRdData_1 = iramAddrReg;
@@ -14411,7 +14435,7 @@ module PlluUnit_1 (
     .io_prefix_out (reduceUnit_4_io_prefix_out[127:0])  //o
   );
   FeedbackMux feedbackMux_4 (
-    .io_config     (seq_io_config_routeVal[7:0]      ), //i
+    .io_config     (feedbackConfig[7:0]              ), //i
     .io_mac_out    (macArray_4_io_result_fp16[127:0] ), //i
     .io_vec_out    (vecAlu_4_io_result[127:0]        ), //i
     .io_lut_out    (feedbackMux_4_io_lut_out[127:0]  ), //i
@@ -14507,6 +14531,8 @@ module PlluUnit_1 (
     .clk                 (clk                                    ), //i
     .reset               (reset                                  )  //i
   );
+  assign ctrStallMsg = 32'h0;
+  assign ctrStallBar = 32'h0;
   assign seq_io_start = (io_start || debugRun);
   always @(*) begin
     seq_io_iramWr = 1'b0;
@@ -14589,28 +14615,28 @@ module PlluUnit_1 (
   always @(*) begin
     msgInterface_4_io_route_wr = seq_io_config_configMsg;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l487) begin
+      if(when_PlluUnit_l486) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l487_1) begin
+      if(when_PlluUnit_l486_1) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l487_2) begin
+      if(when_PlluUnit_l486_2) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l487_3) begin
+      if(when_PlluUnit_l486_3) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l487_4) begin
+      if(when_PlluUnit_l486_4) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l487_5) begin
+      if(when_PlluUnit_l486_5) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l487_6) begin
+      if(when_PlluUnit_l486_6) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l487_7) begin
+      if(when_PlluUnit_l486_7) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
     end
@@ -14619,28 +14645,28 @@ module PlluUnit_1 (
   always @(*) begin
     msgInterface_4_io_route_entry = seq_io_config_msgEntry;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l487) begin
+      if(when_PlluUnit_l486) begin
         msgInterface_4_io_route_entry = 3'b000;
       end
-      if(when_PlluUnit_l487_1) begin
+      if(when_PlluUnit_l486_1) begin
         msgInterface_4_io_route_entry = 3'b001;
       end
-      if(when_PlluUnit_l487_2) begin
+      if(when_PlluUnit_l486_2) begin
         msgInterface_4_io_route_entry = 3'b010;
       end
-      if(when_PlluUnit_l487_3) begin
+      if(when_PlluUnit_l486_3) begin
         msgInterface_4_io_route_entry = 3'b011;
       end
-      if(when_PlluUnit_l487_4) begin
+      if(when_PlluUnit_l486_4) begin
         msgInterface_4_io_route_entry = 3'b100;
       end
-      if(when_PlluUnit_l487_5) begin
+      if(when_PlluUnit_l486_5) begin
         msgInterface_4_io_route_entry = 3'b101;
       end
-      if(when_PlluUnit_l487_6) begin
+      if(when_PlluUnit_l486_6) begin
         msgInterface_4_io_route_entry = 3'b110;
       end
-      if(when_PlluUnit_l487_7) begin
+      if(when_PlluUnit_l486_7) begin
         msgInterface_4_io_route_entry = 3'b111;
       end
     end
@@ -14649,28 +14675,28 @@ module PlluUnit_1 (
   always @(*) begin
     msgInterface_4_io_route_config = seq_io_config_msgConfig;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l487) begin
+      if(when_PlluUnit_l486) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l487_1) begin
+      if(when_PlluUnit_l486_1) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l487_2) begin
+      if(when_PlluUnit_l486_2) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l487_3) begin
+      if(when_PlluUnit_l486_3) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l487_4) begin
+      if(when_PlluUnit_l486_4) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l487_5) begin
+      if(when_PlluUnit_l486_5) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l487_6) begin
+      if(when_PlluUnit_l486_6) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l487_7) begin
+      if(when_PlluUnit_l486_7) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
     end
@@ -14684,11 +14710,8 @@ module PlluUnit_1 (
     computeDoneBits[3] = reduceUnit_4_io_done;
   end
 
-  assign when_PlluUnit_l342 = (! seq_io_halted);
-  assign when_PlluUnit_l348 = (seq_io_dma_waitDma && (! io_dmaDone));
-  assign when_PlluUnit_l351 = (seq_io_sync_waitMsg && (! msgInterface_4_io_rx_msg_valid));
-  assign when_PlluUnit_l354 = (seq_io_sync_barrier && (! io_barrierDone));
-  assign when_PlluUnit_l357 = (! seq_io_halted);
+  assign when_PlluUnit_l345 = (! seq_io_halted);
+  assign when_PlluUnit_l356 = (! seq_io_halted);
   always @(*) begin
     dbgRdData = 32'h0;
     case(io_debugAddr)
@@ -14741,81 +14764,81 @@ module PlluUnit_1 (
       default : begin
       end
     endcase
-    if(when_PlluUnit_l442) begin
+    if(when_PlluUnit_l441) begin
       dbgRdData = {16'd0, _zz_dbgRdData_2};
     end
-    if(when_PlluUnit_l442_1) begin
+    if(when_PlluUnit_l441_1) begin
       dbgRdData = {16'd0, _zz_dbgRdData_3};
     end
-    if(when_PlluUnit_l442_2) begin
+    if(when_PlluUnit_l441_2) begin
       dbgRdData = {16'd0, _zz_dbgRdData_4};
     end
-    if(when_PlluUnit_l442_3) begin
+    if(when_PlluUnit_l441_3) begin
       dbgRdData = {16'd0, _zz_dbgRdData_5};
     end
-    if(when_PlluUnit_l442_4) begin
+    if(when_PlluUnit_l441_4) begin
       dbgRdData = {16'd0, _zz_dbgRdData_6};
     end
-    if(when_PlluUnit_l442_5) begin
+    if(when_PlluUnit_l441_5) begin
       dbgRdData = {16'd0, _zz_dbgRdData_7};
     end
-    if(when_PlluUnit_l442_6) begin
+    if(when_PlluUnit_l441_6) begin
       dbgRdData = {16'd0, _zz_dbgRdData_8};
     end
-    if(when_PlluUnit_l442_7) begin
+    if(when_PlluUnit_l441_7) begin
       dbgRdData = {16'd0, _zz_dbgRdData_9};
     end
-    if(when_PlluUnit_l442_8) begin
+    if(when_PlluUnit_l441_8) begin
       dbgRdData = {16'd0, _zz_dbgRdData_10};
     end
-    if(when_PlluUnit_l442_9) begin
+    if(when_PlluUnit_l441_9) begin
       dbgRdData = {16'd0, _zz_dbgRdData_11};
     end
-    if(when_PlluUnit_l442_10) begin
+    if(when_PlluUnit_l441_10) begin
       dbgRdData = {16'd0, _zz_dbgRdData_12};
     end
-    if(when_PlluUnit_l442_11) begin
+    if(when_PlluUnit_l441_11) begin
       dbgRdData = {16'd0, _zz_dbgRdData_13};
     end
-    if(when_PlluUnit_l442_12) begin
+    if(when_PlluUnit_l441_12) begin
       dbgRdData = {16'd0, _zz_dbgRdData_14};
     end
-    if(when_PlluUnit_l442_13) begin
+    if(when_PlluUnit_l441_13) begin
       dbgRdData = {16'd0, _zz_dbgRdData_15};
     end
-    if(when_PlluUnit_l442_14) begin
+    if(when_PlluUnit_l441_14) begin
       dbgRdData = {16'd0, _zz_dbgRdData_16};
     end
-    if(when_PlluUnit_l442_15) begin
+    if(when_PlluUnit_l441_15) begin
       dbgRdData = {16'd0, _zz_dbgRdData_17};
     end
   end
 
-  assign when_PlluUnit_l442 = (io_debugAddr == 8'h10);
-  assign when_PlluUnit_l442_1 = (io_debugAddr == 8'h12);
-  assign when_PlluUnit_l442_2 = (io_debugAddr == 8'h14);
-  assign when_PlluUnit_l442_3 = (io_debugAddr == 8'h16);
-  assign when_PlluUnit_l442_4 = (io_debugAddr == 8'h18);
-  assign when_PlluUnit_l442_5 = (io_debugAddr == 8'h1a);
-  assign when_PlluUnit_l442_6 = (io_debugAddr == 8'h1c);
-  assign when_PlluUnit_l442_7 = (io_debugAddr == 8'h1e);
-  assign when_PlluUnit_l442_8 = (io_debugAddr == 8'h20);
-  assign when_PlluUnit_l442_9 = (io_debugAddr == 8'h22);
-  assign when_PlluUnit_l442_10 = (io_debugAddr == 8'h24);
-  assign when_PlluUnit_l442_11 = (io_debugAddr == 8'h26);
-  assign when_PlluUnit_l442_12 = (io_debugAddr == 8'h28);
-  assign when_PlluUnit_l442_13 = (io_debugAddr == 8'h2a);
-  assign when_PlluUnit_l442_14 = (io_debugAddr == 8'h2c);
-  assign when_PlluUnit_l442_15 = (io_debugAddr == 8'h2e);
+  assign when_PlluUnit_l441 = (io_debugAddr == 8'h10);
+  assign when_PlluUnit_l441_1 = (io_debugAddr == 8'h12);
+  assign when_PlluUnit_l441_2 = (io_debugAddr == 8'h14);
+  assign when_PlluUnit_l441_3 = (io_debugAddr == 8'h16);
+  assign when_PlluUnit_l441_4 = (io_debugAddr == 8'h18);
+  assign when_PlluUnit_l441_5 = (io_debugAddr == 8'h1a);
+  assign when_PlluUnit_l441_6 = (io_debugAddr == 8'h1c);
+  assign when_PlluUnit_l441_7 = (io_debugAddr == 8'h1e);
+  assign when_PlluUnit_l441_8 = (io_debugAddr == 8'h20);
+  assign when_PlluUnit_l441_9 = (io_debugAddr == 8'h22);
+  assign when_PlluUnit_l441_10 = (io_debugAddr == 8'h24);
+  assign when_PlluUnit_l441_11 = (io_debugAddr == 8'h26);
+  assign when_PlluUnit_l441_12 = (io_debugAddr == 8'h28);
+  assign when_PlluUnit_l441_13 = (io_debugAddr == 8'h2a);
+  assign when_PlluUnit_l441_14 = (io_debugAddr == 8'h2c);
+  assign when_PlluUnit_l441_15 = (io_debugAddr == 8'h2e);
   assign io_debugRdData = dbgRdData;
-  assign when_PlluUnit_l487 = (io_debugAddr == 8'h90);
-  assign when_PlluUnit_l487_1 = (io_debugAddr == 8'h92);
-  assign when_PlluUnit_l487_2 = (io_debugAddr == 8'h94);
-  assign when_PlluUnit_l487_3 = (io_debugAddr == 8'h96);
-  assign when_PlluUnit_l487_4 = (io_debugAddr == 8'h98);
-  assign when_PlluUnit_l487_5 = (io_debugAddr == 8'h9a);
-  assign when_PlluUnit_l487_6 = (io_debugAddr == 8'h9c);
-  assign when_PlluUnit_l487_7 = (io_debugAddr == 8'h9e);
+  assign when_PlluUnit_l486 = (io_debugAddr == 8'h90);
+  assign when_PlluUnit_l486_1 = (io_debugAddr == 8'h92);
+  assign when_PlluUnit_l486_2 = (io_debugAddr == 8'h94);
+  assign when_PlluUnit_l486_3 = (io_debugAddr == 8'h96);
+  assign when_PlluUnit_l486_4 = (io_debugAddr == 8'h98);
+  assign when_PlluUnit_l486_5 = (io_debugAddr == 8'h9a);
+  assign when_PlluUnit_l486_6 = (io_debugAddr == 8'h9c);
+  assign when_PlluUnit_l486_7 = (io_debugAddr == 8'h9e);
   assign io_busy = (! seq_io_halted);
   assign io_halted = seq_io_halted;
   assign io_error = errorReg;
@@ -14829,34 +14852,30 @@ module PlluUnit_1 (
       ctrCycles <= 32'h0;
       ctrMac <= 32'h0;
       ctrStallDma <= 32'h0;
-      ctrStallMsg <= 32'h0;
-      ctrStallBar <= 32'h0;
       ctrAlive <= 32'h0;
       errorReg <= 8'h0;
       debugHalt <= 1'b0;
       debugStep <= 1'b0;
       debugRun <= 1'b0;
+      feedbackConfig <= 8'h0;
     end else begin
       fbMacIn <= feedbackMux_4_io_mac_in;
       fbVecIn <= feedbackMux_4_io_vec_in;
       fbLutIn <= feedbackMux_4_io_lut_in;
       fbReduceIn <= feedbackMux_4_io_reduce_in;
-      if(when_PlluUnit_l342) begin
+      if(seq_io_config_setRoute) begin
+        feedbackConfig <= seq_io_config_routeVal;
+      end
+      if(when_PlluUnit_l345) begin
         ctrCycles <= (ctrCycles + 32'h00000001);
       end
       if(macArray_4_io_busy) begin
         ctrMac <= (ctrMac + 32'h00000001);
       end
-      if(when_PlluUnit_l348) begin
+      if(seq_io_stalled) begin
         ctrStallDma <= (ctrStallDma + 32'h00000001);
       end
-      if(when_PlluUnit_l351) begin
-        ctrStallMsg <= (ctrStallMsg + 32'h00000001);
-      end
-      if(when_PlluUnit_l354) begin
-        ctrStallBar <= (ctrStallBar + 32'h00000001);
-      end
-      if(when_PlluUnit_l357) begin
+      if(when_PlluUnit_l356) begin
         ctrAlive <= (ctrAlive + 32'h00000001);
       end
       if(seq_io_errorIllegalInst) begin
@@ -14886,6 +14905,9 @@ module PlluUnit_1 (
           default : begin
           end
         endcase
+      end
+      if(io_stop) begin
+        debugHalt <= 1'b1;
       end
     end
   end
@@ -15140,44 +15162,42 @@ module PlluUnit (
   reg        [31:0]   ctrCycles;
   reg        [31:0]   ctrMac;
   reg        [31:0]   ctrStallDma;
-  reg        [31:0]   ctrStallMsg;
-  reg        [31:0]   ctrStallBar;
+  wire       [31:0]   ctrStallMsg;
+  wire       [31:0]   ctrStallBar;
   reg        [31:0]   ctrAlive;
   reg        [7:0]    errorReg;
   reg                 debugHalt;
   reg                 debugStep;
   reg                 debugRun;
+  reg        [7:0]    feedbackConfig;
   reg        [3:0]    computeDoneBits;
-  wire                when_PlluUnit_l342;
-  wire                when_PlluUnit_l348;
-  wire                when_PlluUnit_l351;
-  wire                when_PlluUnit_l354;
-  wire                when_PlluUnit_l357;
+  wire                when_PlluUnit_l345;
+  wire                when_PlluUnit_l356;
   reg        [31:0]   dbgRdData;
-  wire                when_PlluUnit_l442;
-  wire                when_PlluUnit_l442_1;
-  wire                when_PlluUnit_l442_2;
-  wire                when_PlluUnit_l442_3;
-  wire                when_PlluUnit_l442_4;
-  wire                when_PlluUnit_l442_5;
-  wire                when_PlluUnit_l442_6;
-  wire                when_PlluUnit_l442_7;
-  wire                when_PlluUnit_l442_8;
-  wire                when_PlluUnit_l442_9;
-  wire                when_PlluUnit_l442_10;
-  wire                when_PlluUnit_l442_11;
-  wire                when_PlluUnit_l442_12;
-  wire                when_PlluUnit_l442_13;
-  wire                when_PlluUnit_l442_14;
-  wire                when_PlluUnit_l442_15;
-  wire                when_PlluUnit_l487;
-  wire                when_PlluUnit_l487_1;
-  wire                when_PlluUnit_l487_2;
-  wire                when_PlluUnit_l487_3;
-  wire                when_PlluUnit_l487_4;
-  wire                when_PlluUnit_l487_5;
-  wire                when_PlluUnit_l487_6;
-  wire                when_PlluUnit_l487_7;
+  wire                when_PlluUnit_l441;
+  wire                when_PlluUnit_l441_1;
+  wire                when_PlluUnit_l441_2;
+  wire                when_PlluUnit_l441_3;
+  wire                when_PlluUnit_l441_4;
+  wire                when_PlluUnit_l441_5;
+  wire                when_PlluUnit_l441_6;
+  wire                when_PlluUnit_l441_7;
+  wire                when_PlluUnit_l441_8;
+  wire                when_PlluUnit_l441_9;
+  wire                when_PlluUnit_l441_10;
+  wire                when_PlluUnit_l441_11;
+  wire                when_PlluUnit_l441_12;
+  wire                when_PlluUnit_l441_13;
+  wire                when_PlluUnit_l441_14;
+  wire                when_PlluUnit_l441_15;
+  wire                when_PlluUnit_l486;
+  wire                when_PlluUnit_l486_1;
+  wire                when_PlluUnit_l486_2;
+  wire                when_PlluUnit_l486_3;
+  wire                when_PlluUnit_l486_4;
+  wire                when_PlluUnit_l486_5;
+  wire                when_PlluUnit_l486_6;
+  wire                when_PlluUnit_l486_7;
 
   assign _zz_dbgRdData = seq_io_debugPc;
   assign _zz_dbgRdData_1 = iramAddrReg;
@@ -15364,7 +15384,7 @@ module PlluUnit (
     .io_prefix_out (reduceUnit_4_io_prefix_out[127:0])  //o
   );
   FeedbackMux feedbackMux_4 (
-    .io_config     (seq_io_config_routeVal[7:0]      ), //i
+    .io_config     (feedbackConfig[7:0]              ), //i
     .io_mac_out    (macArray_4_io_result_fp16[127:0] ), //i
     .io_vec_out    (vecAlu_4_io_result[127:0]        ), //i
     .io_lut_out    (feedbackMux_4_io_lut_out[127:0]  ), //i
@@ -15460,6 +15480,8 @@ module PlluUnit (
     .clk                 (clk                                    ), //i
     .reset               (reset                                  )  //i
   );
+  assign ctrStallMsg = 32'h0;
+  assign ctrStallBar = 32'h0;
   assign seq_io_start = (io_start || debugRun);
   always @(*) begin
     seq_io_iramWr = 1'b0;
@@ -15542,28 +15564,28 @@ module PlluUnit (
   always @(*) begin
     msgInterface_4_io_route_wr = seq_io_config_configMsg;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l487) begin
+      if(when_PlluUnit_l486) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l487_1) begin
+      if(when_PlluUnit_l486_1) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l487_2) begin
+      if(when_PlluUnit_l486_2) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l487_3) begin
+      if(when_PlluUnit_l486_3) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l487_4) begin
+      if(when_PlluUnit_l486_4) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l487_5) begin
+      if(when_PlluUnit_l486_5) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l487_6) begin
+      if(when_PlluUnit_l486_6) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l487_7) begin
+      if(when_PlluUnit_l486_7) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
     end
@@ -15572,28 +15594,28 @@ module PlluUnit (
   always @(*) begin
     msgInterface_4_io_route_entry = seq_io_config_msgEntry;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l487) begin
+      if(when_PlluUnit_l486) begin
         msgInterface_4_io_route_entry = 3'b000;
       end
-      if(when_PlluUnit_l487_1) begin
+      if(when_PlluUnit_l486_1) begin
         msgInterface_4_io_route_entry = 3'b001;
       end
-      if(when_PlluUnit_l487_2) begin
+      if(when_PlluUnit_l486_2) begin
         msgInterface_4_io_route_entry = 3'b010;
       end
-      if(when_PlluUnit_l487_3) begin
+      if(when_PlluUnit_l486_3) begin
         msgInterface_4_io_route_entry = 3'b011;
       end
-      if(when_PlluUnit_l487_4) begin
+      if(when_PlluUnit_l486_4) begin
         msgInterface_4_io_route_entry = 3'b100;
       end
-      if(when_PlluUnit_l487_5) begin
+      if(when_PlluUnit_l486_5) begin
         msgInterface_4_io_route_entry = 3'b101;
       end
-      if(when_PlluUnit_l487_6) begin
+      if(when_PlluUnit_l486_6) begin
         msgInterface_4_io_route_entry = 3'b110;
       end
-      if(when_PlluUnit_l487_7) begin
+      if(when_PlluUnit_l486_7) begin
         msgInterface_4_io_route_entry = 3'b111;
       end
     end
@@ -15602,28 +15624,28 @@ module PlluUnit (
   always @(*) begin
     msgInterface_4_io_route_config = seq_io_config_msgConfig;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l487) begin
+      if(when_PlluUnit_l486) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l487_1) begin
+      if(when_PlluUnit_l486_1) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l487_2) begin
+      if(when_PlluUnit_l486_2) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l487_3) begin
+      if(when_PlluUnit_l486_3) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l487_4) begin
+      if(when_PlluUnit_l486_4) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l487_5) begin
+      if(when_PlluUnit_l486_5) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l487_6) begin
+      if(when_PlluUnit_l486_6) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l487_7) begin
+      if(when_PlluUnit_l486_7) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
     end
@@ -15637,11 +15659,8 @@ module PlluUnit (
     computeDoneBits[3] = reduceUnit_4_io_done;
   end
 
-  assign when_PlluUnit_l342 = (! seq_io_halted);
-  assign when_PlluUnit_l348 = (seq_io_dma_waitDma && (! io_dmaDone));
-  assign when_PlluUnit_l351 = (seq_io_sync_waitMsg && (! msgInterface_4_io_rx_msg_valid));
-  assign when_PlluUnit_l354 = (seq_io_sync_barrier && (! io_barrierDone));
-  assign when_PlluUnit_l357 = (! seq_io_halted);
+  assign when_PlluUnit_l345 = (! seq_io_halted);
+  assign when_PlluUnit_l356 = (! seq_io_halted);
   always @(*) begin
     dbgRdData = 32'h0;
     case(io_debugAddr)
@@ -15694,81 +15713,81 @@ module PlluUnit (
       default : begin
       end
     endcase
-    if(when_PlluUnit_l442) begin
+    if(when_PlluUnit_l441) begin
       dbgRdData = {16'd0, _zz_dbgRdData_2};
     end
-    if(when_PlluUnit_l442_1) begin
+    if(when_PlluUnit_l441_1) begin
       dbgRdData = {16'd0, _zz_dbgRdData_3};
     end
-    if(when_PlluUnit_l442_2) begin
+    if(when_PlluUnit_l441_2) begin
       dbgRdData = {16'd0, _zz_dbgRdData_4};
     end
-    if(when_PlluUnit_l442_3) begin
+    if(when_PlluUnit_l441_3) begin
       dbgRdData = {16'd0, _zz_dbgRdData_5};
     end
-    if(when_PlluUnit_l442_4) begin
+    if(when_PlluUnit_l441_4) begin
       dbgRdData = {16'd0, _zz_dbgRdData_6};
     end
-    if(when_PlluUnit_l442_5) begin
+    if(when_PlluUnit_l441_5) begin
       dbgRdData = {16'd0, _zz_dbgRdData_7};
     end
-    if(when_PlluUnit_l442_6) begin
+    if(when_PlluUnit_l441_6) begin
       dbgRdData = {16'd0, _zz_dbgRdData_8};
     end
-    if(when_PlluUnit_l442_7) begin
+    if(when_PlluUnit_l441_7) begin
       dbgRdData = {16'd0, _zz_dbgRdData_9};
     end
-    if(when_PlluUnit_l442_8) begin
+    if(when_PlluUnit_l441_8) begin
       dbgRdData = {16'd0, _zz_dbgRdData_10};
     end
-    if(when_PlluUnit_l442_9) begin
+    if(when_PlluUnit_l441_9) begin
       dbgRdData = {16'd0, _zz_dbgRdData_11};
     end
-    if(when_PlluUnit_l442_10) begin
+    if(when_PlluUnit_l441_10) begin
       dbgRdData = {16'd0, _zz_dbgRdData_12};
     end
-    if(when_PlluUnit_l442_11) begin
+    if(when_PlluUnit_l441_11) begin
       dbgRdData = {16'd0, _zz_dbgRdData_13};
     end
-    if(when_PlluUnit_l442_12) begin
+    if(when_PlluUnit_l441_12) begin
       dbgRdData = {16'd0, _zz_dbgRdData_14};
     end
-    if(when_PlluUnit_l442_13) begin
+    if(when_PlluUnit_l441_13) begin
       dbgRdData = {16'd0, _zz_dbgRdData_15};
     end
-    if(when_PlluUnit_l442_14) begin
+    if(when_PlluUnit_l441_14) begin
       dbgRdData = {16'd0, _zz_dbgRdData_16};
     end
-    if(when_PlluUnit_l442_15) begin
+    if(when_PlluUnit_l441_15) begin
       dbgRdData = {16'd0, _zz_dbgRdData_17};
     end
   end
 
-  assign when_PlluUnit_l442 = (io_debugAddr == 8'h10);
-  assign when_PlluUnit_l442_1 = (io_debugAddr == 8'h12);
-  assign when_PlluUnit_l442_2 = (io_debugAddr == 8'h14);
-  assign when_PlluUnit_l442_3 = (io_debugAddr == 8'h16);
-  assign when_PlluUnit_l442_4 = (io_debugAddr == 8'h18);
-  assign when_PlluUnit_l442_5 = (io_debugAddr == 8'h1a);
-  assign when_PlluUnit_l442_6 = (io_debugAddr == 8'h1c);
-  assign when_PlluUnit_l442_7 = (io_debugAddr == 8'h1e);
-  assign when_PlluUnit_l442_8 = (io_debugAddr == 8'h20);
-  assign when_PlluUnit_l442_9 = (io_debugAddr == 8'h22);
-  assign when_PlluUnit_l442_10 = (io_debugAddr == 8'h24);
-  assign when_PlluUnit_l442_11 = (io_debugAddr == 8'h26);
-  assign when_PlluUnit_l442_12 = (io_debugAddr == 8'h28);
-  assign when_PlluUnit_l442_13 = (io_debugAddr == 8'h2a);
-  assign when_PlluUnit_l442_14 = (io_debugAddr == 8'h2c);
-  assign when_PlluUnit_l442_15 = (io_debugAddr == 8'h2e);
+  assign when_PlluUnit_l441 = (io_debugAddr == 8'h10);
+  assign when_PlluUnit_l441_1 = (io_debugAddr == 8'h12);
+  assign when_PlluUnit_l441_2 = (io_debugAddr == 8'h14);
+  assign when_PlluUnit_l441_3 = (io_debugAddr == 8'h16);
+  assign when_PlluUnit_l441_4 = (io_debugAddr == 8'h18);
+  assign when_PlluUnit_l441_5 = (io_debugAddr == 8'h1a);
+  assign when_PlluUnit_l441_6 = (io_debugAddr == 8'h1c);
+  assign when_PlluUnit_l441_7 = (io_debugAddr == 8'h1e);
+  assign when_PlluUnit_l441_8 = (io_debugAddr == 8'h20);
+  assign when_PlluUnit_l441_9 = (io_debugAddr == 8'h22);
+  assign when_PlluUnit_l441_10 = (io_debugAddr == 8'h24);
+  assign when_PlluUnit_l441_11 = (io_debugAddr == 8'h26);
+  assign when_PlluUnit_l441_12 = (io_debugAddr == 8'h28);
+  assign when_PlluUnit_l441_13 = (io_debugAddr == 8'h2a);
+  assign when_PlluUnit_l441_14 = (io_debugAddr == 8'h2c);
+  assign when_PlluUnit_l441_15 = (io_debugAddr == 8'h2e);
   assign io_debugRdData = dbgRdData;
-  assign when_PlluUnit_l487 = (io_debugAddr == 8'h90);
-  assign when_PlluUnit_l487_1 = (io_debugAddr == 8'h92);
-  assign when_PlluUnit_l487_2 = (io_debugAddr == 8'h94);
-  assign when_PlluUnit_l487_3 = (io_debugAddr == 8'h96);
-  assign when_PlluUnit_l487_4 = (io_debugAddr == 8'h98);
-  assign when_PlluUnit_l487_5 = (io_debugAddr == 8'h9a);
-  assign when_PlluUnit_l487_6 = (io_debugAddr == 8'h9c);
-  assign when_PlluUnit_l487_7 = (io_debugAddr == 8'h9e);
+  assign when_PlluUnit_l486 = (io_debugAddr == 8'h90);
+  assign when_PlluUnit_l486_1 = (io_debugAddr == 8'h92);
+  assign when_PlluUnit_l486_2 = (io_debugAddr == 8'h94);
+  assign when_PlluUnit_l486_3 = (io_debugAddr == 8'h96);
+  assign when_PlluUnit_l486_4 = (io_debugAddr == 8'h98);
+  assign when_PlluUnit_l486_5 = (io_debugAddr == 8'h9a);
+  assign when_PlluUnit_l486_6 = (io_debugAddr == 8'h9c);
+  assign when_PlluUnit_l486_7 = (io_debugAddr == 8'h9e);
   assign io_busy = (! seq_io_halted);
   assign io_halted = seq_io_halted;
   assign io_error = errorReg;
@@ -15782,34 +15801,30 @@ module PlluUnit (
       ctrCycles <= 32'h0;
       ctrMac <= 32'h0;
       ctrStallDma <= 32'h0;
-      ctrStallMsg <= 32'h0;
-      ctrStallBar <= 32'h0;
       ctrAlive <= 32'h0;
       errorReg <= 8'h0;
       debugHalt <= 1'b0;
       debugStep <= 1'b0;
       debugRun <= 1'b0;
+      feedbackConfig <= 8'h0;
     end else begin
       fbMacIn <= feedbackMux_4_io_mac_in;
       fbVecIn <= feedbackMux_4_io_vec_in;
       fbLutIn <= feedbackMux_4_io_lut_in;
       fbReduceIn <= feedbackMux_4_io_reduce_in;
-      if(when_PlluUnit_l342) begin
+      if(seq_io_config_setRoute) begin
+        feedbackConfig <= seq_io_config_routeVal;
+      end
+      if(when_PlluUnit_l345) begin
         ctrCycles <= (ctrCycles + 32'h00000001);
       end
       if(macArray_4_io_busy) begin
         ctrMac <= (ctrMac + 32'h00000001);
       end
-      if(when_PlluUnit_l348) begin
+      if(seq_io_stalled) begin
         ctrStallDma <= (ctrStallDma + 32'h00000001);
       end
-      if(when_PlluUnit_l351) begin
-        ctrStallMsg <= (ctrStallMsg + 32'h00000001);
-      end
-      if(when_PlluUnit_l354) begin
-        ctrStallBar <= (ctrStallBar + 32'h00000001);
-      end
-      if(when_PlluUnit_l357) begin
+      if(when_PlluUnit_l356) begin
         ctrAlive <= (ctrAlive + 32'h00000001);
       end
       if(seq_io_errorIllegalInst) begin
@@ -15839,6 +15854,9 @@ module PlluUnit (
           default : begin
           end
         endcase
+      end
+      if(io_stop) begin
+        debugHalt <= 1'b1;
       end
     end
   end
@@ -42371,7 +42389,7 @@ module Sequencer (
   wire       [13:0]   _zz_immSext;
   wire       [31:0]   _zz_aluResult;
   wire       [15:0]   _zz_aluResult_1;
-  wire       [15:0]   _zz_when_Sequencer_l359;
+  wire       [15:0]   _zz_when_Sequencer_l378;
   wire       [15:0]   _zz_io_l1_addr;
   wire       [15:0]   _zz_io_l1_addr_1;
   wire       [15:0]   _zz_io_l1_addr_2;
@@ -42394,34 +42412,39 @@ module Sequencer (
   reg                 deValid;
   wire       [31:0]   fetchedInst;
   reg                 flushNext;
+  reg        [2:0]    stallWait;
+  reg        [3:0]    stallWaitMask;
+  wire                isStalled;
   reg        [7:0]    nextPc;
-  wire                when_Sequencer_l192;
+  wire                when_Sequencer_l198;
   wire                _zz_fetchedInst;
-  wire                when_Sequencer_l202;
+  wire                when_Sequencer_l208;
   reg        [15:0]   immSext;
-  wire                when_Sequencer_l217;
+  wire                when_Sequencer_l225;
   reg        [15:0]   aluResult;
-  wire       [1:0]    switch_Sequencer_l259;
+  wire       [1:0]    switch_Sequencer_l267;
   reg        [15:0]   regWriteData;
   wire       [8:0]    branchOffset;
   reg                 branchTaken;
   reg                 loopJumpBack;
-  wire                when_Sequencer_l321;
-  wire                when_Sequencer_l339;
-  wire                when_Sequencer_l357;
-  wire                when_Sequencer_l359;
+  wire                when_Sequencer_l331;
+  wire                when_Sequencer_l334;
+  wire                when_Sequencer_l340;
+  wire                when_Sequencer_l358;
+  wire                when_Sequencer_l376;
   wire                when_Sequencer_l378;
-  wire                when_Sequencer_l385;
-  wire                when_Sequencer_l570;
-  wire                when_Sequencer_l571;
-  wire                when_Sequencer_l605;
-  wire                when_Sequencer_l608;
+  wire                when_Sequencer_l397;
+  wire                when_Sequencer_l404;
+  wire                when_Sequencer_l594;
+  wire                when_Sequencer_l595;
+  wire                when_Sequencer_l629;
+  wire                when_Sequencer_l632;
   reg [31:0] iram [0:255];
 
   assign _zz_immSext = decoder_io_decoded_imm;
   assign _zz_aluResult = ($signed(regFile_io_rdata1) * $signed(regFile_io_rdata2));
   assign _zz_aluResult_1 = (regFile_io_rdata1 >>> decoder_io_decoded_imm[3 : 0]);
-  assign _zz_when_Sequencer_l359 = ($signed(regFile_io_rdata2) - $signed(16'h0001));
+  assign _zz_when_Sequencer_l378 = ($signed(regFile_io_rdata2) - $signed(16'h0001));
   assign _zz_io_l1_addr = (regFile_io_rdata1 + _zz_io_l1_addr_1);
   assign _zz_io_l1_addr_1 = {2'd0, decoder_io_decoded_imm};
   assign _zz_io_l1_addr_2 = (regFile_io_rdata1 + _zz_io_l1_addr_3);
@@ -42555,9 +42578,10 @@ module Sequencer (
     end
   end
 
+  assign isStalled = (stallWait != 3'b000);
   always @(*) begin
     io_mac_start = 1'b0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isMacStart) begin
         io_mac_start = 1'b1;
       end
@@ -42566,7 +42590,7 @@ module Sequencer (
 
   always @(*) begin
     io_mac_mode = 2'b00;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isMacConfig) begin
         io_mac_mode = decoder_io_decoded_imm[1 : 0];
       end
@@ -42575,25 +42599,25 @@ module Sequencer (
 
   always @(*) begin
     io_mac_accum = 1'b0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isMacConfig) begin
-        io_mac_accum = decoder_io_decoded_imm[2];
+        io_mac_accum = (|decoder_io_decoded_imm[3 : 2]);
       end
     end
   end
 
   always @(*) begin
     io_mac_outputMode = 1'b0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isMacConfig) begin
-        io_mac_outputMode = decoder_io_decoded_imm[3];
+        io_mac_outputMode = decoder_io_decoded_imm[4];
       end
     end
   end
 
   always @(*) begin
     io_mac_weightAddr = 16'h0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isMacStart) begin
         io_mac_weightAddr = (regFile_io_rdata1 <<< 4);
       end
@@ -42602,7 +42626,7 @@ module Sequencer (
 
   always @(*) begin
     io_mac_inputAddr = 16'h0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isMacStart) begin
         io_mac_inputAddr = (regFile_io_rdata2 <<< 4);
       end
@@ -42611,7 +42635,7 @@ module Sequencer (
 
   always @(*) begin
     io_mac_kCount = 14'h0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isMacStart) begin
         io_mac_kCount = decoder_io_decoded_imm;
       end
@@ -42622,7 +42646,7 @@ module Sequencer (
   assign io_mac_scaleAddr = 16'h0;
   always @(*) begin
     io_vec_start = 1'b0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isVecOp) begin
         io_vec_start = 1'b1;
       end
@@ -42631,7 +42655,7 @@ module Sequencer (
 
   always @(*) begin
     io_vec_opcode = 4'b0000;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isVecOp) begin
         io_vec_opcode = decoder_io_decoded_imm[3 : 0];
       end
@@ -42640,7 +42664,7 @@ module Sequencer (
 
   always @(*) begin
     io_vec_laneMask = 8'h0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isVecOp) begin
         io_vec_laneMask = {4'd0, _zz_io_vec_laneMask};
       end
@@ -42649,7 +42673,7 @@ module Sequencer (
 
   always @(*) begin
     io_vec_outAddr = 16'h0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isVecOp) begin
         io_vec_outAddr = (regFile_io_rdata3 <<< 4);
       end
@@ -42658,7 +42682,7 @@ module Sequencer (
 
   always @(*) begin
     io_vec_aAddr = 16'h0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isVecOp) begin
         io_vec_aAddr = (regFile_io_rdata1 <<< 4);
       end
@@ -42667,7 +42691,7 @@ module Sequencer (
 
   always @(*) begin
     io_vec_bAddr = 16'h0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isVecOp) begin
         io_vec_bAddr = (regFile_io_rdata2 <<< 4);
       end
@@ -42676,7 +42700,7 @@ module Sequencer (
 
   always @(*) begin
     io_lut_exec = 1'b0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isLutExec) begin
         io_lut_exec = 1'b1;
       end
@@ -42686,7 +42710,7 @@ module Sequencer (
   assign io_lut_load = 1'b0;
   always @(*) begin
     io_lut_inAddr = 16'h0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isLutExec) begin
         io_lut_inAddr = (regFile_io_rdata1 <<< 4);
       end
@@ -42695,7 +42719,7 @@ module Sequencer (
 
   always @(*) begin
     io_lut_outAddr = 16'h0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isLutExec) begin
         io_lut_outAddr = (regFile_io_rdata3 <<< 4);
       end
@@ -42704,7 +42728,7 @@ module Sequencer (
 
   always @(*) begin
     io_lut_count = 8'h0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isLutExec) begin
         io_lut_count = decoder_io_decoded_imm[7 : 0];
       end
@@ -42715,7 +42739,7 @@ module Sequencer (
   assign io_lut_loadCount = 8'h0;
   always @(*) begin
     io_reduce_start = 1'b0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isReduceOp) begin
         io_reduce_start = 1'b1;
       end
@@ -42724,7 +42748,7 @@ module Sequencer (
 
   always @(*) begin
     io_reduce_op = 3'b000;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isReduceOp) begin
         io_reduce_op = decoder_io_decoded_imm[2 : 0];
       end
@@ -42733,7 +42757,7 @@ module Sequencer (
 
   always @(*) begin
     io_reduce_length = 4'b0000;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isReduceOp) begin
         io_reduce_length = decoder_io_decoded_imm[6 : 3];
       end
@@ -42742,7 +42766,7 @@ module Sequencer (
 
   always @(*) begin
     io_reduce_srcAddr = 16'h0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isReduceOp) begin
         io_reduce_srcAddr = (regFile_io_rdata1 <<< 4);
       end
@@ -42751,7 +42775,7 @@ module Sequencer (
 
   always @(*) begin
     io_reduce_dstReg = 4'b0000;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isReduceOp) begin
         io_reduce_dstReg = decoder_io_decoded_dst;
       end
@@ -42760,7 +42784,7 @@ module Sequencer (
 
   always @(*) begin
     io_pq_push = 1'b0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isPqPush) begin
         io_pq_push = 1'b1;
       end
@@ -42769,7 +42793,7 @@ module Sequencer (
 
   always @(*) begin
     io_pq_pop = 1'b0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isPqPop) begin
         io_pq_pop = 1'b1;
       end
@@ -42778,7 +42802,7 @@ module Sequencer (
 
   always @(*) begin
     io_pq_reset = 1'b0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isPqReset) begin
         io_pq_reset = 1'b1;
       end
@@ -42787,7 +42811,7 @@ module Sequencer (
 
   always @(*) begin
     io_pq_pushAddr = 16'h0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isPqPush) begin
         io_pq_pushAddr = (regFile_io_rdata1 <<< 4);
       end
@@ -42796,7 +42820,7 @@ module Sequencer (
 
   always @(*) begin
     io_pq_pushIndex = 16'h0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isPqPush) begin
         io_pq_pushIndex = regFile_io_rdata1;
       end
@@ -42805,7 +42829,7 @@ module Sequencer (
 
   always @(*) begin
     io_pq_resetK = 3'b000;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isPqReset) begin
         io_pq_resetK = decoder_io_decoded_imm[2 : 0];
       end
@@ -42814,7 +42838,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_req = 1'b0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isDmaReq) begin
         io_dma_req = 1'b1;
       end
@@ -42823,7 +42847,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_req2d = 1'b0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isDmaReq2d) begin
         io_dma_req2d = 1'b1;
       end
@@ -42832,7 +42856,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_waitDma = 1'b0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isDmaWait) begin
         io_dma_waitDma = 1'b1;
       end
@@ -42841,7 +42865,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_swap = 1'b0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isSwapBuffer) begin
         io_dma_swap = 1'b1;
       end
@@ -42850,7 +42874,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_srcOffset = 16'h0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isDmaReq) begin
         io_dma_srcOffset = (regFile_io_rdata1 <<< 4);
       end
@@ -42862,7 +42886,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_dstAddr = 16'h0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isDmaReq) begin
         io_dma_dstAddr = (regFile_io_rdata2 <<< 4);
       end
@@ -42874,7 +42898,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_length = 10'h0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isDmaReq) begin
         io_dma_length = decoder_io_decoded_imm[9 : 0];
       end
@@ -42883,7 +42907,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_baseSel = 2'b00;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isDmaReq) begin
         io_dma_baseSel = decoder_io_decoded_imm[11 : 10];
       end
@@ -42892,7 +42916,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_direction = 2'b00;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isDmaReq) begin
         io_dma_direction = decoder_io_decoded_imm[13 : 12];
       end
@@ -42901,7 +42925,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_dst2dVal = 16'h0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isDmaReq2d) begin
         io_dma_dst2dVal = regFile_io_rdata3;
       end
@@ -42910,7 +42934,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_imm2d = 14'h0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isDmaReq2d) begin
         io_dma_imm2d = decoder_io_decoded_imm;
       end
@@ -42919,7 +42943,7 @@ module Sequencer (
 
   always @(*) begin
     io_l1_readWord = 1'b0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isLoadL1) begin
         io_l1_readWord = 1'b1;
       end
@@ -42928,7 +42952,7 @@ module Sequencer (
 
   always @(*) begin
     io_l1_writeWord = 1'b0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isStoreL1) begin
         io_l1_writeWord = 1'b1;
       end
@@ -42937,7 +42961,7 @@ module Sequencer (
 
   always @(*) begin
     io_l1_readVec = 1'b0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isLoadL1V) begin
         io_l1_readVec = 1'b1;
       end
@@ -42946,7 +42970,7 @@ module Sequencer (
 
   always @(*) begin
     io_l1_addr = 16'h0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isLoadL1) begin
         io_l1_addr = (_zz_io_l1_addr <<< 1);
       end
@@ -42961,7 +42985,7 @@ module Sequencer (
 
   always @(*) begin
     io_l1_wdata = 16'h0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isStoreL1) begin
         io_l1_wdata = regFile_io_rdata2;
       end
@@ -42970,7 +42994,7 @@ module Sequencer (
 
   always @(*) begin
     io_sync_waitDone = 1'b0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isWaitDone) begin
         io_sync_waitDone = 1'b1;
       end
@@ -42979,7 +43003,7 @@ module Sequencer (
 
   always @(*) begin
     io_sync_waitDoneMask = 4'b0000;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isWaitDone) begin
         io_sync_waitDoneMask = decoder_io_decoded_imm[3 : 0];
       end
@@ -42988,7 +43012,7 @@ module Sequencer (
 
   always @(*) begin
     io_sync_waitMsg = 1'b0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isWaitMsg) begin
         io_sync_waitMsg = 1'b1;
       end
@@ -42997,7 +43021,7 @@ module Sequencer (
 
   always @(*) begin
     io_sync_waitMsgType = 3'b000;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isWaitMsg) begin
         io_sync_waitMsgType = decoder_io_decoded_imm[2 : 0];
       end
@@ -43006,7 +43030,7 @@ module Sequencer (
 
   always @(*) begin
     io_sync_barrier = 1'b0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isBarrier) begin
         io_sync_barrier = 1'b1;
       end
@@ -43015,7 +43039,7 @@ module Sequencer (
 
   always @(*) begin
     io_sync_barrierImm = 14'h0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isBarrier) begin
         io_sync_barrierImm = decoder_io_decoded_imm;
       end
@@ -43024,7 +43048,7 @@ module Sequencer (
 
   always @(*) begin
     io_msgSend_send = 1'b0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isSendMsg) begin
         io_msgSend_send = 1'b1;
       end
@@ -43033,7 +43057,7 @@ module Sequencer (
 
   always @(*) begin
     io_msgSend_srcAddr = 16'h0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isSendMsg) begin
         io_msgSend_srcAddr = (regFile_io_rdata1 <<< 4);
       end
@@ -43042,7 +43066,7 @@ module Sequencer (
 
   always @(*) begin
     io_msgSend_length = 16'h0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isSendMsg) begin
         io_msgSend_length = (regFile_io_rdata2 <<< 4);
       end
@@ -43051,7 +43075,7 @@ module Sequencer (
 
   always @(*) begin
     io_msgSend_target = 6'h0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isSendMsg) begin
         io_msgSend_target = decoder_io_decoded_imm[5 : 0];
       end
@@ -43060,7 +43084,7 @@ module Sequencer (
 
   always @(*) begin
     io_msgSend_msgType = 3'b000;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isSendMsg) begin
         io_msgSend_msgType = decoder_io_decoded_imm[8 : 6];
       end
@@ -43069,7 +43093,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_setRoute = 1'b0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isSetRoute) begin
         io_config_setRoute = 1'b1;
       end
@@ -43078,7 +43102,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_setLut = 1'b0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isSetLut) begin
         io_config_setLut = 1'b1;
       end
@@ -43087,7 +43111,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_setPrec = 1'b0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isSetPrec) begin
         io_config_setPrec = 1'b1;
       end
@@ -43096,7 +43120,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_configMsg = 1'b0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isConfigMsg) begin
         io_config_configMsg = 1'b1;
       end
@@ -43105,7 +43129,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_macSetScale = 1'b0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isMacSetScale) begin
         io_config_macSetScale = 1'b1;
       end
@@ -43114,7 +43138,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_routeVal = 8'h0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isSetRoute) begin
         io_config_routeVal = _zz_io_config_routeVal[7:0];
       end
@@ -43123,7 +43147,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_lutAddr = 16'h0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isSetLut) begin
         io_config_lutAddr = (regFile_io_rdata1 <<< 4);
       end
@@ -43132,7 +43156,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_lutCount = 14'h0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isSetLut) begin
         io_config_lutCount = decoder_io_decoded_imm;
       end
@@ -43141,7 +43165,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_precVal = 2'b00;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isSetPrec) begin
         io_config_precVal = decoder_io_decoded_imm[1 : 0];
       end
@@ -43150,7 +43174,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_msgConfig = 16'h0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isConfigMsg) begin
         io_config_msgConfig = regFile_io_rdata1;
       end
@@ -43159,7 +43183,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_msgEntry = 3'b000;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isConfigMsg) begin
         io_config_msgEntry = decoder_io_decoded_imm[2 : 0];
       end
@@ -43168,7 +43192,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_scaleAddr = 16'h0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isMacSetScale) begin
         io_config_scaleAddr = (regFile_io_rdata1 <<< 4);
       end
@@ -43177,7 +43201,7 @@ module Sequencer (
 
   always @(*) begin
     loopStack_io_push = 1'b0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isLoopStart) begin
         loopStack_io_push = 1'b1;
       end
@@ -43186,9 +43210,9 @@ module Sequencer (
 
   always @(*) begin
     loopStack_io_pop = 1'b0;
-    if(when_Sequencer_l321) begin
-      if(when_Sequencer_l357) begin
-        if(!when_Sequencer_l359) begin
+    if(when_Sequencer_l340) begin
+      if(when_Sequencer_l376) begin
+        if(!when_Sequencer_l378) begin
           loopStack_io_pop = 1'b1;
         end
       end
@@ -43197,9 +43221,9 @@ module Sequencer (
 
   always @(*) begin
     loopStack_io_decr = 1'b0;
-    if(when_Sequencer_l321) begin
-      if(when_Sequencer_l357) begin
-        if(when_Sequencer_l359) begin
+    if(when_Sequencer_l340) begin
+      if(when_Sequencer_l376) begin
+        if(when_Sequencer_l378) begin
           loopStack_io_decr = 1'b1;
         end
       end
@@ -43208,7 +43232,7 @@ module Sequencer (
 
   always @(*) begin
     loopStack_io_pushPc = 8'h0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isLoopStart) begin
         loopStack_io_pushPc = (pc + 8'h01);
       end
@@ -43217,7 +43241,7 @@ module Sequencer (
 
   always @(*) begin
     loopStack_io_pushCount = 14'h0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isLoopStart) begin
         loopStack_io_pushCount = decoder_io_decoded_imm;
       end
@@ -43226,18 +43250,18 @@ module Sequencer (
 
   always @(*) begin
     regFile_io_wen = 1'b0;
-    if(when_Sequencer_l321) begin
-      if(when_Sequencer_l357) begin
-        if(when_Sequencer_l359) begin
+    if(when_Sequencer_l340) begin
+      if(when_Sequencer_l376) begin
+        if(when_Sequencer_l378) begin
           regFile_io_wen = 1'b1;
         end else begin
           regFile_io_wen = 1'b1;
         end
       end
-      if(when_Sequencer_l378) begin
+      if(when_Sequencer_l397) begin
         regFile_io_wen = 1'b1;
       end
-      if(when_Sequencer_l385) begin
+      if(when_Sequencer_l404) begin
         regFile_io_wen = 1'b1;
       end
     end
@@ -43245,18 +43269,18 @@ module Sequencer (
 
   always @(*) begin
     regFile_io_waddr = 4'b0000;
-    if(when_Sequencer_l321) begin
-      if(when_Sequencer_l357) begin
-        if(when_Sequencer_l359) begin
+    if(when_Sequencer_l340) begin
+      if(when_Sequencer_l376) begin
+        if(when_Sequencer_l378) begin
           regFile_io_waddr = loopStack_io_topReg;
         end else begin
           regFile_io_waddr = loopStack_io_topReg;
         end
       end
-      if(when_Sequencer_l378) begin
+      if(when_Sequencer_l397) begin
         regFile_io_waddr = decoder_io_decoded_dst;
       end
-      if(when_Sequencer_l385) begin
+      if(when_Sequencer_l404) begin
         regFile_io_waddr = loopStack_io_regAddr;
       end
     end
@@ -43264,18 +43288,18 @@ module Sequencer (
 
   always @(*) begin
     regFile_io_wdata = 16'h0;
-    if(when_Sequencer_l321) begin
-      if(when_Sequencer_l357) begin
-        if(when_Sequencer_l359) begin
+    if(when_Sequencer_l340) begin
+      if(when_Sequencer_l376) begin
+        if(when_Sequencer_l378) begin
           regFile_io_wdata = ($signed(regFile_io_rdata2) - $signed(16'h0001));
         end else begin
           regFile_io_wdata = 16'h0;
         end
       end
-      if(when_Sequencer_l378) begin
+      if(when_Sequencer_l397) begin
         regFile_io_wdata = regWriteData;
       end
-      if(when_Sequencer_l385) begin
+      if(when_Sequencer_l404) begin
         regFile_io_wdata = loopStack_io_regData;
       end
     end
@@ -43298,30 +43322,30 @@ module Sequencer (
   assign io_debugRegs_14 = regFile_io_debugRegs_14;
   assign io_debugRegs_15 = regFile_io_debugRegs_15;
   assign io_halted = haltedReg;
-  assign io_stalled = 1'b0;
+  assign io_stalled = isStalled;
   assign io_errorIllegalInst = errorReg;
   assign io_debugPc = pc;
   always @(*) begin
     nextPc = pc;
-    if(when_Sequencer_l192) begin
+    if(when_Sequencer_l198) begin
       nextPc = (pc + 8'h01);
     end
-    if(when_Sequencer_l605) begin
+    if(when_Sequencer_l629) begin
       nextPc = _zz_nextPc[7:0];
     end else begin
-      if(when_Sequencer_l608) begin
+      if(when_Sequencer_l632) begin
         nextPc = loopStack_io_topPc;
       end
     end
   end
 
-  assign when_Sequencer_l192 = (deValid && (! flushNext));
-  assign _zz_fetchedInst = (running && (! haltedReg));
+  assign when_Sequencer_l198 = (deValid && (! flushNext));
+  assign _zz_fetchedInst = ((running && (! haltedReg)) && (! isStalled));
   assign fetchedInst = iram_spinal_port1;
-  assign when_Sequencer_l202 = (io_start && (! running));
-  assign when_Sequencer_l217 = decoder_io_decoded_imm[13];
+  assign when_Sequencer_l208 = (io_start && (! running));
+  assign when_Sequencer_l225 = decoder_io_decoded_imm[13];
   always @(*) begin
-    if(when_Sequencer_l217) begin
+    if(when_Sequencer_l225) begin
       immSext = {2'b11,decoder_io_decoded_imm};
     end else begin
       immSext = {{2{_zz_immSext[13]}}, _zz_immSext};
@@ -43359,7 +43383,7 @@ module Sequencer (
                   aluResult = (regFile_io_rdata1 | regFile_io_rdata2);
                 end else begin
                   if(decoder_io_decoded_isCmpR) begin
-                    case(switch_Sequencer_l259)
+                    case(switch_Sequencer_l267)
                       2'b00 : begin
                         aluResult = (($signed(regFile_io_rdata1) < $signed(regFile_io_rdata2)) ? 16'h0001 : 16'h0);
                       end
@@ -43383,7 +43407,7 @@ module Sequencer (
     end
   end
 
-  assign switch_Sequencer_l259 = decoder_io_decoded_imm[1 : 0];
+  assign switch_Sequencer_l267 = decoder_io_decoded_imm[1 : 0];
   always @(*) begin
     regWriteData = 16'h0;
     case(decoder_io_decoded_regWriteSrc)
@@ -43416,12 +43440,12 @@ module Sequencer (
   assign branchOffset = immSext[8:0];
   always @(*) begin
     branchTaken = 1'b0;
-    if(when_Sequencer_l321) begin
+    if(when_Sequencer_l340) begin
       if(decoder_io_decoded_isBranch) begin
         branchTaken = 1'b1;
       end
       if(decoder_io_decoded_isBranchIf) begin
-        if(when_Sequencer_l339) begin
+        if(when_Sequencer_l358) begin
           branchTaken = 1'b1;
         end
       end
@@ -43430,25 +43454,27 @@ module Sequencer (
 
   always @(*) begin
     loopJumpBack = 1'b0;
-    if(when_Sequencer_l321) begin
-      if(when_Sequencer_l357) begin
-        if(when_Sequencer_l359) begin
+    if(when_Sequencer_l340) begin
+      if(when_Sequencer_l376) begin
+        if(when_Sequencer_l378) begin
           loopJumpBack = 1'b1;
         end
       end
     end
   end
 
-  assign when_Sequencer_l321 = (((running && (! haltedReg)) && deValid) && (! flushNext));
-  assign when_Sequencer_l339 = ($signed(regFile_io_rdata1) != $signed(16'h0));
-  assign when_Sequencer_l357 = (decoder_io_decoded_isLoopEnd && (! loopStack_io_empty));
-  assign when_Sequencer_l359 = ($signed(16'h0) < $signed(_zz_when_Sequencer_l359));
-  assign when_Sequencer_l378 = (decoder_io_decoded_regWriteEn && (! decoder_io_decoded_isLoopEnd));
-  assign when_Sequencer_l385 = (loopStack_io_regWen && decoder_io_decoded_isLoopStart);
-  assign when_Sequencer_l570 = (running && (! haltedReg));
-  assign when_Sequencer_l571 = (deValid && (! flushNext));
-  assign when_Sequencer_l605 = ((((running && (! haltedReg)) && deValid) && (! flushNext)) && branchTaken);
-  assign when_Sequencer_l608 = ((((running && (! haltedReg)) && deValid) && (! flushNext)) && loopJumpBack);
+  assign when_Sequencer_l331 = ((running && (! haltedReg)) && isStalled);
+  assign when_Sequencer_l334 = ((io_sync_computeDone & stallWaitMask) == stallWaitMask);
+  assign when_Sequencer_l340 = ((((running && (! haltedReg)) && deValid) && (! flushNext)) && (! isStalled));
+  assign when_Sequencer_l358 = ($signed(regFile_io_rdata1) != $signed(16'h0));
+  assign when_Sequencer_l376 = (decoder_io_decoded_isLoopEnd && (! loopStack_io_empty));
+  assign when_Sequencer_l378 = ($signed(16'h0) < $signed(_zz_when_Sequencer_l378));
+  assign when_Sequencer_l397 = (decoder_io_decoded_regWriteEn && (! decoder_io_decoded_isLoopEnd));
+  assign when_Sequencer_l404 = (loopStack_io_regWen && decoder_io_decoded_isLoopStart);
+  assign when_Sequencer_l594 = ((running && (! haltedReg)) && (! isStalled));
+  assign when_Sequencer_l595 = (deValid && (! flushNext));
+  assign when_Sequencer_l629 = (((((running && (! haltedReg)) && deValid) && (! flushNext)) && (! isStalled)) && branchTaken);
+  assign when_Sequencer_l632 = ((((running && (! haltedReg)) && deValid) && (! flushNext)) && loopJumpBack);
   always @(posedge clk or posedge reset) begin
     if(reset) begin
       running <= 1'b0;
@@ -43457,16 +43483,46 @@ module Sequencer (
       pc <= 8'h0;
       deValid <= 1'b0;
       flushNext <= 1'b0;
+      stallWait <= 3'b000;
+      stallWaitMask <= 4'b0000;
     end else begin
-      if(when_Sequencer_l202) begin
+      if(when_Sequencer_l208) begin
         running <= 1'b1;
         haltedReg <= 1'b0;
         errorReg <= 1'b0;
         pc <= 8'h0;
         deValid <= 1'b0;
         flushNext <= 1'b0;
+        stallWait <= 3'b000;
+        stallWaitMask <= 4'b0000;
       end
-      if(when_Sequencer_l321) begin
+      if(when_Sequencer_l331) begin
+        case(stallWait)
+          3'b001 : begin
+            if(io_dma_done) begin
+              stallWait <= 3'b000;
+            end
+          end
+          3'b010 : begin
+            if(when_Sequencer_l334) begin
+              stallWait <= 3'b000;
+            end
+          end
+          3'b011 : begin
+            if(io_sync_msgArrived) begin
+              stallWait <= 3'b000;
+            end
+          end
+          3'b100 : begin
+            if(io_sync_barrierReleased) begin
+              stallWait <= 3'b000;
+            end
+          end
+          default : begin
+          end
+        endcase
+      end
+      if(when_Sequencer_l340) begin
         if(decoder_io_decoded_isHalt) begin
           haltedReg <= 1'b1;
           if(decoder_io_decoded_isReserved) begin
@@ -43478,9 +43534,22 @@ module Sequencer (
             haltedReg <= 1'b1;
           end
         end
+        if(decoder_io_decoded_isDmaWait) begin
+          stallWait <= 3'b001;
+        end
+        if(decoder_io_decoded_isWaitDone) begin
+          stallWait <= 3'b010;
+          stallWaitMask <= decoder_io_decoded_imm[3 : 0];
+        end
+        if(decoder_io_decoded_isWaitMsg) begin
+          stallWait <= 3'b011;
+        end
+        if(decoder_io_decoded_isBarrier) begin
+          stallWait <= 3'b100;
+        end
       end
-      if(when_Sequencer_l570) begin
-        if(when_Sequencer_l571) begin
+      if(when_Sequencer_l594) begin
+        if(when_Sequencer_l595) begin
           pc <= (pc + 8'h01);
           if(branchTaken) begin
             pc <= _zz_pc[7:0];
