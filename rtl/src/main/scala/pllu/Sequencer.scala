@@ -418,6 +418,7 @@ case class Sequencer(cfg: PlluConfig) extends Component {
         // 栈已满(3层), 第4次push被SeqLoopStack忽略
         // 视为非法指令, HALT + 置error
         haltedReg := True
+        errorReg  := True
       }
     }
 
