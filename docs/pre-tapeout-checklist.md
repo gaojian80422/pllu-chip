@@ -5,6 +5,7 @@
 > - 这是项目级 checklist，不是单次开发任务计划
 > - 用于跟踪“还缺什么”
 > - 重点标出当前仓库尚未覆盖或覆盖不足的环节
+> - 已经完成项不要删除
 ---
 ## 0. 当前项目状态快照
 ### 已完成/已有基础
@@ -13,20 +14,14 @@
 - [x] RTL 主体：PLLU、Cluster、SoC 主体、DMA、L2、调试、外设骨架
 - [x] cocotb RTL 功能验证
 - [x] 部分形式验证（BMC）
-- [x] 基础 lint / CDC 设计约束意识
+- [x] CDC 设计规则已在 hardware_spec 中定义（4 种标准同步模块）
+- [ ] lint/CDC 工具实际运行并产出报告
 - [x] FPGA 缩配版参数定义：`8 PLLU, L1=32KB, L2=256KB, DDR4`
 - [x] 已明确 FPGA Phase 2 目标：`AXU15EG`
 ### 当前重点缺口总览
-- [ ] **[重点缺口] 真实 FPGA 板级集成 top / wrapper 还未完成**（PlluFpgaTop 骨架已创建，待实现）
+> 详细排序与说明见 §17。
 - [x] ~~GbE / SD / SPI 在顶层是 stub~~ → SocCore 层已连接真实控制器，stub 仅在仿真层
-- [ ] **[重点缺口] 完整 SoC 级回归和长时间 workload 验证不足**
-- [ ] **[重点缺口] 覆盖率体系（功能覆盖/代码覆盖）未建立**
-- [ ] **[重点缺口] 完整 CDC/RDC signoff 流程未建立**
-- [ ] **[重点缺口] 综合后网表仿真 / 等价性检查未建立**
-- [ ] **[重点缺口] DFT（scan/MBIST/JTAG 边界）尚未规划落地**
-- [ ] **[重点缺口] ASIC 顶层：pad ring / PLL / PHY / reset / test top 尚未定义**
-- [ ] **[重点缺口] 后端 signoff（STA/IR drop/EM/DRC/LVS）尚未进入**
-- [ ] **[重点缺口] 软件/固件启动链路在真实硬件上的验证路径未完整打通**
+- [x] ~~SoC 三层分层~~ → PlluSocCore + PlluFpgaTop(骨架) + PlluAsicTop(骨架) 已建立
 ---
 ## 1. 规格与架构冻结
 ### 1.1 规格冻结
@@ -42,9 +37,7 @@
 - [ ] 每条 ISA/寄存器/中断源/错误位都有对应测试编号
 - [ ] 所有保留 opcode / 保留寄存器行为显式定义
 ### 1.3 风险项管理
-- [ ] 每个子系统建立 P0/P1/P2 风险表
-- [ ] 风险项有 owner、验证方法、关闭标准
-- [ ] 对“流片前必须关闭”的 blocker 建立单独列表
+- [ ] 对”流片前必须关闭”的 blocker 建立单独列表（合并到 §16 signoff 清单）
 ---
 ## 2. Golden Model 与软件参考链路
 ### 2.1 Python Golden Model
@@ -75,12 +68,29 @@
 - [x] ~~`GbE/SD/SPI` 仍是 stub~~ → SocCore 层已接入真实控制器，stub 仅在 SimTop 仿真层
 - [ ] L2/DRAM/板级 top 的真实时钟域组织未落地
 - [ ] 所有 debug/perf counter 的真实使用价值复核
+- [ ] RISC-V DRAM 访问路径真实化（当前 dramAxiAdapter 读返回 0/写丢弃，启动链路断裂）
+- [ ] 中断映射 RTL vs spec 一致性确认（RTL bit4=Watchdog vs spec bit4=温度告警）
 - [x] ~~SoC 顶层混合”核心逻辑”和”平台相关逻辑”~~ → 已完成三层分离
 - [x] 提炼分层：
   - [x] `PlluSocCore` — 已完成
-  - [x] `PlluFpgaTop` — 骨架已创建
-  - [x] `PlluAsicTop` — 骨架已创建
-### 3.3 可综合性与风格
+  - [ ] `PlluFpgaTop` — 注释占位，待实现
+  - [ ] `PlluAsicTop` — 注释占位，待实现
+### 3.3 已知 RTL 简化/临时实现追踪
+
+| 模块 | 简化描述 | FPGA? | ASIC? |
+|------|---------|-------|-------|
+| ReduceUnit | SUM/PREFIX_SUM 用简化 FP16 加法（不处理 subnormal/inf/nan） | 可接受 | 否 |
+| MacArray | 非脉动阵列，单行计算 | 可接受 | 需评估 |
+| PriorityQueue | FP16 比较简化为 16-bit 无符号比较 | 可接受 | 需评估 |
+| L2Sram | 全局单端口仲裁（不做 bank 级并行） | 可接受 | 需评估 |
+| DmaController | req2d 为 Phase 1 reserved | 可接受 | 否 |
+| PlluSocCore | RISC-V DRAM 访问为 stub（读返回 0/写丢弃） | 需修复 | 否 |
+| PlluSocCore | UART 运行在 core 时钟域，不经 CDC 桥 | 需评估 | 否 |
+| PlluSocCore | 温度 ADC 固定为 0 | 可接受 | 否 |
+| SpiFlashCtrl | 简化实现（CPHA=0 only） | 可接受 | 需评估 |
+| ReduceUnit | CUSTOM 操作码（opcode 110）未实现 | — | 否 |
+
+### 3.4 可综合性与风格
 - [ ] 无隐式锁存器
 - [ ] 无未驱动/多驱动信号
 - [ ] 无依赖仿真器行为的写法
@@ -296,7 +306,7 @@
 ### 12.1 Asic Top 分层
 - [x] ~~分层尚未定义~~ → 三层架构已建立
 - [x] `PlluSocCore` — 已完成
-- [x] `PlluAsicTop` — 骨架已创建，待实现
+- [ ] `PlluAsicTop` — 注释占位，待实现
 - [ ] pad ring
 - [ ] PLL / clock mux / reset tree
 - [ ] 外部 PHY/宏集成
@@ -308,7 +318,27 @@
 - [ ] SD / SPI / UART pad 方案
 - [ ] JTAG / DFT IO 方案
 - [ ] 温度/传感器/OTP/efuse 需求确认
-### 12.3 物理可实现性前置检查
+### 12.3 ESD 保护策略
+- [ ] ESD 保护方案选择（diode/SCR/rail clamp，按 IO 标准分别确认）
+- [ ] CDM/HBM 目标等级定义
+- [ ] ESD 电流路径分析（特别是 LPDDR5 高速 IO）
+- [ ] Latch-up 防护策略
+
+### 12.4 IP 集成验证
+- [ ] SRAM compiler 宏功能验证（timing model、power model）
+- [ ] PLL 锁定行为验证（lock time、jitter、失锁检测）
+- [ ] DDR PHY 训练序列验证
+- [ ] 第三方 IP integration checklist（errata 确认、配置参数审查）
+- [ ] IP 与顶层 CDC 边界正确性
+
+### 12.5 封装验证（FCBGA-400）
+- [ ] Bonding diagram / bump map 审查
+- [ ] Substrate 设计（电源/地平面完整性）
+- [ ] Package-level 寄生参数提取与时序 derating
+- [ ] 封装热阻 theta-JA/theta-JC 验证（5.8W 下结温估算）
+- [ ] Package-board co-simulation
+
+### 12.6 物理可实现性前置检查
 - [ ] 宏块数量与布局可行性
 - [ ] 时钟树可行性
 - [ ] IO 数量与封装匹配
@@ -328,14 +358,26 @@
 - [ ] false path / multicycle path 审查
 - [ ] CDC 异步路径约束正确
 - [ ] IO timing 约束正确
-### 13.3 电源与可靠性
+- [ ] PVT corner 定义表（TT/SS/FF/SF/FS × 温度 × 电压，28nm 至少 5-7 个 signoff corner）
+- [ ] 低温/高温启动验证
+- [ ] Voltage droop / dynamic voltage 场景
+### 13.3 电源完整性
 - [ ] **[重点缺口] 尚未开始**
 - [ ] 功耗估算
 - [ ] IR drop
 - [ ] EM
 - [ ] 热分析
 - [ ] 峰值工作负载电源完整性评估
-### 13.4 物理 signoff
+- [ ] Decoupling capacitor 规划（on-die + package + board 三级）
+- [ ] Rush/inrush current 分析（64 PLLU 同时启动场景）
+- [ ] POR 电路设计验证
+- [ ] 电源域上电/掉电排序验证（3.3V→1.8V→1.1V→0.9V）
+- [ ] 多电压域 level shifter 策略
+### 13.4 可靠性
+- [ ] HTOL（High Temperature Operating Life）测试计划
+- [ ] NBTI/PBTI 老化分析
+- [ ] EM 寿命计算规则确认
+### 13.5 物理 signoff
 - [ ] **[重点缺口] 尚未开始**
 - [ ] DRC
 - [ ] LVS
@@ -413,18 +455,21 @@
 - [ ] 板卡/探针/供电/时钟准备
 - [ ] 风险回滚方案
 ---
-## 17. 对 PLLU-T1 当前最优先的 10 个缺口
+## 17. 对 PLLU-T1 当前最优先缺口
 > 以下是当前最该优先推进的环节，优先级高于新增功能。
-1. [ ] **完成 FPGA 板级 top / wrapper**
-2. [x] ~~把 `GbE / SD / SPI` 从 stub 变成真实可接入方案~~ → SocCore 层已完成
-3. [ ] **完成 DDR4 真实接入方案**
+1. [ ] **完成 FPGA PlluFpgaTop 实现**（当前仅有注释占位文件）
+2. [ ] **完成 DDR4 真实接入方案**
+3. [ ] **修复 RISC-V DRAM 访问 stub**（当前读返回 0/写丢弃，启动链路断裂）
 4. [ ] **建立完整 SoC 级长 workload 回归**
 5. [ ] **建立覆盖率体系**
 6. [ ] **建立完整 CDC/RDC signoff 流程**
 7. [ ] **做综合后网表验证 / LEC / 门级仿真**
-8. [x] ~~明确 `PlluSocCore / PlluFpgaTop / PlluAsicTop` 分层~~ → 已完成
-9. [ ] **启动 DFT 规划（至少 scan/MBIST/JTAG 方案）**
-10. [ ] **开始 ASIC 顶层和物理实现约束前置定义**
+8. [ ] **启动 DFT 规划（至少 scan/MBIST/JTAG 方案）**
+9. [ ] **开始 ASIC 顶层和物理实现约束前置定义**
+10. [ ] **电源完整性规划**（4 电压域 + 5.8W + 64 PLLU 同时启动的 decap/inrush/POR）
+### 已关闭缺口
+- [x] ~~把 `GbE / SD / SPI` 从 stub 变成真实可接入方案~~ → SocCore 层已完成
+- [x] ~~明确 `PlluSocCore / PlluFpgaTop / PlluAsicTop` 分层~~ → 已完成
 ---
 ## 18. 非 blocker 但建议尽早规划的事项
 - [ ] 功耗建模与热点分析
