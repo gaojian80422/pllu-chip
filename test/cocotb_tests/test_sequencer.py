@@ -42,6 +42,9 @@ async def reset_dut(dut):
     dut.io_sync_computeDone.value = 0
     dut.io_msgSend_success.value = 0
     dut.io_msgSend_done.value = 0
+    # L2 接口
+    dut.io_l2_rdData.value = 0
+    dut.io_l2_done.value = 0
     await RisingEdge(dut.clk)
     await RisingEdge(dut.clk)
     dut.reset.value = 0
@@ -582,4 +585,108 @@ async def test_wait_done_stalls_pc(dut):
 
     # 验证: halted=1
     assert int(dut.io_halted.value) == 1, "Should be halted after computeDone"
+    assert int(dut.io_stalled.value) == 0, "Should not be stalled after release"
+
+
+# ==================== L2 直接访问 Stall 测试 ====================
+
+@cocotb.test()
+async def test_l2_load_v_stalls(dut):
+    """L2_LOAD_V 阻塞 PC 直到 l2_done 到达
+
+    L2_LOAD_V(dst=3, src1=0, imm=0):
+      - 设 stallWait=3'b101, l2ReqReg=1, l2WrReg=0
+      - Sequencer stalled=1, io_l2_req=1, io_l2_wr=0
+      - 注入 io_l2_done=1 释放 stall, 继续执行 HALT
+    """
+    await reset_dut(dut)
+    l2_load = encode(Instruction(Opcode.L2_LOAD_V, dst=3, src1=0, imm=0))
+    halt = make_inst(Opcode.HALT)
+    prog = [l2_load, halt]
+    await load_iram(dut, prog)
+
+    # 启动 sequencer
+    dut.io_start.value = 1
+    await RisingEdge(dut.clk)
+    dut.io_start.value = 0
+
+    # 等待 L2_LOAD_V 进入 stall 状态
+    for _ in range(10):
+        await RisingEdge(dut.clk)
+
+    # 验证: stalled=1, halted=0, l2_req=1, l2_wr=0
+    assert int(dut.io_stalled.value) == 1, "Should be stalled on L2_LOAD_V"
+    assert int(dut.io_halted.value) == 0, "Should NOT be halted yet"
+    assert int(dut.io_l2_req.value) == 1, "L2 req should be asserted"
+    assert int(dut.io_l2_wr.value) == 0, "L2 wr should be 0 for LOAD"
+
+    # 再等几个周期确认仍然 stalled
+    for _ in range(5):
+        await RisingEdge(dut.clk)
+    assert int(dut.io_stalled.value) == 1, "Should still be stalled"
+
+    # 注入 io_l2_done=1 释放 stall
+    dut.io_l2_done.value = 1
+    await RisingEdge(dut.clk)
+    dut.io_l2_done.value = 0
+
+    # 等待 HALT 执行完
+    for _ in range(20):
+        await RisingEdge(dut.clk)
+        if int(dut.io_halted.value) == 1:
+            break
+
+    # 验证: halted=1, stalled=0
+    assert int(dut.io_halted.value) == 1, "Should be halted after l2_done"
+    assert int(dut.io_stalled.value) == 0, "Should not be stalled after release"
+
+
+@cocotb.test()
+async def test_l2_store_v_stalls(dut):
+    """L2_STORE_V 阻塞 PC 直到 l2_done 到达
+
+    L2_STORE_V(src2=3, src1=0, imm=0):
+      - 设 stallWait=3'b101, l2ReqReg=1, l2WrReg=1
+      - Sequencer stalled=1, io_l2_req=1, io_l2_wr=1
+      - 注入 io_l2_done=1 释放 stall, 继续执行 HALT
+    """
+    await reset_dut(dut)
+    l2_store = encode(Instruction(Opcode.L2_STORE_V, src2=3, src1=0, imm=0))
+    halt = make_inst(Opcode.HALT)
+    prog = [l2_store, halt]
+    await load_iram(dut, prog)
+
+    # 启动 sequencer
+    dut.io_start.value = 1
+    await RisingEdge(dut.clk)
+    dut.io_start.value = 0
+
+    # 等待 L2_STORE_V 进入 stall 状态
+    for _ in range(10):
+        await RisingEdge(dut.clk)
+
+    # 验证: stalled=1, halted=0, l2_req=1, l2_wr=1
+    assert int(dut.io_stalled.value) == 1, "Should be stalled on L2_STORE_V"
+    assert int(dut.io_halted.value) == 0, "Should NOT be halted yet"
+    assert int(dut.io_l2_req.value) == 1, "L2 req should be asserted"
+    assert int(dut.io_l2_wr.value) == 1, "L2 wr should be 1 for STORE"
+
+    # 再等几个周期确认仍然 stalled
+    for _ in range(5):
+        await RisingEdge(dut.clk)
+    assert int(dut.io_stalled.value) == 1, "Should still be stalled"
+
+    # 注入 io_l2_done=1 释放 stall
+    dut.io_l2_done.value = 1
+    await RisingEdge(dut.clk)
+    dut.io_l2_done.value = 0
+
+    # 等待 HALT 执行完
+    for _ in range(20):
+        await RisingEdge(dut.clk)
+        if int(dut.io_halted.value) == 1:
+            break
+
+    # 验证: halted=1, stalled=0
+    assert int(dut.io_halted.value) == 1, "Should be halted after l2_done"
     assert int(dut.io_stalled.value) == 0, "Should not be stalled after release"
