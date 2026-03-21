@@ -76,3 +76,25 @@ async def axi_read(dut, addr, prefix="io_axi", timeout=1000):
     data = int(r_data.value)
     await RisingEdge(dut.clk)
     return data
+
+
+async def axi_write_check(dut, addr, data, expected_resp=0, strb=0xF,
+                          prefix="io_axi", timeout=1000):
+    """AXI-Lite 写入并验证响应码"""
+    resp = await axi_write(dut, addr, data, strb=strb, prefix=prefix,
+                           timeout=timeout)
+    assert resp == expected_resp, \
+        f"AXI write @0x{addr:x}: resp={resp}, expected={expected_resp}"
+    return resp
+
+
+async def axi_read_check(dut, addr, expected, mask=0xFFFFFFFF,
+                         prefix="io_axi", timeout=1000):
+    """AXI-Lite 读取并带掩码验证"""
+    val = await axi_read(dut, addr, prefix=prefix, timeout=timeout)
+    masked_val = val & mask
+    masked_exp = expected & mask
+    assert masked_val == masked_exp, \
+        f"AXI read @0x{addr:x}: got=0x{val:x}(masked=0x{masked_val:x}), " \
+        f"expected=0x{expected:x}(masked=0x{masked_exp:x})"
+    return val
