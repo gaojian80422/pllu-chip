@@ -110,7 +110,7 @@ pllu-chip/
 │   │   ├── mmio.h                # MMIO寄存器地址定义(对应spec §5)
 │   │   ├── pllu_regs.h           # PLLU控制寄存器
 │   │   └── protocol.h            # 协议消息类型定义
-│   ├── linker.ld                  # 链接脚本(内存布局)
+│   ├── link.ld                  # 链接脚本(内存布局)
 │   └── Makefile                   # RISC-V交叉编译
 ├── host/                          # Host PC Runtime (Phase 2-3)
 │   ├── pllu_runtime/

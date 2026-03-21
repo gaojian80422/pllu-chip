@@ -18,6 +18,7 @@ dev = [
 ]
 
 [tool.setuptools.packages.find]
+# host/pllu_runtime: Phase 2-3 预留, 当前不打包
 include = ["sim*"]
 
 [tool.pytest.ini_options]

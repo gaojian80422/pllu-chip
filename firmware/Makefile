@@ -1,4 +1,5 @@
-CROSS   = riscv64-linux-gnu-
+# 工具链前缀: 可通过 make CROSS=riscv32-unknown-elf- 覆盖
+CROSS  ?= riscv64-linux-gnu-
 CC      = $(CROSS)gcc
 AS      = $(CROSS)as
 LD      = $(CROSS)ld
