@@ -170,6 +170,8 @@ class PlluModelLoader:
 
             blocks: list[WeightBlock] = []
             # 读取权重块直到没有更多数据或遇到下一层
+            # 限制: 当前边界检测使用启发式前瞻(peek<=3 + next_name_len>3)，
+            # 仅适用于256条目固定格式的.pllu文件。若格式扩展需同步更新此逻辑。
             while offset < len(data):
                 # 检查是否还有足够数据读取 name_len
                 if offset >= len(data):

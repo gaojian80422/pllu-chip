@@ -14,15 +14,14 @@ class TestGemmBasic:
     def test_tile_gemm_independent(self):
         """64 PLLU 各自独立做 8×8 矩阵乘, 验证 Tile 基本工作"""
         tile = Tile(rows=8, cols=8, dram_size=1024 * 1024)
-        np.random.seed(42)
 
         # 每 PLLU 的权重和输入不同: 用 pllu_id 作 seed
         # 权重存 DRAM: pllu_id × 256B 偏移 (8×8 FP16 = 128B weight + 16B input)
         all_expected = []
         for i in range(64):
-            np.random.seed(i)
-            w = np.random.randn(8, 8).astype(np.float16)
-            x = np.random.randn(8).astype(np.float16)
+            rng = np.random.default_rng(i)
+            w = rng.standard_normal((8, 8)).astype(np.float16)
+            x = rng.standard_normal(8).astype(np.float16)
             offset = i * 256
             tile.dram_write_block(offset, w.tobytes())
             tile.dram_write_block(offset + 128, x.tobytes())

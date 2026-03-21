@@ -19,7 +19,7 @@ class LutUnit:
         self.table = np.zeros(self.TABLE_SIZE, dtype=np.float16)
         self.range_min = np.float16(-8.0)
         self.range_max = np.float16(8.0)
-        self.inv_range = np.float16(1.0 / 16.0)  # 预计算
+        self.inv_range = np.float32(1.0 / 16.0)  # 预计算 (float32避免range大时精度不足)
 
     def load_table(self, values: np.ndarray, input_min: float = -8.0,
                    input_max: float = 8.0):

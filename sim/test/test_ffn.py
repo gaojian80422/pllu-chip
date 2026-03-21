@@ -71,16 +71,16 @@ class TestFFN:
     def test_phase1_gate_up_silu_mul_allgather(self):
         """Phase 1: 每 PLLU 独立计算 hidden chunk, L2 all-gather"""
         tile = Tile(rows=2, cols=2, dram_size=64 * 1024)
-        np.random.seed(42)
+        rng = np.random.default_rng(42)
 
         # 生成权重和输入 (使用较小值避免 FP16 溢出)
-        x = np.random.randn(INPUT_DIM).astype(np.float16) * 0.5
+        x = rng.standard_normal(INPUT_DIM).astype(np.float16) * 0.5
         # 每 PLLU 有不同的 W_gate[8x8] 和 W_up[8x8]
         all_w_gate = []
         all_w_up = []
         for i in range(NUM_PLLUS):
-            wg = (np.random.randn(ELEMS_PER_PLLU, INPUT_DIM) * 0.3).astype(np.float16)
-            wu = (np.random.randn(ELEMS_PER_PLLU, INPUT_DIM) * 0.3).astype(np.float16)
+            wg = (rng.standard_normal((ELEMS_PER_PLLU, INPUT_DIM)) * 0.3).astype(np.float16)
+            wu = (rng.standard_normal((ELEMS_PER_PLLU, INPUT_DIM)) * 0.3).astype(np.float16)
             all_w_gate.append(wg)
             all_w_up.append(wu)
 
@@ -209,10 +209,10 @@ class TestFFN:
     def test_phase2_wdown_mac(self):
         """Phase 2: 从 L2 读回全部 hidden, MAC W_down 得到 output"""
         tile = Tile(rows=2, cols=2, dram_size=64 * 1024)
-        np.random.seed(42)
+        rng = np.random.default_rng(42)
 
         # 准备 full hidden (模拟 Phase 1 结果已经在 L2 中)
-        hidden_full = (np.random.randn(HIDDEN_DIM) * 0.5).astype(np.float16)
+        hidden_full = (rng.standard_normal(HIDDEN_DIM) * 0.5).astype(np.float16)
         tile.l2.write_block(L2_TEMP_BASE, hidden_full.tobytes())
 
         # 每 PLLU 有 W_down chunk: output_chunk(8) x hidden_full(32) = 8x32
@@ -221,7 +221,7 @@ class TestFFN:
         # MAC k=4: weights(4,8,8), input(4,8), 每组 8x8 @ 8 -> 8, 累加 4 次 -> 8
         all_w_down = []
         for i in range(NUM_PLLUS):
-            wd = (np.random.randn(OUTPUT_DIM, HIDDEN_DIM) * 0.2).astype(np.float16)
+            wd = (rng.standard_normal((OUTPUT_DIM, HIDDEN_DIM)) * 0.2).astype(np.float16)
             all_w_down.append(wd)
 
         # 预装载 W_down 到每个 PLLU 的计算半区
@@ -326,18 +326,18 @@ class TestFFN:
     def test_ffn_end_to_end(self):
         """端到端 FFN: Phase 1 + Python 中间处理 + Phase 2"""
         tile = Tile(rows=2, cols=2, dram_size=64 * 1024)
-        np.random.seed(2024)
+        rng = np.random.default_rng(2024)
 
         # 生成数据 (较小值避免 FP16 溢出)
-        x = (np.random.randn(INPUT_DIM) * 0.5).astype(np.float16)
+        x = (rng.standard_normal(INPUT_DIM) * 0.5).astype(np.float16)
 
         all_w_gate = []
         all_w_up = []
         all_w_down = []
         for i in range(NUM_PLLUS):
-            wg = (np.random.randn(ELEMS_PER_PLLU, INPUT_DIM) * 0.3).astype(np.float16)
-            wu = (np.random.randn(ELEMS_PER_PLLU, INPUT_DIM) * 0.3).astype(np.float16)
-            wd = (np.random.randn(OUTPUT_DIM, HIDDEN_DIM) * 0.2).astype(np.float16)
+            wg = (rng.standard_normal((ELEMS_PER_PLLU, INPUT_DIM)) * 0.3).astype(np.float16)
+            wu = (rng.standard_normal((ELEMS_PER_PLLU, INPUT_DIM)) * 0.3).astype(np.float16)
+            wd = (rng.standard_normal((OUTPUT_DIM, HIDDEN_DIM)) * 0.2).astype(np.float16)
             all_w_gate.append(wg)
             all_w_up.append(wu)
             all_w_down.append(wd)

@@ -57,12 +57,12 @@ class TestLayerNorm:
     def test_l2_barrier_cooperation(self):
         """Phase 1: 4 PLLU 各自 DMA 局部数据到 L2, BARRIER, 读回全部数据"""
         tile = Tile(rows=2, cols=2, dram_size=64 * 1024)
-        np.random.seed(123)
+        rng = np.random.default_rng(123)
 
         # 准备每个 PLLU 的输入数据
         all_x = []
         for i in range(NUM_PLLUS):
-            x = np.random.randn(ELEMS_PER_PLLU).astype(np.float16)
+            x = rng.standard_normal(ELEMS_PER_PLLU).astype(np.float16)
             all_x.append(x)
             # 写入 L1 DMA 半区 (is_dma=True), slot 0 = 地址 0
             tile.pllus[i].l1.write_block(
@@ -143,7 +143,7 @@ class TestLayerNorm:
     def test_vec_normalization(self):
         """Phase 2: VEC SUB/MUL/ADD 完成 LayerNorm 归一化"""
         tile = Tile(rows=2, cols=2, dram_size=64 * 1024)
-        np.random.seed(456)
+        rng = np.random.default_rng(456)
 
         eps = np.float32(1e-5)
         gamma = np.ones(ELEMS_PER_PLLU, dtype=np.float16)
@@ -152,7 +152,7 @@ class TestLayerNorm:
         # 生成输入数据
         all_x = []
         for i in range(NUM_PLLUS):
-            x = np.random.randn(ELEMS_PER_PLLU).astype(np.float16)
+            x = rng.standard_normal(ELEMS_PER_PLLU).astype(np.float16)
             all_x.append(x)
         x_all = np.concatenate(all_x)
 
@@ -238,16 +238,16 @@ class TestLayerNorm:
     def test_layernorm_full_pipeline(self):
         """端到端: Phase 1 (L2 协作) + Phase 2 (VEC 归一化)"""
         tile = Tile(rows=2, cols=2, dram_size=64 * 1024)
-        np.random.seed(789)
+        rng = np.random.default_rng(789)
 
         eps = np.float32(1e-5)
-        gamma = np.random.uniform(0.8, 1.2, ELEMS_PER_PLLU).astype(np.float16)
-        beta = np.random.uniform(-0.1, 0.1, ELEMS_PER_PLLU).astype(np.float16)
+        gamma = rng.uniform(0.8, 1.2, ELEMS_PER_PLLU).astype(np.float16)
+        beta = rng.uniform(-0.1, 0.1, ELEMS_PER_PLLU).astype(np.float16)
 
         # 生成输入
         all_x = []
         for i in range(NUM_PLLUS):
-            x = np.random.randn(ELEMS_PER_PLLU).astype(np.float16)
+            x = rng.standard_normal(ELEMS_PER_PLLU).astype(np.float16)
             all_x.append(x)
             # 预写入 L1 DMA 半区
             tile.pllus[i].l1.write_block(
@@ -375,7 +375,7 @@ class TestLayerNorm:
     def test_layernorm_nontrivial_gamma_beta(self):
         """非平凡 gamma/beta, 验证逐元素缩放和偏移"""
         tile = Tile(rows=2, cols=2, dram_size=64 * 1024)
-        np.random.seed(999)
+        rng = np.random.default_rng(999)
 
         eps = np.float32(1e-5)
         gamma = np.array([0.5, 1.0, 1.5, 2.0, 0.8, 1.2, 0.3, 1.7],
@@ -385,7 +385,7 @@ class TestLayerNorm:
 
         all_x = []
         for i in range(NUM_PLLUS):
-            x = (np.random.randn(ELEMS_PER_PLLU) * 2).astype(np.float16)
+            x = (rng.standard_normal(ELEMS_PER_PLLU) * 2).astype(np.float16)
             all_x.append(x)
 
         x_all = np.concatenate(all_x)

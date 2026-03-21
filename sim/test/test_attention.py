@@ -85,12 +85,12 @@ class TestAttention:
         output = softmax(Q @ K^T / sqrt(d)) @ V
         """
         pllu = Pllu(pllu_id=0)
-        np.random.seed(2024)
+        rng = np.random.default_rng(2024)
 
         # --- 生成测试数据 ---
-        Q = np.random.randn(self.HEAD_DIM).astype(np.float16)
-        K = np.random.randn(self.SEQ_LEN, self.HEAD_DIM).astype(np.float16)
-        V = np.random.randn(self.SEQ_LEN, self.HEAD_DIM).astype(np.float16)
+        Q = rng.standard_normal(self.HEAD_DIM).astype(np.float16)
+        K = rng.standard_normal((self.SEQ_LEN, self.HEAD_DIM)).astype(np.float16)
+        V = rng.standard_normal((self.SEQ_LEN, self.HEAD_DIM)).astype(np.float16)
 
         # --- NumPy 参考计算 ---
         scores_ref = (Q.astype(np.float32) @ K.astype(np.float32).T) / np.sqrt(self.HEAD_DIM)
@@ -241,7 +241,7 @@ class TestAttention:
         K[2, 2] = 0.01
         K[3, 3] = 0.01
 
-        V = np.random.RandomState(99).randn(self.SEQ_LEN, self.HEAD_DIM).astype(np.float16)
+        V = np.random.default_rng(99).standard_normal((self.SEQ_LEN, self.HEAD_DIM)).astype(np.float16)
 
         # 参考: score[0] >> others → weight[0] ≈ 1 → output ≈ V[0]
         scores_ref = Q.astype(np.float32) @ K.astype(np.float32).T / np.sqrt(self.HEAD_DIM)
@@ -350,7 +350,7 @@ def test_rope_workflow():
     tile = Tile(rows=2, cols=2, dram_size=64 * 1024)
     tile.write_pllu_ids()
 
-    np.random.seed(77)
+    rng = np.random.default_rng(77)
     position = 42
     head_dim = 8
     half_dim = head_dim // 2
@@ -361,7 +361,7 @@ def test_rope_workflow():
     cos_full = np.repeat(cos_vals, 2).astype(np.float16)
     sin_full = np.repeat(sin_vals, 2).astype(np.float16)
 
-    Q_vecs = [(np.random.randn(head_dim) * 0.5).astype(np.float16) for _ in range(4)]
+    Q_vecs = [(rng.standard_normal(head_dim) * 0.5).astype(np.float16) for _ in range(4)]
 
     # L2 用低地址 (slot 512, 513) 以适配 14-bit 立即数
     ROPE_L2_BASE = 0x2000
@@ -483,7 +483,7 @@ def test_online_softmax_precision_chain():
     from sim.reduce import reduce_execute, ReduceOp
     from sim.vec import vec_execute, VecOp
 
-    np.random.seed(55)
+    rng = np.random.default_rng(55)
     pllu = Pllu(pllu_id=0)
 
     # 8 个 FP16 logits (包含正负值)

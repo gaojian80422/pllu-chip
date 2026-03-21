@@ -95,26 +95,26 @@ class TestEndToEnd:
     def test_e2e_4layer_ffn_residual(self):
         """4 层 FFN + 残差: LayerNorm → gate/up MAC → SiLU → MUL → 残差"""
         tile = Tile(rows=2, cols=2, dram_size=64 * 1024)
-        np.random.seed(2026)
+        rng = np.random.default_rng(2026)
 
         all_w_gate = [
-            [(np.random.randn(ELEMS, ELEMS) * 0.3).astype(np.float16)
+            [(rng.standard_normal((ELEMS, ELEMS)) * 0.3).astype(np.float16)
              for _ in range(NUM_PLLUS)]
             for _ in range(NUM_LAYERS)
         ]
         all_w_up = [
-            [(np.random.randn(ELEMS, ELEMS) * 0.3).astype(np.float16)
+            [(rng.standard_normal((ELEMS, ELEMS)) * 0.3).astype(np.float16)
              for _ in range(NUM_PLLUS)]
             for _ in range(NUM_LAYERS)
         ]
-        all_gamma = [np.random.uniform(0.8, 1.2, ELEMS).astype(np.float16)
+        all_gamma = [rng.uniform(0.8, 1.2, ELEMS).astype(np.float16)
                      for _ in range(NUM_LAYERS)]
-        all_beta = [np.random.uniform(-0.1, 0.1, ELEMS).astype(np.float16)
+        all_beta = [rng.uniform(-0.1, 0.1, ELEMS).astype(np.float16)
                     for _ in range(NUM_LAYERS)]
 
         silu_table, lut_xmin, lut_xmax = make_silu_table(256)
 
-        x_all = (np.random.randn(HIDDEN) * 0.5).astype(np.float16)
+        x_all = (rng.standard_normal(HIDDEN) * 0.5).astype(np.float16)
 
         # NumPy 参考
         ref = x_all.copy()

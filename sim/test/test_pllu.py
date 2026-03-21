@@ -74,9 +74,9 @@ class TestGemm:
     def test_gemm_8x8_fp16(self):
         """手写GEMM微程序: 8×8矩阵乘"""
         pllu = Pllu(pllu_id=0)
-        np.random.seed(42)
-        weights = np.random.randn(8, 8).astype(np.float16)
-        inputs = np.random.randn(8).astype(np.float16)
+        rng = np.random.default_rng(42)
+        weights = rng.standard_normal((8, 8)).astype(np.float16)
+        inputs = rng.standard_normal(8).astype(np.float16)
         expected = (weights.astype(np.float32) @ inputs.astype(np.float32)).astype(np.float16)
 
         pllu.l1.write_block(0x000, weights.tobytes())
@@ -288,3 +288,36 @@ class TestDma:
 
         result = pllu.l1.read_block(0x200, 32, is_dma=True)
         assert bytes(result) == bytes([0xCD] * 32)
+
+
+# === Error status tests (从 test_sequencer.py 迁移) ===
+
+def test_pllu_error_status_illegal_inst():
+    """Pllu 集成: 非法指令置 error_status[1]"""
+    pllu = Pllu(pllu_id=0)
+    reserved_word = 0x3E << 26  # 0x3E 是保留区间
+    pllu.sequencer.load_program([reserved_word])
+    pllu.sequencer.run(max_cycles=10)
+    pllu.sync_error_status()
+    assert pllu.error_status & 0x02
+    assert pllu.sequencer.halted
+
+
+def test_pllu_error_status_route_fail():
+    """Pllu 集成: 消息路由失败置 error_status[2]"""
+    from sim.message import MessageUnit
+    msg_unit = MessageUnit(pllu_id=0)
+    pllu = Pllu(pllu_id=0, message_unit=msg_unit)
+    msg_unit.error_route_fail = True
+    pllu.sync_error_status()
+    assert pllu.error_status & 0x04
+
+
+def test_pllu_error_status_barrier_timeout():
+    """Pllu 集成: barrier 超时置 error_status[3]"""
+    from sim.barrier import BarrierUnit
+    barrier = BarrierUnit(num_pllus=4)
+    pllu = Pllu(pllu_id=0, barrier_unit=barrier)
+    barrier.error_barrier_timeout = True
+    pllu.sync_error_status()
+    assert pllu.error_status & 0x08
