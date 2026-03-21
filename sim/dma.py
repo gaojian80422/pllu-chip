@@ -43,6 +43,8 @@ class DmaController:
         self._dram_read = dram_read
         self._dram_write = dram_write
         self.transfer_count = 0
+        self.last_direction = 0   # DMA_REQ_2D 继承用
+        self.last_base_sel = 0    # DMA_REQ_2D 继承用
 
     def set_base(self, sel: int, addr: int):
         """设置DMA基地址寄存器"""
@@ -60,6 +62,9 @@ class DmaController:
             base_sel: 基地址选择
             direction: 传输方向
         """
+        self.last_direction = direction
+        self.last_base_sel = base_sel
+
         if direction == DmaDirection.DRAM_TO_L1:
             if self.l1 and self.l1.check_bounds(dst_addr, length):
                 return "dma_bounds"
