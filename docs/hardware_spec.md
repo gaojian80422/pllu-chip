@@ -1,6 +1,6 @@
 # PLLU AI推理加速芯片 · 硬件规格冻结文档
 
-> 文档版本：v2.0-FREEZE | 日期：2026-03-19 | 状态：**规格冻结**
+> 文档版本：v2.1 | 日期：2026-03-21 | 状态：**规格更新**
 >
 > 本文档是RTL设计和Python仿真器的唯一输入。所有架构决策已最终确认（8轮review，102项决策）。
 > 与其他文档冲突时以本文档为准。如需修改，必须在本文档中先更新，然后同步到代码。
@@ -141,7 +141,7 @@ opcode  助记符              语义
                               长度 = imm[9:0] × 16 bytes (最大16KB)
                               基地址选择 imm[11:10]: 00=WEIGHT, 01=KV, 10=ACT, 11=L2直接
                               方向 imm[13:12]: 00=DRAM→L1, 01=L1→DRAM, 10=L2→L1, 11=L1→L2
-011001  DMA_REQ_2D src1,src2,imm  2D DMA: 行数=imm[6:0], 行宽和步长从R[dst]读取
+011001  DMA_REQ_2D dst,src1,src2,imm  2D DMA: 行数=imm[6:0], R[src1]=行宽, R[src2]=源步长, R[dst]=目标步长, direction/base_sel继承上一次DMA_REQ (v2.1变更)
                               imm[6:0]=行数(1-128), imm[13:7]=保留(必须为0)
 011010  SWAP_BUFFER -        L1双缓冲切换(翻转active_buf位)
 011011  DMA_WAIT   -         等待所有DMA完成
@@ -472,7 +472,7 @@ l1_dbg_read: 暂停后可读L1任意地址 (时隙7)
 // 性能计数器 (5×32-bit)
 ctr_cycles, ctr_mac, ctr_stall_dma, ctr_stall_msg, ctr_stall_barrier
 // 活跃检测
-alive_counter: 32-bit, 每执行1条指令+1. RISC-V每10ms采样.
+alive_counter: 32-bit, 每活跃周期(非stall)+1. RISC-V每10ms采样. (v2.1: 语义从"指令数"改为"活跃周期数")
 // 错误检测 → 中断 + error_status寄存器
 error_status[7:0]: [0]=dma_bounds, [1]=illegal_inst, [2]=route_fail,
                    [3]=barrier_timeout(>100K周期), [4]=l2_ecc_double
@@ -622,8 +622,8 @@ CDC标准模块库(全项目复用):
 ```
 内部 (clk_core 500MHz = 2ns):
   MAC: 8周期/块(持续态, 权重加载被双缓冲隐藏)
-  VEC ALU: 1周期
-  LUT: 2周期(读+插值)
+  VEC ALU: 2周期(运算+输出, v2.1变更)
+  LUT: 3周期(减法+乘法+插值, v2.1变更)
   Reduce: 1-2周期
   反馈总线: 1周期(mux)
   Sequencer: 2级流水线(Fetch|Decode+Execute)
@@ -645,7 +645,7 @@ FP16除法实现:
     LUT_EXEC(reciprocal_table, divisor) → VEC_OP(MUL, dividend, reciprocal)
   即 a/b = a × (1/b), 其中 1/b 通过 LUT 查表得到。
   Reciprocal LUT: range [0.001, 1000], 对数间距256条目, 精度匹配FP16。
-  延迟: 2周期(LUT) + 1周期(MUL) = 3周期, vs 假设的硬件除法器1周期。
+  延迟: 3周期(LUT) + 2周期(MUL) = 5周期, vs 假设的硬件除法器1周期。(v2.1: LUT 2→3周期, VEC MUL 1→2周期)
   面积节省: 每PLLU省~5K gates(无除法器)。
 ```
 
