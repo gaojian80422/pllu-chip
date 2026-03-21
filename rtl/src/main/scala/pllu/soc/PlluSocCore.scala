@@ -41,6 +41,9 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
     val gbe_irq_rx = in Bool()
     val gbe_irq_tx = in Bool()
 
+    // RISC-V DRAM 访问 — AxiLite4 主端口（平台层连接 LiteDRAM / DDR 控制器）
+    val rvDramAxi = master(AxiLite4(AxiLite4Config(addressWidth = 32, dataWidth = 32)))
+
     // SD 4-bit — SdController 物理端口
     val sd        = master(SdPort())
 
@@ -191,66 +194,11 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
   }
 
   // ==========================================================================
-  // 4. AxiInterconnect slave2 → DRAM外部IO
-  //    AXI Lite 32-bit → DRAM(128-bit) 简化适配
+  // 4. AxiInterconnect slave2 → RISC-V DRAM 访问（引出到平台层）
   //    RISC-V侧DRAM访问 (采样/固件下载) 使用AXI接口
-  //    注意: DMA有自己的DRAM端口, 这里只处理RISC-V的DRAM访问
+  //    DMA有自己的DRAM端口 (io.dram), 这里只处理RISC-V的DRAM访问
   // ==========================================================================
-  val dramAxiAdapter = new Area {
-    val axi = axiInterconnect.io.slv2
-
-    // RISC-V DRAM访问: 简单stub, 对写返回OKAY, 对读返回0
-    // 实际的128-bit DRAM通路由DmaController直接驱动
-    val wIdle  = Reg(Bool()) init(True)
-    val awGot  = Reg(Bool()) init(False)
-    val wGot   = Reg(Bool()) init(False)
-
-    axi.aw.ready := wIdle
-    axi.w.ready  := wIdle
-
-    when(wIdle) {
-      when(axi.aw.valid) { awGot := True }
-      when(axi.w.valid)  { wGot  := True }
-    }
-
-    val awAvail = awGot || (wIdle && axi.aw.valid)
-    val wAvail  = wGot  || (wIdle && axi.w.valid)
-    val doWrite = wIdle && awAvail && wAvail
-
-    val bPending = Reg(Bool()) init(False)
-    when(doWrite) {
-      wIdle    := False
-      bPending := True
-      awGot    := False
-      wGot     := False
-    }
-
-    axi.b.valid        := bPending
-    axi.b.payload.resp := 0
-    when(bPending && axi.b.ready) {
-      bPending := False
-      wIdle    := True
-    }
-
-    // 读通道: 返回0
-    val rIdle  = Reg(Bool()) init(True)
-    val rValid = Reg(Bool()) init(False)
-
-    axi.ar.ready := rIdle
-    when(rIdle && axi.ar.valid) {
-      rIdle  := False
-      rValid := True
-    }
-
-    axi.r.valid        := rValid
-    axi.r.payload.data := 0
-    axi.r.payload.resp := 0
-
-    when(rValid && axi.r.ready) {
-      rValid := False
-      rIdle  := True
-    }
-  }
+  io.rvDramAxi <> axiInterconnect.io.slv2
 
   // ==========================================================================
   // 5. AxiInterconnect slave3 → MmioDecoder

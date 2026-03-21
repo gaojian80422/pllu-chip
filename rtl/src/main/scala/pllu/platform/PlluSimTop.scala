@@ -41,6 +41,34 @@ case class PlluSimTop(cfg: PlluConfig) extends Component {
   socCore.io.clk_io   := ClockDomain.current.readClockWire
   socCore.io.rst_io_n := !ClockDomain.current.readResetWire
 
+  // LiteDRAM BlackBox (RISC-V DRAM 访问)
+  // 注意: LiteDramBlackBox 使用 mapClockDomain(clock=io.clk, reset=io.rst)，
+  // SpinalHDL 自动连接时钟/复位，不要手动赋值（否则 double-drive 错误）
+  val litedram = LiteDramBlackBox()
+
+  // rvDramAxi → LiteDRAM (AxiLite4 直连简化 AXI4)
+  litedram.io.axi_awvalid := socCore.io.rvDramAxi.aw.valid
+  socCore.io.rvDramAxi.aw.ready := litedram.io.axi_awready
+  litedram.io.axi_awaddr  := socCore.io.rvDramAxi.aw.payload.addr.asBits  // UInt→Bits
+
+  litedram.io.axi_wvalid  := socCore.io.rvDramAxi.w.valid
+  socCore.io.rvDramAxi.w.ready := litedram.io.axi_wready
+  litedram.io.axi_wdata   := socCore.io.rvDramAxi.w.payload.data
+  litedram.io.axi_wstrb   := socCore.io.rvDramAxi.w.payload.strb
+
+  socCore.io.rvDramAxi.b.valid        := litedram.io.axi_bvalid
+  litedram.io.axi_bready              := socCore.io.rvDramAxi.b.ready
+  socCore.io.rvDramAxi.b.payload.resp := 0
+
+  litedram.io.axi_arvalid := socCore.io.rvDramAxi.ar.valid
+  socCore.io.rvDramAxi.ar.ready := litedram.io.axi_arready
+  litedram.io.axi_araddr  := socCore.io.rvDramAxi.ar.payload.addr.asBits  // UInt→Bits
+
+  socCore.io.rvDramAxi.r.valid        := litedram.io.axi_rvalid
+  litedram.io.axi_rready              := socCore.io.rvDramAxi.r.ready
+  socCore.io.rvDramAxi.r.payload.data := litedram.io.axi_rdata
+  socCore.io.rvDramAxi.r.payload.resp := 0
+
   // DRAM 直通
   io.dramReq    := socCore.io.dram.req
   io.dramWr     := socCore.io.dram.wr

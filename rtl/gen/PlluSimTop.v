@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : PlluSimTop
-// Git hash  : 72ce3446908804dc444aa352e21d5a6e0d95f397
+// Git hash  : eb9d25fb011f5cc4f0048ae1925a1905d60e3ccc
 
 `timescale 1ns/1ps
 
@@ -21,6 +21,8 @@ module PlluSimTop (
 );
 
   wire                socCore_io_rst_io_n;
+  wire       [31:0]   litedram_axi_awaddr;
+  wire       [31:0]   litedram_axi_araddr;
   wire                socCore_io_dram_req;
   wire                socCore_io_dram_wr;
   wire       [31:0]   socCore_io_dram_addr;
@@ -36,6 +38,17 @@ module PlluSimTop (
   wire       [31:0]   socCore_io_gbe_axi_ar_payload_addr;
   wire       [2:0]    socCore_io_gbe_axi_ar_payload_prot;
   wire                socCore_io_gbe_axi_r_ready;
+  wire                socCore_io_rvDramAxi_aw_valid;
+  wire       [31:0]   socCore_io_rvDramAxi_aw_payload_addr;
+  wire       [2:0]    socCore_io_rvDramAxi_aw_payload_prot;
+  wire                socCore_io_rvDramAxi_w_valid;
+  wire       [31:0]   socCore_io_rvDramAxi_w_payload_data;
+  wire       [3:0]    socCore_io_rvDramAxi_w_payload_strb;
+  wire                socCore_io_rvDramAxi_b_ready;
+  wire                socCore_io_rvDramAxi_ar_valid;
+  wire       [31:0]   socCore_io_rvDramAxi_ar_payload_addr;
+  wire       [2:0]    socCore_io_rvDramAxi_ar_payload_prot;
+  wire                socCore_io_rvDramAxi_r_ready;
   wire                socCore_io_sd_clk;
   wire                socCore_io_sd_cmdOut;
   wire                socCore_io_sd_cmdOe;
@@ -47,68 +60,114 @@ module PlluSimTop (
   wire                socCore_io_uartTx;
   wire       [2:0]    socCore_io_led;
   wire       [7:0]    socCore_io_gpioOut;
-  reg                 when_PlluSimTop_l88;
-  reg                 _zz_when_PlluSimTop_l98;
-  reg                 _zz_when_PlluSimTop_l98_1;
-  wire                when_PlluSimTop_l98;
-  reg                 _zz_when_PlluSimTop_l107;
-  wire                when_PlluSimTop_l107;
-  reg                 _zz_when_PlluSimTop_l117;
+  wire                litedram_axi_awready;
+  wire                litedram_axi_wready;
+  wire                litedram_axi_bvalid;
+  wire                litedram_axi_arready;
+  wire                litedram_axi_rvalid;
+  wire       [31:0]   litedram_axi_rdata;
+  reg                 when_PlluSimTop_l116;
   reg                 _zz_when_PlluSimTop_l126;
-  wire                when_PlluSimTop_l117;
+  reg                 _zz_when_PlluSimTop_l126_1;
   wire                when_PlluSimTop_l126;
+  reg                 _zz_when_PlluSimTop_l135;
+  wire                when_PlluSimTop_l135;
+  reg                 _zz_when_PlluSimTop_l145;
+  reg                 _zz_when_PlluSimTop_l154;
+  wire                when_PlluSimTop_l145;
+  wire                when_PlluSimTop_l154;
 
   PlluSocCore socCore (
-    .io_clk_io                  (clk                                     ), //i
-    .io_rst_io_n                (socCore_io_rst_io_n                     ), //i
-    .io_dram_req                (socCore_io_dram_req                     ), //o
-    .io_dram_wr                 (socCore_io_dram_wr                      ), //o
-    .io_dram_addr               (socCore_io_dram_addr[31:0]              ), //o
-    .io_dram_wrData             (socCore_io_dram_wrData[127:0]           ), //o
-    .io_dram_rdData             (io_dramRdData[127:0]                    ), //i
-    .io_dram_grant              (io_dramGrant                            ), //i
-    .io_gbe_axi_aw_valid        (socCore_io_gbe_axi_aw_valid             ), //o
-    .io_gbe_axi_aw_ready        (when_PlluSimTop_l88                     ), //i
-    .io_gbe_axi_aw_payload_addr (socCore_io_gbe_axi_aw_payload_addr[31:0]), //o
-    .io_gbe_axi_aw_payload_prot (socCore_io_gbe_axi_aw_payload_prot[2:0] ), //o
-    .io_gbe_axi_w_valid         (socCore_io_gbe_axi_w_valid              ), //o
-    .io_gbe_axi_w_ready         (when_PlluSimTop_l88                     ), //i
-    .io_gbe_axi_w_payload_data  (socCore_io_gbe_axi_w_payload_data[31:0] ), //o
-    .io_gbe_axi_w_payload_strb  (socCore_io_gbe_axi_w_payload_strb[3:0]  ), //o
-    .io_gbe_axi_b_valid         (_zz_when_PlluSimTop_l107                ), //i
-    .io_gbe_axi_b_ready         (socCore_io_gbe_axi_b_ready              ), //o
-    .io_gbe_axi_b_payload_resp  (2'b00                                   ), //i
-    .io_gbe_axi_ar_valid        (socCore_io_gbe_axi_ar_valid             ), //o
-    .io_gbe_axi_ar_ready        (_zz_when_PlluSimTop_l117                ), //i
-    .io_gbe_axi_ar_payload_addr (socCore_io_gbe_axi_ar_payload_addr[31:0]), //o
-    .io_gbe_axi_ar_payload_prot (socCore_io_gbe_axi_ar_payload_prot[2:0] ), //o
-    .io_gbe_axi_r_valid         (_zz_when_PlluSimTop_l126                ), //i
-    .io_gbe_axi_r_ready         (socCore_io_gbe_axi_r_ready              ), //o
-    .io_gbe_axi_r_payload_data  (32'h0                                   ), //i
-    .io_gbe_axi_r_payload_resp  (2'b00                                   ), //i
-    .io_gbe_irq_rx              (1'b0                                    ), //i
-    .io_gbe_irq_tx              (1'b0                                    ), //i
-    .io_sd_clk                  (socCore_io_sd_clk                       ), //o
-    .io_sd_cmdOut               (socCore_io_sd_cmdOut                    ), //o
-    .io_sd_cmdIn                (1'b0                                    ), //i
-    .io_sd_cmdOe                (socCore_io_sd_cmdOe                     ), //o
-    .io_sd_datOut               (socCore_io_sd_datOut[3:0]               ), //o
-    .io_sd_datIn                (4'b0000                                 ), //i
-    .io_sd_datOe                (socCore_io_sd_datOe                     ), //o
-    .io_sd_cardDet              (1'b0                                    ), //i
-    .io_spi_clk                 (socCore_io_spi_clk                      ), //o
-    .io_spi_mosi                (socCore_io_spi_mosi                     ), //o
-    .io_spi_miso                (1'b0                                    ), //i
-    .io_spi_csN                 (socCore_io_spi_csN                      ), //o
-    .io_uartTx                  (socCore_io_uartTx                       ), //o
-    .io_uartRx                  (io_uartRx                               ), //i
-    .io_led                     (socCore_io_led[2:0]                     ), //o
-    .io_gpioIn                  (io_gpioIn[7:0]                          ), //i
-    .io_gpioOut                 (socCore_io_gpioOut[7:0]                 ), //o
-    .clk                        (clk                                     ), //i
-    .reset                      (reset                                   )  //i
+    .io_clk_io                    (clk                                       ), //i
+    .io_rst_io_n                  (socCore_io_rst_io_n                       ), //i
+    .io_dram_req                  (socCore_io_dram_req                       ), //o
+    .io_dram_wr                   (socCore_io_dram_wr                        ), //o
+    .io_dram_addr                 (socCore_io_dram_addr[31:0]                ), //o
+    .io_dram_wrData               (socCore_io_dram_wrData[127:0]             ), //o
+    .io_dram_rdData               (io_dramRdData[127:0]                      ), //i
+    .io_dram_grant                (io_dramGrant                              ), //i
+    .io_gbe_axi_aw_valid          (socCore_io_gbe_axi_aw_valid               ), //o
+    .io_gbe_axi_aw_ready          (when_PlluSimTop_l116                      ), //i
+    .io_gbe_axi_aw_payload_addr   (socCore_io_gbe_axi_aw_payload_addr[31:0]  ), //o
+    .io_gbe_axi_aw_payload_prot   (socCore_io_gbe_axi_aw_payload_prot[2:0]   ), //o
+    .io_gbe_axi_w_valid           (socCore_io_gbe_axi_w_valid                ), //o
+    .io_gbe_axi_w_ready           (when_PlluSimTop_l116                      ), //i
+    .io_gbe_axi_w_payload_data    (socCore_io_gbe_axi_w_payload_data[31:0]   ), //o
+    .io_gbe_axi_w_payload_strb    (socCore_io_gbe_axi_w_payload_strb[3:0]    ), //o
+    .io_gbe_axi_b_valid           (_zz_when_PlluSimTop_l135                  ), //i
+    .io_gbe_axi_b_ready           (socCore_io_gbe_axi_b_ready                ), //o
+    .io_gbe_axi_b_payload_resp    (2'b00                                     ), //i
+    .io_gbe_axi_ar_valid          (socCore_io_gbe_axi_ar_valid               ), //o
+    .io_gbe_axi_ar_ready          (_zz_when_PlluSimTop_l145                  ), //i
+    .io_gbe_axi_ar_payload_addr   (socCore_io_gbe_axi_ar_payload_addr[31:0]  ), //o
+    .io_gbe_axi_ar_payload_prot   (socCore_io_gbe_axi_ar_payload_prot[2:0]   ), //o
+    .io_gbe_axi_r_valid           (_zz_when_PlluSimTop_l154                  ), //i
+    .io_gbe_axi_r_ready           (socCore_io_gbe_axi_r_ready                ), //o
+    .io_gbe_axi_r_payload_data    (32'h0                                     ), //i
+    .io_gbe_axi_r_payload_resp    (2'b00                                     ), //i
+    .io_gbe_irq_rx                (1'b0                                      ), //i
+    .io_gbe_irq_tx                (1'b0                                      ), //i
+    .io_rvDramAxi_aw_valid        (socCore_io_rvDramAxi_aw_valid             ), //o
+    .io_rvDramAxi_aw_ready        (litedram_axi_awready                      ), //i
+    .io_rvDramAxi_aw_payload_addr (socCore_io_rvDramAxi_aw_payload_addr[31:0]), //o
+    .io_rvDramAxi_aw_payload_prot (socCore_io_rvDramAxi_aw_payload_prot[2:0] ), //o
+    .io_rvDramAxi_w_valid         (socCore_io_rvDramAxi_w_valid              ), //o
+    .io_rvDramAxi_w_ready         (litedram_axi_wready                       ), //i
+    .io_rvDramAxi_w_payload_data  (socCore_io_rvDramAxi_w_payload_data[31:0] ), //o
+    .io_rvDramAxi_w_payload_strb  (socCore_io_rvDramAxi_w_payload_strb[3:0]  ), //o
+    .io_rvDramAxi_b_valid         (litedram_axi_bvalid                       ), //i
+    .io_rvDramAxi_b_ready         (socCore_io_rvDramAxi_b_ready              ), //o
+    .io_rvDramAxi_b_payload_resp  (2'b00                                     ), //i
+    .io_rvDramAxi_ar_valid        (socCore_io_rvDramAxi_ar_valid             ), //o
+    .io_rvDramAxi_ar_ready        (litedram_axi_arready                      ), //i
+    .io_rvDramAxi_ar_payload_addr (socCore_io_rvDramAxi_ar_payload_addr[31:0]), //o
+    .io_rvDramAxi_ar_payload_prot (socCore_io_rvDramAxi_ar_payload_prot[2:0] ), //o
+    .io_rvDramAxi_r_valid         (litedram_axi_rvalid                       ), //i
+    .io_rvDramAxi_r_ready         (socCore_io_rvDramAxi_r_ready              ), //o
+    .io_rvDramAxi_r_payload_data  (litedram_axi_rdata[31:0]                  ), //i
+    .io_rvDramAxi_r_payload_resp  (2'b00                                     ), //i
+    .io_sd_clk                    (socCore_io_sd_clk                         ), //o
+    .io_sd_cmdOut                 (socCore_io_sd_cmdOut                      ), //o
+    .io_sd_cmdIn                  (1'b0                                      ), //i
+    .io_sd_cmdOe                  (socCore_io_sd_cmdOe                       ), //o
+    .io_sd_datOut                 (socCore_io_sd_datOut[3:0]                 ), //o
+    .io_sd_datIn                  (4'b0000                                   ), //i
+    .io_sd_datOe                  (socCore_io_sd_datOe                       ), //o
+    .io_sd_cardDet                (1'b0                                      ), //i
+    .io_spi_clk                   (socCore_io_spi_clk                        ), //o
+    .io_spi_mosi                  (socCore_io_spi_mosi                       ), //o
+    .io_spi_miso                  (1'b0                                      ), //i
+    .io_spi_csN                   (socCore_io_spi_csN                        ), //o
+    .io_uartTx                    (socCore_io_uartTx                         ), //o
+    .io_uartRx                    (io_uartRx                                 ), //i
+    .io_led                       (socCore_io_led[2:0]                       ), //o
+    .io_gpioIn                    (io_gpioIn[7:0]                            ), //i
+    .io_gpioOut                   (socCore_io_gpioOut[7:0]                   ), //o
+    .clk                          (clk                                       ), //i
+    .reset                        (reset                                     )  //i
+  );
+  LiteDramBlackBox litedram (
+    .clk         (clk                                      ), //i
+    .rst         (reset                                    ), //i
+    .axi_awvalid (socCore_io_rvDramAxi_aw_valid            ), //i
+    .axi_awready (litedram_axi_awready                     ), //o
+    .axi_awaddr  (litedram_axi_awaddr[31:0]                ), //i
+    .axi_wvalid  (socCore_io_rvDramAxi_w_valid             ), //i
+    .axi_wready  (litedram_axi_wready                      ), //o
+    .axi_wdata   (socCore_io_rvDramAxi_w_payload_data[31:0]), //i
+    .axi_wstrb   (socCore_io_rvDramAxi_w_payload_strb[3:0] ), //i
+    .axi_bvalid  (litedram_axi_bvalid                      ), //o
+    .axi_bready  (socCore_io_rvDramAxi_b_ready             ), //i
+    .axi_arvalid (socCore_io_rvDramAxi_ar_valid            ), //i
+    .axi_arready (litedram_axi_arready                     ), //o
+    .axi_araddr  (litedram_axi_araddr[31:0]                ), //i
+    .axi_rvalid  (litedram_axi_rvalid                      ), //o
+    .axi_rready  (socCore_io_rvDramAxi_r_ready             ), //i
+    .axi_rdata   (litedram_axi_rdata[31:0]                 )  //o
   );
   assign socCore_io_rst_io_n = (! reset);
+  assign litedram_axi_awaddr = socCore_io_rvDramAxi_aw_payload_addr;
+  assign litedram_axi_araddr = socCore_io_rvDramAxi_ar_payload_addr;
   assign io_dramReq = socCore_io_dram_req;
   assign io_dramWr = socCore_io_dram_wr;
   assign io_dramAddr = socCore_io_dram_addr;
@@ -116,44 +175,44 @@ module PlluSimTop (
   assign io_uartTx = socCore_io_uartTx;
   assign io_led = socCore_io_led;
   assign io_gpioOut = socCore_io_gpioOut;
-  assign when_PlluSimTop_l98 = ((when_PlluSimTop_l88 && (_zz_when_PlluSimTop_l98 || (when_PlluSimTop_l88 && socCore_io_gbe_axi_aw_valid))) && (_zz_when_PlluSimTop_l98_1 || (when_PlluSimTop_l88 && socCore_io_gbe_axi_w_valid)));
-  assign when_PlluSimTop_l107 = (_zz_when_PlluSimTop_l107 && socCore_io_gbe_axi_b_ready);
-  assign when_PlluSimTop_l117 = (_zz_when_PlluSimTop_l117 && socCore_io_gbe_axi_ar_valid);
-  assign when_PlluSimTop_l126 = (_zz_when_PlluSimTop_l126 && socCore_io_gbe_axi_r_ready);
+  assign when_PlluSimTop_l126 = ((when_PlluSimTop_l116 && (_zz_when_PlluSimTop_l126 || (when_PlluSimTop_l116 && socCore_io_gbe_axi_aw_valid))) && (_zz_when_PlluSimTop_l126_1 || (when_PlluSimTop_l116 && socCore_io_gbe_axi_w_valid)));
+  assign when_PlluSimTop_l135 = (_zz_when_PlluSimTop_l135 && socCore_io_gbe_axi_b_ready);
+  assign when_PlluSimTop_l145 = (_zz_when_PlluSimTop_l145 && socCore_io_gbe_axi_ar_valid);
+  assign when_PlluSimTop_l154 = (_zz_when_PlluSimTop_l154 && socCore_io_gbe_axi_r_ready);
   always @(posedge clk or posedge reset) begin
     if(reset) begin
-      when_PlluSimTop_l88 <= 1'b1;
-      _zz_when_PlluSimTop_l98 <= 1'b0;
-      _zz_when_PlluSimTop_l98_1 <= 1'b0;
-      _zz_when_PlluSimTop_l107 <= 1'b0;
-      _zz_when_PlluSimTop_l117 <= 1'b1;
+      when_PlluSimTop_l116 <= 1'b1;
       _zz_when_PlluSimTop_l126 <= 1'b0;
+      _zz_when_PlluSimTop_l126_1 <= 1'b0;
+      _zz_when_PlluSimTop_l135 <= 1'b0;
+      _zz_when_PlluSimTop_l145 <= 1'b1;
+      _zz_when_PlluSimTop_l154 <= 1'b0;
     end else begin
-      if(when_PlluSimTop_l88) begin
+      if(when_PlluSimTop_l116) begin
         if(socCore_io_gbe_axi_aw_valid) begin
-          _zz_when_PlluSimTop_l98 <= 1'b1;
+          _zz_when_PlluSimTop_l126 <= 1'b1;
         end
         if(socCore_io_gbe_axi_w_valid) begin
-          _zz_when_PlluSimTop_l98_1 <= 1'b1;
+          _zz_when_PlluSimTop_l126_1 <= 1'b1;
         end
       end
-      if(when_PlluSimTop_l98) begin
-        when_PlluSimTop_l88 <= 1'b0;
-        _zz_when_PlluSimTop_l107 <= 1'b1;
-        _zz_when_PlluSimTop_l98 <= 1'b0;
-        _zz_when_PlluSimTop_l98_1 <= 1'b0;
-      end
-      if(when_PlluSimTop_l107) begin
-        _zz_when_PlluSimTop_l107 <= 1'b0;
-        when_PlluSimTop_l88 <= 1'b1;
-      end
-      if(when_PlluSimTop_l117) begin
-        _zz_when_PlluSimTop_l117 <= 1'b0;
-        _zz_when_PlluSimTop_l126 <= 1'b1;
-      end
       if(when_PlluSimTop_l126) begin
+        when_PlluSimTop_l116 <= 1'b0;
+        _zz_when_PlluSimTop_l135 <= 1'b1;
         _zz_when_PlluSimTop_l126 <= 1'b0;
-        _zz_when_PlluSimTop_l117 <= 1'b1;
+        _zz_when_PlluSimTop_l126_1 <= 1'b0;
+      end
+      if(when_PlluSimTop_l135) begin
+        _zz_when_PlluSimTop_l135 <= 1'b0;
+        when_PlluSimTop_l116 <= 1'b1;
+      end
+      if(when_PlluSimTop_l145) begin
+        _zz_when_PlluSimTop_l145 <= 1'b0;
+        _zz_when_PlluSimTop_l154 <= 1'b1;
+      end
+      if(when_PlluSimTop_l154) begin
+        _zz_when_PlluSimTop_l154 <= 1'b0;
+        _zz_when_PlluSimTop_l145 <= 1'b1;
       end
     end
   end
@@ -191,6 +250,25 @@ module PlluSocCore (
   input  wire [1:0]    io_gbe_axi_r_payload_resp,
   input  wire          io_gbe_irq_rx,
   input  wire          io_gbe_irq_tx,
+  output wire          io_rvDramAxi_aw_valid,
+  input  wire          io_rvDramAxi_aw_ready,
+  output wire [31:0]   io_rvDramAxi_aw_payload_addr,
+  output wire [2:0]    io_rvDramAxi_aw_payload_prot,
+  output wire          io_rvDramAxi_w_valid,
+  input  wire          io_rvDramAxi_w_ready,
+  output wire [31:0]   io_rvDramAxi_w_payload_data,
+  output wire [3:0]    io_rvDramAxi_w_payload_strb,
+  input  wire          io_rvDramAxi_b_valid,
+  output wire          io_rvDramAxi_b_ready,
+  input  wire [1:0]    io_rvDramAxi_b_payload_resp,
+  output wire          io_rvDramAxi_ar_valid,
+  input  wire          io_rvDramAxi_ar_ready,
+  output wire [31:0]   io_rvDramAxi_ar_payload_addr,
+  output wire [2:0]    io_rvDramAxi_ar_payload_prot,
+  input  wire          io_rvDramAxi_r_valid,
+  output wire          io_rvDramAxi_r_ready,
+  input  wire [31:0]   io_rvDramAxi_r_payload_data,
+  input  wire [1:0]    io_rvDramAxi_r_payload_resp,
   output wire          io_sd_clk,
   output wire          io_sd_cmdOut,
   input  wire          io_sd_cmdIn,
@@ -679,26 +757,14 @@ module PlluSocCore (
   wire       [22:0]   l2AxiAdapter_effAddr;
   wire       [31:0]   l2AxiAdapter_effData;
   reg                 l2AxiAdapter_wrPending;
-  wire                when_PlluSocCore_l150;
+  wire                when_PlluSocCore_l153;
   reg                 l2AxiAdapter_rIdle;
   reg        [22:0]   l2AxiAdapter_rAddr;
   reg        [31:0]   l2AxiAdapter_rDataReg;
   reg                 l2AxiAdapter_rDataValid;
   reg                 l2AxiAdapter_rWaitCy;
-  wire                when_PlluSocCore_l164;
-  wire                when_PlluSocCore_l181;
-  reg                 dramAxiAdapter_wIdle;
-  reg                 dramAxiAdapter_awGot;
-  reg                 dramAxiAdapter_wGot;
-  wire                dramAxiAdapter_awAvail;
-  wire                dramAxiAdapter_wAvail;
-  wire                dramAxiAdapter_doWrite;
-  reg                 dramAxiAdapter_bPending;
-  wire                when_PlluSocCore_l230;
-  reg                 dramAxiAdapter_rIdle;
-  reg                 dramAxiAdapter_rValid;
-  wire                when_PlluSocCore_l240;
-  wire                when_PlluSocCore_l249;
+  wire                when_PlluSocCore_l167;
+  wire                when_PlluSocCore_l184;
   reg                 dmaAxiSlave_wIdle;
   reg        [31:0]   dmaAxiSlave_awAddr;
   reg        [31:0]   dmaAxiSlave_wData;
@@ -712,21 +778,21 @@ module PlluSocCore (
   wire       [5:0]    dmaAxiSlave_writeOffset;
   wire                dmaAxiSlave_isBaseRegWrite;
   reg        [19:0]   dmaAxiSlave_timeoutCfgReg;
-  wire                when_PlluSocCore_l325;
+  wire                when_PlluSocCore_l273;
   reg                 dmaAxiSlave_bPending;
-  wire                when_PlluSocCore_l340;
+  wire                when_PlluSocCore_l288;
   reg                 dmaAxiSlave_rIdle;
   reg                 dmaAxiSlave_rValid;
   reg        [31:0]   dmaAxiSlave_rData;
   wire       [5:0]    dmaAxiSlave_readOffset;
-  wire                when_PlluSocCore_l355;
-  wire                when_PlluSocCore_l380;
+  wire                when_PlluSocCore_l303;
+  wire                when_PlluSocCore_l328;
   wire                plluAnyError;
   reg        [3:0]    errorBits;
-  wire                when_PlluSocCore_l551;
-  wire                when_PlluSocCore_l551_1;
-  wire                when_PlluSocCore_l551_2;
-  wire                when_PlluSocCore_l551_3;
+  wire                when_PlluSocCore_l499;
+  wire                when_PlluSocCore_l499_1;
+  wire                when_PlluSocCore_l499_2;
+  wire                when_PlluSocCore_l499_3;
 
   assign _zz_dmaAxiSlave_rData_1 = dmaController_1_io_queueCnt;
   assign _zz_dmaAxiSlave_rData = {12'd0, _zz_dmaAxiSlave_rData_1};
@@ -1038,24 +1104,24 @@ module PlluSocCore (
     .io_slv1_r_payload_data  (l2AxiAdapter_rDataReg[31:0]                        ), //i
     .io_slv1_r_payload_resp  (2'b00                                              ), //i
     .io_slv2_aw_valid        (axiInterconnect_1_io_slv2_aw_valid                 ), //o
-    .io_slv2_aw_ready        (dramAxiAdapter_wIdle                               ), //i
+    .io_slv2_aw_ready        (io_rvDramAxi_aw_ready                              ), //i
     .io_slv2_aw_payload_addr (axiInterconnect_1_io_slv2_aw_payload_addr[31:0]    ), //o
     .io_slv2_aw_payload_prot (axiInterconnect_1_io_slv2_aw_payload_prot[2:0]     ), //o
     .io_slv2_w_valid         (axiInterconnect_1_io_slv2_w_valid                  ), //o
-    .io_slv2_w_ready         (dramAxiAdapter_wIdle                               ), //i
+    .io_slv2_w_ready         (io_rvDramAxi_w_ready                               ), //i
     .io_slv2_w_payload_data  (axiInterconnect_1_io_slv2_w_payload_data[31:0]     ), //o
     .io_slv2_w_payload_strb  (axiInterconnect_1_io_slv2_w_payload_strb[3:0]      ), //o
-    .io_slv2_b_valid         (dramAxiAdapter_bPending                            ), //i
+    .io_slv2_b_valid         (io_rvDramAxi_b_valid                               ), //i
     .io_slv2_b_ready         (axiInterconnect_1_io_slv2_b_ready                  ), //o
-    .io_slv2_b_payload_resp  (2'b00                                              ), //i
+    .io_slv2_b_payload_resp  (io_rvDramAxi_b_payload_resp[1:0]                   ), //i
     .io_slv2_ar_valid        (axiInterconnect_1_io_slv2_ar_valid                 ), //o
-    .io_slv2_ar_ready        (dramAxiAdapter_rIdle                               ), //i
+    .io_slv2_ar_ready        (io_rvDramAxi_ar_ready                              ), //i
     .io_slv2_ar_payload_addr (axiInterconnect_1_io_slv2_ar_payload_addr[31:0]    ), //o
     .io_slv2_ar_payload_prot (axiInterconnect_1_io_slv2_ar_payload_prot[2:0]     ), //o
-    .io_slv2_r_valid         (dramAxiAdapter_rValid                              ), //i
+    .io_slv2_r_valid         (io_rvDramAxi_r_valid                               ), //i
     .io_slv2_r_ready         (axiInterconnect_1_io_slv2_r_ready                  ), //o
-    .io_slv2_r_payload_data  (32'h0                                              ), //i
-    .io_slv2_r_payload_resp  (2'b00                                              ), //i
+    .io_slv2_r_payload_data  (io_rvDramAxi_r_payload_data[31:0]                  ), //i
+    .io_slv2_r_payload_resp  (io_rvDramAxi_r_payload_resp[1:0]                   ), //i
     .io_slv3_aw_valid        (axiInterconnect_1_io_slv3_aw_valid                 ), //o
     .io_slv3_aw_ready        (mmioDecoder_1_io_mst_aw_ready                      ), //i
     .io_slv3_aw_payload_addr (axiInterconnect_1_io_slv3_aw_payload_addr[31:0]    ), //o
@@ -1630,18 +1696,23 @@ module PlluSocCore (
   assign l2AxiAdapter_doWrite = ((l2AxiAdapter_wIdle && l2AxiAdapter_awAvail) && l2AxiAdapter_wAvail);
   assign l2AxiAdapter_effAddr = (l2AxiAdapter_awGot ? l2AxiAdapter_awAddr : axiInterconnect_1_io_slv1_aw_payload_addr[22 : 0]);
   assign l2AxiAdapter_effData = (l2AxiAdapter_wGot ? l2AxiAdapter_wData : axiInterconnect_1_io_slv1_w_payload_data);
-  assign when_PlluSocCore_l150 = (l2AxiAdapter_wrPending && axiInterconnect_1_io_slv1_b_ready);
-  assign when_PlluSocCore_l164 = (l2AxiAdapter_rIdle && axiInterconnect_1_io_slv1_ar_valid);
-  assign when_PlluSocCore_l181 = (l2AxiAdapter_rDataValid && axiInterconnect_1_io_slv1_r_ready);
+  assign when_PlluSocCore_l153 = (l2AxiAdapter_wrPending && axiInterconnect_1_io_slv1_b_ready);
+  assign when_PlluSocCore_l167 = (l2AxiAdapter_rIdle && axiInterconnect_1_io_slv1_ar_valid);
+  assign when_PlluSocCore_l184 = (l2AxiAdapter_rDataValid && axiInterconnect_1_io_slv1_r_ready);
   assign l2Sram_1_io_rvReq = (l2AxiAdapter_doWrite || ((! l2AxiAdapter_rIdle) && (! l2AxiAdapter_rDataValid)));
   assign l2Sram_1_io_rvAddr = (l2AxiAdapter_doWrite ? l2AxiAdapter_effAddr : l2AxiAdapter_rAddr);
   assign l2Sram_1_io_rvWrData = {96'd0, l2AxiAdapter_effData};
-  assign dramAxiAdapter_awAvail = (dramAxiAdapter_awGot || (dramAxiAdapter_wIdle && axiInterconnect_1_io_slv2_aw_valid));
-  assign dramAxiAdapter_wAvail = (dramAxiAdapter_wGot || (dramAxiAdapter_wIdle && axiInterconnect_1_io_slv2_w_valid));
-  assign dramAxiAdapter_doWrite = ((dramAxiAdapter_wIdle && dramAxiAdapter_awAvail) && dramAxiAdapter_wAvail);
-  assign when_PlluSocCore_l230 = (dramAxiAdapter_bPending && axiInterconnect_1_io_slv2_b_ready);
-  assign when_PlluSocCore_l240 = (dramAxiAdapter_rIdle && axiInterconnect_1_io_slv2_ar_valid);
-  assign when_PlluSocCore_l249 = (dramAxiAdapter_rValid && axiInterconnect_1_io_slv2_r_ready);
+  assign io_rvDramAxi_aw_valid = axiInterconnect_1_io_slv2_aw_valid;
+  assign io_rvDramAxi_aw_payload_addr = axiInterconnect_1_io_slv2_aw_payload_addr;
+  assign io_rvDramAxi_aw_payload_prot = axiInterconnect_1_io_slv2_aw_payload_prot;
+  assign io_rvDramAxi_w_valid = axiInterconnect_1_io_slv2_w_valid;
+  assign io_rvDramAxi_w_payload_data = axiInterconnect_1_io_slv2_w_payload_data;
+  assign io_rvDramAxi_w_payload_strb = axiInterconnect_1_io_slv2_w_payload_strb;
+  assign io_rvDramAxi_b_ready = axiInterconnect_1_io_slv2_b_ready;
+  assign io_rvDramAxi_ar_valid = axiInterconnect_1_io_slv2_ar_valid;
+  assign io_rvDramAxi_ar_payload_addr = axiInterconnect_1_io_slv2_ar_payload_addr;
+  assign io_rvDramAxi_ar_payload_prot = axiInterconnect_1_io_slv2_ar_payload_prot;
+  assign io_rvDramAxi_r_ready = axiInterconnect_1_io_slv2_r_ready;
   assign globalCtrl_1_io_axi_aw_payload_addr = mmioDecoder_1_io_slv_0_aw_payload_addr[7:0];
   assign globalCtrl_1_io_axi_ar_payload_addr = mmioDecoder_1_io_slv_0_ar_payload_addr[7:0];
   assign plluDebugBridge_1_io_axi_aw_payload_addr = mmioDecoder_1_io_slv_1_aw_payload_addr[9:0];
@@ -1654,12 +1725,12 @@ module PlluSocCore (
   assign dmaAxiSlave_writeOffset = dmaAxiSlave_effAddr[5 : 0];
   assign dmaAxiSlave_isBaseRegWrite = (dmaAxiSlave_doWrite && (((dmaAxiSlave_writeOffset == 6'h20) || (dmaAxiSlave_writeOffset == 6'h24)) || (dmaAxiSlave_writeOffset == 6'h28)));
   assign dmaController_1_io_baseRegSel = dmaAxiSlave_writeOffset[3 : 2];
-  assign when_PlluSocCore_l325 = (dmaAxiSlave_doWrite && (dmaAxiSlave_writeOffset == 6'h2c));
-  assign when_PlluSocCore_l340 = (dmaAxiSlave_bPending && mmioDecoder_1_io_slv_2_b_ready);
+  assign when_PlluSocCore_l273 = (dmaAxiSlave_doWrite && (dmaAxiSlave_writeOffset == 6'h2c));
+  assign when_PlluSocCore_l288 = (dmaAxiSlave_bPending && mmioDecoder_1_io_slv_2_b_ready);
   assign dmaAxiSlave_readOffset = mmioDecoder_1_io_slv_2_ar_payload_addr[5 : 0];
   always @(*) begin
     dmaController_1_io_clearTimeoutError = 1'b0;
-    if(when_PlluSocCore_l355) begin
+    if(when_PlluSocCore_l303) begin
       case(dmaAxiSlave_readOffset)
         6'h0 : begin
         end
@@ -1674,8 +1745,8 @@ module PlluSocCore (
     end
   end
 
-  assign when_PlluSocCore_l355 = (dmaAxiSlave_rIdle && mmioDecoder_1_io_slv_2_ar_valid);
-  assign when_PlluSocCore_l380 = (dmaAxiSlave_rValid && mmioDecoder_1_io_slv_2_r_ready);
+  assign when_PlluSocCore_l303 = (dmaAxiSlave_rIdle && mmioDecoder_1_io_slv_2_ar_valid);
+  assign when_PlluSocCore_l328 = (dmaAxiSlave_rValid && mmioDecoder_1_io_slv_2_r_ready);
   assign io_gbe_axi_aw_valid = mmioDecoder_1_io_slv_3_aw_valid;
   assign io_gbe_axi_aw_payload_addr = mmioDecoder_1_io_slv_3_aw_payload_addr;
   assign io_gbe_axi_aw_payload_prot = mmioDecoder_1_io_slv_3_aw_payload_prot;
@@ -1722,40 +1793,40 @@ module PlluSocCore (
   assign plluCluster_1_io_dmaL1Addr_3 = dmaController_1_io_l1Addr[14:0];
   always @(*) begin
     dmaController_1_io_l1Grant = 1'b0;
-    if(when_PlluSocCore_l551) begin
+    if(when_PlluSocCore_l499) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_0;
     end
-    if(when_PlluSocCore_l551_1) begin
+    if(when_PlluSocCore_l499_1) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_1;
     end
-    if(when_PlluSocCore_l551_2) begin
+    if(when_PlluSocCore_l499_2) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_2;
     end
-    if(when_PlluSocCore_l551_3) begin
+    if(when_PlluSocCore_l499_3) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_3;
     end
   end
 
   always @(*) begin
     dmaController_1_io_l1RdData = 128'h0;
-    if(when_PlluSocCore_l551) begin
+    if(when_PlluSocCore_l499) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_0;
     end
-    if(when_PlluSocCore_l551_1) begin
+    if(when_PlluSocCore_l499_1) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_1;
     end
-    if(when_PlluSocCore_l551_2) begin
+    if(when_PlluSocCore_l499_2) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_2;
     end
-    if(when_PlluSocCore_l551_3) begin
+    if(when_PlluSocCore_l499_3) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_3;
     end
   end
 
-  assign when_PlluSocCore_l551 = (dmaController_1_io_plluId == 6'h0);
-  assign when_PlluSocCore_l551_1 = (dmaController_1_io_plluId == 6'h01);
-  assign when_PlluSocCore_l551_2 = (dmaController_1_io_plluId == 6'h02);
-  assign when_PlluSocCore_l551_3 = (dmaController_1_io_plluId == 6'h03);
+  assign when_PlluSocCore_l499 = (dmaController_1_io_plluId == 6'h0);
+  assign when_PlluSocCore_l499_1 = (dmaController_1_io_plluId == 6'h01);
+  assign when_PlluSocCore_l499_2 = (dmaController_1_io_plluId == 6'h02);
+  assign when_PlluSocCore_l499_3 = (dmaController_1_io_plluId == 6'h03);
   assign io_dram_req = dmaController_1_io_dramReq;
   assign io_dram_wr = dmaController_1_io_dramWr;
   assign io_dram_addr = dmaController_1_io_dramAddr;
@@ -1786,12 +1857,6 @@ module PlluSocCore (
       l2AxiAdapter_rDataReg <= 32'h0;
       l2AxiAdapter_rDataValid <= 1'b0;
       l2AxiAdapter_rWaitCy <= 1'b0;
-      dramAxiAdapter_wIdle <= 1'b1;
-      dramAxiAdapter_awGot <= 1'b0;
-      dramAxiAdapter_wGot <= 1'b0;
-      dramAxiAdapter_bPending <= 1'b0;
-      dramAxiAdapter_rIdle <= 1'b1;
-      dramAxiAdapter_rValid <= 1'b0;
       dmaAxiSlave_wIdle <= 1'b1;
       dmaAxiSlave_awAddr <= 32'h0;
       dmaAxiSlave_wData <= 32'h0;
@@ -1820,11 +1885,11 @@ module PlluSocCore (
         l2AxiAdapter_awGot <= 1'b0;
         l2AxiAdapter_wGot <= 1'b0;
       end
-      if(when_PlluSocCore_l150) begin
+      if(when_PlluSocCore_l153) begin
         l2AxiAdapter_wrPending <= 1'b0;
         l2AxiAdapter_wIdle <= 1'b1;
       end
-      if(when_PlluSocCore_l164) begin
+      if(when_PlluSocCore_l167) begin
         l2AxiAdapter_rAddr <= axiInterconnect_1_io_slv1_ar_payload_addr[22 : 0];
         l2AxiAdapter_rIdle <= 1'b0;
         l2AxiAdapter_rWaitCy <= 1'b1;
@@ -1834,35 +1899,9 @@ module PlluSocCore (
         l2AxiAdapter_rDataReg <= l2Sram_1_io_rvRdData[31 : 0];
         l2AxiAdapter_rDataValid <= 1'b1;
       end
-      if(when_PlluSocCore_l181) begin
+      if(when_PlluSocCore_l184) begin
         l2AxiAdapter_rDataValid <= 1'b0;
         l2AxiAdapter_rIdle <= 1'b1;
-      end
-      if(dramAxiAdapter_wIdle) begin
-        if(axiInterconnect_1_io_slv2_aw_valid) begin
-          dramAxiAdapter_awGot <= 1'b1;
-        end
-        if(axiInterconnect_1_io_slv2_w_valid) begin
-          dramAxiAdapter_wGot <= 1'b1;
-        end
-      end
-      if(dramAxiAdapter_doWrite) begin
-        dramAxiAdapter_wIdle <= 1'b0;
-        dramAxiAdapter_bPending <= 1'b1;
-        dramAxiAdapter_awGot <= 1'b0;
-        dramAxiAdapter_wGot <= 1'b0;
-      end
-      if(when_PlluSocCore_l230) begin
-        dramAxiAdapter_bPending <= 1'b0;
-        dramAxiAdapter_wIdle <= 1'b1;
-      end
-      if(when_PlluSocCore_l240) begin
-        dramAxiAdapter_rIdle <= 1'b0;
-        dramAxiAdapter_rValid <= 1'b1;
-      end
-      if(when_PlluSocCore_l249) begin
-        dramAxiAdapter_rValid <= 1'b0;
-        dramAxiAdapter_rIdle <= 1'b1;
       end
       if(dmaAxiSlave_wIdle) begin
         if(mmioDecoder_1_io_slv_2_aw_valid) begin
@@ -1874,7 +1913,7 @@ module PlluSocCore (
           dmaAxiSlave_wGot <= 1'b1;
         end
       end
-      if(when_PlluSocCore_l325) begin
+      if(when_PlluSocCore_l273) begin
         dmaAxiSlave_timeoutCfgReg <= dmaAxiSlave_effData[19 : 0];
       end
       if(dmaAxiSlave_doWrite) begin
@@ -1883,11 +1922,11 @@ module PlluSocCore (
         dmaAxiSlave_awGot <= 1'b0;
         dmaAxiSlave_wGot <= 1'b0;
       end
-      if(when_PlluSocCore_l340) begin
+      if(when_PlluSocCore_l288) begin
         dmaAxiSlave_bPending <= 1'b0;
         dmaAxiSlave_wIdle <= 1'b1;
       end
-      if(when_PlluSocCore_l355) begin
+      if(when_PlluSocCore_l303) begin
         dmaAxiSlave_rIdle <= 1'b0;
         dmaAxiSlave_rValid <= 1'b1;
         case(dmaAxiSlave_readOffset)
@@ -1905,7 +1944,7 @@ module PlluSocCore (
           end
         endcase
       end
-      if(when_PlluSocCore_l380) begin
+      if(when_PlluSocCore_l328) begin
         dmaAxiSlave_rValid <= 1'b0;
         dmaAxiSlave_rIdle <= 1'b1;
       end
