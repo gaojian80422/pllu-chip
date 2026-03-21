@@ -406,8 +406,8 @@ async def test_r0_always_zero(dut):
 async def test_illegal_inst(dut):
     """保留 opcode -> error + halt"""
     await reset_dut(dut)
-    # opcode 0x06 是保留的
-    illegal = (0x06 << 26)
+    # opcode 0x3E 是保留的 (0x06/0x07已分配给L2_LOAD_V/L2_STORE_V)
+    illegal = (0x3E << 26)
     prog = [illegal]
     await load_iram(dut, prog)
     await start_and_wait(dut)

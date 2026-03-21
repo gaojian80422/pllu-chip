@@ -2,7 +2,7 @@
 
 ## 当前状态
 
-**Phase 1.5 RTL加固 — 完成** (Python 299 tests + cocotb 280 tests + 11 BMC PASS)
+**Phase 1.5 RTL加固+L2直接访问 — 完成** (Python 301 tests + cocotb 290 tests + 11 BMC PASS)
 
 ## 下一步
 
@@ -10,11 +10,11 @@ Phase 2: FPGA验证 (8 PLLU配置上FPGA, Alinx AXU15EG)
 
 ## 待解决问题
 
-- P2: L2 plluPort暂tie-off(Phase 2 MoE时补Mesh-L2桥)
+无
 
 ## 已完成
 
-- Phase 1.5: RTL加固(Sequencer stall+10 cocotb+评审9项修复+3数据路径修复) — Sequencer stall机制(4种WAIT指令真正阻塞PC)+评审修复(stallWait清零/MAC_CONFIG位偏移/2D DMA透传/FeedbackMux锁存/性能计数器/stop处理)+数据路径修复(VecAlu双操作数分离/LUT range动态配置/MAC权重分时拼接)+全量回归PASS
+- Phase 1.5: RTL加固+L2直接访问(ISA 42条+PlluL2Bridge+评审9项修复+3数据路径修复) — L2_LOAD_V/L2_STORE_V新ISA指令+PlluL2Bridge(round-robin仲裁)+Sequencer stall机制(5种WAIT指令真正阻塞PC)+评审修复+数据路径修复+全量回归PASS
 - Phase 1 Sub5: 顶层集成(6新模块+42 cocotb tests+2 BMC) — PlluUnit+MeshInterconnect+PlluCluster+DmaRequestArbiter+MmioDecoder+PlluTileTop, 全量sim配置Verilog编译通过+BMC(PlluUnit+PlluCluster PASS)
 - Phase 1 Sub4: SoC集成(18模块+~88 cocotb tests+3 BMC+C固件) — VexRiscv RV32IMC+Axi4ToAxiLite4+AxiLite4SimpleArbiter+AxiInterconnect(手写解码器)+AxiCdcBridge(5通道toggle CDC)+全外设(InterruptCtrl/Watchdog/RiscvSram/GlobalCtrl/GPIO/UART/Timer/SPI/SD)+PlluDebugBridge+LiteDRAM/LiteEth BlackBox+C固件工具链(riscv64-linux-gnu-gcc)
 - Phase 0.5e: MoE端到端工作流(+12个测试) — 参数化框架(MoEConfig/L2Layout/Weights)+numpy参考+Tile仿真驱动(Router PQ+Expert FFN微程序+Combiner加权求和)+修复sequencer _write_reg float16
