@@ -42,7 +42,7 @@ VEC_OP 立即数布局（修改后）:
 
 ### D2: SD 控制器
 
-**决策**: 标记为已知限制，不纳入本次修复。SD 控制器响应接收和数据传输是独立特性开发。
+**决策**: 本次不修复，作为独立特性按需实现。SD 控制器的响应接收和数据传输需要完整的状态机开发（~200-300行 RTL），属于特性开发而非 bug fix。当需要 SD 卡独立启动（脱离 Host PC）时实现。
 
 ### D3: 时序关键路径
 
@@ -369,7 +369,7 @@ elif self.seq.stall_reason == "l2_store_v":
 | ReduceUnit PREFIX_SUM 7级级联 | P1-时序 | 等 FPGA 时序报告 | Phase 2 |
 | LutUnit Cycle0 组合深度 | P1-时序 | 等 FPGA 时序报告 | Phase 2 |
 | MacArray dequant 组合深度 | P2-时序 | 等 FPGA 时序报告 | Phase 2 |
-| SD 控制器空壳 | P1 | 独立特性开发 | 需要时实现 |
+| SD 控制器空壳 | P1 | 独立特性开发（非 bug fix） | 需要 SD 卡独立启动时实现 |
 | ARGMAX 结果格式 | P1 | 需先验证 Sequencer 解包 | 验证后决定 |
 | PQ k 编码 | P1 | 需先验证 Sequencer 传递 | 验证后决定 |
 | DMA_STATUS 位布局 | P2 | 改进批次 | P2 批次 |
