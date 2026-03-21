@@ -12,8 +12,9 @@ RTL 端口 (来自 ReduceUnit.v, SpinalHDL 生成, 纯组合逻辑):
     io_prefix_out [127:0]  PREFIX_SUM 输出
 
 注意:
-  - SUM/PREFIX_SUM 使用截断整数近似，不与 Python FP16 数值对齐，跳过精度对比
-  - MAX/MIN/ARGMAX/ARGMIN 使用 FP16 比较逻辑，与 Python 参考验证
+  - 所有操作均使用 Fp16Ops.fp16_add（完整 FP16 加法），与 Python 参考验证
+  - MAX/MIN/ARGMAX/ARGMIN 使用 FP16 比较逻辑
+  - SUM/PREFIX_SUM 使用 FP16 树形归约加法
 """
 import os
 import sys
@@ -279,7 +280,7 @@ async def test_vs_python_sim(dut):
         data_full = raw_vals.copy()
         data_used = data_full[:length]
 
-        for op in [ReduceOp.MAX, ReduceOp.MIN, ReduceOp.ARGMAX, ReduceOp.ARGMIN]:
+        for op in [ReduceOp.SUM, ReduceOp.MAX, ReduceOp.MIN, ReduceOp.ARGMAX, ReduceOp.ARGMIN, ReduceOp.PREFIX_SUM]:
             set_inputs(dut, op=int(op), length=length, data=data_full)
             await Timer(1, unit="ns")
 
@@ -288,6 +289,30 @@ async def test_vs_python_sim(dut):
 
             # Python 参考
             ref = reduce_execute(int(op), data_used)
+
+            if op == ReduceOp.SUM:
+                ref_val = float(ref[0])
+                # 树形归约 vs numpy 线性归约因加法顺序不同，可能有多个 ULP 差异
+                if not (np.isnan(got_val) and np.isnan(ref_val)):
+                    err = abs(got_val - ref_val)
+                    tol = max(abs(float(ref_val)) * 1e-2, 0.1)
+                    assert err <= tol, (
+                        f"trial={trial} op=SUM length={length}: "
+                        f"RTL={got_val} ref={ref_val} err={err}\ndata={data_used}"
+                    )
+                continue
+
+            if op == ReduceOp.PREFIX_SUM:
+                prefix = get_prefix_out(dut)
+                ref_prefix = ref[0]
+                for j in range(length):
+                    err = abs(float(prefix[j]) - float(ref_prefix[j]))
+                    tol = max(abs(float(ref_prefix[j])) * 1e-2, 0.1)
+                    assert err <= tol, (
+                        f"trial={trial} op=PREFIX_SUM length={length} idx={j}: "
+                        f"RTL={prefix[j]} ref={ref_prefix[j]}\ndata={data_used}"
+                    )
+                continue
 
             if op in (ReduceOp.MAX, ReduceOp.MIN):
                 ref_val = float(ref[0])
