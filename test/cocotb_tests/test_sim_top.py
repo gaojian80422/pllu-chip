@@ -1,6 +1,6 @@
-"""PlluTileTop cocotb 集成测试 — 芯片顶层端到端验证
+"""PlluSimTop cocotb 集成测试 — 芯片顶层端到端验证
 
-PlluTileTop 对外只暴露少量信号:
+PlluSimTop 对外只暴露少量信号:
   输入:  clk / reset (高有效)
          io_dramRdData[127:0] / io_dramGrant
          io_uartRx
@@ -23,7 +23,7 @@ PlluTileTop 对外只暴露少量信号:
   方式B (纯外部观测): 不加载固件, 仅观测复位后的默认行为。
 
 RiscvSram 内部有 4 个 byte-lane SRAM: mem0[0:24575] ~ mem3[0:24575]
-  层次路径: PlluTileTop.riscvSram_1.mem0/1/2/3
+  层次路径: PlluSimTop.socCore.riscvSram_1.mem0/1/2/3
   每个word地址 wWordAddr 对应 mem0[wWordAddr]..mem3[wWordAddr]
   word[7:0]=mem0, word[15:8]=mem1, word[23:16]=mem2, word[31:24]=mem3
 
@@ -50,7 +50,7 @@ CLK_PERIOD_NS = 10  # 100MHz 仿真时钟
 # ============================================================================
 
 async def reset_tile(dut, cycles=5):
-    """复位 PlluTileTop: 高有效复位, 持续指定周期。
+    """复位 PlluSimTop: 高有效复位, 持续指定周期。
     初始化所有输入信号为安全值。
     """
     dut.reset.value = 1
@@ -121,10 +121,10 @@ async def load_firmware_to_sram(dut, hex_path):
     words = firmware_to_word_arrays(fw_bytes)
 
     # 获取 SRAM 内部存储器引用
-    mem0 = dut.riscvSram_1.mem0
-    mem1 = dut.riscvSram_1.mem1
-    mem2 = dut.riscvSram_1.mem2
-    mem3 = dut.riscvSram_1.mem3
+    mem0 = dut.socCore.riscvSram_1.mem0
+    mem1 = dut.socCore.riscvSram_1.mem1
+    mem2 = dut.socCore.riscvSram_1.mem2
+    mem3 = dut.socCore.riscvSram_1.mem3
 
     for word_addr, (b0, b1, b2, b3) in words.items():
         mem0[word_addr].value = b0
@@ -336,10 +336,10 @@ async def test_firmware_boot_led(dut):
     await RisingEdge(dut.clk)
 
     # 将固件写入 RiscvSram 的 4 个 byte-lane SRAM
-    mem0 = dut.riscvSram_1.mem0
-    mem1 = dut.riscvSram_1.mem1
-    mem2 = dut.riscvSram_1.mem2
-    mem3 = dut.riscvSram_1.mem3
+    mem0 = dut.socCore.riscvSram_1.mem0
+    mem1 = dut.socCore.riscvSram_1.mem1
+    mem2 = dut.socCore.riscvSram_1.mem2
+    mem3 = dut.socCore.riscvSram_1.mem3
 
     for i, word in enumerate(firmware_words):
         mem0[i].value = (word >> 0) & 0xFF
@@ -436,10 +436,10 @@ async def test_firmware_read_chip_id(dut):
 
     await RisingEdge(dut.clk)
 
-    mem0 = dut.riscvSram_1.mem0
-    mem1 = dut.riscvSram_1.mem1
-    mem2 = dut.riscvSram_1.mem2
-    mem3 = dut.riscvSram_1.mem3
+    mem0 = dut.socCore.riscvSram_1.mem0
+    mem1 = dut.socCore.riscvSram_1.mem1
+    mem2 = dut.socCore.riscvSram_1.mem2
+    mem3 = dut.socCore.riscvSram_1.mem3
 
     for i, word in enumerate(firmware_words):
         mem0[i].value = (word >> 0) & 0xFF
@@ -548,10 +548,10 @@ async def test_riscv_pllu_load_and_run(dut):
 
     await RisingEdge(dut.clk)
 
-    mem0 = dut.riscvSram_1.mem0
-    mem1 = dut.riscvSram_1.mem1
-    mem2 = dut.riscvSram_1.mem2
-    mem3 = dut.riscvSram_1.mem3
+    mem0 = dut.socCore.riscvSram_1.mem0
+    mem1 = dut.socCore.riscvSram_1.mem1
+    mem2 = dut.socCore.riscvSram_1.mem2
+    mem3 = dut.socCore.riscvSram_1.mem3
 
     for i, word in enumerate(firmware_words):
         mem0[i].value = (word >> 0) & 0xFF
@@ -591,12 +591,12 @@ async def test_riscv_pllu_load_and_run(dut):
 # ============================================================================
 @cocotb.test()
 async def test_pllu_error_interrupt_path(dut):
-    """验证 PLLU 错误信号传播到 TileTop 层。
+    """验证 PLLU 错误信号传播到 SocCore 层。
 
     通过层次路径预加载非法指令到 PLLU[0] IRAM,
     然后用 RISC-V 固件写 GlobalCtrl PLLU_START 启动 PLLU[0]。
     非法指令导致 Sequencer 设 errorReg=1 → PlluUnit errorReg[0]=1
-    → PlluCluster io_plluError_0 非零 → PlluTileTop plluAnyError=1
+    → PlluCluster io_plluError_0 非零 → PlluSocCore plluAnyError=1
     → interruptCtrl sources[7]=1。
 
     RISC-V 汇编:
@@ -632,10 +632,10 @@ async def test_pllu_error_interrupt_path(dut):
     await RisingEdge(dut.clk)
 
     # 写入 RISC-V 固件
-    mem0 = dut.riscvSram_1.mem0
-    mem1 = dut.riscvSram_1.mem1
-    mem2 = dut.riscvSram_1.mem2
-    mem3 = dut.riscvSram_1.mem3
+    mem0 = dut.socCore.riscvSram_1.mem0
+    mem1 = dut.socCore.riscvSram_1.mem1
+    mem2 = dut.socCore.riscvSram_1.mem2
+    mem3 = dut.socCore.riscvSram_1.mem3
 
     for i, word in enumerate(firmware_words):
         mem0[i].value = (word >> 0) & 0xFF
@@ -644,9 +644,9 @@ async def test_pllu_error_interrupt_path(dut):
         mem3[i].value = (word >> 24) & 0xFF
 
     # 预加载 PLLU[0] IRAM[0] = 非法指令 (通过层次路径)
-    # 层次路径: PlluTileTop.plluCluster_1.pllus_0.seq.iram[0]
+    # 层次路径: PlluSimTop.socCore.plluCluster_1.pllus_0.seq.iram[0]
     try:
-        pllu0_iram = dut.plluCluster_1.pllus_0.seq.iram
+        pllu0_iram = dut.socCore.plluCluster_1.pllus_0.seq.iram
         pllu0_iram[0].value = 0xFC000000  # opcode=0x3F (RESERVED)
         cocotb.log.info("已通过层次路径预加载 PLLU[0] IRAM[0] = 非法指令")
     except AttributeError:
@@ -667,7 +667,7 @@ async def test_pllu_error_interrupt_path(dut):
         await RisingEdge(dut.clk)
         try:
             # 尝试读取内部 plluAnyError 信号
-            any_error = int(dut.plluCluster_1.io_plluError_0.value)
+            any_error = int(dut.socCore.plluCluster_1.io_plluError_0.value)
             if any_error != 0:
                 error_detected = True
                 cocotb.log.info(
