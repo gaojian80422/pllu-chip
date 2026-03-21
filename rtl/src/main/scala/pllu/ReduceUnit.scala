@@ -32,24 +32,6 @@ case class ReduceUnit(cfg: PlluConfig) extends Component {
   }
 
   // -------------------------------------------------------------------------
-  // 工具函数：FP16 a > b？
-  // -------------------------------------------------------------------------
-  def fp16_gt(a: Bits, b: Bits): Bool = {
-    val sa = a(15)
-    val sb = b(15)
-    val ma = a(14 downto 0).asUInt
-    val mb = b(14 downto 0).asUInt
-    // a > b:
-    //   b负a正 → true
-    //   同正    → ma > mb
-    //   同负    → ma < mb (绝对值小的更大)
-    //   a负b正 → false
-    ((!sa) && sb) ||
-    ((!sa) && (!sb) && (ma > mb)) ||
-    (sa && sb && (ma < mb))
-  }
-
-  // -------------------------------------------------------------------------
   // 将128-bit输入拆分为8个16-bit FP16
   // -------------------------------------------------------------------------
   val elems = Vec(Bits(16 bits), 8)
@@ -87,7 +69,7 @@ case class ReduceUnit(cfg: PlluConfig) extends Component {
   for (i <- 0 until 4) {
     val a = maxElems(2 * i)
     val b = maxElems(2 * i + 1)
-    val aGtB = fp16_gt(a, b)
+    val aGtB = Fp16Ops.fp16_gt(a, b)
     maxVal0(i) := Mux(aGtB, a, b)
     maxIdx0(i) := Mux(aGtB, U(2 * i, 3 bits), U(2 * i + 1, 3 bits))
   }
@@ -97,14 +79,14 @@ case class ReduceUnit(cfg: PlluConfig) extends Component {
   for (i <- 0 until 2) {
     val a = maxVal0(2 * i)
     val b = maxVal0(2 * i + 1)
-    val aGtB = fp16_gt(a, b)
+    val aGtB = Fp16Ops.fp16_gt(a, b)
     maxVal1(i) := Mux(aGtB, a, b)
     maxIdx1(i) := Mux(aGtB, maxIdx0(2 * i), maxIdx0(2 * i + 1))
   }
   // 第2级: 2→1
   val maxValFinal = Bits(16 bits)
   val maxIdxFinal = UInt(3 bits)
-  val maxAGtB = fp16_gt(maxVal1(0), maxVal1(1))
+  val maxAGtB = Fp16Ops.fp16_gt(maxVal1(0), maxVal1(1))
   maxValFinal := Mux(maxAGtB, maxVal1(0), maxVal1(1))
   maxIdxFinal := Mux(maxAGtB, maxIdx1(0), maxIdx1(1))
 
@@ -115,7 +97,7 @@ case class ReduceUnit(cfg: PlluConfig) extends Component {
   for (i <- 0 until 4) {
     val a = minElems(2 * i)
     val b = minElems(2 * i + 1)
-    val bGtA = fp16_gt(b, a)  // b > a 则 a 更小
+    val bGtA = Fp16Ops.fp16_gt(b, a)  // b > a 则 a 更小
     minVal0(i) := Mux(bGtA, a, b)
     minIdx0(i) := Mux(bGtA, U(2 * i, 3 bits), U(2 * i + 1, 3 bits))
   }
@@ -125,14 +107,14 @@ case class ReduceUnit(cfg: PlluConfig) extends Component {
   for (i <- 0 until 2) {
     val a = minVal0(2 * i)
     val b = minVal0(2 * i + 1)
-    val bGtA = fp16_gt(b, a)
+    val bGtA = Fp16Ops.fp16_gt(b, a)
     minVal1(i) := Mux(bGtA, a, b)
     minIdx1(i) := Mux(bGtA, minIdx0(2 * i), minIdx0(2 * i + 1))
   }
   // 第2级: 2→1
   val minValFinal = Bits(16 bits)
   val minIdxFinal = UInt(3 bits)
-  val minBGtA = fp16_gt(minVal1(1), minVal1(0))
+  val minBGtA = Fp16Ops.fp16_gt(minVal1(1), minVal1(0))
   minValFinal := Mux(minBGtA, minVal1(0), minVal1(1))
   minIdxFinal := Mux(minBGtA, minIdx1(0), minIdx1(1))
 
