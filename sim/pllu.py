@@ -135,10 +135,13 @@ class Pllu:
 
     def _on_vec_op(self, out_addr: int, a_addr: int, b_addr: int,
                    opcode: int, lane_mask: int):
-        """VEC_OP: L1读A/B → vec_execute → 结果写回L1"""
+        """VEC_OP: L1读A/B → vec_execute → 结果写回L1
+        lane_mask=0 视为 0xFF (全部激活), 兼容旧编码不含掩码的情形
+        """
         a = np.frombuffer(self.l1.read_block(a_addr, 16), dtype=np.float16)
         b = np.frombuffer(self.l1.read_block(b_addr, 16), dtype=np.float16)
-        result = vec_execute(opcode, a, b, lane_mask=lane_mask)
+        effective_mask = lane_mask if lane_mask != 0 else 0xFF
+        result = vec_execute(opcode, a, b, lane_mask=effective_mask)
         self.l1.write_block(out_addr, np.asarray(result, dtype=np.float16).tobytes())
 
     def _on_lut_exec(self, out_addr: int, in_addr: int, count: int):
@@ -265,6 +268,17 @@ class Pllu:
                 )
                 if has_space:
                     self.sequencer.resume()
+
+        elif reason in ("l2_load_v", "l2_store_v"):
+            # 功能仿真: L2操作已在 _on_l2_load_v / _on_l2_store_v 回调中
+            # 同步完成了数据搬运, 此处只需唤醒 sequencer
+            self.sequencer.resume()
+
+    def tick(self) -> bool:
+        """单步执行一个周期: sequencer.step + check_wakeup, 返回True表示仍在运行"""
+        running = self.sequencer.step()
+        self.check_wakeup()
+        return running
 
     # --- Debug / 性能计数 ---
 

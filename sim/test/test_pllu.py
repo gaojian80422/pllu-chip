@@ -57,7 +57,7 @@ class TestPlluBasic:
             encode(Instruction(Opcode.LOAD_IMM, dst=1, imm=0x100 // 16)),
             encode(Instruction(Opcode.LOAD_IMM, dst=2, imm=0x200 // 16)),
             encode(Instruction(Opcode.LOAD_IMM, dst=3, imm=0x300 // 16)),
-            encode(Instruction(Opcode.VEC_OP, dst=3, src1=1, src2=2, imm=0)),
+            encode(Instruction(Opcode.VEC_OP, dst=3, src1=1, src2=2, imm=0xFF0)),  # opcode=ADD(0), lane_mask=0xFF
             encode(Instruction(Opcode.HALT)),
         ]
         pllu.sequencer.load_program(prog)
@@ -152,6 +152,24 @@ class TestActivation:
         expected = x / (1.0 + np.exp(-x))
         np.testing.assert_allclose(result.astype(float), expected,
                                    rtol=0.05, atol=0.05)
+
+
+def test_l2_load_v_wakeup():
+    """L2_LOAD_V should not hang — stall should be immediately resolved"""
+    l2 = L2Sram()
+    pllu = Pllu(pllu_id=0, l2=l2)
+    test_data = np.arange(8, dtype=np.float16).tobytes()
+    l2.write_block(0, test_data)
+    pllu.sequencer._write_reg(3, 0)
+    pllu.sequencer._write_reg(4, 0)
+    insts = [encode(Instruction(Opcode.L2_LOAD_V, dst=3, src1=4, imm=0)),
+             encode(Instruction(Opcode.HALT))]
+    for i, inst in enumerate(insts):
+        pllu.sequencer.iram[i] = inst
+    for _ in range(10):
+        pllu.tick()
+    assert not pllu.sequencer.stalled, "L2_LOAD_V should not leave sequencer stalled"
+    assert pllu.sequencer.halted
 
 
 class TestDma:
