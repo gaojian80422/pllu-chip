@@ -1,13 +1,13 @@
 """ReduceUnit RTL cocotb 验证测试
 
-RTL 端口 (来自 ReduceUnit.v, SpinalHDL 生成, 纯组合逻辑):
+RTL 端口 (来自 ReduceUnit.v, SpinalHDL 生成, 2周期流水线):
   输入:
     io_start      [0]      脉冲触发
     io_op         [2:0]    0=SUM,1=MAX,2=MIN,3=ARGMAX,4=ARGMIN,5=PREFIX_SUM
     io_length     [3:0]    有效元素数 1~8
     io_in_data    [127:0]  8×FP16 小端排列
   输出:
-    io_done       [0]      完成信号 (纯组合=直通 start)
+    io_done       [0]      完成信号 (start后1周期拉高,持续1周期)
     io_result     [31:0]   [15:0]=value, [31:16]=index
     io_prefix_out [127:0]  PREFIX_SUM 输出
 
@@ -15,13 +15,15 @@ RTL 端口 (来自 ReduceUnit.v, SpinalHDL 生成, 纯组合逻辑):
   - 所有操作均使用 Fp16Ops.fp16_add（完整 FP16 加法），与 Python 参考验证
   - MAX/MIN/ARGMAX/ARGMIN 使用 FP16 比较逻辑
   - SUM/PREFIX_SUM 使用 FP16 树形归约加法
+  - 2周期时序: cycle 0 驱动 start, cycle 1 done+result 有效
 """
 import os
 import sys
 import struct
 import numpy as np
 import cocotb
-from cocotb.triggers import Timer
+from cocotb.clock import Clock
+from cocotb.triggers import RisingEdge
 
 # 将项目根目录加入路径
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..'))
@@ -29,7 +31,7 @@ from sim.reduce import reduce_execute, ReduceOp
 
 
 # ---------------------------------------------------------------------------
-# 工具函数
+# 工具函数（纯转换，不涉及时序）
 # ---------------------------------------------------------------------------
 
 def fp16_to_bits(f) -> int:
@@ -57,26 +59,45 @@ def int128_to_array(val: int) -> np.ndarray:
     return np.frombuffer(raw, dtype=np.float16).copy()
 
 
-def set_inputs(dut, op: int, length, data):
-    """设置 DUT 输入"""
-    dut.io_start.value   = 1
-    dut.io_op.value      = int(op)
-    dut.io_length.value  = int(length)  # 确保是 Python int，避免 numpy.int64 类型错误
-    dut.io_in_data.value = array_to_int128(data)
+# ---------------------------------------------------------------------------
+# 异步驱动/采样函数（适配2周期流水线）
+# ---------------------------------------------------------------------------
+
+async def reset_reduce(dut):
+    """标准复位: 创建时钟 + 5周期复位"""
+    cocotb.start_soon(Clock(dut.clk, 10, units="ns").start())
+    dut.reset.value = 1
+    dut.io_start.value = 0
+    dut.io_op.value = 0
+    dut.io_length.value = 0
+    dut.io_in_data.value = 0
+    for _ in range(5):
+        await RisingEdge(dut.clk)
+    dut.reset.value = 0
+    await RisingEdge(dut.clk)
 
 
-def get_result(dut):
-    """读取 result 输出，返回 (value_bits, index)"""
-    raw = dut.io_result.value.to_unsigned()
-    value_bits = raw & 0xFFFF
-    index      = (raw >> 16) & 0xFFFF
+async def drive_and_sample(dut, op, length, data_int128):
+    """驱动start脉冲并等待2周期采样结果"""
+    dut.io_op.value = op
+    dut.io_length.value = length
+    dut.io_in_data.value = data_int128
+    dut.io_start.value = 1
+    await RisingEdge(dut.clk)       # start采样
+    dut.io_start.value = 0
+    await RisingEdge(dut.clk)       # done + result有效
+    assert dut.io_done.value == 1, "done should be high after 1 cycle"
+    result_val = int(dut.io_result.value)
+    prefix_val = int(dut.io_prefix_out.value)
+    await RisingEdge(dut.clk)       # done回低
+    return result_val, prefix_val
+
+
+def parse_result(result_val):
+    """解析 result 寄存器: [15:0]=value_bits, [31:16]=index"""
+    value_bits = result_val & 0xFFFF
+    index = (result_val >> 16) & 0xFFFF
     return value_bits, index
-
-
-def get_prefix_out(dut) -> np.ndarray:
-    """读取 prefix_out 输出为 8个 float16 数组"""
-    raw = dut.io_prefix_out.value.to_unsigned()
-    return int128_to_array(raw)
 
 
 # ---------------------------------------------------------------------------
@@ -86,31 +107,32 @@ def get_prefix_out(dut) -> np.ndarray:
 @cocotb.test()
 async def test_max_basic(dut):
     """8个正数，验证 MAX 返回最大值"""
+    await reset_reduce(dut)
+
     data = np.array([1.0, 5.0, 3.0, 7.0, 2.0, 6.0, 4.0, 8.0], dtype=np.float16)
-
-    set_inputs(dut, op=ReduceOp.MAX, length=8, data=data)
-    await Timer(1, unit="ns")
-
-    value_bits, _ = get_result(dut)
+    result_val, _ = await drive_and_sample(
+        dut, op=int(ReduceOp.MAX), length=8, data_int128=array_to_int128(data)
+    )
+    value_bits, _ = parse_result(result_val)
     got_val = bits_to_fp16(value_bits)
 
     expected = float(np.max(data))
     assert abs(got_val - expected) < 1e-3, (
         f"MAX 失败: got={got_val}, expected={expected}, bits=0x{value_bits:04X}"
     )
-    assert dut.io_done.value == 1, "done 应为 1"
     dut._log.info(f"test_max_basic PASSED: max={got_val}")
 
 
 @cocotb.test()
 async def test_min_basic(dut):
     """含负值，验证 MIN 返回最小值"""
+    await reset_reduce(dut)
+
     data = np.array([-1.0, 2.0, -3.5, 4.0, 0.5, -2.0, 1.5, 3.0], dtype=np.float16)
-
-    set_inputs(dut, op=ReduceOp.MIN, length=8, data=data)
-    await Timer(1, unit="ns")
-
-    value_bits, _ = get_result(dut)
+    result_val, _ = await drive_and_sample(
+        dut, op=int(ReduceOp.MIN), length=8, data_int128=array_to_int128(data)
+    )
+    value_bits, _ = parse_result(result_val)
     got_val = bits_to_fp16(value_bits)
 
     expected = float(np.min(data))
@@ -123,13 +145,14 @@ async def test_min_basic(dut):
 @cocotb.test()
 async def test_argmax(dut):
     """验证 ARGMAX 返回正确的值和索引"""
+    await reset_reduce(dut)
+
     data = np.array([1.0, 2.0, 9.0, 4.0, 5.0, 3.0, 7.0, 6.0], dtype=np.float16)
     # 最大值 9.0 在索引 2
-
-    set_inputs(dut, op=ReduceOp.ARGMAX, length=8, data=data)
-    await Timer(1, unit="ns")
-
-    value_bits, got_idx = get_result(dut)
+    result_val, _ = await drive_and_sample(
+        dut, op=int(ReduceOp.ARGMAX), length=8, data_int128=array_to_int128(data)
+    )
+    value_bits, got_idx = parse_result(result_val)
     got_val = bits_to_fp16(value_bits)
 
     expected_idx = int(np.argmax(data))
@@ -147,13 +170,14 @@ async def test_argmax(dut):
 @cocotb.test()
 async def test_argmin(dut):
     """验证 ARGMIN 返回正确的值和索引"""
+    await reset_reduce(dut)
+
     data = np.array([3.0, -5.0, 2.0, -1.0, 0.0, 4.0, -2.0, 1.0], dtype=np.float16)
     # 最小值 -5.0 在索引 1
-
-    set_inputs(dut, op=ReduceOp.ARGMIN, length=8, data=data)
-    await Timer(1, unit="ns")
-
-    value_bits, got_idx = get_result(dut)
+    result_val, _ = await drive_and_sample(
+        dut, op=int(ReduceOp.ARGMIN), length=8, data_int128=array_to_int128(data)
+    )
+    value_bits, got_idx = parse_result(result_val)
     got_val = bits_to_fp16(value_bits)
 
     expected_idx = int(np.argmin(data))
@@ -171,13 +195,14 @@ async def test_argmin(dut):
 @cocotb.test()
 async def test_max_partial_length(dut):
     """测试 length < 8，只取前 N 个元素"""
+    await reset_reduce(dut)
+
     # 前4个元素中最大值是 4.0，但索引5处有更大值 10.0 (无效)
     data = np.array([1.0, 4.0, 2.0, 3.0, 10.0, 9.0, 8.0, 7.0], dtype=np.float16)
-
-    set_inputs(dut, op=ReduceOp.MAX, length=4, data=data)
-    await Timer(1, unit="ns")
-
-    value_bits, _ = get_result(dut)
+    result_val, _ = await drive_and_sample(
+        dut, op=int(ReduceOp.MAX), length=4, data_int128=array_to_int128(data)
+    )
+    value_bits, _ = parse_result(result_val)
     got_val = bits_to_fp16(value_bits)
 
     expected = float(np.max(data[:4]))
@@ -190,13 +215,14 @@ async def test_max_partial_length(dut):
 @cocotb.test()
 async def test_argmax_partial_length(dut):
     """length=4 时 ARGMAX 只在前4个元素中找"""
+    await reset_reduce(dut)
+
     data = np.array([1.0, 4.0, 2.0, 3.0, 10.0, 9.0, 8.0, 7.0], dtype=np.float16)
     # 前4中最大是 data[1]=4.0
-
-    set_inputs(dut, op=ReduceOp.ARGMAX, length=4, data=data)
-    await Timer(1, unit="ns")
-
-    value_bits, got_idx = get_result(dut)
+    result_val, _ = await drive_and_sample(
+        dut, op=int(ReduceOp.ARGMAX), length=4, data_int128=array_to_int128(data)
+    )
+    value_bits, got_idx = parse_result(result_val)
     got_val = bits_to_fp16(value_bits)
 
     expected_idx = int(np.argmax(data[:4]))
@@ -214,12 +240,13 @@ async def test_argmax_partial_length(dut):
 @cocotb.test()
 async def test_min_all_negative(dut):
     """全负数 MIN 测试"""
+    await reset_reduce(dut)
+
     data = np.array([-1.0, -5.0, -2.0, -8.0, -3.0, -4.0, -6.0, -7.0], dtype=np.float16)
-
-    set_inputs(dut, op=ReduceOp.MIN, length=8, data=data)
-    await Timer(1, unit="ns")
-
-    value_bits, _ = get_result(dut)
+    result_val, _ = await drive_and_sample(
+        dut, op=int(ReduceOp.MIN), length=8, data_int128=array_to_int128(data)
+    )
+    value_bits, _ = parse_result(result_val)
     got_val = bits_to_fp16(value_bits)
 
     expected = float(np.min(data))
@@ -232,12 +259,13 @@ async def test_min_all_negative(dut):
 @cocotb.test()
 async def test_max_all_negative(dut):
     """全负数 MAX 测试"""
+    await reset_reduce(dut)
+
     data = np.array([-1.0, -5.0, -2.0, -8.0, -3.0, -4.0, -6.0, -7.0], dtype=np.float16)
-
-    set_inputs(dut, op=ReduceOp.MAX, length=8, data=data)
-    await Timer(1, unit="ns")
-
-    value_bits, _ = get_result(dut)
+    result_val, _ = await drive_and_sample(
+        dut, op=int(ReduceOp.MAX), length=8, data_int128=array_to_int128(data)
+    )
+    value_bits, _ = parse_result(result_val)
     got_val = bits_to_fp16(value_bits)
 
     expected = float(np.max(data))
@@ -250,17 +278,19 @@ async def test_max_all_negative(dut):
 @cocotb.test()
 async def test_prefix_sum_structure(dut):
     """PREFIX_SUM: 验证输出长度和非零性（不验证FP16精确值）"""
+    await reset_reduce(dut)
+
     data = np.array([1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0], dtype=np.float16)
+    _, prefix_val = await drive_and_sample(
+        dut, op=int(ReduceOp.PREFIX_SUM), length=8, data_int128=array_to_int128(data)
+    )
+    prefix = int128_to_array(prefix_val)
 
-    set_inputs(dut, op=ReduceOp.PREFIX_SUM, length=8, data=data)
-    await Timer(1, unit="ns")
-
-    prefix = get_prefix_out(dut)
     # 验证输出是128-bit（8个元素）
     assert len(prefix) == 8, f"prefix_out 应有 8 个元素，got {len(prefix)}"
     # 验证 prefix[0] 等于 elem[0] (1.0)
     expected_p0_bits = fp16_to_bits(1.0)
-    actual_p0_bits   = int(np.frombuffer(np.float16(prefix[0]).tobytes(), dtype=np.uint16)[0])
+    actual_p0_bits = int(np.frombuffer(np.float16(prefix[0]).tobytes(), dtype=np.uint16)[0])
     assert actual_p0_bits == expected_p0_bits, (
         f"prefix[0] 应等于 elem[0]=1.0, got={prefix[0]}"
     )
@@ -270,6 +300,8 @@ async def test_prefix_sum_structure(dut):
 @cocotb.test()
 async def test_vs_python_sim(dut):
     """随机数据对比 sim.reduce.reduce_execute Python 参考实现（6种操作全覆盖）"""
+    await reset_reduce(dut)
+
     rng = np.random.default_rng(12345)
 
     for trial in range(30):
@@ -280,11 +312,13 @@ async def test_vs_python_sim(dut):
         data_full = raw_vals.copy()
         data_used = data_full[:length]
 
-        for op in [ReduceOp.SUM, ReduceOp.MAX, ReduceOp.MIN, ReduceOp.ARGMAX, ReduceOp.ARGMIN, ReduceOp.PREFIX_SUM]:
-            set_inputs(dut, op=int(op), length=length, data=data_full)
-            await Timer(1, unit="ns")
-
-            value_bits, got_idx = get_result(dut)
+        for op in [ReduceOp.SUM, ReduceOp.MAX, ReduceOp.MIN,
+                   ReduceOp.ARGMAX, ReduceOp.ARGMIN, ReduceOp.PREFIX_SUM]:
+            result_val, prefix_val = await drive_and_sample(
+                dut, op=int(op), length=int(length),
+                data_int128=array_to_int128(data_full)
+            )
+            value_bits, got_idx = parse_result(result_val)
             got_val = bits_to_fp16(value_bits)
 
             # Python 参考
@@ -303,7 +337,7 @@ async def test_vs_python_sim(dut):
                 continue
 
             if op == ReduceOp.PREFIX_SUM:
-                prefix = get_prefix_out(dut)
+                prefix = int128_to_array(prefix_val)
                 ref_prefix = ref[0]
                 for j in range(length):
                     err = abs(float(prefix[j]) - float(ref_prefix[j]))
@@ -335,4 +369,46 @@ async def test_vs_python_sim(dut):
                     f"RTL val={got_val:.4f} ref val={float(ref_val):.4f}\ndata={data_used}"
                 )
 
-    dut._log.info("test_vs_python_sim PASSED (30 random trials × 4 ops)")
+    dut._log.info("test_vs_python_sim PASSED (30 random trials × 6 ops)")
+
+
+@cocotb.test()
+async def test_reduce_2cycle_timing(dut):
+    """验证start后精确1周期done拉高: cycle 0 done=0, cycle 1 done=1"""
+    await reset_reduce(dut)
+
+    data = np.array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0], dtype=np.float16)
+    dut.io_op.value = int(ReduceOp.MAX)
+    dut.io_length.value = 8
+    dut.io_in_data.value = array_to_int128(data)
+    dut.io_start.value = 1
+    await RisingEdge(dut.clk)       # cycle 0: start被采样
+
+    # cycle 0 结束时 done 应该还是 0（结果在下一周期才出）
+    dut.io_start.value = 0
+    done_cycle0 = int(dut.io_done.value)
+    assert done_cycle0 == 0, (
+        f"done 在 start 同周期应为 0, got={done_cycle0}"
+    )
+
+    await RisingEdge(dut.clk)       # cycle 1: done + result 有效
+    done_cycle1 = int(dut.io_done.value)
+    assert done_cycle1 == 1, (
+        f"done 在 start 后1周期应为 1, got={done_cycle1}"
+    )
+
+    # 验证结果正确
+    result_val = int(dut.io_result.value)
+    value_bits, _ = parse_result(result_val)
+    got_val = bits_to_fp16(value_bits)
+    assert abs(got_val - 8.0) < 1e-3, (
+        f"MAX 结果错误: got={got_val}, expected=8.0"
+    )
+
+    await RisingEdge(dut.clk)       # cycle 2: done 应回低
+    done_cycle2 = int(dut.io_done.value)
+    assert done_cycle2 == 0, (
+        f"done 在 result 后应回低, got={done_cycle2}"
+    )
+
+    dut._log.info("test_reduce_2cycle_timing PASSED: 时序验证正确")
