@@ -269,7 +269,7 @@ async def test_prefix_sum_structure(dut):
 
 @cocotb.test()
 async def test_vs_python_sim(dut):
-    """随机数据对比 sim.reduce.reduce_execute Python 参考实现（仅 MAX/MIN/ARGMAX/ARGMIN）"""
+    """随机数据对比 sim.reduce.reduce_execute Python 参考实现（6种操作全覆盖）"""
     rng = np.random.default_rng(12345)
 
     for trial in range(30):

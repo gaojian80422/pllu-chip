@@ -41,7 +41,7 @@ ReduceUnit 内有一个私有 `fp16Add` 函数（~85行），是简化版 FP16 �
 
 ### 验收标准
 
-- cocotb SUM/PREFIX_SUM 与 Python numpy float16 参考值 bit-exact 匹配
+- cocotb SUM/PREFIX_SUM 与 Python numpy float16 参考值在 1% 相对容差内匹配（树形归约 vs 线性累加因加法顺序不同，不可能 bit-exact）
 - 全量回归 PASS
 
 ---
