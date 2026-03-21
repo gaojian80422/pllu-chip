@@ -33,7 +33,6 @@ case class PlluL2Bridge(numPllus: Int = 4) extends Component {
   // 仲裁核心
   val arb = RoundRobinArbiter(numPllus)
   arb.io.req  := io.plluReq
-  arb.io.done := io.l2Grant
 
   // 输出信号（组合逻辑多路选择）
   io.l2Req    := arb.io.anyReq
@@ -41,9 +40,29 @@ case class PlluL2Bridge(numPllus: Int = 4) extends Component {
   io.l2Addr   := io.plluAddr(arb.io.selId)
   io.l2WrData := io.plluWrData(arb.io.selId)
 
-  // grant路由
+  // 读 grant 延迟一拍（等待 readSync 数据），写 grant 立即
+  val readGrantPending = Reg(Bool()) init False
+  val readWinIdReg     = Reg(UInt(arbBits bits))
+
+  // 判断当前 grant 是否为写操作
+  val isWriteReq = io.plluWr(arb.io.selId)
+
+  when(io.l2Grant && !isWriteReq) {
+    readGrantPending := True
+    readWinIdReg     := arb.io.winId
+  }
+  when(readGrantPending) {
+    readGrantPending := False  // 只持续 1 周期
+  }
+
+  // 仲裁器 done: 写立即，读延迟
+  val isWriteGrant = io.l2Grant && isWriteReq
+  arb.io.done := isWriteGrant || readGrantPending
+
+  // grant 路由到各 PLLU
   for (i <- 0 until numPllus) {
-    io.plluGrant(i) := io.l2Grant && (arb.io.winId === U(i, arbBits bits))
+    io.plluGrant(i) := (readGrantPending && readWinIdReg === U(i, arbBits bits)) ||
+                        (isWriteGrant && arb.io.winId === U(i, arbBits bits))
   }
 
   // rdData广播给所有PLLU（只有获得grant的PLLU会使用）
