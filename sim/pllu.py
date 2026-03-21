@@ -144,7 +144,13 @@ class Pllu:
         effective_mask = lane_mask if lane_mask != 0 else 0xFF
         result = vec_execute(opcode, a, b, lane_mask=effective_mask)
         if opcode == VecOp.CAST_F16_I4:
-            self.l1.write_block(out_addr, np.asarray(result, dtype=np.int8).tobytes())
+            raw = np.asarray(result, dtype=np.int8)
+            packed = np.zeros(4, dtype=np.uint8)
+            for i in range(4):
+                lo = int(raw[2*i]) & 0x0F
+                hi = int(raw[2*i+1]) & 0x0F
+                packed[i] = lo | (hi << 4)
+            self.l1.write_block(out_addr, packed.tobytes())
         else:
             self.l1.write_block(out_addr, np.asarray(result, dtype=np.float16).tobytes())
 
@@ -211,6 +217,15 @@ class Pllu:
                                      base_sel, direction)
         if error == "dma_bounds":
             self.error_status |= 0x01
+
+    def clear_error(self):
+        """清除所有错误标志 (对应 RISC-V 写 ERROR_CLEAR 寄存器)"""
+        self.error_status = 0
+        self.sequencer.error_illegal_inst = False
+        if self.message_unit and hasattr(self.message_unit, 'error_route_fail'):
+            self.message_unit.error_route_fail = False
+        if self.barrier_unit and hasattr(self.barrier_unit, 'error_barrier_timeout'):
+            self.barrier_unit.error_barrier_timeout = False
 
     def sync_error_status(self):
         """从各子模块同步错误标志到统一 error_status"""

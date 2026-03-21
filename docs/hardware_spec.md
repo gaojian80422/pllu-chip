@@ -12,7 +12,7 @@
 ```
 芯片名称:    PLLU-T1 (Tile 1)
 制程:        28nm
-面积:        ~38.4 mm² (6.2mm × 6.2mm)
+面积:        ~40.8 mm² (6.4mm × 6.4mm)
 封装:        FCBGA-400, 20×20, 0.8mm pitch
 核心时钟:    500 MHz
 IO时钟:      125 MHz
@@ -516,10 +516,10 @@ error_status[7:0]: [0]=dma_bounds, [1]=illegal_inst, [2]=route_fail,
 === DMA控制 (0x8000_5000) ===
 +0x000 DMA_STATUS       R    32  [15:0]=pending,[16]=busy
 +0x004 DMA_ERROR        R/W1C 32
-+0x010 DMA_REQ_SRC      W    32  源地址
-+0x014 DMA_REQ_DST      W    32  目标地址
-+0x018 DMA_REQ_LEN      W    16  长度(bytes)
-+0x01C DMA_REQ_CTRL     W     8  [1:0]=方向,[2]=触发
++0x010 DMA_REQ_SRC      W    32  源地址 (由ISA DMA_REQ指令触发，RISC-V不通过MMIO暴露)
++0x014 DMA_REQ_DST      W    32  目标地址 (由ISA DMA_REQ指令触发，RISC-V不通过MMIO暴露)
++0x018 DMA_REQ_LEN      W    16  长度(bytes) (由ISA DMA_REQ指令触发，RISC-V不通过MMIO暴露)
++0x01C DMA_REQ_CTRL     W     8  [1:0]=方向,[2]=触发 (由ISA DMA_REQ指令触发，RISC-V不通过MMIO暴露)
 +0x020 DMA_BASE_WEIGHT  RW   32  权重区DRAM基地址
 +0x024 DMA_BASE_KV      RW   32  KV Cache区DRAM基地址
 +0x028 DMA_BASE_ACT     RW   32  激活值区DRAM基地址
@@ -560,7 +560,7 @@ error_status[7:0]: [0]=dma_bounds, [1]=illegal_inst, [2]=route_fail,
 === 定时器 (0x8000_C000) ===
 +0x000 TIMER_COUNT      R    32  自由运行@500MHz
 +0x004 TIMER_CMP        RW   32  比较值→中断6
-+0x008 TIMER_CTRL       RW    8  [0]=使能,[1]=自动重装
++0x008 TIMER_CTRL       RW    8  [0]=使能,[1]=自动重装,[2]=matched(W1C,写1清除中断标志)
 ```
 
 ---

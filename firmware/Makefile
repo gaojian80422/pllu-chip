@@ -5,7 +5,7 @@ LD      = $(CROSS)ld
 OBJCOPY = $(CROSS)objcopy
 OBJDUMP = $(CROSS)objdump
 
-CFLAGS  = -march=rv32imc -mabi=ilp32 -Os -ffreestanding -nostdlib -Wall
+CFLAGS  = -march=rv32imc -mabi=ilp32 -Os -ffreestanding -nostdlib -Wall -I include/
 ASFLAGS = -march=rv32imc -mabi=ilp32
 LDFLAGS = -T link.ld -nostdlib -melf32lriscv
 
@@ -24,7 +24,7 @@ build/firmware.dis: build/firmware.elf
 start.o: start.S
 	$(CC) $(ASFLAGS) -c -o $@ $<
 
-main.o: main.c mmio.h
+main.o: src/main.c include/mmio.h
 	$(CC) $(CFLAGS) -c -o $@ $<
 
 clean:

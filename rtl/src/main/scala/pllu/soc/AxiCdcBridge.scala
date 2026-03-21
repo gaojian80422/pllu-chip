@@ -326,4 +326,14 @@ case class AxiCdcBridge(axiConfig: AxiLite4Config = AxiLite4Config(8, 32)) exten
   io.axiIn.r.valid        := rValid
   io.axiIn.r.payload.data := rDataCapt(dataW - 1 downto 0)
   io.axiIn.r.payload.resp := rDataCapt(rPackW - 1 downto dataW)
+
+  // =========================================================================
+  // Formal验证约束 (TODO: 在formal流程中启用)
+  // =========================================================================
+  // 验证CDC数据在传输期间稳定
+  // (awBusy期间awDataHold不应变化)
+  // (wBusy期间wDataHold不应变化)
+  // (arBusy期间arDataHold不应变化)
+  // (bArea.busy期间bArea.dataHold不应变化)
+  // (rArea.busy期间rArea.dataHold不应变化)
 }

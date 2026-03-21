@@ -203,6 +203,7 @@ case class MsgInterface(cfg: PlluConfig = PlluConfig()) extends Component {
 
   // =====================================================
   // 接收逻辑: 4个rx_port → RX FIFO (优先级仲裁, 0最高)
+  // RX固定优先级仲裁: port 0最高, port N-1最低 (有意设计, 确保确定性)
   // =====================================================
   val rxPushValid = Bool()
   val rxPushData  = Bits(FLIT_WIDTH bits)

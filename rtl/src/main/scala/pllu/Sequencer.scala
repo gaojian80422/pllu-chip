@@ -216,7 +216,8 @@ case class Sequencer(cfg: PlluConfig) extends Component {
   io.debugPc          := pc
 
   // ==================== IRAM 写入 (RISC-V) ====================
-  when(io.iramWr) {
+  // 运行期间禁止写入, 防止意外覆盖正在执行的指令
+  when(io.iramWr && !running) {
     iram.write(io.iramWrAddr, io.iramWrData)
   }
 

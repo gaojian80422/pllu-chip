@@ -17,7 +17,6 @@ object GenerateVerilog extends App {
   outCfg.generate(new ReduceUnit(cfg))
   outCfg.generate(new VecAlu(cfg))
   outCfg.generate(new LutUnit(cfg))
-  outCfg.generate(new MacArray(cfg))
   outCfg.generate(new MacArrayV1(cfg))
   outCfg.generate(new MacArrayV2(cfg))
   outCfg.generate(SeqRegFile(cfg))
@@ -32,7 +31,7 @@ object GenerateVerilog extends App {
   outCfg.generate(BarrierTree(PlluConfig.sim).setDefinitionName("BarrierTreeSim"))
   outCfg.generate(L2Sram(cfg))
   // sim 配置 L2Sram (256KB) 用于 cocotb 测试
-  outCfg.generate(L2Sram(PlluConfig.sim).setDefinitionName("L2Sram"))
+  outCfg.generate(L2Sram(PlluConfig.sim).setDefinitionName("L2SramSim"))
   outCfg.generate(DmaController(cfg))
   // sim 配置 DmaController (dmaQueueDepth=8) 用于 cocotb 测试
   outCfg.generate(DmaController(PlluConfig.sim).setDefinitionName("DmaControllerSim"))

@@ -4,6 +4,7 @@ import spinal.core._
 import spinal.lib.bus.amba4.axilite._
 import pllu.PlluConfig
 import pllu.soc._
+import pllu.soc.AxiStubs
 
 /** ASIC 平台顶层 — 骨架实现
   *
@@ -60,6 +61,7 @@ case class PlluAsicTop(cfg: PlluConfig) extends Component {
 
   val coreArea = new ClockingArea(coreClockDomain) {
     // 2FF 复位同步器
+    // TODO: 考虑将 coreClockDomain 的 reset 改用 syncReset_1 实现同步复位释放
     val syncReset_0 = RegNext(False) init(True)
     val syncReset_1 = RegNext(syncReset_0) init(True)
 
@@ -82,17 +84,27 @@ case class PlluAsicTop(cfg: PlluConfig) extends Component {
     io.dram := socCore.io.dram.wrData
 
     // =========================================================================
-    // 4. RISC-V DRAM AXI — 暂 stub
+    // 4. RISC-V DRAM AXI — DECERR stub (TODO: 接入LPDDR5控制器后删除)
     // =========================================================================
-    // TODO: 接入 LPDDR5 控制器的 AXI slave 端口
+    // DRAM AXI stub: 立即返回DECERR, 防止RISC-V访问挂死
     socCore.io.rvDramAxi.aw.ready := True
     socCore.io.rvDramAxi.w.ready  := True
-    socCore.io.rvDramAxi.b.valid  := False
-    socCore.io.rvDramAxi.b.payload.resp := 0
-    socCore.io.rvDramAxi.ar.ready := True
-    socCore.io.rvDramAxi.r.valid  := False
+
+    // B通道: AW握手后立即返回DECERR
+    val dramBPending = RegInit(False)
+    when(socCore.io.rvDramAxi.aw.fire) { dramBPending := True }
+    when(socCore.io.rvDramAxi.b.fire) { dramBPending := False }
+    socCore.io.rvDramAxi.b.valid := dramBPending
+    socCore.io.rvDramAxi.b.payload.resp := B"10"  // DECERR
+
+    // R通道: AR握手后立即返回DECERR
+    val dramRPending = RegInit(False)
+    when(socCore.io.rvDramAxi.ar.fire) { dramRPending := True }
+    when(socCore.io.rvDramAxi.r.fire) { dramRPending := False }
+    socCore.io.rvDramAxi.ar.ready := !dramRPending
+    socCore.io.rvDramAxi.r.valid  := dramRPending
     socCore.io.rvDramAxi.r.payload.data := 0
-    socCore.io.rvDramAxi.r.payload.resp := 0
+    socCore.io.rvDramAxi.r.payload.resp := B"10"  // DECERR
 
     // =========================================================================
     // 5. UART 直连
@@ -110,7 +122,7 @@ case class PlluAsicTop(cfg: PlluConfig) extends Component {
     // =========================================================================
     // 7. GbE stub (ASIC上后续接 LiteEth)
     // =========================================================================
-    gbeAxiStub(socCore.io.gbe_axi)
+    AxiStubs.gbeAxiStub(socCore.io.gbe_axi)
     socCore.io.gbe_irq_rx := False
     socCore.io.gbe_irq_tx := False
 
@@ -127,57 +139,4 @@ case class PlluAsicTop(cfg: PlluConfig) extends Component {
     socCore.io.spi.miso := False
   }
 
-  // =========================================================================
-  // Stub 辅助函数
-  // =========================================================================
-  def gbeAxiStub(axi: AxiLite4): Unit = {
-    val stubWIdle  = Reg(Bool()) init(True)
-    val stubAwGot  = Reg(Bool()) init(False)
-    val stubWGot   = Reg(Bool()) init(False)
-
-    axi.aw.ready := stubWIdle
-    axi.w.ready  := stubWIdle
-
-    when(stubWIdle) {
-      when(axi.aw.valid) { stubAwGot := True }
-      when(axi.w.valid)  { stubWGot  := True }
-    }
-
-    val stubAwAvail = stubAwGot || (stubWIdle && axi.aw.valid)
-    val stubWAvail  = stubWGot  || (stubWIdle && axi.w.valid)
-    val stubDoWrite = stubWIdle && stubAwAvail && stubWAvail
-
-    val stubBPending = Reg(Bool()) init(False)
-    when(stubDoWrite) {
-      stubWIdle    := False
-      stubBPending := True
-      stubAwGot    := False
-      stubWGot     := False
-    }
-
-    axi.b.valid        := stubBPending
-    axi.b.payload.resp := 0
-    when(stubBPending && axi.b.ready) {
-      stubBPending := False
-      stubWIdle    := True
-    }
-
-    val stubRIdle  = Reg(Bool()) init(True)
-    val stubRValid = Reg(Bool()) init(False)
-
-    axi.ar.ready := stubRIdle
-    when(stubRIdle && axi.ar.valid) {
-      stubRIdle  := False
-      stubRValid := True
-    }
-
-    axi.r.valid        := stubRValid
-    axi.r.payload.data := 0
-    axi.r.payload.resp := 0
-
-    when(stubRValid && axi.r.ready) {
-      stubRValid := False
-      stubRIdle  := True
-    }
-  }
 }

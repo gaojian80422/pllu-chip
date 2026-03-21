@@ -2,7 +2,7 @@ package pllu
 
 import spinal.core._
 
-/** 256条目 FP16 查找表 + 线性插值 (3级流水线, 2拍延迟)
+/** 256条目 FP16 查找表 + 线性插值 (3级流水线, 3拍延迟(P0+RAM readSync+P1))
   *
   * 功能:
   *   - 256×16-bit RAM 存储 FP16 查找表
@@ -11,7 +11,7 @@ import spinal.core._
   *   - 线性插值: result = base*(1-frac) + next*frac
   *   - 边界 clamp: x < range_min → table[0], x > range_max → table[255]
   *
-  * 流水线 (2拍延迟):
+  * 流水线 (3拍延迟: P0+RAM readSync+P1):
   *   CYC0 (exec_en): fp16_sub + fp16_mul(diff*inv_range) + clamp
   *                   → 锁存 normalized + below/above 到 P0 寄存器
   *   CYC1 (p0_valid): fp16_mul(norm*255) + 地址提取 + frac→FP16
@@ -43,7 +43,7 @@ case class LutUnit(cfg: PlluConfig) extends Component {
     val exec_en    = in  Bool()
     val exec_in    = in  Bits(16 bits)   // FP16 输入
 
-    // 输出 (exec_en 后 2 拍有效)
+    // 输出 (exec_en 后 3 拍有效)
     val exec_done  = out Bool()
     val exec_out   = out Bits(16 bits)   // FP16 输出
   }
@@ -254,4 +254,14 @@ case class LutUnit(cfg: PlluConfig) extends Component {
   // =========================================================================
   io.exec_done := p1_valid
   io.exec_out  := c2_out
+
+  // =========================================================================
+  // 形式验证断言
+  // =========================================================================
+  GenerationFlags.formal {
+    assumeInitial(clockDomain.isResetActive)
+
+    // RAM 互锁: load_en 和 exec_en 不能同时有效
+    assert(!(io.load_en && io.exec_en), "LUT: load_en and exec_en must not be asserted simultaneously")
+  }
 }

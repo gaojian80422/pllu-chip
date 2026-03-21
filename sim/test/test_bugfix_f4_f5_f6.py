@@ -105,7 +105,7 @@ class TestF5CastF16I4WriteBack:
         assert result.dtype == np.int8, f"Expected int8, got {result.dtype}"
 
     def test_pllu_vec_op_cast_f16_i4_writes_int8_bytes(self):
-        """Pllu._on_vec_op(CAST_F16_I4) 应将 int8 字节直接写回 L1, 而非转为 float16"""
+        """Pllu._on_vec_op(CAST_F16_I4) 应将 packed INT4 写回 L1 (4字节, 每字节2个INT4)"""
         pllu = Pllu(pllu_id=0)
 
         # 输入: 8 个 FP16 值 [0, 1, -1, 7, -8, 3, -3, 5]
@@ -127,11 +127,17 @@ class TestF5CastF16I4WriteBack:
         pllu.sequencer.load_program(prog)
         pllu.sequencer.run()
 
-        # 读回 8 字节 (int8), 而不是 16 字节 (float16)
-        raw = pllu.l1.read_block(0x300, 8)
-        result = np.frombuffer(bytes(raw), dtype=np.int8)
-        expected = np.array([0, 1, -1, 7, -8, 3, -3, 5], dtype=np.int8)
-        np.testing.assert_array_equal(result, expected)
+        # 读回 4 字节 packed INT4 (每字节: lo=偶数元素, hi=奇数元素)
+        raw = pllu.l1.read_block(0x300, 4)
+        packed = np.frombuffer(bytes(raw), dtype=np.uint8)
+
+        # 解包验证: [0,1,-1,7,-8,3,-3,5]
+        # packed[0] = (0 & 0xF) | (1 << 4) = 0x10
+        # packed[1] = ((-1) & 0xF) | (7 << 4) = 0x7F
+        # packed[2] = ((-8) & 0xF) | (3 << 4) = 0x38
+        # packed[3] = ((-3) & 0xF) | (5 << 4) = 0x5D
+        expected = np.array([0x10, 0x7F, 0x38, 0x5D], dtype=np.uint8)
+        np.testing.assert_array_equal(packed, expected)
 
 
 # ========== F6: REDUCE_OP length 上界 ==========

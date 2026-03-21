@@ -29,15 +29,15 @@
 
 /* PLLU Debug (base + n*0x100, n=0..63) */
 #define PLLU_BASE(n)             (0x80001000 + (n)*0x100)
-#define REG_PLLU_DEBUG_CTRL(n)   (*(volatile uint8_t*) (PLLU_BASE(n)+0x00))
-#define REG_PLLU_BREAKPOINT(n)   (*(volatile uint8_t*) (PLLU_BASE(n)+0x04))
-#define REG_PLLU_PC(n)           (*(volatile uint8_t*) (PLLU_BASE(n)+0x08))
-#define REG_PLLU_STATUS_REG(n)   (*(volatile uint8_t*) (PLLU_BASE(n)+0x0C))
-#define REG_PLLU_ERROR(n)        (*(volatile uint8_t*) (PLLU_BASE(n)+0x30))
+#define REG_PLLU_DEBUG_CTRL(n)   (*(volatile uint32_t*) (PLLU_BASE(n)+0x00))
+#define REG_PLLU_BREAKPOINT(n)   (*(volatile uint32_t*) (PLLU_BASE(n)+0x04))
+#define REG_PLLU_PC(n)           (*(volatile uint32_t*) (PLLU_BASE(n)+0x08))
+#define REG_PLLU_STATUS_REG(n)   (*(volatile uint32_t*) (PLLU_BASE(n)+0x0C))
+#define REG_PLLU_ERROR(n)        (*(volatile uint32_t*) (PLLU_BASE(n)+0x30))
 #define REG_PLLU_CTR_CYCLES(n)   (*(volatile uint32_t*)(PLLU_BASE(n)+0x40))
 #define REG_PLLU_CTR_MAC(n)      (*(volatile uint32_t*)(PLLU_BASE(n)+0x44))
 #define REG_PLLU_ALIVE(n)        (*(volatile uint32_t*)(PLLU_BASE(n)+0x54))
-#define REG_PLLU_IRAM_ADDR(n)    (*(volatile uint8_t*) (PLLU_BASE(n)+0x80))
+#define REG_PLLU_IRAM_ADDR(n)    (*(volatile uint32_t*) (PLLU_BASE(n)+0x80))
 #define REG_PLLU_IRAM_DATA(n)    (*(volatile uint32_t*)(PLLU_BASE(n)+0x84))
 
 /* DMA */
@@ -49,14 +49,20 @@
 #define REG_DMA_TIMEOUT      (*(volatile uint32_t*)0x8000502C)
 
 /* Interrupt Controller */
-#define REG_INT_PENDING      (*(volatile uint8_t*)0x8000B000)
-#define REG_INT_ENABLE       (*(volatile uint8_t*)0x8000B004)
-#define REG_INT_CLEAR        (*(volatile uint8_t*)0x8000B008)
+#define REG_INT_PENDING      (*(volatile uint32_t*)0x8000B000)
+#define REG_INT_ENABLE       (*(volatile uint32_t*)0x8000B004)
+#define REG_INT_CLEAR        (*(volatile uint32_t*)0x8000B008)
+
+/* UART */
+#define REG_UART_TX_DATA     (*(volatile uint32_t*)0x80009000)
+#define REG_UART_RX_DATA     (*(volatile uint32_t*)0x80009004)
+#define REG_UART_STATUS      (*(volatile uint32_t*)0x80009008)
+#define REG_UART_BAUD_DIV    (*(volatile uint32_t*)0x8000900C)
 
 /* Timer */
 #define REG_TIMER_COUNT      (*(volatile uint32_t*)0x8000C000)
 #define REG_TIMER_CMP        (*(volatile uint32_t*)0x8000C004)
-#define REG_TIMER_CTRL       (*(volatile uint8_t*) 0x8000C008)
+#define REG_TIMER_CTRL       (*(volatile uint32_t*) 0x8000C008)
 
 /* L2 via AXI */
 #define L2_AXI_BASE          0x20000000
