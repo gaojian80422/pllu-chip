@@ -207,7 +207,7 @@ abstract class AxiLiteCrossbar extends Component {
     }
 
     mst.r.valid        := !rIdle && (rDecerr || slRValid)
-    mst.r.payload.data := Mux(rDecerr, B(0, 32 bits), slRData)
+    mst.r.payload.data := Mux(rDecerr, B"32'hDEADBEEF", slRData)
     mst.r.payload.resp := Mux(rDecerr, B"2'b11", slRResp)
 
     when(!rIdle && mst.r.ready && (rDecerr || slRValid)) {

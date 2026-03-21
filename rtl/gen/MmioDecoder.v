@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : MmioDecoder
-// Git hash  : 81131dee9f0310581e40cfc168c81758ea7038ee
+// Git hash  : a524a8776051a8fc9dbcb1ae15443640b2378f9f
 
 `timescale 1ns/1ps
 
@@ -776,7 +776,7 @@ module MmioDecoder (
   assign when_AxiLiteCrossbar_l202_8 = (_zz_io_slv_0_r_ready == 4'b1000);
   assign when_AxiLiteCrossbar_l202_9 = (_zz_io_slv_0_r_ready == 4'b1001);
   assign io_mst_r_valid = ((! _zz_io_mst_ar_ready) && (_zz_io_mst_r_valid || _zz_io_mst_r_valid_2));
-  assign io_mst_r_payload_data = (_zz_io_mst_r_valid ? 32'h0 : _zz_io_mst_r_payload_data);
+  assign io_mst_r_payload_data = (_zz_io_mst_r_valid ? 32'hdeadbeef : _zz_io_mst_r_payload_data);
   assign io_mst_r_payload_resp = (_zz_io_mst_r_valid ? 2'b11 : _zz_io_mst_r_payload_resp);
   assign when_AxiLiteCrossbar_l213 = (((! _zz_io_mst_ar_ready) && io_mst_r_ready) && (_zz_io_mst_r_valid || _zz_io_mst_r_valid_2));
   always @(posedge clk or posedge reset) begin
