@@ -300,3 +300,53 @@ async def test_write_read_different_addresses(dut):
         )
 
     dut._log.info("test_write_read_different_addresses PASSED")
+
+
+# ---------------------------------------------------------------------------
+# 测试 6: DMA 在 forceRvGrant 激活时仍获得 grant
+# ---------------------------------------------------------------------------
+@cocotb.test()
+async def test_dma_priority_unconditional(dut):
+    """I10: DMA在forceRvGrant激活时仍获得grant
+
+    L2Sram bank仲裁: forceRvGrant在RV请求饥饿200+周期后激活,
+    此时PLLU被让路给RV, 但DMA始终保持最高优先级(无条件grant)。
+    """
+    await reset_dut(dut)
+
+    # RV持续请求, PLLU也持续请求, 让RV饥饿计数器增长
+    dut.io_rvReq.value = 1
+    dut.io_rvWr.value = 0
+    dut.io_rvAddr.value = 0
+    dut.io_plluReq.value = 1
+    dut.io_plluWr.value = 0
+    dut.io_plluAddr.value = 0
+
+    # 等待超过200周期让forceRvGrant激活 (阈值=0xC8=200)
+    for _ in range(210):
+        await RisingEdge(dut.clk)
+
+    # 此时forceRvGrant应已激活, RV应获得grant
+    await FallingEdge(dut.clk)
+    rv_grant = int(dut.io_rvGrant.value)
+    assert rv_grant == 1, f"forceRvGrant应已激活, rvGrant应为1, 实际={rv_grant}"
+
+    # 同时发起DMA请求
+    dut.io_dmaReq.value = 1
+    dut.io_dmaWr.value = 0
+    dut.io_dmaAddr.value = 0
+    await RisingEdge(dut.clk)
+    await FallingEdge(dut.clk)
+
+    # DMA应仍然获得grant (无条件最高优先级)
+    dma_grant = int(dut.io_dmaGrant.value)
+    assert dma_grant == 1, \
+        f"DMA should get grant even when forceRvGrant active, got dmaGrant={dma_grant}"
+
+    # 清除请求
+    dut.io_dmaReq.value = 0
+    dut.io_rvReq.value = 0
+    dut.io_plluReq.value = 0
+    await RisingEdge(dut.clk)
+
+    dut._log.info("test_dma_priority_unconditional PASSED")
