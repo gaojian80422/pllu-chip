@@ -67,6 +67,10 @@ async def reset_dut(dut):
     # Barrier
     dut.io_barrierDone.value = 0
 
+    # L2 接口
+    dut.io_l2RdData.value = 0
+    dut.io_l2Done.value = 0
+
     # 保持2个时钟周期的复位
     await RisingEdge(dut.clk)
     await RisingEdge(dut.clk)
@@ -829,3 +833,115 @@ async def test_wait_done_stall_integrated(dut):
     halted = int(dut.io_halted.value)
     assert halted == 1, f"WAIT_DONE 后应 HALT, 实际 halted={halted}"
     dut._log.info("test_wait_done_stall_integrated PASSED")
+
+
+# ==================== L2 直接访问集成测试 ====================
+
+@cocotb.test()
+async def test_l2_load_v_integrated(dut):
+    """L2_LOAD_V 集成测试 — 验证 PlluUnit 的 L2 读请求信号和 stall 释放
+
+    微程序: L2_LOAD_V(dst=3, src1=0, imm=0), HALT
+
+    L2_LOAD_V 执行后:
+      - Sequencer 进入 stall (stallWait=3'b101)
+      - PlluUnit 暴露 io_l2Req=1, io_l2Wr=0
+      - 注入 io_l2Done=1 释放 stall
+      - 最终 halted=1
+    """
+    await reset_dut(dut)
+
+    l2_load = encode(Instruction(Opcode.L2_LOAD_V, dst=3, src1=0, imm=0))
+    halt = make_inst(Opcode.HALT)
+    await load_program(dut, [l2_load, halt])
+
+    # 启动执行
+    dut.io_start.value = 1
+    await RisingEdge(dut.clk)
+    dut.io_start.value = 0
+
+    # 等待 L2_LOAD_V 进入 stall 状态
+    saw_l2_req = False
+    for _ in range(30):
+        await RisingEdge(dut.clk)
+        if int(dut.io_l2Req.value) == 1:
+            saw_l2_req = True
+
+    assert saw_l2_req, "L2_LOAD_V 应触发 io_l2Req=1"
+
+    # 验证: io_l2Req=1, io_l2Wr=0, halted=0
+    assert int(dut.io_l2Req.value) == 1, "io_l2Req 应持续为 1 (stall中)"
+    assert int(dut.io_l2Wr.value) == 0, "io_l2Wr 应为 0 (LOAD)"
+    assert int(dut.io_halted.value) == 0, "应被 L2_LOAD_V stall, halted=0"
+
+    # 注入 l2Done + l2RdData 释放 stall
+    dut.io_l2Done.value = 1
+    dut.io_l2RdData.value = 0x0000_0000_0000_0000_0000_0000_0000_002A  # 低16位=42
+    await RisingEdge(dut.clk)
+    dut.io_l2Done.value = 0
+    dut.io_l2RdData.value = 0
+
+    # 等待 HALT 执行
+    for _ in range(20):
+        await RisingEdge(dut.clk)
+        if int(dut.io_halted.value) == 1:
+            break
+
+    halted = int(dut.io_halted.value)
+    assert halted == 1, f"l2Done 释放后应 HALT, 实际 halted={halted}"
+    dut._log.info("test_l2_load_v_integrated PASSED")
+
+
+@cocotb.test()
+async def test_l2_store_v_integrated(dut):
+    """L2_STORE_V 集成测试 — 验证 PlluUnit 的 L2 写请求信号和 stall 释放
+
+    微程序: L2_STORE_V(src2=3, src1=0, imm=0), HALT
+
+    L2_STORE_V 执行后:
+      - Sequencer 进入 stall (stallWait=3'b101)
+      - PlluUnit 暴露 io_l2Req=1, io_l2Wr=1
+      - 注入 io_l2Done=1 释放 stall
+      - 最终 halted=1
+    """
+    await reset_dut(dut)
+
+    l2_store = encode(Instruction(Opcode.L2_STORE_V, src2=3, src1=0, imm=0))
+    halt = make_inst(Opcode.HALT)
+    await load_program(dut, [l2_store, halt])
+
+    # 启动执行
+    dut.io_start.value = 1
+    await RisingEdge(dut.clk)
+    dut.io_start.value = 0
+
+    # 等待 L2_STORE_V 进入 stall 状态
+    saw_l2_req = False
+    saw_l2_wr = False
+    for _ in range(30):
+        await RisingEdge(dut.clk)
+        if int(dut.io_l2Req.value) == 1:
+            saw_l2_req = True
+        if int(dut.io_l2Wr.value) == 1:
+            saw_l2_wr = True
+
+    assert saw_l2_req, "L2_STORE_V 应触发 io_l2Req=1"
+    assert saw_l2_wr, "L2_STORE_V 应触发 io_l2Wr=1"
+
+    # 验证: halted=0 (stall中)
+    assert int(dut.io_halted.value) == 0, "应被 L2_STORE_V stall, halted=0"
+
+    # 注入 l2Done 释放 stall
+    dut.io_l2Done.value = 1
+    await RisingEdge(dut.clk)
+    dut.io_l2Done.value = 0
+
+    # 等待 HALT 执行
+    for _ in range(20):
+        await RisingEdge(dut.clk)
+        if int(dut.io_halted.value) == 1:
+            break
+
+    halted = int(dut.io_halted.value)
+    assert halted == 1, f"l2Done 释放后应 HALT, 实际 halted={halted}"
+    dut._log.info("test_l2_store_v_integrated PASSED")
