@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : HandshakeSync
-// Git hash  : a524a8776051a8fc9dbcb1ae15443640b2378f9f
+// Git hash  : b05f20591af1fa6da9b426ea246e5b2935ea4b48
 
 `timescale 1ns/1ps
 
@@ -18,14 +18,14 @@ module HandshakeSync (
   wire                ackSync_io_dout;
   wire                reqSync_io_dout;
   reg                 srcReq;
-  reg        [7:0]    srcHold;
+  (* async_reg = "true" *) reg        [7:0]    srcHold;
   wire                srcIdle;
-  wire                when_HandshakeSync_l31;
-  wire                when_HandshakeSync_l34;
+  wire                when_HandshakeSync_l33;
+  wire                when_HandshakeSync_l36;
   reg                 dstAck;
-  reg        [7:0]    dstDataReg;
-  wire                when_HandshakeSync_l46;
-  wire                when_HandshakeSync_l51;
+  (* async_reg = "true" *) reg        [7:0]    dstDataReg;
+  wire                when_HandshakeSync_l50;
+  wire                when_HandshakeSync_l55;
 
   Sync2FF ackSync (
     .io_din  (dstAck         ), //i
@@ -41,10 +41,10 @@ module HandshakeSync (
   );
   assign srcIdle = ((! srcReq) && (! ackSync_io_dout));
   assign io_srcReady = srcIdle;
-  assign when_HandshakeSync_l31 = (srcIdle && io_srcValid);
-  assign when_HandshakeSync_l34 = (srcReq && ackSync_io_dout);
-  assign when_HandshakeSync_l46 = (reqSync_io_dout && (! dstAck));
-  assign when_HandshakeSync_l51 = (dstAck && io_dstReady);
+  assign when_HandshakeSync_l33 = (srcIdle && io_srcValid);
+  assign when_HandshakeSync_l36 = (srcReq && ackSync_io_dout);
+  assign when_HandshakeSync_l50 = (reqSync_io_dout && (! dstAck));
+  assign when_HandshakeSync_l55 = (dstAck && io_dstReady);
   assign io_dstValid = dstAck;
   assign io_dstData = dstDataReg;
   always @(posedge clk or posedge reset) begin
@@ -54,19 +54,19 @@ module HandshakeSync (
       dstAck <= 1'b0;
       dstDataReg <= 8'h0;
     end else begin
-      if(when_HandshakeSync_l31) begin
+      if(when_HandshakeSync_l33) begin
         srcReq <= 1'b1;
         srcHold <= io_srcData;
       end else begin
-        if(when_HandshakeSync_l34) begin
+        if(when_HandshakeSync_l36) begin
           srcReq <= 1'b0;
         end
       end
-      if(when_HandshakeSync_l46) begin
+      if(when_HandshakeSync_l50) begin
         dstDataReg <= srcHold;
         dstAck <= 1'b1;
       end else begin
-        if(when_HandshakeSync_l51) begin
+        if(when_HandshakeSync_l55) begin
           dstAck <= 1'b0;
         end
       end
@@ -85,7 +85,7 @@ module Sync2FF (
   input  wire          reset
 );
 
-  (* ASYNC_REG = "TRUE" *) reg                 stage0;
+  (* ASYNC_REG = "TRUE" , async_reg = "true" *) reg                 stage0;
   (* ASYNC_REG = "TRUE" *) reg                 stage1;
 
   assign io_dout = stage1;

@@ -22,8 +22,10 @@ case class HandshakeSync(dataWidth: Int = 8) extends Component {
 
   val srcReq  = RegInit(False)
   val srcHold = Reg(Bits(dataWidth bits)) init(0)
+  srcHold.addTag(crossClockDomain)  // srcHold 被目标域采样，标记跨域
 
   val ackSync = Sync2FF()
+  ackSync.io.din.addTag(crossClockDomain)  // dstAck → ackSync 跨域输入
 
   val srcIdle = ~srcReq & ~ackSync.io.dout
   io.srcReady := srcIdle
@@ -37,15 +39,17 @@ case class HandshakeSync(dataWidth: Int = 8) extends Component {
 
   val reqSync = Sync2FF()
   reqSync.io.din := srcReq
+  reqSync.io.din.addTag(crossClockDomain)  // srcReq → reqSync 跨域输入
 
   val dstAck = RegInit(False)
   ackSync.io.din := dstAck
 
   val dstDataReg = Reg(Bits(dataWidth bits)) init(0)
+  dstDataReg.addTag(crossClockDomain)  // 跨域数据捕获寄存器
 
   when(reqSync.io.dout && ~dstAck) {
-    // WARNING: srcHold 是源域寄存器，单时钟域验证可直接采样。
-    // 双时钟集成时 req 稳定保证数据已稳定。
+    // srcHold 是源域寄存器，跨域采样。
+    // req 经过 2FF 同步后数据已稳定（4 相握手协议保证）。
     dstDataReg := srcHold
     dstAck := True
   }.elsewhen(dstAck && io.dstReady) {

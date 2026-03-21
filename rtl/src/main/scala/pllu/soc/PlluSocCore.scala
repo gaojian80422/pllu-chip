@@ -104,8 +104,8 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
   val l2AxiAdapter = new Area {
     val axi = axiInterconnect.io.slv1
 
-    // L2 RISC-V端口: 128-bit数据, 但AXI是32-bit
-    // 简化: 使用32-bit数据, 低位对齐到128-bit
+    // L2 RISC-V端口: 128-bit数据, AXI是32-bit
+    // 使用 addr[3:2] 选择 128-bit word 中的哪个 32-bit 片段
     // AXI写通道状态机
     val wIdle  = Reg(Bool()) init(True)
     val awAddr = Reg(UInt(23 bits)) init(0)
@@ -136,20 +136,45 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
 
     val effAddr = Mux(awGot, awAddr, axi.aw.payload.addr(22 downto 0))
     val effData = Mux(wGot, wData, axi.w.payload.data)
+    val effStrb = Mux(wGot, wStrb, axi.w.payload.strb)
 
-    // 写L2: 32-bit对齐到128-bit低位
+    // 写L2: 根据 addr[3:2] 将 32-bit 数据/strb 放到 128-bit 对应位置
     val wrReqPending = Reg(Bool()) init(False)  // 等待 rvGrant
     val wrBPending   = Reg(Bool()) init(False)  // 等待 B 握手
     val wrEffAddr    = Reg(UInt(23 bits)) init(0)
-    val wrEffData    = Reg(Bits(32 bits)) init(0)
+    val wrEffData128 = Reg(Bits(128 bits)) init(0)
+    val wrEffMask16  = Reg(Bits(16 bits)) init(0)
 
     when(doWrite && !wrReqPending) {
       wIdle        := False
       wrReqPending := True
       wrEffAddr    := effAddr
-      wrEffData    := effData
-      awGot        := False
-      wGot         := False
+
+      // 根据 addr[3:2] 将 32-bit 写数据移位到 128-bit 对应位置
+      val wordSel = effAddr(3 downto 2)
+      wrEffData128 := B(0, 128 bits)
+      wrEffMask16  := B(0, 16 bits)
+      switch(wordSel) {
+        is(0) {
+          wrEffData128(31 downto 0)  := effData
+          wrEffMask16(3 downto 0)    := effStrb
+        }
+        is(1) {
+          wrEffData128(63 downto 32) := effData
+          wrEffMask16(7 downto 4)    := effStrb
+        }
+        is(2) {
+          wrEffData128(95 downto 64) := effData
+          wrEffMask16(11 downto 8)   := effStrb
+        }
+        is(3) {
+          wrEffData128(127 downto 96) := effData
+          wrEffMask16(15 downto 12)   := effStrb
+        }
+      }
+
+      awGot := False
+      wGot  := False
     }
 
     // 等待 rvGrant 确认写完成
@@ -169,6 +194,7 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
     // 读通道状态机
     val rIdle       = Reg(Bool()) init(True)
     val rAddr       = Reg(UInt(23 bits)) init(0)
+    val rWordSel    = Reg(UInt(2 bits)) init(0)   // 记录读时的 addr[3:2]
     val rDataReg    = Reg(Bits(32 bits)) init(0)
     val rDataValid  = Reg(Bool()) init(False)
     val rReqPending = Reg(Bool()) init(False)  // 等待 rvGrant
@@ -178,6 +204,7 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
 
     when(rIdle && axi.ar.valid) {
       rAddr       := axi.ar.payload.addr(22 downto 0)
+      rWordSel    := axi.ar.payload.addr(3 downto 2)
       rIdle       := False
       rReqPending := True
     }
@@ -189,9 +216,16 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
     }
 
     // readSync: grant 后 1 周期数据可用
+    // 根据 addr[3:2] 选择 128-bit 中的对应 32-bit 片段
     when(rWaitCy) {
-      rWaitCy    := False
-      rDataReg   := l2Sram.io.rvRdData(31 downto 0)  // 取低32位
+      rWaitCy := False
+      val rdData128 = l2Sram.io.rvRdData
+      rDataReg := rWordSel.mux(
+        U(0) -> rdData128(31 downto 0),
+        U(1) -> rdData128(63 downto 32),
+        U(2) -> rdData128(95 downto 64),
+        U(3) -> rdData128(127 downto 96)
+      )
       rDataValid := True
     }
 
@@ -208,7 +242,8 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
     l2Sram.io.rvReq    := wrReqPending || rReqPending
     l2Sram.io.rvWr     := wrReqPending
     l2Sram.io.rvAddr   := Mux(wrReqPending, wrEffAddr, rAddr)
-    l2Sram.io.rvWrData := wrEffData.resize(128)
+    l2Sram.io.rvWrData := wrEffData128
+    l2Sram.io.rvWrMask := wrEffMask16
   }
 
   // ==========================================================================

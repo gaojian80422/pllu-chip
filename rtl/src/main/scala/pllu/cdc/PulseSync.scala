@@ -15,6 +15,7 @@ case class PulseSync() extends Component {
   }
 
   val toggle = RegInit(False)
+  toggle.addTag(crossClockDomain)  // toggle 被目标域 Sync2FF 采样，标记跨域
   when(io.pulseIn) {
     toggle := ~toggle
   }

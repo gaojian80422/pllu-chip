@@ -34,11 +34,12 @@ case class L2Sram(cfg: PlluConfig) extends Component {
     val plluRdData = out Bits(128 bits)
     val plluGrant  = out Bool()
 
-    // RISC-V 端口 (最低优先级)
+    // RISC-V 端口 (最低优先级，支持字节级写使能）
     val rvReq    = in  Bool()
     val rvWr     = in  Bool()
     val rvAddr   = in  UInt(addrWidth bits)
     val rvWrData = in  Bits(128 bits)
+    val rvWrMask = in  Bits(16 bits)   // 字节写使能: 128-bit = 16字节
     val rvRdData = out Bits(128 bits)
     val rvGrant  = out Bool()
   }
@@ -82,10 +83,14 @@ case class L2Sram(cfg: PlluConfig) extends Component {
   val sramAddr   = UInt(wordAddrWidth bits)
   val sramWrEn   = Bool()
   val sramWrData = Bits(128 bits)
+  val sramWrMask = Bits(16 bits)   // 字节写使能（仅 RV 端口使用部分写）
+  val sramUseMask = Bool()         // 是否使用字节写使能
 
-  sramAddr   := U(0, wordAddrWidth bits)
-  sramWrEn   := False
-  sramWrData := B(0, 128 bits)
+  sramAddr    := U(0, wordAddrWidth bits)
+  sramWrEn    := False
+  sramWrData  := B(0, 128 bits)
+  sramWrMask  := B"16'hFFFF"      // 默认全写
+  sramUseMask := False
 
   when(dmaGrantSig) {
     sramAddr := toWordAddr(io.dmaAddr)
@@ -102,8 +107,10 @@ case class L2Sram(cfg: PlluConfig) extends Component {
   } elsewhen(rvGrantSig) {
     sramAddr := toWordAddr(io.rvAddr)
     when(io.rvWr) {
-      sramWrEn   := True
-      sramWrData := io.rvWrData
+      sramWrEn    := True
+      sramWrData  := io.rvWrData
+      sramWrMask  := io.rvWrMask
+      sramUseMask := True
     }
   }
 
@@ -113,7 +120,11 @@ case class L2Sram(cfg: PlluConfig) extends Component {
   val sramRdData = mem.readSync(sramAddr)
 
   when(sramWrEn) {
-    mem.write(sramAddr, sramWrData)
+    when(sramUseMask) {
+      mem.write(sramAddr, sramWrData, mask = sramWrMask)
+    } otherwise {
+      mem.write(sramAddr, sramWrData)
+    }
   }
 
   // =========================================================================

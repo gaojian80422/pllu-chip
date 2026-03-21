@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : PulseSync
-// Git hash  : a524a8776051a8fc9dbcb1ae15443640b2378f9f
+// Git hash  : b05f20591af1fa6da9b426ea246e5b2935ea4b48
 
 `timescale 1ns/1ps
 
@@ -12,7 +12,7 @@ module PulseSync (
 );
 
   wire                sync_io_dout;
-  reg                 toggle;
+  (* async_reg = "true" *) reg                 toggle;
   reg                 syncPrev;
 
   Sync2FF sync (
@@ -44,7 +44,7 @@ module Sync2FF (
   input  wire          reset
 );
 
-  (* ASYNC_REG = "TRUE" *) reg                 stage0;
+  (* ASYNC_REG = "TRUE" , async_reg = "true" *) reg                 stage0;
   (* ASYNC_REG = "TRUE" *) reg                 stage1;
 
   assign io_dout = stage1;
