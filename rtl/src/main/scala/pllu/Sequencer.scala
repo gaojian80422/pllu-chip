@@ -6,7 +6,7 @@ import spinal.lib._
 /**
   * PLLU Sequencer 顶层模块
   * 2级流水线: Fetch (F) | Decode+Execute (DE)
-  * 40条指令, 3级嵌套循环
+  * 42条指令, 3级嵌套循环
   */
 case class Sequencer(cfg: PlluConfig) extends Component {
   val io = new Bundle {
@@ -68,6 +68,12 @@ case class Sequencer(cfg: PlluConfig) extends Component {
   val stallWaitMask = Reg(Bits(4 bits)) init(0)  // WAIT_DONE的掩码
   val isStalled     = stallWait =/= 0
 
+  // 同步信号锁存寄存器 (stall期间保持请求信号稳定)
+  val waitDmaLatched  = Reg(Bool()) init False
+  val waitDoneLatched = Reg(Bool()) init False
+  val waitMsgLatched  = Reg(Bool()) init False
+  val barrierLatched  = Reg(Bool()) init False
+
   // L2操作锁存寄存器 (stall期间保持请求信号稳定)
   val l2ReqReg         = Reg(Bool()) init(False)
   val l2WrReg          = Reg(Bool()) init(False)
@@ -124,7 +130,7 @@ case class Sequencer(cfg: PlluConfig) extends Component {
   // DMA
   io.dma.req       := False
   io.dma.req2d     := False
-  io.dma.waitDma   := False
+  io.dma.waitDma   := waitDmaLatched
   io.dma.swap      := False
   io.dma.srcOffset := 0
   io.dma.dstAddr   := 0
@@ -144,11 +150,11 @@ case class Sequencer(cfg: PlluConfig) extends Component {
   io.l1.vecWr128  := B(0, 128 bits)
 
   // Sync
-  io.sync.waitDone        := False
+  io.sync.waitDone        := waitDoneLatched
   io.sync.waitDoneMask    := 0
-  io.sync.waitMsg         := False
+  io.sync.waitMsg         := waitMsgLatched
   io.sync.waitMsgType     := 0
-  io.sync.barrier         := False
+  io.sync.barrier         := barrierLatched
   io.sync.barrierImm      := 0
 
   // MsgSend
@@ -353,10 +359,10 @@ case class Sequencer(cfg: PlluConfig) extends Component {
   // stall期间检查done信号，满足条件时清除stallWait，下一周期恢复执行
   when(running && !haltedReg && isStalled) {
     switch(stallWait) {
-      is(1) { when(io.dma.done) { stallWait := 0 } }
-      is(2) { when((io.sync.computeDone & stallWaitMask) === stallWaitMask) { stallWait := 0 } }
-      is(3) { when(io.sync.msgArrived) { stallWait := 0 } }
-      is(4) { when(io.sync.barrierReleased) { stallWait := 0 } }
+      is(1) { when(io.dma.done) { stallWait := 0; waitDmaLatched := False } }
+      is(2) { when((io.sync.computeDone & stallWaitMask) === stallWaitMask) { stallWait := 0; waitDoneLatched := False } }
+      is(3) { when(io.sync.msgArrived) { stallWait := 0; waitMsgLatched := False } }
+      is(4) { when(io.sync.barrierReleased) { stallWait := 0; barrierLatched := False } }
       is(5) { // L2操作等待
         // stall期间持续驱动L2请求信号
         io.l2.req    := l2ReqReg
@@ -602,7 +608,7 @@ case class Sequencer(cfg: PlluConfig) extends Component {
 
     // DMA_WAIT: 挂起PC直到DMA完成
     when(d.isDmaWait) {
-      io.dma.waitDma := True
+      waitDmaLatched := True
       stallWait := 1
     }
 
@@ -610,7 +616,7 @@ case class Sequencer(cfg: PlluConfig) extends Component {
 
     // WAIT_DONE: 挂起PC直到指定计算单元完成
     when(d.isWaitDone) {
-      io.sync.waitDone     := True
+      waitDoneLatched := True
       io.sync.waitDoneMask := d.imm(3 downto 0).asBits
       stallWait     := 2
       stallWaitMask := d.imm(3 downto 0).asBits
@@ -618,14 +624,14 @@ case class Sequencer(cfg: PlluConfig) extends Component {
 
     // WAIT_MSG: 挂起PC直到消息到达
     when(d.isWaitMsg) {
-      io.sync.waitMsg     := True
+      waitMsgLatched := True
       io.sync.waitMsgType := d.imm(2 downto 0)
       stallWait := 3
     }
 
     // BARRIER: 挂起PC直到屏障释放
     when(d.isBarrier) {
-      io.sync.barrier    := True
+      barrierLatched := True
       io.sync.barrierImm := d.imm
       stallWait := 4
     }

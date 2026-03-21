@@ -2,11 +2,11 @@
 
 ## 当前状态
 
-**Phase 2 准备完成 — 全部遗留问题已清零** (Python 301 tests PASS, 待解决问题 0 项)
+**全仓库审查修复完成 — 19项 P0+P1 bug fix** (Python 303 tests PASS, 待解决问题 0 项)
 
-- 4项遗留问题修复: ReduceUnit FP16 / DMA超时 / RISC-V DRAM / 中断映射
-- SoC 三层分离 + PhysicalPorts + FpgaTop/AsicTop 骨架就绪
-- RISC-V 可通过 AXI 访问 DRAM（LiteDRAM 已接入）
+- 6维度并行审查: 计算RTL+控制RTL+存储/SoC RTL+Python sim+测试覆盖+外设RTL
+- 19项修复(4×P0+15×P1): DMA描述符/AXI仲裁器/lane_mask/FP16 denorm/WAIT_DMA 等
+- 时序优化(VecAlu/Reduce/LUT流水线)留待 FPGA 验证
 
 ## 下一步
 
@@ -15,10 +15,16 @@ Phase 2: FPGA验证 (8 PLLU配置上FPGA, 实现 PlluFpgaTop)
 
 ## 待解决问题
 
-（无）
+| 问题 | 严重度 | 后续处理 |
+|------|--------|---------|
+| VecAlu/Reduce/LUT 关键路径时序 | P1-时序 | FPGA 综合报告后决定 |
+| SD 控制器响应/数据传输 | P1 | 需要 SD 启动时实现 |
+| ARGMAX 结果格式 / PQ k 编码 | P1 | 验证后决定 |
+| DMA_STATUS 位布局 | P2 | P2 批次 |
 
 ## 已完成
 
+- 全仓库审查修复(19项): P0×4(DMA描述符off-by-one+AXI仲裁器地址丢失+VEC_OP lane_mask 8-bit+ISA编码修正) + P1×15(DMA读时序WAIT_DATA+WAIT_DMA功能链+L2 AXI grant检查+PlluL2Bridge读延迟+L1 debug/RMW冲突+L2_STORE_V seqGrant+Sequencer同步信号锁存+LOOP_START errorReg+ReduceUnit fp16_gt统一+FP16 denorm flush-to-zero+PQ负数比较+UART FIFO竞争+UART IRQ 9源+L2 stall唤醒+硬件规格更新), 303 tests PASS
 - 未解决问题修复(4项): ReduceUnit fp16Add升级为Fp16Ops.fp16_add + DMA超时机制(20-bit可配+sticky error+read-to-clear) + RISC-V DRAM接入LiteDRAM(删stub+io.rvDramAxi) + 中断映射修正(bit4=TempAlert+bit5=Watchdog+新增TempAlert模块+GlobalCtrl TEMP_THRESHOLD@0x38), 全量回归PASS
 - SoC平台分层解耦: PlluTileTop→PlluSocCore+PlluSimTop(三层分离)+PhysicalPorts(DramPort/SdPort/SpiPort)+SD/SPI真实连接+GbE AxiLite预留+FpgaTop/AsicTop骨架, 全量测试PASS
 - 全仓库审查修复(26项): P0×4修复(L2数据路径128-bit+PlluTileTop L2仲裁用PlluL2Bridge+rx_msg_ack连接+消息payload 128-bit) + P1×7修复(sim L2 stall+VecAlu NaN处理+调试L1读+L2 RV饥饿防护+Watchdog中断+Barrier复位+FIFO深度) + P2×8修复 + 文档修正6处

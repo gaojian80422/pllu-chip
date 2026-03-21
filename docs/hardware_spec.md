@@ -111,7 +111,7 @@ opcode  助记符              语义
                               imm[4]=输出模式(0=RAW INT32, 1=DEQUANT FP16)
                               注: FP16累加可能溢出到inf, 应用需通过scale factor控制
 001010  VEC_OP    dst,src1,src2,imm  VEC: out=L1[R[dst]×16], A=L1[R[src1]×16], B=L1[R[src2]×16]
-                              imm[3:0]=操作码(见§3.3), imm[7:4]=lane掩码
+                              imm[3:0]=操作码(见§3.3), imm[11:4]=lane掩码(8-bit, 向后兼容)
 001011  LUT_EXEC  dst,src1,imm  LUT查表: 输出L1[R[dst]×16], 输入L1[R[src1]×16], count=imm
 001100  REDUCE_OP dst,src1,imm  归约: 结果→R[dst](+R[dst+1]含索引), 输入L1[R[src1]×16]
                               imm[2:0]=操作码(见§3.4), imm[6:3]=输入长度(1-8)
@@ -127,15 +127,17 @@ opcode  助记符              语义
                             数据格式: range_min(2B FP16) + range_max(2B FP16) + imm个FP16条目
                             查表时: idx = clamp((input - range_min) * inv_range, 0, 1) × (imm-1)
                             输出 = lerp(table[floor(idx)], table[ceil(idx)], frac(idx))
-                            inv_range = 1/(range_max - range_min), 由硬件在SET_LUT时预计算
+                            inv_range = 1/(range_max - range_min), 由软件预计算后随表数据一起加载
 010010  SET_PREC   imm      全局默认精度: imm[1:0]
 010011  CONFIG_MSG src1,imm 消息路由表: 条目imm[2:0]的配置 = R[src1]
 010100  MAC_SET_SCALE src1  MAC dequant scale: 从L1[R[src1]×16]加载8×FP16 scale到MAC
 
 === DMA (0x18-0x1B) ===
 011000  DMA_REQ   src1,src2,imm  DMA请求:
-                              DRAM地址 = DMA_BASE[imm[11:10]] + R[src1] × 16
-                              L1/L2地址 = R[src2] × 16
+                              约定: src1=读端偏移, src2=写端偏移
+                              读端地址 = DMA_BASE[imm[11:10]] + R[src1] × 16 (DRAM方向)
+                                       或 R[src1] × 16 (L2/L1方向)
+                              写端地址 = R[src2] × 16
                               长度 = imm[9:0] × 16 bytes (最大16KB)
                               基地址选择 imm[11:10]: 00=WEIGHT, 01=KV, 10=ACT, 11=L2直接
                               方向 imm[13:12]: 00=DRAM→L1, 01=L1→DRAM, 10=L2→L1, 11=L1→L2
@@ -549,11 +551,11 @@ error_status[7:0]: [0]=dma_bounds, [1]=illegal_inst, [2]=route_fail,
 +0x008 GPIO_DIR         RW    8
 
 === 中断控制器 (0x8000_B000) ===
-+0x000 INT_PENDING      R     8
-+0x004 INT_ENABLE       RW    8
-+0x008 INT_CLEAR        W     8
++0x000 INT_PENDING      R     9
++0x004 INT_ENABLE       RW    9
++0x008 INT_CLEAR        W     9
 中断源: 0=DMA完成, 1=GbE接收, 2=GbE发送, 3=SD完成,
-       4=温度告警, 5=Watchdog超时, 6=定时器(1ms tick), 7=PLLU异常
+       4=温度告警, 5=Watchdog超时, 6=定时器(1ms tick), 7=PLLU异常, 8=UART接收
 
 === 定时器 (0x8000_C000) ===
 +0x000 TIMER_COUNT      R    32  自由运行@500MHz

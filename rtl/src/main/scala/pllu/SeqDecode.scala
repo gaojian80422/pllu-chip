@@ -84,7 +84,7 @@ case class DecodedInst(cfg: PlluConfig) extends Bundle {
   val isAlu        = Bool()   // ADD_R ~ CMP_R
 }
 
-// 40条指令解码器：纯组合逻辑
+// 42条指令解码器：纯组合逻辑
 case class SeqDecode(cfg: PlluConfig) extends Component {
   val io = new Bundle {
     val inst    = in  Bits(32 bits)
