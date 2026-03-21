@@ -74,6 +74,8 @@ case class Sequencer(cfg: PlluConfig) extends Component {
   val l2AddrReg        = Reg(UInt(23 bits)) init(0)
   val l2L1AddrReg      = Reg(UInt(16 bits)) init(0)  // L2_LOAD_V: L1写目标地址
   val l2PendingL1Write = Reg(Bool()) init(False)      // L2_LOAD_V: stall结束后需写L1
+  val l2WrDataReg      = Reg(Bits(128 bits)) init(0)  // L2_STORE_V: 锁存L1读出的128-bit
+  val l2WrDataLatched  = Reg(Bool()) init(False)       // L2_STORE_V: 数据已锁存标志
 
   // ==================== 接口默认值 ====================
   // MAC
@@ -136,8 +138,10 @@ case class Sequencer(cfg: PlluConfig) extends Component {
   io.l1.readWord  := False
   io.l1.writeWord := False
   io.l1.readVec   := False
+  io.l1.writeVec  := False
   io.l1.addr      := 0
   io.l1.wdata     := 0
+  io.l1.vecWr128  := B(0, 128 bits)
 
   // Sync
   io.sync.waitDone        := False
@@ -355,17 +359,26 @@ case class Sequencer(cfg: PlluConfig) extends Component {
       is(4) { when(io.sync.barrierReleased) { stallWait := 0 } }
       is(5) { // L2操作等待
         // stall期间持续驱动L2请求信号
-        io.l2.req  := l2ReqReg
-        io.l2.wr   := l2WrReg
-        io.l2.addr := l2AddrReg
+        io.l2.req    := l2ReqReg
+        io.l2.wr     := l2WrReg
+        io.l2.addr   := l2AddrReg
+        io.l2.wrData := l2WrDataReg  // L2_STORE_V: 使用锁存的128-bit数据
+
+        // L2_STORE_V: stall第一拍锁存L1读出的128-bit向量数据
+        when(l2WrReg && !l2WrDataLatched) {
+          l2WrDataReg     := io.l1.vecRd128
+          l2WrDataLatched := True
+        }
+
         when(io.l2.done) {
-          l2ReqReg := False
-          stallWait := 0
+          l2ReqReg        := False
+          l2WrDataLatched := False
+          stallWait       := 0
           when(l2PendingL1Write) {
-            // L2_LOAD_V完成: 将L2读回的128-bit数据写入L1
-            io.l1.writeWord := True
-            io.l1.addr      := l2L1AddrReg
-            io.l1.wdata     := io.l2.rdData(15 downto 0).asSInt  // 写第一个word
+            // L2_LOAD_V完成: 128-bit向量整体写入L1
+            io.l1.writeVec := True
+            io.l1.addr     := l2L1AddrReg
+            io.l1.vecWr128 := io.l2.rdData
             l2PendingL1Write := False
           }
         }

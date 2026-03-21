@@ -45,12 +45,15 @@ case class L1Sram(cfg: PlluConfig) extends Component {
     val dmaGrant  = out Bool()
 
     // Sequencer 端口 (slot 6, DMA 优先)
-    val seqRdReq  = in  Bool()
-    val seqWrReq  = in  Bool()
-    val seqAddr   = in  UInt(addrWidth bits)
-    val seqWrData = in  Bits(16 bits)
-    val seqRdData = out Bits(16 bits)
-    val seqGrant  = out Bool()
+    val seqRdReq    = in  Bool()
+    val seqWrReq    = in  Bool()
+    val seqWrVec    = in  Bool()           // 128-bit向量写请求 (L2_LOAD_V)
+    val seqAddr     = in  UInt(addrWidth bits)
+    val seqWrData   = in  Bits(16 bits)
+    val seqWrVecData = in Bits(128 bits)   // 128-bit向量写数据
+    val seqRdData   = out Bits(16 bits)
+    val seqRdVec    = out Bits(128 bits)   // 128-bit向量读数据 (L2_STORE_V)
+    val seqGrant    = out Bool()
 
     // Debug 端口 (slot 7 — 只读)
     val dbgRdReq  = in  Bool()
@@ -219,6 +222,13 @@ case class L1Sram(cfg: PlluConfig) extends Component {
     sramWrData := modified
   }
 
+  // Sequencer 128-bit 向量写 (L2_LOAD_V完成后整体写入, 利用slot 6)
+  when(io.seqWrVec && seqGrantReg) {
+    sramAddr   := mapAddr(io.seqAddr, isDma = false)
+    sramWrEn   := True
+    sramWrData := io.seqWrVecData
+  }
+
   // =========================================================================
   // 输出数据路由
   // =========================================================================
@@ -231,6 +241,9 @@ case class L1Sram(cfg: PlluConfig) extends Component {
   // Sequencer 16-bit 读: 从 128-bit word 中按 addr(3 downto 1) 提取
   val seqSliceIdx = RegNext(io.seqAddr(3 downto 1))
   io.seqRdData := sramRdData.subdivideIn(16 bits)(seqSliceIdx)
+
+  // Sequencer 128-bit 向量读: 暴露完整 sramRdData (slot 6 读后下一拍有效)
+  io.seqRdVec := sramRdData
 
   // =========================================================================
   // 形式验证断言

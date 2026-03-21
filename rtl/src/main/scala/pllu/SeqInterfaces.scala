@@ -79,10 +79,13 @@ case class L1Interface() extends Bundle {
   val readWord  = out Bool()
   val writeWord = out Bool()
   val readVec   = out Bool()
+  val writeVec  = out Bool()           // 128-bit向量写 (L2_LOAD_V完成后写回L1)
   val addr      = out UInt(16 bits)
   val wdata     = out SInt(16 bits)
   val rdata     = in  SInt(16 bits)
   val vecData   = in  SInt(16 bits)
+  val vecRd128  = in  Bits(128 bits)   // 128-bit向量读数据 (L2_STORE_V读L1)
+  val vecWr128  = out Bits(128 bits)   // 128-bit向量写数据 (L2_LOAD_V写L1)
 }
 
 case class MsgSendInterface() extends Bundle {

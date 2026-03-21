@@ -69,10 +69,13 @@ case class VecAlu(cfg: PlluConfig) extends Component {
   def fp16_to_index3(v: Bits): UInt = {
     val idx = UInt(3 bits)
     val abs_val = v(14 downto 0).asUInt
-    // 使用阈值比较确定整数值 (向零截断)
-    // 阈值: 1.0=0x3C00, 2.0=0x4000, 3.0=0x4200, 4.0=0x4400
-    //        5.0=0x4500, 6.0=0x4600, 7.0=0x4700
-    when (abs_val < U"15'h3C00") { idx := 0 }      // < 1.0
+    val exp = v(14 downto 10).asUInt
+    val man = v(9 downto 0).asUInt
+    // NaN检测: exp=31且尾数非零
+    val isNaN = (exp === 31) && (man =/= 0)
+    when(isNaN) {
+      idx := 0  // NaN → 安全默认索引0
+    }.elsewhen(abs_val < U"15'h3C00") { idx := 0 }      // < 1.0
     .elsewhen (abs_val < U"15'h4000") { idx := 1 }  // < 2.0
     .elsewhen (abs_val < U"15'h4200") { idx := 2 }  // < 3.0
     .elsewhen (abs_val < U"15'h4400") { idx := 3 }  // < 4.0

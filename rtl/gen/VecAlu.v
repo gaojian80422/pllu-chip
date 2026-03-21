@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : VecAlu
-// Git hash  : ede15e1ebefd342954fd20f5bc80857f4deb4abb
+// Git hash  : 40ff922d14b2a5d20492fdd6b224e4d85659e9f0
 
 `timescale 1ns/1ps
 
@@ -174,14 +174,14 @@ module VecAlu (
   wire       [7:0]    _zz__zz_when_Fp16Ops_l120_7_14;
   wire       [0:0]    _zz__zz_when_Fp16Ops_l120_7_15;
   wire       [4:0]    _zz__zz_scale_result_7;
-  wire       [3:0]    _zz_switch_VecAlu_l175;
-  wire       [3:0]    _zz_switch_VecAlu_l175_1;
-  wire       [3:0]    _zz_switch_VecAlu_l175_2;
-  wire       [3:0]    _zz_switch_VecAlu_l175_3;
-  wire       [3:0]    _zz_switch_VecAlu_l175_4;
-  wire       [3:0]    _zz_switch_VecAlu_l175_5;
-  wire       [3:0]    _zz_switch_VecAlu_l175_6;
-  wire       [3:0]    _zz_switch_VecAlu_l175_7;
+  wire       [3:0]    _zz_switch_VecAlu_l178;
+  wire       [3:0]    _zz_switch_VecAlu_l178_1;
+  wire       [3:0]    _zz_switch_VecAlu_l178_2;
+  wire       [3:0]    _zz_switch_VecAlu_l178_3;
+  wire       [3:0]    _zz_switch_VecAlu_l178_4;
+  wire       [3:0]    _zz_switch_VecAlu_l178_5;
+  wire       [3:0]    _zz_switch_VecAlu_l178_6;
+  wire       [3:0]    _zz_switch_VecAlu_l178_7;
   wire       [15:0]   _zz__zz_cast_f16_i4_result_0_4;
   wire       [15:0]   _zz__zz_cast_f16_i4_result_0_4_1;
   wire       [15:0]   _zz__zz_cast_f16_i4_result_0_4_2;
@@ -757,77 +757,85 @@ module VecAlu (
   wire       [2:0]    b_indices_6;
   wire       [2:0]    b_indices_7;
   reg        [2:0]    _zz_b_indices_0;
-  wire       [14:0]   _zz_when_VecAlu_l75;
-  wire                when_VecAlu_l75;
+  wire       [14:0]   _zz_when_VecAlu_l78;
   wire                when_VecAlu_l76;
-  wire                when_VecAlu_l77;
   wire                when_VecAlu_l78;
   wire                when_VecAlu_l79;
   wire                when_VecAlu_l80;
   wire                when_VecAlu_l81;
+  wire                when_VecAlu_l82;
+  wire                when_VecAlu_l83;
+  wire                when_VecAlu_l84;
   reg        [2:0]    _zz_b_indices_1;
-  wire       [14:0]   _zz_when_VecAlu_l75_1;
-  wire                when_VecAlu_l75_1;
+  wire       [14:0]   _zz_when_VecAlu_l78_1;
   wire                when_VecAlu_l76_1;
-  wire                when_VecAlu_l77_1;
   wire                when_VecAlu_l78_1;
   wire                when_VecAlu_l79_1;
   wire                when_VecAlu_l80_1;
   wire                when_VecAlu_l81_1;
+  wire                when_VecAlu_l82_1;
+  wire                when_VecAlu_l83_1;
+  wire                when_VecAlu_l84_1;
   reg        [2:0]    _zz_b_indices_2;
-  wire       [14:0]   _zz_when_VecAlu_l75_2;
-  wire                when_VecAlu_l75_2;
+  wire       [14:0]   _zz_when_VecAlu_l78_2;
   wire                when_VecAlu_l76_2;
-  wire                when_VecAlu_l77_2;
   wire                when_VecAlu_l78_2;
   wire                when_VecAlu_l79_2;
   wire                when_VecAlu_l80_2;
   wire                when_VecAlu_l81_2;
+  wire                when_VecAlu_l82_2;
+  wire                when_VecAlu_l83_2;
+  wire                when_VecAlu_l84_2;
   reg        [2:0]    _zz_b_indices_3;
-  wire       [14:0]   _zz_when_VecAlu_l75_3;
-  wire                when_VecAlu_l75_3;
+  wire       [14:0]   _zz_when_VecAlu_l78_3;
   wire                when_VecAlu_l76_3;
-  wire                when_VecAlu_l77_3;
   wire                when_VecAlu_l78_3;
   wire                when_VecAlu_l79_3;
   wire                when_VecAlu_l80_3;
   wire                when_VecAlu_l81_3;
+  wire                when_VecAlu_l82_3;
+  wire                when_VecAlu_l83_3;
+  wire                when_VecAlu_l84_3;
   reg        [2:0]    _zz_b_indices_4;
-  wire       [14:0]   _zz_when_VecAlu_l75_4;
-  wire                when_VecAlu_l75_4;
+  wire       [14:0]   _zz_when_VecAlu_l78_4;
   wire                when_VecAlu_l76_4;
-  wire                when_VecAlu_l77_4;
   wire                when_VecAlu_l78_4;
   wire                when_VecAlu_l79_4;
   wire                when_VecAlu_l80_4;
   wire                when_VecAlu_l81_4;
+  wire                when_VecAlu_l82_4;
+  wire                when_VecAlu_l83_4;
+  wire                when_VecAlu_l84_4;
   reg        [2:0]    _zz_b_indices_5;
-  wire       [14:0]   _zz_when_VecAlu_l75_5;
-  wire                when_VecAlu_l75_5;
+  wire       [14:0]   _zz_when_VecAlu_l78_5;
   wire                when_VecAlu_l76_5;
-  wire                when_VecAlu_l77_5;
   wire                when_VecAlu_l78_5;
   wire                when_VecAlu_l79_5;
   wire                when_VecAlu_l80_5;
   wire                when_VecAlu_l81_5;
+  wire                when_VecAlu_l82_5;
+  wire                when_VecAlu_l83_5;
+  wire                when_VecAlu_l84_5;
   reg        [2:0]    _zz_b_indices_6;
-  wire       [14:0]   _zz_when_VecAlu_l75_6;
-  wire                when_VecAlu_l75_6;
+  wire       [14:0]   _zz_when_VecAlu_l78_6;
   wire                when_VecAlu_l76_6;
-  wire                when_VecAlu_l77_6;
   wire                when_VecAlu_l78_6;
   wire                when_VecAlu_l79_6;
   wire                when_VecAlu_l80_6;
   wire                when_VecAlu_l81_6;
+  wire                when_VecAlu_l82_6;
+  wire                when_VecAlu_l83_6;
+  wire                when_VecAlu_l84_6;
   reg        [2:0]    _zz_b_indices_7;
-  wire       [14:0]   _zz_when_VecAlu_l75_7;
-  wire                when_VecAlu_l75_7;
+  wire       [14:0]   _zz_when_VecAlu_l78_7;
   wire                when_VecAlu_l76_7;
-  wire                when_VecAlu_l77_7;
   wire                when_VecAlu_l78_7;
   wire                when_VecAlu_l79_7;
   wire                when_VecAlu_l80_7;
   wire                when_VecAlu_l81_7;
+  wire                when_VecAlu_l82_7;
+  wire                when_VecAlu_l83_7;
+  wire                when_VecAlu_l84_7;
   wire       [15:0]   gather_result_0;
   wire       [15:0]   gather_result_1;
   wire       [15:0]   gather_result_2;
@@ -844,70 +852,70 @@ module VecAlu (
   reg        [15:0]   scatter_result_5;
   reg        [15:0]   scatter_result_6;
   reg        [15:0]   scatter_result_7;
-  wire                when_VecAlu_l106;
-  wire                when_VecAlu_l106_1;
-  wire                when_VecAlu_l106_2;
-  wire                when_VecAlu_l106_3;
-  wire                when_VecAlu_l106_4;
-  wire                when_VecAlu_l106_5;
-  wire                when_VecAlu_l106_6;
-  wire                when_VecAlu_l106_7;
-  wire                when_VecAlu_l106_8;
-  wire                when_VecAlu_l106_9;
-  wire                when_VecAlu_l106_10;
-  wire                when_VecAlu_l106_11;
-  wire                when_VecAlu_l106_12;
-  wire                when_VecAlu_l106_13;
-  wire                when_VecAlu_l106_14;
-  wire                when_VecAlu_l106_15;
-  wire                when_VecAlu_l106_16;
-  wire                when_VecAlu_l106_17;
-  wire                when_VecAlu_l106_18;
-  wire                when_VecAlu_l106_19;
-  wire                when_VecAlu_l106_20;
-  wire                when_VecAlu_l106_21;
-  wire                when_VecAlu_l106_22;
-  wire                when_VecAlu_l106_23;
-  wire                when_VecAlu_l106_24;
-  wire                when_VecAlu_l106_25;
-  wire                when_VecAlu_l106_26;
-  wire                when_VecAlu_l106_27;
-  wire                when_VecAlu_l106_28;
-  wire                when_VecAlu_l106_29;
-  wire                when_VecAlu_l106_30;
-  wire                when_VecAlu_l106_31;
-  wire                when_VecAlu_l106_32;
-  wire                when_VecAlu_l106_33;
-  wire                when_VecAlu_l106_34;
-  wire                when_VecAlu_l106_35;
-  wire                when_VecAlu_l106_36;
-  wire                when_VecAlu_l106_37;
-  wire                when_VecAlu_l106_38;
-  wire                when_VecAlu_l106_39;
-  wire                when_VecAlu_l106_40;
-  wire                when_VecAlu_l106_41;
-  wire                when_VecAlu_l106_42;
-  wire                when_VecAlu_l106_43;
-  wire                when_VecAlu_l106_44;
-  wire                when_VecAlu_l106_45;
-  wire                when_VecAlu_l106_46;
-  wire                when_VecAlu_l106_47;
-  wire                when_VecAlu_l106_48;
-  wire                when_VecAlu_l106_49;
-  wire                when_VecAlu_l106_50;
-  wire                when_VecAlu_l106_51;
-  wire                when_VecAlu_l106_52;
-  wire                when_VecAlu_l106_53;
-  wire                when_VecAlu_l106_54;
-  wire                when_VecAlu_l106_55;
-  wire                when_VecAlu_l106_56;
-  wire                when_VecAlu_l106_57;
-  wire                when_VecAlu_l106_58;
-  wire                when_VecAlu_l106_59;
-  wire                when_VecAlu_l106_60;
-  wire                when_VecAlu_l106_61;
-  wire                when_VecAlu_l106_62;
-  wire                when_VecAlu_l106_63;
+  wire                when_VecAlu_l109;
+  wire                when_VecAlu_l109_1;
+  wire                when_VecAlu_l109_2;
+  wire                when_VecAlu_l109_3;
+  wire                when_VecAlu_l109_4;
+  wire                when_VecAlu_l109_5;
+  wire                when_VecAlu_l109_6;
+  wire                when_VecAlu_l109_7;
+  wire                when_VecAlu_l109_8;
+  wire                when_VecAlu_l109_9;
+  wire                when_VecAlu_l109_10;
+  wire                when_VecAlu_l109_11;
+  wire                when_VecAlu_l109_12;
+  wire                when_VecAlu_l109_13;
+  wire                when_VecAlu_l109_14;
+  wire                when_VecAlu_l109_15;
+  wire                when_VecAlu_l109_16;
+  wire                when_VecAlu_l109_17;
+  wire                when_VecAlu_l109_18;
+  wire                when_VecAlu_l109_19;
+  wire                when_VecAlu_l109_20;
+  wire                when_VecAlu_l109_21;
+  wire                when_VecAlu_l109_22;
+  wire                when_VecAlu_l109_23;
+  wire                when_VecAlu_l109_24;
+  wire                when_VecAlu_l109_25;
+  wire                when_VecAlu_l109_26;
+  wire                when_VecAlu_l109_27;
+  wire                when_VecAlu_l109_28;
+  wire                when_VecAlu_l109_29;
+  wire                when_VecAlu_l109_30;
+  wire                when_VecAlu_l109_31;
+  wire                when_VecAlu_l109_32;
+  wire                when_VecAlu_l109_33;
+  wire                when_VecAlu_l109_34;
+  wire                when_VecAlu_l109_35;
+  wire                when_VecAlu_l109_36;
+  wire                when_VecAlu_l109_37;
+  wire                when_VecAlu_l109_38;
+  wire                when_VecAlu_l109_39;
+  wire                when_VecAlu_l109_40;
+  wire                when_VecAlu_l109_41;
+  wire                when_VecAlu_l109_42;
+  wire                when_VecAlu_l109_43;
+  wire                when_VecAlu_l109_44;
+  wire                when_VecAlu_l109_45;
+  wire                when_VecAlu_l109_46;
+  wire                when_VecAlu_l109_47;
+  wire                when_VecAlu_l109_48;
+  wire                when_VecAlu_l109_49;
+  wire                when_VecAlu_l109_50;
+  wire                when_VecAlu_l109_51;
+  wire                when_VecAlu_l109_52;
+  wire                when_VecAlu_l109_53;
+  wire                when_VecAlu_l109_54;
+  wire                when_VecAlu_l109_55;
+  wire                when_VecAlu_l109_56;
+  wire                when_VecAlu_l109_57;
+  wire                when_VecAlu_l109_58;
+  wire                when_VecAlu_l109_59;
+  wire                when_VecAlu_l109_60;
+  wire                when_VecAlu_l109_61;
+  wire                when_VecAlu_l109_62;
+  wire                when_VecAlu_l109_63;
   wire       [15:0]   scale_result_0;
   wire       [15:0]   scale_result_1;
   wire       [15:0]   scale_result_2;
@@ -1084,86 +1092,86 @@ module VecAlu (
   reg        [15:0]   clamp_result_5;
   reg        [15:0]   clamp_result_6;
   reg        [15:0]   clamp_result_7;
-  wire                _zz_when_VecAlu_l133;
-  wire                _zz_when_VecAlu_l133_1;
-  wire       [14:0]   _zz_when_VecAlu_l133_2;
-  wire       [14:0]   _zz_when_VecAlu_l133_3;
-  wire                when_VecAlu_l133;
-  wire                _zz_when_VecAlu_l135;
-  wire                _zz_when_VecAlu_l135_1;
-  wire       [14:0]   _zz_when_VecAlu_l135_2;
-  wire       [14:0]   _zz_when_VecAlu_l135_3;
-  wire                when_VecAlu_l135;
-  wire                _zz_when_VecAlu_l133_4;
-  wire                _zz_when_VecAlu_l133_5;
-  wire       [14:0]   _zz_when_VecAlu_l133_6;
-  wire       [14:0]   _zz_when_VecAlu_l133_7;
-  wire                when_VecAlu_l133_1;
-  wire                _zz_when_VecAlu_l135_4;
-  wire                _zz_when_VecAlu_l135_5;
-  wire       [14:0]   _zz_when_VecAlu_l135_6;
-  wire       [14:0]   _zz_when_VecAlu_l135_7;
-  wire                when_VecAlu_l135_1;
-  wire                _zz_when_VecAlu_l133_8;
-  wire                _zz_when_VecAlu_l133_9;
-  wire       [14:0]   _zz_when_VecAlu_l133_10;
-  wire       [14:0]   _zz_when_VecAlu_l133_11;
-  wire                when_VecAlu_l133_2;
-  wire                _zz_when_VecAlu_l135_8;
-  wire                _zz_when_VecAlu_l135_9;
-  wire       [14:0]   _zz_when_VecAlu_l135_10;
-  wire       [14:0]   _zz_when_VecAlu_l135_11;
-  wire                when_VecAlu_l135_2;
-  wire                _zz_when_VecAlu_l133_12;
-  wire                _zz_when_VecAlu_l133_13;
-  wire       [14:0]   _zz_when_VecAlu_l133_14;
-  wire       [14:0]   _zz_when_VecAlu_l133_15;
-  wire                when_VecAlu_l133_3;
-  wire                _zz_when_VecAlu_l135_12;
-  wire                _zz_when_VecAlu_l135_13;
-  wire       [14:0]   _zz_when_VecAlu_l135_14;
-  wire       [14:0]   _zz_when_VecAlu_l135_15;
-  wire                when_VecAlu_l135_3;
-  wire                _zz_when_VecAlu_l133_16;
-  wire                _zz_when_VecAlu_l133_17;
-  wire       [14:0]   _zz_when_VecAlu_l133_18;
-  wire       [14:0]   _zz_when_VecAlu_l133_19;
-  wire                when_VecAlu_l133_4;
-  wire                _zz_when_VecAlu_l135_16;
-  wire                _zz_when_VecAlu_l135_17;
-  wire       [14:0]   _zz_when_VecAlu_l135_18;
-  wire       [14:0]   _zz_when_VecAlu_l135_19;
-  wire                when_VecAlu_l135_4;
-  wire                _zz_when_VecAlu_l133_20;
-  wire                _zz_when_VecAlu_l133_21;
-  wire       [14:0]   _zz_when_VecAlu_l133_22;
-  wire       [14:0]   _zz_when_VecAlu_l133_23;
-  wire                when_VecAlu_l133_5;
-  wire                _zz_when_VecAlu_l135_20;
-  wire                _zz_when_VecAlu_l135_21;
-  wire       [14:0]   _zz_when_VecAlu_l135_22;
-  wire       [14:0]   _zz_when_VecAlu_l135_23;
-  wire                when_VecAlu_l135_5;
-  wire                _zz_when_VecAlu_l133_24;
-  wire                _zz_when_VecAlu_l133_25;
-  wire       [14:0]   _zz_when_VecAlu_l133_26;
-  wire       [14:0]   _zz_when_VecAlu_l133_27;
-  wire                when_VecAlu_l133_6;
-  wire                _zz_when_VecAlu_l135_24;
-  wire                _zz_when_VecAlu_l135_25;
-  wire       [14:0]   _zz_when_VecAlu_l135_26;
-  wire       [14:0]   _zz_when_VecAlu_l135_27;
-  wire                when_VecAlu_l135_6;
-  wire                _zz_when_VecAlu_l133_28;
-  wire                _zz_when_VecAlu_l133_29;
-  wire       [14:0]   _zz_when_VecAlu_l133_30;
-  wire       [14:0]   _zz_when_VecAlu_l133_31;
-  wire                when_VecAlu_l133_7;
-  wire                _zz_when_VecAlu_l135_28;
-  wire                _zz_when_VecAlu_l135_29;
-  wire       [14:0]   _zz_when_VecAlu_l135_30;
-  wire       [14:0]   _zz_when_VecAlu_l135_31;
-  wire                when_VecAlu_l135_7;
+  wire                _zz_when_VecAlu_l136;
+  wire                _zz_when_VecAlu_l136_1;
+  wire       [14:0]   _zz_when_VecAlu_l136_2;
+  wire       [14:0]   _zz_when_VecAlu_l136_3;
+  wire                when_VecAlu_l136;
+  wire                _zz_when_VecAlu_l138;
+  wire                _zz_when_VecAlu_l138_1;
+  wire       [14:0]   _zz_when_VecAlu_l138_2;
+  wire       [14:0]   _zz_when_VecAlu_l138_3;
+  wire                when_VecAlu_l138;
+  wire                _zz_when_VecAlu_l136_4;
+  wire                _zz_when_VecAlu_l136_5;
+  wire       [14:0]   _zz_when_VecAlu_l136_6;
+  wire       [14:0]   _zz_when_VecAlu_l136_7;
+  wire                when_VecAlu_l136_1;
+  wire                _zz_when_VecAlu_l138_4;
+  wire                _zz_when_VecAlu_l138_5;
+  wire       [14:0]   _zz_when_VecAlu_l138_6;
+  wire       [14:0]   _zz_when_VecAlu_l138_7;
+  wire                when_VecAlu_l138_1;
+  wire                _zz_when_VecAlu_l136_8;
+  wire                _zz_when_VecAlu_l136_9;
+  wire       [14:0]   _zz_when_VecAlu_l136_10;
+  wire       [14:0]   _zz_when_VecAlu_l136_11;
+  wire                when_VecAlu_l136_2;
+  wire                _zz_when_VecAlu_l138_8;
+  wire                _zz_when_VecAlu_l138_9;
+  wire       [14:0]   _zz_when_VecAlu_l138_10;
+  wire       [14:0]   _zz_when_VecAlu_l138_11;
+  wire                when_VecAlu_l138_2;
+  wire                _zz_when_VecAlu_l136_12;
+  wire                _zz_when_VecAlu_l136_13;
+  wire       [14:0]   _zz_when_VecAlu_l136_14;
+  wire       [14:0]   _zz_when_VecAlu_l136_15;
+  wire                when_VecAlu_l136_3;
+  wire                _zz_when_VecAlu_l138_12;
+  wire                _zz_when_VecAlu_l138_13;
+  wire       [14:0]   _zz_when_VecAlu_l138_14;
+  wire       [14:0]   _zz_when_VecAlu_l138_15;
+  wire                when_VecAlu_l138_3;
+  wire                _zz_when_VecAlu_l136_16;
+  wire                _zz_when_VecAlu_l136_17;
+  wire       [14:0]   _zz_when_VecAlu_l136_18;
+  wire       [14:0]   _zz_when_VecAlu_l136_19;
+  wire                when_VecAlu_l136_4;
+  wire                _zz_when_VecAlu_l138_16;
+  wire                _zz_when_VecAlu_l138_17;
+  wire       [14:0]   _zz_when_VecAlu_l138_18;
+  wire       [14:0]   _zz_when_VecAlu_l138_19;
+  wire                when_VecAlu_l138_4;
+  wire                _zz_when_VecAlu_l136_20;
+  wire                _zz_when_VecAlu_l136_21;
+  wire       [14:0]   _zz_when_VecAlu_l136_22;
+  wire       [14:0]   _zz_when_VecAlu_l136_23;
+  wire                when_VecAlu_l136_5;
+  wire                _zz_when_VecAlu_l138_20;
+  wire                _zz_when_VecAlu_l138_21;
+  wire       [14:0]   _zz_when_VecAlu_l138_22;
+  wire       [14:0]   _zz_when_VecAlu_l138_23;
+  wire                when_VecAlu_l138_5;
+  wire                _zz_when_VecAlu_l136_24;
+  wire                _zz_when_VecAlu_l136_25;
+  wire       [14:0]   _zz_when_VecAlu_l136_26;
+  wire       [14:0]   _zz_when_VecAlu_l136_27;
+  wire                when_VecAlu_l136_6;
+  wire                _zz_when_VecAlu_l138_24;
+  wire                _zz_when_VecAlu_l138_25;
+  wire       [14:0]   _zz_when_VecAlu_l138_26;
+  wire       [14:0]   _zz_when_VecAlu_l138_27;
+  wire                when_VecAlu_l138_6;
+  wire                _zz_when_VecAlu_l136_28;
+  wire                _zz_when_VecAlu_l136_29;
+  wire       [14:0]   _zz_when_VecAlu_l136_30;
+  wire       [14:0]   _zz_when_VecAlu_l136_31;
+  wire                when_VecAlu_l136_7;
+  wire                _zz_when_VecAlu_l138_28;
+  wire                _zz_when_VecAlu_l138_29;
+  wire       [14:0]   _zz_when_VecAlu_l138_30;
+  wire       [14:0]   _zz_when_VecAlu_l138_31;
+  wire                when_VecAlu_l138_7;
   wire       [15:0]   cast_i4_f16_result_0;
   wire       [15:0]   cast_i4_f16_result_1;
   wire       [15:0]   cast_i4_f16_result_2;
@@ -1172,37 +1180,37 @@ module VecAlu (
   wire       [15:0]   cast_i4_f16_result_5;
   wire       [15:0]   cast_i4_f16_result_6;
   wire       [15:0]   cast_i4_f16_result_7;
-  wire       [3:0]    _zz_when_VecAlu_l156;
-  wire                when_VecAlu_l156;
-  reg        [3:0]    switch_VecAlu_l175;
+  wire       [3:0]    _zz_when_VecAlu_l159;
+  wire                when_VecAlu_l159;
+  reg        [3:0]    switch_VecAlu_l178;
   reg        [14:0]   _zz_cast_i4_f16_result_0;
-  wire       [3:0]    _zz_when_VecAlu_l156_1;
-  wire                when_VecAlu_l156_1;
-  reg        [3:0]    switch_VecAlu_l175_1;
+  wire       [3:0]    _zz_when_VecAlu_l159_1;
+  wire                when_VecAlu_l159_1;
+  reg        [3:0]    switch_VecAlu_l178_1;
   reg        [14:0]   _zz_cast_i4_f16_result_1;
-  wire       [3:0]    _zz_when_VecAlu_l156_2;
-  wire                when_VecAlu_l156_2;
-  reg        [3:0]    switch_VecAlu_l175_2;
+  wire       [3:0]    _zz_when_VecAlu_l159_2;
+  wire                when_VecAlu_l159_2;
+  reg        [3:0]    switch_VecAlu_l178_2;
   reg        [14:0]   _zz_cast_i4_f16_result_2;
-  wire       [3:0]    _zz_when_VecAlu_l156_3;
-  wire                when_VecAlu_l156_3;
-  reg        [3:0]    switch_VecAlu_l175_3;
+  wire       [3:0]    _zz_when_VecAlu_l159_3;
+  wire                when_VecAlu_l159_3;
+  reg        [3:0]    switch_VecAlu_l178_3;
   reg        [14:0]   _zz_cast_i4_f16_result_3;
-  wire       [3:0]    _zz_when_VecAlu_l156_4;
-  wire                when_VecAlu_l156_4;
-  reg        [3:0]    switch_VecAlu_l175_4;
+  wire       [3:0]    _zz_when_VecAlu_l159_4;
+  wire                when_VecAlu_l159_4;
+  reg        [3:0]    switch_VecAlu_l178_4;
   reg        [14:0]   _zz_cast_i4_f16_result_4;
-  wire       [3:0]    _zz_when_VecAlu_l156_5;
-  wire                when_VecAlu_l156_5;
-  reg        [3:0]    switch_VecAlu_l175_5;
+  wire       [3:0]    _zz_when_VecAlu_l159_5;
+  wire                when_VecAlu_l159_5;
+  reg        [3:0]    switch_VecAlu_l178_5;
   reg        [14:0]   _zz_cast_i4_f16_result_5;
-  wire       [3:0]    _zz_when_VecAlu_l156_6;
-  wire                when_VecAlu_l156_6;
-  reg        [3:0]    switch_VecAlu_l175_6;
+  wire       [3:0]    _zz_when_VecAlu_l159_6;
+  wire                when_VecAlu_l159_6;
+  reg        [3:0]    switch_VecAlu_l178_6;
   reg        [14:0]   _zz_cast_i4_f16_result_6;
-  wire       [3:0]    _zz_when_VecAlu_l156_7;
-  wire                when_VecAlu_l156_7;
-  reg        [3:0]    switch_VecAlu_l175_7;
+  wire       [3:0]    _zz_when_VecAlu_l159_7;
+  wire                when_VecAlu_l159_7;
+  reg        [3:0]    switch_VecAlu_l178_7;
   reg        [14:0]   _zz_cast_i4_f16_result_7;
   wire       [15:0]   cast_f16_i4_result_0;
   wire       [15:0]   cast_f16_i4_result_1;
@@ -1212,130 +1220,130 @@ module VecAlu (
   wire       [15:0]   cast_f16_i4_result_5;
   wire       [15:0]   cast_f16_i4_result_6;
   wire       [15:0]   cast_f16_i4_result_7;
-  wire                when_VecAlu_l245;
-  wire                when_VecAlu_l257;
-  wire       [15:0]   _zz_when_VecAlu_l233;
+  wire                when_VecAlu_l248;
+  wire                when_VecAlu_l260;
+  wire       [15:0]   _zz_when_VecAlu_l236;
   reg        [3:0]    _zz_cast_f16_i4_result_0;
-  wire                when_VecAlu_l233;
-  wire                when_VecAlu_l234;
-  wire                when_VecAlu_l235;
   wire                when_VecAlu_l236;
   wire                when_VecAlu_l237;
   wire                when_VecAlu_l238;
   wire                when_VecAlu_l239;
   wire                when_VecAlu_l240;
+  wire                when_VecAlu_l241;
+  wire                when_VecAlu_l242;
+  wire                when_VecAlu_l243;
   reg        [3:0]    _zz_cast_f16_i4_result_0_1;
   wire       [3:0]    _zz_cast_f16_i4_result_0_2;
   wire       [3:0]    _zz_cast_f16_i4_result_0_3;
   reg        [15:0]   _zz_cast_f16_i4_result_0_4;
-  wire                when_VecAlu_l245_1;
-  wire                when_VecAlu_l257_1;
-  wire       [15:0]   _zz_when_VecAlu_l233_1;
+  wire                when_VecAlu_l248_1;
+  wire                when_VecAlu_l260_1;
+  wire       [15:0]   _zz_when_VecAlu_l236_1;
   reg        [3:0]    _zz_cast_f16_i4_result_1;
-  wire                when_VecAlu_l233_1;
-  wire                when_VecAlu_l234_1;
-  wire                when_VecAlu_l235_1;
   wire                when_VecAlu_l236_1;
   wire                when_VecAlu_l237_1;
   wire                when_VecAlu_l238_1;
   wire                when_VecAlu_l239_1;
   wire                when_VecAlu_l240_1;
+  wire                when_VecAlu_l241_1;
+  wire                when_VecAlu_l242_1;
+  wire                when_VecAlu_l243_1;
   reg        [3:0]    _zz_cast_f16_i4_result_1_1;
   wire       [3:0]    _zz_cast_f16_i4_result_1_2;
   wire       [3:0]    _zz_cast_f16_i4_result_1_3;
   reg        [15:0]   _zz_cast_f16_i4_result_1_4;
-  wire                when_VecAlu_l245_2;
-  wire                when_VecAlu_l257_2;
-  wire       [15:0]   _zz_when_VecAlu_l233_2;
+  wire                when_VecAlu_l248_2;
+  wire                when_VecAlu_l260_2;
+  wire       [15:0]   _zz_when_VecAlu_l236_2;
   reg        [3:0]    _zz_cast_f16_i4_result_2;
-  wire                when_VecAlu_l233_2;
-  wire                when_VecAlu_l234_2;
-  wire                when_VecAlu_l235_2;
   wire                when_VecAlu_l236_2;
   wire                when_VecAlu_l237_2;
   wire                when_VecAlu_l238_2;
   wire                when_VecAlu_l239_2;
   wire                when_VecAlu_l240_2;
+  wire                when_VecAlu_l241_2;
+  wire                when_VecAlu_l242_2;
+  wire                when_VecAlu_l243_2;
   reg        [3:0]    _zz_cast_f16_i4_result_2_1;
   wire       [3:0]    _zz_cast_f16_i4_result_2_2;
   wire       [3:0]    _zz_cast_f16_i4_result_2_3;
   reg        [15:0]   _zz_cast_f16_i4_result_2_4;
-  wire                when_VecAlu_l245_3;
-  wire                when_VecAlu_l257_3;
-  wire       [15:0]   _zz_when_VecAlu_l233_3;
+  wire                when_VecAlu_l248_3;
+  wire                when_VecAlu_l260_3;
+  wire       [15:0]   _zz_when_VecAlu_l236_3;
   reg        [3:0]    _zz_cast_f16_i4_result_3;
-  wire                when_VecAlu_l233_3;
-  wire                when_VecAlu_l234_3;
-  wire                when_VecAlu_l235_3;
   wire                when_VecAlu_l236_3;
   wire                when_VecAlu_l237_3;
   wire                when_VecAlu_l238_3;
   wire                when_VecAlu_l239_3;
   wire                when_VecAlu_l240_3;
+  wire                when_VecAlu_l241_3;
+  wire                when_VecAlu_l242_3;
+  wire                when_VecAlu_l243_3;
   reg        [3:0]    _zz_cast_f16_i4_result_3_1;
   wire       [3:0]    _zz_cast_f16_i4_result_3_2;
   wire       [3:0]    _zz_cast_f16_i4_result_3_3;
   reg        [15:0]   _zz_cast_f16_i4_result_3_4;
-  wire                when_VecAlu_l245_4;
-  wire                when_VecAlu_l257_4;
-  wire       [15:0]   _zz_when_VecAlu_l233_4;
+  wire                when_VecAlu_l248_4;
+  wire                when_VecAlu_l260_4;
+  wire       [15:0]   _zz_when_VecAlu_l236_4;
   reg        [3:0]    _zz_cast_f16_i4_result_4;
-  wire                when_VecAlu_l233_4;
-  wire                when_VecAlu_l234_4;
-  wire                when_VecAlu_l235_4;
   wire                when_VecAlu_l236_4;
   wire                when_VecAlu_l237_4;
   wire                when_VecAlu_l238_4;
   wire                when_VecAlu_l239_4;
   wire                when_VecAlu_l240_4;
+  wire                when_VecAlu_l241_4;
+  wire                when_VecAlu_l242_4;
+  wire                when_VecAlu_l243_4;
   reg        [3:0]    _zz_cast_f16_i4_result_4_1;
   wire       [3:0]    _zz_cast_f16_i4_result_4_2;
   wire       [3:0]    _zz_cast_f16_i4_result_4_3;
   reg        [15:0]   _zz_cast_f16_i4_result_4_4;
-  wire                when_VecAlu_l245_5;
-  wire                when_VecAlu_l257_5;
-  wire       [15:0]   _zz_when_VecAlu_l233_5;
+  wire                when_VecAlu_l248_5;
+  wire                when_VecAlu_l260_5;
+  wire       [15:0]   _zz_when_VecAlu_l236_5;
   reg        [3:0]    _zz_cast_f16_i4_result_5;
-  wire                when_VecAlu_l233_5;
-  wire                when_VecAlu_l234_5;
-  wire                when_VecAlu_l235_5;
   wire                when_VecAlu_l236_5;
   wire                when_VecAlu_l237_5;
   wire                when_VecAlu_l238_5;
   wire                when_VecAlu_l239_5;
   wire                when_VecAlu_l240_5;
+  wire                when_VecAlu_l241_5;
+  wire                when_VecAlu_l242_5;
+  wire                when_VecAlu_l243_5;
   reg        [3:0]    _zz_cast_f16_i4_result_5_1;
   wire       [3:0]    _zz_cast_f16_i4_result_5_2;
   wire       [3:0]    _zz_cast_f16_i4_result_5_3;
   reg        [15:0]   _zz_cast_f16_i4_result_5_4;
-  wire                when_VecAlu_l245_6;
-  wire                when_VecAlu_l257_6;
-  wire       [15:0]   _zz_when_VecAlu_l233_6;
+  wire                when_VecAlu_l248_6;
+  wire                when_VecAlu_l260_6;
+  wire       [15:0]   _zz_when_VecAlu_l236_6;
   reg        [3:0]    _zz_cast_f16_i4_result_6;
-  wire                when_VecAlu_l233_6;
-  wire                when_VecAlu_l234_6;
-  wire                when_VecAlu_l235_6;
   wire                when_VecAlu_l236_6;
   wire                when_VecAlu_l237_6;
   wire                when_VecAlu_l238_6;
   wire                when_VecAlu_l239_6;
   wire                when_VecAlu_l240_6;
+  wire                when_VecAlu_l241_6;
+  wire                when_VecAlu_l242_6;
+  wire                when_VecAlu_l243_6;
   reg        [3:0]    _zz_cast_f16_i4_result_6_1;
   wire       [3:0]    _zz_cast_f16_i4_result_6_2;
   wire       [3:0]    _zz_cast_f16_i4_result_6_3;
   reg        [15:0]   _zz_cast_f16_i4_result_6_4;
-  wire                when_VecAlu_l245_7;
-  wire                when_VecAlu_l257_7;
-  wire       [15:0]   _zz_when_VecAlu_l233_7;
+  wire                when_VecAlu_l248_7;
+  wire                when_VecAlu_l260_7;
+  wire       [15:0]   _zz_when_VecAlu_l236_7;
   reg        [3:0]    _zz_cast_f16_i4_result_7;
-  wire                when_VecAlu_l233_7;
-  wire                when_VecAlu_l234_7;
-  wire                when_VecAlu_l235_7;
   wire                when_VecAlu_l236_7;
   wire                when_VecAlu_l237_7;
   wire                when_VecAlu_l238_7;
   wire                when_VecAlu_l239_7;
   wire                when_VecAlu_l240_7;
+  wire                when_VecAlu_l241_7;
+  wire                when_VecAlu_l242_7;
+  wire                when_VecAlu_l243_7;
   reg        [3:0]    _zz_cast_f16_i4_result_7_1;
   wire       [3:0]    _zz_cast_f16_i4_result_7_2;
   wire       [3:0]    _zz_cast_f16_i4_result_7_3;
@@ -2509,14 +2517,14 @@ module VecAlu (
   assign _zz__zz_when_Fp16Ops_l120_7_15 = when_Fp16Ops_l113_7;
   assign _zz__zz_when_Fp16Ops_l120_7_14 = {7'd0, _zz__zz_when_Fp16Ops_l120_7_15};
   assign _zz__zz_scale_result_7 = _zz_when_Fp16Ops_l120_7[4 : 0];
-  assign _zz_switch_VecAlu_l175 = ((~ _zz_when_VecAlu_l156) + 4'b0001);
-  assign _zz_switch_VecAlu_l175_1 = ((~ _zz_when_VecAlu_l156_1) + 4'b0001);
-  assign _zz_switch_VecAlu_l175_2 = ((~ _zz_when_VecAlu_l156_2) + 4'b0001);
-  assign _zz_switch_VecAlu_l175_3 = ((~ _zz_when_VecAlu_l156_3) + 4'b0001);
-  assign _zz_switch_VecAlu_l175_4 = ((~ _zz_when_VecAlu_l156_4) + 4'b0001);
-  assign _zz_switch_VecAlu_l175_5 = ((~ _zz_when_VecAlu_l156_5) + 4'b0001);
-  assign _zz_switch_VecAlu_l175_6 = ((~ _zz_when_VecAlu_l156_6) + 4'b0001);
-  assign _zz_switch_VecAlu_l175_7 = ((~ _zz_when_VecAlu_l156_7) + 4'b0001);
+  assign _zz_switch_VecAlu_l178 = ((~ _zz_when_VecAlu_l159) + 4'b0001);
+  assign _zz_switch_VecAlu_l178_1 = ((~ _zz_when_VecAlu_l159_1) + 4'b0001);
+  assign _zz_switch_VecAlu_l178_2 = ((~ _zz_when_VecAlu_l159_2) + 4'b0001);
+  assign _zz_switch_VecAlu_l178_3 = ((~ _zz_when_VecAlu_l159_3) + 4'b0001);
+  assign _zz_switch_VecAlu_l178_4 = ((~ _zz_when_VecAlu_l159_4) + 4'b0001);
+  assign _zz_switch_VecAlu_l178_5 = ((~ _zz_when_VecAlu_l159_5) + 4'b0001);
+  assign _zz_switch_VecAlu_l178_6 = ((~ _zz_when_VecAlu_l159_6) + 4'b0001);
+  assign _zz_switch_VecAlu_l178_7 = ((~ _zz_when_VecAlu_l159_7) + 4'b0001);
   assign _zz__zz_cast_f16_i4_result_0_4 = _zz__zz_cast_f16_i4_result_0_4_1;
   assign _zz__zz_cast_f16_i4_result_0_4_1 = {12'd0, _zz_cast_f16_i4_result_0_1};
   assign _zz__zz_cast_f16_i4_result_0_4_2 = {12'd0, _zz_cast_f16_i4_result_0_1};
@@ -3180,31 +3188,35 @@ module VecAlu (
   assign OP_CAST_I4_F = 4'b1100;
   assign OP_CAST_F_I4 = 4'b1101;
   assign OP_SCALE = 4'b1110;
-  assign _zz_when_VecAlu_l75 = b_lanes_0[14 : 0];
-  assign when_VecAlu_l75 = (_zz_when_VecAlu_l75 < 15'h3c00);
+  assign _zz_when_VecAlu_l78 = b_lanes_0[14 : 0];
+  assign when_VecAlu_l76 = ((b_lanes_0[14 : 10] == 5'h1f) && (b_lanes_0[9 : 0] != 10'h0));
   always @(*) begin
-    if(when_VecAlu_l75) begin
+    if(when_VecAlu_l76) begin
       _zz_b_indices_0 = 3'b000;
     end else begin
-      if(when_VecAlu_l76) begin
-        _zz_b_indices_0 = 3'b001;
+      if(when_VecAlu_l78) begin
+        _zz_b_indices_0 = 3'b000;
       end else begin
-        if(when_VecAlu_l77) begin
-          _zz_b_indices_0 = 3'b010;
+        if(when_VecAlu_l79) begin
+          _zz_b_indices_0 = 3'b001;
         end else begin
-          if(when_VecAlu_l78) begin
-            _zz_b_indices_0 = 3'b011;
+          if(when_VecAlu_l80) begin
+            _zz_b_indices_0 = 3'b010;
           end else begin
-            if(when_VecAlu_l79) begin
-              _zz_b_indices_0 = 3'b100;
+            if(when_VecAlu_l81) begin
+              _zz_b_indices_0 = 3'b011;
             end else begin
-              if(when_VecAlu_l80) begin
-                _zz_b_indices_0 = 3'b101;
+              if(when_VecAlu_l82) begin
+                _zz_b_indices_0 = 3'b100;
               end else begin
-                if(when_VecAlu_l81) begin
-                  _zz_b_indices_0 = 3'b110;
+                if(when_VecAlu_l83) begin
+                  _zz_b_indices_0 = 3'b101;
                 end else begin
-                  _zz_b_indices_0 = 3'b111;
+                  if(when_VecAlu_l84) begin
+                    _zz_b_indices_0 = 3'b110;
+                  end else begin
+                    _zz_b_indices_0 = 3'b111;
+                  end
                 end
               end
             end
@@ -3214,38 +3226,43 @@ module VecAlu (
     end
   end
 
-  assign when_VecAlu_l76 = (_zz_when_VecAlu_l75 < 15'h4000);
-  assign when_VecAlu_l77 = (_zz_when_VecAlu_l75 < 15'h4200);
-  assign when_VecAlu_l78 = (_zz_when_VecAlu_l75 < 15'h4400);
-  assign when_VecAlu_l79 = (_zz_when_VecAlu_l75 < 15'h4500);
-  assign when_VecAlu_l80 = (_zz_when_VecAlu_l75 < 15'h4600);
-  assign when_VecAlu_l81 = (_zz_when_VecAlu_l75 < 15'h4700);
+  assign when_VecAlu_l78 = (_zz_when_VecAlu_l78 < 15'h3c00);
+  assign when_VecAlu_l79 = (_zz_when_VecAlu_l78 < 15'h4000);
+  assign when_VecAlu_l80 = (_zz_when_VecAlu_l78 < 15'h4200);
+  assign when_VecAlu_l81 = (_zz_when_VecAlu_l78 < 15'h4400);
+  assign when_VecAlu_l82 = (_zz_when_VecAlu_l78 < 15'h4500);
+  assign when_VecAlu_l83 = (_zz_when_VecAlu_l78 < 15'h4600);
+  assign when_VecAlu_l84 = (_zz_when_VecAlu_l78 < 15'h4700);
   assign b_indices_0 = _zz_b_indices_0;
-  assign _zz_when_VecAlu_l75_1 = b_lanes_1[14 : 0];
-  assign when_VecAlu_l75_1 = (_zz_when_VecAlu_l75_1 < 15'h3c00);
+  assign _zz_when_VecAlu_l78_1 = b_lanes_1[14 : 0];
+  assign when_VecAlu_l76_1 = ((b_lanes_1[14 : 10] == 5'h1f) && (b_lanes_1[9 : 0] != 10'h0));
   always @(*) begin
-    if(when_VecAlu_l75_1) begin
+    if(when_VecAlu_l76_1) begin
       _zz_b_indices_1 = 3'b000;
     end else begin
-      if(when_VecAlu_l76_1) begin
-        _zz_b_indices_1 = 3'b001;
+      if(when_VecAlu_l78_1) begin
+        _zz_b_indices_1 = 3'b000;
       end else begin
-        if(when_VecAlu_l77_1) begin
-          _zz_b_indices_1 = 3'b010;
+        if(when_VecAlu_l79_1) begin
+          _zz_b_indices_1 = 3'b001;
         end else begin
-          if(when_VecAlu_l78_1) begin
-            _zz_b_indices_1 = 3'b011;
+          if(when_VecAlu_l80_1) begin
+            _zz_b_indices_1 = 3'b010;
           end else begin
-            if(when_VecAlu_l79_1) begin
-              _zz_b_indices_1 = 3'b100;
+            if(when_VecAlu_l81_1) begin
+              _zz_b_indices_1 = 3'b011;
             end else begin
-              if(when_VecAlu_l80_1) begin
-                _zz_b_indices_1 = 3'b101;
+              if(when_VecAlu_l82_1) begin
+                _zz_b_indices_1 = 3'b100;
               end else begin
-                if(when_VecAlu_l81_1) begin
-                  _zz_b_indices_1 = 3'b110;
+                if(when_VecAlu_l83_1) begin
+                  _zz_b_indices_1 = 3'b101;
                 end else begin
-                  _zz_b_indices_1 = 3'b111;
+                  if(when_VecAlu_l84_1) begin
+                    _zz_b_indices_1 = 3'b110;
+                  end else begin
+                    _zz_b_indices_1 = 3'b111;
+                  end
                 end
               end
             end
@@ -3255,38 +3272,43 @@ module VecAlu (
     end
   end
 
-  assign when_VecAlu_l76_1 = (_zz_when_VecAlu_l75_1 < 15'h4000);
-  assign when_VecAlu_l77_1 = (_zz_when_VecAlu_l75_1 < 15'h4200);
-  assign when_VecAlu_l78_1 = (_zz_when_VecAlu_l75_1 < 15'h4400);
-  assign when_VecAlu_l79_1 = (_zz_when_VecAlu_l75_1 < 15'h4500);
-  assign when_VecAlu_l80_1 = (_zz_when_VecAlu_l75_1 < 15'h4600);
-  assign when_VecAlu_l81_1 = (_zz_when_VecAlu_l75_1 < 15'h4700);
+  assign when_VecAlu_l78_1 = (_zz_when_VecAlu_l78_1 < 15'h3c00);
+  assign when_VecAlu_l79_1 = (_zz_when_VecAlu_l78_1 < 15'h4000);
+  assign when_VecAlu_l80_1 = (_zz_when_VecAlu_l78_1 < 15'h4200);
+  assign when_VecAlu_l81_1 = (_zz_when_VecAlu_l78_1 < 15'h4400);
+  assign when_VecAlu_l82_1 = (_zz_when_VecAlu_l78_1 < 15'h4500);
+  assign when_VecAlu_l83_1 = (_zz_when_VecAlu_l78_1 < 15'h4600);
+  assign when_VecAlu_l84_1 = (_zz_when_VecAlu_l78_1 < 15'h4700);
   assign b_indices_1 = _zz_b_indices_1;
-  assign _zz_when_VecAlu_l75_2 = b_lanes_2[14 : 0];
-  assign when_VecAlu_l75_2 = (_zz_when_VecAlu_l75_2 < 15'h3c00);
+  assign _zz_when_VecAlu_l78_2 = b_lanes_2[14 : 0];
+  assign when_VecAlu_l76_2 = ((b_lanes_2[14 : 10] == 5'h1f) && (b_lanes_2[9 : 0] != 10'h0));
   always @(*) begin
-    if(when_VecAlu_l75_2) begin
+    if(when_VecAlu_l76_2) begin
       _zz_b_indices_2 = 3'b000;
     end else begin
-      if(when_VecAlu_l76_2) begin
-        _zz_b_indices_2 = 3'b001;
+      if(when_VecAlu_l78_2) begin
+        _zz_b_indices_2 = 3'b000;
       end else begin
-        if(when_VecAlu_l77_2) begin
-          _zz_b_indices_2 = 3'b010;
+        if(when_VecAlu_l79_2) begin
+          _zz_b_indices_2 = 3'b001;
         end else begin
-          if(when_VecAlu_l78_2) begin
-            _zz_b_indices_2 = 3'b011;
+          if(when_VecAlu_l80_2) begin
+            _zz_b_indices_2 = 3'b010;
           end else begin
-            if(when_VecAlu_l79_2) begin
-              _zz_b_indices_2 = 3'b100;
+            if(when_VecAlu_l81_2) begin
+              _zz_b_indices_2 = 3'b011;
             end else begin
-              if(when_VecAlu_l80_2) begin
-                _zz_b_indices_2 = 3'b101;
+              if(when_VecAlu_l82_2) begin
+                _zz_b_indices_2 = 3'b100;
               end else begin
-                if(when_VecAlu_l81_2) begin
-                  _zz_b_indices_2 = 3'b110;
+                if(when_VecAlu_l83_2) begin
+                  _zz_b_indices_2 = 3'b101;
                 end else begin
-                  _zz_b_indices_2 = 3'b111;
+                  if(when_VecAlu_l84_2) begin
+                    _zz_b_indices_2 = 3'b110;
+                  end else begin
+                    _zz_b_indices_2 = 3'b111;
+                  end
                 end
               end
             end
@@ -3296,38 +3318,43 @@ module VecAlu (
     end
   end
 
-  assign when_VecAlu_l76_2 = (_zz_when_VecAlu_l75_2 < 15'h4000);
-  assign when_VecAlu_l77_2 = (_zz_when_VecAlu_l75_2 < 15'h4200);
-  assign when_VecAlu_l78_2 = (_zz_when_VecAlu_l75_2 < 15'h4400);
-  assign when_VecAlu_l79_2 = (_zz_when_VecAlu_l75_2 < 15'h4500);
-  assign when_VecAlu_l80_2 = (_zz_when_VecAlu_l75_2 < 15'h4600);
-  assign when_VecAlu_l81_2 = (_zz_when_VecAlu_l75_2 < 15'h4700);
+  assign when_VecAlu_l78_2 = (_zz_when_VecAlu_l78_2 < 15'h3c00);
+  assign when_VecAlu_l79_2 = (_zz_when_VecAlu_l78_2 < 15'h4000);
+  assign when_VecAlu_l80_2 = (_zz_when_VecAlu_l78_2 < 15'h4200);
+  assign when_VecAlu_l81_2 = (_zz_when_VecAlu_l78_2 < 15'h4400);
+  assign when_VecAlu_l82_2 = (_zz_when_VecAlu_l78_2 < 15'h4500);
+  assign when_VecAlu_l83_2 = (_zz_when_VecAlu_l78_2 < 15'h4600);
+  assign when_VecAlu_l84_2 = (_zz_when_VecAlu_l78_2 < 15'h4700);
   assign b_indices_2 = _zz_b_indices_2;
-  assign _zz_when_VecAlu_l75_3 = b_lanes_3[14 : 0];
-  assign when_VecAlu_l75_3 = (_zz_when_VecAlu_l75_3 < 15'h3c00);
+  assign _zz_when_VecAlu_l78_3 = b_lanes_3[14 : 0];
+  assign when_VecAlu_l76_3 = ((b_lanes_3[14 : 10] == 5'h1f) && (b_lanes_3[9 : 0] != 10'h0));
   always @(*) begin
-    if(when_VecAlu_l75_3) begin
+    if(when_VecAlu_l76_3) begin
       _zz_b_indices_3 = 3'b000;
     end else begin
-      if(when_VecAlu_l76_3) begin
-        _zz_b_indices_3 = 3'b001;
+      if(when_VecAlu_l78_3) begin
+        _zz_b_indices_3 = 3'b000;
       end else begin
-        if(when_VecAlu_l77_3) begin
-          _zz_b_indices_3 = 3'b010;
+        if(when_VecAlu_l79_3) begin
+          _zz_b_indices_3 = 3'b001;
         end else begin
-          if(when_VecAlu_l78_3) begin
-            _zz_b_indices_3 = 3'b011;
+          if(when_VecAlu_l80_3) begin
+            _zz_b_indices_3 = 3'b010;
           end else begin
-            if(when_VecAlu_l79_3) begin
-              _zz_b_indices_3 = 3'b100;
+            if(when_VecAlu_l81_3) begin
+              _zz_b_indices_3 = 3'b011;
             end else begin
-              if(when_VecAlu_l80_3) begin
-                _zz_b_indices_3 = 3'b101;
+              if(when_VecAlu_l82_3) begin
+                _zz_b_indices_3 = 3'b100;
               end else begin
-                if(when_VecAlu_l81_3) begin
-                  _zz_b_indices_3 = 3'b110;
+                if(when_VecAlu_l83_3) begin
+                  _zz_b_indices_3 = 3'b101;
                 end else begin
-                  _zz_b_indices_3 = 3'b111;
+                  if(when_VecAlu_l84_3) begin
+                    _zz_b_indices_3 = 3'b110;
+                  end else begin
+                    _zz_b_indices_3 = 3'b111;
+                  end
                 end
               end
             end
@@ -3337,38 +3364,43 @@ module VecAlu (
     end
   end
 
-  assign when_VecAlu_l76_3 = (_zz_when_VecAlu_l75_3 < 15'h4000);
-  assign when_VecAlu_l77_3 = (_zz_when_VecAlu_l75_3 < 15'h4200);
-  assign when_VecAlu_l78_3 = (_zz_when_VecAlu_l75_3 < 15'h4400);
-  assign when_VecAlu_l79_3 = (_zz_when_VecAlu_l75_3 < 15'h4500);
-  assign when_VecAlu_l80_3 = (_zz_when_VecAlu_l75_3 < 15'h4600);
-  assign when_VecAlu_l81_3 = (_zz_when_VecAlu_l75_3 < 15'h4700);
+  assign when_VecAlu_l78_3 = (_zz_when_VecAlu_l78_3 < 15'h3c00);
+  assign when_VecAlu_l79_3 = (_zz_when_VecAlu_l78_3 < 15'h4000);
+  assign when_VecAlu_l80_3 = (_zz_when_VecAlu_l78_3 < 15'h4200);
+  assign when_VecAlu_l81_3 = (_zz_when_VecAlu_l78_3 < 15'h4400);
+  assign when_VecAlu_l82_3 = (_zz_when_VecAlu_l78_3 < 15'h4500);
+  assign when_VecAlu_l83_3 = (_zz_when_VecAlu_l78_3 < 15'h4600);
+  assign when_VecAlu_l84_3 = (_zz_when_VecAlu_l78_3 < 15'h4700);
   assign b_indices_3 = _zz_b_indices_3;
-  assign _zz_when_VecAlu_l75_4 = b_lanes_4[14 : 0];
-  assign when_VecAlu_l75_4 = (_zz_when_VecAlu_l75_4 < 15'h3c00);
+  assign _zz_when_VecAlu_l78_4 = b_lanes_4[14 : 0];
+  assign when_VecAlu_l76_4 = ((b_lanes_4[14 : 10] == 5'h1f) && (b_lanes_4[9 : 0] != 10'h0));
   always @(*) begin
-    if(when_VecAlu_l75_4) begin
+    if(when_VecAlu_l76_4) begin
       _zz_b_indices_4 = 3'b000;
     end else begin
-      if(when_VecAlu_l76_4) begin
-        _zz_b_indices_4 = 3'b001;
+      if(when_VecAlu_l78_4) begin
+        _zz_b_indices_4 = 3'b000;
       end else begin
-        if(when_VecAlu_l77_4) begin
-          _zz_b_indices_4 = 3'b010;
+        if(when_VecAlu_l79_4) begin
+          _zz_b_indices_4 = 3'b001;
         end else begin
-          if(when_VecAlu_l78_4) begin
-            _zz_b_indices_4 = 3'b011;
+          if(when_VecAlu_l80_4) begin
+            _zz_b_indices_4 = 3'b010;
           end else begin
-            if(when_VecAlu_l79_4) begin
-              _zz_b_indices_4 = 3'b100;
+            if(when_VecAlu_l81_4) begin
+              _zz_b_indices_4 = 3'b011;
             end else begin
-              if(when_VecAlu_l80_4) begin
-                _zz_b_indices_4 = 3'b101;
+              if(when_VecAlu_l82_4) begin
+                _zz_b_indices_4 = 3'b100;
               end else begin
-                if(when_VecAlu_l81_4) begin
-                  _zz_b_indices_4 = 3'b110;
+                if(when_VecAlu_l83_4) begin
+                  _zz_b_indices_4 = 3'b101;
                 end else begin
-                  _zz_b_indices_4 = 3'b111;
+                  if(when_VecAlu_l84_4) begin
+                    _zz_b_indices_4 = 3'b110;
+                  end else begin
+                    _zz_b_indices_4 = 3'b111;
+                  end
                 end
               end
             end
@@ -3378,38 +3410,43 @@ module VecAlu (
     end
   end
 
-  assign when_VecAlu_l76_4 = (_zz_when_VecAlu_l75_4 < 15'h4000);
-  assign when_VecAlu_l77_4 = (_zz_when_VecAlu_l75_4 < 15'h4200);
-  assign when_VecAlu_l78_4 = (_zz_when_VecAlu_l75_4 < 15'h4400);
-  assign when_VecAlu_l79_4 = (_zz_when_VecAlu_l75_4 < 15'h4500);
-  assign when_VecAlu_l80_4 = (_zz_when_VecAlu_l75_4 < 15'h4600);
-  assign when_VecAlu_l81_4 = (_zz_when_VecAlu_l75_4 < 15'h4700);
+  assign when_VecAlu_l78_4 = (_zz_when_VecAlu_l78_4 < 15'h3c00);
+  assign when_VecAlu_l79_4 = (_zz_when_VecAlu_l78_4 < 15'h4000);
+  assign when_VecAlu_l80_4 = (_zz_when_VecAlu_l78_4 < 15'h4200);
+  assign when_VecAlu_l81_4 = (_zz_when_VecAlu_l78_4 < 15'h4400);
+  assign when_VecAlu_l82_4 = (_zz_when_VecAlu_l78_4 < 15'h4500);
+  assign when_VecAlu_l83_4 = (_zz_when_VecAlu_l78_4 < 15'h4600);
+  assign when_VecAlu_l84_4 = (_zz_when_VecAlu_l78_4 < 15'h4700);
   assign b_indices_4 = _zz_b_indices_4;
-  assign _zz_when_VecAlu_l75_5 = b_lanes_5[14 : 0];
-  assign when_VecAlu_l75_5 = (_zz_when_VecAlu_l75_5 < 15'h3c00);
+  assign _zz_when_VecAlu_l78_5 = b_lanes_5[14 : 0];
+  assign when_VecAlu_l76_5 = ((b_lanes_5[14 : 10] == 5'h1f) && (b_lanes_5[9 : 0] != 10'h0));
   always @(*) begin
-    if(when_VecAlu_l75_5) begin
+    if(when_VecAlu_l76_5) begin
       _zz_b_indices_5 = 3'b000;
     end else begin
-      if(when_VecAlu_l76_5) begin
-        _zz_b_indices_5 = 3'b001;
+      if(when_VecAlu_l78_5) begin
+        _zz_b_indices_5 = 3'b000;
       end else begin
-        if(when_VecAlu_l77_5) begin
-          _zz_b_indices_5 = 3'b010;
+        if(when_VecAlu_l79_5) begin
+          _zz_b_indices_5 = 3'b001;
         end else begin
-          if(when_VecAlu_l78_5) begin
-            _zz_b_indices_5 = 3'b011;
+          if(when_VecAlu_l80_5) begin
+            _zz_b_indices_5 = 3'b010;
           end else begin
-            if(when_VecAlu_l79_5) begin
-              _zz_b_indices_5 = 3'b100;
+            if(when_VecAlu_l81_5) begin
+              _zz_b_indices_5 = 3'b011;
             end else begin
-              if(when_VecAlu_l80_5) begin
-                _zz_b_indices_5 = 3'b101;
+              if(when_VecAlu_l82_5) begin
+                _zz_b_indices_5 = 3'b100;
               end else begin
-                if(when_VecAlu_l81_5) begin
-                  _zz_b_indices_5 = 3'b110;
+                if(when_VecAlu_l83_5) begin
+                  _zz_b_indices_5 = 3'b101;
                 end else begin
-                  _zz_b_indices_5 = 3'b111;
+                  if(when_VecAlu_l84_5) begin
+                    _zz_b_indices_5 = 3'b110;
+                  end else begin
+                    _zz_b_indices_5 = 3'b111;
+                  end
                 end
               end
             end
@@ -3419,38 +3456,43 @@ module VecAlu (
     end
   end
 
-  assign when_VecAlu_l76_5 = (_zz_when_VecAlu_l75_5 < 15'h4000);
-  assign when_VecAlu_l77_5 = (_zz_when_VecAlu_l75_5 < 15'h4200);
-  assign when_VecAlu_l78_5 = (_zz_when_VecAlu_l75_5 < 15'h4400);
-  assign when_VecAlu_l79_5 = (_zz_when_VecAlu_l75_5 < 15'h4500);
-  assign when_VecAlu_l80_5 = (_zz_when_VecAlu_l75_5 < 15'h4600);
-  assign when_VecAlu_l81_5 = (_zz_when_VecAlu_l75_5 < 15'h4700);
+  assign when_VecAlu_l78_5 = (_zz_when_VecAlu_l78_5 < 15'h3c00);
+  assign when_VecAlu_l79_5 = (_zz_when_VecAlu_l78_5 < 15'h4000);
+  assign when_VecAlu_l80_5 = (_zz_when_VecAlu_l78_5 < 15'h4200);
+  assign when_VecAlu_l81_5 = (_zz_when_VecAlu_l78_5 < 15'h4400);
+  assign when_VecAlu_l82_5 = (_zz_when_VecAlu_l78_5 < 15'h4500);
+  assign when_VecAlu_l83_5 = (_zz_when_VecAlu_l78_5 < 15'h4600);
+  assign when_VecAlu_l84_5 = (_zz_when_VecAlu_l78_5 < 15'h4700);
   assign b_indices_5 = _zz_b_indices_5;
-  assign _zz_when_VecAlu_l75_6 = b_lanes_6[14 : 0];
-  assign when_VecAlu_l75_6 = (_zz_when_VecAlu_l75_6 < 15'h3c00);
+  assign _zz_when_VecAlu_l78_6 = b_lanes_6[14 : 0];
+  assign when_VecAlu_l76_6 = ((b_lanes_6[14 : 10] == 5'h1f) && (b_lanes_6[9 : 0] != 10'h0));
   always @(*) begin
-    if(when_VecAlu_l75_6) begin
+    if(when_VecAlu_l76_6) begin
       _zz_b_indices_6 = 3'b000;
     end else begin
-      if(when_VecAlu_l76_6) begin
-        _zz_b_indices_6 = 3'b001;
+      if(when_VecAlu_l78_6) begin
+        _zz_b_indices_6 = 3'b000;
       end else begin
-        if(when_VecAlu_l77_6) begin
-          _zz_b_indices_6 = 3'b010;
+        if(when_VecAlu_l79_6) begin
+          _zz_b_indices_6 = 3'b001;
         end else begin
-          if(when_VecAlu_l78_6) begin
-            _zz_b_indices_6 = 3'b011;
+          if(when_VecAlu_l80_6) begin
+            _zz_b_indices_6 = 3'b010;
           end else begin
-            if(when_VecAlu_l79_6) begin
-              _zz_b_indices_6 = 3'b100;
+            if(when_VecAlu_l81_6) begin
+              _zz_b_indices_6 = 3'b011;
             end else begin
-              if(when_VecAlu_l80_6) begin
-                _zz_b_indices_6 = 3'b101;
+              if(when_VecAlu_l82_6) begin
+                _zz_b_indices_6 = 3'b100;
               end else begin
-                if(when_VecAlu_l81_6) begin
-                  _zz_b_indices_6 = 3'b110;
+                if(when_VecAlu_l83_6) begin
+                  _zz_b_indices_6 = 3'b101;
                 end else begin
-                  _zz_b_indices_6 = 3'b111;
+                  if(when_VecAlu_l84_6) begin
+                    _zz_b_indices_6 = 3'b110;
+                  end else begin
+                    _zz_b_indices_6 = 3'b111;
+                  end
                 end
               end
             end
@@ -3460,38 +3502,43 @@ module VecAlu (
     end
   end
 
-  assign when_VecAlu_l76_6 = (_zz_when_VecAlu_l75_6 < 15'h4000);
-  assign when_VecAlu_l77_6 = (_zz_when_VecAlu_l75_6 < 15'h4200);
-  assign when_VecAlu_l78_6 = (_zz_when_VecAlu_l75_6 < 15'h4400);
-  assign when_VecAlu_l79_6 = (_zz_when_VecAlu_l75_6 < 15'h4500);
-  assign when_VecAlu_l80_6 = (_zz_when_VecAlu_l75_6 < 15'h4600);
-  assign when_VecAlu_l81_6 = (_zz_when_VecAlu_l75_6 < 15'h4700);
+  assign when_VecAlu_l78_6 = (_zz_when_VecAlu_l78_6 < 15'h3c00);
+  assign when_VecAlu_l79_6 = (_zz_when_VecAlu_l78_6 < 15'h4000);
+  assign when_VecAlu_l80_6 = (_zz_when_VecAlu_l78_6 < 15'h4200);
+  assign when_VecAlu_l81_6 = (_zz_when_VecAlu_l78_6 < 15'h4400);
+  assign when_VecAlu_l82_6 = (_zz_when_VecAlu_l78_6 < 15'h4500);
+  assign when_VecAlu_l83_6 = (_zz_when_VecAlu_l78_6 < 15'h4600);
+  assign when_VecAlu_l84_6 = (_zz_when_VecAlu_l78_6 < 15'h4700);
   assign b_indices_6 = _zz_b_indices_6;
-  assign _zz_when_VecAlu_l75_7 = b_lanes_7[14 : 0];
-  assign when_VecAlu_l75_7 = (_zz_when_VecAlu_l75_7 < 15'h3c00);
+  assign _zz_when_VecAlu_l78_7 = b_lanes_7[14 : 0];
+  assign when_VecAlu_l76_7 = ((b_lanes_7[14 : 10] == 5'h1f) && (b_lanes_7[9 : 0] != 10'h0));
   always @(*) begin
-    if(when_VecAlu_l75_7) begin
+    if(when_VecAlu_l76_7) begin
       _zz_b_indices_7 = 3'b000;
     end else begin
-      if(when_VecAlu_l76_7) begin
-        _zz_b_indices_7 = 3'b001;
+      if(when_VecAlu_l78_7) begin
+        _zz_b_indices_7 = 3'b000;
       end else begin
-        if(when_VecAlu_l77_7) begin
-          _zz_b_indices_7 = 3'b010;
+        if(when_VecAlu_l79_7) begin
+          _zz_b_indices_7 = 3'b001;
         end else begin
-          if(when_VecAlu_l78_7) begin
-            _zz_b_indices_7 = 3'b011;
+          if(when_VecAlu_l80_7) begin
+            _zz_b_indices_7 = 3'b010;
           end else begin
-            if(when_VecAlu_l79_7) begin
-              _zz_b_indices_7 = 3'b100;
+            if(when_VecAlu_l81_7) begin
+              _zz_b_indices_7 = 3'b011;
             end else begin
-              if(when_VecAlu_l80_7) begin
-                _zz_b_indices_7 = 3'b101;
+              if(when_VecAlu_l82_7) begin
+                _zz_b_indices_7 = 3'b100;
               end else begin
-                if(when_VecAlu_l81_7) begin
-                  _zz_b_indices_7 = 3'b110;
+                if(when_VecAlu_l83_7) begin
+                  _zz_b_indices_7 = 3'b101;
                 end else begin
-                  _zz_b_indices_7 = 3'b111;
+                  if(when_VecAlu_l84_7) begin
+                    _zz_b_indices_7 = 3'b110;
+                  end else begin
+                    _zz_b_indices_7 = 3'b111;
+                  end
                 end
               end
             end
@@ -3501,12 +3548,13 @@ module VecAlu (
     end
   end
 
-  assign when_VecAlu_l76_7 = (_zz_when_VecAlu_l75_7 < 15'h4000);
-  assign when_VecAlu_l77_7 = (_zz_when_VecAlu_l75_7 < 15'h4200);
-  assign when_VecAlu_l78_7 = (_zz_when_VecAlu_l75_7 < 15'h4400);
-  assign when_VecAlu_l79_7 = (_zz_when_VecAlu_l75_7 < 15'h4500);
-  assign when_VecAlu_l80_7 = (_zz_when_VecAlu_l75_7 < 15'h4600);
-  assign when_VecAlu_l81_7 = (_zz_when_VecAlu_l75_7 < 15'h4700);
+  assign when_VecAlu_l78_7 = (_zz_when_VecAlu_l78_7 < 15'h3c00);
+  assign when_VecAlu_l79_7 = (_zz_when_VecAlu_l78_7 < 15'h4000);
+  assign when_VecAlu_l80_7 = (_zz_when_VecAlu_l78_7 < 15'h4200);
+  assign when_VecAlu_l81_7 = (_zz_when_VecAlu_l78_7 < 15'h4400);
+  assign when_VecAlu_l82_7 = (_zz_when_VecAlu_l78_7 < 15'h4500);
+  assign when_VecAlu_l83_7 = (_zz_when_VecAlu_l78_7 < 15'h4600);
+  assign when_VecAlu_l84_7 = (_zz_when_VecAlu_l78_7 < 15'h4700);
   assign b_indices_7 = _zz_b_indices_7;
   assign gather_result_0 = _zz_gather_result_0;
   assign gather_result_1 = _zz_gather_result_1;
@@ -3518,292 +3566,292 @@ module VecAlu (
   assign gather_result_7 = _zz_gather_result_7;
   always @(*) begin
     scatter_result_0 = 16'h0;
-    if(when_VecAlu_l106) begin
+    if(when_VecAlu_l109) begin
       scatter_result_0 = a_lanes_0;
     end
-    if(when_VecAlu_l106_1) begin
+    if(when_VecAlu_l109_1) begin
       scatter_result_0 = a_lanes_1;
     end
-    if(when_VecAlu_l106_2) begin
+    if(when_VecAlu_l109_2) begin
       scatter_result_0 = a_lanes_2;
     end
-    if(when_VecAlu_l106_3) begin
+    if(when_VecAlu_l109_3) begin
       scatter_result_0 = a_lanes_3;
     end
-    if(when_VecAlu_l106_4) begin
+    if(when_VecAlu_l109_4) begin
       scatter_result_0 = a_lanes_4;
     end
-    if(when_VecAlu_l106_5) begin
+    if(when_VecAlu_l109_5) begin
       scatter_result_0 = a_lanes_5;
     end
-    if(when_VecAlu_l106_6) begin
+    if(when_VecAlu_l109_6) begin
       scatter_result_0 = a_lanes_6;
     end
-    if(when_VecAlu_l106_7) begin
+    if(when_VecAlu_l109_7) begin
       scatter_result_0 = a_lanes_7;
     end
   end
 
-  assign when_VecAlu_l106 = (b_indices_0 == 3'b000);
-  assign when_VecAlu_l106_1 = (b_indices_1 == 3'b000);
-  assign when_VecAlu_l106_2 = (b_indices_2 == 3'b000);
-  assign when_VecAlu_l106_3 = (b_indices_3 == 3'b000);
-  assign when_VecAlu_l106_4 = (b_indices_4 == 3'b000);
-  assign when_VecAlu_l106_5 = (b_indices_5 == 3'b000);
-  assign when_VecAlu_l106_6 = (b_indices_6 == 3'b000);
-  assign when_VecAlu_l106_7 = (b_indices_7 == 3'b000);
+  assign when_VecAlu_l109 = (b_indices_0 == 3'b000);
+  assign when_VecAlu_l109_1 = (b_indices_1 == 3'b000);
+  assign when_VecAlu_l109_2 = (b_indices_2 == 3'b000);
+  assign when_VecAlu_l109_3 = (b_indices_3 == 3'b000);
+  assign when_VecAlu_l109_4 = (b_indices_4 == 3'b000);
+  assign when_VecAlu_l109_5 = (b_indices_5 == 3'b000);
+  assign when_VecAlu_l109_6 = (b_indices_6 == 3'b000);
+  assign when_VecAlu_l109_7 = (b_indices_7 == 3'b000);
   always @(*) begin
     scatter_result_1 = 16'h0;
-    if(when_VecAlu_l106_8) begin
+    if(when_VecAlu_l109_8) begin
       scatter_result_1 = a_lanes_0;
     end
-    if(when_VecAlu_l106_9) begin
+    if(when_VecAlu_l109_9) begin
       scatter_result_1 = a_lanes_1;
     end
-    if(when_VecAlu_l106_10) begin
+    if(when_VecAlu_l109_10) begin
       scatter_result_1 = a_lanes_2;
     end
-    if(when_VecAlu_l106_11) begin
+    if(when_VecAlu_l109_11) begin
       scatter_result_1 = a_lanes_3;
     end
-    if(when_VecAlu_l106_12) begin
+    if(when_VecAlu_l109_12) begin
       scatter_result_1 = a_lanes_4;
     end
-    if(when_VecAlu_l106_13) begin
+    if(when_VecAlu_l109_13) begin
       scatter_result_1 = a_lanes_5;
     end
-    if(when_VecAlu_l106_14) begin
+    if(when_VecAlu_l109_14) begin
       scatter_result_1 = a_lanes_6;
     end
-    if(when_VecAlu_l106_15) begin
+    if(when_VecAlu_l109_15) begin
       scatter_result_1 = a_lanes_7;
     end
   end
 
-  assign when_VecAlu_l106_8 = (b_indices_0 == 3'b001);
-  assign when_VecAlu_l106_9 = (b_indices_1 == 3'b001);
-  assign when_VecAlu_l106_10 = (b_indices_2 == 3'b001);
-  assign when_VecAlu_l106_11 = (b_indices_3 == 3'b001);
-  assign when_VecAlu_l106_12 = (b_indices_4 == 3'b001);
-  assign when_VecAlu_l106_13 = (b_indices_5 == 3'b001);
-  assign when_VecAlu_l106_14 = (b_indices_6 == 3'b001);
-  assign when_VecAlu_l106_15 = (b_indices_7 == 3'b001);
+  assign when_VecAlu_l109_8 = (b_indices_0 == 3'b001);
+  assign when_VecAlu_l109_9 = (b_indices_1 == 3'b001);
+  assign when_VecAlu_l109_10 = (b_indices_2 == 3'b001);
+  assign when_VecAlu_l109_11 = (b_indices_3 == 3'b001);
+  assign when_VecAlu_l109_12 = (b_indices_4 == 3'b001);
+  assign when_VecAlu_l109_13 = (b_indices_5 == 3'b001);
+  assign when_VecAlu_l109_14 = (b_indices_6 == 3'b001);
+  assign when_VecAlu_l109_15 = (b_indices_7 == 3'b001);
   always @(*) begin
     scatter_result_2 = 16'h0;
-    if(when_VecAlu_l106_16) begin
+    if(when_VecAlu_l109_16) begin
       scatter_result_2 = a_lanes_0;
     end
-    if(when_VecAlu_l106_17) begin
+    if(when_VecAlu_l109_17) begin
       scatter_result_2 = a_lanes_1;
     end
-    if(when_VecAlu_l106_18) begin
+    if(when_VecAlu_l109_18) begin
       scatter_result_2 = a_lanes_2;
     end
-    if(when_VecAlu_l106_19) begin
+    if(when_VecAlu_l109_19) begin
       scatter_result_2 = a_lanes_3;
     end
-    if(when_VecAlu_l106_20) begin
+    if(when_VecAlu_l109_20) begin
       scatter_result_2 = a_lanes_4;
     end
-    if(when_VecAlu_l106_21) begin
+    if(when_VecAlu_l109_21) begin
       scatter_result_2 = a_lanes_5;
     end
-    if(when_VecAlu_l106_22) begin
+    if(when_VecAlu_l109_22) begin
       scatter_result_2 = a_lanes_6;
     end
-    if(when_VecAlu_l106_23) begin
+    if(when_VecAlu_l109_23) begin
       scatter_result_2 = a_lanes_7;
     end
   end
 
-  assign when_VecAlu_l106_16 = (b_indices_0 == 3'b010);
-  assign when_VecAlu_l106_17 = (b_indices_1 == 3'b010);
-  assign when_VecAlu_l106_18 = (b_indices_2 == 3'b010);
-  assign when_VecAlu_l106_19 = (b_indices_3 == 3'b010);
-  assign when_VecAlu_l106_20 = (b_indices_4 == 3'b010);
-  assign when_VecAlu_l106_21 = (b_indices_5 == 3'b010);
-  assign when_VecAlu_l106_22 = (b_indices_6 == 3'b010);
-  assign when_VecAlu_l106_23 = (b_indices_7 == 3'b010);
+  assign when_VecAlu_l109_16 = (b_indices_0 == 3'b010);
+  assign when_VecAlu_l109_17 = (b_indices_1 == 3'b010);
+  assign when_VecAlu_l109_18 = (b_indices_2 == 3'b010);
+  assign when_VecAlu_l109_19 = (b_indices_3 == 3'b010);
+  assign when_VecAlu_l109_20 = (b_indices_4 == 3'b010);
+  assign when_VecAlu_l109_21 = (b_indices_5 == 3'b010);
+  assign when_VecAlu_l109_22 = (b_indices_6 == 3'b010);
+  assign when_VecAlu_l109_23 = (b_indices_7 == 3'b010);
   always @(*) begin
     scatter_result_3 = 16'h0;
-    if(when_VecAlu_l106_24) begin
+    if(when_VecAlu_l109_24) begin
       scatter_result_3 = a_lanes_0;
     end
-    if(when_VecAlu_l106_25) begin
+    if(when_VecAlu_l109_25) begin
       scatter_result_3 = a_lanes_1;
     end
-    if(when_VecAlu_l106_26) begin
+    if(when_VecAlu_l109_26) begin
       scatter_result_3 = a_lanes_2;
     end
-    if(when_VecAlu_l106_27) begin
+    if(when_VecAlu_l109_27) begin
       scatter_result_3 = a_lanes_3;
     end
-    if(when_VecAlu_l106_28) begin
+    if(when_VecAlu_l109_28) begin
       scatter_result_3 = a_lanes_4;
     end
-    if(when_VecAlu_l106_29) begin
+    if(when_VecAlu_l109_29) begin
       scatter_result_3 = a_lanes_5;
     end
-    if(when_VecAlu_l106_30) begin
+    if(when_VecAlu_l109_30) begin
       scatter_result_3 = a_lanes_6;
     end
-    if(when_VecAlu_l106_31) begin
+    if(when_VecAlu_l109_31) begin
       scatter_result_3 = a_lanes_7;
     end
   end
 
-  assign when_VecAlu_l106_24 = (b_indices_0 == 3'b011);
-  assign when_VecAlu_l106_25 = (b_indices_1 == 3'b011);
-  assign when_VecAlu_l106_26 = (b_indices_2 == 3'b011);
-  assign when_VecAlu_l106_27 = (b_indices_3 == 3'b011);
-  assign when_VecAlu_l106_28 = (b_indices_4 == 3'b011);
-  assign when_VecAlu_l106_29 = (b_indices_5 == 3'b011);
-  assign when_VecAlu_l106_30 = (b_indices_6 == 3'b011);
-  assign when_VecAlu_l106_31 = (b_indices_7 == 3'b011);
+  assign when_VecAlu_l109_24 = (b_indices_0 == 3'b011);
+  assign when_VecAlu_l109_25 = (b_indices_1 == 3'b011);
+  assign when_VecAlu_l109_26 = (b_indices_2 == 3'b011);
+  assign when_VecAlu_l109_27 = (b_indices_3 == 3'b011);
+  assign when_VecAlu_l109_28 = (b_indices_4 == 3'b011);
+  assign when_VecAlu_l109_29 = (b_indices_5 == 3'b011);
+  assign when_VecAlu_l109_30 = (b_indices_6 == 3'b011);
+  assign when_VecAlu_l109_31 = (b_indices_7 == 3'b011);
   always @(*) begin
     scatter_result_4 = 16'h0;
-    if(when_VecAlu_l106_32) begin
+    if(when_VecAlu_l109_32) begin
       scatter_result_4 = a_lanes_0;
     end
-    if(when_VecAlu_l106_33) begin
+    if(when_VecAlu_l109_33) begin
       scatter_result_4 = a_lanes_1;
     end
-    if(when_VecAlu_l106_34) begin
+    if(when_VecAlu_l109_34) begin
       scatter_result_4 = a_lanes_2;
     end
-    if(when_VecAlu_l106_35) begin
+    if(when_VecAlu_l109_35) begin
       scatter_result_4 = a_lanes_3;
     end
-    if(when_VecAlu_l106_36) begin
+    if(when_VecAlu_l109_36) begin
       scatter_result_4 = a_lanes_4;
     end
-    if(when_VecAlu_l106_37) begin
+    if(when_VecAlu_l109_37) begin
       scatter_result_4 = a_lanes_5;
     end
-    if(when_VecAlu_l106_38) begin
+    if(when_VecAlu_l109_38) begin
       scatter_result_4 = a_lanes_6;
     end
-    if(when_VecAlu_l106_39) begin
+    if(when_VecAlu_l109_39) begin
       scatter_result_4 = a_lanes_7;
     end
   end
 
-  assign when_VecAlu_l106_32 = (b_indices_0 == 3'b100);
-  assign when_VecAlu_l106_33 = (b_indices_1 == 3'b100);
-  assign when_VecAlu_l106_34 = (b_indices_2 == 3'b100);
-  assign when_VecAlu_l106_35 = (b_indices_3 == 3'b100);
-  assign when_VecAlu_l106_36 = (b_indices_4 == 3'b100);
-  assign when_VecAlu_l106_37 = (b_indices_5 == 3'b100);
-  assign when_VecAlu_l106_38 = (b_indices_6 == 3'b100);
-  assign when_VecAlu_l106_39 = (b_indices_7 == 3'b100);
+  assign when_VecAlu_l109_32 = (b_indices_0 == 3'b100);
+  assign when_VecAlu_l109_33 = (b_indices_1 == 3'b100);
+  assign when_VecAlu_l109_34 = (b_indices_2 == 3'b100);
+  assign when_VecAlu_l109_35 = (b_indices_3 == 3'b100);
+  assign when_VecAlu_l109_36 = (b_indices_4 == 3'b100);
+  assign when_VecAlu_l109_37 = (b_indices_5 == 3'b100);
+  assign when_VecAlu_l109_38 = (b_indices_6 == 3'b100);
+  assign when_VecAlu_l109_39 = (b_indices_7 == 3'b100);
   always @(*) begin
     scatter_result_5 = 16'h0;
-    if(when_VecAlu_l106_40) begin
+    if(when_VecAlu_l109_40) begin
       scatter_result_5 = a_lanes_0;
     end
-    if(when_VecAlu_l106_41) begin
+    if(when_VecAlu_l109_41) begin
       scatter_result_5 = a_lanes_1;
     end
-    if(when_VecAlu_l106_42) begin
+    if(when_VecAlu_l109_42) begin
       scatter_result_5 = a_lanes_2;
     end
-    if(when_VecAlu_l106_43) begin
+    if(when_VecAlu_l109_43) begin
       scatter_result_5 = a_lanes_3;
     end
-    if(when_VecAlu_l106_44) begin
+    if(when_VecAlu_l109_44) begin
       scatter_result_5 = a_lanes_4;
     end
-    if(when_VecAlu_l106_45) begin
+    if(when_VecAlu_l109_45) begin
       scatter_result_5 = a_lanes_5;
     end
-    if(when_VecAlu_l106_46) begin
+    if(when_VecAlu_l109_46) begin
       scatter_result_5 = a_lanes_6;
     end
-    if(when_VecAlu_l106_47) begin
+    if(when_VecAlu_l109_47) begin
       scatter_result_5 = a_lanes_7;
     end
   end
 
-  assign when_VecAlu_l106_40 = (b_indices_0 == 3'b101);
-  assign when_VecAlu_l106_41 = (b_indices_1 == 3'b101);
-  assign when_VecAlu_l106_42 = (b_indices_2 == 3'b101);
-  assign when_VecAlu_l106_43 = (b_indices_3 == 3'b101);
-  assign when_VecAlu_l106_44 = (b_indices_4 == 3'b101);
-  assign when_VecAlu_l106_45 = (b_indices_5 == 3'b101);
-  assign when_VecAlu_l106_46 = (b_indices_6 == 3'b101);
-  assign when_VecAlu_l106_47 = (b_indices_7 == 3'b101);
+  assign when_VecAlu_l109_40 = (b_indices_0 == 3'b101);
+  assign when_VecAlu_l109_41 = (b_indices_1 == 3'b101);
+  assign when_VecAlu_l109_42 = (b_indices_2 == 3'b101);
+  assign when_VecAlu_l109_43 = (b_indices_3 == 3'b101);
+  assign when_VecAlu_l109_44 = (b_indices_4 == 3'b101);
+  assign when_VecAlu_l109_45 = (b_indices_5 == 3'b101);
+  assign when_VecAlu_l109_46 = (b_indices_6 == 3'b101);
+  assign when_VecAlu_l109_47 = (b_indices_7 == 3'b101);
   always @(*) begin
     scatter_result_6 = 16'h0;
-    if(when_VecAlu_l106_48) begin
+    if(when_VecAlu_l109_48) begin
       scatter_result_6 = a_lanes_0;
     end
-    if(when_VecAlu_l106_49) begin
+    if(when_VecAlu_l109_49) begin
       scatter_result_6 = a_lanes_1;
     end
-    if(when_VecAlu_l106_50) begin
+    if(when_VecAlu_l109_50) begin
       scatter_result_6 = a_lanes_2;
     end
-    if(when_VecAlu_l106_51) begin
+    if(when_VecAlu_l109_51) begin
       scatter_result_6 = a_lanes_3;
     end
-    if(when_VecAlu_l106_52) begin
+    if(when_VecAlu_l109_52) begin
       scatter_result_6 = a_lanes_4;
     end
-    if(when_VecAlu_l106_53) begin
+    if(when_VecAlu_l109_53) begin
       scatter_result_6 = a_lanes_5;
     end
-    if(when_VecAlu_l106_54) begin
+    if(when_VecAlu_l109_54) begin
       scatter_result_6 = a_lanes_6;
     end
-    if(when_VecAlu_l106_55) begin
+    if(when_VecAlu_l109_55) begin
       scatter_result_6 = a_lanes_7;
     end
   end
 
-  assign when_VecAlu_l106_48 = (b_indices_0 == 3'b110);
-  assign when_VecAlu_l106_49 = (b_indices_1 == 3'b110);
-  assign when_VecAlu_l106_50 = (b_indices_2 == 3'b110);
-  assign when_VecAlu_l106_51 = (b_indices_3 == 3'b110);
-  assign when_VecAlu_l106_52 = (b_indices_4 == 3'b110);
-  assign when_VecAlu_l106_53 = (b_indices_5 == 3'b110);
-  assign when_VecAlu_l106_54 = (b_indices_6 == 3'b110);
-  assign when_VecAlu_l106_55 = (b_indices_7 == 3'b110);
+  assign when_VecAlu_l109_48 = (b_indices_0 == 3'b110);
+  assign when_VecAlu_l109_49 = (b_indices_1 == 3'b110);
+  assign when_VecAlu_l109_50 = (b_indices_2 == 3'b110);
+  assign when_VecAlu_l109_51 = (b_indices_3 == 3'b110);
+  assign when_VecAlu_l109_52 = (b_indices_4 == 3'b110);
+  assign when_VecAlu_l109_53 = (b_indices_5 == 3'b110);
+  assign when_VecAlu_l109_54 = (b_indices_6 == 3'b110);
+  assign when_VecAlu_l109_55 = (b_indices_7 == 3'b110);
   always @(*) begin
     scatter_result_7 = 16'h0;
-    if(when_VecAlu_l106_56) begin
+    if(when_VecAlu_l109_56) begin
       scatter_result_7 = a_lanes_0;
     end
-    if(when_VecAlu_l106_57) begin
+    if(when_VecAlu_l109_57) begin
       scatter_result_7 = a_lanes_1;
     end
-    if(when_VecAlu_l106_58) begin
+    if(when_VecAlu_l109_58) begin
       scatter_result_7 = a_lanes_2;
     end
-    if(when_VecAlu_l106_59) begin
+    if(when_VecAlu_l109_59) begin
       scatter_result_7 = a_lanes_3;
     end
-    if(when_VecAlu_l106_60) begin
+    if(when_VecAlu_l109_60) begin
       scatter_result_7 = a_lanes_4;
     end
-    if(when_VecAlu_l106_61) begin
+    if(when_VecAlu_l109_61) begin
       scatter_result_7 = a_lanes_5;
     end
-    if(when_VecAlu_l106_62) begin
+    if(when_VecAlu_l109_62) begin
       scatter_result_7 = a_lanes_6;
     end
-    if(when_VecAlu_l106_63) begin
+    if(when_VecAlu_l109_63) begin
       scatter_result_7 = a_lanes_7;
     end
   end
 
-  assign when_VecAlu_l106_56 = (b_indices_0 == 3'b111);
-  assign when_VecAlu_l106_57 = (b_indices_1 == 3'b111);
-  assign when_VecAlu_l106_58 = (b_indices_2 == 3'b111);
-  assign when_VecAlu_l106_59 = (b_indices_3 == 3'b111);
-  assign when_VecAlu_l106_60 = (b_indices_4 == 3'b111);
-  assign when_VecAlu_l106_61 = (b_indices_5 == 3'b111);
-  assign when_VecAlu_l106_62 = (b_indices_6 == 3'b111);
-  assign when_VecAlu_l106_63 = (b_indices_7 == 3'b111);
+  assign when_VecAlu_l109_56 = (b_indices_0 == 3'b111);
+  assign when_VecAlu_l109_57 = (b_indices_1 == 3'b111);
+  assign when_VecAlu_l109_58 = (b_indices_2 == 3'b111);
+  assign when_VecAlu_l109_59 = (b_indices_3 == 3'b111);
+  assign when_VecAlu_l109_60 = (b_indices_4 == 3'b111);
+  assign when_VecAlu_l109_61 = (b_indices_5 == 3'b111);
+  assign when_VecAlu_l109_62 = (b_indices_6 == 3'b111);
+  assign when_VecAlu_l109_63 = (b_indices_7 == 3'b111);
   assign _zz_scale_result_0_1 = (a_lanes_0[15] ^ b_lanes_0[15]);
   assign _zz_when_Fp16Ops_l70 = (a_lanes_0[14 : 0] == 15'h0);
   assign _zz_when_Fp16Ops_l70_1 = (b_lanes_0[14 : 0] == 15'h0);
@@ -4356,21 +4404,21 @@ module VecAlu (
   assign when_Fp16Ops_l72_7 = (_zz_when_Fp16Ops_l70_30 || _zz_when_Fp16Ops_l70_31);
   assign when_Fp16Ops_l74_7 = (_zz_when_Fp16Ops_l70_28 || _zz_when_Fp16Ops_l70_29);
   assign scale_result_7 = _zz_scale_result_7;
-  assign _zz_when_VecAlu_l133 = b_lanes_0[15];
-  assign _zz_when_VecAlu_l133_1 = a_lanes_0[15];
-  assign _zz_when_VecAlu_l133_2 = b_lanes_0[14 : 0];
-  assign _zz_when_VecAlu_l133_3 = a_lanes_0[14 : 0];
-  assign when_VecAlu_l133 = (((((! _zz_when_VecAlu_l133) && _zz_when_VecAlu_l133_1) && (! ((b_lanes_0[14 : 0] == 15'h0) && (a_lanes_0[14 : 0] == 15'h0)))) || (((! _zz_when_VecAlu_l133) && (! _zz_when_VecAlu_l133_1)) && (_zz_when_VecAlu_l133_3 < _zz_when_VecAlu_l133_2))) || ((_zz_when_VecAlu_l133 && _zz_when_VecAlu_l133_1) && (_zz_when_VecAlu_l133_2 < _zz_when_VecAlu_l133_3)));
-  assign _zz_when_VecAlu_l135 = a_lanes_0[15];
-  assign _zz_when_VecAlu_l135_1 = b_lanes_1[15];
-  assign _zz_when_VecAlu_l135_2 = a_lanes_0[14 : 0];
-  assign _zz_when_VecAlu_l135_3 = b_lanes_1[14 : 0];
-  assign when_VecAlu_l135 = (((((! _zz_when_VecAlu_l135) && _zz_when_VecAlu_l135_1) && (! ((a_lanes_0[14 : 0] == 15'h0) && (b_lanes_1[14 : 0] == 15'h0)))) || (((! _zz_when_VecAlu_l135) && (! _zz_when_VecAlu_l135_1)) && (_zz_when_VecAlu_l135_3 < _zz_when_VecAlu_l135_2))) || ((_zz_when_VecAlu_l135 && _zz_when_VecAlu_l135_1) && (_zz_when_VecAlu_l135_2 < _zz_when_VecAlu_l135_3)));
+  assign _zz_when_VecAlu_l136 = b_lanes_0[15];
+  assign _zz_when_VecAlu_l136_1 = a_lanes_0[15];
+  assign _zz_when_VecAlu_l136_2 = b_lanes_0[14 : 0];
+  assign _zz_when_VecAlu_l136_3 = a_lanes_0[14 : 0];
+  assign when_VecAlu_l136 = (((((! _zz_when_VecAlu_l136) && _zz_when_VecAlu_l136_1) && (! ((b_lanes_0[14 : 0] == 15'h0) && (a_lanes_0[14 : 0] == 15'h0)))) || (((! _zz_when_VecAlu_l136) && (! _zz_when_VecAlu_l136_1)) && (_zz_when_VecAlu_l136_3 < _zz_when_VecAlu_l136_2))) || ((_zz_when_VecAlu_l136 && _zz_when_VecAlu_l136_1) && (_zz_when_VecAlu_l136_2 < _zz_when_VecAlu_l136_3)));
+  assign _zz_when_VecAlu_l138 = a_lanes_0[15];
+  assign _zz_when_VecAlu_l138_1 = b_lanes_1[15];
+  assign _zz_when_VecAlu_l138_2 = a_lanes_0[14 : 0];
+  assign _zz_when_VecAlu_l138_3 = b_lanes_1[14 : 0];
+  assign when_VecAlu_l138 = (((((! _zz_when_VecAlu_l138) && _zz_when_VecAlu_l138_1) && (! ((a_lanes_0[14 : 0] == 15'h0) && (b_lanes_1[14 : 0] == 15'h0)))) || (((! _zz_when_VecAlu_l138) && (! _zz_when_VecAlu_l138_1)) && (_zz_when_VecAlu_l138_3 < _zz_when_VecAlu_l138_2))) || ((_zz_when_VecAlu_l138 && _zz_when_VecAlu_l138_1) && (_zz_when_VecAlu_l138_2 < _zz_when_VecAlu_l138_3)));
   always @(*) begin
-    if(when_VecAlu_l133) begin
+    if(when_VecAlu_l136) begin
       clamp_result_0 = b_lanes_0;
     end else begin
-      if(when_VecAlu_l135) begin
+      if(when_VecAlu_l138) begin
         clamp_result_0 = b_lanes_1;
       end else begin
         clamp_result_0 = a_lanes_0;
@@ -4378,21 +4426,21 @@ module VecAlu (
     end
   end
 
-  assign _zz_when_VecAlu_l133_4 = b_lanes_0[15];
-  assign _zz_when_VecAlu_l133_5 = a_lanes_1[15];
-  assign _zz_when_VecAlu_l133_6 = b_lanes_0[14 : 0];
-  assign _zz_when_VecAlu_l133_7 = a_lanes_1[14 : 0];
-  assign when_VecAlu_l133_1 = (((((! _zz_when_VecAlu_l133_4) && _zz_when_VecAlu_l133_5) && (! ((b_lanes_0[14 : 0] == 15'h0) && (a_lanes_1[14 : 0] == 15'h0)))) || (((! _zz_when_VecAlu_l133_4) && (! _zz_when_VecAlu_l133_5)) && (_zz_when_VecAlu_l133_7 < _zz_when_VecAlu_l133_6))) || ((_zz_when_VecAlu_l133_4 && _zz_when_VecAlu_l133_5) && (_zz_when_VecAlu_l133_6 < _zz_when_VecAlu_l133_7)));
-  assign _zz_when_VecAlu_l135_4 = a_lanes_1[15];
-  assign _zz_when_VecAlu_l135_5 = b_lanes_1[15];
-  assign _zz_when_VecAlu_l135_6 = a_lanes_1[14 : 0];
-  assign _zz_when_VecAlu_l135_7 = b_lanes_1[14 : 0];
-  assign when_VecAlu_l135_1 = (((((! _zz_when_VecAlu_l135_4) && _zz_when_VecAlu_l135_5) && (! ((a_lanes_1[14 : 0] == 15'h0) && (b_lanes_1[14 : 0] == 15'h0)))) || (((! _zz_when_VecAlu_l135_4) && (! _zz_when_VecAlu_l135_5)) && (_zz_when_VecAlu_l135_7 < _zz_when_VecAlu_l135_6))) || ((_zz_when_VecAlu_l135_4 && _zz_when_VecAlu_l135_5) && (_zz_when_VecAlu_l135_6 < _zz_when_VecAlu_l135_7)));
+  assign _zz_when_VecAlu_l136_4 = b_lanes_0[15];
+  assign _zz_when_VecAlu_l136_5 = a_lanes_1[15];
+  assign _zz_when_VecAlu_l136_6 = b_lanes_0[14 : 0];
+  assign _zz_when_VecAlu_l136_7 = a_lanes_1[14 : 0];
+  assign when_VecAlu_l136_1 = (((((! _zz_when_VecAlu_l136_4) && _zz_when_VecAlu_l136_5) && (! ((b_lanes_0[14 : 0] == 15'h0) && (a_lanes_1[14 : 0] == 15'h0)))) || (((! _zz_when_VecAlu_l136_4) && (! _zz_when_VecAlu_l136_5)) && (_zz_when_VecAlu_l136_7 < _zz_when_VecAlu_l136_6))) || ((_zz_when_VecAlu_l136_4 && _zz_when_VecAlu_l136_5) && (_zz_when_VecAlu_l136_6 < _zz_when_VecAlu_l136_7)));
+  assign _zz_when_VecAlu_l138_4 = a_lanes_1[15];
+  assign _zz_when_VecAlu_l138_5 = b_lanes_1[15];
+  assign _zz_when_VecAlu_l138_6 = a_lanes_1[14 : 0];
+  assign _zz_when_VecAlu_l138_7 = b_lanes_1[14 : 0];
+  assign when_VecAlu_l138_1 = (((((! _zz_when_VecAlu_l138_4) && _zz_when_VecAlu_l138_5) && (! ((a_lanes_1[14 : 0] == 15'h0) && (b_lanes_1[14 : 0] == 15'h0)))) || (((! _zz_when_VecAlu_l138_4) && (! _zz_when_VecAlu_l138_5)) && (_zz_when_VecAlu_l138_7 < _zz_when_VecAlu_l138_6))) || ((_zz_when_VecAlu_l138_4 && _zz_when_VecAlu_l138_5) && (_zz_when_VecAlu_l138_6 < _zz_when_VecAlu_l138_7)));
   always @(*) begin
-    if(when_VecAlu_l133_1) begin
+    if(when_VecAlu_l136_1) begin
       clamp_result_1 = b_lanes_0;
     end else begin
-      if(when_VecAlu_l135_1) begin
+      if(when_VecAlu_l138_1) begin
         clamp_result_1 = b_lanes_1;
       end else begin
         clamp_result_1 = a_lanes_1;
@@ -4400,21 +4448,21 @@ module VecAlu (
     end
   end
 
-  assign _zz_when_VecAlu_l133_8 = b_lanes_0[15];
-  assign _zz_when_VecAlu_l133_9 = a_lanes_2[15];
-  assign _zz_when_VecAlu_l133_10 = b_lanes_0[14 : 0];
-  assign _zz_when_VecAlu_l133_11 = a_lanes_2[14 : 0];
-  assign when_VecAlu_l133_2 = (((((! _zz_when_VecAlu_l133_8) && _zz_when_VecAlu_l133_9) && (! ((b_lanes_0[14 : 0] == 15'h0) && (a_lanes_2[14 : 0] == 15'h0)))) || (((! _zz_when_VecAlu_l133_8) && (! _zz_when_VecAlu_l133_9)) && (_zz_when_VecAlu_l133_11 < _zz_when_VecAlu_l133_10))) || ((_zz_when_VecAlu_l133_8 && _zz_when_VecAlu_l133_9) && (_zz_when_VecAlu_l133_10 < _zz_when_VecAlu_l133_11)));
-  assign _zz_when_VecAlu_l135_8 = a_lanes_2[15];
-  assign _zz_when_VecAlu_l135_9 = b_lanes_1[15];
-  assign _zz_when_VecAlu_l135_10 = a_lanes_2[14 : 0];
-  assign _zz_when_VecAlu_l135_11 = b_lanes_1[14 : 0];
-  assign when_VecAlu_l135_2 = (((((! _zz_when_VecAlu_l135_8) && _zz_when_VecAlu_l135_9) && (! ((a_lanes_2[14 : 0] == 15'h0) && (b_lanes_1[14 : 0] == 15'h0)))) || (((! _zz_when_VecAlu_l135_8) && (! _zz_when_VecAlu_l135_9)) && (_zz_when_VecAlu_l135_11 < _zz_when_VecAlu_l135_10))) || ((_zz_when_VecAlu_l135_8 && _zz_when_VecAlu_l135_9) && (_zz_when_VecAlu_l135_10 < _zz_when_VecAlu_l135_11)));
+  assign _zz_when_VecAlu_l136_8 = b_lanes_0[15];
+  assign _zz_when_VecAlu_l136_9 = a_lanes_2[15];
+  assign _zz_when_VecAlu_l136_10 = b_lanes_0[14 : 0];
+  assign _zz_when_VecAlu_l136_11 = a_lanes_2[14 : 0];
+  assign when_VecAlu_l136_2 = (((((! _zz_when_VecAlu_l136_8) && _zz_when_VecAlu_l136_9) && (! ((b_lanes_0[14 : 0] == 15'h0) && (a_lanes_2[14 : 0] == 15'h0)))) || (((! _zz_when_VecAlu_l136_8) && (! _zz_when_VecAlu_l136_9)) && (_zz_when_VecAlu_l136_11 < _zz_when_VecAlu_l136_10))) || ((_zz_when_VecAlu_l136_8 && _zz_when_VecAlu_l136_9) && (_zz_when_VecAlu_l136_10 < _zz_when_VecAlu_l136_11)));
+  assign _zz_when_VecAlu_l138_8 = a_lanes_2[15];
+  assign _zz_when_VecAlu_l138_9 = b_lanes_1[15];
+  assign _zz_when_VecAlu_l138_10 = a_lanes_2[14 : 0];
+  assign _zz_when_VecAlu_l138_11 = b_lanes_1[14 : 0];
+  assign when_VecAlu_l138_2 = (((((! _zz_when_VecAlu_l138_8) && _zz_when_VecAlu_l138_9) && (! ((a_lanes_2[14 : 0] == 15'h0) && (b_lanes_1[14 : 0] == 15'h0)))) || (((! _zz_when_VecAlu_l138_8) && (! _zz_when_VecAlu_l138_9)) && (_zz_when_VecAlu_l138_11 < _zz_when_VecAlu_l138_10))) || ((_zz_when_VecAlu_l138_8 && _zz_when_VecAlu_l138_9) && (_zz_when_VecAlu_l138_10 < _zz_when_VecAlu_l138_11)));
   always @(*) begin
-    if(when_VecAlu_l133_2) begin
+    if(when_VecAlu_l136_2) begin
       clamp_result_2 = b_lanes_0;
     end else begin
-      if(when_VecAlu_l135_2) begin
+      if(when_VecAlu_l138_2) begin
         clamp_result_2 = b_lanes_1;
       end else begin
         clamp_result_2 = a_lanes_2;
@@ -4422,21 +4470,21 @@ module VecAlu (
     end
   end
 
-  assign _zz_when_VecAlu_l133_12 = b_lanes_0[15];
-  assign _zz_when_VecAlu_l133_13 = a_lanes_3[15];
-  assign _zz_when_VecAlu_l133_14 = b_lanes_0[14 : 0];
-  assign _zz_when_VecAlu_l133_15 = a_lanes_3[14 : 0];
-  assign when_VecAlu_l133_3 = (((((! _zz_when_VecAlu_l133_12) && _zz_when_VecAlu_l133_13) && (! ((b_lanes_0[14 : 0] == 15'h0) && (a_lanes_3[14 : 0] == 15'h0)))) || (((! _zz_when_VecAlu_l133_12) && (! _zz_when_VecAlu_l133_13)) && (_zz_when_VecAlu_l133_15 < _zz_when_VecAlu_l133_14))) || ((_zz_when_VecAlu_l133_12 && _zz_when_VecAlu_l133_13) && (_zz_when_VecAlu_l133_14 < _zz_when_VecAlu_l133_15)));
-  assign _zz_when_VecAlu_l135_12 = a_lanes_3[15];
-  assign _zz_when_VecAlu_l135_13 = b_lanes_1[15];
-  assign _zz_when_VecAlu_l135_14 = a_lanes_3[14 : 0];
-  assign _zz_when_VecAlu_l135_15 = b_lanes_1[14 : 0];
-  assign when_VecAlu_l135_3 = (((((! _zz_when_VecAlu_l135_12) && _zz_when_VecAlu_l135_13) && (! ((a_lanes_3[14 : 0] == 15'h0) && (b_lanes_1[14 : 0] == 15'h0)))) || (((! _zz_when_VecAlu_l135_12) && (! _zz_when_VecAlu_l135_13)) && (_zz_when_VecAlu_l135_15 < _zz_when_VecAlu_l135_14))) || ((_zz_when_VecAlu_l135_12 && _zz_when_VecAlu_l135_13) && (_zz_when_VecAlu_l135_14 < _zz_when_VecAlu_l135_15)));
+  assign _zz_when_VecAlu_l136_12 = b_lanes_0[15];
+  assign _zz_when_VecAlu_l136_13 = a_lanes_3[15];
+  assign _zz_when_VecAlu_l136_14 = b_lanes_0[14 : 0];
+  assign _zz_when_VecAlu_l136_15 = a_lanes_3[14 : 0];
+  assign when_VecAlu_l136_3 = (((((! _zz_when_VecAlu_l136_12) && _zz_when_VecAlu_l136_13) && (! ((b_lanes_0[14 : 0] == 15'h0) && (a_lanes_3[14 : 0] == 15'h0)))) || (((! _zz_when_VecAlu_l136_12) && (! _zz_when_VecAlu_l136_13)) && (_zz_when_VecAlu_l136_15 < _zz_when_VecAlu_l136_14))) || ((_zz_when_VecAlu_l136_12 && _zz_when_VecAlu_l136_13) && (_zz_when_VecAlu_l136_14 < _zz_when_VecAlu_l136_15)));
+  assign _zz_when_VecAlu_l138_12 = a_lanes_3[15];
+  assign _zz_when_VecAlu_l138_13 = b_lanes_1[15];
+  assign _zz_when_VecAlu_l138_14 = a_lanes_3[14 : 0];
+  assign _zz_when_VecAlu_l138_15 = b_lanes_1[14 : 0];
+  assign when_VecAlu_l138_3 = (((((! _zz_when_VecAlu_l138_12) && _zz_when_VecAlu_l138_13) && (! ((a_lanes_3[14 : 0] == 15'h0) && (b_lanes_1[14 : 0] == 15'h0)))) || (((! _zz_when_VecAlu_l138_12) && (! _zz_when_VecAlu_l138_13)) && (_zz_when_VecAlu_l138_15 < _zz_when_VecAlu_l138_14))) || ((_zz_when_VecAlu_l138_12 && _zz_when_VecAlu_l138_13) && (_zz_when_VecAlu_l138_14 < _zz_when_VecAlu_l138_15)));
   always @(*) begin
-    if(when_VecAlu_l133_3) begin
+    if(when_VecAlu_l136_3) begin
       clamp_result_3 = b_lanes_0;
     end else begin
-      if(when_VecAlu_l135_3) begin
+      if(when_VecAlu_l138_3) begin
         clamp_result_3 = b_lanes_1;
       end else begin
         clamp_result_3 = a_lanes_3;
@@ -4444,21 +4492,21 @@ module VecAlu (
     end
   end
 
-  assign _zz_when_VecAlu_l133_16 = b_lanes_0[15];
-  assign _zz_when_VecAlu_l133_17 = a_lanes_4[15];
-  assign _zz_when_VecAlu_l133_18 = b_lanes_0[14 : 0];
-  assign _zz_when_VecAlu_l133_19 = a_lanes_4[14 : 0];
-  assign when_VecAlu_l133_4 = (((((! _zz_when_VecAlu_l133_16) && _zz_when_VecAlu_l133_17) && (! ((b_lanes_0[14 : 0] == 15'h0) && (a_lanes_4[14 : 0] == 15'h0)))) || (((! _zz_when_VecAlu_l133_16) && (! _zz_when_VecAlu_l133_17)) && (_zz_when_VecAlu_l133_19 < _zz_when_VecAlu_l133_18))) || ((_zz_when_VecAlu_l133_16 && _zz_when_VecAlu_l133_17) && (_zz_when_VecAlu_l133_18 < _zz_when_VecAlu_l133_19)));
-  assign _zz_when_VecAlu_l135_16 = a_lanes_4[15];
-  assign _zz_when_VecAlu_l135_17 = b_lanes_1[15];
-  assign _zz_when_VecAlu_l135_18 = a_lanes_4[14 : 0];
-  assign _zz_when_VecAlu_l135_19 = b_lanes_1[14 : 0];
-  assign when_VecAlu_l135_4 = (((((! _zz_when_VecAlu_l135_16) && _zz_when_VecAlu_l135_17) && (! ((a_lanes_4[14 : 0] == 15'h0) && (b_lanes_1[14 : 0] == 15'h0)))) || (((! _zz_when_VecAlu_l135_16) && (! _zz_when_VecAlu_l135_17)) && (_zz_when_VecAlu_l135_19 < _zz_when_VecAlu_l135_18))) || ((_zz_when_VecAlu_l135_16 && _zz_when_VecAlu_l135_17) && (_zz_when_VecAlu_l135_18 < _zz_when_VecAlu_l135_19)));
+  assign _zz_when_VecAlu_l136_16 = b_lanes_0[15];
+  assign _zz_when_VecAlu_l136_17 = a_lanes_4[15];
+  assign _zz_when_VecAlu_l136_18 = b_lanes_0[14 : 0];
+  assign _zz_when_VecAlu_l136_19 = a_lanes_4[14 : 0];
+  assign when_VecAlu_l136_4 = (((((! _zz_when_VecAlu_l136_16) && _zz_when_VecAlu_l136_17) && (! ((b_lanes_0[14 : 0] == 15'h0) && (a_lanes_4[14 : 0] == 15'h0)))) || (((! _zz_when_VecAlu_l136_16) && (! _zz_when_VecAlu_l136_17)) && (_zz_when_VecAlu_l136_19 < _zz_when_VecAlu_l136_18))) || ((_zz_when_VecAlu_l136_16 && _zz_when_VecAlu_l136_17) && (_zz_when_VecAlu_l136_18 < _zz_when_VecAlu_l136_19)));
+  assign _zz_when_VecAlu_l138_16 = a_lanes_4[15];
+  assign _zz_when_VecAlu_l138_17 = b_lanes_1[15];
+  assign _zz_when_VecAlu_l138_18 = a_lanes_4[14 : 0];
+  assign _zz_when_VecAlu_l138_19 = b_lanes_1[14 : 0];
+  assign when_VecAlu_l138_4 = (((((! _zz_when_VecAlu_l138_16) && _zz_when_VecAlu_l138_17) && (! ((a_lanes_4[14 : 0] == 15'h0) && (b_lanes_1[14 : 0] == 15'h0)))) || (((! _zz_when_VecAlu_l138_16) && (! _zz_when_VecAlu_l138_17)) && (_zz_when_VecAlu_l138_19 < _zz_when_VecAlu_l138_18))) || ((_zz_when_VecAlu_l138_16 && _zz_when_VecAlu_l138_17) && (_zz_when_VecAlu_l138_18 < _zz_when_VecAlu_l138_19)));
   always @(*) begin
-    if(when_VecAlu_l133_4) begin
+    if(when_VecAlu_l136_4) begin
       clamp_result_4 = b_lanes_0;
     end else begin
-      if(when_VecAlu_l135_4) begin
+      if(when_VecAlu_l138_4) begin
         clamp_result_4 = b_lanes_1;
       end else begin
         clamp_result_4 = a_lanes_4;
@@ -4466,21 +4514,21 @@ module VecAlu (
     end
   end
 
-  assign _zz_when_VecAlu_l133_20 = b_lanes_0[15];
-  assign _zz_when_VecAlu_l133_21 = a_lanes_5[15];
-  assign _zz_when_VecAlu_l133_22 = b_lanes_0[14 : 0];
-  assign _zz_when_VecAlu_l133_23 = a_lanes_5[14 : 0];
-  assign when_VecAlu_l133_5 = (((((! _zz_when_VecAlu_l133_20) && _zz_when_VecAlu_l133_21) && (! ((b_lanes_0[14 : 0] == 15'h0) && (a_lanes_5[14 : 0] == 15'h0)))) || (((! _zz_when_VecAlu_l133_20) && (! _zz_when_VecAlu_l133_21)) && (_zz_when_VecAlu_l133_23 < _zz_when_VecAlu_l133_22))) || ((_zz_when_VecAlu_l133_20 && _zz_when_VecAlu_l133_21) && (_zz_when_VecAlu_l133_22 < _zz_when_VecAlu_l133_23)));
-  assign _zz_when_VecAlu_l135_20 = a_lanes_5[15];
-  assign _zz_when_VecAlu_l135_21 = b_lanes_1[15];
-  assign _zz_when_VecAlu_l135_22 = a_lanes_5[14 : 0];
-  assign _zz_when_VecAlu_l135_23 = b_lanes_1[14 : 0];
-  assign when_VecAlu_l135_5 = (((((! _zz_when_VecAlu_l135_20) && _zz_when_VecAlu_l135_21) && (! ((a_lanes_5[14 : 0] == 15'h0) && (b_lanes_1[14 : 0] == 15'h0)))) || (((! _zz_when_VecAlu_l135_20) && (! _zz_when_VecAlu_l135_21)) && (_zz_when_VecAlu_l135_23 < _zz_when_VecAlu_l135_22))) || ((_zz_when_VecAlu_l135_20 && _zz_when_VecAlu_l135_21) && (_zz_when_VecAlu_l135_22 < _zz_when_VecAlu_l135_23)));
+  assign _zz_when_VecAlu_l136_20 = b_lanes_0[15];
+  assign _zz_when_VecAlu_l136_21 = a_lanes_5[15];
+  assign _zz_when_VecAlu_l136_22 = b_lanes_0[14 : 0];
+  assign _zz_when_VecAlu_l136_23 = a_lanes_5[14 : 0];
+  assign when_VecAlu_l136_5 = (((((! _zz_when_VecAlu_l136_20) && _zz_when_VecAlu_l136_21) && (! ((b_lanes_0[14 : 0] == 15'h0) && (a_lanes_5[14 : 0] == 15'h0)))) || (((! _zz_when_VecAlu_l136_20) && (! _zz_when_VecAlu_l136_21)) && (_zz_when_VecAlu_l136_23 < _zz_when_VecAlu_l136_22))) || ((_zz_when_VecAlu_l136_20 && _zz_when_VecAlu_l136_21) && (_zz_when_VecAlu_l136_22 < _zz_when_VecAlu_l136_23)));
+  assign _zz_when_VecAlu_l138_20 = a_lanes_5[15];
+  assign _zz_when_VecAlu_l138_21 = b_lanes_1[15];
+  assign _zz_when_VecAlu_l138_22 = a_lanes_5[14 : 0];
+  assign _zz_when_VecAlu_l138_23 = b_lanes_1[14 : 0];
+  assign when_VecAlu_l138_5 = (((((! _zz_when_VecAlu_l138_20) && _zz_when_VecAlu_l138_21) && (! ((a_lanes_5[14 : 0] == 15'h0) && (b_lanes_1[14 : 0] == 15'h0)))) || (((! _zz_when_VecAlu_l138_20) && (! _zz_when_VecAlu_l138_21)) && (_zz_when_VecAlu_l138_23 < _zz_when_VecAlu_l138_22))) || ((_zz_when_VecAlu_l138_20 && _zz_when_VecAlu_l138_21) && (_zz_when_VecAlu_l138_22 < _zz_when_VecAlu_l138_23)));
   always @(*) begin
-    if(when_VecAlu_l133_5) begin
+    if(when_VecAlu_l136_5) begin
       clamp_result_5 = b_lanes_0;
     end else begin
-      if(when_VecAlu_l135_5) begin
+      if(when_VecAlu_l138_5) begin
         clamp_result_5 = b_lanes_1;
       end else begin
         clamp_result_5 = a_lanes_5;
@@ -4488,21 +4536,21 @@ module VecAlu (
     end
   end
 
-  assign _zz_when_VecAlu_l133_24 = b_lanes_0[15];
-  assign _zz_when_VecAlu_l133_25 = a_lanes_6[15];
-  assign _zz_when_VecAlu_l133_26 = b_lanes_0[14 : 0];
-  assign _zz_when_VecAlu_l133_27 = a_lanes_6[14 : 0];
-  assign when_VecAlu_l133_6 = (((((! _zz_when_VecAlu_l133_24) && _zz_when_VecAlu_l133_25) && (! ((b_lanes_0[14 : 0] == 15'h0) && (a_lanes_6[14 : 0] == 15'h0)))) || (((! _zz_when_VecAlu_l133_24) && (! _zz_when_VecAlu_l133_25)) && (_zz_when_VecAlu_l133_27 < _zz_when_VecAlu_l133_26))) || ((_zz_when_VecAlu_l133_24 && _zz_when_VecAlu_l133_25) && (_zz_when_VecAlu_l133_26 < _zz_when_VecAlu_l133_27)));
-  assign _zz_when_VecAlu_l135_24 = a_lanes_6[15];
-  assign _zz_when_VecAlu_l135_25 = b_lanes_1[15];
-  assign _zz_when_VecAlu_l135_26 = a_lanes_6[14 : 0];
-  assign _zz_when_VecAlu_l135_27 = b_lanes_1[14 : 0];
-  assign when_VecAlu_l135_6 = (((((! _zz_when_VecAlu_l135_24) && _zz_when_VecAlu_l135_25) && (! ((a_lanes_6[14 : 0] == 15'h0) && (b_lanes_1[14 : 0] == 15'h0)))) || (((! _zz_when_VecAlu_l135_24) && (! _zz_when_VecAlu_l135_25)) && (_zz_when_VecAlu_l135_27 < _zz_when_VecAlu_l135_26))) || ((_zz_when_VecAlu_l135_24 && _zz_when_VecAlu_l135_25) && (_zz_when_VecAlu_l135_26 < _zz_when_VecAlu_l135_27)));
+  assign _zz_when_VecAlu_l136_24 = b_lanes_0[15];
+  assign _zz_when_VecAlu_l136_25 = a_lanes_6[15];
+  assign _zz_when_VecAlu_l136_26 = b_lanes_0[14 : 0];
+  assign _zz_when_VecAlu_l136_27 = a_lanes_6[14 : 0];
+  assign when_VecAlu_l136_6 = (((((! _zz_when_VecAlu_l136_24) && _zz_when_VecAlu_l136_25) && (! ((b_lanes_0[14 : 0] == 15'h0) && (a_lanes_6[14 : 0] == 15'h0)))) || (((! _zz_when_VecAlu_l136_24) && (! _zz_when_VecAlu_l136_25)) && (_zz_when_VecAlu_l136_27 < _zz_when_VecAlu_l136_26))) || ((_zz_when_VecAlu_l136_24 && _zz_when_VecAlu_l136_25) && (_zz_when_VecAlu_l136_26 < _zz_when_VecAlu_l136_27)));
+  assign _zz_when_VecAlu_l138_24 = a_lanes_6[15];
+  assign _zz_when_VecAlu_l138_25 = b_lanes_1[15];
+  assign _zz_when_VecAlu_l138_26 = a_lanes_6[14 : 0];
+  assign _zz_when_VecAlu_l138_27 = b_lanes_1[14 : 0];
+  assign when_VecAlu_l138_6 = (((((! _zz_when_VecAlu_l138_24) && _zz_when_VecAlu_l138_25) && (! ((a_lanes_6[14 : 0] == 15'h0) && (b_lanes_1[14 : 0] == 15'h0)))) || (((! _zz_when_VecAlu_l138_24) && (! _zz_when_VecAlu_l138_25)) && (_zz_when_VecAlu_l138_27 < _zz_when_VecAlu_l138_26))) || ((_zz_when_VecAlu_l138_24 && _zz_when_VecAlu_l138_25) && (_zz_when_VecAlu_l138_26 < _zz_when_VecAlu_l138_27)));
   always @(*) begin
-    if(when_VecAlu_l133_6) begin
+    if(when_VecAlu_l136_6) begin
       clamp_result_6 = b_lanes_0;
     end else begin
-      if(when_VecAlu_l135_6) begin
+      if(when_VecAlu_l138_6) begin
         clamp_result_6 = b_lanes_1;
       end else begin
         clamp_result_6 = a_lanes_6;
@@ -4510,21 +4558,21 @@ module VecAlu (
     end
   end
 
-  assign _zz_when_VecAlu_l133_28 = b_lanes_0[15];
-  assign _zz_when_VecAlu_l133_29 = a_lanes_7[15];
-  assign _zz_when_VecAlu_l133_30 = b_lanes_0[14 : 0];
-  assign _zz_when_VecAlu_l133_31 = a_lanes_7[14 : 0];
-  assign when_VecAlu_l133_7 = (((((! _zz_when_VecAlu_l133_28) && _zz_when_VecAlu_l133_29) && (! ((b_lanes_0[14 : 0] == 15'h0) && (a_lanes_7[14 : 0] == 15'h0)))) || (((! _zz_when_VecAlu_l133_28) && (! _zz_when_VecAlu_l133_29)) && (_zz_when_VecAlu_l133_31 < _zz_when_VecAlu_l133_30))) || ((_zz_when_VecAlu_l133_28 && _zz_when_VecAlu_l133_29) && (_zz_when_VecAlu_l133_30 < _zz_when_VecAlu_l133_31)));
-  assign _zz_when_VecAlu_l135_28 = a_lanes_7[15];
-  assign _zz_when_VecAlu_l135_29 = b_lanes_1[15];
-  assign _zz_when_VecAlu_l135_30 = a_lanes_7[14 : 0];
-  assign _zz_when_VecAlu_l135_31 = b_lanes_1[14 : 0];
-  assign when_VecAlu_l135_7 = (((((! _zz_when_VecAlu_l135_28) && _zz_when_VecAlu_l135_29) && (! ((a_lanes_7[14 : 0] == 15'h0) && (b_lanes_1[14 : 0] == 15'h0)))) || (((! _zz_when_VecAlu_l135_28) && (! _zz_when_VecAlu_l135_29)) && (_zz_when_VecAlu_l135_31 < _zz_when_VecAlu_l135_30))) || ((_zz_when_VecAlu_l135_28 && _zz_when_VecAlu_l135_29) && (_zz_when_VecAlu_l135_30 < _zz_when_VecAlu_l135_31)));
+  assign _zz_when_VecAlu_l136_28 = b_lanes_0[15];
+  assign _zz_when_VecAlu_l136_29 = a_lanes_7[15];
+  assign _zz_when_VecAlu_l136_30 = b_lanes_0[14 : 0];
+  assign _zz_when_VecAlu_l136_31 = a_lanes_7[14 : 0];
+  assign when_VecAlu_l136_7 = (((((! _zz_when_VecAlu_l136_28) && _zz_when_VecAlu_l136_29) && (! ((b_lanes_0[14 : 0] == 15'h0) && (a_lanes_7[14 : 0] == 15'h0)))) || (((! _zz_when_VecAlu_l136_28) && (! _zz_when_VecAlu_l136_29)) && (_zz_when_VecAlu_l136_31 < _zz_when_VecAlu_l136_30))) || ((_zz_when_VecAlu_l136_28 && _zz_when_VecAlu_l136_29) && (_zz_when_VecAlu_l136_30 < _zz_when_VecAlu_l136_31)));
+  assign _zz_when_VecAlu_l138_28 = a_lanes_7[15];
+  assign _zz_when_VecAlu_l138_29 = b_lanes_1[15];
+  assign _zz_when_VecAlu_l138_30 = a_lanes_7[14 : 0];
+  assign _zz_when_VecAlu_l138_31 = b_lanes_1[14 : 0];
+  assign when_VecAlu_l138_7 = (((((! _zz_when_VecAlu_l138_28) && _zz_when_VecAlu_l138_29) && (! ((a_lanes_7[14 : 0] == 15'h0) && (b_lanes_1[14 : 0] == 15'h0)))) || (((! _zz_when_VecAlu_l138_28) && (! _zz_when_VecAlu_l138_29)) && (_zz_when_VecAlu_l138_31 < _zz_when_VecAlu_l138_30))) || ((_zz_when_VecAlu_l138_28 && _zz_when_VecAlu_l138_29) && (_zz_when_VecAlu_l138_30 < _zz_when_VecAlu_l138_31)));
   always @(*) begin
-    if(when_VecAlu_l133_7) begin
+    if(when_VecAlu_l136_7) begin
       clamp_result_7 = b_lanes_0;
     end else begin
-      if(when_VecAlu_l135_7) begin
+      if(when_VecAlu_l138_7) begin
         clamp_result_7 = b_lanes_1;
       end else begin
         clamp_result_7 = a_lanes_7;
@@ -4532,18 +4580,18 @@ module VecAlu (
     end
   end
 
-  assign _zz_when_VecAlu_l156 = a_lanes_0[3 : 0];
-  assign when_VecAlu_l156 = _zz_when_VecAlu_l156[3];
+  assign _zz_when_VecAlu_l159 = a_lanes_0[3 : 0];
+  assign when_VecAlu_l159 = _zz_when_VecAlu_l159[3];
   always @(*) begin
-    if(when_VecAlu_l156) begin
-      switch_VecAlu_l175 = _zz_switch_VecAlu_l175[3 : 0];
+    if(when_VecAlu_l159) begin
+      switch_VecAlu_l178 = _zz_switch_VecAlu_l178[3 : 0];
     end else begin
-      switch_VecAlu_l175 = _zz_when_VecAlu_l156;
+      switch_VecAlu_l178 = _zz_when_VecAlu_l159;
     end
   end
 
   always @(*) begin
-    case(switch_VecAlu_l175)
+    case(switch_VecAlu_l178)
       4'b0000 : begin
         _zz_cast_i4_f16_result_0 = 15'h0;
       end
@@ -4574,19 +4622,19 @@ module VecAlu (
     endcase
   end
 
-  assign cast_i4_f16_result_0 = {when_VecAlu_l156,_zz_cast_i4_f16_result_0};
-  assign _zz_when_VecAlu_l156_1 = a_lanes_1[3 : 0];
-  assign when_VecAlu_l156_1 = _zz_when_VecAlu_l156_1[3];
+  assign cast_i4_f16_result_0 = {when_VecAlu_l159,_zz_cast_i4_f16_result_0};
+  assign _zz_when_VecAlu_l159_1 = a_lanes_1[3 : 0];
+  assign when_VecAlu_l159_1 = _zz_when_VecAlu_l159_1[3];
   always @(*) begin
-    if(when_VecAlu_l156_1) begin
-      switch_VecAlu_l175_1 = _zz_switch_VecAlu_l175_1[3 : 0];
+    if(when_VecAlu_l159_1) begin
+      switch_VecAlu_l178_1 = _zz_switch_VecAlu_l178_1[3 : 0];
     end else begin
-      switch_VecAlu_l175_1 = _zz_when_VecAlu_l156_1;
+      switch_VecAlu_l178_1 = _zz_when_VecAlu_l159_1;
     end
   end
 
   always @(*) begin
-    case(switch_VecAlu_l175_1)
+    case(switch_VecAlu_l178_1)
       4'b0000 : begin
         _zz_cast_i4_f16_result_1 = 15'h0;
       end
@@ -4617,19 +4665,19 @@ module VecAlu (
     endcase
   end
 
-  assign cast_i4_f16_result_1 = {when_VecAlu_l156_1,_zz_cast_i4_f16_result_1};
-  assign _zz_when_VecAlu_l156_2 = a_lanes_2[3 : 0];
-  assign when_VecAlu_l156_2 = _zz_when_VecAlu_l156_2[3];
+  assign cast_i4_f16_result_1 = {when_VecAlu_l159_1,_zz_cast_i4_f16_result_1};
+  assign _zz_when_VecAlu_l159_2 = a_lanes_2[3 : 0];
+  assign when_VecAlu_l159_2 = _zz_when_VecAlu_l159_2[3];
   always @(*) begin
-    if(when_VecAlu_l156_2) begin
-      switch_VecAlu_l175_2 = _zz_switch_VecAlu_l175_2[3 : 0];
+    if(when_VecAlu_l159_2) begin
+      switch_VecAlu_l178_2 = _zz_switch_VecAlu_l178_2[3 : 0];
     end else begin
-      switch_VecAlu_l175_2 = _zz_when_VecAlu_l156_2;
+      switch_VecAlu_l178_2 = _zz_when_VecAlu_l159_2;
     end
   end
 
   always @(*) begin
-    case(switch_VecAlu_l175_2)
+    case(switch_VecAlu_l178_2)
       4'b0000 : begin
         _zz_cast_i4_f16_result_2 = 15'h0;
       end
@@ -4660,19 +4708,19 @@ module VecAlu (
     endcase
   end
 
-  assign cast_i4_f16_result_2 = {when_VecAlu_l156_2,_zz_cast_i4_f16_result_2};
-  assign _zz_when_VecAlu_l156_3 = a_lanes_3[3 : 0];
-  assign when_VecAlu_l156_3 = _zz_when_VecAlu_l156_3[3];
+  assign cast_i4_f16_result_2 = {when_VecAlu_l159_2,_zz_cast_i4_f16_result_2};
+  assign _zz_when_VecAlu_l159_3 = a_lanes_3[3 : 0];
+  assign when_VecAlu_l159_3 = _zz_when_VecAlu_l159_3[3];
   always @(*) begin
-    if(when_VecAlu_l156_3) begin
-      switch_VecAlu_l175_3 = _zz_switch_VecAlu_l175_3[3 : 0];
+    if(when_VecAlu_l159_3) begin
+      switch_VecAlu_l178_3 = _zz_switch_VecAlu_l178_3[3 : 0];
     end else begin
-      switch_VecAlu_l175_3 = _zz_when_VecAlu_l156_3;
+      switch_VecAlu_l178_3 = _zz_when_VecAlu_l159_3;
     end
   end
 
   always @(*) begin
-    case(switch_VecAlu_l175_3)
+    case(switch_VecAlu_l178_3)
       4'b0000 : begin
         _zz_cast_i4_f16_result_3 = 15'h0;
       end
@@ -4703,19 +4751,19 @@ module VecAlu (
     endcase
   end
 
-  assign cast_i4_f16_result_3 = {when_VecAlu_l156_3,_zz_cast_i4_f16_result_3};
-  assign _zz_when_VecAlu_l156_4 = a_lanes_4[3 : 0];
-  assign when_VecAlu_l156_4 = _zz_when_VecAlu_l156_4[3];
+  assign cast_i4_f16_result_3 = {when_VecAlu_l159_3,_zz_cast_i4_f16_result_3};
+  assign _zz_when_VecAlu_l159_4 = a_lanes_4[3 : 0];
+  assign when_VecAlu_l159_4 = _zz_when_VecAlu_l159_4[3];
   always @(*) begin
-    if(when_VecAlu_l156_4) begin
-      switch_VecAlu_l175_4 = _zz_switch_VecAlu_l175_4[3 : 0];
+    if(when_VecAlu_l159_4) begin
+      switch_VecAlu_l178_4 = _zz_switch_VecAlu_l178_4[3 : 0];
     end else begin
-      switch_VecAlu_l175_4 = _zz_when_VecAlu_l156_4;
+      switch_VecAlu_l178_4 = _zz_when_VecAlu_l159_4;
     end
   end
 
   always @(*) begin
-    case(switch_VecAlu_l175_4)
+    case(switch_VecAlu_l178_4)
       4'b0000 : begin
         _zz_cast_i4_f16_result_4 = 15'h0;
       end
@@ -4746,19 +4794,19 @@ module VecAlu (
     endcase
   end
 
-  assign cast_i4_f16_result_4 = {when_VecAlu_l156_4,_zz_cast_i4_f16_result_4};
-  assign _zz_when_VecAlu_l156_5 = a_lanes_5[3 : 0];
-  assign when_VecAlu_l156_5 = _zz_when_VecAlu_l156_5[3];
+  assign cast_i4_f16_result_4 = {when_VecAlu_l159_4,_zz_cast_i4_f16_result_4};
+  assign _zz_when_VecAlu_l159_5 = a_lanes_5[3 : 0];
+  assign when_VecAlu_l159_5 = _zz_when_VecAlu_l159_5[3];
   always @(*) begin
-    if(when_VecAlu_l156_5) begin
-      switch_VecAlu_l175_5 = _zz_switch_VecAlu_l175_5[3 : 0];
+    if(when_VecAlu_l159_5) begin
+      switch_VecAlu_l178_5 = _zz_switch_VecAlu_l178_5[3 : 0];
     end else begin
-      switch_VecAlu_l175_5 = _zz_when_VecAlu_l156_5;
+      switch_VecAlu_l178_5 = _zz_when_VecAlu_l159_5;
     end
   end
 
   always @(*) begin
-    case(switch_VecAlu_l175_5)
+    case(switch_VecAlu_l178_5)
       4'b0000 : begin
         _zz_cast_i4_f16_result_5 = 15'h0;
       end
@@ -4789,19 +4837,19 @@ module VecAlu (
     endcase
   end
 
-  assign cast_i4_f16_result_5 = {when_VecAlu_l156_5,_zz_cast_i4_f16_result_5};
-  assign _zz_when_VecAlu_l156_6 = a_lanes_6[3 : 0];
-  assign when_VecAlu_l156_6 = _zz_when_VecAlu_l156_6[3];
+  assign cast_i4_f16_result_5 = {when_VecAlu_l159_5,_zz_cast_i4_f16_result_5};
+  assign _zz_when_VecAlu_l159_6 = a_lanes_6[3 : 0];
+  assign when_VecAlu_l159_6 = _zz_when_VecAlu_l159_6[3];
   always @(*) begin
-    if(when_VecAlu_l156_6) begin
-      switch_VecAlu_l175_6 = _zz_switch_VecAlu_l175_6[3 : 0];
+    if(when_VecAlu_l159_6) begin
+      switch_VecAlu_l178_6 = _zz_switch_VecAlu_l178_6[3 : 0];
     end else begin
-      switch_VecAlu_l175_6 = _zz_when_VecAlu_l156_6;
+      switch_VecAlu_l178_6 = _zz_when_VecAlu_l159_6;
     end
   end
 
   always @(*) begin
-    case(switch_VecAlu_l175_6)
+    case(switch_VecAlu_l178_6)
       4'b0000 : begin
         _zz_cast_i4_f16_result_6 = 15'h0;
       end
@@ -4832,19 +4880,19 @@ module VecAlu (
     endcase
   end
 
-  assign cast_i4_f16_result_6 = {when_VecAlu_l156_6,_zz_cast_i4_f16_result_6};
-  assign _zz_when_VecAlu_l156_7 = a_lanes_7[3 : 0];
-  assign when_VecAlu_l156_7 = _zz_when_VecAlu_l156_7[3];
+  assign cast_i4_f16_result_6 = {when_VecAlu_l159_6,_zz_cast_i4_f16_result_6};
+  assign _zz_when_VecAlu_l159_7 = a_lanes_7[3 : 0];
+  assign when_VecAlu_l159_7 = _zz_when_VecAlu_l159_7[3];
   always @(*) begin
-    if(when_VecAlu_l156_7) begin
-      switch_VecAlu_l175_7 = _zz_switch_VecAlu_l175_7[3 : 0];
+    if(when_VecAlu_l159_7) begin
+      switch_VecAlu_l178_7 = _zz_switch_VecAlu_l178_7[3 : 0];
     end else begin
-      switch_VecAlu_l175_7 = _zz_when_VecAlu_l156_7;
+      switch_VecAlu_l178_7 = _zz_when_VecAlu_l159_7;
     end
   end
 
   always @(*) begin
-    case(switch_VecAlu_l175_7)
+    case(switch_VecAlu_l178_7)
       4'b0000 : begin
         _zz_cast_i4_f16_result_7 = 15'h0;
       end
@@ -4875,34 +4923,34 @@ module VecAlu (
     endcase
   end
 
-  assign cast_i4_f16_result_7 = {when_VecAlu_l156_7,_zz_cast_i4_f16_result_7};
-  assign when_VecAlu_l245 = a_lanes_0[15];
-  assign when_VecAlu_l257 = (a_lanes_0[14 : 0] == 15'h0);
-  assign _zz_when_VecAlu_l233 = {1'b0,a_lanes_0[14 : 0]};
+  assign cast_i4_f16_result_7 = {when_VecAlu_l159_7,_zz_cast_i4_f16_result_7};
+  assign when_VecAlu_l248 = a_lanes_0[15];
+  assign when_VecAlu_l260 = (a_lanes_0[14 : 0] == 15'h0);
+  assign _zz_when_VecAlu_l236 = {1'b0,a_lanes_0[14 : 0]};
   always @(*) begin
     _zz_cast_f16_i4_result_0 = 4'b1000;
-    if(when_VecAlu_l233) begin
+    if(when_VecAlu_l236) begin
       _zz_cast_f16_i4_result_0 = 4'b0000;
     end else begin
-      if(when_VecAlu_l234) begin
+      if(when_VecAlu_l237) begin
         _zz_cast_f16_i4_result_0 = 4'b0001;
       end else begin
-        if(when_VecAlu_l235) begin
+        if(when_VecAlu_l238) begin
           _zz_cast_f16_i4_result_0 = 4'b0010;
         end else begin
-          if(when_VecAlu_l236) begin
+          if(when_VecAlu_l239) begin
             _zz_cast_f16_i4_result_0 = 4'b0011;
           end else begin
-            if(when_VecAlu_l237) begin
+            if(when_VecAlu_l240) begin
               _zz_cast_f16_i4_result_0 = 4'b0100;
             end else begin
-              if(when_VecAlu_l238) begin
+              if(when_VecAlu_l241) begin
                 _zz_cast_f16_i4_result_0 = 4'b0101;
               end else begin
-                if(when_VecAlu_l239) begin
+                if(when_VecAlu_l242) begin
                   _zz_cast_f16_i4_result_0 = 4'b0110;
                 end else begin
-                  if(when_VecAlu_l240) begin
+                  if(when_VecAlu_l243) begin
                     _zz_cast_f16_i4_result_0 = 4'b0111;
                   end else begin
                     _zz_cast_f16_i4_result_0 = 4'b1000;
@@ -4916,17 +4964,17 @@ module VecAlu (
     end
   end
 
-  assign when_VecAlu_l233 = (_zz_when_VecAlu_l233[14 : 0] < 15'h3800);
-  assign when_VecAlu_l234 = (_zz_when_VecAlu_l233[14 : 0] < 15'h3e00);
-  assign when_VecAlu_l235 = (_zz_when_VecAlu_l233[14 : 0] < 15'h4100);
-  assign when_VecAlu_l236 = (_zz_when_VecAlu_l233[14 : 0] < 15'h4300);
-  assign when_VecAlu_l237 = (_zz_when_VecAlu_l233[14 : 0] < 15'h4480);
-  assign when_VecAlu_l238 = (_zz_when_VecAlu_l233[14 : 0] < 15'h4580);
-  assign when_VecAlu_l239 = (_zz_when_VecAlu_l233[14 : 0] < 15'h4680);
-  assign when_VecAlu_l240 = (_zz_when_VecAlu_l233[14 : 0] < 15'h4780);
+  assign when_VecAlu_l236 = (_zz_when_VecAlu_l236[14 : 0] < 15'h3800);
+  assign when_VecAlu_l237 = (_zz_when_VecAlu_l236[14 : 0] < 15'h3e00);
+  assign when_VecAlu_l238 = (_zz_when_VecAlu_l236[14 : 0] < 15'h4100);
+  assign when_VecAlu_l239 = (_zz_when_VecAlu_l236[14 : 0] < 15'h4300);
+  assign when_VecAlu_l240 = (_zz_when_VecAlu_l236[14 : 0] < 15'h4480);
+  assign when_VecAlu_l241 = (_zz_when_VecAlu_l236[14 : 0] < 15'h4580);
+  assign when_VecAlu_l242 = (_zz_when_VecAlu_l236[14 : 0] < 15'h4680);
+  assign when_VecAlu_l243 = (_zz_when_VecAlu_l236[14 : 0] < 15'h4780);
   assign _zz_cast_f16_i4_result_0_2 = 4'b1000;
   always @(*) begin
-    if(when_VecAlu_l245) begin
+    if(when_VecAlu_l248) begin
       _zz_cast_f16_i4_result_0_1 = ((_zz_cast_f16_i4_result_0 < _zz_cast_f16_i4_result_0_2) ? _zz_cast_f16_i4_result_0 : _zz_cast_f16_i4_result_0_2);
     end else begin
       _zz_cast_f16_i4_result_0_1 = ((_zz_cast_f16_i4_result_0 < _zz_cast_f16_i4_result_0_3) ? _zz_cast_f16_i4_result_0 : _zz_cast_f16_i4_result_0_3);
@@ -4935,10 +4983,10 @@ module VecAlu (
 
   assign _zz_cast_f16_i4_result_0_3 = 4'b0111;
   always @(*) begin
-    if(when_VecAlu_l257) begin
+    if(when_VecAlu_l260) begin
       _zz_cast_f16_i4_result_0_4 = 16'h0;
     end else begin
-      if(when_VecAlu_l245) begin
+      if(when_VecAlu_l248) begin
         _zz_cast_f16_i4_result_0_4 = (- _zz__zz_cast_f16_i4_result_0_4);
       end else begin
         _zz_cast_f16_i4_result_0_4 = _zz__zz_cast_f16_i4_result_0_4_2;
@@ -4947,33 +4995,33 @@ module VecAlu (
   end
 
   assign cast_f16_i4_result_0 = _zz_cast_f16_i4_result_0_4;
-  assign when_VecAlu_l245_1 = a_lanes_1[15];
-  assign when_VecAlu_l257_1 = (a_lanes_1[14 : 0] == 15'h0);
-  assign _zz_when_VecAlu_l233_1 = {1'b0,a_lanes_1[14 : 0]};
+  assign when_VecAlu_l248_1 = a_lanes_1[15];
+  assign when_VecAlu_l260_1 = (a_lanes_1[14 : 0] == 15'h0);
+  assign _zz_when_VecAlu_l236_1 = {1'b0,a_lanes_1[14 : 0]};
   always @(*) begin
     _zz_cast_f16_i4_result_1 = 4'b1000;
-    if(when_VecAlu_l233_1) begin
+    if(when_VecAlu_l236_1) begin
       _zz_cast_f16_i4_result_1 = 4'b0000;
     end else begin
-      if(when_VecAlu_l234_1) begin
+      if(when_VecAlu_l237_1) begin
         _zz_cast_f16_i4_result_1 = 4'b0001;
       end else begin
-        if(when_VecAlu_l235_1) begin
+        if(when_VecAlu_l238_1) begin
           _zz_cast_f16_i4_result_1 = 4'b0010;
         end else begin
-          if(when_VecAlu_l236_1) begin
+          if(when_VecAlu_l239_1) begin
             _zz_cast_f16_i4_result_1 = 4'b0011;
           end else begin
-            if(when_VecAlu_l237_1) begin
+            if(when_VecAlu_l240_1) begin
               _zz_cast_f16_i4_result_1 = 4'b0100;
             end else begin
-              if(when_VecAlu_l238_1) begin
+              if(when_VecAlu_l241_1) begin
                 _zz_cast_f16_i4_result_1 = 4'b0101;
               end else begin
-                if(when_VecAlu_l239_1) begin
+                if(when_VecAlu_l242_1) begin
                   _zz_cast_f16_i4_result_1 = 4'b0110;
                 end else begin
-                  if(when_VecAlu_l240_1) begin
+                  if(when_VecAlu_l243_1) begin
                     _zz_cast_f16_i4_result_1 = 4'b0111;
                   end else begin
                     _zz_cast_f16_i4_result_1 = 4'b1000;
@@ -4987,17 +5035,17 @@ module VecAlu (
     end
   end
 
-  assign when_VecAlu_l233_1 = (_zz_when_VecAlu_l233_1[14 : 0] < 15'h3800);
-  assign when_VecAlu_l234_1 = (_zz_when_VecAlu_l233_1[14 : 0] < 15'h3e00);
-  assign when_VecAlu_l235_1 = (_zz_when_VecAlu_l233_1[14 : 0] < 15'h4100);
-  assign when_VecAlu_l236_1 = (_zz_when_VecAlu_l233_1[14 : 0] < 15'h4300);
-  assign when_VecAlu_l237_1 = (_zz_when_VecAlu_l233_1[14 : 0] < 15'h4480);
-  assign when_VecAlu_l238_1 = (_zz_when_VecAlu_l233_1[14 : 0] < 15'h4580);
-  assign when_VecAlu_l239_1 = (_zz_when_VecAlu_l233_1[14 : 0] < 15'h4680);
-  assign when_VecAlu_l240_1 = (_zz_when_VecAlu_l233_1[14 : 0] < 15'h4780);
+  assign when_VecAlu_l236_1 = (_zz_when_VecAlu_l236_1[14 : 0] < 15'h3800);
+  assign when_VecAlu_l237_1 = (_zz_when_VecAlu_l236_1[14 : 0] < 15'h3e00);
+  assign when_VecAlu_l238_1 = (_zz_when_VecAlu_l236_1[14 : 0] < 15'h4100);
+  assign when_VecAlu_l239_1 = (_zz_when_VecAlu_l236_1[14 : 0] < 15'h4300);
+  assign when_VecAlu_l240_1 = (_zz_when_VecAlu_l236_1[14 : 0] < 15'h4480);
+  assign when_VecAlu_l241_1 = (_zz_when_VecAlu_l236_1[14 : 0] < 15'h4580);
+  assign when_VecAlu_l242_1 = (_zz_when_VecAlu_l236_1[14 : 0] < 15'h4680);
+  assign when_VecAlu_l243_1 = (_zz_when_VecAlu_l236_1[14 : 0] < 15'h4780);
   assign _zz_cast_f16_i4_result_1_2 = 4'b1000;
   always @(*) begin
-    if(when_VecAlu_l245_1) begin
+    if(when_VecAlu_l248_1) begin
       _zz_cast_f16_i4_result_1_1 = ((_zz_cast_f16_i4_result_1 < _zz_cast_f16_i4_result_1_2) ? _zz_cast_f16_i4_result_1 : _zz_cast_f16_i4_result_1_2);
     end else begin
       _zz_cast_f16_i4_result_1_1 = ((_zz_cast_f16_i4_result_1 < _zz_cast_f16_i4_result_1_3) ? _zz_cast_f16_i4_result_1 : _zz_cast_f16_i4_result_1_3);
@@ -5006,10 +5054,10 @@ module VecAlu (
 
   assign _zz_cast_f16_i4_result_1_3 = 4'b0111;
   always @(*) begin
-    if(when_VecAlu_l257_1) begin
+    if(when_VecAlu_l260_1) begin
       _zz_cast_f16_i4_result_1_4 = 16'h0;
     end else begin
-      if(when_VecAlu_l245_1) begin
+      if(when_VecAlu_l248_1) begin
         _zz_cast_f16_i4_result_1_4 = (- _zz__zz_cast_f16_i4_result_1_4);
       end else begin
         _zz_cast_f16_i4_result_1_4 = _zz__zz_cast_f16_i4_result_1_4_2;
@@ -5018,33 +5066,33 @@ module VecAlu (
   end
 
   assign cast_f16_i4_result_1 = _zz_cast_f16_i4_result_1_4;
-  assign when_VecAlu_l245_2 = a_lanes_2[15];
-  assign when_VecAlu_l257_2 = (a_lanes_2[14 : 0] == 15'h0);
-  assign _zz_when_VecAlu_l233_2 = {1'b0,a_lanes_2[14 : 0]};
+  assign when_VecAlu_l248_2 = a_lanes_2[15];
+  assign when_VecAlu_l260_2 = (a_lanes_2[14 : 0] == 15'h0);
+  assign _zz_when_VecAlu_l236_2 = {1'b0,a_lanes_2[14 : 0]};
   always @(*) begin
     _zz_cast_f16_i4_result_2 = 4'b1000;
-    if(when_VecAlu_l233_2) begin
+    if(when_VecAlu_l236_2) begin
       _zz_cast_f16_i4_result_2 = 4'b0000;
     end else begin
-      if(when_VecAlu_l234_2) begin
+      if(when_VecAlu_l237_2) begin
         _zz_cast_f16_i4_result_2 = 4'b0001;
       end else begin
-        if(when_VecAlu_l235_2) begin
+        if(when_VecAlu_l238_2) begin
           _zz_cast_f16_i4_result_2 = 4'b0010;
         end else begin
-          if(when_VecAlu_l236_2) begin
+          if(when_VecAlu_l239_2) begin
             _zz_cast_f16_i4_result_2 = 4'b0011;
           end else begin
-            if(when_VecAlu_l237_2) begin
+            if(when_VecAlu_l240_2) begin
               _zz_cast_f16_i4_result_2 = 4'b0100;
             end else begin
-              if(when_VecAlu_l238_2) begin
+              if(when_VecAlu_l241_2) begin
                 _zz_cast_f16_i4_result_2 = 4'b0101;
               end else begin
-                if(when_VecAlu_l239_2) begin
+                if(when_VecAlu_l242_2) begin
                   _zz_cast_f16_i4_result_2 = 4'b0110;
                 end else begin
-                  if(when_VecAlu_l240_2) begin
+                  if(when_VecAlu_l243_2) begin
                     _zz_cast_f16_i4_result_2 = 4'b0111;
                   end else begin
                     _zz_cast_f16_i4_result_2 = 4'b1000;
@@ -5058,17 +5106,17 @@ module VecAlu (
     end
   end
 
-  assign when_VecAlu_l233_2 = (_zz_when_VecAlu_l233_2[14 : 0] < 15'h3800);
-  assign when_VecAlu_l234_2 = (_zz_when_VecAlu_l233_2[14 : 0] < 15'h3e00);
-  assign when_VecAlu_l235_2 = (_zz_when_VecAlu_l233_2[14 : 0] < 15'h4100);
-  assign when_VecAlu_l236_2 = (_zz_when_VecAlu_l233_2[14 : 0] < 15'h4300);
-  assign when_VecAlu_l237_2 = (_zz_when_VecAlu_l233_2[14 : 0] < 15'h4480);
-  assign when_VecAlu_l238_2 = (_zz_when_VecAlu_l233_2[14 : 0] < 15'h4580);
-  assign when_VecAlu_l239_2 = (_zz_when_VecAlu_l233_2[14 : 0] < 15'h4680);
-  assign when_VecAlu_l240_2 = (_zz_when_VecAlu_l233_2[14 : 0] < 15'h4780);
+  assign when_VecAlu_l236_2 = (_zz_when_VecAlu_l236_2[14 : 0] < 15'h3800);
+  assign when_VecAlu_l237_2 = (_zz_when_VecAlu_l236_2[14 : 0] < 15'h3e00);
+  assign when_VecAlu_l238_2 = (_zz_when_VecAlu_l236_2[14 : 0] < 15'h4100);
+  assign when_VecAlu_l239_2 = (_zz_when_VecAlu_l236_2[14 : 0] < 15'h4300);
+  assign when_VecAlu_l240_2 = (_zz_when_VecAlu_l236_2[14 : 0] < 15'h4480);
+  assign when_VecAlu_l241_2 = (_zz_when_VecAlu_l236_2[14 : 0] < 15'h4580);
+  assign when_VecAlu_l242_2 = (_zz_when_VecAlu_l236_2[14 : 0] < 15'h4680);
+  assign when_VecAlu_l243_2 = (_zz_when_VecAlu_l236_2[14 : 0] < 15'h4780);
   assign _zz_cast_f16_i4_result_2_2 = 4'b1000;
   always @(*) begin
-    if(when_VecAlu_l245_2) begin
+    if(when_VecAlu_l248_2) begin
       _zz_cast_f16_i4_result_2_1 = ((_zz_cast_f16_i4_result_2 < _zz_cast_f16_i4_result_2_2) ? _zz_cast_f16_i4_result_2 : _zz_cast_f16_i4_result_2_2);
     end else begin
       _zz_cast_f16_i4_result_2_1 = ((_zz_cast_f16_i4_result_2 < _zz_cast_f16_i4_result_2_3) ? _zz_cast_f16_i4_result_2 : _zz_cast_f16_i4_result_2_3);
@@ -5077,10 +5125,10 @@ module VecAlu (
 
   assign _zz_cast_f16_i4_result_2_3 = 4'b0111;
   always @(*) begin
-    if(when_VecAlu_l257_2) begin
+    if(when_VecAlu_l260_2) begin
       _zz_cast_f16_i4_result_2_4 = 16'h0;
     end else begin
-      if(when_VecAlu_l245_2) begin
+      if(when_VecAlu_l248_2) begin
         _zz_cast_f16_i4_result_2_4 = (- _zz__zz_cast_f16_i4_result_2_4);
       end else begin
         _zz_cast_f16_i4_result_2_4 = _zz__zz_cast_f16_i4_result_2_4_2;
@@ -5089,33 +5137,33 @@ module VecAlu (
   end
 
   assign cast_f16_i4_result_2 = _zz_cast_f16_i4_result_2_4;
-  assign when_VecAlu_l245_3 = a_lanes_3[15];
-  assign when_VecAlu_l257_3 = (a_lanes_3[14 : 0] == 15'h0);
-  assign _zz_when_VecAlu_l233_3 = {1'b0,a_lanes_3[14 : 0]};
+  assign when_VecAlu_l248_3 = a_lanes_3[15];
+  assign when_VecAlu_l260_3 = (a_lanes_3[14 : 0] == 15'h0);
+  assign _zz_when_VecAlu_l236_3 = {1'b0,a_lanes_3[14 : 0]};
   always @(*) begin
     _zz_cast_f16_i4_result_3 = 4'b1000;
-    if(when_VecAlu_l233_3) begin
+    if(when_VecAlu_l236_3) begin
       _zz_cast_f16_i4_result_3 = 4'b0000;
     end else begin
-      if(when_VecAlu_l234_3) begin
+      if(when_VecAlu_l237_3) begin
         _zz_cast_f16_i4_result_3 = 4'b0001;
       end else begin
-        if(when_VecAlu_l235_3) begin
+        if(when_VecAlu_l238_3) begin
           _zz_cast_f16_i4_result_3 = 4'b0010;
         end else begin
-          if(when_VecAlu_l236_3) begin
+          if(when_VecAlu_l239_3) begin
             _zz_cast_f16_i4_result_3 = 4'b0011;
           end else begin
-            if(when_VecAlu_l237_3) begin
+            if(when_VecAlu_l240_3) begin
               _zz_cast_f16_i4_result_3 = 4'b0100;
             end else begin
-              if(when_VecAlu_l238_3) begin
+              if(when_VecAlu_l241_3) begin
                 _zz_cast_f16_i4_result_3 = 4'b0101;
               end else begin
-                if(when_VecAlu_l239_3) begin
+                if(when_VecAlu_l242_3) begin
                   _zz_cast_f16_i4_result_3 = 4'b0110;
                 end else begin
-                  if(when_VecAlu_l240_3) begin
+                  if(when_VecAlu_l243_3) begin
                     _zz_cast_f16_i4_result_3 = 4'b0111;
                   end else begin
                     _zz_cast_f16_i4_result_3 = 4'b1000;
@@ -5129,17 +5177,17 @@ module VecAlu (
     end
   end
 
-  assign when_VecAlu_l233_3 = (_zz_when_VecAlu_l233_3[14 : 0] < 15'h3800);
-  assign when_VecAlu_l234_3 = (_zz_when_VecAlu_l233_3[14 : 0] < 15'h3e00);
-  assign when_VecAlu_l235_3 = (_zz_when_VecAlu_l233_3[14 : 0] < 15'h4100);
-  assign when_VecAlu_l236_3 = (_zz_when_VecAlu_l233_3[14 : 0] < 15'h4300);
-  assign when_VecAlu_l237_3 = (_zz_when_VecAlu_l233_3[14 : 0] < 15'h4480);
-  assign when_VecAlu_l238_3 = (_zz_when_VecAlu_l233_3[14 : 0] < 15'h4580);
-  assign when_VecAlu_l239_3 = (_zz_when_VecAlu_l233_3[14 : 0] < 15'h4680);
-  assign when_VecAlu_l240_3 = (_zz_when_VecAlu_l233_3[14 : 0] < 15'h4780);
+  assign when_VecAlu_l236_3 = (_zz_when_VecAlu_l236_3[14 : 0] < 15'h3800);
+  assign when_VecAlu_l237_3 = (_zz_when_VecAlu_l236_3[14 : 0] < 15'h3e00);
+  assign when_VecAlu_l238_3 = (_zz_when_VecAlu_l236_3[14 : 0] < 15'h4100);
+  assign when_VecAlu_l239_3 = (_zz_when_VecAlu_l236_3[14 : 0] < 15'h4300);
+  assign when_VecAlu_l240_3 = (_zz_when_VecAlu_l236_3[14 : 0] < 15'h4480);
+  assign when_VecAlu_l241_3 = (_zz_when_VecAlu_l236_3[14 : 0] < 15'h4580);
+  assign when_VecAlu_l242_3 = (_zz_when_VecAlu_l236_3[14 : 0] < 15'h4680);
+  assign when_VecAlu_l243_3 = (_zz_when_VecAlu_l236_3[14 : 0] < 15'h4780);
   assign _zz_cast_f16_i4_result_3_2 = 4'b1000;
   always @(*) begin
-    if(when_VecAlu_l245_3) begin
+    if(when_VecAlu_l248_3) begin
       _zz_cast_f16_i4_result_3_1 = ((_zz_cast_f16_i4_result_3 < _zz_cast_f16_i4_result_3_2) ? _zz_cast_f16_i4_result_3 : _zz_cast_f16_i4_result_3_2);
     end else begin
       _zz_cast_f16_i4_result_3_1 = ((_zz_cast_f16_i4_result_3 < _zz_cast_f16_i4_result_3_3) ? _zz_cast_f16_i4_result_3 : _zz_cast_f16_i4_result_3_3);
@@ -5148,10 +5196,10 @@ module VecAlu (
 
   assign _zz_cast_f16_i4_result_3_3 = 4'b0111;
   always @(*) begin
-    if(when_VecAlu_l257_3) begin
+    if(when_VecAlu_l260_3) begin
       _zz_cast_f16_i4_result_3_4 = 16'h0;
     end else begin
-      if(when_VecAlu_l245_3) begin
+      if(when_VecAlu_l248_3) begin
         _zz_cast_f16_i4_result_3_4 = (- _zz__zz_cast_f16_i4_result_3_4);
       end else begin
         _zz_cast_f16_i4_result_3_4 = _zz__zz_cast_f16_i4_result_3_4_2;
@@ -5160,33 +5208,33 @@ module VecAlu (
   end
 
   assign cast_f16_i4_result_3 = _zz_cast_f16_i4_result_3_4;
-  assign when_VecAlu_l245_4 = a_lanes_4[15];
-  assign when_VecAlu_l257_4 = (a_lanes_4[14 : 0] == 15'h0);
-  assign _zz_when_VecAlu_l233_4 = {1'b0,a_lanes_4[14 : 0]};
+  assign when_VecAlu_l248_4 = a_lanes_4[15];
+  assign when_VecAlu_l260_4 = (a_lanes_4[14 : 0] == 15'h0);
+  assign _zz_when_VecAlu_l236_4 = {1'b0,a_lanes_4[14 : 0]};
   always @(*) begin
     _zz_cast_f16_i4_result_4 = 4'b1000;
-    if(when_VecAlu_l233_4) begin
+    if(when_VecAlu_l236_4) begin
       _zz_cast_f16_i4_result_4 = 4'b0000;
     end else begin
-      if(when_VecAlu_l234_4) begin
+      if(when_VecAlu_l237_4) begin
         _zz_cast_f16_i4_result_4 = 4'b0001;
       end else begin
-        if(when_VecAlu_l235_4) begin
+        if(when_VecAlu_l238_4) begin
           _zz_cast_f16_i4_result_4 = 4'b0010;
         end else begin
-          if(when_VecAlu_l236_4) begin
+          if(when_VecAlu_l239_4) begin
             _zz_cast_f16_i4_result_4 = 4'b0011;
           end else begin
-            if(when_VecAlu_l237_4) begin
+            if(when_VecAlu_l240_4) begin
               _zz_cast_f16_i4_result_4 = 4'b0100;
             end else begin
-              if(when_VecAlu_l238_4) begin
+              if(when_VecAlu_l241_4) begin
                 _zz_cast_f16_i4_result_4 = 4'b0101;
               end else begin
-                if(when_VecAlu_l239_4) begin
+                if(when_VecAlu_l242_4) begin
                   _zz_cast_f16_i4_result_4 = 4'b0110;
                 end else begin
-                  if(when_VecAlu_l240_4) begin
+                  if(when_VecAlu_l243_4) begin
                     _zz_cast_f16_i4_result_4 = 4'b0111;
                   end else begin
                     _zz_cast_f16_i4_result_4 = 4'b1000;
@@ -5200,17 +5248,17 @@ module VecAlu (
     end
   end
 
-  assign when_VecAlu_l233_4 = (_zz_when_VecAlu_l233_4[14 : 0] < 15'h3800);
-  assign when_VecAlu_l234_4 = (_zz_when_VecAlu_l233_4[14 : 0] < 15'h3e00);
-  assign when_VecAlu_l235_4 = (_zz_when_VecAlu_l233_4[14 : 0] < 15'h4100);
-  assign when_VecAlu_l236_4 = (_zz_when_VecAlu_l233_4[14 : 0] < 15'h4300);
-  assign when_VecAlu_l237_4 = (_zz_when_VecAlu_l233_4[14 : 0] < 15'h4480);
-  assign when_VecAlu_l238_4 = (_zz_when_VecAlu_l233_4[14 : 0] < 15'h4580);
-  assign when_VecAlu_l239_4 = (_zz_when_VecAlu_l233_4[14 : 0] < 15'h4680);
-  assign when_VecAlu_l240_4 = (_zz_when_VecAlu_l233_4[14 : 0] < 15'h4780);
+  assign when_VecAlu_l236_4 = (_zz_when_VecAlu_l236_4[14 : 0] < 15'h3800);
+  assign when_VecAlu_l237_4 = (_zz_when_VecAlu_l236_4[14 : 0] < 15'h3e00);
+  assign when_VecAlu_l238_4 = (_zz_when_VecAlu_l236_4[14 : 0] < 15'h4100);
+  assign when_VecAlu_l239_4 = (_zz_when_VecAlu_l236_4[14 : 0] < 15'h4300);
+  assign when_VecAlu_l240_4 = (_zz_when_VecAlu_l236_4[14 : 0] < 15'h4480);
+  assign when_VecAlu_l241_4 = (_zz_when_VecAlu_l236_4[14 : 0] < 15'h4580);
+  assign when_VecAlu_l242_4 = (_zz_when_VecAlu_l236_4[14 : 0] < 15'h4680);
+  assign when_VecAlu_l243_4 = (_zz_when_VecAlu_l236_4[14 : 0] < 15'h4780);
   assign _zz_cast_f16_i4_result_4_2 = 4'b1000;
   always @(*) begin
-    if(when_VecAlu_l245_4) begin
+    if(when_VecAlu_l248_4) begin
       _zz_cast_f16_i4_result_4_1 = ((_zz_cast_f16_i4_result_4 < _zz_cast_f16_i4_result_4_2) ? _zz_cast_f16_i4_result_4 : _zz_cast_f16_i4_result_4_2);
     end else begin
       _zz_cast_f16_i4_result_4_1 = ((_zz_cast_f16_i4_result_4 < _zz_cast_f16_i4_result_4_3) ? _zz_cast_f16_i4_result_4 : _zz_cast_f16_i4_result_4_3);
@@ -5219,10 +5267,10 @@ module VecAlu (
 
   assign _zz_cast_f16_i4_result_4_3 = 4'b0111;
   always @(*) begin
-    if(when_VecAlu_l257_4) begin
+    if(when_VecAlu_l260_4) begin
       _zz_cast_f16_i4_result_4_4 = 16'h0;
     end else begin
-      if(when_VecAlu_l245_4) begin
+      if(when_VecAlu_l248_4) begin
         _zz_cast_f16_i4_result_4_4 = (- _zz__zz_cast_f16_i4_result_4_4);
       end else begin
         _zz_cast_f16_i4_result_4_4 = _zz__zz_cast_f16_i4_result_4_4_2;
@@ -5231,33 +5279,33 @@ module VecAlu (
   end
 
   assign cast_f16_i4_result_4 = _zz_cast_f16_i4_result_4_4;
-  assign when_VecAlu_l245_5 = a_lanes_5[15];
-  assign when_VecAlu_l257_5 = (a_lanes_5[14 : 0] == 15'h0);
-  assign _zz_when_VecAlu_l233_5 = {1'b0,a_lanes_5[14 : 0]};
+  assign when_VecAlu_l248_5 = a_lanes_5[15];
+  assign when_VecAlu_l260_5 = (a_lanes_5[14 : 0] == 15'h0);
+  assign _zz_when_VecAlu_l236_5 = {1'b0,a_lanes_5[14 : 0]};
   always @(*) begin
     _zz_cast_f16_i4_result_5 = 4'b1000;
-    if(when_VecAlu_l233_5) begin
+    if(when_VecAlu_l236_5) begin
       _zz_cast_f16_i4_result_5 = 4'b0000;
     end else begin
-      if(when_VecAlu_l234_5) begin
+      if(when_VecAlu_l237_5) begin
         _zz_cast_f16_i4_result_5 = 4'b0001;
       end else begin
-        if(when_VecAlu_l235_5) begin
+        if(when_VecAlu_l238_5) begin
           _zz_cast_f16_i4_result_5 = 4'b0010;
         end else begin
-          if(when_VecAlu_l236_5) begin
+          if(when_VecAlu_l239_5) begin
             _zz_cast_f16_i4_result_5 = 4'b0011;
           end else begin
-            if(when_VecAlu_l237_5) begin
+            if(when_VecAlu_l240_5) begin
               _zz_cast_f16_i4_result_5 = 4'b0100;
             end else begin
-              if(when_VecAlu_l238_5) begin
+              if(when_VecAlu_l241_5) begin
                 _zz_cast_f16_i4_result_5 = 4'b0101;
               end else begin
-                if(when_VecAlu_l239_5) begin
+                if(when_VecAlu_l242_5) begin
                   _zz_cast_f16_i4_result_5 = 4'b0110;
                 end else begin
-                  if(when_VecAlu_l240_5) begin
+                  if(when_VecAlu_l243_5) begin
                     _zz_cast_f16_i4_result_5 = 4'b0111;
                   end else begin
                     _zz_cast_f16_i4_result_5 = 4'b1000;
@@ -5271,17 +5319,17 @@ module VecAlu (
     end
   end
 
-  assign when_VecAlu_l233_5 = (_zz_when_VecAlu_l233_5[14 : 0] < 15'h3800);
-  assign when_VecAlu_l234_5 = (_zz_when_VecAlu_l233_5[14 : 0] < 15'h3e00);
-  assign when_VecAlu_l235_5 = (_zz_when_VecAlu_l233_5[14 : 0] < 15'h4100);
-  assign when_VecAlu_l236_5 = (_zz_when_VecAlu_l233_5[14 : 0] < 15'h4300);
-  assign when_VecAlu_l237_5 = (_zz_when_VecAlu_l233_5[14 : 0] < 15'h4480);
-  assign when_VecAlu_l238_5 = (_zz_when_VecAlu_l233_5[14 : 0] < 15'h4580);
-  assign when_VecAlu_l239_5 = (_zz_when_VecAlu_l233_5[14 : 0] < 15'h4680);
-  assign when_VecAlu_l240_5 = (_zz_when_VecAlu_l233_5[14 : 0] < 15'h4780);
+  assign when_VecAlu_l236_5 = (_zz_when_VecAlu_l236_5[14 : 0] < 15'h3800);
+  assign when_VecAlu_l237_5 = (_zz_when_VecAlu_l236_5[14 : 0] < 15'h3e00);
+  assign when_VecAlu_l238_5 = (_zz_when_VecAlu_l236_5[14 : 0] < 15'h4100);
+  assign when_VecAlu_l239_5 = (_zz_when_VecAlu_l236_5[14 : 0] < 15'h4300);
+  assign when_VecAlu_l240_5 = (_zz_when_VecAlu_l236_5[14 : 0] < 15'h4480);
+  assign when_VecAlu_l241_5 = (_zz_when_VecAlu_l236_5[14 : 0] < 15'h4580);
+  assign when_VecAlu_l242_5 = (_zz_when_VecAlu_l236_5[14 : 0] < 15'h4680);
+  assign when_VecAlu_l243_5 = (_zz_when_VecAlu_l236_5[14 : 0] < 15'h4780);
   assign _zz_cast_f16_i4_result_5_2 = 4'b1000;
   always @(*) begin
-    if(when_VecAlu_l245_5) begin
+    if(when_VecAlu_l248_5) begin
       _zz_cast_f16_i4_result_5_1 = ((_zz_cast_f16_i4_result_5 < _zz_cast_f16_i4_result_5_2) ? _zz_cast_f16_i4_result_5 : _zz_cast_f16_i4_result_5_2);
     end else begin
       _zz_cast_f16_i4_result_5_1 = ((_zz_cast_f16_i4_result_5 < _zz_cast_f16_i4_result_5_3) ? _zz_cast_f16_i4_result_5 : _zz_cast_f16_i4_result_5_3);
@@ -5290,10 +5338,10 @@ module VecAlu (
 
   assign _zz_cast_f16_i4_result_5_3 = 4'b0111;
   always @(*) begin
-    if(when_VecAlu_l257_5) begin
+    if(when_VecAlu_l260_5) begin
       _zz_cast_f16_i4_result_5_4 = 16'h0;
     end else begin
-      if(when_VecAlu_l245_5) begin
+      if(when_VecAlu_l248_5) begin
         _zz_cast_f16_i4_result_5_4 = (- _zz__zz_cast_f16_i4_result_5_4);
       end else begin
         _zz_cast_f16_i4_result_5_4 = _zz__zz_cast_f16_i4_result_5_4_2;
@@ -5302,33 +5350,33 @@ module VecAlu (
   end
 
   assign cast_f16_i4_result_5 = _zz_cast_f16_i4_result_5_4;
-  assign when_VecAlu_l245_6 = a_lanes_6[15];
-  assign when_VecAlu_l257_6 = (a_lanes_6[14 : 0] == 15'h0);
-  assign _zz_when_VecAlu_l233_6 = {1'b0,a_lanes_6[14 : 0]};
+  assign when_VecAlu_l248_6 = a_lanes_6[15];
+  assign when_VecAlu_l260_6 = (a_lanes_6[14 : 0] == 15'h0);
+  assign _zz_when_VecAlu_l236_6 = {1'b0,a_lanes_6[14 : 0]};
   always @(*) begin
     _zz_cast_f16_i4_result_6 = 4'b1000;
-    if(when_VecAlu_l233_6) begin
+    if(when_VecAlu_l236_6) begin
       _zz_cast_f16_i4_result_6 = 4'b0000;
     end else begin
-      if(when_VecAlu_l234_6) begin
+      if(when_VecAlu_l237_6) begin
         _zz_cast_f16_i4_result_6 = 4'b0001;
       end else begin
-        if(when_VecAlu_l235_6) begin
+        if(when_VecAlu_l238_6) begin
           _zz_cast_f16_i4_result_6 = 4'b0010;
         end else begin
-          if(when_VecAlu_l236_6) begin
+          if(when_VecAlu_l239_6) begin
             _zz_cast_f16_i4_result_6 = 4'b0011;
           end else begin
-            if(when_VecAlu_l237_6) begin
+            if(when_VecAlu_l240_6) begin
               _zz_cast_f16_i4_result_6 = 4'b0100;
             end else begin
-              if(when_VecAlu_l238_6) begin
+              if(when_VecAlu_l241_6) begin
                 _zz_cast_f16_i4_result_6 = 4'b0101;
               end else begin
-                if(when_VecAlu_l239_6) begin
+                if(when_VecAlu_l242_6) begin
                   _zz_cast_f16_i4_result_6 = 4'b0110;
                 end else begin
-                  if(when_VecAlu_l240_6) begin
+                  if(when_VecAlu_l243_6) begin
                     _zz_cast_f16_i4_result_6 = 4'b0111;
                   end else begin
                     _zz_cast_f16_i4_result_6 = 4'b1000;
@@ -5342,17 +5390,17 @@ module VecAlu (
     end
   end
 
-  assign when_VecAlu_l233_6 = (_zz_when_VecAlu_l233_6[14 : 0] < 15'h3800);
-  assign when_VecAlu_l234_6 = (_zz_when_VecAlu_l233_6[14 : 0] < 15'h3e00);
-  assign when_VecAlu_l235_6 = (_zz_when_VecAlu_l233_6[14 : 0] < 15'h4100);
-  assign when_VecAlu_l236_6 = (_zz_when_VecAlu_l233_6[14 : 0] < 15'h4300);
-  assign when_VecAlu_l237_6 = (_zz_when_VecAlu_l233_6[14 : 0] < 15'h4480);
-  assign when_VecAlu_l238_6 = (_zz_when_VecAlu_l233_6[14 : 0] < 15'h4580);
-  assign when_VecAlu_l239_6 = (_zz_when_VecAlu_l233_6[14 : 0] < 15'h4680);
-  assign when_VecAlu_l240_6 = (_zz_when_VecAlu_l233_6[14 : 0] < 15'h4780);
+  assign when_VecAlu_l236_6 = (_zz_when_VecAlu_l236_6[14 : 0] < 15'h3800);
+  assign when_VecAlu_l237_6 = (_zz_when_VecAlu_l236_6[14 : 0] < 15'h3e00);
+  assign when_VecAlu_l238_6 = (_zz_when_VecAlu_l236_6[14 : 0] < 15'h4100);
+  assign when_VecAlu_l239_6 = (_zz_when_VecAlu_l236_6[14 : 0] < 15'h4300);
+  assign when_VecAlu_l240_6 = (_zz_when_VecAlu_l236_6[14 : 0] < 15'h4480);
+  assign when_VecAlu_l241_6 = (_zz_when_VecAlu_l236_6[14 : 0] < 15'h4580);
+  assign when_VecAlu_l242_6 = (_zz_when_VecAlu_l236_6[14 : 0] < 15'h4680);
+  assign when_VecAlu_l243_6 = (_zz_when_VecAlu_l236_6[14 : 0] < 15'h4780);
   assign _zz_cast_f16_i4_result_6_2 = 4'b1000;
   always @(*) begin
-    if(when_VecAlu_l245_6) begin
+    if(when_VecAlu_l248_6) begin
       _zz_cast_f16_i4_result_6_1 = ((_zz_cast_f16_i4_result_6 < _zz_cast_f16_i4_result_6_2) ? _zz_cast_f16_i4_result_6 : _zz_cast_f16_i4_result_6_2);
     end else begin
       _zz_cast_f16_i4_result_6_1 = ((_zz_cast_f16_i4_result_6 < _zz_cast_f16_i4_result_6_3) ? _zz_cast_f16_i4_result_6 : _zz_cast_f16_i4_result_6_3);
@@ -5361,10 +5409,10 @@ module VecAlu (
 
   assign _zz_cast_f16_i4_result_6_3 = 4'b0111;
   always @(*) begin
-    if(when_VecAlu_l257_6) begin
+    if(when_VecAlu_l260_6) begin
       _zz_cast_f16_i4_result_6_4 = 16'h0;
     end else begin
-      if(when_VecAlu_l245_6) begin
+      if(when_VecAlu_l248_6) begin
         _zz_cast_f16_i4_result_6_4 = (- _zz__zz_cast_f16_i4_result_6_4);
       end else begin
         _zz_cast_f16_i4_result_6_4 = _zz__zz_cast_f16_i4_result_6_4_2;
@@ -5373,33 +5421,33 @@ module VecAlu (
   end
 
   assign cast_f16_i4_result_6 = _zz_cast_f16_i4_result_6_4;
-  assign when_VecAlu_l245_7 = a_lanes_7[15];
-  assign when_VecAlu_l257_7 = (a_lanes_7[14 : 0] == 15'h0);
-  assign _zz_when_VecAlu_l233_7 = {1'b0,a_lanes_7[14 : 0]};
+  assign when_VecAlu_l248_7 = a_lanes_7[15];
+  assign when_VecAlu_l260_7 = (a_lanes_7[14 : 0] == 15'h0);
+  assign _zz_when_VecAlu_l236_7 = {1'b0,a_lanes_7[14 : 0]};
   always @(*) begin
     _zz_cast_f16_i4_result_7 = 4'b1000;
-    if(when_VecAlu_l233_7) begin
+    if(when_VecAlu_l236_7) begin
       _zz_cast_f16_i4_result_7 = 4'b0000;
     end else begin
-      if(when_VecAlu_l234_7) begin
+      if(when_VecAlu_l237_7) begin
         _zz_cast_f16_i4_result_7 = 4'b0001;
       end else begin
-        if(when_VecAlu_l235_7) begin
+        if(when_VecAlu_l238_7) begin
           _zz_cast_f16_i4_result_7 = 4'b0010;
         end else begin
-          if(when_VecAlu_l236_7) begin
+          if(when_VecAlu_l239_7) begin
             _zz_cast_f16_i4_result_7 = 4'b0011;
           end else begin
-            if(when_VecAlu_l237_7) begin
+            if(when_VecAlu_l240_7) begin
               _zz_cast_f16_i4_result_7 = 4'b0100;
             end else begin
-              if(when_VecAlu_l238_7) begin
+              if(when_VecAlu_l241_7) begin
                 _zz_cast_f16_i4_result_7 = 4'b0101;
               end else begin
-                if(when_VecAlu_l239_7) begin
+                if(when_VecAlu_l242_7) begin
                   _zz_cast_f16_i4_result_7 = 4'b0110;
                 end else begin
-                  if(when_VecAlu_l240_7) begin
+                  if(when_VecAlu_l243_7) begin
                     _zz_cast_f16_i4_result_7 = 4'b0111;
                   end else begin
                     _zz_cast_f16_i4_result_7 = 4'b1000;
@@ -5413,17 +5461,17 @@ module VecAlu (
     end
   end
 
-  assign when_VecAlu_l233_7 = (_zz_when_VecAlu_l233_7[14 : 0] < 15'h3800);
-  assign when_VecAlu_l234_7 = (_zz_when_VecAlu_l233_7[14 : 0] < 15'h3e00);
-  assign when_VecAlu_l235_7 = (_zz_when_VecAlu_l233_7[14 : 0] < 15'h4100);
-  assign when_VecAlu_l236_7 = (_zz_when_VecAlu_l233_7[14 : 0] < 15'h4300);
-  assign when_VecAlu_l237_7 = (_zz_when_VecAlu_l233_7[14 : 0] < 15'h4480);
-  assign when_VecAlu_l238_7 = (_zz_when_VecAlu_l233_7[14 : 0] < 15'h4580);
-  assign when_VecAlu_l239_7 = (_zz_when_VecAlu_l233_7[14 : 0] < 15'h4680);
-  assign when_VecAlu_l240_7 = (_zz_when_VecAlu_l233_7[14 : 0] < 15'h4780);
+  assign when_VecAlu_l236_7 = (_zz_when_VecAlu_l236_7[14 : 0] < 15'h3800);
+  assign when_VecAlu_l237_7 = (_zz_when_VecAlu_l236_7[14 : 0] < 15'h3e00);
+  assign when_VecAlu_l238_7 = (_zz_when_VecAlu_l236_7[14 : 0] < 15'h4100);
+  assign when_VecAlu_l239_7 = (_zz_when_VecAlu_l236_7[14 : 0] < 15'h4300);
+  assign when_VecAlu_l240_7 = (_zz_when_VecAlu_l236_7[14 : 0] < 15'h4480);
+  assign when_VecAlu_l241_7 = (_zz_when_VecAlu_l236_7[14 : 0] < 15'h4580);
+  assign when_VecAlu_l242_7 = (_zz_when_VecAlu_l236_7[14 : 0] < 15'h4680);
+  assign when_VecAlu_l243_7 = (_zz_when_VecAlu_l236_7[14 : 0] < 15'h4780);
   assign _zz_cast_f16_i4_result_7_2 = 4'b1000;
   always @(*) begin
-    if(when_VecAlu_l245_7) begin
+    if(when_VecAlu_l248_7) begin
       _zz_cast_f16_i4_result_7_1 = ((_zz_cast_f16_i4_result_7 < _zz_cast_f16_i4_result_7_2) ? _zz_cast_f16_i4_result_7 : _zz_cast_f16_i4_result_7_2);
     end else begin
       _zz_cast_f16_i4_result_7_1 = ((_zz_cast_f16_i4_result_7 < _zz_cast_f16_i4_result_7_3) ? _zz_cast_f16_i4_result_7 : _zz_cast_f16_i4_result_7_3);
@@ -5432,10 +5480,10 @@ module VecAlu (
 
   assign _zz_cast_f16_i4_result_7_3 = 4'b0111;
   always @(*) begin
-    if(when_VecAlu_l257_7) begin
+    if(when_VecAlu_l260_7) begin
       _zz_cast_f16_i4_result_7_4 = 16'h0;
     end else begin
-      if(when_VecAlu_l245_7) begin
+      if(when_VecAlu_l248_7) begin
         _zz_cast_f16_i4_result_7_4 = (- _zz__zz_cast_f16_i4_result_7_4);
       end else begin
         _zz_cast_f16_i4_result_7_4 = _zz__zz_cast_f16_i4_result_7_4_2;

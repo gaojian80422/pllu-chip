@@ -409,7 +409,7 @@ case class PlluTileTop(cfg: PlluConfig) extends Component {
     plluAnyError,            // bit 7: PLLU异常
     timerCtrl.io.irq,        // bit 6: Timer
     False,                   // bit 5: 保留
-    False,                   // bit 4: 温度告警(暂不实现)
+    watchdog.io.timeout,     // bit 4: Watchdog超时告警
     False,                   // bit 3: SD(stub)
     False,                   // bit 2: GbE_tx(stub)
     False,                   // bit 1: GbE_rx(stub)
@@ -429,7 +429,7 @@ case class PlluTileTop(cfg: PlluConfig) extends Component {
   plluCluster.io.plluStart   := globalCtrl.io.plluStart
   plluCluster.io.plluStop    := globalCtrl.io.plluStop
   plluCluster.io.barrierMask := globalCtrl.io.barrierMask
-  plluCluster.io.barrierReset := False  // 由软件通过GlobalCtrl控制(暂不暴露)
+  plluCluster.io.barrierReset := globalCtrl.io.plluStop.orR  // 任一PLLU停止时复位barrier
 
   // errorMap: 任何位有错误
   val errorBits = Bits(cfg.numPllus bits)
@@ -445,7 +445,7 @@ case class PlluTileTop(cfg: PlluConfig) extends Component {
   // 18. Watchdog ↔ GlobalCtrl
   // ==========================================================================
   watchdog.io.reload := globalCtrl.io.wdtReload
-  // watchdog.io.timeout → 暂不连接系统复位(Phase 1简化)
+  // watchdog.io.timeout → 中断源bit 4 (由软件决定是否复位)
 
   // ==========================================================================
   // 19. DMA数据路径
@@ -527,29 +527,23 @@ case class PlluTileTop(cfg: PlluConfig) extends Component {
   dmaController.io.dramGrant  := io.dramGrant
 
   // ==========================================================================
-  // 23. L2 PLLU端口: 将PlluCluster的L2请求连到L2Sram的PLLU端口
-  //     简化仲裁: 取第一个有请求的PLLU (后续需替换为公平仲裁器)
+  // 23. L2 PLLU端口: 通过PlluL2Bridge公平仲裁N个PLLU的L2请求
   // ==========================================================================
-  l2Sram.io.plluReq    := False
-  l2Sram.io.plluWr     := False
-  l2Sram.io.plluAddr   := U(0, 23 bits)
-  l2Sram.io.plluWrData := B(0, 128 bits)
-
+  val l2Bridge = PlluL2Bridge(cfg.numPllus)
   for (i <- 0 until cfg.numPllus) {
-    plluCluster.io.l2RdData(i) := l2Sram.io.plluRdData
-    plluCluster.io.l2Done(i)   := False  // 默认: 未完成
+    l2Bridge.io.plluReq(i)    := plluCluster.io.l2Req(i)
+    l2Bridge.io.plluWr(i)     := plluCluster.io.l2Wr(i)
+    l2Bridge.io.plluAddr(i)   := plluCluster.io.l2Addr(i)
+    l2Bridge.io.plluWrData(i) := plluCluster.io.l2WrData(i)
+    plluCluster.io.l2RdData(i) := l2Bridge.io.plluRdData(i)
+    plluCluster.io.l2Done(i)   := l2Bridge.io.plluGrant(i)
   }
-
-  // 简单优先级仲裁: 编号小的PLLU优先
-  for (i <- (cfg.numPllus - 1) to 0 by -1) {
-    when(plluCluster.io.l2Req(i)) {
-      l2Sram.io.plluReq    := True
-      l2Sram.io.plluWr     := plluCluster.io.l2Wr(i)
-      l2Sram.io.plluAddr   := plluCluster.io.l2Addr(i)
-      l2Sram.io.plluWrData := plluCluster.io.l2WrData(i)
-      plluCluster.io.l2Done(i) := l2Sram.io.plluGrant
-    }
-  }
+  l2Sram.io.plluReq    := l2Bridge.io.l2Req
+  l2Sram.io.plluWr     := l2Bridge.io.l2Wr
+  l2Sram.io.plluAddr   := l2Bridge.io.l2Addr
+  l2Sram.io.plluWrData := l2Bridge.io.l2WrData
+  l2Bridge.io.l2RdData := l2Sram.io.plluRdData
+  l2Bridge.io.l2Grant  := l2Sram.io.plluGrant
 
   // ==========================================================================
   // 24. 外部IO连接

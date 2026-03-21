@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : L2Sram
-// Git hash  : ede15e1ebefd342954fd20f5bc80857f4deb4abb
+// Git hash  : 40ff922d14b2a5d20492fdd6b224e4d85659e9f0
 
 `timescale 1ns/1ps
 
@@ -34,8 +34,12 @@ module L2Sram (
   wire                _zz_mem_port;
   wire                _zz_sramRdData;
   reg                 _zz_1;
+  reg        [7:0]    rvStarveCtr;
+  wire                forceRvGrant;
+  wire                dmaGrantSig;
   wire                plluGrantSig;
   wire                rvGrantSig;
+  wire                when_L2Sram_l62;
   reg        [13:0]   sramAddr;
   reg                 sramWrEn;
   reg        [127:0]  sramWrData;
@@ -65,14 +69,17 @@ module L2Sram (
     end
   end
 
-  assign plluGrantSig = (io_plluReq && (! io_dmaReq));
-  assign rvGrantSig = ((io_rvReq && (! io_dmaReq)) && (! io_plluReq));
-  assign io_dmaGrant = io_dmaReq;
+  assign forceRvGrant = (8'hc8 <= rvStarveCtr);
+  assign dmaGrantSig = (io_dmaReq && (! forceRvGrant));
+  assign plluGrantSig = ((io_plluReq && (! io_dmaReq)) && (! forceRvGrant));
+  assign rvGrantSig = (io_rvReq && (((! io_dmaReq) && (! io_plluReq)) || forceRvGrant));
+  assign when_L2Sram_l62 = (io_rvReq && (! rvGrantSig));
+  assign io_dmaGrant = dmaGrantSig;
   assign io_plluGrant = plluGrantSig;
   assign io_rvGrant = rvGrantSig;
   always @(*) begin
     sramAddr = 14'h0;
-    if(io_dmaReq) begin
+    if(dmaGrantSig) begin
       sramAddr = _zz_sramAddr[13:0];
     end else begin
       if(plluGrantSig) begin
@@ -87,7 +94,7 @@ module L2Sram (
 
   always @(*) begin
     sramWrEn = 1'b0;
-    if(io_dmaReq) begin
+    if(dmaGrantSig) begin
       if(io_dmaWr) begin
         sramWrEn = 1'b1;
       end
@@ -108,7 +115,7 @@ module L2Sram (
 
   always @(*) begin
     sramWrData = 128'h0;
-    if(io_dmaReq) begin
+    if(dmaGrantSig) begin
       if(io_dmaWr) begin
         sramWrData = io_dmaWrData;
       end
@@ -131,5 +138,17 @@ module L2Sram (
   assign io_dmaRdData = sramRdData;
   assign io_plluRdData = sramRdData;
   assign io_rvRdData = sramRdData;
+  always @(posedge clk or posedge reset) begin
+    if(reset) begin
+      rvStarveCtr <= 8'h0;
+    end else begin
+      if(when_L2Sram_l62) begin
+        rvStarveCtr <= (rvStarveCtr + 8'h01);
+      end else begin
+        rvStarveCtr <= 8'h0;
+      end
+    end
+  end
+
 
 endmodule

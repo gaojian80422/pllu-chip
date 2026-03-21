@@ -18,9 +18,7 @@ import spinal.core._
   *   负数(sign=1): 反转 — 绝对值越大数值越小
   *   符号不同: 正数更大
   *
-  * SUM/PREFIX_SUM: 使用简化整数累加 (TODO: 替换为正确FP16加法)
-  *   当前实现将FP16 bit pattern视为整数累加，不保证精度。
-  *   用于验证流水线/接口，精度待Phase 1 FP16 ALU完成后替换。
+  * SUM/PREFIX_SUM: 使用简化FP16加法器进行树形归约
   */
 case class ReduceUnit(cfg: PlluConfig) extends Component {
   val io = new Bundle {
@@ -31,6 +29,98 @@ case class ReduceUnit(cfg: PlluConfig) extends Component {
     val done       = out Bool()
     val result     = out Bits(32 bits)  // [15:0]=value, [31:16]=index
     val prefix_out = out Bits(128 bits) // PREFIX_SUM输出
+  }
+
+  // -------------------------------------------------------------------------
+  // 工具函数：简化FP16加法器 (用于SUM/PREFIX_SUM树形归约)
+  // 处理: 符号、指数对齐、尾数加减、归一化
+  // 不处理: subnormal、inf/nan传播 (简化版)
+  // -------------------------------------------------------------------------
+  private def fp16Add(a: Bits, b: Bits): Bits = {
+    // 零检测
+    val aIsZero = a(14 downto 0) === B(0, 15 bits)
+    val bIsZero = b(14 downto 0) === B(0, 15 bits)
+
+    val result = Bits(16 bits)
+    result := a // 默认
+
+    when(aIsZero) {
+      result := b
+    }.elsewhen(bIsZero) {
+      result := a
+    }.otherwise {
+      val aSign = a(15)
+      val bSign = b(15)
+      val aExp = a(14 downto 10).asUInt
+      val bExp = b(14 downto 10).asUInt
+      val aMan = (U"1" @@ a(9 downto 0).asUInt)  // 隐含1: 1.mantissa (11 bits)
+      val bMan = (U"1" @@ b(9 downto 0).asUInt)
+
+      // 指数对齐: 小指数方右移尾数
+      val expDiffAB = (aExp.resize(6).asSInt - bExp.resize(6).asSInt)
+      val aAligned = UInt(12 bits)
+      val bAligned = UInt(12 bits)
+      val maxExp = UInt(5 bits)
+
+      when(expDiffAB >= 0) {
+        aAligned := aMan.resize(12)
+        bAligned := (bMan >> expDiffAB.asUInt.resize(4)).resize(12)
+        maxExp := aExp
+      } otherwise {
+        val negDiff = (-expDiffAB).asUInt.resize(4)
+        aAligned := (aMan >> negDiff).resize(12)
+        bAligned := bMan.resize(12)
+        maxExp := bExp
+      }
+
+      // 有符号加法
+      val aS = Mux(aSign, (~aAligned).resize(13) + 1, aAligned.resize(13))
+      val bS = Mux(bSign, (~bAligned).resize(13) + 1, bAligned.resize(13))
+      val sumVal = (aS.asSInt + bS.asSInt)
+
+      val rSign = sumVal.msb
+      val absVal = Mux(rSign, (-sumVal).asUInt, sumVal.asUInt).resize(13)
+
+      // 归一化
+      val rExp = UInt(5 bits)
+      val rMan = UInt(10 bits)
+      rExp := maxExp
+      rMan := 0
+
+      when(absVal === 0) {
+        result := B(0, 16 bits)
+      } otherwise {
+        // 找最高位1的位置做归一化
+        when(absVal(12)) {
+          rExp := maxExp + 2
+          rMan := absVal(11 downto 2)
+        }.elsewhen(absVal(11)) {
+          rExp := maxExp + 1
+          rMan := absVal(10 downto 1)
+        }.elsewhen(absVal(10)) {
+          rExp := maxExp
+          rMan := absVal(9 downto 0)
+        }.elsewhen(absVal(9)) {
+          rExp := maxExp - 1
+          rMan := absVal(8 downto 0) @@ U(0, 1 bits)
+        }.elsewhen(absVal(8)) {
+          rExp := maxExp - 2
+          rMan := absVal(7 downto 0) @@ U(0, 2 bits)
+        } otherwise {
+          // 更小的值: 简化为0
+          result := B(0, 16 bits)
+        }
+
+        // 饱和到FP16范围
+        when(rExp >= 31) {
+          // 溢出 → inf
+          result := rSign.asBits ## B"5'b11111" ## B(0, 10 bits)
+        } otherwise {
+          result := rSign.asBits ## rExp.asBits ## rMan.asBits
+        }
+      }
+    }
+    result
   }
 
   // -------------------------------------------------------------------------
@@ -139,7 +229,7 @@ case class ReduceUnit(cfg: PlluConfig) extends Component {
   minIdxFinal := Mux(minBGtA, minIdx1(0), minIdx1(1))
 
   // -------------------------------------------------------------------------
-  // SUM: 简化整数树形累加 (TODO: 替换为正确FP16加法)
+  // SUM: FP16树形归约加法
   // 将无效元素替换为FP16 0.0 (0x0000)
   // -------------------------------------------------------------------------
   val sumElems = Vec(Bits(16 bits), 8)
@@ -147,29 +237,26 @@ case class ReduceUnit(cfg: PlluConfig) extends Component {
     sumElems(i) := Mux(valid(i), elems(i), B"16'h0000")
   }
 
-  // 将FP16 bit pattern视为UInt做截断加法（不是正确FP16，但结构正确）
-  // TODO: 替换为FP16 ALU实现
-  val sumL0 = Vec(UInt(17 bits), 4)
+  // 3级FP16树形归约: 8→4→2→1
+  val sumL0 = Vec(Bits(16 bits), 4)
   for (i <- 0 until 4) {
-    sumL0(i) := sumElems(2 * i).asUInt.resize(17) + sumElems(2 * i + 1).asUInt.resize(17)
+    sumL0(i) := fp16Add(sumElems(2 * i), sumElems(2 * i + 1))
   }
-  val sumL1 = Vec(UInt(18 bits), 2)
+  val sumL1 = Vec(Bits(16 bits), 2)
   for (i <- 0 until 2) {
-    sumL1(i) := sumL0(2 * i).resize(18) + sumL0(2 * i + 1).resize(18)
+    sumL1(i) := fp16Add(sumL0(2 * i), sumL0(2 * i + 1))
   }
-  val sumL2 = sumL1(0).resize(19) + sumL1(1).resize(19)
-  val sumResult = sumL2(15 downto 0).asBits
+  val sumResult = fp16Add(sumL1(0), sumL1(1))
 
   // -------------------------------------------------------------------------
-  // PREFIX_SUM: 逐步累加
+  // PREFIX_SUM: FP16逐步累加
   // -------------------------------------------------------------------------
   val prefixVals = Vec(Bits(16 bits), 8)
   // prefix[0] = elem[0] if valid else 0
   prefixVals(0) := Mux(valid(0), sumElems(0), B"16'h0000")
   for (i <- 1 until 8) {
-    // 累加：truncated integer add（TODO: FP16）
-    val acc = prefixVals(i - 1).asUInt.resize(17) + sumElems(i).asUInt.resize(17)
-    prefixVals(i) := Mux(valid(i), acc(15 downto 0).asBits, prefixVals(i - 1))
+    val acc = fp16Add(prefixVals(i - 1), sumElems(i))
+    prefixVals(i) := Mux(valid(i), acc, prefixVals(i - 1))
   }
 
   val prefixOut = Bits(128 bits)

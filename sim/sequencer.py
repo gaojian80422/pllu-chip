@@ -165,6 +165,8 @@ class Sequencer:
                 l1_addr = self._read_reg(dst) * 16
                 l2_addr = (self._read_reg(src1) + sign_extend_14(imm)) * 16
                 cb(l1_addr, l2_addr)
+            self.stalled = True
+            self.stall_reason = "l2_load_v"
 
         elif op == Opcode.L2_STORE_V:
             cb = self.callbacks.get("l2_store_v")
@@ -172,6 +174,8 @@ class Sequencer:
                 l1_addr = self._read_reg(src2) * 16
                 l2_addr = (self._read_reg(src1) + sign_extend_14(imm)) * 16
                 cb(l1_addr, l2_addr)
+            self.stalled = True
+            self.stall_reason = "l2_store_v"
 
         # --- 计算触发 ---
         elif op == Opcode.MAC_START:

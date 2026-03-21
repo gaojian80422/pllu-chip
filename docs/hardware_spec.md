@@ -109,6 +109,7 @@ opcode  助记符              语义
                               imm[1:0]=精度(00=W4A4, 01=W4A8, 10=FP16)
                               imm[3:2]=累加(00=清零, 01=续累加)
                               imm[4]=输出模式(0=RAW INT32, 1=DEQUANT FP16)
+                              注: FP16累加可能溢出到inf, 应用需通过scale factor控制
 001010  VEC_OP    dst,src1,src2,imm  VEC: out=L1[R[dst]×16], A=L1[R[src1]×16], B=L1[R[src2]×16]
                               imm[3:0]=操作码(见§3.3), imm[7:4]=lane掩码
 001011  LUT_EXEC  dst,src1,imm  LUT查表: 输出L1[R[dst]×16], 输入L1[R[src1]×16], count=imm
@@ -139,6 +140,7 @@ opcode  助记符              语义
                               基地址选择 imm[11:10]: 00=WEIGHT, 01=KV, 10=ACT, 11=L2直接
                               方向 imm[13:12]: 00=DRAM→L1, 01=L1→DRAM, 10=L2→L1, 11=L1→L2
 011001  DMA_REQ_2D src1,src2,imm  2D DMA: 行数=imm[6:0], 行宽和步长从R[dst]读取
+                              imm[6:0]=行数(1-128), imm[13:7]=保留(必须为0)
 011010  SWAP_BUFFER -        L1双缓冲切换(翻转active_buf位)
 011011  DMA_WAIT   -         等待所有DMA完成
 
@@ -151,9 +153,11 @@ opcode  助记符              语义
 
 === 控制流 (0x20-0x24) ===
 100000  LOOP_START imm      硬件循环: 计数=imm, 自动选最内层空闲LC(R13/R14/R15)
+                              注: imm应为正整数(0-16383), 负值行为未定义
 100001  LOOP_END   -        LC-1, 非零跳回LOOP_START. 三级嵌套.
 100010  BRANCH_IF  src1,imm 条件跳转: if R[src1]!=0 then PC += sign_extend(imm)
 100011  BRANCH     imm      无条件跳转: PC += sign_extend(imm)
+                              注: 分支目标自动环绕(wrap @ IRAM_DEPTH=256)
 100100  HALT       -        停止Sequencer
 
 === 寄存器算术 (0x28-0x2F) ===
@@ -171,7 +175,7 @@ opcode  助记符              语义
                               imm[1:0]=11: R[dst] = min(R[src1], R[src2])
 
 指令总数: 42条 (opcode空间66%)
-保留: 0x06-0x07, 0x15-0x17, 0x25-0x27, 0x30-0x3F
+保留: 0x15-0x17, 0x25-0x27, 0x30-0x3F
 ```
 
 ### 3.3 VEC ALU操作码 (imm[3:0])
@@ -204,6 +208,7 @@ opcode  助记符              语义
 011 ARGMAX    R[dst] = argmax index, R[dst+1] = max value
 100 ARGMIN    R[dst] = argmin index, R[dst+1] = min value
 101 PREFIX_SUM  output[i] = sum(input[0:i]) (写回L1)
+                  注: 索引>=length的元素值未定义
 110 CUSTOM    使用R[src2]指定的结合函数
 111 (保留)
 ```

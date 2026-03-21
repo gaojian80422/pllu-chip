@@ -49,11 +49,21 @@ case class L2Sram(cfg: PlluConfig) extends Component {
   val mem = Mem(Bits(128 bits), wordCount = wordCount)
 
   // =========================================================================
-  // 优先级仲裁: DMA > PLLU > RISC-V（固定优先级）
+  // 优先级仲裁: DMA > PLLU > RISC-V（固定优先级 + RISC-V饥饿防护）
   // =========================================================================
-  val dmaGrantSig  = io.dmaReq
-  val plluGrantSig = io.plluReq && !io.dmaReq
-  val rvGrantSig   = io.rvReq   && !io.dmaReq && !io.plluReq
+  // RISC-V饥饿防护: 连续200周期被拒后强制授权一次
+  val rvStarveCtr  = Reg(UInt(8 bits)) init(0)
+  val forceRvGrant = rvStarveCtr >= 200
+
+  val dmaGrantSig  = io.dmaReq && !forceRvGrant
+  val plluGrantSig = io.plluReq && !io.dmaReq && !forceRvGrant
+  val rvGrantSig   = io.rvReq && (!io.dmaReq && !io.plluReq || forceRvGrant)
+
+  when(io.rvReq && !rvGrantSig) {
+    rvStarveCtr := rvStarveCtr + 1
+  } otherwise {
+    rvStarveCtr := 0
+  }
 
   io.dmaGrant  := dmaGrantSig
   io.plluGrant := plluGrantSig

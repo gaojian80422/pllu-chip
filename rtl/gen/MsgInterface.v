@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : MsgInterface
-// Git hash  : ede15e1ebefd342954fd20f5bc80857f4deb4abb
+// Git hash  : 40ff922d14b2a5d20492fdd6b224e4d85659e9f0
 
 `timescale 1ns/1ps
 
@@ -76,7 +76,7 @@ module MsgInterface (
   wire       [143:0]  rxFifo_io_popData;
   wire                rxFifo_io_full;
   wire                rxFifo_io_empty;
-  wire       [2:0]    rxFifo_io_count;
+  wire       [3:0]    rxFifo_io_count;
   reg                 rtEnable_0;
   reg                 rtEnable_1;
   reg                 rtEnable_2;
@@ -213,14 +213,14 @@ module MsgInterface (
     .clk         (clk                        ), //i
     .reset       (reset                      )  //i
   );
-  MsgFifo rxFifo (
+  MsgFifo_4 rxFifo (
     .io_push     (rxPushValid             ), //i
     .io_pushData (rxPushData[143:0]       ), //i
     .io_pop      (rxFifo_io_pop           ), //i
     .io_popData  (rxFifo_io_popData[143:0]), //o
     .io_full     (rxFifo_io_full          ), //o
     .io_empty    (rxFifo_io_empty         ), //o
-    .io_count    (rxFifo_io_count[2:0]    ), //o
+    .io_count    (rxFifo_io_count[3:0]    ), //o
     .clk         (clk                     ), //i
     .reset       (reset                   )  //i
   );
@@ -759,7 +759,78 @@ module MsgInterface (
 
 endmodule
 
-//MsgFifo_4 replaced by MsgFifo
+module MsgFifo_4 (
+  input  wire          io_push,
+  input  wire [143:0]  io_pushData,
+  input  wire          io_pop,
+  output wire [143:0]  io_popData,
+  output wire          io_full,
+  output wire          io_empty,
+  output wire [3:0]    io_count,
+  input  wire          clk,
+  input  wire          reset
+);
+
+  wire       [143:0]  mem_spinal_port0;
+  wire       [2:0]    _zz_wrPtr;
+  wire       [2:0]    _zz_rdPtr;
+  reg                 _zz_1;
+  reg        [2:0]    wrPtr;
+  reg        [2:0]    rdPtr;
+  reg        [3:0]    cnt;
+  wire                when_MsgFifo_l26;
+  wire                when_MsgFifo_l29;
+  wire                when_MsgFifo_l32;
+  wire                when_MsgFifo_l34;
+  (* ram_style = "distributed" *) reg [143:0] mem [0:7];
+
+  assign _zz_wrPtr = (wrPtr + 3'b001);
+  assign _zz_rdPtr = (rdPtr + 3'b001);
+  assign mem_spinal_port0 = mem[rdPtr];
+  always @(posedge clk) begin
+    if(_zz_1) begin
+      mem[wrPtr] <= io_pushData;
+    end
+  end
+
+  always @(*) begin
+    _zz_1 = 1'b0;
+    if(when_MsgFifo_l26) begin
+      _zz_1 = 1'b1;
+    end
+  end
+
+  assign io_full = (cnt == 4'b1000);
+  assign io_empty = (cnt == 4'b0000);
+  assign io_count = cnt;
+  assign io_popData = mem_spinal_port0;
+  assign when_MsgFifo_l26 = (io_push && (! io_full));
+  assign when_MsgFifo_l29 = ((! io_pop) || io_empty);
+  assign when_MsgFifo_l32 = (io_pop && (! io_empty));
+  assign when_MsgFifo_l34 = ((! io_push) || io_full);
+  always @(posedge clk or posedge reset) begin
+    if(reset) begin
+      wrPtr <= 3'b000;
+      rdPtr <= 3'b000;
+      cnt <= 4'b0000;
+    end else begin
+      if(when_MsgFifo_l26) begin
+        wrPtr <= ((wrPtr == 3'b111) ? 3'b000 : _zz_wrPtr);
+        if(when_MsgFifo_l29) begin
+          cnt <= (cnt + 4'b0001);
+        end
+      end
+      if(when_MsgFifo_l32) begin
+        rdPtr <= ((rdPtr == 3'b111) ? 3'b000 : _zz_rdPtr);
+        if(when_MsgFifo_l34) begin
+          cnt <= (cnt - 4'b0001);
+        end
+      end
+    end
+  end
+
+
+endmodule
 
 //MsgFifo_3 replaced by MsgFifo
 

@@ -300,18 +300,21 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
   io.dmaL1Grant       := l1Sram.io.dmaGrant
 
   // Sequencer端口 (slot 6)
-  l1Sram.io.seqRdReq  := seq.io.l1.readWord || seq.io.l1.readVec
-  l1Sram.io.seqWrReq  := seq.io.l1.writeWord
-  l1Sram.io.seqAddr   := seq.io.l1.addr.resize(cfg.l1AddrWidth)
-  l1Sram.io.seqWrData := seq.io.l1.wdata.asBits
+  l1Sram.io.seqRdReq    := seq.io.l1.readWord || seq.io.l1.readVec
+  l1Sram.io.seqWrReq    := seq.io.l1.writeWord
+  l1Sram.io.seqWrVec    := seq.io.l1.writeVec
+  l1Sram.io.seqAddr     := seq.io.l1.addr.resize(cfg.l1AddrWidth)
+  l1Sram.io.seqWrData   := seq.io.l1.wdata.asBits
+  l1Sram.io.seqWrVecData := seq.io.l1.vecWr128
 
   // Sequencer L1读数据返回
-  seq.io.l1.rdata   := l1Sram.io.seqRdData.asSInt
-  seq.io.l1.vecData := l1Sram.io.seqRdData.asSInt  // LOAD_L1_V也通过seqRdData
+  seq.io.l1.rdata    := l1Sram.io.seqRdData.asSInt
+  seq.io.l1.vecData  := l1Sram.io.seqRdData.asSInt  // LOAD_L1_V也通过seqRdData
+  seq.io.l1.vecRd128 := l1Sram.io.seqRdVec          // 128-bit向量读 (L2_STORE_V)
 
-  // Debug端口 (slot 7) — 调试桥读L1
-  l1Sram.io.dbgRdReq  := False  // 暂不连接调试L1读, 后续完善
-  l1Sram.io.dbgRdAddr := U(0, cfg.l1AddrWidth bits)
+  // Debug端口 (slot 7) — 调试桥读L1 (通过iramAddrReg指定地址)
+  l1Sram.io.dbgRdReq  := False  // 读0x88时由下方逻辑置位
+  l1Sram.io.dbgRdAddr := iramAddrReg.resize(cfg.l1AddrWidth)
 
   // ==========================================================================
   // Sequencer → DMA 透传到外部IO
@@ -346,11 +349,8 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
   msgInterface.io.send_req     := seq.io.msgSend.send
   msgInterface.io.send_target  := seq.io.msgSend.target
   msgInterface.io.send_type    := seq.io.msgSend.msgType
-  // 消息payload: 简化连接, 暂用L1读数据扩展到128-bit
-  msgInterface.io.send_payload := l1Sram.io.seqRdData ## l1Sram.io.seqRdData ##
-                                  l1Sram.io.seqRdData ## l1Sram.io.seqRdData ##
-                                  l1Sram.io.seqRdData ## l1Sram.io.seqRdData ##
-                                  l1Sram.io.seqRdData ## l1Sram.io.seqRdData
+  // 消息payload: 使用L1 128-bit向量读端口（Sequencer SEND_MSG时已设readVec）
+  msgInterface.io.send_payload := l1Sram.io.seqRdVec
 
   // MsgInterface → Sequencer 发送确认
   seq.io.msgSend.success := msgInterface.io.send_ack
@@ -372,8 +372,9 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
   msgInterface.io.route_entry  := seq.io.config.msgEntry
   msgInterface.io.route_config := seq.io.config.msgConfig.asBits
 
-  // 消息接收确认 (用于释放RX FIFO)
-  msgInterface.io.rx_msg_ack := False  // 简化: 后续在Sequencer扩展中处理
+  // 消息接收确认: RX消息被Sequencer消费后弹出FIFO
+  // 当RX有消息且Sequencer不再因WAIT_MSG而stall时，说明消息已被消费
+  msgInterface.io.rx_msg_ack := msgInterface.io.rx_msg_valid && !seq.io.stalled
 
   // ==========================================================================
   // Sync 接口 (Barrier + 消息接收 + 计算完成)
@@ -493,6 +494,11 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
     // 0x84: IRAM_DATA (写only, 读返回0)
     is(U"8'h84") {
       dbgRdData := B(0, 32 bits)
+    }
+    // 0x88: L1_DATA (通过iramAddrReg寻址, 读L1 SRAM低32-bit)
+    is(U"8'h88") {
+      l1Sram.io.dbgRdReq := True
+      dbgRdData := l1Sram.io.dbgRdData(31 downto 0)
     }
   }
 

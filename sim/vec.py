@@ -3,8 +3,8 @@
 hardware_spec.md §3.3:
 - 8-lane SIMD, 每lane处理FP16
 - 15种操作码(0-2,4-14有效, 3和15保留; DIV通过LUT reciprocal+MUL实现)
-- lane掩码: imm[7:4], 4-bit控制哪些lane活跃(低4位控制lane 0-3, 高4位需扩展)
-  功能仿真中暂不实现lane掩码, 所有8 lane都执行
+- lane掩码: 8-bit控制哪些lane活跃, bit[i]=1表示lane i活跃
+  vec_execute的lane_mask参数, 默认0xFF(全部活跃)
 """
 import numpy as np
 from enum import IntEnum
@@ -31,13 +31,14 @@ class VecOp(IntEnum):
 LANES = 8
 
 
-def vec_execute(op: int, a: np.ndarray, b: np.ndarray) -> np.ndarray:
+def vec_execute(op: int, a: np.ndarray, b: np.ndarray, lane_mask: int = 0xFF) -> np.ndarray:
     """执行VEC ALU操作
 
     Args:
         op: 操作码 (VecOp枚举值)
         a: 输入A, 8×FP16
         b: 输入B, 8×FP16
+        lane_mask: 8-bit lane掩码, bit[i]=1表示lane i活跃, 默认0xFF全部活跃
     Returns:
         输出, 8×FP16 (CAST_F16_I4返回int8)
     """
@@ -71,6 +72,10 @@ def vec_execute(op: int, a: np.ndarray, b: np.ndarray) -> np.ndarray:
         out = np.zeros(LANES, dtype=np.float16)
         for i in range(LANES):
             out[indices[i]] = a[i]
+        # 应用lane_mask: bit为0的lane结果设为0
+        for i in range(LANES):
+            if not (lane_mask & (1 << i)):
+                out[i] = np.float16(0)
         return out
     elif op == VecOp.CLAMP:
         low, high = b[0], b[1]
@@ -83,10 +88,20 @@ def vec_execute(op: int, a: np.ndarray, b: np.ndarray) -> np.ndarray:
     elif op == VecOp.CAST_F16_I4:
         # FP16 → INT4, 截断到-8~7
         clamped = np.clip(np.round(a).astype(np.int16), -8, 7)
-        return clamped.astype(np.int8)
+        result_i4 = clamped.astype(np.int8)
+        # 应用lane_mask: bit为0的lane结果设为0
+        for i in range(LANES):
+            if not (lane_mask & (1 << i)):
+                result_i4[i] = 0
+        return result_i4
     elif op == VecOp.SCALE:
         out = a * b[0]  # B[0]广播
     else:
         raise ValueError(f"未知VEC操作码: {op}")
 
-    return out.astype(np.float16)
+    out = out.astype(np.float16)
+    # 应用lane_mask: bit为0的lane结果设为0
+    for i in range(LANES):
+        if not (lane_mask & (1 << i)):
+            out[i] = np.float16(0)
+    return out

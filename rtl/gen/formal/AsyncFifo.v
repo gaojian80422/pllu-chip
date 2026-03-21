@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : AsyncFifo
-// Git hash  : ede15e1ebefd342954fd20f5bc80857f4deb4abb
+// Git hash  : 40ff922d14b2a5d20492fdd6b224e4d85659e9f0
 
 `timescale 1ns/1ps
 

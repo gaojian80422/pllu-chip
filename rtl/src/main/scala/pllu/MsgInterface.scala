@@ -89,7 +89,7 @@ case class MsgInterface() extends Component {
   // =====================================================
   // RX 缓冲: 1 × MsgFifo(FLIT_WIDTH, 4)
   // =====================================================
-  val rxFifo = MsgFifo(FLIT_WIDTH, 4)
+  val rxFifo = MsgFifo(FLIT_WIDTH, 8)  // 8深度, 支持64 PLLU Mesh高负载
 
   // =====================================================
   // 发送 FSM
