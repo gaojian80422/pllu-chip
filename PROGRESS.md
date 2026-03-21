@@ -13,17 +13,15 @@
 ## 下一步
 
 Phase 2: FPGA验证 (8 PLLU配置上FPGA, 实现 PlluFpgaTop)
-- Top 3 缺口: PlluFpgaTop实现 → DDR4接入 → RISC-V DRAM stub修复
+- Top 2 缺口: PlluFpgaTop实现 → DDR4接入
 
 ## 待解决问题
 
-- P2: ReduceUnit SUM/PREFIX_SUM 仍用整数加法(已知简化, 需替换为FP16加法器) — Chunk C 后台修复中
-- P2: DMA Controller 缺超时机制 — 低风险, Phase 2 补充
-- P2: RISC-V DRAM 访问 stub(读返回0/写丢弃) — 启动链路依赖, Phase 2 修复
-- P3: 中断映射 RTL bit4=Watchdog vs spec bit4=温度告警 — 需确认
+（无）
 
 ## 已完成
 
+- 未解决问题修复(4项): ReduceUnit fp16Add升级为Fp16Ops.fp16_add + DMA超时机制(20-bit可配+sticky error+read-to-clear) + RISC-V DRAM接入LiteDRAM(删stub+io.rvDramAxi) + 中断映射修正(bit4=TempAlert+bit5=Watchdog+新增TempAlert模块+GlobalCtrl TEMP_THRESHOLD@0x38), 全量回归PASS
 - SoC平台分层解耦: PlluTileTop→PlluSocCore+PlluSimTop(三层分离)+PhysicalPorts(DramPort/SdPort/SpiPort)+SD/SPI真实连接+GbE AxiLite预留+FpgaTop/AsicTop骨架, 全量测试PASS
 - 全仓库审查修复(26项): P0×4修复(L2数据路径128-bit+PlluTileTop L2仲裁用PlluL2Bridge+rx_msg_ack连接+消息payload 128-bit) + P1×7修复(sim L2 stall+VecAlu NaN处理+调试L1读+L2 RV饥饿防护+Watchdog中断+Barrier复位+FIFO深度) + P2×8修复 + 文档修正6处
 - RTL去重重构: 死计数器修复+RoundRobinArbiter提取+AxiLiteCrossbar提取 — Sequencer暴露stallType(3种stall分别计数)+DmaRequestArbiter/PlluL2Bridge共享仲裁核心+AxiInterconnect/MmioDecoder共享crossbar基类, 全量cocotb+3 BMC PASS
