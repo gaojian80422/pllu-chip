@@ -82,4 +82,12 @@ SpinalHDL的默认值+when覆盖模式下，Sequencer的config类输出（如rou
 
 ## 代码评审驱动的质量闭环
 
-在RTL模块实现+测试后，dispatch代码评审子代理可以发现编译和cocotb无法捕获的问题：ISA编码位偏移（C3）、寄存器未清零（C1）、数据路径语义错误（I1/I2）。建议在每个Sub完成后做一轮评审，而非等到最后。评审的ROI很高——本次评审6个修复中有3个是Critical级别。
+在RTL模块实现+测试后，dispatch代码评审子代理可以发现编译和cocotb无法捕获的问题：ISA编码位偏移（C3）、寄存器未清零（C1）、数据路径语义错误（I1/I2）。建议在每个Sub完成后做一轮评审，而非等到最后。评审的ROI很高——本次评审9个修复中有3个是Critical级别。
+
+## L1多端口数据路径的时隙利用
+
+PlluUnit集成中，多个计算单元需要通过L1 SRAM读取不同数据。L1是单端口+8周期时隙调度，不同slot分配给不同请求者。关键技巧：
+- MAC权重256-bit需要两个slot读取（slot 1读低128-bit，slot 2读高128-bit），用slotCounter区分并锁存拼接
+- VecAlu的a_data来自反馈总线（上一计算单元输出），b_data来自L1 macRdData（MAC读端口），避免了需要两个L1读周期
+- LUT range参数在SET_LUT时一次性从L1读取并锁存到寄存器，后续查表无需再访问L1
+- 设计原则：配置数据锁存一次、流式数据用反馈总线或时隙复用

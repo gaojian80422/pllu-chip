@@ -11,13 +11,10 @@ Phase 2: FPGA验证 (8 PLLU配置上FPGA, Alinx AXU15EG)
 ## 待解决问题
 
 - P2: L2 plluPort暂tie-off(Phase 2 MoE时补Mesh-L2桥)
-- P3: VecAlu a_data/b_data双操作数连线 — 已修复(a=反馈总线, b=L1 macRdData)
-- P3: LUT range_min/max硬连0 — 已修复(SET_LUT时从L1数据提取锁存)
-- P3: MAC权重256-bit重复拼接 — 已修复(slot 1/2分时读取低/高128-bit拼接)
 
 ## 已完成
 
-- Phase 1.5: RTL加固(Sequencer stall修复+10个新cocotb+代码评审+6项修复) — Sequencer DMA_WAIT/WAIT_DONE/WAIT_MSG/BARRIER真正阻塞PC+stall测试3个+PlluUnit stall集成测试3个+PlluCluster协作测试2个+PlluTileTop深度测试2个+评审修复(stallWait清零/MAC_CONFIG位偏移/2D DMA透传/FeedbackMux锁存/性能计数器/stop处理)
+- Phase 1.5: RTL加固(Sequencer stall+10 cocotb+评审9项修复+3数据路径修复) — Sequencer stall机制(4种WAIT指令真正阻塞PC)+评审修复(stallWait清零/MAC_CONFIG位偏移/2D DMA透传/FeedbackMux锁存/性能计数器/stop处理)+数据路径修复(VecAlu双操作数分离/LUT range动态配置/MAC权重分时拼接)+全量回归PASS
 - Phase 1 Sub5: 顶层集成(6新模块+42 cocotb tests+2 BMC) — PlluUnit+MeshInterconnect+PlluCluster+DmaRequestArbiter+MmioDecoder+PlluTileTop, 全量sim配置Verilog编译通过+BMC(PlluUnit+PlluCluster PASS)
 - Phase 1 Sub4: SoC集成(18模块+~88 cocotb tests+3 BMC+C固件) — VexRiscv RV32IMC+Axi4ToAxiLite4+AxiLite4SimpleArbiter+AxiInterconnect(手写解码器)+AxiCdcBridge(5通道toggle CDC)+全外设(InterruptCtrl/Watchdog/RiscvSram/GlobalCtrl/GPIO/UART/Timer/SPI/SD)+PlluDebugBridge+LiteDRAM/LiteEth BlackBox+C固件工具链(riscv64-linux-gnu-gcc)
 - Phase 0.5e: MoE端到端工作流(+12个测试) — 参数化框架(MoEConfig/L2Layout/Weights)+numpy参考+Tile仿真驱动(Router PQ+Expert FFN微程序+Combiner加权求和)+修复sequencer _write_reg float16

@@ -88,11 +88,21 @@
 
 **教训**: SpinalHDL默认值+when覆盖模式下，脉冲信号（只持续1周期）不能直接连到需要持续值的端口。凡是"配置类"信号，都需要寄存器锁存。
 
-## F13: 代码评审发现的数据路径简化残留（P3级别）
+## F13: 数据路径简化残留 — 已修复
 
-评审发现3个数据路径简化仍未解决，标记为P3（不阻塞FPGA上板，但影响实际计算正确性）：
-- VecAlu a_data和b_data连同一信号（I1）
-- LUT range_min/max硬连0（I2）
-- MAC 256-bit权重由128-bit重复拼接（S2）
+评审发现3个数据路径简化问题，全部已修复：
 
-这些需要在FPGA阶段运行真实微程序时修复。
+### F13a: VecAlu双操作数分离
+- **问题**: a_data和b_data都连fbVecIn，两个操作数永远相同
+- **修复**: a_data连反馈总线（来自上一个计算单元输出），b_data改连L1 macRdData（128-bit MAC读端口数据）
+- **效果**: VEC二元运算（ADD/SUB/MUL）可使用不同操作数
+
+### F13b: LUT range动态配置
+- **问题**: range_min/max/inv硬连0，LUT归一化失效
+- **修复**: 添加3个锁存寄存器，SET_LUT时从L1 macRdData低48位提取range_min(16)/range_max(16)/range_inv(16)
+- **默认值**: range_min=-8.0, range_max=+8.0, range_inv=0.0625（与GELU表一致）
+
+### F13c: MAC权重分时读取拼接
+- **问题**: 256-bit权重由128-bit重复拼接，上下半权重相同
+- **修复**: L1 MAC读地址根据slotCounter选择——slot 1读权重低半(weightAddr)，slot 2读权重高半(weightAddr+16)。用RegNext追踪readSync 1拍延迟，在正确时机锁存weightLow/weightHigh，最终拼接为256-bit
+- **关键**: 利用L1Sram暴露的slotCounter(3 bits)输出区分时隙
