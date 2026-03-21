@@ -13,11 +13,14 @@
 ## 下一步
 
 Phase 2: FPGA验证 (8 PLLU配置上FPGA, 实现 PlluFpgaTop)
+- Top 3 缺口: PlluFpgaTop实现 → DDR4接入 → RISC-V DRAM stub修复
 
 ## 待解决问题
 
 - P2: ReduceUnit SUM/PREFIX_SUM 仍用整数加法(已知简化, 需替换为FP16加法器) — Chunk C 后台修复中
 - P2: DMA Controller 缺超时机制 — 低风险, Phase 2 补充
+- P2: RISC-V DRAM 访问 stub(读返回0/写丢弃) — 启动链路依赖, Phase 2 修复
+- P3: 中断映射 RTL bit4=Watchdog vs spec bit4=温度告警 — 需确认
 
 ## 已完成
 
