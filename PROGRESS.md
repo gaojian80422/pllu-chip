@@ -2,14 +2,12 @@
 
 ## 当前状态
 
-**全仓库审查33项全量修复完成** (Python 331 tests PASS, Verilog全量编译通过)
+**全仓库审查V2 — 38项修复全部完成** (Python 331 tests PASS, Verilog全量编译通过)
 
-3个子Spec全部完成:
-- Spec 1 (Python仿真层, 13项): PC环绕/SRAM边界/DMA继承/CAST写回/Reduce上界/MAC FP16精度/SCATTER警告/barrier超时/DMA变量名 + 7个新测试
-- Spec 2 (RTL计算+控制, 9项): lane_mask 8-bit/ARGMAX bubble/VecAlu 2级流水线/LUT 3级流水线/MacArrayV2 8×8脉动阵列(CLZ优化)/性能计数器/FIFO可配/stop机制/ReduceUnit评估
-- Spec 3 (RTL SoC+平台, 11项): DMA_STATUS位布局/FPGA IRAM=128/DECERR/L2 AXI 128-bit/AsyncFifo双时钟/CDC标注/L2 32-bank并行/2D DMA/PlluFpgaTop/PlluAsicTop骨架
-
-hardware_spec.md 更新至 v2.1
+V2审查: 6维度并行审查→5验证agent排除8项误报→38项确认修复(P0×2+P1×8+P2×6+P3×4+Minor×18)
+- 第1批(P0+P1, 10项): I1 DMA_REQ_2D参数语义+I9 dstRowBase+C1 PREFIX_SUM+C3 L2_STORE_V+I2 sync_error+I5 CLZ提取+I7 ReduceUnit流水线+I10 L2优先级+I15 TimerCtrl W1C+I17 InterruptCtrl 9源
+- 第2批(P2+P3, 10项): C4 IRAM guard+I4 INT4打包+I8 MacArray删除+I18/I19文档+C7固件清理+I6/I11/I13注释+C5 AsicTop防御
+- 第3批(Minor, 18项): LUT精度/Loader注释/clear_error/VecAlu注释/LUT断言/FTZ文档/DMA TODO/AxiStubs去重/syncReset TODO/Watchdog文档/L2SramSim命名/axi超时/Makefile/link.ld/random迁移/测试归位/pyproject
 
 ## 下一步
 
