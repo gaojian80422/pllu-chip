@@ -138,39 +138,57 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
     val effData = Mux(wGot, wData, axi.w.payload.data)
 
     // 写L2: 32-bit对齐到128-bit低位
-    val wrPending = Reg(Bool()) init(False)
+    val wrReqPending = Reg(Bool()) init(False)  // 等待 rvGrant
+    val wrBPending   = Reg(Bool()) init(False)  // 等待 B 握手
+    val wrEffAddr    = Reg(UInt(23 bits)) init(0)
+    val wrEffData    = Reg(Bits(32 bits)) init(0)
 
-    when(doWrite) {
-      wIdle     := False
-      wrPending := True
-      awGot     := False
-      wGot      := False
+    when(doWrite && !wrReqPending) {
+      wIdle        := False
+      wrReqPending := True
+      wrEffAddr    := effAddr
+      wrEffData    := effData
+      awGot        := False
+      wGot         := False
     }
 
-    // B响应
-    axi.b.valid        := wrPending
+    // 等待 rvGrant 确认写完成
+    when(wrReqPending && l2Sram.io.rvGrant) {
+      wrReqPending := False
+      wrBPending   := True
+    }
+
+    // B响应: 仅在 rvGrant 确认后发送
+    axi.b.valid        := wrBPending
     axi.b.payload.resp := 0
-    when(wrPending && axi.b.ready) {
-      wrPending := False
-      wIdle     := True
+    when(wrBPending && axi.b.ready) {
+      wrBPending := False
+      wIdle      := True
     }
 
     // 读通道状态机
-    val rIdle     = Reg(Bool()) init(True)
-    val rAddr     = Reg(UInt(23 bits)) init(0)
-    val rDataReg  = Reg(Bits(32 bits)) init(0)
-    val rDataValid = Reg(Bool()) init(False)
-    val rWaitCy   = Reg(Bool()) init(False)  // readSync需要1周期延迟
+    val rIdle       = Reg(Bool()) init(True)
+    val rAddr       = Reg(UInt(23 bits)) init(0)
+    val rDataReg    = Reg(Bits(32 bits)) init(0)
+    val rDataValid  = Reg(Bool()) init(False)
+    val rReqPending = Reg(Bool()) init(False)  // 等待 rvGrant
+    val rWaitCy     = Reg(Bool()) init(False)  // 等待 readSync 数据（1周期）
 
     axi.ar.ready := rIdle
 
     when(rIdle && axi.ar.valid) {
-      rAddr  := axi.ar.payload.addr(22 downto 0)
-      rIdle  := False
-      rWaitCy := True
+      rAddr       := axi.ar.payload.addr(22 downto 0)
+      rIdle       := False
+      rReqPending := True
     }
 
-    // readSync: 地址送出后1周期数据可用
+    // 等待 L2 grant
+    when(rReqPending && l2Sram.io.rvGrant) {
+      rReqPending := False
+      rWaitCy     := True  // 再等 1 周期拿 readSync 数据
+    }
+
+    // readSync: grant 后 1 周期数据可用
     when(rWaitCy) {
       rWaitCy    := False
       rDataReg   := l2Sram.io.rvRdData(31 downto 0)  // 取低32位
@@ -186,11 +204,11 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
       rIdle      := True
     }
 
-    // L2 RISC-V端口连线
-    l2Sram.io.rvReq    := doWrite || (!rIdle && !rDataValid)
-    l2Sram.io.rvWr     := doWrite
-    l2Sram.io.rvAddr   := Mux(doWrite, effAddr, rAddr)
-    l2Sram.io.rvWrData := effData.resize(128)
+    // L2 RISC-V端口连线: 持续请求直到 grant
+    l2Sram.io.rvReq    := wrReqPending || rReqPending
+    l2Sram.io.rvWr     := wrReqPending
+    l2Sram.io.rvAddr   := Mux(wrReqPending, wrEffAddr, rAddr)
+    l2Sram.io.rvWrData := wrEffData.resize(128)
   }
 
   // ==========================================================================
@@ -477,8 +495,8 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
     plluCluster.io.dmaDone(i) := dmaArbiter.io.plluDone(i)
   }
 
-  // DmaController waitDma: 始终连接false(通过Arbiter的done机制处理)
-  dmaController.io.waitDma := False
+  // DmaController waitDma: 任一PLLU的DMA_WAIT指令激活时为True
+  dmaController.io.waitDma := plluCluster.io.plluWaitDma.reduce(_ || _)
 
   // ==========================================================================
   // 20. DMA L1端口 demux: DmaController.l1 → PlluCluster.dmaL1[plluId]
