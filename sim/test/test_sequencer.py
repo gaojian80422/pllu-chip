@@ -496,3 +496,63 @@ def test_pllu_error_status_barrier_timeout():
     barrier.error_barrier_timeout = True
     pllu.sync_error_status()
     assert pllu.error_status & 0x08
+
+
+# === F1: Sequencer PC 环绕 ===
+
+def test_branch_wraps_at_iram_size():
+    """BRANCH 后 PC 超出 [0, 256) 范围时应环绕 (PC %= IRAM_SIZE)"""
+    seq = Sequencer()
+    # 在 IRAM 地址 254 放 BRANCH imm=4
+    branch_word = encode(Instruction(Opcode.BRANCH, imm=4))
+    seq.iram[254] = branch_word
+    # 在地址 2 放 HALT (254+1+4-1=258, 258%256=2)
+    halt_word = encode(Instruction(Opcode.HALT))
+    seq.iram[2] = halt_word
+    # 设置 PC=254
+    seq.pc = 254
+    # 执行 BRANCH: PC先+1变255, 然后+= sign_extend(4)-1 = +3, PC=258
+    # 环绕后 PC = 258 % 256 = 2
+    seq.step()
+    assert seq.pc % 256 == 2, f"PC should wrap to 2, got {seq.pc}"
+    # 再执行一步应该是 HALT
+    seq.step()
+    assert seq.halted, "Should have executed HALT at address 2"
+
+
+# === F2: L1 SRAM 边界保护 ===
+
+def test_l1_read_block_oob_raises():
+    """L1 read_block 越界应抛 AssertionError"""
+    from sim.l1_sram import L1Sram
+    l1 = L1Sram()
+    with pytest.raises(AssertionError):
+        l1.read_block(l1.SIZE - 8, 32)
+
+
+def test_l1_write_block_oob_raises():
+    """L1 write_block 越界应抛 AssertionError"""
+    from sim.l1_sram import L1Sram
+    import numpy as np
+    l1 = L1Sram()
+    with pytest.raises(AssertionError):
+        l1.write_block(l1.SIZE - 4, np.zeros(16, dtype=np.uint8))
+
+
+# === F3: L2 SRAM 边界保护 ===
+
+def test_l2_read_block_oob_raises():
+    """L2 read_block 越界应抛 AssertionError"""
+    from sim.l2_sram import L2Sram
+    l2 = L2Sram()
+    with pytest.raises(AssertionError):
+        l2.read_block(l2.SIZE - 8, 32)
+
+
+def test_l2_write_block_oob_raises():
+    """L2 write_block 越界应抛 AssertionError"""
+    from sim.l2_sram import L2Sram
+    import numpy as np
+    l2 = L2Sram()
+    with pytest.raises(AssertionError):
+        l2.write_block(l2.SIZE - 4, np.zeros(16, dtype=np.uint8))
