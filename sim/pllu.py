@@ -72,6 +72,7 @@ class Pllu:
             "wait_msg": self._on_wait_msg,
             "barrier": self._on_barrier,
             # DMA
+            "reduce_prefix_write": self._on_reduce_prefix_write,
             "dma_req": self._on_dma_req,
             "dma_req_2d": self._on_dma_req_2d,
             "dma_wait": lambda: None,  # 功能仿真同步完成
@@ -169,6 +170,10 @@ class Pllu:
         data = self.l1.read_block(src_addr, count * 2)
         values = np.frombuffer(data, dtype=np.float16)[:count]
         return reduce_execute(op, values)
+
+    def _on_reduce_prefix_write(self, addr: int, data_array):
+        """PREFIX_SUM 结果写回L1"""
+        self.l1.write_block(addr, data_array.astype(np.float16).tobytes())
 
     def _on_pq_push(self, src_addr: int, index: int):
         """PQ_PUSH: L1读FP16值 → push(value, index)"""

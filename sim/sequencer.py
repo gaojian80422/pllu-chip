@@ -209,9 +209,14 @@ class Sequencer:
                 length = (imm >> 3) & 0xF
                 result = cb(dst, self._read_reg(src1) * 16, reduce_op, length)
                 if result is not None:
-                    self._write_reg(dst, result[0])
-                    if len(result) > 1 and dst + 1 < self.NUM_REGS:
-                        self._write_reg(dst + 1, result[1])
+                    if isinstance(result[0], np.ndarray):
+                        prefix_cb = self.callbacks.get("reduce_prefix_write")
+                        if prefix_cb:
+                            prefix_cb(self._read_reg(src1) * 16, result[0])
+                    else:
+                        self._write_reg(dst, result[0])
+                        if len(result) > 1 and dst + 1 < self.NUM_REGS:
+                            self._write_reg(dst + 1, result[1])
 
         elif op == Opcode.PQ_PUSH:
             cb = self.callbacks.get("pq_push")
