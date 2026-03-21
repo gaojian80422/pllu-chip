@@ -71,7 +71,7 @@ case class PriorityQueue(cfg: PlluConfig) extends Component {
     // 先算出每个槽位是否需要右移（即 entryValues(i) > newVal 且 i < count）
     val shouldShift = Vec(Bool(), MAX_ENTRIES)
     for (i <- 0 until MAX_ENTRIES) {
-      shouldShift(i) := (i < count) && (entryValues(i).asUInt > newVal.asUInt)
+      shouldShift(i) := (i < count) && Fp16Ops.fp16_gt(entryValues(i), newVal)
     }
 
     // 计算插入位置：第一个 shouldShift 为 True 的位置
