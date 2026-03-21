@@ -17,8 +17,8 @@
 - [x] FPGA 缩配版参数定义：`8 PLLU, L1=32KB, L2=256KB, DDR4`
 - [x] 已明确 FPGA Phase 2 目标：`AXU15EG`
 ### 当前重点缺口总览
-- [ ] **[重点缺口] 真实 FPGA 板级集成 top / wrapper 还未完成**
-- [ ] **[重点缺口] GbE / SD / SPI 当前在顶层仍是 stub，未接真实外设**
+- [ ] **[重点缺口] 真实 FPGA 板级集成 top / wrapper 还未完成**（PlluFpgaTop 骨架已创建，待实现）
+- [x] ~~GbE / SD / SPI 在顶层是 stub~~ → SocCore 层已连接真实控制器，stub 仅在仿真层
 - [ ] **[重点缺口] 完整 SoC 级回归和长时间 workload 验证不足**
 - [ ] **[重点缺口] 覆盖率体系（功能覆盖/代码覆盖）未建立**
 - [ ] **[重点缺口] 完整 CDC/RDC signoff 流程未建立**
@@ -71,15 +71,15 @@
 - [ ] 所有“简化实现”标注是否允许带到 FPGA
 - [ ] 所有“简化实现”标注是否绝不允许进入 ASIC
 ### 3.2 当前已知需要重点检查的 RTL 项
-- [ ] `PlluTileTop` 中真实外设接入未完成
-- [ ] `GbE/SD/SPI` 仍是 stub
+- [x] ~~`PlluTileTop` 中真实外设接入~~ → PlluSocCore 已连接 SD/SPI 控制器 MMIO+物理端口，GbE 暴露为 AxiLite 预留接口
+- [x] ~~`GbE/SD/SPI` 仍是 stub~~ → SocCore 层已接入真实控制器，stub 仅在 SimTop 仿真层
 - [ ] L2/DRAM/板级 top 的真实时钟域组织未落地
 - [ ] 所有 debug/perf counter 的真实使用价值复核
-- [ ] SoC 顶层是否仍混合了“核心逻辑”和“平台相关逻辑”
-- [ ] 提炼分层：
-  - [ ] `PlluSocCore`
-  - [ ] `PlluFpgaTop`
-  - [ ] `PlluAsicTop`
+- [x] ~~SoC 顶层混合”核心逻辑”和”平台相关逻辑”~~ → 已完成三层分离
+- [x] 提炼分层：
+  - [x] `PlluSocCore` — 已完成
+  - [x] `PlluFpgaTop` — 骨架已创建
+  - [x] `PlluAsicTop` — 骨架已创建
 ### 3.3 可综合性与风格
 - [ ] 无隐式锁存器
 - [ ] 无未驱动/多驱动信号
@@ -243,9 +243,9 @@
 - [ ] 板载 ETH 接入
 - [ ] SD/Flash 走 PL 还是 PS 的最终决策
 ### 9.3 当前最关键板级缺项
-- [ ] **[重点缺口] GbE 当前仍是 stub**
-- [ ] **[重点缺口] SD 当前仍是 stub**
-- [ ] **[重点缺口] SPI Flash 当前仍是 stub**
+- [x] ~~GbE 当前仍是 stub~~ → SocCore 暴露 AxiLite 预留接口，上板时接真实 IP
+- [x] ~~SD 当前仍是 stub~~ → SdController 已连接到 MMIO+物理端口
+- [x] ~~SPI Flash 当前仍是 stub~~ → SpiFlashCtrl 已连接到 MMIO+物理端口
 - [ ] **[重点缺口] 真实 DDR4 适配尚未完成**
 - [ ] **[重点缺口] 外设时钟域隔离和 CDC 未按真实板级闭环**
 ### 9.4 FPGA 验证内容
@@ -294,9 +294,9 @@
 ---
 ## 12. ASIC 顶层集成
 ### 12.1 Asic Top 分层
-- [ ] **[重点缺口] 尚未定义**
-- [ ] `PlluSocCore`
-- [ ] `PlluAsicTop`
+- [x] ~~分层尚未定义~~ → 三层架构已建立
+- [x] `PlluSocCore` — 已完成
+- [x] `PlluAsicTop` — 骨架已创建，待实现
 - [ ] pad ring
 - [ ] PLL / clock mux / reset tree
 - [ ] 外部 PHY/宏集成
@@ -416,13 +416,13 @@
 ## 17. 对 PLLU-T1 当前最优先的 10 个缺口
 > 以下是当前最该优先推进的环节，优先级高于新增功能。
 1. [ ] **完成 FPGA 板级 top / wrapper**
-2. [ ] **把 `GbE / SD / SPI` 从 stub 变成真实可接入方案**
+2. [x] ~~把 `GbE / SD / SPI` 从 stub 变成真实可接入方案~~ → SocCore 层已完成
 3. [ ] **完成 DDR4 真实接入方案**
 4. [ ] **建立完整 SoC 级长 workload 回归**
 5. [ ] **建立覆盖率体系**
 6. [ ] **建立完整 CDC/RDC signoff 流程**
 7. [ ] **做综合后网表验证 / LEC / 门级仿真**
-8. [ ] **明确 `PlluSocCore / PlluFpgaTop / PlluAsicTop` 分层**
+8. [x] ~~明确 `PlluSocCore / PlluFpgaTop / PlluAsicTop` 分层~~ → 已完成
 9. [ ] **启动 DFT 规划（至少 scan/MBIST/JTAG 方案）**
 10. [ ] **开始 ASIC 顶层和物理实现约束前置定义**
 ---
