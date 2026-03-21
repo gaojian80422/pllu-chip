@@ -53,18 +53,19 @@
 
 ### Task 1-1: I1 — DMA_REQ_2D 参数语义修复 (P0, sim)
 
-**问题**: sim/sequencer.py 传给 dma.transfer_2d 的 R[src1]/R[src2] 含义与 spec 相反。spec: `R[src1]=行宽, R[src2]=源步长, R[dst]=目标步长`。
+**问题**: sim/dma.py `transfer_2d()` 使用打包编码（从 dst_val 的 `[15:8]=stride, [7:0]=row_width` 解析），但 spec v2.1 定义三个独立寄存器字段：`R[src1]=行宽, R[src2]=源步长, R[dst]=目标步长`。这不是简单的参数反转，而是从打包编码到独立寄存器的结构性变更。
 
 **文件**:
-- `sim/sequencer.py` — DMA_REQ_2D 回调参数顺序
-- `sim/dma.py` — `transfer_2d()` 参数语义
+- `sim/sequencer.py` — DMA_REQ_2D 回调参数
+- `sim/dma.py` — `transfer_2d()` 签名从 `(dst_val, src_addr, dst_addr, ...)` 改为 `(row_width, src_stride, dst_stride, num_rows, ...)`
 - `sim/pllu.py` — `_on_dma_req_2d` 回调适配
 - `sim/test/test_dma.py`, `sim/test/test_bugfix_f4_f5_f6.py` — 测试适配
 
 **修复**:
 1. `sequencer.py` DMA_REQ_2D: 回调传 `(read_reg(dst), read_reg(src1), read_reg(src2), imm)`
 2. `pllu.py` `_on_dma_req_2d(dst_val, src1_val, src2_val, imm)`: 解析为 `row_width=src1_val*16, src_stride=src2_val*16, dst_stride=dst_val*16`
-3. `dma.py` `transfer_2d()`: 接收显式 row_width/src_stride/dst_stride，不再从 dst_val 打包解析
+3. `dma.py` `transfer_2d()`: 签名改为接收显式 `row_width, src_stride, dst_stride, num_rows, base_sel, direction`。不再从 dst_val 打包解析。
+4. **基地址继承**: 2D DMA 的起始源/目标地址继承上一次 DMA_REQ 的锁存地址（`self.dma.last_src_addr`, `self.dma.last_dst_addr`），不再由 DMA_REQ_2D 指令提供。这与当前 `pllu.py` 的 `self.dma.last_direction`/`self.dma.last_base_sel` 继承机制一致。
 
 **验收**: 现有2D DMA测试全部通过。
 
@@ -75,22 +76,28 @@
 **文件**: `rtl/src/main/scala/pllu/DmaController.scala`
 
 **修复**:
-- 方向01 (L1→DRAM): `dstRowBase := latchedDramAddr` (原 `latchedL1Addr`)
+- 方向01 (L1→DRAM): `dstRowBase := latchedDramAddr.resize(16)` (原 `latchedL1Addr`)
 - 方向11 (L1→L2): `dstRowBase := latchedL2Addr.resize(16)` (原 `latchedL1Addr`)
+
+**关于dstRowBase宽度(16-bit)**: `dstRowBase` 是 `UInt(16 bits)`。对方向01，DRAM地址32位但实际存储的是偏移量（相对于DMA基地址寄存器），16位偏移×16粒度可寻址1MB，足够覆盖L1(64KB)范围内的行步进。ROW_CHECK中 `dramAddrReg := (dstRowBase + dstStrideReg).resize(32)` 会自动零扩展到32位再加基地址。对方向11，L2地址23位截断到16位同理——单次2D传输的行步进范围不超过1MB。若未来需要更大范围的2D传输，需扩展dstRowBase到32位。
 
 **验收**: Verilog编译通过。
 
 ### Task 1-3: C1 — PREFIX_SUM 写回路径修复 (P1, sim)
 
-**问题**: reduce_execute PREFIX_SUM 返回 ndarray，传入 _write_reg 时 ndarray & 0xFFFF 触发 TypeError。
+**问题**: reduce_execute PREFIX_SUM 返回 `(np.ndarray,)` 元组，Sequencer 的 `_write_reg(dst, result[0])` 对 ndarray 执行 `val & 0xFFFF` 触发 TypeError。
 
 **文件**:
 - `sim/sequencer.py` — REDUCE_OP 处理增加 PREFIX_SUM 分支
 - `sim/pllu.py` — 添加 `reduce_prefix_write` 回调
 
-**修复**: Sequencer REDUCE_OP 中，当结果为 tuple 且 result[0] 是 ndarray（PREFIX_SUM），调用 `reduce_prefix_write` 回调写回L1。Pllu 中该回调将 FP16 数组写入 L1。
+**修复**:
+1. `sequencer.py` REDUCE_OP 处理中，检测 `isinstance(result[0], np.ndarray)` 时，调用 `reduce_prefix_write` 回调而非 `_write_reg`
+2. PREFIX_SUM 不写寄存器（`_write_reg(dst, ...)` 不调用），结果数组通过回调写回L1
+3. 写回地址为 `src1_addr`（与输入数据相同的L1地址，即原地覆写前缀和结果）
+4. `pllu.py` 中 `reduce_prefix_write(addr, data_array)` 回调将 FP16 ndarray 转 bytes 写入 L1
 
-**验收**: 新增 PREFIX_SUM 通过 Sequencer 执行的集成测试。
+**验收**: 新增 PREFIX_SUM 通过 Sequencer 执行的集成测试，验证 L1 中数据为正确的前缀和。
 
 ### Task 1-4: C3 — L2_STORE_V 数据竞争修复 (P1, RTL)
 
@@ -134,7 +141,9 @@ io.l2.req := l2ReqReg && (!l2WrReg || l2WrDataLatched)
 
 **文件**: `rtl/src/main/scala/pllu/ReduceUnit.scala`
 
-**修复**: 添加1级输出寄存器，所有归约操作变为2周期完成。`io.done` 延迟1拍（RegNext(io.start)）。Sequencer已通过WAIT_DONE机制等待done信号，无需改动。
+**修复**: 添加1级输出寄存器，所有归约操作变为2周期完成。`io.done` 延迟1拍（RegNext(io.start)）。
+
+**Sequencer兼容性**: Sequencer的REDUCE_OP执行后通过WAIT_DONE(mask bit[3])等待done信号，因此从1周期变为2周期不影响Sequencer逻辑。**前提条件**: 所有使用REDUCE_OP的微程序必须在读取结果前有WAIT_DONE指令。实施时需grep所有.pllu测试程序和微码模板确认此约束。
 
 **验收**: Verilog编译通过，cocotb test_reduce_unit通过。
 
@@ -150,6 +159,8 @@ val dmaGrant  = dmaHit                                          // DMA无条件�
 val plluGrant = plluHit && !dmaHit && !forceRvGrant
 val rvGrant   = rvHit && !dmaHit && (!plluHit || forceRvGrant)
 ```
+
+**设计理由**: DMA不受forceRvGrant影响，因为DMA传输是时间关键且长度有界的（最大16KB/次），不会导致RV无限饥饿。forceRvGrant仍保护RV免受PLLU连续访问的饥饿。
 
 **验收**: Verilog编译通过，cocotb test_l2_sram通过。
 
@@ -175,8 +186,9 @@ when(doWrite && writeOffset === 0 && axiWData(2)) {
 **问题**: 默认参数numSources=8，但系统实际9源。GenerateVerilog独立生成用默认值。
 
 **文件**:
-- `rtl/src/main/scala/pllu/soc/InterruptCtrl.scala` — 默认改为9
-- `rtl/src/main/scala/pllu/GenerateVerilog.scala` — 传numSources=9
+- `rtl/src/main/scala/pllu/GenerateVerilog.scala` — 独立生成传 `InterruptCtrl(numSources = 9)`
+
+**注**: 不修改InterruptCtrl的默认参数（保持8），仅在GenerateVerilog中显式传9。原因：默认值是通用组件的基线，PLLU-T1的9源是项目特定配置，应通过显式传参而非改默认值。PlluSocCore已正确传cfg.numIntSources。
 
 **验收**: Verilog编译通过。
 
