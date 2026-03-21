@@ -5,7 +5,7 @@
 **全仓库审查修复完成 — 19项 P0+P1 bug fix** (Python 303 tests PASS, 待解决问题 0 项)
 
 - 6维度并行审查: 计算RTL+控制RTL+存储/SoC RTL+Python sim+测试覆盖+外设RTL
-- 19项修复(4×P0+15×P1): DMA描述符/AXI仲裁器/lane_mask/FP16 denorm/WAIT_DMA 等
+- 20项修复(4×P0+16×P1): DMA描述符/AXI仲裁器/lane_mask/FP16 denorm/WAIT_DMA/ARGMAX结果格式 等
 - 时序优化(VecAlu/Reduce/LUT流水线)留待 FPGA 验证
 
 ## 下一步
@@ -19,7 +19,7 @@ Phase 2: FPGA验证 (8 PLLU配置上FPGA, 实现 PlluFpgaTop)
 |------|--------|---------|
 | VecAlu/Reduce/LUT 关键路径时序 | P1-时序 | FPGA 综合报告后决定 |
 | SD 控制器响应/数据传输 | P1 | 需要 SD 启动时实现 |
-| ARGMAX 结果格式 / PQ k 编码 | P1 | 验证后决定 |
+| PQ k 编码 | P1 | 验证后决定 |
 | DMA_STATUS 位布局 | P2 | P2 批次 |
 
 ## 已完成
