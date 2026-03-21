@@ -25,9 +25,11 @@
 **规格变更声明**：本次修复涉及 hardware_spec.md（标注 v2.0-FREEZE）的以下变更：
 - VecAlu 延迟 1→2 周期
 - LutUnit 延迟 2→3 周期
-- MacArray 接口和时序（脉动阵列）
-- DMA_REQ_2D 编码说明
-- DMA_STATUS 位布局
+- MacArray 接口和时序（脉动阵列，含权重双缓冲、k_count 驱动序列）
+- DMA_REQ_2D 编码说明（direction/base_sel 继承语义）
+- DMA_REQ_2D 助记符格式：从 `DMA_REQ_2D src1,src2,imm` 更正为 `DMA_REQ_2D dst,src1,src2,imm`（dst=dstStride）
+- DMA_STATUS 位布局（bit[16]=busy, bit[15:0]=pending_count）
+- alive_counter 语义明确为"活跃周期计数"（非 stall 周期），区别于 ctr_cycles（总非 halt 周期）
 这些变更符合 CLAUDE.md 中"如需修改，必须在本文档中先更新，然后同步到代码"的流程。更新 hardware_spec.md 版本号为 v2.1。
 
 ---
@@ -316,7 +318,7 @@ case class MacArrayIo(cfg: PlluConfig) extends Bundle {
   val busy       = out Bool()
   val precision  = in Bits(2 bits)   // 00=W4A4, 01=W4A8, 10=FP16
   val accum      = in Bool()         // True=续累加
-  val kCount     = in UInt(8 bits)   // k 迭代次数 (新增)
+  val kCount     = in UInt(14 bits)  // k 迭代次数 (新增, 与ISA imm字段一致)
   // 数据
   val weightData = in Bits(128 bits) // 每周期 1 行权重 (8×INT4/INT8/FP16)
   val weightWr   = in Bool()         // 权重写使能 (新增)
@@ -346,10 +348,10 @@ case class MacArrayIo(cfg: PlluConfig) extends Bundle {
 
 #### kCount 位宽
 
-`kCount` 使用 `UInt(8 bits)`（范围 1-255），而非 ISA imm 的 14-bit。理由：
-- 实际 GEMM 中 k 维度以 8 为粒度（8×8 块），k=2048 对应 kCount=256，8-bit 可覆盖 k≤2040
-- 对于更大的 k，Sequencer 可通过外层循环多次调用 MAC_START（accum=续累加）
-- 8-bit 节省寄存器面积（64 个 PE × 8-bit vs 14-bit）
+`kCount` 保持 `UInt(14 bits)`，与 ISA 编码中 MAC_START 的 imm 字段一致，不做位宽缩减。理由：
+- hardware_spec.md 定义 `mac_k_count` 为 14-bit，保持一致避免规格变更
+- k=2048（LLM 常见隐藏维度）对应 kCount=256，8-bit 的 0-255 范围刚好覆盖不了
+- 14-bit 支持 k 最大 131072（远超需求但不增加关键路径面积，仅是 PE 外部的 1 个计数器）
 
 #### int32ToFp16 CLZ 优化
 
@@ -721,8 +723,9 @@ case class PlluFpgaIo() extends Bundle {
 ### Spec 2 (RTL计算+控制)
 - `sbt run` Verilog 生成成功
 - 现有 cocotb 测试继续 PASS（mac_array/vec_alu/lut_unit/reduce_unit/sequencer 等）
-- 新增 cocotb 测试验证：VecAlu 2周期延迟、LUT 3周期延迟、MAC 脉动k循环
+- 新增 cocotb 测试验证：VecAlu 2周期延迟、LUT 3周期延迟、MAC 脉动k循环、ARGMAX后紧接LOAD_IMM不丢写
 - 形式验证（SymbiYosys）继续 PASS
+- MacArrayV1 回退验证：macVersion=1 配置下 Verilog 生成成功且基本 MAC cocotb 测试 PASS
 
 ### Spec 3 (SoC+平台)
 - Verilog 生成成功（含 PlluFpgaTop/PlluAsicTop）
