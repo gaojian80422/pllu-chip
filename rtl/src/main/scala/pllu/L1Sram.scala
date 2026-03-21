@@ -104,6 +104,11 @@ case class L1Sram(cfg: PlluConfig) extends Component {
   }
 
   // =========================================================================
+  // Sequencer 16-bit read-modify-write 状态 (前置声明, grant逻辑需引用)
+  // =========================================================================
+  val seqRmwPending = Reg(Bool()) init(False)
+
+  // =========================================================================
   // Grant 逻辑
   // =========================================================================
   val macSlot  = slotCounter === 0 || slotCounter === 1 || slotCounter === 2 || slotCounter === 4
@@ -191,8 +196,7 @@ case class L1Sram(cfg: PlluConfig) extends Component {
   // Sequencer 写需要 2 个周期:
   //   周期 N (slot 6): 读取 128-bit word → sramRdData 下一周期可用
   //   周期 N+1: 修改 16-bit slice, 写回
-  // 使用寄存器记录待写状态
-  val seqRmwPending = Reg(Bool()) init(False)
+  // 使用寄存器记录待写状态 (seqRmwPending 已在 Grant 逻辑前声明)
   val seqRmwAddr    = Reg(UInt(log2Up(wordCount) bits))
   val seqRmwSlice   = Reg(UInt(3 bits))  // addr(3 downto 1) 选择 16-bit
   val seqRmwData    = Reg(Bits(16 bits))
