@@ -324,7 +324,7 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
       // 读解码
       switch(readOffset) {
         is(U"6'h00") {  // +0x000: DMA_STATUS
-          rData := dmaController.io.queueCnt.asBits.resize(16) ## B(0, 15 bits) ## dmaController.io.busy.asBits
+          rData := B(0, 15 bits) ## dmaController.io.busy.asBits ## dmaController.io.queueCnt.asBits.resize(16)
         }
         is(U"6'h04") {  // +0x004: DMA_ERROR (bit0=timeout, read-to-clear)
           rData := B(0, 31 bits) ## dmaController.io.timeoutError.asBits
