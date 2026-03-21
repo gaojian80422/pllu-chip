@@ -49,9 +49,13 @@ class TestF4DmaReq2dInheritance:
         assert dma.last_base_sel == DmaBaseSel.WEIGHT
 
     def test_pllu_dma_req_2d_inherits_from_last_dma_req(self):
-        """Pllu._on_dma_req_2d 应从 dma.last_direction/last_base_sel 继承, 而非从 imm 提取"""
+        """Pllu._on_dma_req_2d 应从 dma.last_direction/last_base_sel/last_addr 继承
+
+        新语义: R[src1]=行宽, R[src2]=源步长, R[dst]=目标步长 (均为×16单位)
+        起始地址继承上次 DMA_REQ 的 src/dst。
+        """
         l2 = L2Sram()
-        # 在 L2 中准备 2 行数据, stride=32B, row_width=16B
+        # 在 L2 中准备 2 行数据, src_stride=32B, row_width=16B
         for row in range(2):
             data = np.full(16, row + 1, dtype=np.uint8)
             l2.write_block(0x1000 + row * 32, data)
@@ -59,18 +63,20 @@ class TestF4DmaReq2dInheritance:
         pllu = Pllu(pllu_id=0, l2=l2)
 
         # 先发一个 DMA_REQ 设置 direction=L2_TO_L1, base_sel=L2_DIRECT
-        # 通过微程序: DMA_REQ imm 编码 = length_units | (base_sel<<10) | (direction<<12)
+        # 同时设置起始地址: src=0x1000(L2), dst=0x600(L1)
+        # imm 编码 = length_units | (base_sel<<10) | (direction<<12)
         # L2_TO_L1=2, L2_DIRECT=3 → imm = 1 | (3<<10) | (2<<12) = 1 + 3072 + 8192 = 11265
         prog = [
             encode(Instruction(Opcode.LOAD_IMM, dst=1, imm=0x1000 // 16)),  # src: L2 addr
-            encode(Instruction(Opcode.LOAD_IMM, dst=2, imm=0x500 // 16)),   # dst: L1 addr
+            encode(Instruction(Opcode.LOAD_IMM, dst=2, imm=0x600 // 16)),   # dst: L1 addr
             encode(Instruction(Opcode.DMA_REQ, src1=1, src2=2,
                                imm=1 | (3 << 10) | (2 << 12))),  # 1 unit=16B, L2_DIRECT, L2→L1
-            # DMA_REQ_2D: dst_val=(2<<8)|1 → stride=2(×16=32B), row_width=1(×16=16B)
-            # imm = num_rows=2, 保留位=0 (不再编码 base_sel/direction)
-            encode(Instruction(Opcode.LOAD_IMM, dst=3, imm=(2 << 8) | 1)),
-            encode(Instruction(Opcode.LOAD_IMM, dst=4, imm=0x1000 // 16)),  # src
-            encode(Instruction(Opcode.LOAD_IMM, dst=5, imm=0x600 // 16)),   # dst
+            # DMA_REQ_2D: R[dst]=dst_stride, R[src1]=row_width, R[src2]=src_stride
+            # row_width=1(×16=16B), src_stride=2(×16=32B), dst_stride=1(×16=16B)
+            # 起始地址继承: src=0x1000, dst=0x600
+            encode(Instruction(Opcode.LOAD_IMM, dst=3, imm=1)),   # dst_stride=1(×16=16B)
+            encode(Instruction(Opcode.LOAD_IMM, dst=4, imm=1)),   # row_width=1(×16=16B)
+            encode(Instruction(Opcode.LOAD_IMM, dst=5, imm=2)),   # src_stride=2(×16=32B)
             encode(Instruction(Opcode.DMA_REQ_2D, dst=3, src1=4, src2=5, imm=2)),  # 2 rows
             encode(Instruction(Opcode.HALT)),
         ]
@@ -78,6 +84,7 @@ class TestF4DmaReq2dInheritance:
         pllu.sequencer.run()
 
         # 验证 2D DMA 使用了继承的 direction(L2→L1) 和 base_sel(L2_DIRECT)
+        # 数据写入 L1 at dst=0x600, 每行16B
         pllu.l1.swap_buffer()
         row0 = pllu.l1.read_block(0x600, 16)
         row1 = pllu.l1.read_block(0x600 + 16, 16)

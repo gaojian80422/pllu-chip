@@ -270,8 +270,8 @@ class Sequencer:
         elif op == Opcode.DMA_REQ_2D:
             cb = self.callbacks.get("dma_req_2d")
             if cb:
-                cb(self._read_reg(dst), self._read_reg(src1) * 16,
-                   self._read_reg(src2) * 16, imm)
+                cb(self._read_reg(dst), self._read_reg(src1),
+                   self._read_reg(src2), imm)
 
         elif op == Opcode.SWAP_BUFFER:
             cb = self.callbacks.get("swap_buffer")

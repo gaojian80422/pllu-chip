@@ -154,9 +154,9 @@ class TestF8cDmaParamRename:
                             dram_read=lambda addr, size: bytes(dram[addr:addr+size]))
         dma.set_base(0, 0)
         dma.transfer_2d(
-            dst_val=(2 << 8) | 1,
-            src_addr=0, dst_addr=0,
-            num_rows=2, base_sel=0, direction=DmaDirection.DRAM_TO_L1,
+            row_width=16, src_stride=32, dst_stride=16,
+            num_rows=2, src_addr=0, dst_addr=0,
+            base_sel=0, direction=DmaDirection.DRAM_TO_L1,
         )
         l1.swap_buffer()
         for row in range(2):

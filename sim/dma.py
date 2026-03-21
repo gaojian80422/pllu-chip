@@ -45,6 +45,8 @@ class DmaController:
         self.transfer_count = 0
         self.last_direction = 0   # DMA_REQ_2D 继承用
         self.last_base_sel = 0    # DMA_REQ_2D 继承用
+        self.last_src_addr = 0    # DMA_REQ_2D 继承起始地址
+        self.last_dst_addr = 0    # DMA_REQ_2D 继承起始地址
 
     def set_base(self, sel: int, addr: int):
         """设置DMA基地址寄存器"""
@@ -102,27 +104,24 @@ class DmaController:
         self.transfer_count += 1
         return None
 
-    def transfer_2d(self, dst_val: int, src_addr: int, dst_addr: int,
-                    num_rows: int, base_sel: int, direction: int) -> str | None:
+    def transfer_2d(self, row_width: int, src_stride: int, dst_stride: int,
+                    num_rows: int, src_addr: int, dst_addr: int,
+                    base_sel: int, direction: int) -> str | None:
         """2D DMA 传输
 
         Args:
-            dst_val: R[dst] 编码: [15:8]=stride(×16B), [7:0]=row_width(×16B)
-            src_addr: 源地址(已×16)
-            dst_addr: 目标地址(已×16)
+            row_width: 每行传输字节数(已×16)
+            src_stride: 源地址行间步长(已×16)
+            dst_stride: 目标地址行间步长(已×16)
             num_rows: 行数
+            src_addr: 源起始地址(已×16)
+            dst_addr: 目标起始地址(已×16)
             base_sel: 基地址选择
             direction: 传输方向
         """
-        stride = ((dst_val >> 8) & 0xFF) * 16
-        row_width = (dst_val & 0xFF) * 16
         for row in range(num_rows):
-            if direction in (DmaDirection.DRAM_TO_L1, DmaDirection.L2_TO_L1):
-                src = src_addr + row * stride
-                dst = dst_addr + row * row_width
-            else:
-                src = src_addr + row * row_width
-                dst = dst_addr + row * stride
+            src = src_addr + row * src_stride
+            dst = dst_addr + row * dst_stride
             error = self.transfer(read_offset=src, write_offset=dst,
                                   length=row_width, base_sel=base_sel,
                                   direction=direction)

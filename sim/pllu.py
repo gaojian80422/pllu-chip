@@ -180,19 +180,30 @@ class Pllu:
 
     def _on_dma_req(self, src, dst, length, base_sel, direction):
         """DMA_REQ 回调，带错误检测"""
+        self.dma.last_src_addr = src
+        self.dma.last_dst_addr = dst
         error = self.dma.transfer(read_offset=src, write_offset=dst,
                                   length=length, base_sel=base_sel,
                                   direction=direction)
         if error == "dma_bounds":
             self.error_status |= 0x01
 
-    def _on_dma_req_2d(self, dst_val, src_addr, dst_addr, imm):
-        """DMA_REQ_2D 回调 — direction/base_sel 从最近一次 DMA_REQ 继承"""
+    def _on_dma_req_2d(self, dst_val, src1_val, src2_val, imm):
+        """DMA_REQ_2D 回调 — direction/base_sel/起始地址 从最近一次 DMA_REQ 继承
+
+        spec定义: R[src1]=行宽, R[src2]=源步长, R[dst]=目标步长
+        """
         num_rows = imm & 0x7F
+        row_width = src1_val * 16
+        src_stride = src2_val * 16
+        dst_stride = dst_val * 16
+        src_addr = self.dma.last_src_addr
+        dst_addr = self.dma.last_dst_addr
         direction = self.dma.last_direction
         base_sel = self.dma.last_base_sel
-        error = self.dma.transfer_2d(dst_val, src_addr, dst_addr,
-                                     num_rows, base_sel, direction)
+        error = self.dma.transfer_2d(row_width, src_stride, dst_stride,
+                                     num_rows, src_addr, dst_addr,
+                                     base_sel, direction)
         if error == "dma_bounds":
             self.error_status |= 0x01
 

@@ -250,9 +250,9 @@ def test_dma_transfer_2d_basic():
                         dram_read=lambda addr, size: bytes(dram[addr:addr+size]))
     dma.set_base(0, 0)
     dma.transfer_2d(
-        dst_val=(2 << 8) | 1,  # stride=2(×16=32), row_width=1(×16=16B)
-        src_addr=0, dst_addr=0,
-        num_rows=4, base_sel=0, direction=DmaDirection.DRAM_TO_L1,
+        row_width=16, src_stride=32, dst_stride=16,
+        num_rows=4, src_addr=0, dst_addr=0,
+        base_sel=0, direction=DmaDirection.DRAM_TO_L1,
     )
     l1.swap_buffer()
     for row in range(4):
@@ -271,9 +271,9 @@ def test_dma_transfer_2d_l2_to_l1():
         l2.write_block(0x1000 + row * 64, data)
     dma = DmaController(l1=l1, l2=l2)
     dma.transfer_2d(
-        dst_val=(4 << 8) | 1,  # stride=4(×16=64), row_width=1(×16=16B)
-        src_addr=0x1000, dst_addr=0,
-        num_rows=2, base_sel=DmaBaseSel.L2_DIRECT, direction=DmaDirection.L2_TO_L1,
+        row_width=16, src_stride=64, dst_stride=16,
+        num_rows=2, src_addr=0x1000, dst_addr=0,
+        base_sel=DmaBaseSel.L2_DIRECT, direction=DmaDirection.L2_TO_L1,
     )
     l1.swap_buffer()
     row0 = l1.read_block(0, 16)
@@ -294,9 +294,9 @@ def test_dma_transfer_2d_l1_to_dram():
         data = np.full(16, row + 1, dtype=np.uint8)
         l1.write_block(row * 16, data, is_dma=True)
     dma.transfer_2d(
-        dst_val=(4 << 8) | 1,  # stride=4(×16=64), row_width=1(×16=16B)
-        src_addr=0, dst_addr=0,
-        num_rows=2, base_sel=DmaBaseSel.KV, direction=DmaDirection.L1_TO_DRAM,
+        row_width=16, src_stride=16, dst_stride=64,
+        num_rows=2, src_addr=0, dst_addr=0,
+        base_sel=DmaBaseSel.KV, direction=DmaDirection.L1_TO_DRAM,
     )
     assert len(writes) == 2
     assert writes[0][0] == 0x2000
@@ -314,9 +314,9 @@ def test_dma_transfer_2d_non_aligned_stride():
                         dram_read=lambda addr, size: bytes(dram[addr:addr+size]))
     dma.set_base(0, 0)
     dma.transfer_2d(
-        dst_val=(3 << 8) | 1,  # stride=3(×16=48), row_width=1(×16=16B)
-        src_addr=0, dst_addr=0,
-        num_rows=3, base_sel=0, direction=DmaDirection.DRAM_TO_L1,
+        row_width=16, src_stride=48, dst_stride=16,
+        num_rows=3, src_addr=0, dst_addr=0,
+        base_sel=0, direction=DmaDirection.DRAM_TO_L1,
     )
     l1.swap_buffer()
     for row in range(3):
