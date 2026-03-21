@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : L2Sram
-// Git hash  : 0907a8a58c3d22c903765dde4b6fa0ce2849e5f4
+// Git hash  : e9324379ed7995591df209689e3c463231fba93b
 
 `timescale 1ns/1ps
 
@@ -35,7 +35,6 @@ module L2Sram (
   reg                 _zz_2;
   reg        [7:0]    banks_0_rvStarveCtr;
   wire                banks_0_forceRvGrant;
-  wire                banks_0_dmaGrant;
   wire                banks_0_plluGrant;
   wire                banks_0_rvGrant;
   wire                when_L2Sram_l106;
@@ -224,13 +223,12 @@ module L2Sram (
   end
 
   assign banks_0_forceRvGrant = (8'hc8 <= banks_0_rvStarveCtr);
-  assign banks_0_dmaGrant = (io_dmaReq && (! banks_0_forceRvGrant));
   assign banks_0_plluGrant = ((io_plluReq && (! io_dmaReq)) && (! banks_0_forceRvGrant));
   assign banks_0_rvGrant = (io_rvReq && (((! io_dmaReq) && (! io_plluReq)) || banks_0_forceRvGrant));
   assign when_L2Sram_l106 = (io_rvReq && (! banks_0_rvGrant));
   always @(*) begin
     banks_0_sramAddr = 14'h0;
-    if(banks_0_dmaGrant) begin
+    if(io_dmaReq) begin
       banks_0_sramAddr = io_dmaAddr[17 : 4];
     end else begin
       if(banks_0_plluGrant) begin
@@ -245,7 +243,7 @@ module L2Sram (
 
   always @(*) begin
     banks_0_sramWrEn = 1'b0;
-    if(banks_0_dmaGrant) begin
+    if(io_dmaReq) begin
       if(io_dmaWr) begin
         banks_0_sramWrEn = 1'b1;
       end
@@ -266,7 +264,7 @@ module L2Sram (
 
   always @(*) begin
     banks_0_sramWrData = 128'h0;
-    if(banks_0_dmaGrant) begin
+    if(io_dmaReq) begin
       if(io_dmaWr) begin
         banks_0_sramWrData = io_dmaWrData;
       end
@@ -287,7 +285,7 @@ module L2Sram (
 
   always @(*) begin
     banks_0_sramWrMask = 16'hffff;
-    if(!banks_0_dmaGrant) begin
+    if(!io_dmaReq) begin
       if(!banks_0_plluGrant) begin
         if(banks_0_rvGrant) begin
           if(io_rvWr) begin
@@ -300,7 +298,7 @@ module L2Sram (
 
   always @(*) begin
     banks_0_sramUseMask = 1'b0;
-    if(!banks_0_dmaGrant) begin
+    if(!io_dmaReq) begin
       if(!banks_0_plluGrant) begin
         if(banks_0_rvGrant) begin
           if(io_rvWr) begin
@@ -312,7 +310,7 @@ module L2Sram (
   end
 
   assign banks_0_rdData = banks_0_mem_spinal_port0;
-  assign io_dmaGrant = banks_0_dmaGrant;
+  assign io_dmaGrant = io_dmaReq;
   assign io_plluGrant = banks_0_plluGrant;
   assign io_rvGrant = banks_0_rvGrant;
   assign io_dmaRdData = banks_0_rdData;

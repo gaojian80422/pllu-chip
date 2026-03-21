@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : TimerCtrl
-// Git hash  : 0907a8a58c3d22c903765dde4b6fa0ce2849e5f4
+// Git hash  : e9324379ed7995591df209689e3c463231fba93b
 
 `timescale 1ns/1ps
 
@@ -79,6 +79,7 @@ module TimerCtrl (
   wire       [7:0]    factory_writeAddressMasked;
   wire                factory_readOccur;
   wire                writeToCTRL;
+  wire                when_TimerCtrl_l73;
 
   assign when_TimerCtrl_l36 = (count == cmp);
   assign factory_readErrorFlag = 1'b0;
@@ -147,7 +148,7 @@ module TimerCtrl (
         factory_readRsp_data[31 : 0] = cmp;
       end
       8'h08 : begin
-        factory_readRsp_data[1 : 0] = {autoRld,enable};
+        factory_readRsp_data[2 : 0] = {{matched,autoRld},enable};
       end
       default : begin
       end
@@ -158,6 +159,7 @@ module TimerCtrl (
   assign factory_writeAddressMasked = (io_axi_aw_payload_addr & (~ 8'h03));
   assign factory_readOccur = (io_axi_r_valid && io_axi_r_ready);
   assign writeToCTRL = ((((io_axi_w_valid && io_axi_w_ready) && io_axi_aw_valid) && io_axi_aw_ready) && (io_axi_aw_payload_addr[7 : 2] == 6'h02));
+  assign when_TimerCtrl_l73 = io_axi_w_payload_data[2];
   assign io_irq = matched;
   always @(posedge clk or posedge reset) begin
     if(reset) begin
@@ -197,6 +199,9 @@ module TimerCtrl (
       if(writeToCTRL) begin
         enable <= io_axi_w_payload_data[0];
         autoRld <= io_axi_w_payload_data[1];
+        if(when_TimerCtrl_l73) begin
+          matched <= 1'b0;
+        end
       end
       case(factory_writeAddressMasked)
         8'h04 : begin

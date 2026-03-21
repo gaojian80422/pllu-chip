@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : VecAlu
-// Git hash  : 0907a8a58c3d22c903765dde4b6fa0ce2849e5f4
+// Git hash  : e9324379ed7995591df209689e3c463231fba93b
 
 `timescale 1ns/1ps
 
@@ -28,157 +28,157 @@ module VecAlu (
   reg        [15:0]   _zz_gather_result_5;
   reg        [15:0]   _zz_gather_result_6;
   reg        [15:0]   _zz_gather_result_7;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l121_2;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l121_2_1;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l121_2_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_1;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_4;
-  wire       [4:0]    _zz__zz_when_Fp16Ops_l128_5;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_6;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_7;
-  wire       [4:0]    _zz__zz_when_Fp16Ops_l128_8;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_9;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_10;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l128_11;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_12;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_13;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l128_14;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l123_2;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l123_2_1;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l123_2_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_1;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_4;
+  wire       [4:0]    _zz__zz_when_Fp16Ops_l130_5;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_6;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_7;
+  wire       [4:0]    _zz__zz_when_Fp16Ops_l130_8;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_9;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_10;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l130_11;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_12;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_13;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l130_14;
   wire       [4:0]    _zz__zz_scale_result_0;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l121_5;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l121_5_1;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l121_5_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_1_1;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_1_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_1_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_1_4;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_1_5;
-  wire       [4:0]    _zz__zz_when_Fp16Ops_l128_1_6;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_1_7;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_1_8;
-  wire       [4:0]    _zz__zz_when_Fp16Ops_l128_1_9;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_1_10;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_1_11;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l128_1_12;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_1_13;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_1_14;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l128_1_15;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l123_5;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l123_5_1;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l123_5_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_1_1;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_1_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_1_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_1_4;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_1_5;
+  wire       [4:0]    _zz__zz_when_Fp16Ops_l130_1_6;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_1_7;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_1_8;
+  wire       [4:0]    _zz__zz_when_Fp16Ops_l130_1_9;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_1_10;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_1_11;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l130_1_12;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_1_13;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_1_14;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l130_1_15;
   wire       [4:0]    _zz__zz_scale_result_1;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l121_8;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l121_8_1;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l121_8_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_2_1;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_2_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_2_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_2_4;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_2_5;
-  wire       [4:0]    _zz__zz_when_Fp16Ops_l128_2_6;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_2_7;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_2_8;
-  wire       [4:0]    _zz__zz_when_Fp16Ops_l128_2_9;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_2_10;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_2_11;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l128_2_12;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_2_13;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_2_14;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l128_2_15;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l123_8;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l123_8_1;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l123_8_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_2_1;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_2_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_2_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_2_4;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_2_5;
+  wire       [4:0]    _zz__zz_when_Fp16Ops_l130_2_6;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_2_7;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_2_8;
+  wire       [4:0]    _zz__zz_when_Fp16Ops_l130_2_9;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_2_10;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_2_11;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l130_2_12;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_2_13;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_2_14;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l130_2_15;
   wire       [4:0]    _zz__zz_scale_result_2;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l121_11;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l121_11_1;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l121_11_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_3_1;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_3_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_3_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_3_4;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_3_5;
-  wire       [4:0]    _zz__zz_when_Fp16Ops_l128_3_6;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_3_7;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_3_8;
-  wire       [4:0]    _zz__zz_when_Fp16Ops_l128_3_9;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_3_10;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_3_11;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l128_3_12;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_3_13;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_3_14;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l128_3_15;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l123_11;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l123_11_1;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l123_11_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_3_1;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_3_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_3_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_3_4;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_3_5;
+  wire       [4:0]    _zz__zz_when_Fp16Ops_l130_3_6;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_3_7;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_3_8;
+  wire       [4:0]    _zz__zz_when_Fp16Ops_l130_3_9;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_3_10;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_3_11;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l130_3_12;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_3_13;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_3_14;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l130_3_15;
   wire       [4:0]    _zz__zz_scale_result_3;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l121_14;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l121_14_1;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l121_14_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_4_1;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_4_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_4_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_4_4;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_4_5;
-  wire       [4:0]    _zz__zz_when_Fp16Ops_l128_4_6;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_4_7;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_4_8;
-  wire       [4:0]    _zz__zz_when_Fp16Ops_l128_4_9;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_4_10;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_4_11;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l128_4_12;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_4_13;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_4_14;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l128_4_15;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l123_14;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l123_14_1;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l123_14_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_4_1;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_4_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_4_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_4_4;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_4_5;
+  wire       [4:0]    _zz__zz_when_Fp16Ops_l130_4_6;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_4_7;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_4_8;
+  wire       [4:0]    _zz__zz_when_Fp16Ops_l130_4_9;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_4_10;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_4_11;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l130_4_12;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_4_13;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_4_14;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l130_4_15;
   wire       [4:0]    _zz__zz_scale_result_4;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l121_17;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l121_17_1;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l121_17_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_5_1;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_5_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_5_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_5_4;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_5_5;
-  wire       [4:0]    _zz__zz_when_Fp16Ops_l128_5_6;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_5_7;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_5_8;
-  wire       [4:0]    _zz__zz_when_Fp16Ops_l128_5_9;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_5_10;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_5_11;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l128_5_12;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_5_13;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_5_14;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l128_5_15;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l123_17;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l123_17_1;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l123_17_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_5_1;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_5_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_5_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_5_4;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_5_5;
+  wire       [4:0]    _zz__zz_when_Fp16Ops_l130_5_6;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_5_7;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_5_8;
+  wire       [4:0]    _zz__zz_when_Fp16Ops_l130_5_9;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_5_10;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_5_11;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l130_5_12;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_5_13;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_5_14;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l130_5_15;
   wire       [4:0]    _zz__zz_scale_result_5;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l121_20;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l121_20_1;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l121_20_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_6_1;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_6_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_6_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_6_4;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_6_5;
-  wire       [4:0]    _zz__zz_when_Fp16Ops_l128_6_6;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_6_7;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_6_8;
-  wire       [4:0]    _zz__zz_when_Fp16Ops_l128_6_9;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_6_10;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_6_11;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l128_6_12;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_6_13;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_6_14;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l128_6_15;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l123_20;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l123_20_1;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l123_20_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_6_1;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_6_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_6_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_6_4;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_6_5;
+  wire       [4:0]    _zz__zz_when_Fp16Ops_l130_6_6;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_6_7;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_6_8;
+  wire       [4:0]    _zz__zz_when_Fp16Ops_l130_6_9;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_6_10;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_6_11;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l130_6_12;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_6_13;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_6_14;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l130_6_15;
   wire       [4:0]    _zz__zz_scale_result_6;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l121_23;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l121_23_1;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l121_23_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_7_1;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_7_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_7_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_7_4;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_7_5;
-  wire       [4:0]    _zz__zz_when_Fp16Ops_l128_7_6;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_7_7;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_7_8;
-  wire       [4:0]    _zz__zz_when_Fp16Ops_l128_7_9;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_7_10;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_7_11;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l128_7_12;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_7_13;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_7_14;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l128_7_15;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l123_23;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l123_23_1;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l123_23_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_7_1;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_7_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_7_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_7_4;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_7_5;
+  wire       [4:0]    _zz__zz_when_Fp16Ops_l130_7_6;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_7_7;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_7_8;
+  wire       [4:0]    _zz__zz_when_Fp16Ops_l130_7_9;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_7_10;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_7_11;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l130_7_12;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_7_13;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_7_14;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l130_7_15;
   wire       [4:0]    _zz__zz_scale_result_7;
   wire       [3:0]    _zz_switch_VecAlu_l208;
   wire       [3:0]    _zz_switch_VecAlu_l208_1;
@@ -212,445 +212,445 @@ module VecAlu (
   wire       [15:0]   _zz__zz_cast_f16_i4_result_7_4;
   wire       [15:0]   _zz__zz_cast_f16_i4_result_7_4_1;
   wire       [15:0]   _zz__zz_cast_f16_i4_result_7_4_2;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_2;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_2_1;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_2_2;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_2_3;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l298_1;
-  wire       [9:0]    _zz__zz_when_Fp16Ops_l298_1_1;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l298_1_2;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l298_1_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_1;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_4;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_5;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_6;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_7;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l304_8;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_2;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_2_1;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_2_2;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_2_3;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l300_1;
+  wire       [9:0]    _zz__zz_when_Fp16Ops_l300_1_1;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l300_1_2;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l300_1_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_1;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_4;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_5;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_6;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_7;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l306_8;
   wire       [4:0]    _zz__zz_add_result_0;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_5;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_5_1;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_5_2;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_5_3;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l298_3;
-  wire       [9:0]    _zz__zz_when_Fp16Ops_l298_3_1;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l298_3_2;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l298_3_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_1_1;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_1_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_1_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_1_4;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_1_5;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_1_6;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_1_7;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_1_8;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l304_1_9;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_5;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_5_1;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_5_2;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_5_3;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l300_3;
+  wire       [9:0]    _zz__zz_when_Fp16Ops_l300_3_1;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l300_3_2;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l300_3_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_1_1;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_1_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_1_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_1_4;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_1_5;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_1_6;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_1_7;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_1_8;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l306_1_9;
   wire       [4:0]    _zz__zz_sub_result_0;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l121_26;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l121_26_1;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l121_26_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_8_1;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_8_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_8_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_8_4;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_8_5;
-  wire       [4:0]    _zz__zz_when_Fp16Ops_l128_8_6;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_8_7;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_8_8;
-  wire       [4:0]    _zz__zz_when_Fp16Ops_l128_8_9;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_8_10;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_8_11;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l128_8_12;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_8_13;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_8_14;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l128_8_15;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l123_26;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l123_26_1;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l123_26_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_8_1;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_8_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_8_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_8_4;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_8_5;
+  wire       [4:0]    _zz__zz_when_Fp16Ops_l130_8_6;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_8_7;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_8_8;
+  wire       [4:0]    _zz__zz_when_Fp16Ops_l130_8_9;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_8_10;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_8_11;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l130_8_12;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_8_13;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_8_14;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l130_8_15;
   wire       [4:0]    _zz__zz_mul_result_0;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_8;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_8_1;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_8_2;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_8_3;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l298_5;
-  wire       [9:0]    _zz__zz_when_Fp16Ops_l298_5_1;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l298_5_2;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l298_5_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_2_1;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_2_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_2_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_2_4;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_2_5;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_2_6;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_2_7;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_2_8;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l304_2_9;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_8;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_8_1;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_8_2;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_8_3;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l300_5;
+  wire       [9:0]    _zz__zz_when_Fp16Ops_l300_5_1;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l300_5_2;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l300_5_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_2_1;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_2_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_2_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_2_4;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_2_5;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_2_6;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_2_7;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_2_8;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l306_2_9;
   wire       [4:0]    _zz__zz_add_result_1;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_11;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_11_1;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_11_2;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_11_3;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l298_7;
-  wire       [9:0]    _zz__zz_when_Fp16Ops_l298_7_1;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l298_7_2;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l298_7_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_3_1;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_3_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_3_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_3_4;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_3_5;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_3_6;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_3_7;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_3_8;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l304_3_9;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_11;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_11_1;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_11_2;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_11_3;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l300_7;
+  wire       [9:0]    _zz__zz_when_Fp16Ops_l300_7_1;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l300_7_2;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l300_7_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_3_1;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_3_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_3_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_3_4;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_3_5;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_3_6;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_3_7;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_3_8;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l306_3_9;
   wire       [4:0]    _zz__zz_sub_result_1;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l121_29;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l121_29_1;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l121_29_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_9_1;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_9_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_9_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_9_4;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_9_5;
-  wire       [4:0]    _zz__zz_when_Fp16Ops_l128_9_6;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_9_7;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_9_8;
-  wire       [4:0]    _zz__zz_when_Fp16Ops_l128_9_9;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_9_10;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_9_11;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l128_9_12;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_9_13;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_9_14;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l128_9_15;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l123_29;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l123_29_1;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l123_29_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_9_1;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_9_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_9_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_9_4;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_9_5;
+  wire       [4:0]    _zz__zz_when_Fp16Ops_l130_9_6;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_9_7;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_9_8;
+  wire       [4:0]    _zz__zz_when_Fp16Ops_l130_9_9;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_9_10;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_9_11;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l130_9_12;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_9_13;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_9_14;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l130_9_15;
   wire       [4:0]    _zz__zz_mul_result_1;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_14;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_14_1;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_14_2;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_14_3;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l298_9;
-  wire       [9:0]    _zz__zz_when_Fp16Ops_l298_9_1;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l298_9_2;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l298_9_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_4_1;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_4_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_4_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_4_4;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_4_5;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_4_6;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_4_7;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_4_8;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l304_4_9;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_14;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_14_1;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_14_2;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_14_3;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l300_9;
+  wire       [9:0]    _zz__zz_when_Fp16Ops_l300_9_1;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l300_9_2;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l300_9_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_4_1;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_4_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_4_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_4_4;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_4_5;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_4_6;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_4_7;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_4_8;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l306_4_9;
   wire       [4:0]    _zz__zz_add_result_2;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_17;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_17_1;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_17_2;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_17_3;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l298_11;
-  wire       [9:0]    _zz__zz_when_Fp16Ops_l298_11_1;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l298_11_2;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l298_11_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_5_1;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_5_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_5_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_5_4;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_5_5;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_5_6;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_5_7;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_5_8;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l304_5_9;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_17;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_17_1;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_17_2;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_17_3;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l300_11;
+  wire       [9:0]    _zz__zz_when_Fp16Ops_l300_11_1;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l300_11_2;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l300_11_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_5_1;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_5_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_5_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_5_4;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_5_5;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_5_6;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_5_7;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_5_8;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l306_5_9;
   wire       [4:0]    _zz__zz_sub_result_2;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l121_32;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l121_32_1;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l121_32_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_10_1;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_10_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_10_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_10_4;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_10_5;
-  wire       [4:0]    _zz__zz_when_Fp16Ops_l128_10_6;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_10_7;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_10_8;
-  wire       [4:0]    _zz__zz_when_Fp16Ops_l128_10_9;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_10_10;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_10_11;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l128_10_12;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_10_13;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_10_14;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l128_10_15;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l123_32;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l123_32_1;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l123_32_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_10_1;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_10_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_10_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_10_4;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_10_5;
+  wire       [4:0]    _zz__zz_when_Fp16Ops_l130_10_6;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_10_7;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_10_8;
+  wire       [4:0]    _zz__zz_when_Fp16Ops_l130_10_9;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_10_10;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_10_11;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l130_10_12;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_10_13;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_10_14;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l130_10_15;
   wire       [4:0]    _zz__zz_mul_result_2;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_20;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_20_1;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_20_2;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_20_3;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l298_13;
-  wire       [9:0]    _zz__zz_when_Fp16Ops_l298_13_1;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l298_13_2;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l298_13_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_6_1;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_6_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_6_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_6_4;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_6_5;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_6_6;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_6_7;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_6_8;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l304_6_9;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_20;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_20_1;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_20_2;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_20_3;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l300_13;
+  wire       [9:0]    _zz__zz_when_Fp16Ops_l300_13_1;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l300_13_2;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l300_13_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_6_1;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_6_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_6_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_6_4;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_6_5;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_6_6;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_6_7;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_6_8;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l306_6_9;
   wire       [4:0]    _zz__zz_add_result_3;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_23;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_23_1;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_23_2;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_23_3;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l298_15;
-  wire       [9:0]    _zz__zz_when_Fp16Ops_l298_15_1;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l298_15_2;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l298_15_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_7_1;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_7_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_7_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_7_4;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_7_5;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_7_6;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_7_7;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_7_8;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l304_7_9;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_23;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_23_1;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_23_2;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_23_3;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l300_15;
+  wire       [9:0]    _zz__zz_when_Fp16Ops_l300_15_1;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l300_15_2;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l300_15_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_7_1;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_7_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_7_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_7_4;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_7_5;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_7_6;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_7_7;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_7_8;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l306_7_9;
   wire       [4:0]    _zz__zz_sub_result_3;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l121_35;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l121_35_1;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l121_35_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_11_1;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_11_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_11_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_11_4;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_11_5;
-  wire       [4:0]    _zz__zz_when_Fp16Ops_l128_11_6;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_11_7;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_11_8;
-  wire       [4:0]    _zz__zz_when_Fp16Ops_l128_11_9;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_11_10;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_11_11;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l128_11_12;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_11_13;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_11_14;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l128_11_15;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l123_35;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l123_35_1;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l123_35_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_11_1;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_11_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_11_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_11_4;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_11_5;
+  wire       [4:0]    _zz__zz_when_Fp16Ops_l130_11_6;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_11_7;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_11_8;
+  wire       [4:0]    _zz__zz_when_Fp16Ops_l130_11_9;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_11_10;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_11_11;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l130_11_12;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_11_13;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_11_14;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l130_11_15;
   wire       [4:0]    _zz__zz_mul_result_3;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_26;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_26_1;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_26_2;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_26_3;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l298_17;
-  wire       [9:0]    _zz__zz_when_Fp16Ops_l298_17_1;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l298_17_2;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l298_17_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_8_1;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_8_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_8_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_8_4;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_8_5;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_8_6;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_8_7;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_8_8;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l304_8_9;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_26;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_26_1;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_26_2;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_26_3;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l300_17;
+  wire       [9:0]    _zz__zz_when_Fp16Ops_l300_17_1;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l300_17_2;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l300_17_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_8_1;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_8_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_8_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_8_4;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_8_5;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_8_6;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_8_7;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_8_8;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l306_8_9;
   wire       [4:0]    _zz__zz_add_result_4;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_29;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_29_1;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_29_2;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_29_3;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l298_19;
-  wire       [9:0]    _zz__zz_when_Fp16Ops_l298_19_1;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l298_19_2;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l298_19_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_9;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_9_1;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_9_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_9_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_9_4;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_9_5;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_9_6;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_9_7;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l304_9_8;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_29;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_29_1;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_29_2;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_29_3;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l300_19;
+  wire       [9:0]    _zz__zz_when_Fp16Ops_l300_19_1;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l300_19_2;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l300_19_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_9;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_9_1;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_9_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_9_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_9_4;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_9_5;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_9_6;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_9_7;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l306_9_8;
   wire       [4:0]    _zz__zz_sub_result_4;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l121_38;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l121_38_1;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l121_38_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_12_1;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_12_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_12_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_12_4;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_12_5;
-  wire       [4:0]    _zz__zz_when_Fp16Ops_l128_12_6;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_12_7;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_12_8;
-  wire       [4:0]    _zz__zz_when_Fp16Ops_l128_12_9;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_12_10;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_12_11;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l128_12_12;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_12_13;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_12_14;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l128_12_15;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l123_38;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l123_38_1;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l123_38_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_12_1;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_12_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_12_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_12_4;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_12_5;
+  wire       [4:0]    _zz__zz_when_Fp16Ops_l130_12_6;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_12_7;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_12_8;
+  wire       [4:0]    _zz__zz_when_Fp16Ops_l130_12_9;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_12_10;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_12_11;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l130_12_12;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_12_13;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_12_14;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l130_12_15;
   wire       [4:0]    _zz__zz_mul_result_4;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_32;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_32_1;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_32_2;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_32_3;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l298_21;
-  wire       [9:0]    _zz__zz_when_Fp16Ops_l298_21_1;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l298_21_2;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l298_21_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_10;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_10_1;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_10_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_10_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_10_4;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_10_5;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_10_6;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_10_7;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l304_10_8;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_32;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_32_1;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_32_2;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_32_3;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l300_21;
+  wire       [9:0]    _zz__zz_when_Fp16Ops_l300_21_1;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l300_21_2;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l300_21_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_10;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_10_1;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_10_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_10_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_10_4;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_10_5;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_10_6;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_10_7;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l306_10_8;
   wire       [4:0]    _zz__zz_add_result_5;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_35;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_35_1;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_35_2;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_35_3;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l298_23;
-  wire       [9:0]    _zz__zz_when_Fp16Ops_l298_23_1;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l298_23_2;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l298_23_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_11;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_11_1;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_11_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_11_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_11_4;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_11_5;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_11_6;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_11_7;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l304_11_8;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_35;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_35_1;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_35_2;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_35_3;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l300_23;
+  wire       [9:0]    _zz__zz_when_Fp16Ops_l300_23_1;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l300_23_2;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l300_23_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_11;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_11_1;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_11_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_11_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_11_4;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_11_5;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_11_6;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_11_7;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l306_11_8;
   wire       [4:0]    _zz__zz_sub_result_5;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l121_41;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l121_41_1;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l121_41_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_13_1;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_13_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_13_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_13_4;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_13_5;
-  wire       [4:0]    _zz__zz_when_Fp16Ops_l128_13_6;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_13_7;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_13_8;
-  wire       [4:0]    _zz__zz_when_Fp16Ops_l128_13_9;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_13_10;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_13_11;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l128_13_12;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_13_13;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_13_14;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l128_13_15;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l123_41;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l123_41_1;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l123_41_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_13_1;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_13_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_13_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_13_4;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_13_5;
+  wire       [4:0]    _zz__zz_when_Fp16Ops_l130_13_6;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_13_7;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_13_8;
+  wire       [4:0]    _zz__zz_when_Fp16Ops_l130_13_9;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_13_10;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_13_11;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l130_13_12;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_13_13;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_13_14;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l130_13_15;
   wire       [4:0]    _zz__zz_mul_result_5;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_38;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_38_1;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_38_2;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_38_3;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l298_25;
-  wire       [9:0]    _zz__zz_when_Fp16Ops_l298_25_1;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l298_25_2;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l298_25_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_12;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_12_1;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_12_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_12_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_12_4;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_12_5;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_12_6;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_12_7;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l304_12_8;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_38;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_38_1;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_38_2;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_38_3;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l300_25;
+  wire       [9:0]    _zz__zz_when_Fp16Ops_l300_25_1;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l300_25_2;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l300_25_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_12;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_12_1;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_12_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_12_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_12_4;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_12_5;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_12_6;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_12_7;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l306_12_8;
   wire       [4:0]    _zz__zz_add_result_6;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_41;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_41_1;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_41_2;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_41_3;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l298_27;
-  wire       [9:0]    _zz__zz_when_Fp16Ops_l298_27_1;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l298_27_2;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l298_27_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_13;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_13_1;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_13_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_13_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_13_4;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_13_5;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_13_6;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_13_7;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l304_13_8;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_41;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_41_1;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_41_2;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_41_3;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l300_27;
+  wire       [9:0]    _zz__zz_when_Fp16Ops_l300_27_1;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l300_27_2;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l300_27_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_13;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_13_1;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_13_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_13_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_13_4;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_13_5;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_13_6;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_13_7;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l306_13_8;
   wire       [4:0]    _zz__zz_sub_result_6;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l121_44;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l121_44_1;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l121_44_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_14_1;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_14_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_14_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_14_4;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_14_5;
-  wire       [4:0]    _zz__zz_when_Fp16Ops_l128_14_6;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_14_7;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_14_8;
-  wire       [4:0]    _zz__zz_when_Fp16Ops_l128_14_9;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_14_10;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_14_11;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l128_14_12;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_14_13;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_14_14;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l128_14_15;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l123_44;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l123_44_1;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l123_44_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_14_1;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_14_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_14_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_14_4;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_14_5;
+  wire       [4:0]    _zz__zz_when_Fp16Ops_l130_14_6;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_14_7;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_14_8;
+  wire       [4:0]    _zz__zz_when_Fp16Ops_l130_14_9;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_14_10;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_14_11;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l130_14_12;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_14_13;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_14_14;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l130_14_15;
   wire       [4:0]    _zz__zz_mul_result_6;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_44;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_44_1;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_44_2;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_44_3;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l298_29;
-  wire       [9:0]    _zz__zz_when_Fp16Ops_l298_29_1;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l298_29_2;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l298_29_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_14;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_14_1;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_14_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_14_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_14_4;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_14_5;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_14_6;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_14_7;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l304_14_8;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_44;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_44_1;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_44_2;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_44_3;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l300_29;
+  wire       [9:0]    _zz__zz_when_Fp16Ops_l300_29_1;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l300_29_2;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l300_29_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_14;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_14_1;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_14_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_14_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_14_4;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_14_5;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_14_6;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_14_7;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l306_14_8;
   wire       [4:0]    _zz__zz_add_result_7;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_47;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_47_1;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_47_2;
-  wire       [13:0]   _zz__zz_when_Fp16Ops_l232_47_3;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l298_31;
-  wire       [9:0]    _zz__zz_when_Fp16Ops_l298_31_1;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l298_31_2;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l298_31_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_15;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_15_1;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_15_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_15_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_15_4;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_15_5;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_15_6;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l304_15_7;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l304_15_8;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_47;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_47_1;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_47_2;
+  wire       [13:0]   _zz__zz_when_Fp16Ops_l234_47_3;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l300_31;
+  wire       [9:0]    _zz__zz_when_Fp16Ops_l300_31_1;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l300_31_2;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l300_31_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_15;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_15_1;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_15_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_15_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_15_4;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_15_5;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_15_6;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l306_15_7;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l306_15_8;
   wire       [4:0]    _zz__zz_sub_result_7;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l121_47;
-  wire       [10:0]   _zz__zz_when_Fp16Ops_l121_47_1;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l121_47_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_15;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_15_1;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_15_2;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_15_3;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_15_4;
-  wire       [4:0]    _zz__zz_when_Fp16Ops_l128_15_5;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_15_6;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_15_7;
-  wire       [4:0]    _zz__zz_when_Fp16Ops_l128_15_8;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_15_9;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_15_10;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l128_15_11;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_15_12;
-  wire       [7:0]    _zz__zz_when_Fp16Ops_l128_15_13;
-  wire       [0:0]    _zz__zz_when_Fp16Ops_l128_15_14;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l123_47;
+  wire       [10:0]   _zz__zz_when_Fp16Ops_l123_47_1;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l123_47_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_15;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_15_1;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_15_2;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_15_3;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_15_4;
+  wire       [4:0]    _zz__zz_when_Fp16Ops_l130_15_5;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_15_6;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_15_7;
+  wire       [4:0]    _zz__zz_when_Fp16Ops_l130_15_8;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_15_9;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_15_10;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l130_15_11;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_15_12;
+  wire       [7:0]    _zz__zz_when_Fp16Ops_l130_15_13;
+  wire       [0:0]    _zz__zz_when_Fp16Ops_l130_15_14;
   wire       [4:0]    _zz__zz_mul_result_7;
   wire       [14:0]   _zz_max_result_0_4;
   wire       [14:0]   _zz_max_result_0_5;
@@ -947,182 +947,182 @@ module VecAlu (
   wire       [15:0]   scale_result_5;
   wire       [15:0]   scale_result_6;
   wire       [15:0]   scale_result_7;
-  wire       [15:0]   _zz_when_Fp16Ops_l76;
-  wire       [15:0]   _zz_when_Fp16Ops_l76_1;
+  wire       [15:0]   _zz_when_Fp16Ops_l78;
+  wire       [15:0]   _zz_when_Fp16Ops_l78_1;
   reg        [15:0]   _zz_scale_result_0;
   wire                _zz_scale_result_0_1;
-  wire                _zz_when_Fp16Ops_l78;
-  wire                _zz_when_Fp16Ops_l78_1;
-  wire                _zz_when_Fp16Ops_l78_2;
-  wire                _zz_when_Fp16Ops_l78_3;
-  wire                when_Fp16Ops_l76;
-  wire       [21:0]   _zz_when_Fp16Ops_l108;
-  wire                when_Fp16Ops_l108;
-  reg        [9:0]    _zz_when_Fp16Ops_l121;
-  reg                 _zz_when_Fp16Ops_l121_1;
-  wire       [10:0]   _zz_when_Fp16Ops_l121_2;
-  wire                when_Fp16Ops_l121;
-  wire       [7:0]    _zz_when_Fp16Ops_l128;
-  reg        [9:0]    _zz_scale_result_0_2;
-  wire                when_Fp16Ops_l128;
-  wire                when_Fp16Ops_l130;
+  wire                _zz_when_Fp16Ops_l80;
+  wire                _zz_when_Fp16Ops_l80_1;
+  wire                _zz_when_Fp16Ops_l80_2;
+  wire                _zz_when_Fp16Ops_l80_3;
   wire                when_Fp16Ops_l78;
+  wire       [21:0]   _zz_when_Fp16Ops_l110;
+  wire                when_Fp16Ops_l110;
+  reg        [9:0]    _zz_when_Fp16Ops_l123;
+  reg                 _zz_when_Fp16Ops_l123_1;
+  wire       [10:0]   _zz_when_Fp16Ops_l123_2;
+  wire                when_Fp16Ops_l123;
+  wire       [7:0]    _zz_when_Fp16Ops_l130;
+  reg        [9:0]    _zz_scale_result_0_2;
+  wire                when_Fp16Ops_l130;
+  wire                when_Fp16Ops_l132;
   wire                when_Fp16Ops_l80;
   wire                when_Fp16Ops_l82;
-  wire       [15:0]   _zz_when_Fp16Ops_l76_2;
-  wire       [15:0]   _zz_when_Fp16Ops_l76_3;
+  wire                when_Fp16Ops_l84;
+  wire       [15:0]   _zz_when_Fp16Ops_l78_2;
+  wire       [15:0]   _zz_when_Fp16Ops_l78_3;
   reg        [15:0]   _zz_scale_result_1;
   wire                _zz_scale_result_1_1;
-  wire                _zz_when_Fp16Ops_l78_4;
-  wire                _zz_when_Fp16Ops_l78_5;
-  wire                _zz_when_Fp16Ops_l78_6;
-  wire                _zz_when_Fp16Ops_l78_7;
-  wire                when_Fp16Ops_l76_1;
-  wire       [21:0]   _zz_when_Fp16Ops_l108_1;
-  wire                when_Fp16Ops_l108_1;
-  reg        [9:0]    _zz_when_Fp16Ops_l121_3;
-  reg                 _zz_when_Fp16Ops_l121_4;
-  wire       [10:0]   _zz_when_Fp16Ops_l121_5;
-  wire                when_Fp16Ops_l121_1;
-  wire       [7:0]    _zz_when_Fp16Ops_l128_1;
-  reg        [9:0]    _zz_scale_result_1_2;
-  wire                when_Fp16Ops_l128_1;
-  wire                when_Fp16Ops_l130_1;
+  wire                _zz_when_Fp16Ops_l80_4;
+  wire                _zz_when_Fp16Ops_l80_5;
+  wire                _zz_when_Fp16Ops_l80_6;
+  wire                _zz_when_Fp16Ops_l80_7;
   wire                when_Fp16Ops_l78_1;
+  wire       [21:0]   _zz_when_Fp16Ops_l110_1;
+  wire                when_Fp16Ops_l110_1;
+  reg        [9:0]    _zz_when_Fp16Ops_l123_3;
+  reg                 _zz_when_Fp16Ops_l123_4;
+  wire       [10:0]   _zz_when_Fp16Ops_l123_5;
+  wire                when_Fp16Ops_l123_1;
+  wire       [7:0]    _zz_when_Fp16Ops_l130_1;
+  reg        [9:0]    _zz_scale_result_1_2;
+  wire                when_Fp16Ops_l130_1;
+  wire                when_Fp16Ops_l132_1;
   wire                when_Fp16Ops_l80_1;
   wire                when_Fp16Ops_l82_1;
-  wire       [15:0]   _zz_when_Fp16Ops_l76_4;
-  wire       [15:0]   _zz_when_Fp16Ops_l76_5;
+  wire                when_Fp16Ops_l84_1;
+  wire       [15:0]   _zz_when_Fp16Ops_l78_4;
+  wire       [15:0]   _zz_when_Fp16Ops_l78_5;
   reg        [15:0]   _zz_scale_result_2;
   wire                _zz_scale_result_2_1;
-  wire                _zz_when_Fp16Ops_l78_8;
-  wire                _zz_when_Fp16Ops_l78_9;
-  wire                _zz_when_Fp16Ops_l78_10;
-  wire                _zz_when_Fp16Ops_l78_11;
-  wire                when_Fp16Ops_l76_2;
-  wire       [21:0]   _zz_when_Fp16Ops_l108_2;
-  wire                when_Fp16Ops_l108_2;
-  reg        [9:0]    _zz_when_Fp16Ops_l121_6;
-  reg                 _zz_when_Fp16Ops_l121_7;
-  wire       [10:0]   _zz_when_Fp16Ops_l121_8;
-  wire                when_Fp16Ops_l121_2;
-  wire       [7:0]    _zz_when_Fp16Ops_l128_2;
-  reg        [9:0]    _zz_scale_result_2_2;
-  wire                when_Fp16Ops_l128_2;
-  wire                when_Fp16Ops_l130_2;
+  wire                _zz_when_Fp16Ops_l80_8;
+  wire                _zz_when_Fp16Ops_l80_9;
+  wire                _zz_when_Fp16Ops_l80_10;
+  wire                _zz_when_Fp16Ops_l80_11;
   wire                when_Fp16Ops_l78_2;
+  wire       [21:0]   _zz_when_Fp16Ops_l110_2;
+  wire                when_Fp16Ops_l110_2;
+  reg        [9:0]    _zz_when_Fp16Ops_l123_6;
+  reg                 _zz_when_Fp16Ops_l123_7;
+  wire       [10:0]   _zz_when_Fp16Ops_l123_8;
+  wire                when_Fp16Ops_l123_2;
+  wire       [7:0]    _zz_when_Fp16Ops_l130_2;
+  reg        [9:0]    _zz_scale_result_2_2;
+  wire                when_Fp16Ops_l130_2;
+  wire                when_Fp16Ops_l132_2;
   wire                when_Fp16Ops_l80_2;
   wire                when_Fp16Ops_l82_2;
-  wire       [15:0]   _zz_when_Fp16Ops_l76_6;
-  wire       [15:0]   _zz_when_Fp16Ops_l76_7;
+  wire                when_Fp16Ops_l84_2;
+  wire       [15:0]   _zz_when_Fp16Ops_l78_6;
+  wire       [15:0]   _zz_when_Fp16Ops_l78_7;
   reg        [15:0]   _zz_scale_result_3;
   wire                _zz_scale_result_3_1;
-  wire                _zz_when_Fp16Ops_l78_12;
-  wire                _zz_when_Fp16Ops_l78_13;
-  wire                _zz_when_Fp16Ops_l78_14;
-  wire                _zz_when_Fp16Ops_l78_15;
-  wire                when_Fp16Ops_l76_3;
-  wire       [21:0]   _zz_when_Fp16Ops_l108_3;
-  wire                when_Fp16Ops_l108_3;
-  reg        [9:0]    _zz_when_Fp16Ops_l121_9;
-  reg                 _zz_when_Fp16Ops_l121_10;
-  wire       [10:0]   _zz_when_Fp16Ops_l121_11;
-  wire                when_Fp16Ops_l121_3;
-  wire       [7:0]    _zz_when_Fp16Ops_l128_3;
-  reg        [9:0]    _zz_scale_result_3_2;
-  wire                when_Fp16Ops_l128_3;
-  wire                when_Fp16Ops_l130_3;
+  wire                _zz_when_Fp16Ops_l80_12;
+  wire                _zz_when_Fp16Ops_l80_13;
+  wire                _zz_when_Fp16Ops_l80_14;
+  wire                _zz_when_Fp16Ops_l80_15;
   wire                when_Fp16Ops_l78_3;
+  wire       [21:0]   _zz_when_Fp16Ops_l110_3;
+  wire                when_Fp16Ops_l110_3;
+  reg        [9:0]    _zz_when_Fp16Ops_l123_9;
+  reg                 _zz_when_Fp16Ops_l123_10;
+  wire       [10:0]   _zz_when_Fp16Ops_l123_11;
+  wire                when_Fp16Ops_l123_3;
+  wire       [7:0]    _zz_when_Fp16Ops_l130_3;
+  reg        [9:0]    _zz_scale_result_3_2;
+  wire                when_Fp16Ops_l130_3;
+  wire                when_Fp16Ops_l132_3;
   wire                when_Fp16Ops_l80_3;
   wire                when_Fp16Ops_l82_3;
-  wire       [15:0]   _zz_when_Fp16Ops_l76_8;
-  wire       [15:0]   _zz_when_Fp16Ops_l76_9;
+  wire                when_Fp16Ops_l84_3;
+  wire       [15:0]   _zz_when_Fp16Ops_l78_8;
+  wire       [15:0]   _zz_when_Fp16Ops_l78_9;
   reg        [15:0]   _zz_scale_result_4;
   wire                _zz_scale_result_4_1;
-  wire                _zz_when_Fp16Ops_l78_16;
-  wire                _zz_when_Fp16Ops_l78_17;
-  wire                _zz_when_Fp16Ops_l78_18;
-  wire                _zz_when_Fp16Ops_l78_19;
-  wire                when_Fp16Ops_l76_4;
-  wire       [21:0]   _zz_when_Fp16Ops_l108_4;
-  wire                when_Fp16Ops_l108_4;
-  reg        [9:0]    _zz_when_Fp16Ops_l121_12;
-  reg                 _zz_when_Fp16Ops_l121_13;
-  wire       [10:0]   _zz_when_Fp16Ops_l121_14;
-  wire                when_Fp16Ops_l121_4;
-  wire       [7:0]    _zz_when_Fp16Ops_l128_4;
-  reg        [9:0]    _zz_scale_result_4_2;
-  wire                when_Fp16Ops_l128_4;
-  wire                when_Fp16Ops_l130_4;
+  wire                _zz_when_Fp16Ops_l80_16;
+  wire                _zz_when_Fp16Ops_l80_17;
+  wire                _zz_when_Fp16Ops_l80_18;
+  wire                _zz_when_Fp16Ops_l80_19;
   wire                when_Fp16Ops_l78_4;
+  wire       [21:0]   _zz_when_Fp16Ops_l110_4;
+  wire                when_Fp16Ops_l110_4;
+  reg        [9:0]    _zz_when_Fp16Ops_l123_12;
+  reg                 _zz_when_Fp16Ops_l123_13;
+  wire       [10:0]   _zz_when_Fp16Ops_l123_14;
+  wire                when_Fp16Ops_l123_4;
+  wire       [7:0]    _zz_when_Fp16Ops_l130_4;
+  reg        [9:0]    _zz_scale_result_4_2;
+  wire                when_Fp16Ops_l130_4;
+  wire                when_Fp16Ops_l132_4;
   wire                when_Fp16Ops_l80_4;
   wire                when_Fp16Ops_l82_4;
-  wire       [15:0]   _zz_when_Fp16Ops_l76_10;
-  wire       [15:0]   _zz_when_Fp16Ops_l76_11;
+  wire                when_Fp16Ops_l84_4;
+  wire       [15:0]   _zz_when_Fp16Ops_l78_10;
+  wire       [15:0]   _zz_when_Fp16Ops_l78_11;
   reg        [15:0]   _zz_scale_result_5;
   wire                _zz_scale_result_5_1;
-  wire                _zz_when_Fp16Ops_l78_20;
-  wire                _zz_when_Fp16Ops_l78_21;
-  wire                _zz_when_Fp16Ops_l78_22;
-  wire                _zz_when_Fp16Ops_l78_23;
-  wire                when_Fp16Ops_l76_5;
-  wire       [21:0]   _zz_when_Fp16Ops_l108_5;
-  wire                when_Fp16Ops_l108_5;
-  reg        [9:0]    _zz_when_Fp16Ops_l121_15;
-  reg                 _zz_when_Fp16Ops_l121_16;
-  wire       [10:0]   _zz_when_Fp16Ops_l121_17;
-  wire                when_Fp16Ops_l121_5;
-  wire       [7:0]    _zz_when_Fp16Ops_l128_5;
-  reg        [9:0]    _zz_scale_result_5_2;
-  wire                when_Fp16Ops_l128_5;
-  wire                when_Fp16Ops_l130_5;
+  wire                _zz_when_Fp16Ops_l80_20;
+  wire                _zz_when_Fp16Ops_l80_21;
+  wire                _zz_when_Fp16Ops_l80_22;
+  wire                _zz_when_Fp16Ops_l80_23;
   wire                when_Fp16Ops_l78_5;
+  wire       [21:0]   _zz_when_Fp16Ops_l110_5;
+  wire                when_Fp16Ops_l110_5;
+  reg        [9:0]    _zz_when_Fp16Ops_l123_15;
+  reg                 _zz_when_Fp16Ops_l123_16;
+  wire       [10:0]   _zz_when_Fp16Ops_l123_17;
+  wire                when_Fp16Ops_l123_5;
+  wire       [7:0]    _zz_when_Fp16Ops_l130_5;
+  reg        [9:0]    _zz_scale_result_5_2;
+  wire                when_Fp16Ops_l130_5;
+  wire                when_Fp16Ops_l132_5;
   wire                when_Fp16Ops_l80_5;
   wire                when_Fp16Ops_l82_5;
-  wire       [15:0]   _zz_when_Fp16Ops_l76_12;
-  wire       [15:0]   _zz_when_Fp16Ops_l76_13;
+  wire                when_Fp16Ops_l84_5;
+  wire       [15:0]   _zz_when_Fp16Ops_l78_12;
+  wire       [15:0]   _zz_when_Fp16Ops_l78_13;
   reg        [15:0]   _zz_scale_result_6;
   wire                _zz_scale_result_6_1;
-  wire                _zz_when_Fp16Ops_l78_24;
-  wire                _zz_when_Fp16Ops_l78_25;
-  wire                _zz_when_Fp16Ops_l78_26;
-  wire                _zz_when_Fp16Ops_l78_27;
-  wire                when_Fp16Ops_l76_6;
-  wire       [21:0]   _zz_when_Fp16Ops_l108_6;
-  wire                when_Fp16Ops_l108_6;
-  reg        [9:0]    _zz_when_Fp16Ops_l121_18;
-  reg                 _zz_when_Fp16Ops_l121_19;
-  wire       [10:0]   _zz_when_Fp16Ops_l121_20;
-  wire                when_Fp16Ops_l121_6;
-  wire       [7:0]    _zz_when_Fp16Ops_l128_6;
-  reg        [9:0]    _zz_scale_result_6_2;
-  wire                when_Fp16Ops_l128_6;
-  wire                when_Fp16Ops_l130_6;
+  wire                _zz_when_Fp16Ops_l80_24;
+  wire                _zz_when_Fp16Ops_l80_25;
+  wire                _zz_when_Fp16Ops_l80_26;
+  wire                _zz_when_Fp16Ops_l80_27;
   wire                when_Fp16Ops_l78_6;
+  wire       [21:0]   _zz_when_Fp16Ops_l110_6;
+  wire                when_Fp16Ops_l110_6;
+  reg        [9:0]    _zz_when_Fp16Ops_l123_18;
+  reg                 _zz_when_Fp16Ops_l123_19;
+  wire       [10:0]   _zz_when_Fp16Ops_l123_20;
+  wire                when_Fp16Ops_l123_6;
+  wire       [7:0]    _zz_when_Fp16Ops_l130_6;
+  reg        [9:0]    _zz_scale_result_6_2;
+  wire                when_Fp16Ops_l130_6;
+  wire                when_Fp16Ops_l132_6;
   wire                when_Fp16Ops_l80_6;
   wire                when_Fp16Ops_l82_6;
-  wire       [15:0]   _zz_when_Fp16Ops_l76_14;
-  wire       [15:0]   _zz_when_Fp16Ops_l76_15;
+  wire                when_Fp16Ops_l84_6;
+  wire       [15:0]   _zz_when_Fp16Ops_l78_14;
+  wire       [15:0]   _zz_when_Fp16Ops_l78_15;
   reg        [15:0]   _zz_scale_result_7;
   wire                _zz_scale_result_7_1;
-  wire                _zz_when_Fp16Ops_l78_28;
-  wire                _zz_when_Fp16Ops_l78_29;
-  wire                _zz_when_Fp16Ops_l78_30;
-  wire                _zz_when_Fp16Ops_l78_31;
-  wire                when_Fp16Ops_l76_7;
-  wire       [21:0]   _zz_when_Fp16Ops_l108_7;
-  wire                when_Fp16Ops_l108_7;
-  reg        [9:0]    _zz_when_Fp16Ops_l121_21;
-  reg                 _zz_when_Fp16Ops_l121_22;
-  wire       [10:0]   _zz_when_Fp16Ops_l121_23;
-  wire                when_Fp16Ops_l121_7;
-  wire       [7:0]    _zz_when_Fp16Ops_l128_7;
-  reg        [9:0]    _zz_scale_result_7_2;
-  wire                when_Fp16Ops_l128_7;
-  wire                when_Fp16Ops_l130_7;
+  wire                _zz_when_Fp16Ops_l80_28;
+  wire                _zz_when_Fp16Ops_l80_29;
+  wire                _zz_when_Fp16Ops_l80_30;
+  wire                _zz_when_Fp16Ops_l80_31;
   wire                when_Fp16Ops_l78_7;
+  wire       [21:0]   _zz_when_Fp16Ops_l110_7;
+  wire                when_Fp16Ops_l110_7;
+  reg        [9:0]    _zz_when_Fp16Ops_l123_21;
+  reg                 _zz_when_Fp16Ops_l123_22;
+  wire       [10:0]   _zz_when_Fp16Ops_l123_23;
+  wire                when_Fp16Ops_l123_7;
+  wire       [7:0]    _zz_when_Fp16Ops_l130_7;
+  reg        [9:0]    _zz_scale_result_7_2;
+  wire                when_Fp16Ops_l130_7;
+  wire                when_Fp16Ops_l132_7;
   wire                when_Fp16Ops_l80_7;
   wire                when_Fp16Ops_l82_7;
+  wire                when_Fp16Ops_l84_7;
   reg        [15:0]   clamp_result_0;
   reg        [15:0]   clamp_result_1;
   reg        [15:0]   clamp_result_2;
@@ -1411,34 +1411,32 @@ module VecAlu (
   wire       [15:0]   mul_result_5;
   wire       [15:0]   mul_result_6;
   wire       [15:0]   mul_result_7;
-  wire       [15:0]   _zz_when_Fp16Ops_l184;
   wire       [15:0]   _zz_when_Fp16Ops_l186;
+  wire       [15:0]   _zz_when_Fp16Ops_l188;
   reg        [15:0]   _zz_add_result_0;
-  wire                _zz_when_Fp16Ops_l173;
-  wire                _zz_when_Fp16Ops_l173_1;
-  wire       [4:0]    _zz_when_Fp16Ops_l213;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_1;
-  wire                when_Fp16Ops_l184;
+  wire                _zz_when_Fp16Ops_l175;
+  wire                _zz_when_Fp16Ops_l175_1;
+  wire       [4:0]    _zz_when_Fp16Ops_l215;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_1;
   wire                when_Fp16Ops_l186;
-  wire                when_Fp16Ops_l178;
+  wire                when_Fp16Ops_l188;
   wire                when_Fp16Ops_l180;
-  wire                when_Fp16Ops_l170;
-  wire                when_Fp16Ops_l173;
-  wire       [10:0]   _zz_when_Fp16Ops_l224;
-  wire       [10:0]   _zz_when_Fp16Ops_l224_1;
-  wire                _zz_when_Fp16Ops_l224_2;
-  wire                _zz_when_Fp16Ops_l224_3;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_2;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_3;
-  wire       [12:0]   _zz_when_Fp16Ops_l232;
-  reg        [12:0]   _zz_when_Fp16Ops_l232_1;
-  wire                when_Fp16Ops_l213;
-  wire                when_Fp16Ops_l224;
-  reg        [13:0]   _zz_when_Fp16Ops_l232_2;
-  wire                when_Fp16Ops_l232;
-  reg        [3:0]    switch_Fp16Ops_l272;
-  wire                when_Fp16Ops_l244;
-  wire                when_Fp16Ops_l245;
+  wire                when_Fp16Ops_l182;
+  wire                when_Fp16Ops_l172;
+  wire                when_Fp16Ops_l175;
+  wire       [10:0]   _zz_when_Fp16Ops_l226;
+  wire       [10:0]   _zz_when_Fp16Ops_l226_1;
+  wire                _zz_when_Fp16Ops_l226_2;
+  wire                _zz_when_Fp16Ops_l226_3;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_2;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_3;
+  wire       [12:0]   _zz_when_Fp16Ops_l234;
+  reg        [12:0]   _zz_when_Fp16Ops_l234_1;
+  wire                when_Fp16Ops_l215;
+  wire                when_Fp16Ops_l226;
+  reg        [13:0]   _zz_when_Fp16Ops_l234_2;
+  wire                when_Fp16Ops_l234;
+  reg        [3:0]    switch_Fp16Ops_l274;
   wire                when_Fp16Ops_l246;
   wire                when_Fp16Ops_l247;
   wire                when_Fp16Ops_l248;
@@ -1450,44 +1448,44 @@ module VecAlu (
   wire                when_Fp16Ops_l254;
   wire                when_Fp16Ops_l255;
   wire                when_Fp16Ops_l256;
-  reg        [13:0]   _zz_when_Fp16Ops_l298;
-  wire       [10:0]   _zz_when_Fp16Ops_l298_1;
-  wire                when_Fp16Ops_l298;
-  wire       [7:0]    _zz_when_Fp16Ops_l304;
+  wire                when_Fp16Ops_l257;
+  wire                when_Fp16Ops_l258;
+  reg        [13:0]   _zz_when_Fp16Ops_l300;
+  wire       [10:0]   _zz_when_Fp16Ops_l300_1;
+  wire                when_Fp16Ops_l300;
+  wire       [7:0]    _zz_when_Fp16Ops_l306;
   reg        [9:0]    _zz_add_result_0_1;
-  wire                when_Fp16Ops_l304;
   wire                when_Fp16Ops_l306;
-  wire                when_Fp16Ops_l172;
-  wire                when_Fp16Ops_l182;
+  wire                when_Fp16Ops_l308;
+  wire                when_Fp16Ops_l174;
+  wire                when_Fp16Ops_l184;
+  wire       [15:0]   _zz_when_Fp16Ops_l188_1;
   wire       [15:0]   _zz_when_Fp16Ops_l186_1;
-  wire       [15:0]   _zz_when_Fp16Ops_l184_1;
-  wire       [15:0]   _zz_when_Fp16Ops_l186_2;
+  wire       [15:0]   _zz_when_Fp16Ops_l188_2;
   reg        [15:0]   _zz_sub_result_0;
-  wire                _zz_when_Fp16Ops_l173_2;
-  wire                _zz_when_Fp16Ops_l173_3;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_4;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_5;
-  wire                when_Fp16Ops_l184_1;
+  wire                _zz_when_Fp16Ops_l175_2;
+  wire                _zz_when_Fp16Ops_l175_3;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_4;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_5;
   wire                when_Fp16Ops_l186_1;
-  wire                when_Fp16Ops_l178_1;
+  wire                when_Fp16Ops_l188_1;
   wire                when_Fp16Ops_l180_1;
-  wire                when_Fp16Ops_l170_1;
-  wire                when_Fp16Ops_l173_1;
-  wire       [10:0]   _zz_when_Fp16Ops_l224_4;
-  wire       [10:0]   _zz_when_Fp16Ops_l224_5;
-  wire                _zz_when_Fp16Ops_l224_6;
-  wire                _zz_when_Fp16Ops_l224_7;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_6;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_7;
-  wire       [12:0]   _zz_when_Fp16Ops_l232_3;
-  reg        [12:0]   _zz_when_Fp16Ops_l232_4;
-  wire                when_Fp16Ops_l213_1;
-  wire                when_Fp16Ops_l224_1;
-  reg        [13:0]   _zz_when_Fp16Ops_l232_5;
-  wire                when_Fp16Ops_l232_1;
-  reg        [3:0]    switch_Fp16Ops_l272_1;
-  wire                when_Fp16Ops_l244_1;
-  wire                when_Fp16Ops_l245_1;
+  wire                when_Fp16Ops_l182_1;
+  wire                when_Fp16Ops_l172_1;
+  wire                when_Fp16Ops_l175_1;
+  wire       [10:0]   _zz_when_Fp16Ops_l226_4;
+  wire       [10:0]   _zz_when_Fp16Ops_l226_5;
+  wire                _zz_when_Fp16Ops_l226_6;
+  wire                _zz_when_Fp16Ops_l226_7;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_6;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_7;
+  wire       [12:0]   _zz_when_Fp16Ops_l234_3;
+  reg        [12:0]   _zz_when_Fp16Ops_l234_4;
+  wire                when_Fp16Ops_l215_1;
+  wire                when_Fp16Ops_l226_1;
+  reg        [13:0]   _zz_when_Fp16Ops_l234_5;
+  wire                when_Fp16Ops_l234_1;
+  reg        [3:0]    switch_Fp16Ops_l274_1;
   wire                when_Fp16Ops_l246_1;
   wire                when_Fp16Ops_l247_1;
   wire                when_Fp16Ops_l248_1;
@@ -1499,65 +1497,65 @@ module VecAlu (
   wire                when_Fp16Ops_l254_1;
   wire                when_Fp16Ops_l255_1;
   wire                when_Fp16Ops_l256_1;
-  reg        [13:0]   _zz_when_Fp16Ops_l298_2;
-  wire       [10:0]   _zz_when_Fp16Ops_l298_3;
-  wire                when_Fp16Ops_l298_1;
-  wire       [7:0]    _zz_when_Fp16Ops_l304_1;
+  wire                when_Fp16Ops_l257_1;
+  wire                when_Fp16Ops_l258_1;
+  reg        [13:0]   _zz_when_Fp16Ops_l300_2;
+  wire       [10:0]   _zz_when_Fp16Ops_l300_3;
+  wire                when_Fp16Ops_l300_1;
+  wire       [7:0]    _zz_when_Fp16Ops_l306_1;
   reg        [9:0]    _zz_sub_result_0_1;
-  wire                when_Fp16Ops_l304_1;
   wire                when_Fp16Ops_l306_1;
-  wire                when_Fp16Ops_l172_1;
-  wire                when_Fp16Ops_l182_1;
-  wire       [15:0]   _zz_when_Fp16Ops_l76_16;
-  wire       [15:0]   _zz_when_Fp16Ops_l76_17;
+  wire                when_Fp16Ops_l308_1;
+  wire                when_Fp16Ops_l174_1;
+  wire                when_Fp16Ops_l184_1;
+  wire       [15:0]   _zz_when_Fp16Ops_l78_16;
+  wire       [15:0]   _zz_when_Fp16Ops_l78_17;
   reg        [15:0]   _zz_mul_result_0;
   wire                _zz_mul_result_0_1;
-  wire                _zz_when_Fp16Ops_l78_32;
-  wire                _zz_when_Fp16Ops_l78_33;
-  wire                _zz_when_Fp16Ops_l78_34;
-  wire                _zz_when_Fp16Ops_l78_35;
-  wire                when_Fp16Ops_l76_8;
-  wire       [21:0]   _zz_when_Fp16Ops_l108_8;
-  wire                when_Fp16Ops_l108_8;
-  reg        [9:0]    _zz_when_Fp16Ops_l121_24;
-  reg                 _zz_when_Fp16Ops_l121_25;
-  wire       [10:0]   _zz_when_Fp16Ops_l121_26;
-  wire                when_Fp16Ops_l121_8;
-  wire       [7:0]    _zz_when_Fp16Ops_l128_8;
-  reg        [9:0]    _zz_mul_result_0_2;
-  wire                when_Fp16Ops_l128_8;
-  wire                when_Fp16Ops_l130_8;
+  wire                _zz_when_Fp16Ops_l80_32;
+  wire                _zz_when_Fp16Ops_l80_33;
+  wire                _zz_when_Fp16Ops_l80_34;
+  wire                _zz_when_Fp16Ops_l80_35;
   wire                when_Fp16Ops_l78_8;
+  wire       [21:0]   _zz_when_Fp16Ops_l110_8;
+  wire                when_Fp16Ops_l110_8;
+  reg        [9:0]    _zz_when_Fp16Ops_l123_24;
+  reg                 _zz_when_Fp16Ops_l123_25;
+  wire       [10:0]   _zz_when_Fp16Ops_l123_26;
+  wire                when_Fp16Ops_l123_8;
+  wire       [7:0]    _zz_when_Fp16Ops_l130_8;
+  reg        [9:0]    _zz_mul_result_0_2;
+  wire                when_Fp16Ops_l130_8;
+  wire                when_Fp16Ops_l132_8;
   wire                when_Fp16Ops_l80_8;
   wire                when_Fp16Ops_l82_8;
-  wire       [15:0]   _zz_when_Fp16Ops_l184_2;
-  wire       [15:0]   _zz_when_Fp16Ops_l186_3;
+  wire                when_Fp16Ops_l84_8;
+  wire       [15:0]   _zz_when_Fp16Ops_l186_2;
+  wire       [15:0]   _zz_when_Fp16Ops_l188_3;
   reg        [15:0]   _zz_add_result_1;
-  wire                _zz_when_Fp16Ops_l173_4;
-  wire                _zz_when_Fp16Ops_l173_5;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_8;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_9;
-  wire                when_Fp16Ops_l184_2;
+  wire                _zz_when_Fp16Ops_l175_4;
+  wire                _zz_when_Fp16Ops_l175_5;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_8;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_9;
   wire                when_Fp16Ops_l186_2;
-  wire                when_Fp16Ops_l178_2;
+  wire                when_Fp16Ops_l188_2;
   wire                when_Fp16Ops_l180_2;
-  wire                when_Fp16Ops_l170_2;
-  wire                when_Fp16Ops_l173_2;
-  wire       [10:0]   _zz_when_Fp16Ops_l224_8;
-  wire       [10:0]   _zz_when_Fp16Ops_l224_9;
-  wire                _zz_when_Fp16Ops_l224_10;
-  wire                _zz_when_Fp16Ops_l224_11;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_10;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_11;
-  wire       [12:0]   _zz_when_Fp16Ops_l232_6;
-  reg        [12:0]   _zz_when_Fp16Ops_l232_7;
-  wire                when_Fp16Ops_l213_2;
-  wire                when_Fp16Ops_l224_2;
-  reg        [13:0]   _zz_when_Fp16Ops_l232_8;
-  wire                when_Fp16Ops_l232_2;
-  reg        [3:0]    switch_Fp16Ops_l272_2;
-  wire                when_Fp16Ops_l244_2;
-  wire                when_Fp16Ops_l245_2;
+  wire                when_Fp16Ops_l182_2;
+  wire                when_Fp16Ops_l172_2;
+  wire                when_Fp16Ops_l175_2;
+  wire       [10:0]   _zz_when_Fp16Ops_l226_8;
+  wire       [10:0]   _zz_when_Fp16Ops_l226_9;
+  wire                _zz_when_Fp16Ops_l226_10;
+  wire                _zz_when_Fp16Ops_l226_11;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_10;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_11;
+  wire       [12:0]   _zz_when_Fp16Ops_l234_6;
+  reg        [12:0]   _zz_when_Fp16Ops_l234_7;
+  wire                when_Fp16Ops_l215_2;
+  wire                when_Fp16Ops_l226_2;
+  reg        [13:0]   _zz_when_Fp16Ops_l234_8;
+  wire                when_Fp16Ops_l234_2;
+  reg        [3:0]    switch_Fp16Ops_l274_2;
   wire                when_Fp16Ops_l246_2;
   wire                when_Fp16Ops_l247_2;
   wire                when_Fp16Ops_l248_2;
@@ -1569,44 +1567,44 @@ module VecAlu (
   wire                when_Fp16Ops_l254_2;
   wire                when_Fp16Ops_l255_2;
   wire                when_Fp16Ops_l256_2;
-  reg        [13:0]   _zz_when_Fp16Ops_l298_4;
-  wire       [10:0]   _zz_when_Fp16Ops_l298_5;
-  wire                when_Fp16Ops_l298_2;
-  wire       [7:0]    _zz_when_Fp16Ops_l304_2;
+  wire                when_Fp16Ops_l257_2;
+  wire                when_Fp16Ops_l258_2;
+  reg        [13:0]   _zz_when_Fp16Ops_l300_4;
+  wire       [10:0]   _zz_when_Fp16Ops_l300_5;
+  wire                when_Fp16Ops_l300_2;
+  wire       [7:0]    _zz_when_Fp16Ops_l306_2;
   reg        [9:0]    _zz_add_result_1_1;
-  wire                when_Fp16Ops_l304_2;
   wire                when_Fp16Ops_l306_2;
-  wire                when_Fp16Ops_l172_2;
-  wire                when_Fp16Ops_l182_2;
-  wire       [15:0]   _zz_when_Fp16Ops_l186_4;
-  wire       [15:0]   _zz_when_Fp16Ops_l184_3;
-  wire       [15:0]   _zz_when_Fp16Ops_l186_5;
+  wire                when_Fp16Ops_l308_2;
+  wire                when_Fp16Ops_l174_2;
+  wire                when_Fp16Ops_l184_2;
+  wire       [15:0]   _zz_when_Fp16Ops_l188_4;
+  wire       [15:0]   _zz_when_Fp16Ops_l186_3;
+  wire       [15:0]   _zz_when_Fp16Ops_l188_5;
   reg        [15:0]   _zz_sub_result_1;
-  wire                _zz_when_Fp16Ops_l173_6;
-  wire                _zz_when_Fp16Ops_l173_7;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_12;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_13;
-  wire                when_Fp16Ops_l184_3;
+  wire                _zz_when_Fp16Ops_l175_6;
+  wire                _zz_when_Fp16Ops_l175_7;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_12;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_13;
   wire                when_Fp16Ops_l186_3;
-  wire                when_Fp16Ops_l178_3;
+  wire                when_Fp16Ops_l188_3;
   wire                when_Fp16Ops_l180_3;
-  wire                when_Fp16Ops_l170_3;
-  wire                when_Fp16Ops_l173_3;
-  wire       [10:0]   _zz_when_Fp16Ops_l224_12;
-  wire       [10:0]   _zz_when_Fp16Ops_l224_13;
-  wire                _zz_when_Fp16Ops_l224_14;
-  wire                _zz_when_Fp16Ops_l224_15;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_14;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_15;
-  wire       [12:0]   _zz_when_Fp16Ops_l232_9;
-  reg        [12:0]   _zz_when_Fp16Ops_l232_10;
-  wire                when_Fp16Ops_l213_3;
-  wire                when_Fp16Ops_l224_3;
-  reg        [13:0]   _zz_when_Fp16Ops_l232_11;
-  wire                when_Fp16Ops_l232_3;
-  reg        [3:0]    switch_Fp16Ops_l272_3;
-  wire                when_Fp16Ops_l244_3;
-  wire                when_Fp16Ops_l245_3;
+  wire                when_Fp16Ops_l182_3;
+  wire                when_Fp16Ops_l172_3;
+  wire                when_Fp16Ops_l175_3;
+  wire       [10:0]   _zz_when_Fp16Ops_l226_12;
+  wire       [10:0]   _zz_when_Fp16Ops_l226_13;
+  wire                _zz_when_Fp16Ops_l226_14;
+  wire                _zz_when_Fp16Ops_l226_15;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_14;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_15;
+  wire       [12:0]   _zz_when_Fp16Ops_l234_9;
+  reg        [12:0]   _zz_when_Fp16Ops_l234_10;
+  wire                when_Fp16Ops_l215_3;
+  wire                when_Fp16Ops_l226_3;
+  reg        [13:0]   _zz_when_Fp16Ops_l234_11;
+  wire                when_Fp16Ops_l234_3;
+  reg        [3:0]    switch_Fp16Ops_l274_3;
   wire                when_Fp16Ops_l246_3;
   wire                when_Fp16Ops_l247_3;
   wire                when_Fp16Ops_l248_3;
@@ -1618,65 +1616,65 @@ module VecAlu (
   wire                when_Fp16Ops_l254_3;
   wire                when_Fp16Ops_l255_3;
   wire                when_Fp16Ops_l256_3;
-  reg        [13:0]   _zz_when_Fp16Ops_l298_6;
-  wire       [10:0]   _zz_when_Fp16Ops_l298_7;
-  wire                when_Fp16Ops_l298_3;
-  wire       [7:0]    _zz_when_Fp16Ops_l304_3;
+  wire                when_Fp16Ops_l257_3;
+  wire                when_Fp16Ops_l258_3;
+  reg        [13:0]   _zz_when_Fp16Ops_l300_6;
+  wire       [10:0]   _zz_when_Fp16Ops_l300_7;
+  wire                when_Fp16Ops_l300_3;
+  wire       [7:0]    _zz_when_Fp16Ops_l306_3;
   reg        [9:0]    _zz_sub_result_1_1;
-  wire                when_Fp16Ops_l304_3;
   wire                when_Fp16Ops_l306_3;
-  wire                when_Fp16Ops_l172_3;
-  wire                when_Fp16Ops_l182_3;
-  wire       [15:0]   _zz_when_Fp16Ops_l76_18;
-  wire       [15:0]   _zz_when_Fp16Ops_l76_19;
+  wire                when_Fp16Ops_l308_3;
+  wire                when_Fp16Ops_l174_3;
+  wire                when_Fp16Ops_l184_3;
+  wire       [15:0]   _zz_when_Fp16Ops_l78_18;
+  wire       [15:0]   _zz_when_Fp16Ops_l78_19;
   reg        [15:0]   _zz_mul_result_1;
   wire                _zz_mul_result_1_1;
-  wire                _zz_when_Fp16Ops_l78_36;
-  wire                _zz_when_Fp16Ops_l78_37;
-  wire                _zz_when_Fp16Ops_l78_38;
-  wire                _zz_when_Fp16Ops_l78_39;
-  wire                when_Fp16Ops_l76_9;
-  wire       [21:0]   _zz_when_Fp16Ops_l108_9;
-  wire                when_Fp16Ops_l108_9;
-  reg        [9:0]    _zz_when_Fp16Ops_l121_27;
-  reg                 _zz_when_Fp16Ops_l121_28;
-  wire       [10:0]   _zz_when_Fp16Ops_l121_29;
-  wire                when_Fp16Ops_l121_9;
-  wire       [7:0]    _zz_when_Fp16Ops_l128_9;
-  reg        [9:0]    _zz_mul_result_1_2;
-  wire                when_Fp16Ops_l128_9;
-  wire                when_Fp16Ops_l130_9;
+  wire                _zz_when_Fp16Ops_l80_36;
+  wire                _zz_when_Fp16Ops_l80_37;
+  wire                _zz_when_Fp16Ops_l80_38;
+  wire                _zz_when_Fp16Ops_l80_39;
   wire                when_Fp16Ops_l78_9;
+  wire       [21:0]   _zz_when_Fp16Ops_l110_9;
+  wire                when_Fp16Ops_l110_9;
+  reg        [9:0]    _zz_when_Fp16Ops_l123_27;
+  reg                 _zz_when_Fp16Ops_l123_28;
+  wire       [10:0]   _zz_when_Fp16Ops_l123_29;
+  wire                when_Fp16Ops_l123_9;
+  wire       [7:0]    _zz_when_Fp16Ops_l130_9;
+  reg        [9:0]    _zz_mul_result_1_2;
+  wire                when_Fp16Ops_l130_9;
+  wire                when_Fp16Ops_l132_9;
   wire                when_Fp16Ops_l80_9;
   wire                when_Fp16Ops_l82_9;
-  wire       [15:0]   _zz_when_Fp16Ops_l184_4;
-  wire       [15:0]   _zz_when_Fp16Ops_l186_6;
+  wire                when_Fp16Ops_l84_9;
+  wire       [15:0]   _zz_when_Fp16Ops_l186_4;
+  wire       [15:0]   _zz_when_Fp16Ops_l188_6;
   reg        [15:0]   _zz_add_result_2;
-  wire                _zz_when_Fp16Ops_l173_8;
-  wire                _zz_when_Fp16Ops_l173_9;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_16;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_17;
-  wire                when_Fp16Ops_l184_4;
+  wire                _zz_when_Fp16Ops_l175_8;
+  wire                _zz_when_Fp16Ops_l175_9;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_16;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_17;
   wire                when_Fp16Ops_l186_4;
-  wire                when_Fp16Ops_l178_4;
+  wire                when_Fp16Ops_l188_4;
   wire                when_Fp16Ops_l180_4;
-  wire                when_Fp16Ops_l170_4;
-  wire                when_Fp16Ops_l173_4;
-  wire       [10:0]   _zz_when_Fp16Ops_l224_16;
-  wire       [10:0]   _zz_when_Fp16Ops_l224_17;
-  wire                _zz_when_Fp16Ops_l224_18;
-  wire                _zz_when_Fp16Ops_l224_19;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_18;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_19;
-  wire       [12:0]   _zz_when_Fp16Ops_l232_12;
-  reg        [12:0]   _zz_when_Fp16Ops_l232_13;
-  wire                when_Fp16Ops_l213_4;
-  wire                when_Fp16Ops_l224_4;
-  reg        [13:0]   _zz_when_Fp16Ops_l232_14;
-  wire                when_Fp16Ops_l232_4;
-  reg        [3:0]    switch_Fp16Ops_l272_4;
-  wire                when_Fp16Ops_l244_4;
-  wire                when_Fp16Ops_l245_4;
+  wire                when_Fp16Ops_l182_4;
+  wire                when_Fp16Ops_l172_4;
+  wire                when_Fp16Ops_l175_4;
+  wire       [10:0]   _zz_when_Fp16Ops_l226_16;
+  wire       [10:0]   _zz_when_Fp16Ops_l226_17;
+  wire                _zz_when_Fp16Ops_l226_18;
+  wire                _zz_when_Fp16Ops_l226_19;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_18;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_19;
+  wire       [12:0]   _zz_when_Fp16Ops_l234_12;
+  reg        [12:0]   _zz_when_Fp16Ops_l234_13;
+  wire                when_Fp16Ops_l215_4;
+  wire                when_Fp16Ops_l226_4;
+  reg        [13:0]   _zz_when_Fp16Ops_l234_14;
+  wire                when_Fp16Ops_l234_4;
+  reg        [3:0]    switch_Fp16Ops_l274_4;
   wire                when_Fp16Ops_l246_4;
   wire                when_Fp16Ops_l247_4;
   wire                when_Fp16Ops_l248_4;
@@ -1688,44 +1686,44 @@ module VecAlu (
   wire                when_Fp16Ops_l254_4;
   wire                when_Fp16Ops_l255_4;
   wire                when_Fp16Ops_l256_4;
-  reg        [13:0]   _zz_when_Fp16Ops_l298_8;
-  wire       [10:0]   _zz_when_Fp16Ops_l298_9;
-  wire                when_Fp16Ops_l298_4;
-  wire       [7:0]    _zz_when_Fp16Ops_l304_4;
+  wire                when_Fp16Ops_l257_4;
+  wire                when_Fp16Ops_l258_4;
+  reg        [13:0]   _zz_when_Fp16Ops_l300_8;
+  wire       [10:0]   _zz_when_Fp16Ops_l300_9;
+  wire                when_Fp16Ops_l300_4;
+  wire       [7:0]    _zz_when_Fp16Ops_l306_4;
   reg        [9:0]    _zz_add_result_2_1;
-  wire                when_Fp16Ops_l304_4;
   wire                when_Fp16Ops_l306_4;
-  wire                when_Fp16Ops_l172_4;
-  wire                when_Fp16Ops_l182_4;
-  wire       [15:0]   _zz_when_Fp16Ops_l186_7;
-  wire       [15:0]   _zz_when_Fp16Ops_l184_5;
-  wire       [15:0]   _zz_when_Fp16Ops_l186_8;
+  wire                when_Fp16Ops_l308_4;
+  wire                when_Fp16Ops_l174_4;
+  wire                when_Fp16Ops_l184_4;
+  wire       [15:0]   _zz_when_Fp16Ops_l188_7;
+  wire       [15:0]   _zz_when_Fp16Ops_l186_5;
+  wire       [15:0]   _zz_when_Fp16Ops_l188_8;
   reg        [15:0]   _zz_sub_result_2;
-  wire                _zz_when_Fp16Ops_l173_10;
-  wire                _zz_when_Fp16Ops_l173_11;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_20;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_21;
-  wire                when_Fp16Ops_l184_5;
+  wire                _zz_when_Fp16Ops_l175_10;
+  wire                _zz_when_Fp16Ops_l175_11;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_20;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_21;
   wire                when_Fp16Ops_l186_5;
-  wire                when_Fp16Ops_l178_5;
+  wire                when_Fp16Ops_l188_5;
   wire                when_Fp16Ops_l180_5;
-  wire                when_Fp16Ops_l170_5;
-  wire                when_Fp16Ops_l173_5;
-  wire       [10:0]   _zz_when_Fp16Ops_l224_20;
-  wire       [10:0]   _zz_when_Fp16Ops_l224_21;
-  wire                _zz_when_Fp16Ops_l224_22;
-  wire                _zz_when_Fp16Ops_l224_23;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_22;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_23;
-  wire       [12:0]   _zz_when_Fp16Ops_l232_15;
-  reg        [12:0]   _zz_when_Fp16Ops_l232_16;
-  wire                when_Fp16Ops_l213_5;
-  wire                when_Fp16Ops_l224_5;
-  reg        [13:0]   _zz_when_Fp16Ops_l232_17;
-  wire                when_Fp16Ops_l232_5;
-  reg        [3:0]    switch_Fp16Ops_l272_5;
-  wire                when_Fp16Ops_l244_5;
-  wire                when_Fp16Ops_l245_5;
+  wire                when_Fp16Ops_l182_5;
+  wire                when_Fp16Ops_l172_5;
+  wire                when_Fp16Ops_l175_5;
+  wire       [10:0]   _zz_when_Fp16Ops_l226_20;
+  wire       [10:0]   _zz_when_Fp16Ops_l226_21;
+  wire                _zz_when_Fp16Ops_l226_22;
+  wire                _zz_when_Fp16Ops_l226_23;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_22;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_23;
+  wire       [12:0]   _zz_when_Fp16Ops_l234_15;
+  reg        [12:0]   _zz_when_Fp16Ops_l234_16;
+  wire                when_Fp16Ops_l215_5;
+  wire                when_Fp16Ops_l226_5;
+  reg        [13:0]   _zz_when_Fp16Ops_l234_17;
+  wire                when_Fp16Ops_l234_5;
+  reg        [3:0]    switch_Fp16Ops_l274_5;
   wire                when_Fp16Ops_l246_5;
   wire                when_Fp16Ops_l247_5;
   wire                when_Fp16Ops_l248_5;
@@ -1737,65 +1735,65 @@ module VecAlu (
   wire                when_Fp16Ops_l254_5;
   wire                when_Fp16Ops_l255_5;
   wire                when_Fp16Ops_l256_5;
-  reg        [13:0]   _zz_when_Fp16Ops_l298_10;
-  wire       [10:0]   _zz_when_Fp16Ops_l298_11;
-  wire                when_Fp16Ops_l298_5;
-  wire       [7:0]    _zz_when_Fp16Ops_l304_5;
+  wire                when_Fp16Ops_l257_5;
+  wire                when_Fp16Ops_l258_5;
+  reg        [13:0]   _zz_when_Fp16Ops_l300_10;
+  wire       [10:0]   _zz_when_Fp16Ops_l300_11;
+  wire                when_Fp16Ops_l300_5;
+  wire       [7:0]    _zz_when_Fp16Ops_l306_5;
   reg        [9:0]    _zz_sub_result_2_1;
-  wire                when_Fp16Ops_l304_5;
   wire                when_Fp16Ops_l306_5;
-  wire                when_Fp16Ops_l172_5;
-  wire                when_Fp16Ops_l182_5;
-  wire       [15:0]   _zz_when_Fp16Ops_l76_20;
-  wire       [15:0]   _zz_when_Fp16Ops_l76_21;
+  wire                when_Fp16Ops_l308_5;
+  wire                when_Fp16Ops_l174_5;
+  wire                when_Fp16Ops_l184_5;
+  wire       [15:0]   _zz_when_Fp16Ops_l78_20;
+  wire       [15:0]   _zz_when_Fp16Ops_l78_21;
   reg        [15:0]   _zz_mul_result_2;
   wire                _zz_mul_result_2_1;
-  wire                _zz_when_Fp16Ops_l78_40;
-  wire                _zz_when_Fp16Ops_l78_41;
-  wire                _zz_when_Fp16Ops_l78_42;
-  wire                _zz_when_Fp16Ops_l78_43;
-  wire                when_Fp16Ops_l76_10;
-  wire       [21:0]   _zz_when_Fp16Ops_l108_10;
-  wire                when_Fp16Ops_l108_10;
-  reg        [9:0]    _zz_when_Fp16Ops_l121_30;
-  reg                 _zz_when_Fp16Ops_l121_31;
-  wire       [10:0]   _zz_when_Fp16Ops_l121_32;
-  wire                when_Fp16Ops_l121_10;
-  wire       [7:0]    _zz_when_Fp16Ops_l128_10;
-  reg        [9:0]    _zz_mul_result_2_2;
-  wire                when_Fp16Ops_l128_10;
-  wire                when_Fp16Ops_l130_10;
+  wire                _zz_when_Fp16Ops_l80_40;
+  wire                _zz_when_Fp16Ops_l80_41;
+  wire                _zz_when_Fp16Ops_l80_42;
+  wire                _zz_when_Fp16Ops_l80_43;
   wire                when_Fp16Ops_l78_10;
+  wire       [21:0]   _zz_when_Fp16Ops_l110_10;
+  wire                when_Fp16Ops_l110_10;
+  reg        [9:0]    _zz_when_Fp16Ops_l123_30;
+  reg                 _zz_when_Fp16Ops_l123_31;
+  wire       [10:0]   _zz_when_Fp16Ops_l123_32;
+  wire                when_Fp16Ops_l123_10;
+  wire       [7:0]    _zz_when_Fp16Ops_l130_10;
+  reg        [9:0]    _zz_mul_result_2_2;
+  wire                when_Fp16Ops_l130_10;
+  wire                when_Fp16Ops_l132_10;
   wire                when_Fp16Ops_l80_10;
   wire                when_Fp16Ops_l82_10;
-  wire       [15:0]   _zz_when_Fp16Ops_l184_6;
-  wire       [15:0]   _zz_when_Fp16Ops_l186_9;
+  wire                when_Fp16Ops_l84_10;
+  wire       [15:0]   _zz_when_Fp16Ops_l186_6;
+  wire       [15:0]   _zz_when_Fp16Ops_l188_9;
   reg        [15:0]   _zz_add_result_3;
-  wire                _zz_when_Fp16Ops_l173_12;
-  wire                _zz_when_Fp16Ops_l173_13;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_24;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_25;
-  wire                when_Fp16Ops_l184_6;
+  wire                _zz_when_Fp16Ops_l175_12;
+  wire                _zz_when_Fp16Ops_l175_13;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_24;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_25;
   wire                when_Fp16Ops_l186_6;
-  wire                when_Fp16Ops_l178_6;
+  wire                when_Fp16Ops_l188_6;
   wire                when_Fp16Ops_l180_6;
-  wire                when_Fp16Ops_l170_6;
-  wire                when_Fp16Ops_l173_6;
-  wire       [10:0]   _zz_when_Fp16Ops_l224_24;
-  wire       [10:0]   _zz_when_Fp16Ops_l224_25;
-  wire                _zz_when_Fp16Ops_l224_26;
-  wire                _zz_when_Fp16Ops_l224_27;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_26;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_27;
-  wire       [12:0]   _zz_when_Fp16Ops_l232_18;
-  reg        [12:0]   _zz_when_Fp16Ops_l232_19;
-  wire                when_Fp16Ops_l213_6;
-  wire                when_Fp16Ops_l224_6;
-  reg        [13:0]   _zz_when_Fp16Ops_l232_20;
-  wire                when_Fp16Ops_l232_6;
-  reg        [3:0]    switch_Fp16Ops_l272_6;
-  wire                when_Fp16Ops_l244_6;
-  wire                when_Fp16Ops_l245_6;
+  wire                when_Fp16Ops_l182_6;
+  wire                when_Fp16Ops_l172_6;
+  wire                when_Fp16Ops_l175_6;
+  wire       [10:0]   _zz_when_Fp16Ops_l226_24;
+  wire       [10:0]   _zz_when_Fp16Ops_l226_25;
+  wire                _zz_when_Fp16Ops_l226_26;
+  wire                _zz_when_Fp16Ops_l226_27;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_26;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_27;
+  wire       [12:0]   _zz_when_Fp16Ops_l234_18;
+  reg        [12:0]   _zz_when_Fp16Ops_l234_19;
+  wire                when_Fp16Ops_l215_6;
+  wire                when_Fp16Ops_l226_6;
+  reg        [13:0]   _zz_when_Fp16Ops_l234_20;
+  wire                when_Fp16Ops_l234_6;
+  reg        [3:0]    switch_Fp16Ops_l274_6;
   wire                when_Fp16Ops_l246_6;
   wire                when_Fp16Ops_l247_6;
   wire                when_Fp16Ops_l248_6;
@@ -1807,44 +1805,44 @@ module VecAlu (
   wire                when_Fp16Ops_l254_6;
   wire                when_Fp16Ops_l255_6;
   wire                when_Fp16Ops_l256_6;
-  reg        [13:0]   _zz_when_Fp16Ops_l298_12;
-  wire       [10:0]   _zz_when_Fp16Ops_l298_13;
-  wire                when_Fp16Ops_l298_6;
-  wire       [7:0]    _zz_when_Fp16Ops_l304_6;
+  wire                when_Fp16Ops_l257_6;
+  wire                when_Fp16Ops_l258_6;
+  reg        [13:0]   _zz_when_Fp16Ops_l300_12;
+  wire       [10:0]   _zz_when_Fp16Ops_l300_13;
+  wire                when_Fp16Ops_l300_6;
+  wire       [7:0]    _zz_when_Fp16Ops_l306_6;
   reg        [9:0]    _zz_add_result_3_1;
-  wire                when_Fp16Ops_l304_6;
   wire                when_Fp16Ops_l306_6;
-  wire                when_Fp16Ops_l172_6;
-  wire                when_Fp16Ops_l182_6;
-  wire       [15:0]   _zz_when_Fp16Ops_l186_10;
-  wire       [15:0]   _zz_when_Fp16Ops_l184_7;
-  wire       [15:0]   _zz_when_Fp16Ops_l186_11;
+  wire                when_Fp16Ops_l308_6;
+  wire                when_Fp16Ops_l174_6;
+  wire                when_Fp16Ops_l184_6;
+  wire       [15:0]   _zz_when_Fp16Ops_l188_10;
+  wire       [15:0]   _zz_when_Fp16Ops_l186_7;
+  wire       [15:0]   _zz_when_Fp16Ops_l188_11;
   reg        [15:0]   _zz_sub_result_3;
-  wire                _zz_when_Fp16Ops_l173_14;
-  wire                _zz_when_Fp16Ops_l173_15;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_28;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_29;
-  wire                when_Fp16Ops_l184_7;
+  wire                _zz_when_Fp16Ops_l175_14;
+  wire                _zz_when_Fp16Ops_l175_15;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_28;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_29;
   wire                when_Fp16Ops_l186_7;
-  wire                when_Fp16Ops_l178_7;
+  wire                when_Fp16Ops_l188_7;
   wire                when_Fp16Ops_l180_7;
-  wire                when_Fp16Ops_l170_7;
-  wire                when_Fp16Ops_l173_7;
-  wire       [10:0]   _zz_when_Fp16Ops_l224_28;
-  wire       [10:0]   _zz_when_Fp16Ops_l224_29;
-  wire                _zz_when_Fp16Ops_l224_30;
-  wire                _zz_when_Fp16Ops_l224_31;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_30;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_31;
-  wire       [12:0]   _zz_when_Fp16Ops_l232_21;
-  reg        [12:0]   _zz_when_Fp16Ops_l232_22;
-  wire                when_Fp16Ops_l213_7;
-  wire                when_Fp16Ops_l224_7;
-  reg        [13:0]   _zz_when_Fp16Ops_l232_23;
-  wire                when_Fp16Ops_l232_7;
-  reg        [3:0]    switch_Fp16Ops_l272_7;
-  wire                when_Fp16Ops_l244_7;
-  wire                when_Fp16Ops_l245_7;
+  wire                when_Fp16Ops_l182_7;
+  wire                when_Fp16Ops_l172_7;
+  wire                when_Fp16Ops_l175_7;
+  wire       [10:0]   _zz_when_Fp16Ops_l226_28;
+  wire       [10:0]   _zz_when_Fp16Ops_l226_29;
+  wire                _zz_when_Fp16Ops_l226_30;
+  wire                _zz_when_Fp16Ops_l226_31;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_30;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_31;
+  wire       [12:0]   _zz_when_Fp16Ops_l234_21;
+  reg        [12:0]   _zz_when_Fp16Ops_l234_22;
+  wire                when_Fp16Ops_l215_7;
+  wire                when_Fp16Ops_l226_7;
+  reg        [13:0]   _zz_when_Fp16Ops_l234_23;
+  wire                when_Fp16Ops_l234_7;
+  reg        [3:0]    switch_Fp16Ops_l274_7;
   wire                when_Fp16Ops_l246_7;
   wire                when_Fp16Ops_l247_7;
   wire                when_Fp16Ops_l248_7;
@@ -1856,65 +1854,65 @@ module VecAlu (
   wire                when_Fp16Ops_l254_7;
   wire                when_Fp16Ops_l255_7;
   wire                when_Fp16Ops_l256_7;
-  reg        [13:0]   _zz_when_Fp16Ops_l298_14;
-  wire       [10:0]   _zz_when_Fp16Ops_l298_15;
-  wire                when_Fp16Ops_l298_7;
-  wire       [7:0]    _zz_when_Fp16Ops_l304_7;
+  wire                when_Fp16Ops_l257_7;
+  wire                when_Fp16Ops_l258_7;
+  reg        [13:0]   _zz_when_Fp16Ops_l300_14;
+  wire       [10:0]   _zz_when_Fp16Ops_l300_15;
+  wire                when_Fp16Ops_l300_7;
+  wire       [7:0]    _zz_when_Fp16Ops_l306_7;
   reg        [9:0]    _zz_sub_result_3_1;
-  wire                when_Fp16Ops_l304_7;
   wire                when_Fp16Ops_l306_7;
-  wire                when_Fp16Ops_l172_7;
-  wire                when_Fp16Ops_l182_7;
-  wire       [15:0]   _zz_when_Fp16Ops_l76_22;
-  wire       [15:0]   _zz_when_Fp16Ops_l76_23;
+  wire                when_Fp16Ops_l308_7;
+  wire                when_Fp16Ops_l174_7;
+  wire                when_Fp16Ops_l184_7;
+  wire       [15:0]   _zz_when_Fp16Ops_l78_22;
+  wire       [15:0]   _zz_when_Fp16Ops_l78_23;
   reg        [15:0]   _zz_mul_result_3;
   wire                _zz_mul_result_3_1;
-  wire                _zz_when_Fp16Ops_l78_44;
-  wire                _zz_when_Fp16Ops_l78_45;
-  wire                _zz_when_Fp16Ops_l78_46;
-  wire                _zz_when_Fp16Ops_l78_47;
-  wire                when_Fp16Ops_l76_11;
-  wire       [21:0]   _zz_when_Fp16Ops_l108_11;
-  wire                when_Fp16Ops_l108_11;
-  reg        [9:0]    _zz_when_Fp16Ops_l121_33;
-  reg                 _zz_when_Fp16Ops_l121_34;
-  wire       [10:0]   _zz_when_Fp16Ops_l121_35;
-  wire                when_Fp16Ops_l121_11;
-  wire       [7:0]    _zz_when_Fp16Ops_l128_11;
-  reg        [9:0]    _zz_mul_result_3_2;
-  wire                when_Fp16Ops_l128_11;
-  wire                when_Fp16Ops_l130_11;
+  wire                _zz_when_Fp16Ops_l80_44;
+  wire                _zz_when_Fp16Ops_l80_45;
+  wire                _zz_when_Fp16Ops_l80_46;
+  wire                _zz_when_Fp16Ops_l80_47;
   wire                when_Fp16Ops_l78_11;
+  wire       [21:0]   _zz_when_Fp16Ops_l110_11;
+  wire                when_Fp16Ops_l110_11;
+  reg        [9:0]    _zz_when_Fp16Ops_l123_33;
+  reg                 _zz_when_Fp16Ops_l123_34;
+  wire       [10:0]   _zz_when_Fp16Ops_l123_35;
+  wire                when_Fp16Ops_l123_11;
+  wire       [7:0]    _zz_when_Fp16Ops_l130_11;
+  reg        [9:0]    _zz_mul_result_3_2;
+  wire                when_Fp16Ops_l130_11;
+  wire                when_Fp16Ops_l132_11;
   wire                when_Fp16Ops_l80_11;
   wire                when_Fp16Ops_l82_11;
-  wire       [15:0]   _zz_when_Fp16Ops_l184_8;
-  wire       [15:0]   _zz_when_Fp16Ops_l186_12;
+  wire                when_Fp16Ops_l84_11;
+  wire       [15:0]   _zz_when_Fp16Ops_l186_8;
+  wire       [15:0]   _zz_when_Fp16Ops_l188_12;
   reg        [15:0]   _zz_add_result_4;
-  wire                _zz_when_Fp16Ops_l173_16;
-  wire                _zz_when_Fp16Ops_l173_17;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_32;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_33;
-  wire                when_Fp16Ops_l184_8;
+  wire                _zz_when_Fp16Ops_l175_16;
+  wire                _zz_when_Fp16Ops_l175_17;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_32;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_33;
   wire                when_Fp16Ops_l186_8;
-  wire                when_Fp16Ops_l178_8;
+  wire                when_Fp16Ops_l188_8;
   wire                when_Fp16Ops_l180_8;
-  wire                when_Fp16Ops_l170_8;
-  wire                when_Fp16Ops_l173_8;
-  wire       [10:0]   _zz_when_Fp16Ops_l224_32;
-  wire       [10:0]   _zz_when_Fp16Ops_l224_33;
-  wire                _zz_when_Fp16Ops_l224_34;
-  wire                _zz_when_Fp16Ops_l224_35;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_34;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_35;
-  wire       [12:0]   _zz_when_Fp16Ops_l232_24;
-  reg        [12:0]   _zz_when_Fp16Ops_l232_25;
-  wire                when_Fp16Ops_l213_8;
-  wire                when_Fp16Ops_l224_8;
-  reg        [13:0]   _zz_when_Fp16Ops_l232_26;
-  wire                when_Fp16Ops_l232_8;
-  reg        [3:0]    switch_Fp16Ops_l272_8;
-  wire                when_Fp16Ops_l244_8;
-  wire                when_Fp16Ops_l245_8;
+  wire                when_Fp16Ops_l182_8;
+  wire                when_Fp16Ops_l172_8;
+  wire                when_Fp16Ops_l175_8;
+  wire       [10:0]   _zz_when_Fp16Ops_l226_32;
+  wire       [10:0]   _zz_when_Fp16Ops_l226_33;
+  wire                _zz_when_Fp16Ops_l226_34;
+  wire                _zz_when_Fp16Ops_l226_35;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_34;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_35;
+  wire       [12:0]   _zz_when_Fp16Ops_l234_24;
+  reg        [12:0]   _zz_when_Fp16Ops_l234_25;
+  wire                when_Fp16Ops_l215_8;
+  wire                when_Fp16Ops_l226_8;
+  reg        [13:0]   _zz_when_Fp16Ops_l234_26;
+  wire                when_Fp16Ops_l234_8;
+  reg        [3:0]    switch_Fp16Ops_l274_8;
   wire                when_Fp16Ops_l246_8;
   wire                when_Fp16Ops_l247_8;
   wire                when_Fp16Ops_l248_8;
@@ -1926,44 +1924,44 @@ module VecAlu (
   wire                when_Fp16Ops_l254_8;
   wire                when_Fp16Ops_l255_8;
   wire                when_Fp16Ops_l256_8;
-  reg        [13:0]   _zz_when_Fp16Ops_l298_16;
-  wire       [10:0]   _zz_when_Fp16Ops_l298_17;
-  wire                when_Fp16Ops_l298_8;
-  wire       [7:0]    _zz_when_Fp16Ops_l304_8;
+  wire                when_Fp16Ops_l257_8;
+  wire                when_Fp16Ops_l258_8;
+  reg        [13:0]   _zz_when_Fp16Ops_l300_16;
+  wire       [10:0]   _zz_when_Fp16Ops_l300_17;
+  wire                when_Fp16Ops_l300_8;
+  wire       [7:0]    _zz_when_Fp16Ops_l306_8;
   reg        [9:0]    _zz_add_result_4_1;
-  wire                when_Fp16Ops_l304_8;
   wire                when_Fp16Ops_l306_8;
-  wire                when_Fp16Ops_l172_8;
-  wire                when_Fp16Ops_l182_8;
-  wire       [15:0]   _zz_when_Fp16Ops_l186_13;
-  wire       [15:0]   _zz_when_Fp16Ops_l184_9;
-  wire       [15:0]   _zz_when_Fp16Ops_l186_14;
+  wire                when_Fp16Ops_l308_8;
+  wire                when_Fp16Ops_l174_8;
+  wire                when_Fp16Ops_l184_8;
+  wire       [15:0]   _zz_when_Fp16Ops_l188_13;
+  wire       [15:0]   _zz_when_Fp16Ops_l186_9;
+  wire       [15:0]   _zz_when_Fp16Ops_l188_14;
   reg        [15:0]   _zz_sub_result_4;
-  wire                _zz_when_Fp16Ops_l173_18;
-  wire                _zz_when_Fp16Ops_l173_19;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_36;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_37;
-  wire                when_Fp16Ops_l184_9;
+  wire                _zz_when_Fp16Ops_l175_18;
+  wire                _zz_when_Fp16Ops_l175_19;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_36;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_37;
   wire                when_Fp16Ops_l186_9;
-  wire                when_Fp16Ops_l178_9;
+  wire                when_Fp16Ops_l188_9;
   wire                when_Fp16Ops_l180_9;
-  wire                when_Fp16Ops_l170_9;
-  wire                when_Fp16Ops_l173_9;
-  wire       [10:0]   _zz_when_Fp16Ops_l224_36;
-  wire       [10:0]   _zz_when_Fp16Ops_l224_37;
-  wire                _zz_when_Fp16Ops_l224_38;
-  wire                _zz_when_Fp16Ops_l224_39;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_38;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_39;
-  wire       [12:0]   _zz_when_Fp16Ops_l232_27;
-  reg        [12:0]   _zz_when_Fp16Ops_l232_28;
-  wire                when_Fp16Ops_l213_9;
-  wire                when_Fp16Ops_l224_9;
-  reg        [13:0]   _zz_when_Fp16Ops_l232_29;
-  wire                when_Fp16Ops_l232_9;
-  reg        [3:0]    switch_Fp16Ops_l272_9;
-  wire                when_Fp16Ops_l244_9;
-  wire                when_Fp16Ops_l245_9;
+  wire                when_Fp16Ops_l182_9;
+  wire                when_Fp16Ops_l172_9;
+  wire                when_Fp16Ops_l175_9;
+  wire       [10:0]   _zz_when_Fp16Ops_l226_36;
+  wire       [10:0]   _zz_when_Fp16Ops_l226_37;
+  wire                _zz_when_Fp16Ops_l226_38;
+  wire                _zz_when_Fp16Ops_l226_39;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_38;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_39;
+  wire       [12:0]   _zz_when_Fp16Ops_l234_27;
+  reg        [12:0]   _zz_when_Fp16Ops_l234_28;
+  wire                when_Fp16Ops_l215_9;
+  wire                when_Fp16Ops_l226_9;
+  reg        [13:0]   _zz_when_Fp16Ops_l234_29;
+  wire                when_Fp16Ops_l234_9;
+  reg        [3:0]    switch_Fp16Ops_l274_9;
   wire                when_Fp16Ops_l246_9;
   wire                when_Fp16Ops_l247_9;
   wire                when_Fp16Ops_l248_9;
@@ -1975,65 +1973,65 @@ module VecAlu (
   wire                when_Fp16Ops_l254_9;
   wire                when_Fp16Ops_l255_9;
   wire                when_Fp16Ops_l256_9;
-  reg        [13:0]   _zz_when_Fp16Ops_l298_18;
-  wire       [10:0]   _zz_when_Fp16Ops_l298_19;
-  wire                when_Fp16Ops_l298_9;
-  wire       [7:0]    _zz_when_Fp16Ops_l304_9;
+  wire                when_Fp16Ops_l257_9;
+  wire                when_Fp16Ops_l258_9;
+  reg        [13:0]   _zz_when_Fp16Ops_l300_18;
+  wire       [10:0]   _zz_when_Fp16Ops_l300_19;
+  wire                when_Fp16Ops_l300_9;
+  wire       [7:0]    _zz_when_Fp16Ops_l306_9;
   reg        [9:0]    _zz_sub_result_4_1;
-  wire                when_Fp16Ops_l304_9;
   wire                when_Fp16Ops_l306_9;
-  wire                when_Fp16Ops_l172_9;
-  wire                when_Fp16Ops_l182_9;
-  wire       [15:0]   _zz_when_Fp16Ops_l76_24;
-  wire       [15:0]   _zz_when_Fp16Ops_l76_25;
+  wire                when_Fp16Ops_l308_9;
+  wire                when_Fp16Ops_l174_9;
+  wire                when_Fp16Ops_l184_9;
+  wire       [15:0]   _zz_when_Fp16Ops_l78_24;
+  wire       [15:0]   _zz_when_Fp16Ops_l78_25;
   reg        [15:0]   _zz_mul_result_4;
   wire                _zz_mul_result_4_1;
-  wire                _zz_when_Fp16Ops_l78_48;
-  wire                _zz_when_Fp16Ops_l78_49;
-  wire                _zz_when_Fp16Ops_l78_50;
-  wire                _zz_when_Fp16Ops_l78_51;
-  wire                when_Fp16Ops_l76_12;
-  wire       [21:0]   _zz_when_Fp16Ops_l108_12;
-  wire                when_Fp16Ops_l108_12;
-  reg        [9:0]    _zz_when_Fp16Ops_l121_36;
-  reg                 _zz_when_Fp16Ops_l121_37;
-  wire       [10:0]   _zz_when_Fp16Ops_l121_38;
-  wire                when_Fp16Ops_l121_12;
-  wire       [7:0]    _zz_when_Fp16Ops_l128_12;
-  reg        [9:0]    _zz_mul_result_4_2;
-  wire                when_Fp16Ops_l128_12;
-  wire                when_Fp16Ops_l130_12;
+  wire                _zz_when_Fp16Ops_l80_48;
+  wire                _zz_when_Fp16Ops_l80_49;
+  wire                _zz_when_Fp16Ops_l80_50;
+  wire                _zz_when_Fp16Ops_l80_51;
   wire                when_Fp16Ops_l78_12;
+  wire       [21:0]   _zz_when_Fp16Ops_l110_12;
+  wire                when_Fp16Ops_l110_12;
+  reg        [9:0]    _zz_when_Fp16Ops_l123_36;
+  reg                 _zz_when_Fp16Ops_l123_37;
+  wire       [10:0]   _zz_when_Fp16Ops_l123_38;
+  wire                when_Fp16Ops_l123_12;
+  wire       [7:0]    _zz_when_Fp16Ops_l130_12;
+  reg        [9:0]    _zz_mul_result_4_2;
+  wire                when_Fp16Ops_l130_12;
+  wire                when_Fp16Ops_l132_12;
   wire                when_Fp16Ops_l80_12;
   wire                when_Fp16Ops_l82_12;
-  wire       [15:0]   _zz_when_Fp16Ops_l184_10;
-  wire       [15:0]   _zz_when_Fp16Ops_l186_15;
+  wire                when_Fp16Ops_l84_12;
+  wire       [15:0]   _zz_when_Fp16Ops_l186_10;
+  wire       [15:0]   _zz_when_Fp16Ops_l188_15;
   reg        [15:0]   _zz_add_result_5;
-  wire                _zz_when_Fp16Ops_l173_20;
-  wire                _zz_when_Fp16Ops_l173_21;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_40;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_41;
-  wire                when_Fp16Ops_l184_10;
+  wire                _zz_when_Fp16Ops_l175_20;
+  wire                _zz_when_Fp16Ops_l175_21;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_40;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_41;
   wire                when_Fp16Ops_l186_10;
-  wire                when_Fp16Ops_l178_10;
+  wire                when_Fp16Ops_l188_10;
   wire                when_Fp16Ops_l180_10;
-  wire                when_Fp16Ops_l170_10;
-  wire                when_Fp16Ops_l173_10;
-  wire       [10:0]   _zz_when_Fp16Ops_l224_40;
-  wire       [10:0]   _zz_when_Fp16Ops_l224_41;
-  wire                _zz_when_Fp16Ops_l224_42;
-  wire                _zz_when_Fp16Ops_l224_43;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_42;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_43;
-  wire       [12:0]   _zz_when_Fp16Ops_l232_30;
-  reg        [12:0]   _zz_when_Fp16Ops_l232_31;
-  wire                when_Fp16Ops_l213_10;
-  wire                when_Fp16Ops_l224_10;
-  reg        [13:0]   _zz_when_Fp16Ops_l232_32;
-  wire                when_Fp16Ops_l232_10;
-  reg        [3:0]    switch_Fp16Ops_l272_10;
-  wire                when_Fp16Ops_l244_10;
-  wire                when_Fp16Ops_l245_10;
+  wire                when_Fp16Ops_l182_10;
+  wire                when_Fp16Ops_l172_10;
+  wire                when_Fp16Ops_l175_10;
+  wire       [10:0]   _zz_when_Fp16Ops_l226_40;
+  wire       [10:0]   _zz_when_Fp16Ops_l226_41;
+  wire                _zz_when_Fp16Ops_l226_42;
+  wire                _zz_when_Fp16Ops_l226_43;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_42;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_43;
+  wire       [12:0]   _zz_when_Fp16Ops_l234_30;
+  reg        [12:0]   _zz_when_Fp16Ops_l234_31;
+  wire                when_Fp16Ops_l215_10;
+  wire                when_Fp16Ops_l226_10;
+  reg        [13:0]   _zz_when_Fp16Ops_l234_32;
+  wire                when_Fp16Ops_l234_10;
+  reg        [3:0]    switch_Fp16Ops_l274_10;
   wire                when_Fp16Ops_l246_10;
   wire                when_Fp16Ops_l247_10;
   wire                when_Fp16Ops_l248_10;
@@ -2045,44 +2043,44 @@ module VecAlu (
   wire                when_Fp16Ops_l254_10;
   wire                when_Fp16Ops_l255_10;
   wire                when_Fp16Ops_l256_10;
-  reg        [13:0]   _zz_when_Fp16Ops_l298_20;
-  wire       [10:0]   _zz_when_Fp16Ops_l298_21;
-  wire                when_Fp16Ops_l298_10;
-  wire       [7:0]    _zz_when_Fp16Ops_l304_10;
+  wire                when_Fp16Ops_l257_10;
+  wire                when_Fp16Ops_l258_10;
+  reg        [13:0]   _zz_when_Fp16Ops_l300_20;
+  wire       [10:0]   _zz_when_Fp16Ops_l300_21;
+  wire                when_Fp16Ops_l300_10;
+  wire       [7:0]    _zz_when_Fp16Ops_l306_10;
   reg        [9:0]    _zz_add_result_5_1;
-  wire                when_Fp16Ops_l304_10;
   wire                when_Fp16Ops_l306_10;
-  wire                when_Fp16Ops_l172_10;
-  wire                when_Fp16Ops_l182_10;
-  wire       [15:0]   _zz_when_Fp16Ops_l186_16;
-  wire       [15:0]   _zz_when_Fp16Ops_l184_11;
-  wire       [15:0]   _zz_when_Fp16Ops_l186_17;
+  wire                when_Fp16Ops_l308_10;
+  wire                when_Fp16Ops_l174_10;
+  wire                when_Fp16Ops_l184_10;
+  wire       [15:0]   _zz_when_Fp16Ops_l188_16;
+  wire       [15:0]   _zz_when_Fp16Ops_l186_11;
+  wire       [15:0]   _zz_when_Fp16Ops_l188_17;
   reg        [15:0]   _zz_sub_result_5;
-  wire                _zz_when_Fp16Ops_l173_22;
-  wire                _zz_when_Fp16Ops_l173_23;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_44;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_45;
-  wire                when_Fp16Ops_l184_11;
+  wire                _zz_when_Fp16Ops_l175_22;
+  wire                _zz_when_Fp16Ops_l175_23;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_44;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_45;
   wire                when_Fp16Ops_l186_11;
-  wire                when_Fp16Ops_l178_11;
+  wire                when_Fp16Ops_l188_11;
   wire                when_Fp16Ops_l180_11;
-  wire                when_Fp16Ops_l170_11;
-  wire                when_Fp16Ops_l173_11;
-  wire       [10:0]   _zz_when_Fp16Ops_l224_44;
-  wire       [10:0]   _zz_when_Fp16Ops_l224_45;
-  wire                _zz_when_Fp16Ops_l224_46;
-  wire                _zz_when_Fp16Ops_l224_47;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_46;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_47;
-  wire       [12:0]   _zz_when_Fp16Ops_l232_33;
-  reg        [12:0]   _zz_when_Fp16Ops_l232_34;
-  wire                when_Fp16Ops_l213_11;
-  wire                when_Fp16Ops_l224_11;
-  reg        [13:0]   _zz_when_Fp16Ops_l232_35;
-  wire                when_Fp16Ops_l232_11;
-  reg        [3:0]    switch_Fp16Ops_l272_11;
-  wire                when_Fp16Ops_l244_11;
-  wire                when_Fp16Ops_l245_11;
+  wire                when_Fp16Ops_l182_11;
+  wire                when_Fp16Ops_l172_11;
+  wire                when_Fp16Ops_l175_11;
+  wire       [10:0]   _zz_when_Fp16Ops_l226_44;
+  wire       [10:0]   _zz_when_Fp16Ops_l226_45;
+  wire                _zz_when_Fp16Ops_l226_46;
+  wire                _zz_when_Fp16Ops_l226_47;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_46;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_47;
+  wire       [12:0]   _zz_when_Fp16Ops_l234_33;
+  reg        [12:0]   _zz_when_Fp16Ops_l234_34;
+  wire                when_Fp16Ops_l215_11;
+  wire                when_Fp16Ops_l226_11;
+  reg        [13:0]   _zz_when_Fp16Ops_l234_35;
+  wire                when_Fp16Ops_l234_11;
+  reg        [3:0]    switch_Fp16Ops_l274_11;
   wire                when_Fp16Ops_l246_11;
   wire                when_Fp16Ops_l247_11;
   wire                when_Fp16Ops_l248_11;
@@ -2094,65 +2092,65 @@ module VecAlu (
   wire                when_Fp16Ops_l254_11;
   wire                when_Fp16Ops_l255_11;
   wire                when_Fp16Ops_l256_11;
-  reg        [13:0]   _zz_when_Fp16Ops_l298_22;
-  wire       [10:0]   _zz_when_Fp16Ops_l298_23;
-  wire                when_Fp16Ops_l298_11;
-  wire       [7:0]    _zz_when_Fp16Ops_l304_11;
+  wire                when_Fp16Ops_l257_11;
+  wire                when_Fp16Ops_l258_11;
+  reg        [13:0]   _zz_when_Fp16Ops_l300_22;
+  wire       [10:0]   _zz_when_Fp16Ops_l300_23;
+  wire                when_Fp16Ops_l300_11;
+  wire       [7:0]    _zz_when_Fp16Ops_l306_11;
   reg        [9:0]    _zz_sub_result_5_1;
-  wire                when_Fp16Ops_l304_11;
   wire                when_Fp16Ops_l306_11;
-  wire                when_Fp16Ops_l172_11;
-  wire                when_Fp16Ops_l182_11;
-  wire       [15:0]   _zz_when_Fp16Ops_l76_26;
-  wire       [15:0]   _zz_when_Fp16Ops_l76_27;
+  wire                when_Fp16Ops_l308_11;
+  wire                when_Fp16Ops_l174_11;
+  wire                when_Fp16Ops_l184_11;
+  wire       [15:0]   _zz_when_Fp16Ops_l78_26;
+  wire       [15:0]   _zz_when_Fp16Ops_l78_27;
   reg        [15:0]   _zz_mul_result_5;
   wire                _zz_mul_result_5_1;
-  wire                _zz_when_Fp16Ops_l78_52;
-  wire                _zz_when_Fp16Ops_l78_53;
-  wire                _zz_when_Fp16Ops_l78_54;
-  wire                _zz_when_Fp16Ops_l78_55;
-  wire                when_Fp16Ops_l76_13;
-  wire       [21:0]   _zz_when_Fp16Ops_l108_13;
-  wire                when_Fp16Ops_l108_13;
-  reg        [9:0]    _zz_when_Fp16Ops_l121_39;
-  reg                 _zz_when_Fp16Ops_l121_40;
-  wire       [10:0]   _zz_when_Fp16Ops_l121_41;
-  wire                when_Fp16Ops_l121_13;
-  wire       [7:0]    _zz_when_Fp16Ops_l128_13;
-  reg        [9:0]    _zz_mul_result_5_2;
-  wire                when_Fp16Ops_l128_13;
-  wire                when_Fp16Ops_l130_13;
+  wire                _zz_when_Fp16Ops_l80_52;
+  wire                _zz_when_Fp16Ops_l80_53;
+  wire                _zz_when_Fp16Ops_l80_54;
+  wire                _zz_when_Fp16Ops_l80_55;
   wire                when_Fp16Ops_l78_13;
+  wire       [21:0]   _zz_when_Fp16Ops_l110_13;
+  wire                when_Fp16Ops_l110_13;
+  reg        [9:0]    _zz_when_Fp16Ops_l123_39;
+  reg                 _zz_when_Fp16Ops_l123_40;
+  wire       [10:0]   _zz_when_Fp16Ops_l123_41;
+  wire                when_Fp16Ops_l123_13;
+  wire       [7:0]    _zz_when_Fp16Ops_l130_13;
+  reg        [9:0]    _zz_mul_result_5_2;
+  wire                when_Fp16Ops_l130_13;
+  wire                when_Fp16Ops_l132_13;
   wire                when_Fp16Ops_l80_13;
   wire                when_Fp16Ops_l82_13;
-  wire       [15:0]   _zz_when_Fp16Ops_l184_12;
-  wire       [15:0]   _zz_when_Fp16Ops_l186_18;
+  wire                when_Fp16Ops_l84_13;
+  wire       [15:0]   _zz_when_Fp16Ops_l186_12;
+  wire       [15:0]   _zz_when_Fp16Ops_l188_18;
   reg        [15:0]   _zz_add_result_6;
-  wire                _zz_when_Fp16Ops_l173_24;
-  wire                _zz_when_Fp16Ops_l173_25;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_48;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_49;
-  wire                when_Fp16Ops_l184_12;
+  wire                _zz_when_Fp16Ops_l175_24;
+  wire                _zz_when_Fp16Ops_l175_25;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_48;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_49;
   wire                when_Fp16Ops_l186_12;
-  wire                when_Fp16Ops_l178_12;
+  wire                when_Fp16Ops_l188_12;
   wire                when_Fp16Ops_l180_12;
-  wire                when_Fp16Ops_l170_12;
-  wire                when_Fp16Ops_l173_12;
-  wire       [10:0]   _zz_when_Fp16Ops_l224_48;
-  wire       [10:0]   _zz_when_Fp16Ops_l224_49;
-  wire                _zz_when_Fp16Ops_l224_50;
-  wire                _zz_when_Fp16Ops_l224_51;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_50;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_51;
-  wire       [12:0]   _zz_when_Fp16Ops_l232_36;
-  reg        [12:0]   _zz_when_Fp16Ops_l232_37;
-  wire                when_Fp16Ops_l213_12;
-  wire                when_Fp16Ops_l224_12;
-  reg        [13:0]   _zz_when_Fp16Ops_l232_38;
-  wire                when_Fp16Ops_l232_12;
-  reg        [3:0]    switch_Fp16Ops_l272_12;
-  wire                when_Fp16Ops_l244_12;
-  wire                when_Fp16Ops_l245_12;
+  wire                when_Fp16Ops_l182_12;
+  wire                when_Fp16Ops_l172_12;
+  wire                when_Fp16Ops_l175_12;
+  wire       [10:0]   _zz_when_Fp16Ops_l226_48;
+  wire       [10:0]   _zz_when_Fp16Ops_l226_49;
+  wire                _zz_when_Fp16Ops_l226_50;
+  wire                _zz_when_Fp16Ops_l226_51;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_50;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_51;
+  wire       [12:0]   _zz_when_Fp16Ops_l234_36;
+  reg        [12:0]   _zz_when_Fp16Ops_l234_37;
+  wire                when_Fp16Ops_l215_12;
+  wire                when_Fp16Ops_l226_12;
+  reg        [13:0]   _zz_when_Fp16Ops_l234_38;
+  wire                when_Fp16Ops_l234_12;
+  reg        [3:0]    switch_Fp16Ops_l274_12;
   wire                when_Fp16Ops_l246_12;
   wire                when_Fp16Ops_l247_12;
   wire                when_Fp16Ops_l248_12;
@@ -2164,44 +2162,44 @@ module VecAlu (
   wire                when_Fp16Ops_l254_12;
   wire                when_Fp16Ops_l255_12;
   wire                when_Fp16Ops_l256_12;
-  reg        [13:0]   _zz_when_Fp16Ops_l298_24;
-  wire       [10:0]   _zz_when_Fp16Ops_l298_25;
-  wire                when_Fp16Ops_l298_12;
-  wire       [7:0]    _zz_when_Fp16Ops_l304_12;
+  wire                when_Fp16Ops_l257_12;
+  wire                when_Fp16Ops_l258_12;
+  reg        [13:0]   _zz_when_Fp16Ops_l300_24;
+  wire       [10:0]   _zz_when_Fp16Ops_l300_25;
+  wire                when_Fp16Ops_l300_12;
+  wire       [7:0]    _zz_when_Fp16Ops_l306_12;
   reg        [9:0]    _zz_add_result_6_1;
-  wire                when_Fp16Ops_l304_12;
   wire                when_Fp16Ops_l306_12;
-  wire                when_Fp16Ops_l172_12;
-  wire                when_Fp16Ops_l182_12;
-  wire       [15:0]   _zz_when_Fp16Ops_l186_19;
-  wire       [15:0]   _zz_when_Fp16Ops_l184_13;
-  wire       [15:0]   _zz_when_Fp16Ops_l186_20;
+  wire                when_Fp16Ops_l308_12;
+  wire                when_Fp16Ops_l174_12;
+  wire                when_Fp16Ops_l184_12;
+  wire       [15:0]   _zz_when_Fp16Ops_l188_19;
+  wire       [15:0]   _zz_when_Fp16Ops_l186_13;
+  wire       [15:0]   _zz_when_Fp16Ops_l188_20;
   reg        [15:0]   _zz_sub_result_6;
-  wire                _zz_when_Fp16Ops_l173_26;
-  wire                _zz_when_Fp16Ops_l173_27;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_52;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_53;
-  wire                when_Fp16Ops_l184_13;
+  wire                _zz_when_Fp16Ops_l175_26;
+  wire                _zz_when_Fp16Ops_l175_27;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_52;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_53;
   wire                when_Fp16Ops_l186_13;
-  wire                when_Fp16Ops_l178_13;
+  wire                when_Fp16Ops_l188_13;
   wire                when_Fp16Ops_l180_13;
-  wire                when_Fp16Ops_l170_13;
-  wire                when_Fp16Ops_l173_13;
-  wire       [10:0]   _zz_when_Fp16Ops_l224_52;
-  wire       [10:0]   _zz_when_Fp16Ops_l224_53;
-  wire                _zz_when_Fp16Ops_l224_54;
-  wire                _zz_when_Fp16Ops_l224_55;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_54;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_55;
-  wire       [12:0]   _zz_when_Fp16Ops_l232_39;
-  reg        [12:0]   _zz_when_Fp16Ops_l232_40;
-  wire                when_Fp16Ops_l213_13;
-  wire                when_Fp16Ops_l224_13;
-  reg        [13:0]   _zz_when_Fp16Ops_l232_41;
-  wire                when_Fp16Ops_l232_13;
-  reg        [3:0]    switch_Fp16Ops_l272_13;
-  wire                when_Fp16Ops_l244_13;
-  wire                when_Fp16Ops_l245_13;
+  wire                when_Fp16Ops_l182_13;
+  wire                when_Fp16Ops_l172_13;
+  wire                when_Fp16Ops_l175_13;
+  wire       [10:0]   _zz_when_Fp16Ops_l226_52;
+  wire       [10:0]   _zz_when_Fp16Ops_l226_53;
+  wire                _zz_when_Fp16Ops_l226_54;
+  wire                _zz_when_Fp16Ops_l226_55;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_54;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_55;
+  wire       [12:0]   _zz_when_Fp16Ops_l234_39;
+  reg        [12:0]   _zz_when_Fp16Ops_l234_40;
+  wire                when_Fp16Ops_l215_13;
+  wire                when_Fp16Ops_l226_13;
+  reg        [13:0]   _zz_when_Fp16Ops_l234_41;
+  wire                when_Fp16Ops_l234_13;
+  reg        [3:0]    switch_Fp16Ops_l274_13;
   wire                when_Fp16Ops_l246_13;
   wire                when_Fp16Ops_l247_13;
   wire                when_Fp16Ops_l248_13;
@@ -2213,65 +2211,65 @@ module VecAlu (
   wire                when_Fp16Ops_l254_13;
   wire                when_Fp16Ops_l255_13;
   wire                when_Fp16Ops_l256_13;
-  reg        [13:0]   _zz_when_Fp16Ops_l298_26;
-  wire       [10:0]   _zz_when_Fp16Ops_l298_27;
-  wire                when_Fp16Ops_l298_13;
-  wire       [7:0]    _zz_when_Fp16Ops_l304_13;
+  wire                when_Fp16Ops_l257_13;
+  wire                when_Fp16Ops_l258_13;
+  reg        [13:0]   _zz_when_Fp16Ops_l300_26;
+  wire       [10:0]   _zz_when_Fp16Ops_l300_27;
+  wire                when_Fp16Ops_l300_13;
+  wire       [7:0]    _zz_when_Fp16Ops_l306_13;
   reg        [9:0]    _zz_sub_result_6_1;
-  wire                when_Fp16Ops_l304_13;
   wire                when_Fp16Ops_l306_13;
-  wire                when_Fp16Ops_l172_13;
-  wire                when_Fp16Ops_l182_13;
-  wire       [15:0]   _zz_when_Fp16Ops_l76_28;
-  wire       [15:0]   _zz_when_Fp16Ops_l76_29;
+  wire                when_Fp16Ops_l308_13;
+  wire                when_Fp16Ops_l174_13;
+  wire                when_Fp16Ops_l184_13;
+  wire       [15:0]   _zz_when_Fp16Ops_l78_28;
+  wire       [15:0]   _zz_when_Fp16Ops_l78_29;
   reg        [15:0]   _zz_mul_result_6;
   wire                _zz_mul_result_6_1;
-  wire                _zz_when_Fp16Ops_l78_56;
-  wire                _zz_when_Fp16Ops_l78_57;
-  wire                _zz_when_Fp16Ops_l78_58;
-  wire                _zz_when_Fp16Ops_l78_59;
-  wire                when_Fp16Ops_l76_14;
-  wire       [21:0]   _zz_when_Fp16Ops_l108_14;
-  wire                when_Fp16Ops_l108_14;
-  reg        [9:0]    _zz_when_Fp16Ops_l121_42;
-  reg                 _zz_when_Fp16Ops_l121_43;
-  wire       [10:0]   _zz_when_Fp16Ops_l121_44;
-  wire                when_Fp16Ops_l121_14;
-  wire       [7:0]    _zz_when_Fp16Ops_l128_14;
-  reg        [9:0]    _zz_mul_result_6_2;
-  wire                when_Fp16Ops_l128_14;
-  wire                when_Fp16Ops_l130_14;
+  wire                _zz_when_Fp16Ops_l80_56;
+  wire                _zz_when_Fp16Ops_l80_57;
+  wire                _zz_when_Fp16Ops_l80_58;
+  wire                _zz_when_Fp16Ops_l80_59;
   wire                when_Fp16Ops_l78_14;
+  wire       [21:0]   _zz_when_Fp16Ops_l110_14;
+  wire                when_Fp16Ops_l110_14;
+  reg        [9:0]    _zz_when_Fp16Ops_l123_42;
+  reg                 _zz_when_Fp16Ops_l123_43;
+  wire       [10:0]   _zz_when_Fp16Ops_l123_44;
+  wire                when_Fp16Ops_l123_14;
+  wire       [7:0]    _zz_when_Fp16Ops_l130_14;
+  reg        [9:0]    _zz_mul_result_6_2;
+  wire                when_Fp16Ops_l130_14;
+  wire                when_Fp16Ops_l132_14;
   wire                when_Fp16Ops_l80_14;
   wire                when_Fp16Ops_l82_14;
-  wire       [15:0]   _zz_when_Fp16Ops_l184_14;
-  wire       [15:0]   _zz_when_Fp16Ops_l186_21;
+  wire                when_Fp16Ops_l84_14;
+  wire       [15:0]   _zz_when_Fp16Ops_l186_14;
+  wire       [15:0]   _zz_when_Fp16Ops_l188_21;
   reg        [15:0]   _zz_add_result_7;
-  wire                _zz_when_Fp16Ops_l173_28;
-  wire                _zz_when_Fp16Ops_l173_29;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_56;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_57;
-  wire                when_Fp16Ops_l184_14;
+  wire                _zz_when_Fp16Ops_l175_28;
+  wire                _zz_when_Fp16Ops_l175_29;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_56;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_57;
   wire                when_Fp16Ops_l186_14;
-  wire                when_Fp16Ops_l178_14;
+  wire                when_Fp16Ops_l188_14;
   wire                when_Fp16Ops_l180_14;
-  wire                when_Fp16Ops_l170_14;
-  wire                when_Fp16Ops_l173_14;
-  wire       [10:0]   _zz_when_Fp16Ops_l224_56;
-  wire       [10:0]   _zz_when_Fp16Ops_l224_57;
-  wire                _zz_when_Fp16Ops_l224_58;
-  wire                _zz_when_Fp16Ops_l224_59;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_58;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_59;
-  wire       [12:0]   _zz_when_Fp16Ops_l232_42;
-  reg        [12:0]   _zz_when_Fp16Ops_l232_43;
-  wire                when_Fp16Ops_l213_14;
-  wire                when_Fp16Ops_l224_14;
-  reg        [13:0]   _zz_when_Fp16Ops_l232_44;
-  wire                when_Fp16Ops_l232_14;
-  reg        [3:0]    switch_Fp16Ops_l272_14;
-  wire                when_Fp16Ops_l244_14;
-  wire                when_Fp16Ops_l245_14;
+  wire                when_Fp16Ops_l182_14;
+  wire                when_Fp16Ops_l172_14;
+  wire                when_Fp16Ops_l175_14;
+  wire       [10:0]   _zz_when_Fp16Ops_l226_56;
+  wire       [10:0]   _zz_when_Fp16Ops_l226_57;
+  wire                _zz_when_Fp16Ops_l226_58;
+  wire                _zz_when_Fp16Ops_l226_59;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_58;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_59;
+  wire       [12:0]   _zz_when_Fp16Ops_l234_42;
+  reg        [12:0]   _zz_when_Fp16Ops_l234_43;
+  wire                when_Fp16Ops_l215_14;
+  wire                when_Fp16Ops_l226_14;
+  reg        [13:0]   _zz_when_Fp16Ops_l234_44;
+  wire                when_Fp16Ops_l234_14;
+  reg        [3:0]    switch_Fp16Ops_l274_14;
   wire                when_Fp16Ops_l246_14;
   wire                when_Fp16Ops_l247_14;
   wire                when_Fp16Ops_l248_14;
@@ -2283,44 +2281,44 @@ module VecAlu (
   wire                when_Fp16Ops_l254_14;
   wire                when_Fp16Ops_l255_14;
   wire                when_Fp16Ops_l256_14;
-  reg        [13:0]   _zz_when_Fp16Ops_l298_28;
-  wire       [10:0]   _zz_when_Fp16Ops_l298_29;
-  wire                when_Fp16Ops_l298_14;
-  wire       [7:0]    _zz_when_Fp16Ops_l304_14;
+  wire                when_Fp16Ops_l257_14;
+  wire                when_Fp16Ops_l258_14;
+  reg        [13:0]   _zz_when_Fp16Ops_l300_28;
+  wire       [10:0]   _zz_when_Fp16Ops_l300_29;
+  wire                when_Fp16Ops_l300_14;
+  wire       [7:0]    _zz_when_Fp16Ops_l306_14;
   reg        [9:0]    _zz_add_result_7_1;
-  wire                when_Fp16Ops_l304_14;
   wire                when_Fp16Ops_l306_14;
-  wire                when_Fp16Ops_l172_14;
-  wire                when_Fp16Ops_l182_14;
-  wire       [15:0]   _zz_when_Fp16Ops_l186_22;
-  wire       [15:0]   _zz_when_Fp16Ops_l184_15;
-  wire       [15:0]   _zz_when_Fp16Ops_l186_23;
+  wire                when_Fp16Ops_l308_14;
+  wire                when_Fp16Ops_l174_14;
+  wire                when_Fp16Ops_l184_14;
+  wire       [15:0]   _zz_when_Fp16Ops_l188_22;
+  wire       [15:0]   _zz_when_Fp16Ops_l186_15;
+  wire       [15:0]   _zz_when_Fp16Ops_l188_23;
   reg        [15:0]   _zz_sub_result_7;
-  wire                _zz_when_Fp16Ops_l173_30;
-  wire                _zz_when_Fp16Ops_l173_31;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_60;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_61;
-  wire                when_Fp16Ops_l184_15;
+  wire                _zz_when_Fp16Ops_l175_30;
+  wire                _zz_when_Fp16Ops_l175_31;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_60;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_61;
   wire                when_Fp16Ops_l186_15;
-  wire                when_Fp16Ops_l178_15;
+  wire                when_Fp16Ops_l188_15;
   wire                when_Fp16Ops_l180_15;
-  wire                when_Fp16Ops_l170_15;
-  wire                when_Fp16Ops_l173_15;
-  wire       [10:0]   _zz_when_Fp16Ops_l224_60;
-  wire       [10:0]   _zz_when_Fp16Ops_l224_61;
-  wire                _zz_when_Fp16Ops_l224_62;
-  wire                _zz_when_Fp16Ops_l224_63;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_62;
-  wire       [4:0]    _zz_when_Fp16Ops_l213_63;
-  wire       [12:0]   _zz_when_Fp16Ops_l232_45;
-  reg        [12:0]   _zz_when_Fp16Ops_l232_46;
-  wire                when_Fp16Ops_l213_15;
-  wire                when_Fp16Ops_l224_15;
-  reg        [13:0]   _zz_when_Fp16Ops_l232_47;
-  wire                when_Fp16Ops_l232_15;
-  reg        [3:0]    switch_Fp16Ops_l272_15;
-  wire                when_Fp16Ops_l244_15;
-  wire                when_Fp16Ops_l245_15;
+  wire                when_Fp16Ops_l182_15;
+  wire                when_Fp16Ops_l172_15;
+  wire                when_Fp16Ops_l175_15;
+  wire       [10:0]   _zz_when_Fp16Ops_l226_60;
+  wire       [10:0]   _zz_when_Fp16Ops_l226_61;
+  wire                _zz_when_Fp16Ops_l226_62;
+  wire                _zz_when_Fp16Ops_l226_63;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_62;
+  wire       [4:0]    _zz_when_Fp16Ops_l215_63;
+  wire       [12:0]   _zz_when_Fp16Ops_l234_45;
+  reg        [12:0]   _zz_when_Fp16Ops_l234_46;
+  wire                when_Fp16Ops_l215_15;
+  wire                when_Fp16Ops_l226_15;
+  reg        [13:0]   _zz_when_Fp16Ops_l234_47;
+  wire                when_Fp16Ops_l234_15;
+  reg        [3:0]    switch_Fp16Ops_l274_15;
   wire                when_Fp16Ops_l246_15;
   wire                when_Fp16Ops_l247_15;
   wire                when_Fp16Ops_l248_15;
@@ -2332,37 +2330,39 @@ module VecAlu (
   wire                when_Fp16Ops_l254_15;
   wire                when_Fp16Ops_l255_15;
   wire                when_Fp16Ops_l256_15;
-  reg        [13:0]   _zz_when_Fp16Ops_l298_30;
-  wire       [10:0]   _zz_when_Fp16Ops_l298_31;
-  wire                when_Fp16Ops_l298_15;
-  wire       [7:0]    _zz_when_Fp16Ops_l304_15;
+  wire                when_Fp16Ops_l257_15;
+  wire                when_Fp16Ops_l258_15;
+  reg        [13:0]   _zz_when_Fp16Ops_l300_30;
+  wire       [10:0]   _zz_when_Fp16Ops_l300_31;
+  wire                when_Fp16Ops_l300_15;
+  wire       [7:0]    _zz_when_Fp16Ops_l306_15;
   reg        [9:0]    _zz_sub_result_7_1;
-  wire                when_Fp16Ops_l304_15;
   wire                when_Fp16Ops_l306_15;
-  wire                when_Fp16Ops_l172_15;
-  wire                when_Fp16Ops_l182_15;
-  wire       [15:0]   _zz_when_Fp16Ops_l76_30;
-  wire       [15:0]   _zz_when_Fp16Ops_l76_31;
+  wire                when_Fp16Ops_l308_15;
+  wire                when_Fp16Ops_l174_15;
+  wire                when_Fp16Ops_l184_15;
+  wire       [15:0]   _zz_when_Fp16Ops_l78_30;
+  wire       [15:0]   _zz_when_Fp16Ops_l78_31;
   reg        [15:0]   _zz_mul_result_7;
   wire                _zz_mul_result_7_1;
-  wire                _zz_when_Fp16Ops_l78_60;
-  wire                _zz_when_Fp16Ops_l78_61;
-  wire                _zz_when_Fp16Ops_l78_62;
-  wire                _zz_when_Fp16Ops_l78_63;
-  wire                when_Fp16Ops_l76_15;
-  wire       [21:0]   _zz_when_Fp16Ops_l108_15;
-  wire                when_Fp16Ops_l108_15;
-  reg        [9:0]    _zz_when_Fp16Ops_l121_45;
-  reg                 _zz_when_Fp16Ops_l121_46;
-  wire       [10:0]   _zz_when_Fp16Ops_l121_47;
-  wire                when_Fp16Ops_l121_15;
-  wire       [7:0]    _zz_when_Fp16Ops_l128_15;
-  reg        [9:0]    _zz_mul_result_7_2;
-  wire                when_Fp16Ops_l128_15;
-  wire                when_Fp16Ops_l130_15;
+  wire                _zz_when_Fp16Ops_l80_60;
+  wire                _zz_when_Fp16Ops_l80_61;
+  wire                _zz_when_Fp16Ops_l80_62;
+  wire                _zz_when_Fp16Ops_l80_63;
   wire                when_Fp16Ops_l78_15;
+  wire       [21:0]   _zz_when_Fp16Ops_l110_15;
+  wire                when_Fp16Ops_l110_15;
+  reg        [9:0]    _zz_when_Fp16Ops_l123_45;
+  reg                 _zz_when_Fp16Ops_l123_46;
+  wire       [10:0]   _zz_when_Fp16Ops_l123_47;
+  wire                when_Fp16Ops_l123_15;
+  wire       [7:0]    _zz_when_Fp16Ops_l130_15;
+  reg        [9:0]    _zz_mul_result_7_2;
+  wire                when_Fp16Ops_l130_15;
+  wire                when_Fp16Ops_l132_15;
   wire                when_Fp16Ops_l80_15;
   wire                when_Fp16Ops_l82_15;
+  wire                when_Fp16Ops_l84_15;
   wire       [15:0]   max_result_0;
   wire       [15:0]   max_result_1;
   wire       [15:0]   max_result_2;
@@ -2448,158 +2448,158 @@ module VecAlu (
   `endif
 
 
-  assign _zz__zz_when_Fp16Ops_l121_2 = {1'd0, _zz_when_Fp16Ops_l121};
-  assign _zz__zz_when_Fp16Ops_l121_2_2 = _zz_when_Fp16Ops_l121_1;
-  assign _zz__zz_when_Fp16Ops_l121_2_1 = {10'd0, _zz__zz_when_Fp16Ops_l121_2_2};
-  assign _zz__zz_when_Fp16Ops_l128 = ($signed(_zz__zz_when_Fp16Ops_l128_1) + $signed(_zz__zz_when_Fp16Ops_l128_9));
-  assign _zz__zz_when_Fp16Ops_l128_1 = ($signed(_zz__zz_when_Fp16Ops_l128_2) - $signed(8'h0f));
-  assign _zz__zz_when_Fp16Ops_l128_2 = ($signed(_zz__zz_when_Fp16Ops_l128_3) + $signed(_zz__zz_when_Fp16Ops_l128_6));
-  assign _zz__zz_when_Fp16Ops_l128_3 = _zz__zz_when_Fp16Ops_l128_4;
-  assign _zz__zz_when_Fp16Ops_l128_5 = _zz_when_Fp16Ops_l76[14 : 10];
-  assign _zz__zz_when_Fp16Ops_l128_4 = {3'd0, _zz__zz_when_Fp16Ops_l128_5};
-  assign _zz__zz_when_Fp16Ops_l128_6 = _zz__zz_when_Fp16Ops_l128_7;
-  assign _zz__zz_when_Fp16Ops_l128_8 = _zz_when_Fp16Ops_l76_1[14 : 10];
-  assign _zz__zz_when_Fp16Ops_l128_7 = {3'd0, _zz__zz_when_Fp16Ops_l128_8};
-  assign _zz__zz_when_Fp16Ops_l128_9 = _zz__zz_when_Fp16Ops_l128_10;
-  assign _zz__zz_when_Fp16Ops_l128_11 = when_Fp16Ops_l108;
-  assign _zz__zz_when_Fp16Ops_l128_10 = {7'd0, _zz__zz_when_Fp16Ops_l128_11};
-  assign _zz__zz_when_Fp16Ops_l128_12 = _zz__zz_when_Fp16Ops_l128_13;
-  assign _zz__zz_when_Fp16Ops_l128_14 = when_Fp16Ops_l121;
-  assign _zz__zz_when_Fp16Ops_l128_13 = {7'd0, _zz__zz_when_Fp16Ops_l128_14};
-  assign _zz__zz_scale_result_0 = _zz_when_Fp16Ops_l128[4 : 0];
-  assign _zz__zz_when_Fp16Ops_l121_5 = {1'd0, _zz_when_Fp16Ops_l121_3};
-  assign _zz__zz_when_Fp16Ops_l121_5_2 = _zz_when_Fp16Ops_l121_4;
-  assign _zz__zz_when_Fp16Ops_l121_5_1 = {10'd0, _zz__zz_when_Fp16Ops_l121_5_2};
-  assign _zz__zz_when_Fp16Ops_l128_1_1 = ($signed(_zz__zz_when_Fp16Ops_l128_1_2) + $signed(_zz__zz_when_Fp16Ops_l128_1_10));
-  assign _zz__zz_when_Fp16Ops_l128_1_2 = ($signed(_zz__zz_when_Fp16Ops_l128_1_3) - $signed(8'h0f));
-  assign _zz__zz_when_Fp16Ops_l128_1_3 = ($signed(_zz__zz_when_Fp16Ops_l128_1_4) + $signed(_zz__zz_when_Fp16Ops_l128_1_7));
-  assign _zz__zz_when_Fp16Ops_l128_1_4 = _zz__zz_when_Fp16Ops_l128_1_5;
-  assign _zz__zz_when_Fp16Ops_l128_1_6 = _zz_when_Fp16Ops_l76_2[14 : 10];
-  assign _zz__zz_when_Fp16Ops_l128_1_5 = {3'd0, _zz__zz_when_Fp16Ops_l128_1_6};
-  assign _zz__zz_when_Fp16Ops_l128_1_7 = _zz__zz_when_Fp16Ops_l128_1_8;
-  assign _zz__zz_when_Fp16Ops_l128_1_9 = _zz_when_Fp16Ops_l76_3[14 : 10];
-  assign _zz__zz_when_Fp16Ops_l128_1_8 = {3'd0, _zz__zz_when_Fp16Ops_l128_1_9};
-  assign _zz__zz_when_Fp16Ops_l128_1_10 = _zz__zz_when_Fp16Ops_l128_1_11;
-  assign _zz__zz_when_Fp16Ops_l128_1_12 = when_Fp16Ops_l108_1;
-  assign _zz__zz_when_Fp16Ops_l128_1_11 = {7'd0, _zz__zz_when_Fp16Ops_l128_1_12};
-  assign _zz__zz_when_Fp16Ops_l128_1_13 = _zz__zz_when_Fp16Ops_l128_1_14;
-  assign _zz__zz_when_Fp16Ops_l128_1_15 = when_Fp16Ops_l121_1;
-  assign _zz__zz_when_Fp16Ops_l128_1_14 = {7'd0, _zz__zz_when_Fp16Ops_l128_1_15};
-  assign _zz__zz_scale_result_1 = _zz_when_Fp16Ops_l128_1[4 : 0];
-  assign _zz__zz_when_Fp16Ops_l121_8 = {1'd0, _zz_when_Fp16Ops_l121_6};
-  assign _zz__zz_when_Fp16Ops_l121_8_2 = _zz_when_Fp16Ops_l121_7;
-  assign _zz__zz_when_Fp16Ops_l121_8_1 = {10'd0, _zz__zz_when_Fp16Ops_l121_8_2};
-  assign _zz__zz_when_Fp16Ops_l128_2_1 = ($signed(_zz__zz_when_Fp16Ops_l128_2_2) + $signed(_zz__zz_when_Fp16Ops_l128_2_10));
-  assign _zz__zz_when_Fp16Ops_l128_2_2 = ($signed(_zz__zz_when_Fp16Ops_l128_2_3) - $signed(8'h0f));
-  assign _zz__zz_when_Fp16Ops_l128_2_3 = ($signed(_zz__zz_when_Fp16Ops_l128_2_4) + $signed(_zz__zz_when_Fp16Ops_l128_2_7));
-  assign _zz__zz_when_Fp16Ops_l128_2_4 = _zz__zz_when_Fp16Ops_l128_2_5;
-  assign _zz__zz_when_Fp16Ops_l128_2_6 = _zz_when_Fp16Ops_l76_4[14 : 10];
-  assign _zz__zz_when_Fp16Ops_l128_2_5 = {3'd0, _zz__zz_when_Fp16Ops_l128_2_6};
-  assign _zz__zz_when_Fp16Ops_l128_2_7 = _zz__zz_when_Fp16Ops_l128_2_8;
-  assign _zz__zz_when_Fp16Ops_l128_2_9 = _zz_when_Fp16Ops_l76_5[14 : 10];
-  assign _zz__zz_when_Fp16Ops_l128_2_8 = {3'd0, _zz__zz_when_Fp16Ops_l128_2_9};
-  assign _zz__zz_when_Fp16Ops_l128_2_10 = _zz__zz_when_Fp16Ops_l128_2_11;
-  assign _zz__zz_when_Fp16Ops_l128_2_12 = when_Fp16Ops_l108_2;
-  assign _zz__zz_when_Fp16Ops_l128_2_11 = {7'd0, _zz__zz_when_Fp16Ops_l128_2_12};
-  assign _zz__zz_when_Fp16Ops_l128_2_13 = _zz__zz_when_Fp16Ops_l128_2_14;
-  assign _zz__zz_when_Fp16Ops_l128_2_15 = when_Fp16Ops_l121_2;
-  assign _zz__zz_when_Fp16Ops_l128_2_14 = {7'd0, _zz__zz_when_Fp16Ops_l128_2_15};
-  assign _zz__zz_scale_result_2 = _zz_when_Fp16Ops_l128_2[4 : 0];
-  assign _zz__zz_when_Fp16Ops_l121_11 = {1'd0, _zz_when_Fp16Ops_l121_9};
-  assign _zz__zz_when_Fp16Ops_l121_11_2 = _zz_when_Fp16Ops_l121_10;
-  assign _zz__zz_when_Fp16Ops_l121_11_1 = {10'd0, _zz__zz_when_Fp16Ops_l121_11_2};
-  assign _zz__zz_when_Fp16Ops_l128_3_1 = ($signed(_zz__zz_when_Fp16Ops_l128_3_2) + $signed(_zz__zz_when_Fp16Ops_l128_3_10));
-  assign _zz__zz_when_Fp16Ops_l128_3_2 = ($signed(_zz__zz_when_Fp16Ops_l128_3_3) - $signed(8'h0f));
-  assign _zz__zz_when_Fp16Ops_l128_3_3 = ($signed(_zz__zz_when_Fp16Ops_l128_3_4) + $signed(_zz__zz_when_Fp16Ops_l128_3_7));
-  assign _zz__zz_when_Fp16Ops_l128_3_4 = _zz__zz_when_Fp16Ops_l128_3_5;
-  assign _zz__zz_when_Fp16Ops_l128_3_6 = _zz_when_Fp16Ops_l76_6[14 : 10];
-  assign _zz__zz_when_Fp16Ops_l128_3_5 = {3'd0, _zz__zz_when_Fp16Ops_l128_3_6};
-  assign _zz__zz_when_Fp16Ops_l128_3_7 = _zz__zz_when_Fp16Ops_l128_3_8;
-  assign _zz__zz_when_Fp16Ops_l128_3_9 = _zz_when_Fp16Ops_l76_7[14 : 10];
-  assign _zz__zz_when_Fp16Ops_l128_3_8 = {3'd0, _zz__zz_when_Fp16Ops_l128_3_9};
-  assign _zz__zz_when_Fp16Ops_l128_3_10 = _zz__zz_when_Fp16Ops_l128_3_11;
-  assign _zz__zz_when_Fp16Ops_l128_3_12 = when_Fp16Ops_l108_3;
-  assign _zz__zz_when_Fp16Ops_l128_3_11 = {7'd0, _zz__zz_when_Fp16Ops_l128_3_12};
-  assign _zz__zz_when_Fp16Ops_l128_3_13 = _zz__zz_when_Fp16Ops_l128_3_14;
-  assign _zz__zz_when_Fp16Ops_l128_3_15 = when_Fp16Ops_l121_3;
-  assign _zz__zz_when_Fp16Ops_l128_3_14 = {7'd0, _zz__zz_when_Fp16Ops_l128_3_15};
-  assign _zz__zz_scale_result_3 = _zz_when_Fp16Ops_l128_3[4 : 0];
-  assign _zz__zz_when_Fp16Ops_l121_14 = {1'd0, _zz_when_Fp16Ops_l121_12};
-  assign _zz__zz_when_Fp16Ops_l121_14_2 = _zz_when_Fp16Ops_l121_13;
-  assign _zz__zz_when_Fp16Ops_l121_14_1 = {10'd0, _zz__zz_when_Fp16Ops_l121_14_2};
-  assign _zz__zz_when_Fp16Ops_l128_4_1 = ($signed(_zz__zz_when_Fp16Ops_l128_4_2) + $signed(_zz__zz_when_Fp16Ops_l128_4_10));
-  assign _zz__zz_when_Fp16Ops_l128_4_2 = ($signed(_zz__zz_when_Fp16Ops_l128_4_3) - $signed(8'h0f));
-  assign _zz__zz_when_Fp16Ops_l128_4_3 = ($signed(_zz__zz_when_Fp16Ops_l128_4_4) + $signed(_zz__zz_when_Fp16Ops_l128_4_7));
-  assign _zz__zz_when_Fp16Ops_l128_4_4 = _zz__zz_when_Fp16Ops_l128_4_5;
-  assign _zz__zz_when_Fp16Ops_l128_4_6 = _zz_when_Fp16Ops_l76_8[14 : 10];
-  assign _zz__zz_when_Fp16Ops_l128_4_5 = {3'd0, _zz__zz_when_Fp16Ops_l128_4_6};
-  assign _zz__zz_when_Fp16Ops_l128_4_7 = _zz__zz_when_Fp16Ops_l128_4_8;
-  assign _zz__zz_when_Fp16Ops_l128_4_9 = _zz_when_Fp16Ops_l76_9[14 : 10];
-  assign _zz__zz_when_Fp16Ops_l128_4_8 = {3'd0, _zz__zz_when_Fp16Ops_l128_4_9};
-  assign _zz__zz_when_Fp16Ops_l128_4_10 = _zz__zz_when_Fp16Ops_l128_4_11;
-  assign _zz__zz_when_Fp16Ops_l128_4_12 = when_Fp16Ops_l108_4;
-  assign _zz__zz_when_Fp16Ops_l128_4_11 = {7'd0, _zz__zz_when_Fp16Ops_l128_4_12};
-  assign _zz__zz_when_Fp16Ops_l128_4_13 = _zz__zz_when_Fp16Ops_l128_4_14;
-  assign _zz__zz_when_Fp16Ops_l128_4_15 = when_Fp16Ops_l121_4;
-  assign _zz__zz_when_Fp16Ops_l128_4_14 = {7'd0, _zz__zz_when_Fp16Ops_l128_4_15};
-  assign _zz__zz_scale_result_4 = _zz_when_Fp16Ops_l128_4[4 : 0];
-  assign _zz__zz_when_Fp16Ops_l121_17 = {1'd0, _zz_when_Fp16Ops_l121_15};
-  assign _zz__zz_when_Fp16Ops_l121_17_2 = _zz_when_Fp16Ops_l121_16;
-  assign _zz__zz_when_Fp16Ops_l121_17_1 = {10'd0, _zz__zz_when_Fp16Ops_l121_17_2};
-  assign _zz__zz_when_Fp16Ops_l128_5_1 = ($signed(_zz__zz_when_Fp16Ops_l128_5_2) + $signed(_zz__zz_when_Fp16Ops_l128_5_10));
-  assign _zz__zz_when_Fp16Ops_l128_5_2 = ($signed(_zz__zz_when_Fp16Ops_l128_5_3) - $signed(8'h0f));
-  assign _zz__zz_when_Fp16Ops_l128_5_3 = ($signed(_zz__zz_when_Fp16Ops_l128_5_4) + $signed(_zz__zz_when_Fp16Ops_l128_5_7));
-  assign _zz__zz_when_Fp16Ops_l128_5_4 = _zz__zz_when_Fp16Ops_l128_5_5;
-  assign _zz__zz_when_Fp16Ops_l128_5_6 = _zz_when_Fp16Ops_l76_10[14 : 10];
-  assign _zz__zz_when_Fp16Ops_l128_5_5 = {3'd0, _zz__zz_when_Fp16Ops_l128_5_6};
-  assign _zz__zz_when_Fp16Ops_l128_5_7 = _zz__zz_when_Fp16Ops_l128_5_8;
-  assign _zz__zz_when_Fp16Ops_l128_5_9 = _zz_when_Fp16Ops_l76_11[14 : 10];
-  assign _zz__zz_when_Fp16Ops_l128_5_8 = {3'd0, _zz__zz_when_Fp16Ops_l128_5_9};
-  assign _zz__zz_when_Fp16Ops_l128_5_10 = _zz__zz_when_Fp16Ops_l128_5_11;
-  assign _zz__zz_when_Fp16Ops_l128_5_12 = when_Fp16Ops_l108_5;
-  assign _zz__zz_when_Fp16Ops_l128_5_11 = {7'd0, _zz__zz_when_Fp16Ops_l128_5_12};
-  assign _zz__zz_when_Fp16Ops_l128_5_13 = _zz__zz_when_Fp16Ops_l128_5_14;
-  assign _zz__zz_when_Fp16Ops_l128_5_15 = when_Fp16Ops_l121_5;
-  assign _zz__zz_when_Fp16Ops_l128_5_14 = {7'd0, _zz__zz_when_Fp16Ops_l128_5_15};
-  assign _zz__zz_scale_result_5 = _zz_when_Fp16Ops_l128_5[4 : 0];
-  assign _zz__zz_when_Fp16Ops_l121_20 = {1'd0, _zz_when_Fp16Ops_l121_18};
-  assign _zz__zz_when_Fp16Ops_l121_20_2 = _zz_when_Fp16Ops_l121_19;
-  assign _zz__zz_when_Fp16Ops_l121_20_1 = {10'd0, _zz__zz_when_Fp16Ops_l121_20_2};
-  assign _zz__zz_when_Fp16Ops_l128_6_1 = ($signed(_zz__zz_when_Fp16Ops_l128_6_2) + $signed(_zz__zz_when_Fp16Ops_l128_6_10));
-  assign _zz__zz_when_Fp16Ops_l128_6_2 = ($signed(_zz__zz_when_Fp16Ops_l128_6_3) - $signed(8'h0f));
-  assign _zz__zz_when_Fp16Ops_l128_6_3 = ($signed(_zz__zz_when_Fp16Ops_l128_6_4) + $signed(_zz__zz_when_Fp16Ops_l128_6_7));
-  assign _zz__zz_when_Fp16Ops_l128_6_4 = _zz__zz_when_Fp16Ops_l128_6_5;
-  assign _zz__zz_when_Fp16Ops_l128_6_6 = _zz_when_Fp16Ops_l76_12[14 : 10];
-  assign _zz__zz_when_Fp16Ops_l128_6_5 = {3'd0, _zz__zz_when_Fp16Ops_l128_6_6};
-  assign _zz__zz_when_Fp16Ops_l128_6_7 = _zz__zz_when_Fp16Ops_l128_6_8;
-  assign _zz__zz_when_Fp16Ops_l128_6_9 = _zz_when_Fp16Ops_l76_13[14 : 10];
-  assign _zz__zz_when_Fp16Ops_l128_6_8 = {3'd0, _zz__zz_when_Fp16Ops_l128_6_9};
-  assign _zz__zz_when_Fp16Ops_l128_6_10 = _zz__zz_when_Fp16Ops_l128_6_11;
-  assign _zz__zz_when_Fp16Ops_l128_6_12 = when_Fp16Ops_l108_6;
-  assign _zz__zz_when_Fp16Ops_l128_6_11 = {7'd0, _zz__zz_when_Fp16Ops_l128_6_12};
-  assign _zz__zz_when_Fp16Ops_l128_6_13 = _zz__zz_when_Fp16Ops_l128_6_14;
-  assign _zz__zz_when_Fp16Ops_l128_6_15 = when_Fp16Ops_l121_6;
-  assign _zz__zz_when_Fp16Ops_l128_6_14 = {7'd0, _zz__zz_when_Fp16Ops_l128_6_15};
-  assign _zz__zz_scale_result_6 = _zz_when_Fp16Ops_l128_6[4 : 0];
-  assign _zz__zz_when_Fp16Ops_l121_23 = {1'd0, _zz_when_Fp16Ops_l121_21};
-  assign _zz__zz_when_Fp16Ops_l121_23_2 = _zz_when_Fp16Ops_l121_22;
-  assign _zz__zz_when_Fp16Ops_l121_23_1 = {10'd0, _zz__zz_when_Fp16Ops_l121_23_2};
-  assign _zz__zz_when_Fp16Ops_l128_7_1 = ($signed(_zz__zz_when_Fp16Ops_l128_7_2) + $signed(_zz__zz_when_Fp16Ops_l128_7_10));
-  assign _zz__zz_when_Fp16Ops_l128_7_2 = ($signed(_zz__zz_when_Fp16Ops_l128_7_3) - $signed(8'h0f));
-  assign _zz__zz_when_Fp16Ops_l128_7_3 = ($signed(_zz__zz_when_Fp16Ops_l128_7_4) + $signed(_zz__zz_when_Fp16Ops_l128_7_7));
-  assign _zz__zz_when_Fp16Ops_l128_7_4 = _zz__zz_when_Fp16Ops_l128_7_5;
-  assign _zz__zz_when_Fp16Ops_l128_7_6 = _zz_when_Fp16Ops_l76_14[14 : 10];
-  assign _zz__zz_when_Fp16Ops_l128_7_5 = {3'd0, _zz__zz_when_Fp16Ops_l128_7_6};
-  assign _zz__zz_when_Fp16Ops_l128_7_7 = _zz__zz_when_Fp16Ops_l128_7_8;
-  assign _zz__zz_when_Fp16Ops_l128_7_9 = _zz_when_Fp16Ops_l76_15[14 : 10];
-  assign _zz__zz_when_Fp16Ops_l128_7_8 = {3'd0, _zz__zz_when_Fp16Ops_l128_7_9};
-  assign _zz__zz_when_Fp16Ops_l128_7_10 = _zz__zz_when_Fp16Ops_l128_7_11;
-  assign _zz__zz_when_Fp16Ops_l128_7_12 = when_Fp16Ops_l108_7;
-  assign _zz__zz_when_Fp16Ops_l128_7_11 = {7'd0, _zz__zz_when_Fp16Ops_l128_7_12};
-  assign _zz__zz_when_Fp16Ops_l128_7_13 = _zz__zz_when_Fp16Ops_l128_7_14;
-  assign _zz__zz_when_Fp16Ops_l128_7_15 = when_Fp16Ops_l121_7;
-  assign _zz__zz_when_Fp16Ops_l128_7_14 = {7'd0, _zz__zz_when_Fp16Ops_l128_7_15};
-  assign _zz__zz_scale_result_7 = _zz_when_Fp16Ops_l128_7[4 : 0];
+  assign _zz__zz_when_Fp16Ops_l123_2 = {1'd0, _zz_when_Fp16Ops_l123};
+  assign _zz__zz_when_Fp16Ops_l123_2_2 = _zz_when_Fp16Ops_l123_1;
+  assign _zz__zz_when_Fp16Ops_l123_2_1 = {10'd0, _zz__zz_when_Fp16Ops_l123_2_2};
+  assign _zz__zz_when_Fp16Ops_l130 = ($signed(_zz__zz_when_Fp16Ops_l130_1) + $signed(_zz__zz_when_Fp16Ops_l130_9));
+  assign _zz__zz_when_Fp16Ops_l130_1 = ($signed(_zz__zz_when_Fp16Ops_l130_2) - $signed(8'h0f));
+  assign _zz__zz_when_Fp16Ops_l130_2 = ($signed(_zz__zz_when_Fp16Ops_l130_3) + $signed(_zz__zz_when_Fp16Ops_l130_6));
+  assign _zz__zz_when_Fp16Ops_l130_3 = _zz__zz_when_Fp16Ops_l130_4;
+  assign _zz__zz_when_Fp16Ops_l130_5 = _zz_when_Fp16Ops_l78[14 : 10];
+  assign _zz__zz_when_Fp16Ops_l130_4 = {3'd0, _zz__zz_when_Fp16Ops_l130_5};
+  assign _zz__zz_when_Fp16Ops_l130_6 = _zz__zz_when_Fp16Ops_l130_7;
+  assign _zz__zz_when_Fp16Ops_l130_8 = _zz_when_Fp16Ops_l78_1[14 : 10];
+  assign _zz__zz_when_Fp16Ops_l130_7 = {3'd0, _zz__zz_when_Fp16Ops_l130_8};
+  assign _zz__zz_when_Fp16Ops_l130_9 = _zz__zz_when_Fp16Ops_l130_10;
+  assign _zz__zz_when_Fp16Ops_l130_11 = when_Fp16Ops_l110;
+  assign _zz__zz_when_Fp16Ops_l130_10 = {7'd0, _zz__zz_when_Fp16Ops_l130_11};
+  assign _zz__zz_when_Fp16Ops_l130_12 = _zz__zz_when_Fp16Ops_l130_13;
+  assign _zz__zz_when_Fp16Ops_l130_14 = when_Fp16Ops_l123;
+  assign _zz__zz_when_Fp16Ops_l130_13 = {7'd0, _zz__zz_when_Fp16Ops_l130_14};
+  assign _zz__zz_scale_result_0 = _zz_when_Fp16Ops_l130[4 : 0];
+  assign _zz__zz_when_Fp16Ops_l123_5 = {1'd0, _zz_when_Fp16Ops_l123_3};
+  assign _zz__zz_when_Fp16Ops_l123_5_2 = _zz_when_Fp16Ops_l123_4;
+  assign _zz__zz_when_Fp16Ops_l123_5_1 = {10'd0, _zz__zz_when_Fp16Ops_l123_5_2};
+  assign _zz__zz_when_Fp16Ops_l130_1_1 = ($signed(_zz__zz_when_Fp16Ops_l130_1_2) + $signed(_zz__zz_when_Fp16Ops_l130_1_10));
+  assign _zz__zz_when_Fp16Ops_l130_1_2 = ($signed(_zz__zz_when_Fp16Ops_l130_1_3) - $signed(8'h0f));
+  assign _zz__zz_when_Fp16Ops_l130_1_3 = ($signed(_zz__zz_when_Fp16Ops_l130_1_4) + $signed(_zz__zz_when_Fp16Ops_l130_1_7));
+  assign _zz__zz_when_Fp16Ops_l130_1_4 = _zz__zz_when_Fp16Ops_l130_1_5;
+  assign _zz__zz_when_Fp16Ops_l130_1_6 = _zz_when_Fp16Ops_l78_2[14 : 10];
+  assign _zz__zz_when_Fp16Ops_l130_1_5 = {3'd0, _zz__zz_when_Fp16Ops_l130_1_6};
+  assign _zz__zz_when_Fp16Ops_l130_1_7 = _zz__zz_when_Fp16Ops_l130_1_8;
+  assign _zz__zz_when_Fp16Ops_l130_1_9 = _zz_when_Fp16Ops_l78_3[14 : 10];
+  assign _zz__zz_when_Fp16Ops_l130_1_8 = {3'd0, _zz__zz_when_Fp16Ops_l130_1_9};
+  assign _zz__zz_when_Fp16Ops_l130_1_10 = _zz__zz_when_Fp16Ops_l130_1_11;
+  assign _zz__zz_when_Fp16Ops_l130_1_12 = when_Fp16Ops_l110_1;
+  assign _zz__zz_when_Fp16Ops_l130_1_11 = {7'd0, _zz__zz_when_Fp16Ops_l130_1_12};
+  assign _zz__zz_when_Fp16Ops_l130_1_13 = _zz__zz_when_Fp16Ops_l130_1_14;
+  assign _zz__zz_when_Fp16Ops_l130_1_15 = when_Fp16Ops_l123_1;
+  assign _zz__zz_when_Fp16Ops_l130_1_14 = {7'd0, _zz__zz_when_Fp16Ops_l130_1_15};
+  assign _zz__zz_scale_result_1 = _zz_when_Fp16Ops_l130_1[4 : 0];
+  assign _zz__zz_when_Fp16Ops_l123_8 = {1'd0, _zz_when_Fp16Ops_l123_6};
+  assign _zz__zz_when_Fp16Ops_l123_8_2 = _zz_when_Fp16Ops_l123_7;
+  assign _zz__zz_when_Fp16Ops_l123_8_1 = {10'd0, _zz__zz_when_Fp16Ops_l123_8_2};
+  assign _zz__zz_when_Fp16Ops_l130_2_1 = ($signed(_zz__zz_when_Fp16Ops_l130_2_2) + $signed(_zz__zz_when_Fp16Ops_l130_2_10));
+  assign _zz__zz_when_Fp16Ops_l130_2_2 = ($signed(_zz__zz_when_Fp16Ops_l130_2_3) - $signed(8'h0f));
+  assign _zz__zz_when_Fp16Ops_l130_2_3 = ($signed(_zz__zz_when_Fp16Ops_l130_2_4) + $signed(_zz__zz_when_Fp16Ops_l130_2_7));
+  assign _zz__zz_when_Fp16Ops_l130_2_4 = _zz__zz_when_Fp16Ops_l130_2_5;
+  assign _zz__zz_when_Fp16Ops_l130_2_6 = _zz_when_Fp16Ops_l78_4[14 : 10];
+  assign _zz__zz_when_Fp16Ops_l130_2_5 = {3'd0, _zz__zz_when_Fp16Ops_l130_2_6};
+  assign _zz__zz_when_Fp16Ops_l130_2_7 = _zz__zz_when_Fp16Ops_l130_2_8;
+  assign _zz__zz_when_Fp16Ops_l130_2_9 = _zz_when_Fp16Ops_l78_5[14 : 10];
+  assign _zz__zz_when_Fp16Ops_l130_2_8 = {3'd0, _zz__zz_when_Fp16Ops_l130_2_9};
+  assign _zz__zz_when_Fp16Ops_l130_2_10 = _zz__zz_when_Fp16Ops_l130_2_11;
+  assign _zz__zz_when_Fp16Ops_l130_2_12 = when_Fp16Ops_l110_2;
+  assign _zz__zz_when_Fp16Ops_l130_2_11 = {7'd0, _zz__zz_when_Fp16Ops_l130_2_12};
+  assign _zz__zz_when_Fp16Ops_l130_2_13 = _zz__zz_when_Fp16Ops_l130_2_14;
+  assign _zz__zz_when_Fp16Ops_l130_2_15 = when_Fp16Ops_l123_2;
+  assign _zz__zz_when_Fp16Ops_l130_2_14 = {7'd0, _zz__zz_when_Fp16Ops_l130_2_15};
+  assign _zz__zz_scale_result_2 = _zz_when_Fp16Ops_l130_2[4 : 0];
+  assign _zz__zz_when_Fp16Ops_l123_11 = {1'd0, _zz_when_Fp16Ops_l123_9};
+  assign _zz__zz_when_Fp16Ops_l123_11_2 = _zz_when_Fp16Ops_l123_10;
+  assign _zz__zz_when_Fp16Ops_l123_11_1 = {10'd0, _zz__zz_when_Fp16Ops_l123_11_2};
+  assign _zz__zz_when_Fp16Ops_l130_3_1 = ($signed(_zz__zz_when_Fp16Ops_l130_3_2) + $signed(_zz__zz_when_Fp16Ops_l130_3_10));
+  assign _zz__zz_when_Fp16Ops_l130_3_2 = ($signed(_zz__zz_when_Fp16Ops_l130_3_3) - $signed(8'h0f));
+  assign _zz__zz_when_Fp16Ops_l130_3_3 = ($signed(_zz__zz_when_Fp16Ops_l130_3_4) + $signed(_zz__zz_when_Fp16Ops_l130_3_7));
+  assign _zz__zz_when_Fp16Ops_l130_3_4 = _zz__zz_when_Fp16Ops_l130_3_5;
+  assign _zz__zz_when_Fp16Ops_l130_3_6 = _zz_when_Fp16Ops_l78_6[14 : 10];
+  assign _zz__zz_when_Fp16Ops_l130_3_5 = {3'd0, _zz__zz_when_Fp16Ops_l130_3_6};
+  assign _zz__zz_when_Fp16Ops_l130_3_7 = _zz__zz_when_Fp16Ops_l130_3_8;
+  assign _zz__zz_when_Fp16Ops_l130_3_9 = _zz_when_Fp16Ops_l78_7[14 : 10];
+  assign _zz__zz_when_Fp16Ops_l130_3_8 = {3'd0, _zz__zz_when_Fp16Ops_l130_3_9};
+  assign _zz__zz_when_Fp16Ops_l130_3_10 = _zz__zz_when_Fp16Ops_l130_3_11;
+  assign _zz__zz_when_Fp16Ops_l130_3_12 = when_Fp16Ops_l110_3;
+  assign _zz__zz_when_Fp16Ops_l130_3_11 = {7'd0, _zz__zz_when_Fp16Ops_l130_3_12};
+  assign _zz__zz_when_Fp16Ops_l130_3_13 = _zz__zz_when_Fp16Ops_l130_3_14;
+  assign _zz__zz_when_Fp16Ops_l130_3_15 = when_Fp16Ops_l123_3;
+  assign _zz__zz_when_Fp16Ops_l130_3_14 = {7'd0, _zz__zz_when_Fp16Ops_l130_3_15};
+  assign _zz__zz_scale_result_3 = _zz_when_Fp16Ops_l130_3[4 : 0];
+  assign _zz__zz_when_Fp16Ops_l123_14 = {1'd0, _zz_when_Fp16Ops_l123_12};
+  assign _zz__zz_when_Fp16Ops_l123_14_2 = _zz_when_Fp16Ops_l123_13;
+  assign _zz__zz_when_Fp16Ops_l123_14_1 = {10'd0, _zz__zz_when_Fp16Ops_l123_14_2};
+  assign _zz__zz_when_Fp16Ops_l130_4_1 = ($signed(_zz__zz_when_Fp16Ops_l130_4_2) + $signed(_zz__zz_when_Fp16Ops_l130_4_10));
+  assign _zz__zz_when_Fp16Ops_l130_4_2 = ($signed(_zz__zz_when_Fp16Ops_l130_4_3) - $signed(8'h0f));
+  assign _zz__zz_when_Fp16Ops_l130_4_3 = ($signed(_zz__zz_when_Fp16Ops_l130_4_4) + $signed(_zz__zz_when_Fp16Ops_l130_4_7));
+  assign _zz__zz_when_Fp16Ops_l130_4_4 = _zz__zz_when_Fp16Ops_l130_4_5;
+  assign _zz__zz_when_Fp16Ops_l130_4_6 = _zz_when_Fp16Ops_l78_8[14 : 10];
+  assign _zz__zz_when_Fp16Ops_l130_4_5 = {3'd0, _zz__zz_when_Fp16Ops_l130_4_6};
+  assign _zz__zz_when_Fp16Ops_l130_4_7 = _zz__zz_when_Fp16Ops_l130_4_8;
+  assign _zz__zz_when_Fp16Ops_l130_4_9 = _zz_when_Fp16Ops_l78_9[14 : 10];
+  assign _zz__zz_when_Fp16Ops_l130_4_8 = {3'd0, _zz__zz_when_Fp16Ops_l130_4_9};
+  assign _zz__zz_when_Fp16Ops_l130_4_10 = _zz__zz_when_Fp16Ops_l130_4_11;
+  assign _zz__zz_when_Fp16Ops_l130_4_12 = when_Fp16Ops_l110_4;
+  assign _zz__zz_when_Fp16Ops_l130_4_11 = {7'd0, _zz__zz_when_Fp16Ops_l130_4_12};
+  assign _zz__zz_when_Fp16Ops_l130_4_13 = _zz__zz_when_Fp16Ops_l130_4_14;
+  assign _zz__zz_when_Fp16Ops_l130_4_15 = when_Fp16Ops_l123_4;
+  assign _zz__zz_when_Fp16Ops_l130_4_14 = {7'd0, _zz__zz_when_Fp16Ops_l130_4_15};
+  assign _zz__zz_scale_result_4 = _zz_when_Fp16Ops_l130_4[4 : 0];
+  assign _zz__zz_when_Fp16Ops_l123_17 = {1'd0, _zz_when_Fp16Ops_l123_15};
+  assign _zz__zz_when_Fp16Ops_l123_17_2 = _zz_when_Fp16Ops_l123_16;
+  assign _zz__zz_when_Fp16Ops_l123_17_1 = {10'd0, _zz__zz_when_Fp16Ops_l123_17_2};
+  assign _zz__zz_when_Fp16Ops_l130_5_1 = ($signed(_zz__zz_when_Fp16Ops_l130_5_2) + $signed(_zz__zz_when_Fp16Ops_l130_5_10));
+  assign _zz__zz_when_Fp16Ops_l130_5_2 = ($signed(_zz__zz_when_Fp16Ops_l130_5_3) - $signed(8'h0f));
+  assign _zz__zz_when_Fp16Ops_l130_5_3 = ($signed(_zz__zz_when_Fp16Ops_l130_5_4) + $signed(_zz__zz_when_Fp16Ops_l130_5_7));
+  assign _zz__zz_when_Fp16Ops_l130_5_4 = _zz__zz_when_Fp16Ops_l130_5_5;
+  assign _zz__zz_when_Fp16Ops_l130_5_6 = _zz_when_Fp16Ops_l78_10[14 : 10];
+  assign _zz__zz_when_Fp16Ops_l130_5_5 = {3'd0, _zz__zz_when_Fp16Ops_l130_5_6};
+  assign _zz__zz_when_Fp16Ops_l130_5_7 = _zz__zz_when_Fp16Ops_l130_5_8;
+  assign _zz__zz_when_Fp16Ops_l130_5_9 = _zz_when_Fp16Ops_l78_11[14 : 10];
+  assign _zz__zz_when_Fp16Ops_l130_5_8 = {3'd0, _zz__zz_when_Fp16Ops_l130_5_9};
+  assign _zz__zz_when_Fp16Ops_l130_5_10 = _zz__zz_when_Fp16Ops_l130_5_11;
+  assign _zz__zz_when_Fp16Ops_l130_5_12 = when_Fp16Ops_l110_5;
+  assign _zz__zz_when_Fp16Ops_l130_5_11 = {7'd0, _zz__zz_when_Fp16Ops_l130_5_12};
+  assign _zz__zz_when_Fp16Ops_l130_5_13 = _zz__zz_when_Fp16Ops_l130_5_14;
+  assign _zz__zz_when_Fp16Ops_l130_5_15 = when_Fp16Ops_l123_5;
+  assign _zz__zz_when_Fp16Ops_l130_5_14 = {7'd0, _zz__zz_when_Fp16Ops_l130_5_15};
+  assign _zz__zz_scale_result_5 = _zz_when_Fp16Ops_l130_5[4 : 0];
+  assign _zz__zz_when_Fp16Ops_l123_20 = {1'd0, _zz_when_Fp16Ops_l123_18};
+  assign _zz__zz_when_Fp16Ops_l123_20_2 = _zz_when_Fp16Ops_l123_19;
+  assign _zz__zz_when_Fp16Ops_l123_20_1 = {10'd0, _zz__zz_when_Fp16Ops_l123_20_2};
+  assign _zz__zz_when_Fp16Ops_l130_6_1 = ($signed(_zz__zz_when_Fp16Ops_l130_6_2) + $signed(_zz__zz_when_Fp16Ops_l130_6_10));
+  assign _zz__zz_when_Fp16Ops_l130_6_2 = ($signed(_zz__zz_when_Fp16Ops_l130_6_3) - $signed(8'h0f));
+  assign _zz__zz_when_Fp16Ops_l130_6_3 = ($signed(_zz__zz_when_Fp16Ops_l130_6_4) + $signed(_zz__zz_when_Fp16Ops_l130_6_7));
+  assign _zz__zz_when_Fp16Ops_l130_6_4 = _zz__zz_when_Fp16Ops_l130_6_5;
+  assign _zz__zz_when_Fp16Ops_l130_6_6 = _zz_when_Fp16Ops_l78_12[14 : 10];
+  assign _zz__zz_when_Fp16Ops_l130_6_5 = {3'd0, _zz__zz_when_Fp16Ops_l130_6_6};
+  assign _zz__zz_when_Fp16Ops_l130_6_7 = _zz__zz_when_Fp16Ops_l130_6_8;
+  assign _zz__zz_when_Fp16Ops_l130_6_9 = _zz_when_Fp16Ops_l78_13[14 : 10];
+  assign _zz__zz_when_Fp16Ops_l130_6_8 = {3'd0, _zz__zz_when_Fp16Ops_l130_6_9};
+  assign _zz__zz_when_Fp16Ops_l130_6_10 = _zz__zz_when_Fp16Ops_l130_6_11;
+  assign _zz__zz_when_Fp16Ops_l130_6_12 = when_Fp16Ops_l110_6;
+  assign _zz__zz_when_Fp16Ops_l130_6_11 = {7'd0, _zz__zz_when_Fp16Ops_l130_6_12};
+  assign _zz__zz_when_Fp16Ops_l130_6_13 = _zz__zz_when_Fp16Ops_l130_6_14;
+  assign _zz__zz_when_Fp16Ops_l130_6_15 = when_Fp16Ops_l123_6;
+  assign _zz__zz_when_Fp16Ops_l130_6_14 = {7'd0, _zz__zz_when_Fp16Ops_l130_6_15};
+  assign _zz__zz_scale_result_6 = _zz_when_Fp16Ops_l130_6[4 : 0];
+  assign _zz__zz_when_Fp16Ops_l123_23 = {1'd0, _zz_when_Fp16Ops_l123_21};
+  assign _zz__zz_when_Fp16Ops_l123_23_2 = _zz_when_Fp16Ops_l123_22;
+  assign _zz__zz_when_Fp16Ops_l123_23_1 = {10'd0, _zz__zz_when_Fp16Ops_l123_23_2};
+  assign _zz__zz_when_Fp16Ops_l130_7_1 = ($signed(_zz__zz_when_Fp16Ops_l130_7_2) + $signed(_zz__zz_when_Fp16Ops_l130_7_10));
+  assign _zz__zz_when_Fp16Ops_l130_7_2 = ($signed(_zz__zz_when_Fp16Ops_l130_7_3) - $signed(8'h0f));
+  assign _zz__zz_when_Fp16Ops_l130_7_3 = ($signed(_zz__zz_when_Fp16Ops_l130_7_4) + $signed(_zz__zz_when_Fp16Ops_l130_7_7));
+  assign _zz__zz_when_Fp16Ops_l130_7_4 = _zz__zz_when_Fp16Ops_l130_7_5;
+  assign _zz__zz_when_Fp16Ops_l130_7_6 = _zz_when_Fp16Ops_l78_14[14 : 10];
+  assign _zz__zz_when_Fp16Ops_l130_7_5 = {3'd0, _zz__zz_when_Fp16Ops_l130_7_6};
+  assign _zz__zz_when_Fp16Ops_l130_7_7 = _zz__zz_when_Fp16Ops_l130_7_8;
+  assign _zz__zz_when_Fp16Ops_l130_7_9 = _zz_when_Fp16Ops_l78_15[14 : 10];
+  assign _zz__zz_when_Fp16Ops_l130_7_8 = {3'd0, _zz__zz_when_Fp16Ops_l130_7_9};
+  assign _zz__zz_when_Fp16Ops_l130_7_10 = _zz__zz_when_Fp16Ops_l130_7_11;
+  assign _zz__zz_when_Fp16Ops_l130_7_12 = when_Fp16Ops_l110_7;
+  assign _zz__zz_when_Fp16Ops_l130_7_11 = {7'd0, _zz__zz_when_Fp16Ops_l130_7_12};
+  assign _zz__zz_when_Fp16Ops_l130_7_13 = _zz__zz_when_Fp16Ops_l130_7_14;
+  assign _zz__zz_when_Fp16Ops_l130_7_15 = when_Fp16Ops_l123_7;
+  assign _zz__zz_when_Fp16Ops_l130_7_14 = {7'd0, _zz__zz_when_Fp16Ops_l130_7_15};
+  assign _zz__zz_scale_result_7 = _zz_when_Fp16Ops_l130_7[4 : 0];
   assign _zz_switch_VecAlu_l208 = ((~ _zz_when_VecAlu_l189) + 4'b0001);
   assign _zz_switch_VecAlu_l208_1 = ((~ _zz_when_VecAlu_l189_1) + 4'b0001);
   assign _zz_switch_VecAlu_l208_2 = ((~ _zz_when_VecAlu_l189_2) + 4'b0001);
@@ -2632,446 +2632,446 @@ module VecAlu (
   assign _zz__zz_cast_f16_i4_result_7_4 = _zz__zz_cast_f16_i4_result_7_4_1;
   assign _zz__zz_cast_f16_i4_result_7_4_1 = {12'd0, _zz_cast_f16_i4_result_7_1};
   assign _zz__zz_cast_f16_i4_result_7_4_2 = {12'd0, _zz_cast_f16_i4_result_7_1};
-  assign _zz__zz_when_Fp16Ops_l232_2 = {1'd0, _zz_when_Fp16Ops_l232};
-  assign _zz__zz_when_Fp16Ops_l232_2_1 = {1'd0, _zz_when_Fp16Ops_l232_1};
-  assign _zz__zz_when_Fp16Ops_l232_2_2 = {1'd0, _zz_when_Fp16Ops_l232};
-  assign _zz__zz_when_Fp16Ops_l232_2_3 = {1'd0, _zz_when_Fp16Ops_l232_1};
-  assign _zz__zz_when_Fp16Ops_l298_1_1 = _zz_when_Fp16Ops_l298[11 : 2];
-  assign _zz__zz_when_Fp16Ops_l298_1 = {1'd0, _zz__zz_when_Fp16Ops_l298_1_1};
-  assign _zz__zz_when_Fp16Ops_l298_1_3 = _zz_when_Fp16Ops_l298[1];
-  assign _zz__zz_when_Fp16Ops_l298_1_2 = {10'd0, _zz__zz_when_Fp16Ops_l298_1_3};
-  assign _zz__zz_when_Fp16Ops_l304 = ($signed(_zz__zz_when_Fp16Ops_l304_1) - $signed(8'h0c));
-  assign _zz__zz_when_Fp16Ops_l304_1 = ($signed(_zz__zz_when_Fp16Ops_l304_2) + $signed(_zz__zz_when_Fp16Ops_l304_4));
-  assign _zz__zz_when_Fp16Ops_l304_2 = _zz__zz_when_Fp16Ops_l304_3;
-  assign _zz__zz_when_Fp16Ops_l304_3 = {3'd0, _zz_when_Fp16Ops_l213_2};
-  assign _zz__zz_when_Fp16Ops_l304_4 = _zz__zz_when_Fp16Ops_l304_5;
-  assign _zz__zz_when_Fp16Ops_l304_5 = {4'd0, switch_Fp16Ops_l272};
-  assign _zz__zz_when_Fp16Ops_l304_6 = _zz__zz_when_Fp16Ops_l304_7;
-  assign _zz__zz_when_Fp16Ops_l304_8 = when_Fp16Ops_l298;
-  assign _zz__zz_when_Fp16Ops_l304_7 = {7'd0, _zz__zz_when_Fp16Ops_l304_8};
-  assign _zz__zz_add_result_0 = _zz_when_Fp16Ops_l304[4 : 0];
-  assign _zz__zz_when_Fp16Ops_l232_5 = {1'd0, _zz_when_Fp16Ops_l232_3};
-  assign _zz__zz_when_Fp16Ops_l232_5_1 = {1'd0, _zz_when_Fp16Ops_l232_4};
-  assign _zz__zz_when_Fp16Ops_l232_5_2 = {1'd0, _zz_when_Fp16Ops_l232_3};
-  assign _zz__zz_when_Fp16Ops_l232_5_3 = {1'd0, _zz_when_Fp16Ops_l232_4};
-  assign _zz__zz_when_Fp16Ops_l298_3_1 = _zz_when_Fp16Ops_l298_2[11 : 2];
-  assign _zz__zz_when_Fp16Ops_l298_3 = {1'd0, _zz__zz_when_Fp16Ops_l298_3_1};
-  assign _zz__zz_when_Fp16Ops_l298_3_3 = _zz_when_Fp16Ops_l298_2[1];
-  assign _zz__zz_when_Fp16Ops_l298_3_2 = {10'd0, _zz__zz_when_Fp16Ops_l298_3_3};
-  assign _zz__zz_when_Fp16Ops_l304_1_1 = ($signed(_zz__zz_when_Fp16Ops_l304_1_2) - $signed(8'h0c));
-  assign _zz__zz_when_Fp16Ops_l304_1_2 = ($signed(_zz__zz_when_Fp16Ops_l304_1_3) + $signed(_zz__zz_when_Fp16Ops_l304_1_5));
-  assign _zz__zz_when_Fp16Ops_l304_1_3 = _zz__zz_when_Fp16Ops_l304_1_4;
-  assign _zz__zz_when_Fp16Ops_l304_1_4 = {3'd0, _zz_when_Fp16Ops_l213_6};
-  assign _zz__zz_when_Fp16Ops_l304_1_5 = _zz__zz_when_Fp16Ops_l304_1_6;
-  assign _zz__zz_when_Fp16Ops_l304_1_6 = {4'd0, switch_Fp16Ops_l272_1};
-  assign _zz__zz_when_Fp16Ops_l304_1_7 = _zz__zz_when_Fp16Ops_l304_1_8;
-  assign _zz__zz_when_Fp16Ops_l304_1_9 = when_Fp16Ops_l298_1;
-  assign _zz__zz_when_Fp16Ops_l304_1_8 = {7'd0, _zz__zz_when_Fp16Ops_l304_1_9};
-  assign _zz__zz_sub_result_0 = _zz_when_Fp16Ops_l304_1[4 : 0];
-  assign _zz__zz_when_Fp16Ops_l121_26 = {1'd0, _zz_when_Fp16Ops_l121_24};
-  assign _zz__zz_when_Fp16Ops_l121_26_2 = _zz_when_Fp16Ops_l121_25;
-  assign _zz__zz_when_Fp16Ops_l121_26_1 = {10'd0, _zz__zz_when_Fp16Ops_l121_26_2};
-  assign _zz__zz_when_Fp16Ops_l128_8_1 = ($signed(_zz__zz_when_Fp16Ops_l128_8_2) + $signed(_zz__zz_when_Fp16Ops_l128_8_10));
-  assign _zz__zz_when_Fp16Ops_l128_8_2 = ($signed(_zz__zz_when_Fp16Ops_l128_8_3) - $signed(8'h0f));
-  assign _zz__zz_when_Fp16Ops_l128_8_3 = ($signed(_zz__zz_when_Fp16Ops_l128_8_4) + $signed(_zz__zz_when_Fp16Ops_l128_8_7));
-  assign _zz__zz_when_Fp16Ops_l128_8_4 = _zz__zz_when_Fp16Ops_l128_8_5;
-  assign _zz__zz_when_Fp16Ops_l128_8_6 = _zz_when_Fp16Ops_l76_16[14 : 10];
-  assign _zz__zz_when_Fp16Ops_l128_8_5 = {3'd0, _zz__zz_when_Fp16Ops_l128_8_6};
-  assign _zz__zz_when_Fp16Ops_l128_8_7 = _zz__zz_when_Fp16Ops_l128_8_8;
-  assign _zz__zz_when_Fp16Ops_l128_8_9 = _zz_when_Fp16Ops_l76_17[14 : 10];
-  assign _zz__zz_when_Fp16Ops_l128_8_8 = {3'd0, _zz__zz_when_Fp16Ops_l128_8_9};
-  assign _zz__zz_when_Fp16Ops_l128_8_10 = _zz__zz_when_Fp16Ops_l128_8_11;
-  assign _zz__zz_when_Fp16Ops_l128_8_12 = when_Fp16Ops_l108_8;
-  assign _zz__zz_when_Fp16Ops_l128_8_11 = {7'd0, _zz__zz_when_Fp16Ops_l128_8_12};
-  assign _zz__zz_when_Fp16Ops_l128_8_13 = _zz__zz_when_Fp16Ops_l128_8_14;
-  assign _zz__zz_when_Fp16Ops_l128_8_15 = when_Fp16Ops_l121_8;
-  assign _zz__zz_when_Fp16Ops_l128_8_14 = {7'd0, _zz__zz_when_Fp16Ops_l128_8_15};
-  assign _zz__zz_mul_result_0 = _zz_when_Fp16Ops_l128_8[4 : 0];
-  assign _zz__zz_when_Fp16Ops_l232_8 = {1'd0, _zz_when_Fp16Ops_l232_6};
-  assign _zz__zz_when_Fp16Ops_l232_8_1 = {1'd0, _zz_when_Fp16Ops_l232_7};
-  assign _zz__zz_when_Fp16Ops_l232_8_2 = {1'd0, _zz_when_Fp16Ops_l232_6};
-  assign _zz__zz_when_Fp16Ops_l232_8_3 = {1'd0, _zz_when_Fp16Ops_l232_7};
-  assign _zz__zz_when_Fp16Ops_l298_5_1 = _zz_when_Fp16Ops_l298_4[11 : 2];
-  assign _zz__zz_when_Fp16Ops_l298_5 = {1'd0, _zz__zz_when_Fp16Ops_l298_5_1};
-  assign _zz__zz_when_Fp16Ops_l298_5_3 = _zz_when_Fp16Ops_l298_4[1];
-  assign _zz__zz_when_Fp16Ops_l298_5_2 = {10'd0, _zz__zz_when_Fp16Ops_l298_5_3};
-  assign _zz__zz_when_Fp16Ops_l304_2_1 = ($signed(_zz__zz_when_Fp16Ops_l304_2_2) - $signed(8'h0c));
-  assign _zz__zz_when_Fp16Ops_l304_2_2 = ($signed(_zz__zz_when_Fp16Ops_l304_2_3) + $signed(_zz__zz_when_Fp16Ops_l304_2_5));
-  assign _zz__zz_when_Fp16Ops_l304_2_3 = _zz__zz_when_Fp16Ops_l304_2_4;
-  assign _zz__zz_when_Fp16Ops_l304_2_4 = {3'd0, _zz_when_Fp16Ops_l213_10};
-  assign _zz__zz_when_Fp16Ops_l304_2_5 = _zz__zz_when_Fp16Ops_l304_2_6;
-  assign _zz__zz_when_Fp16Ops_l304_2_6 = {4'd0, switch_Fp16Ops_l272_2};
-  assign _zz__zz_when_Fp16Ops_l304_2_7 = _zz__zz_when_Fp16Ops_l304_2_8;
-  assign _zz__zz_when_Fp16Ops_l304_2_9 = when_Fp16Ops_l298_2;
-  assign _zz__zz_when_Fp16Ops_l304_2_8 = {7'd0, _zz__zz_when_Fp16Ops_l304_2_9};
-  assign _zz__zz_add_result_1 = _zz_when_Fp16Ops_l304_2[4 : 0];
-  assign _zz__zz_when_Fp16Ops_l232_11 = {1'd0, _zz_when_Fp16Ops_l232_9};
-  assign _zz__zz_when_Fp16Ops_l232_11_1 = {1'd0, _zz_when_Fp16Ops_l232_10};
-  assign _zz__zz_when_Fp16Ops_l232_11_2 = {1'd0, _zz_when_Fp16Ops_l232_9};
-  assign _zz__zz_when_Fp16Ops_l232_11_3 = {1'd0, _zz_when_Fp16Ops_l232_10};
-  assign _zz__zz_when_Fp16Ops_l298_7_1 = _zz_when_Fp16Ops_l298_6[11 : 2];
-  assign _zz__zz_when_Fp16Ops_l298_7 = {1'd0, _zz__zz_when_Fp16Ops_l298_7_1};
-  assign _zz__zz_when_Fp16Ops_l298_7_3 = _zz_when_Fp16Ops_l298_6[1];
-  assign _zz__zz_when_Fp16Ops_l298_7_2 = {10'd0, _zz__zz_when_Fp16Ops_l298_7_3};
-  assign _zz__zz_when_Fp16Ops_l304_3_1 = ($signed(_zz__zz_when_Fp16Ops_l304_3_2) - $signed(8'h0c));
-  assign _zz__zz_when_Fp16Ops_l304_3_2 = ($signed(_zz__zz_when_Fp16Ops_l304_3_3) + $signed(_zz__zz_when_Fp16Ops_l304_3_5));
-  assign _zz__zz_when_Fp16Ops_l304_3_3 = _zz__zz_when_Fp16Ops_l304_3_4;
-  assign _zz__zz_when_Fp16Ops_l304_3_4 = {3'd0, _zz_when_Fp16Ops_l213_14};
-  assign _zz__zz_when_Fp16Ops_l304_3_5 = _zz__zz_when_Fp16Ops_l304_3_6;
-  assign _zz__zz_when_Fp16Ops_l304_3_6 = {4'd0, switch_Fp16Ops_l272_3};
-  assign _zz__zz_when_Fp16Ops_l304_3_7 = _zz__zz_when_Fp16Ops_l304_3_8;
-  assign _zz__zz_when_Fp16Ops_l304_3_9 = when_Fp16Ops_l298_3;
-  assign _zz__zz_when_Fp16Ops_l304_3_8 = {7'd0, _zz__zz_when_Fp16Ops_l304_3_9};
-  assign _zz__zz_sub_result_1 = _zz_when_Fp16Ops_l304_3[4 : 0];
-  assign _zz__zz_when_Fp16Ops_l121_29 = {1'd0, _zz_when_Fp16Ops_l121_27};
-  assign _zz__zz_when_Fp16Ops_l121_29_2 = _zz_when_Fp16Ops_l121_28;
-  assign _zz__zz_when_Fp16Ops_l121_29_1 = {10'd0, _zz__zz_when_Fp16Ops_l121_29_2};
-  assign _zz__zz_when_Fp16Ops_l128_9_1 = ($signed(_zz__zz_when_Fp16Ops_l128_9_2) + $signed(_zz__zz_when_Fp16Ops_l128_9_10));
-  assign _zz__zz_when_Fp16Ops_l128_9_2 = ($signed(_zz__zz_when_Fp16Ops_l128_9_3) - $signed(8'h0f));
-  assign _zz__zz_when_Fp16Ops_l128_9_3 = ($signed(_zz__zz_when_Fp16Ops_l128_9_4) + $signed(_zz__zz_when_Fp16Ops_l128_9_7));
-  assign _zz__zz_when_Fp16Ops_l128_9_4 = _zz__zz_when_Fp16Ops_l128_9_5;
-  assign _zz__zz_when_Fp16Ops_l128_9_6 = _zz_when_Fp16Ops_l76_18[14 : 10];
-  assign _zz__zz_when_Fp16Ops_l128_9_5 = {3'd0, _zz__zz_when_Fp16Ops_l128_9_6};
-  assign _zz__zz_when_Fp16Ops_l128_9_7 = _zz__zz_when_Fp16Ops_l128_9_8;
-  assign _zz__zz_when_Fp16Ops_l128_9_9 = _zz_when_Fp16Ops_l76_19[14 : 10];
-  assign _zz__zz_when_Fp16Ops_l128_9_8 = {3'd0, _zz__zz_when_Fp16Ops_l128_9_9};
-  assign _zz__zz_when_Fp16Ops_l128_9_10 = _zz__zz_when_Fp16Ops_l128_9_11;
-  assign _zz__zz_when_Fp16Ops_l128_9_12 = when_Fp16Ops_l108_9;
-  assign _zz__zz_when_Fp16Ops_l128_9_11 = {7'd0, _zz__zz_when_Fp16Ops_l128_9_12};
-  assign _zz__zz_when_Fp16Ops_l128_9_13 = _zz__zz_when_Fp16Ops_l128_9_14;
-  assign _zz__zz_when_Fp16Ops_l128_9_15 = when_Fp16Ops_l121_9;
-  assign _zz__zz_when_Fp16Ops_l128_9_14 = {7'd0, _zz__zz_when_Fp16Ops_l128_9_15};
-  assign _zz__zz_mul_result_1 = _zz_when_Fp16Ops_l128_9[4 : 0];
-  assign _zz__zz_when_Fp16Ops_l232_14 = {1'd0, _zz_when_Fp16Ops_l232_12};
-  assign _zz__zz_when_Fp16Ops_l232_14_1 = {1'd0, _zz_when_Fp16Ops_l232_13};
-  assign _zz__zz_when_Fp16Ops_l232_14_2 = {1'd0, _zz_when_Fp16Ops_l232_12};
-  assign _zz__zz_when_Fp16Ops_l232_14_3 = {1'd0, _zz_when_Fp16Ops_l232_13};
-  assign _zz__zz_when_Fp16Ops_l298_9_1 = _zz_when_Fp16Ops_l298_8[11 : 2];
-  assign _zz__zz_when_Fp16Ops_l298_9 = {1'd0, _zz__zz_when_Fp16Ops_l298_9_1};
-  assign _zz__zz_when_Fp16Ops_l298_9_3 = _zz_when_Fp16Ops_l298_8[1];
-  assign _zz__zz_when_Fp16Ops_l298_9_2 = {10'd0, _zz__zz_when_Fp16Ops_l298_9_3};
-  assign _zz__zz_when_Fp16Ops_l304_4_1 = ($signed(_zz__zz_when_Fp16Ops_l304_4_2) - $signed(8'h0c));
-  assign _zz__zz_when_Fp16Ops_l304_4_2 = ($signed(_zz__zz_when_Fp16Ops_l304_4_3) + $signed(_zz__zz_when_Fp16Ops_l304_4_5));
-  assign _zz__zz_when_Fp16Ops_l304_4_3 = _zz__zz_when_Fp16Ops_l304_4_4;
-  assign _zz__zz_when_Fp16Ops_l304_4_4 = {3'd0, _zz_when_Fp16Ops_l213_18};
-  assign _zz__zz_when_Fp16Ops_l304_4_5 = _zz__zz_when_Fp16Ops_l304_4_6;
-  assign _zz__zz_when_Fp16Ops_l304_4_6 = {4'd0, switch_Fp16Ops_l272_4};
-  assign _zz__zz_when_Fp16Ops_l304_4_7 = _zz__zz_when_Fp16Ops_l304_4_8;
-  assign _zz__zz_when_Fp16Ops_l304_4_9 = when_Fp16Ops_l298_4;
-  assign _zz__zz_when_Fp16Ops_l304_4_8 = {7'd0, _zz__zz_when_Fp16Ops_l304_4_9};
-  assign _zz__zz_add_result_2 = _zz_when_Fp16Ops_l304_4[4 : 0];
-  assign _zz__zz_when_Fp16Ops_l232_17 = {1'd0, _zz_when_Fp16Ops_l232_15};
-  assign _zz__zz_when_Fp16Ops_l232_17_1 = {1'd0, _zz_when_Fp16Ops_l232_16};
-  assign _zz__zz_when_Fp16Ops_l232_17_2 = {1'd0, _zz_when_Fp16Ops_l232_15};
-  assign _zz__zz_when_Fp16Ops_l232_17_3 = {1'd0, _zz_when_Fp16Ops_l232_16};
-  assign _zz__zz_when_Fp16Ops_l298_11_1 = _zz_when_Fp16Ops_l298_10[11 : 2];
-  assign _zz__zz_when_Fp16Ops_l298_11 = {1'd0, _zz__zz_when_Fp16Ops_l298_11_1};
-  assign _zz__zz_when_Fp16Ops_l298_11_3 = _zz_when_Fp16Ops_l298_10[1];
-  assign _zz__zz_when_Fp16Ops_l298_11_2 = {10'd0, _zz__zz_when_Fp16Ops_l298_11_3};
-  assign _zz__zz_when_Fp16Ops_l304_5_1 = ($signed(_zz__zz_when_Fp16Ops_l304_5_2) - $signed(8'h0c));
-  assign _zz__zz_when_Fp16Ops_l304_5_2 = ($signed(_zz__zz_when_Fp16Ops_l304_5_3) + $signed(_zz__zz_when_Fp16Ops_l304_5_5));
-  assign _zz__zz_when_Fp16Ops_l304_5_3 = _zz__zz_when_Fp16Ops_l304_5_4;
-  assign _zz__zz_when_Fp16Ops_l304_5_4 = {3'd0, _zz_when_Fp16Ops_l213_22};
-  assign _zz__zz_when_Fp16Ops_l304_5_5 = _zz__zz_when_Fp16Ops_l304_5_6;
-  assign _zz__zz_when_Fp16Ops_l304_5_6 = {4'd0, switch_Fp16Ops_l272_5};
-  assign _zz__zz_when_Fp16Ops_l304_5_7 = _zz__zz_when_Fp16Ops_l304_5_8;
-  assign _zz__zz_when_Fp16Ops_l304_5_9 = when_Fp16Ops_l298_5;
-  assign _zz__zz_when_Fp16Ops_l304_5_8 = {7'd0, _zz__zz_when_Fp16Ops_l304_5_9};
-  assign _zz__zz_sub_result_2 = _zz_when_Fp16Ops_l304_5[4 : 0];
-  assign _zz__zz_when_Fp16Ops_l121_32 = {1'd0, _zz_when_Fp16Ops_l121_30};
-  assign _zz__zz_when_Fp16Ops_l121_32_2 = _zz_when_Fp16Ops_l121_31;
-  assign _zz__zz_when_Fp16Ops_l121_32_1 = {10'd0, _zz__zz_when_Fp16Ops_l121_32_2};
-  assign _zz__zz_when_Fp16Ops_l128_10_1 = ($signed(_zz__zz_when_Fp16Ops_l128_10_2) + $signed(_zz__zz_when_Fp16Ops_l128_10_10));
-  assign _zz__zz_when_Fp16Ops_l128_10_2 = ($signed(_zz__zz_when_Fp16Ops_l128_10_3) - $signed(8'h0f));
-  assign _zz__zz_when_Fp16Ops_l128_10_3 = ($signed(_zz__zz_when_Fp16Ops_l128_10_4) + $signed(_zz__zz_when_Fp16Ops_l128_10_7));
-  assign _zz__zz_when_Fp16Ops_l128_10_4 = _zz__zz_when_Fp16Ops_l128_10_5;
-  assign _zz__zz_when_Fp16Ops_l128_10_6 = _zz_when_Fp16Ops_l76_20[14 : 10];
-  assign _zz__zz_when_Fp16Ops_l128_10_5 = {3'd0, _zz__zz_when_Fp16Ops_l128_10_6};
-  assign _zz__zz_when_Fp16Ops_l128_10_7 = _zz__zz_when_Fp16Ops_l128_10_8;
-  assign _zz__zz_when_Fp16Ops_l128_10_9 = _zz_when_Fp16Ops_l76_21[14 : 10];
-  assign _zz__zz_when_Fp16Ops_l128_10_8 = {3'd0, _zz__zz_when_Fp16Ops_l128_10_9};
-  assign _zz__zz_when_Fp16Ops_l128_10_10 = _zz__zz_when_Fp16Ops_l128_10_11;
-  assign _zz__zz_when_Fp16Ops_l128_10_12 = when_Fp16Ops_l108_10;
-  assign _zz__zz_when_Fp16Ops_l128_10_11 = {7'd0, _zz__zz_when_Fp16Ops_l128_10_12};
-  assign _zz__zz_when_Fp16Ops_l128_10_13 = _zz__zz_when_Fp16Ops_l128_10_14;
-  assign _zz__zz_when_Fp16Ops_l128_10_15 = when_Fp16Ops_l121_10;
-  assign _zz__zz_when_Fp16Ops_l128_10_14 = {7'd0, _zz__zz_when_Fp16Ops_l128_10_15};
-  assign _zz__zz_mul_result_2 = _zz_when_Fp16Ops_l128_10[4 : 0];
-  assign _zz__zz_when_Fp16Ops_l232_20 = {1'd0, _zz_when_Fp16Ops_l232_18};
-  assign _zz__zz_when_Fp16Ops_l232_20_1 = {1'd0, _zz_when_Fp16Ops_l232_19};
-  assign _zz__zz_when_Fp16Ops_l232_20_2 = {1'd0, _zz_when_Fp16Ops_l232_18};
-  assign _zz__zz_when_Fp16Ops_l232_20_3 = {1'd0, _zz_when_Fp16Ops_l232_19};
-  assign _zz__zz_when_Fp16Ops_l298_13_1 = _zz_when_Fp16Ops_l298_12[11 : 2];
-  assign _zz__zz_when_Fp16Ops_l298_13 = {1'd0, _zz__zz_when_Fp16Ops_l298_13_1};
-  assign _zz__zz_when_Fp16Ops_l298_13_3 = _zz_when_Fp16Ops_l298_12[1];
-  assign _zz__zz_when_Fp16Ops_l298_13_2 = {10'd0, _zz__zz_when_Fp16Ops_l298_13_3};
-  assign _zz__zz_when_Fp16Ops_l304_6_1 = ($signed(_zz__zz_when_Fp16Ops_l304_6_2) - $signed(8'h0c));
-  assign _zz__zz_when_Fp16Ops_l304_6_2 = ($signed(_zz__zz_when_Fp16Ops_l304_6_3) + $signed(_zz__zz_when_Fp16Ops_l304_6_5));
-  assign _zz__zz_when_Fp16Ops_l304_6_3 = _zz__zz_when_Fp16Ops_l304_6_4;
-  assign _zz__zz_when_Fp16Ops_l304_6_4 = {3'd0, _zz_when_Fp16Ops_l213_26};
-  assign _zz__zz_when_Fp16Ops_l304_6_5 = _zz__zz_when_Fp16Ops_l304_6_6;
-  assign _zz__zz_when_Fp16Ops_l304_6_6 = {4'd0, switch_Fp16Ops_l272_6};
-  assign _zz__zz_when_Fp16Ops_l304_6_7 = _zz__zz_when_Fp16Ops_l304_6_8;
-  assign _zz__zz_when_Fp16Ops_l304_6_9 = when_Fp16Ops_l298_6;
-  assign _zz__zz_when_Fp16Ops_l304_6_8 = {7'd0, _zz__zz_when_Fp16Ops_l304_6_9};
-  assign _zz__zz_add_result_3 = _zz_when_Fp16Ops_l304_6[4 : 0];
-  assign _zz__zz_when_Fp16Ops_l232_23 = {1'd0, _zz_when_Fp16Ops_l232_21};
-  assign _zz__zz_when_Fp16Ops_l232_23_1 = {1'd0, _zz_when_Fp16Ops_l232_22};
-  assign _zz__zz_when_Fp16Ops_l232_23_2 = {1'd0, _zz_when_Fp16Ops_l232_21};
-  assign _zz__zz_when_Fp16Ops_l232_23_3 = {1'd0, _zz_when_Fp16Ops_l232_22};
-  assign _zz__zz_when_Fp16Ops_l298_15_1 = _zz_when_Fp16Ops_l298_14[11 : 2];
-  assign _zz__zz_when_Fp16Ops_l298_15 = {1'd0, _zz__zz_when_Fp16Ops_l298_15_1};
-  assign _zz__zz_when_Fp16Ops_l298_15_3 = _zz_when_Fp16Ops_l298_14[1];
-  assign _zz__zz_when_Fp16Ops_l298_15_2 = {10'd0, _zz__zz_when_Fp16Ops_l298_15_3};
-  assign _zz__zz_when_Fp16Ops_l304_7_1 = ($signed(_zz__zz_when_Fp16Ops_l304_7_2) - $signed(8'h0c));
-  assign _zz__zz_when_Fp16Ops_l304_7_2 = ($signed(_zz__zz_when_Fp16Ops_l304_7_3) + $signed(_zz__zz_when_Fp16Ops_l304_7_5));
-  assign _zz__zz_when_Fp16Ops_l304_7_3 = _zz__zz_when_Fp16Ops_l304_7_4;
-  assign _zz__zz_when_Fp16Ops_l304_7_4 = {3'd0, _zz_when_Fp16Ops_l213_30};
-  assign _zz__zz_when_Fp16Ops_l304_7_5 = _zz__zz_when_Fp16Ops_l304_7_6;
-  assign _zz__zz_when_Fp16Ops_l304_7_6 = {4'd0, switch_Fp16Ops_l272_7};
-  assign _zz__zz_when_Fp16Ops_l304_7_7 = _zz__zz_when_Fp16Ops_l304_7_8;
-  assign _zz__zz_when_Fp16Ops_l304_7_9 = when_Fp16Ops_l298_7;
-  assign _zz__zz_when_Fp16Ops_l304_7_8 = {7'd0, _zz__zz_when_Fp16Ops_l304_7_9};
-  assign _zz__zz_sub_result_3 = _zz_when_Fp16Ops_l304_7[4 : 0];
-  assign _zz__zz_when_Fp16Ops_l121_35 = {1'd0, _zz_when_Fp16Ops_l121_33};
-  assign _zz__zz_when_Fp16Ops_l121_35_2 = _zz_when_Fp16Ops_l121_34;
-  assign _zz__zz_when_Fp16Ops_l121_35_1 = {10'd0, _zz__zz_when_Fp16Ops_l121_35_2};
-  assign _zz__zz_when_Fp16Ops_l128_11_1 = ($signed(_zz__zz_when_Fp16Ops_l128_11_2) + $signed(_zz__zz_when_Fp16Ops_l128_11_10));
-  assign _zz__zz_when_Fp16Ops_l128_11_2 = ($signed(_zz__zz_when_Fp16Ops_l128_11_3) - $signed(8'h0f));
-  assign _zz__zz_when_Fp16Ops_l128_11_3 = ($signed(_zz__zz_when_Fp16Ops_l128_11_4) + $signed(_zz__zz_when_Fp16Ops_l128_11_7));
-  assign _zz__zz_when_Fp16Ops_l128_11_4 = _zz__zz_when_Fp16Ops_l128_11_5;
-  assign _zz__zz_when_Fp16Ops_l128_11_6 = _zz_when_Fp16Ops_l76_22[14 : 10];
-  assign _zz__zz_when_Fp16Ops_l128_11_5 = {3'd0, _zz__zz_when_Fp16Ops_l128_11_6};
-  assign _zz__zz_when_Fp16Ops_l128_11_7 = _zz__zz_when_Fp16Ops_l128_11_8;
-  assign _zz__zz_when_Fp16Ops_l128_11_9 = _zz_when_Fp16Ops_l76_23[14 : 10];
-  assign _zz__zz_when_Fp16Ops_l128_11_8 = {3'd0, _zz__zz_when_Fp16Ops_l128_11_9};
-  assign _zz__zz_when_Fp16Ops_l128_11_10 = _zz__zz_when_Fp16Ops_l128_11_11;
-  assign _zz__zz_when_Fp16Ops_l128_11_12 = when_Fp16Ops_l108_11;
-  assign _zz__zz_when_Fp16Ops_l128_11_11 = {7'd0, _zz__zz_when_Fp16Ops_l128_11_12};
-  assign _zz__zz_when_Fp16Ops_l128_11_13 = _zz__zz_when_Fp16Ops_l128_11_14;
-  assign _zz__zz_when_Fp16Ops_l128_11_15 = when_Fp16Ops_l121_11;
-  assign _zz__zz_when_Fp16Ops_l128_11_14 = {7'd0, _zz__zz_when_Fp16Ops_l128_11_15};
-  assign _zz__zz_mul_result_3 = _zz_when_Fp16Ops_l128_11[4 : 0];
-  assign _zz__zz_when_Fp16Ops_l232_26 = {1'd0, _zz_when_Fp16Ops_l232_24};
-  assign _zz__zz_when_Fp16Ops_l232_26_1 = {1'd0, _zz_when_Fp16Ops_l232_25};
-  assign _zz__zz_when_Fp16Ops_l232_26_2 = {1'd0, _zz_when_Fp16Ops_l232_24};
-  assign _zz__zz_when_Fp16Ops_l232_26_3 = {1'd0, _zz_when_Fp16Ops_l232_25};
-  assign _zz__zz_when_Fp16Ops_l298_17_1 = _zz_when_Fp16Ops_l298_16[11 : 2];
-  assign _zz__zz_when_Fp16Ops_l298_17 = {1'd0, _zz__zz_when_Fp16Ops_l298_17_1};
-  assign _zz__zz_when_Fp16Ops_l298_17_3 = _zz_when_Fp16Ops_l298_16[1];
-  assign _zz__zz_when_Fp16Ops_l298_17_2 = {10'd0, _zz__zz_when_Fp16Ops_l298_17_3};
-  assign _zz__zz_when_Fp16Ops_l304_8_1 = ($signed(_zz__zz_when_Fp16Ops_l304_8_2) - $signed(8'h0c));
-  assign _zz__zz_when_Fp16Ops_l304_8_2 = ($signed(_zz__zz_when_Fp16Ops_l304_8_3) + $signed(_zz__zz_when_Fp16Ops_l304_8_5));
-  assign _zz__zz_when_Fp16Ops_l304_8_3 = _zz__zz_when_Fp16Ops_l304_8_4;
-  assign _zz__zz_when_Fp16Ops_l304_8_4 = {3'd0, _zz_when_Fp16Ops_l213_34};
-  assign _zz__zz_when_Fp16Ops_l304_8_5 = _zz__zz_when_Fp16Ops_l304_8_6;
-  assign _zz__zz_when_Fp16Ops_l304_8_6 = {4'd0, switch_Fp16Ops_l272_8};
-  assign _zz__zz_when_Fp16Ops_l304_8_7 = _zz__zz_when_Fp16Ops_l304_8_8;
-  assign _zz__zz_when_Fp16Ops_l304_8_9 = when_Fp16Ops_l298_8;
-  assign _zz__zz_when_Fp16Ops_l304_8_8 = {7'd0, _zz__zz_when_Fp16Ops_l304_8_9};
-  assign _zz__zz_add_result_4 = _zz_when_Fp16Ops_l304_8[4 : 0];
-  assign _zz__zz_when_Fp16Ops_l232_29 = {1'd0, _zz_when_Fp16Ops_l232_27};
-  assign _zz__zz_when_Fp16Ops_l232_29_1 = {1'd0, _zz_when_Fp16Ops_l232_28};
-  assign _zz__zz_when_Fp16Ops_l232_29_2 = {1'd0, _zz_when_Fp16Ops_l232_27};
-  assign _zz__zz_when_Fp16Ops_l232_29_3 = {1'd0, _zz_when_Fp16Ops_l232_28};
-  assign _zz__zz_when_Fp16Ops_l298_19_1 = _zz_when_Fp16Ops_l298_18[11 : 2];
-  assign _zz__zz_when_Fp16Ops_l298_19 = {1'd0, _zz__zz_when_Fp16Ops_l298_19_1};
-  assign _zz__zz_when_Fp16Ops_l298_19_3 = _zz_when_Fp16Ops_l298_18[1];
-  assign _zz__zz_when_Fp16Ops_l298_19_2 = {10'd0, _zz__zz_when_Fp16Ops_l298_19_3};
-  assign _zz__zz_when_Fp16Ops_l304_9 = ($signed(_zz__zz_when_Fp16Ops_l304_9_1) - $signed(8'h0c));
-  assign _zz__zz_when_Fp16Ops_l304_9_1 = ($signed(_zz__zz_when_Fp16Ops_l304_9_2) + $signed(_zz__zz_when_Fp16Ops_l304_9_4));
-  assign _zz__zz_when_Fp16Ops_l304_9_2 = _zz__zz_when_Fp16Ops_l304_9_3;
-  assign _zz__zz_when_Fp16Ops_l304_9_3 = {3'd0, _zz_when_Fp16Ops_l213_38};
-  assign _zz__zz_when_Fp16Ops_l304_9_4 = _zz__zz_when_Fp16Ops_l304_9_5;
-  assign _zz__zz_when_Fp16Ops_l304_9_5 = {4'd0, switch_Fp16Ops_l272_9};
-  assign _zz__zz_when_Fp16Ops_l304_9_6 = _zz__zz_when_Fp16Ops_l304_9_7;
-  assign _zz__zz_when_Fp16Ops_l304_9_8 = when_Fp16Ops_l298_9;
-  assign _zz__zz_when_Fp16Ops_l304_9_7 = {7'd0, _zz__zz_when_Fp16Ops_l304_9_8};
-  assign _zz__zz_sub_result_4 = _zz_when_Fp16Ops_l304_9[4 : 0];
-  assign _zz__zz_when_Fp16Ops_l121_38 = {1'd0, _zz_when_Fp16Ops_l121_36};
-  assign _zz__zz_when_Fp16Ops_l121_38_2 = _zz_when_Fp16Ops_l121_37;
-  assign _zz__zz_when_Fp16Ops_l121_38_1 = {10'd0, _zz__zz_when_Fp16Ops_l121_38_2};
-  assign _zz__zz_when_Fp16Ops_l128_12_1 = ($signed(_zz__zz_when_Fp16Ops_l128_12_2) + $signed(_zz__zz_when_Fp16Ops_l128_12_10));
-  assign _zz__zz_when_Fp16Ops_l128_12_2 = ($signed(_zz__zz_when_Fp16Ops_l128_12_3) - $signed(8'h0f));
-  assign _zz__zz_when_Fp16Ops_l128_12_3 = ($signed(_zz__zz_when_Fp16Ops_l128_12_4) + $signed(_zz__zz_when_Fp16Ops_l128_12_7));
-  assign _zz__zz_when_Fp16Ops_l128_12_4 = _zz__zz_when_Fp16Ops_l128_12_5;
-  assign _zz__zz_when_Fp16Ops_l128_12_6 = _zz_when_Fp16Ops_l76_24[14 : 10];
-  assign _zz__zz_when_Fp16Ops_l128_12_5 = {3'd0, _zz__zz_when_Fp16Ops_l128_12_6};
-  assign _zz__zz_when_Fp16Ops_l128_12_7 = _zz__zz_when_Fp16Ops_l128_12_8;
-  assign _zz__zz_when_Fp16Ops_l128_12_9 = _zz_when_Fp16Ops_l76_25[14 : 10];
-  assign _zz__zz_when_Fp16Ops_l128_12_8 = {3'd0, _zz__zz_when_Fp16Ops_l128_12_9};
-  assign _zz__zz_when_Fp16Ops_l128_12_10 = _zz__zz_when_Fp16Ops_l128_12_11;
-  assign _zz__zz_when_Fp16Ops_l128_12_12 = when_Fp16Ops_l108_12;
-  assign _zz__zz_when_Fp16Ops_l128_12_11 = {7'd0, _zz__zz_when_Fp16Ops_l128_12_12};
-  assign _zz__zz_when_Fp16Ops_l128_12_13 = _zz__zz_when_Fp16Ops_l128_12_14;
-  assign _zz__zz_when_Fp16Ops_l128_12_15 = when_Fp16Ops_l121_12;
-  assign _zz__zz_when_Fp16Ops_l128_12_14 = {7'd0, _zz__zz_when_Fp16Ops_l128_12_15};
-  assign _zz__zz_mul_result_4 = _zz_when_Fp16Ops_l128_12[4 : 0];
-  assign _zz__zz_when_Fp16Ops_l232_32 = {1'd0, _zz_when_Fp16Ops_l232_30};
-  assign _zz__zz_when_Fp16Ops_l232_32_1 = {1'd0, _zz_when_Fp16Ops_l232_31};
-  assign _zz__zz_when_Fp16Ops_l232_32_2 = {1'd0, _zz_when_Fp16Ops_l232_30};
-  assign _zz__zz_when_Fp16Ops_l232_32_3 = {1'd0, _zz_when_Fp16Ops_l232_31};
-  assign _zz__zz_when_Fp16Ops_l298_21_1 = _zz_when_Fp16Ops_l298_20[11 : 2];
-  assign _zz__zz_when_Fp16Ops_l298_21 = {1'd0, _zz__zz_when_Fp16Ops_l298_21_1};
-  assign _zz__zz_when_Fp16Ops_l298_21_3 = _zz_when_Fp16Ops_l298_20[1];
-  assign _zz__zz_when_Fp16Ops_l298_21_2 = {10'd0, _zz__zz_when_Fp16Ops_l298_21_3};
-  assign _zz__zz_when_Fp16Ops_l304_10 = ($signed(_zz__zz_when_Fp16Ops_l304_10_1) - $signed(8'h0c));
-  assign _zz__zz_when_Fp16Ops_l304_10_1 = ($signed(_zz__zz_when_Fp16Ops_l304_10_2) + $signed(_zz__zz_when_Fp16Ops_l304_10_4));
-  assign _zz__zz_when_Fp16Ops_l304_10_2 = _zz__zz_when_Fp16Ops_l304_10_3;
-  assign _zz__zz_when_Fp16Ops_l304_10_3 = {3'd0, _zz_when_Fp16Ops_l213_42};
-  assign _zz__zz_when_Fp16Ops_l304_10_4 = _zz__zz_when_Fp16Ops_l304_10_5;
-  assign _zz__zz_when_Fp16Ops_l304_10_5 = {4'd0, switch_Fp16Ops_l272_10};
-  assign _zz__zz_when_Fp16Ops_l304_10_6 = _zz__zz_when_Fp16Ops_l304_10_7;
-  assign _zz__zz_when_Fp16Ops_l304_10_8 = when_Fp16Ops_l298_10;
-  assign _zz__zz_when_Fp16Ops_l304_10_7 = {7'd0, _zz__zz_when_Fp16Ops_l304_10_8};
-  assign _zz__zz_add_result_5 = _zz_when_Fp16Ops_l304_10[4 : 0];
-  assign _zz__zz_when_Fp16Ops_l232_35 = {1'd0, _zz_when_Fp16Ops_l232_33};
-  assign _zz__zz_when_Fp16Ops_l232_35_1 = {1'd0, _zz_when_Fp16Ops_l232_34};
-  assign _zz__zz_when_Fp16Ops_l232_35_2 = {1'd0, _zz_when_Fp16Ops_l232_33};
-  assign _zz__zz_when_Fp16Ops_l232_35_3 = {1'd0, _zz_when_Fp16Ops_l232_34};
-  assign _zz__zz_when_Fp16Ops_l298_23_1 = _zz_when_Fp16Ops_l298_22[11 : 2];
-  assign _zz__zz_when_Fp16Ops_l298_23 = {1'd0, _zz__zz_when_Fp16Ops_l298_23_1};
-  assign _zz__zz_when_Fp16Ops_l298_23_3 = _zz_when_Fp16Ops_l298_22[1];
-  assign _zz__zz_when_Fp16Ops_l298_23_2 = {10'd0, _zz__zz_when_Fp16Ops_l298_23_3};
-  assign _zz__zz_when_Fp16Ops_l304_11 = ($signed(_zz__zz_when_Fp16Ops_l304_11_1) - $signed(8'h0c));
-  assign _zz__zz_when_Fp16Ops_l304_11_1 = ($signed(_zz__zz_when_Fp16Ops_l304_11_2) + $signed(_zz__zz_when_Fp16Ops_l304_11_4));
-  assign _zz__zz_when_Fp16Ops_l304_11_2 = _zz__zz_when_Fp16Ops_l304_11_3;
-  assign _zz__zz_when_Fp16Ops_l304_11_3 = {3'd0, _zz_when_Fp16Ops_l213_46};
-  assign _zz__zz_when_Fp16Ops_l304_11_4 = _zz__zz_when_Fp16Ops_l304_11_5;
-  assign _zz__zz_when_Fp16Ops_l304_11_5 = {4'd0, switch_Fp16Ops_l272_11};
-  assign _zz__zz_when_Fp16Ops_l304_11_6 = _zz__zz_when_Fp16Ops_l304_11_7;
-  assign _zz__zz_when_Fp16Ops_l304_11_8 = when_Fp16Ops_l298_11;
-  assign _zz__zz_when_Fp16Ops_l304_11_7 = {7'd0, _zz__zz_when_Fp16Ops_l304_11_8};
-  assign _zz__zz_sub_result_5 = _zz_when_Fp16Ops_l304_11[4 : 0];
-  assign _zz__zz_when_Fp16Ops_l121_41 = {1'd0, _zz_when_Fp16Ops_l121_39};
-  assign _zz__zz_when_Fp16Ops_l121_41_2 = _zz_when_Fp16Ops_l121_40;
-  assign _zz__zz_when_Fp16Ops_l121_41_1 = {10'd0, _zz__zz_when_Fp16Ops_l121_41_2};
-  assign _zz__zz_when_Fp16Ops_l128_13_1 = ($signed(_zz__zz_when_Fp16Ops_l128_13_2) + $signed(_zz__zz_when_Fp16Ops_l128_13_10));
-  assign _zz__zz_when_Fp16Ops_l128_13_2 = ($signed(_zz__zz_when_Fp16Ops_l128_13_3) - $signed(8'h0f));
-  assign _zz__zz_when_Fp16Ops_l128_13_3 = ($signed(_zz__zz_when_Fp16Ops_l128_13_4) + $signed(_zz__zz_when_Fp16Ops_l128_13_7));
-  assign _zz__zz_when_Fp16Ops_l128_13_4 = _zz__zz_when_Fp16Ops_l128_13_5;
-  assign _zz__zz_when_Fp16Ops_l128_13_6 = _zz_when_Fp16Ops_l76_26[14 : 10];
-  assign _zz__zz_when_Fp16Ops_l128_13_5 = {3'd0, _zz__zz_when_Fp16Ops_l128_13_6};
-  assign _zz__zz_when_Fp16Ops_l128_13_7 = _zz__zz_when_Fp16Ops_l128_13_8;
-  assign _zz__zz_when_Fp16Ops_l128_13_9 = _zz_when_Fp16Ops_l76_27[14 : 10];
-  assign _zz__zz_when_Fp16Ops_l128_13_8 = {3'd0, _zz__zz_when_Fp16Ops_l128_13_9};
-  assign _zz__zz_when_Fp16Ops_l128_13_10 = _zz__zz_when_Fp16Ops_l128_13_11;
-  assign _zz__zz_when_Fp16Ops_l128_13_12 = when_Fp16Ops_l108_13;
-  assign _zz__zz_when_Fp16Ops_l128_13_11 = {7'd0, _zz__zz_when_Fp16Ops_l128_13_12};
-  assign _zz__zz_when_Fp16Ops_l128_13_13 = _zz__zz_when_Fp16Ops_l128_13_14;
-  assign _zz__zz_when_Fp16Ops_l128_13_15 = when_Fp16Ops_l121_13;
-  assign _zz__zz_when_Fp16Ops_l128_13_14 = {7'd0, _zz__zz_when_Fp16Ops_l128_13_15};
-  assign _zz__zz_mul_result_5 = _zz_when_Fp16Ops_l128_13[4 : 0];
-  assign _zz__zz_when_Fp16Ops_l232_38 = {1'd0, _zz_when_Fp16Ops_l232_36};
-  assign _zz__zz_when_Fp16Ops_l232_38_1 = {1'd0, _zz_when_Fp16Ops_l232_37};
-  assign _zz__zz_when_Fp16Ops_l232_38_2 = {1'd0, _zz_when_Fp16Ops_l232_36};
-  assign _zz__zz_when_Fp16Ops_l232_38_3 = {1'd0, _zz_when_Fp16Ops_l232_37};
-  assign _zz__zz_when_Fp16Ops_l298_25_1 = _zz_when_Fp16Ops_l298_24[11 : 2];
-  assign _zz__zz_when_Fp16Ops_l298_25 = {1'd0, _zz__zz_when_Fp16Ops_l298_25_1};
-  assign _zz__zz_when_Fp16Ops_l298_25_3 = _zz_when_Fp16Ops_l298_24[1];
-  assign _zz__zz_when_Fp16Ops_l298_25_2 = {10'd0, _zz__zz_when_Fp16Ops_l298_25_3};
-  assign _zz__zz_when_Fp16Ops_l304_12 = ($signed(_zz__zz_when_Fp16Ops_l304_12_1) - $signed(8'h0c));
-  assign _zz__zz_when_Fp16Ops_l304_12_1 = ($signed(_zz__zz_when_Fp16Ops_l304_12_2) + $signed(_zz__zz_when_Fp16Ops_l304_12_4));
-  assign _zz__zz_when_Fp16Ops_l304_12_2 = _zz__zz_when_Fp16Ops_l304_12_3;
-  assign _zz__zz_when_Fp16Ops_l304_12_3 = {3'd0, _zz_when_Fp16Ops_l213_50};
-  assign _zz__zz_when_Fp16Ops_l304_12_4 = _zz__zz_when_Fp16Ops_l304_12_5;
-  assign _zz__zz_when_Fp16Ops_l304_12_5 = {4'd0, switch_Fp16Ops_l272_12};
-  assign _zz__zz_when_Fp16Ops_l304_12_6 = _zz__zz_when_Fp16Ops_l304_12_7;
-  assign _zz__zz_when_Fp16Ops_l304_12_8 = when_Fp16Ops_l298_12;
-  assign _zz__zz_when_Fp16Ops_l304_12_7 = {7'd0, _zz__zz_when_Fp16Ops_l304_12_8};
-  assign _zz__zz_add_result_6 = _zz_when_Fp16Ops_l304_12[4 : 0];
-  assign _zz__zz_when_Fp16Ops_l232_41 = {1'd0, _zz_when_Fp16Ops_l232_39};
-  assign _zz__zz_when_Fp16Ops_l232_41_1 = {1'd0, _zz_when_Fp16Ops_l232_40};
-  assign _zz__zz_when_Fp16Ops_l232_41_2 = {1'd0, _zz_when_Fp16Ops_l232_39};
-  assign _zz__zz_when_Fp16Ops_l232_41_3 = {1'd0, _zz_when_Fp16Ops_l232_40};
-  assign _zz__zz_when_Fp16Ops_l298_27_1 = _zz_when_Fp16Ops_l298_26[11 : 2];
-  assign _zz__zz_when_Fp16Ops_l298_27 = {1'd0, _zz__zz_when_Fp16Ops_l298_27_1};
-  assign _zz__zz_when_Fp16Ops_l298_27_3 = _zz_when_Fp16Ops_l298_26[1];
-  assign _zz__zz_when_Fp16Ops_l298_27_2 = {10'd0, _zz__zz_when_Fp16Ops_l298_27_3};
-  assign _zz__zz_when_Fp16Ops_l304_13 = ($signed(_zz__zz_when_Fp16Ops_l304_13_1) - $signed(8'h0c));
-  assign _zz__zz_when_Fp16Ops_l304_13_1 = ($signed(_zz__zz_when_Fp16Ops_l304_13_2) + $signed(_zz__zz_when_Fp16Ops_l304_13_4));
-  assign _zz__zz_when_Fp16Ops_l304_13_2 = _zz__zz_when_Fp16Ops_l304_13_3;
-  assign _zz__zz_when_Fp16Ops_l304_13_3 = {3'd0, _zz_when_Fp16Ops_l213_54};
-  assign _zz__zz_when_Fp16Ops_l304_13_4 = _zz__zz_when_Fp16Ops_l304_13_5;
-  assign _zz__zz_when_Fp16Ops_l304_13_5 = {4'd0, switch_Fp16Ops_l272_13};
-  assign _zz__zz_when_Fp16Ops_l304_13_6 = _zz__zz_when_Fp16Ops_l304_13_7;
-  assign _zz__zz_when_Fp16Ops_l304_13_8 = when_Fp16Ops_l298_13;
-  assign _zz__zz_when_Fp16Ops_l304_13_7 = {7'd0, _zz__zz_when_Fp16Ops_l304_13_8};
-  assign _zz__zz_sub_result_6 = _zz_when_Fp16Ops_l304_13[4 : 0];
-  assign _zz__zz_when_Fp16Ops_l121_44 = {1'd0, _zz_when_Fp16Ops_l121_42};
-  assign _zz__zz_when_Fp16Ops_l121_44_2 = _zz_when_Fp16Ops_l121_43;
-  assign _zz__zz_when_Fp16Ops_l121_44_1 = {10'd0, _zz__zz_when_Fp16Ops_l121_44_2};
-  assign _zz__zz_when_Fp16Ops_l128_14_1 = ($signed(_zz__zz_when_Fp16Ops_l128_14_2) + $signed(_zz__zz_when_Fp16Ops_l128_14_10));
-  assign _zz__zz_when_Fp16Ops_l128_14_2 = ($signed(_zz__zz_when_Fp16Ops_l128_14_3) - $signed(8'h0f));
-  assign _zz__zz_when_Fp16Ops_l128_14_3 = ($signed(_zz__zz_when_Fp16Ops_l128_14_4) + $signed(_zz__zz_when_Fp16Ops_l128_14_7));
-  assign _zz__zz_when_Fp16Ops_l128_14_4 = _zz__zz_when_Fp16Ops_l128_14_5;
-  assign _zz__zz_when_Fp16Ops_l128_14_6 = _zz_when_Fp16Ops_l76_28[14 : 10];
-  assign _zz__zz_when_Fp16Ops_l128_14_5 = {3'd0, _zz__zz_when_Fp16Ops_l128_14_6};
-  assign _zz__zz_when_Fp16Ops_l128_14_7 = _zz__zz_when_Fp16Ops_l128_14_8;
-  assign _zz__zz_when_Fp16Ops_l128_14_9 = _zz_when_Fp16Ops_l76_29[14 : 10];
-  assign _zz__zz_when_Fp16Ops_l128_14_8 = {3'd0, _zz__zz_when_Fp16Ops_l128_14_9};
-  assign _zz__zz_when_Fp16Ops_l128_14_10 = _zz__zz_when_Fp16Ops_l128_14_11;
-  assign _zz__zz_when_Fp16Ops_l128_14_12 = when_Fp16Ops_l108_14;
-  assign _zz__zz_when_Fp16Ops_l128_14_11 = {7'd0, _zz__zz_when_Fp16Ops_l128_14_12};
-  assign _zz__zz_when_Fp16Ops_l128_14_13 = _zz__zz_when_Fp16Ops_l128_14_14;
-  assign _zz__zz_when_Fp16Ops_l128_14_15 = when_Fp16Ops_l121_14;
-  assign _zz__zz_when_Fp16Ops_l128_14_14 = {7'd0, _zz__zz_when_Fp16Ops_l128_14_15};
-  assign _zz__zz_mul_result_6 = _zz_when_Fp16Ops_l128_14[4 : 0];
-  assign _zz__zz_when_Fp16Ops_l232_44 = {1'd0, _zz_when_Fp16Ops_l232_42};
-  assign _zz__zz_when_Fp16Ops_l232_44_1 = {1'd0, _zz_when_Fp16Ops_l232_43};
-  assign _zz__zz_when_Fp16Ops_l232_44_2 = {1'd0, _zz_when_Fp16Ops_l232_42};
-  assign _zz__zz_when_Fp16Ops_l232_44_3 = {1'd0, _zz_when_Fp16Ops_l232_43};
-  assign _zz__zz_when_Fp16Ops_l298_29_1 = _zz_when_Fp16Ops_l298_28[11 : 2];
-  assign _zz__zz_when_Fp16Ops_l298_29 = {1'd0, _zz__zz_when_Fp16Ops_l298_29_1};
-  assign _zz__zz_when_Fp16Ops_l298_29_3 = _zz_when_Fp16Ops_l298_28[1];
-  assign _zz__zz_when_Fp16Ops_l298_29_2 = {10'd0, _zz__zz_when_Fp16Ops_l298_29_3};
-  assign _zz__zz_when_Fp16Ops_l304_14 = ($signed(_zz__zz_when_Fp16Ops_l304_14_1) - $signed(8'h0c));
-  assign _zz__zz_when_Fp16Ops_l304_14_1 = ($signed(_zz__zz_when_Fp16Ops_l304_14_2) + $signed(_zz__zz_when_Fp16Ops_l304_14_4));
-  assign _zz__zz_when_Fp16Ops_l304_14_2 = _zz__zz_when_Fp16Ops_l304_14_3;
-  assign _zz__zz_when_Fp16Ops_l304_14_3 = {3'd0, _zz_when_Fp16Ops_l213_58};
-  assign _zz__zz_when_Fp16Ops_l304_14_4 = _zz__zz_when_Fp16Ops_l304_14_5;
-  assign _zz__zz_when_Fp16Ops_l304_14_5 = {4'd0, switch_Fp16Ops_l272_14};
-  assign _zz__zz_when_Fp16Ops_l304_14_6 = _zz__zz_when_Fp16Ops_l304_14_7;
-  assign _zz__zz_when_Fp16Ops_l304_14_8 = when_Fp16Ops_l298_14;
-  assign _zz__zz_when_Fp16Ops_l304_14_7 = {7'd0, _zz__zz_when_Fp16Ops_l304_14_8};
-  assign _zz__zz_add_result_7 = _zz_when_Fp16Ops_l304_14[4 : 0];
-  assign _zz__zz_when_Fp16Ops_l232_47 = {1'd0, _zz_when_Fp16Ops_l232_45};
-  assign _zz__zz_when_Fp16Ops_l232_47_1 = {1'd0, _zz_when_Fp16Ops_l232_46};
-  assign _zz__zz_when_Fp16Ops_l232_47_2 = {1'd0, _zz_when_Fp16Ops_l232_45};
-  assign _zz__zz_when_Fp16Ops_l232_47_3 = {1'd0, _zz_when_Fp16Ops_l232_46};
-  assign _zz__zz_when_Fp16Ops_l298_31_1 = _zz_when_Fp16Ops_l298_30[11 : 2];
-  assign _zz__zz_when_Fp16Ops_l298_31 = {1'd0, _zz__zz_when_Fp16Ops_l298_31_1};
-  assign _zz__zz_when_Fp16Ops_l298_31_3 = _zz_when_Fp16Ops_l298_30[1];
-  assign _zz__zz_when_Fp16Ops_l298_31_2 = {10'd0, _zz__zz_when_Fp16Ops_l298_31_3};
-  assign _zz__zz_when_Fp16Ops_l304_15 = ($signed(_zz__zz_when_Fp16Ops_l304_15_1) - $signed(8'h0c));
-  assign _zz__zz_when_Fp16Ops_l304_15_1 = ($signed(_zz__zz_when_Fp16Ops_l304_15_2) + $signed(_zz__zz_when_Fp16Ops_l304_15_4));
-  assign _zz__zz_when_Fp16Ops_l304_15_2 = _zz__zz_when_Fp16Ops_l304_15_3;
-  assign _zz__zz_when_Fp16Ops_l304_15_3 = {3'd0, _zz_when_Fp16Ops_l213_62};
-  assign _zz__zz_when_Fp16Ops_l304_15_4 = _zz__zz_when_Fp16Ops_l304_15_5;
-  assign _zz__zz_when_Fp16Ops_l304_15_5 = {4'd0, switch_Fp16Ops_l272_15};
-  assign _zz__zz_when_Fp16Ops_l304_15_6 = _zz__zz_when_Fp16Ops_l304_15_7;
-  assign _zz__zz_when_Fp16Ops_l304_15_8 = when_Fp16Ops_l298_15;
-  assign _zz__zz_when_Fp16Ops_l304_15_7 = {7'd0, _zz__zz_when_Fp16Ops_l304_15_8};
-  assign _zz__zz_sub_result_7 = _zz_when_Fp16Ops_l304_15[4 : 0];
-  assign _zz__zz_when_Fp16Ops_l121_47 = {1'd0, _zz_when_Fp16Ops_l121_45};
-  assign _zz__zz_when_Fp16Ops_l121_47_2 = _zz_when_Fp16Ops_l121_46;
-  assign _zz__zz_when_Fp16Ops_l121_47_1 = {10'd0, _zz__zz_when_Fp16Ops_l121_47_2};
-  assign _zz__zz_when_Fp16Ops_l128_15 = ($signed(_zz__zz_when_Fp16Ops_l128_15_1) + $signed(_zz__zz_when_Fp16Ops_l128_15_9));
-  assign _zz__zz_when_Fp16Ops_l128_15_1 = ($signed(_zz__zz_when_Fp16Ops_l128_15_2) - $signed(8'h0f));
-  assign _zz__zz_when_Fp16Ops_l128_15_2 = ($signed(_zz__zz_when_Fp16Ops_l128_15_3) + $signed(_zz__zz_when_Fp16Ops_l128_15_6));
-  assign _zz__zz_when_Fp16Ops_l128_15_3 = _zz__zz_when_Fp16Ops_l128_15_4;
-  assign _zz__zz_when_Fp16Ops_l128_15_5 = _zz_when_Fp16Ops_l76_30[14 : 10];
-  assign _zz__zz_when_Fp16Ops_l128_15_4 = {3'd0, _zz__zz_when_Fp16Ops_l128_15_5};
-  assign _zz__zz_when_Fp16Ops_l128_15_6 = _zz__zz_when_Fp16Ops_l128_15_7;
-  assign _zz__zz_when_Fp16Ops_l128_15_8 = _zz_when_Fp16Ops_l76_31[14 : 10];
-  assign _zz__zz_when_Fp16Ops_l128_15_7 = {3'd0, _zz__zz_when_Fp16Ops_l128_15_8};
-  assign _zz__zz_when_Fp16Ops_l128_15_9 = _zz__zz_when_Fp16Ops_l128_15_10;
-  assign _zz__zz_when_Fp16Ops_l128_15_11 = when_Fp16Ops_l108_15;
-  assign _zz__zz_when_Fp16Ops_l128_15_10 = {7'd0, _zz__zz_when_Fp16Ops_l128_15_11};
-  assign _zz__zz_when_Fp16Ops_l128_15_12 = _zz__zz_when_Fp16Ops_l128_15_13;
-  assign _zz__zz_when_Fp16Ops_l128_15_14 = when_Fp16Ops_l121_15;
-  assign _zz__zz_when_Fp16Ops_l128_15_13 = {7'd0, _zz__zz_when_Fp16Ops_l128_15_14};
-  assign _zz__zz_mul_result_7 = _zz_when_Fp16Ops_l128_15[4 : 0];
+  assign _zz__zz_when_Fp16Ops_l234_2 = {1'd0, _zz_when_Fp16Ops_l234};
+  assign _zz__zz_when_Fp16Ops_l234_2_1 = {1'd0, _zz_when_Fp16Ops_l234_1};
+  assign _zz__zz_when_Fp16Ops_l234_2_2 = {1'd0, _zz_when_Fp16Ops_l234};
+  assign _zz__zz_when_Fp16Ops_l234_2_3 = {1'd0, _zz_when_Fp16Ops_l234_1};
+  assign _zz__zz_when_Fp16Ops_l300_1_1 = _zz_when_Fp16Ops_l300[11 : 2];
+  assign _zz__zz_when_Fp16Ops_l300_1 = {1'd0, _zz__zz_when_Fp16Ops_l300_1_1};
+  assign _zz__zz_when_Fp16Ops_l300_1_3 = _zz_when_Fp16Ops_l300[1];
+  assign _zz__zz_when_Fp16Ops_l300_1_2 = {10'd0, _zz__zz_when_Fp16Ops_l300_1_3};
+  assign _zz__zz_when_Fp16Ops_l306 = ($signed(_zz__zz_when_Fp16Ops_l306_1) - $signed(8'h0c));
+  assign _zz__zz_when_Fp16Ops_l306_1 = ($signed(_zz__zz_when_Fp16Ops_l306_2) + $signed(_zz__zz_when_Fp16Ops_l306_4));
+  assign _zz__zz_when_Fp16Ops_l306_2 = _zz__zz_when_Fp16Ops_l306_3;
+  assign _zz__zz_when_Fp16Ops_l306_3 = {3'd0, _zz_when_Fp16Ops_l215_2};
+  assign _zz__zz_when_Fp16Ops_l306_4 = _zz__zz_when_Fp16Ops_l306_5;
+  assign _zz__zz_when_Fp16Ops_l306_5 = {4'd0, switch_Fp16Ops_l274};
+  assign _zz__zz_when_Fp16Ops_l306_6 = _zz__zz_when_Fp16Ops_l306_7;
+  assign _zz__zz_when_Fp16Ops_l306_8 = when_Fp16Ops_l300;
+  assign _zz__zz_when_Fp16Ops_l306_7 = {7'd0, _zz__zz_when_Fp16Ops_l306_8};
+  assign _zz__zz_add_result_0 = _zz_when_Fp16Ops_l306[4 : 0];
+  assign _zz__zz_when_Fp16Ops_l234_5 = {1'd0, _zz_when_Fp16Ops_l234_3};
+  assign _zz__zz_when_Fp16Ops_l234_5_1 = {1'd0, _zz_when_Fp16Ops_l234_4};
+  assign _zz__zz_when_Fp16Ops_l234_5_2 = {1'd0, _zz_when_Fp16Ops_l234_3};
+  assign _zz__zz_when_Fp16Ops_l234_5_3 = {1'd0, _zz_when_Fp16Ops_l234_4};
+  assign _zz__zz_when_Fp16Ops_l300_3_1 = _zz_when_Fp16Ops_l300_2[11 : 2];
+  assign _zz__zz_when_Fp16Ops_l300_3 = {1'd0, _zz__zz_when_Fp16Ops_l300_3_1};
+  assign _zz__zz_when_Fp16Ops_l300_3_3 = _zz_when_Fp16Ops_l300_2[1];
+  assign _zz__zz_when_Fp16Ops_l300_3_2 = {10'd0, _zz__zz_when_Fp16Ops_l300_3_3};
+  assign _zz__zz_when_Fp16Ops_l306_1_1 = ($signed(_zz__zz_when_Fp16Ops_l306_1_2) - $signed(8'h0c));
+  assign _zz__zz_when_Fp16Ops_l306_1_2 = ($signed(_zz__zz_when_Fp16Ops_l306_1_3) + $signed(_zz__zz_when_Fp16Ops_l306_1_5));
+  assign _zz__zz_when_Fp16Ops_l306_1_3 = _zz__zz_when_Fp16Ops_l306_1_4;
+  assign _zz__zz_when_Fp16Ops_l306_1_4 = {3'd0, _zz_when_Fp16Ops_l215_6};
+  assign _zz__zz_when_Fp16Ops_l306_1_5 = _zz__zz_when_Fp16Ops_l306_1_6;
+  assign _zz__zz_when_Fp16Ops_l306_1_6 = {4'd0, switch_Fp16Ops_l274_1};
+  assign _zz__zz_when_Fp16Ops_l306_1_7 = _zz__zz_when_Fp16Ops_l306_1_8;
+  assign _zz__zz_when_Fp16Ops_l306_1_9 = when_Fp16Ops_l300_1;
+  assign _zz__zz_when_Fp16Ops_l306_1_8 = {7'd0, _zz__zz_when_Fp16Ops_l306_1_9};
+  assign _zz__zz_sub_result_0 = _zz_when_Fp16Ops_l306_1[4 : 0];
+  assign _zz__zz_when_Fp16Ops_l123_26 = {1'd0, _zz_when_Fp16Ops_l123_24};
+  assign _zz__zz_when_Fp16Ops_l123_26_2 = _zz_when_Fp16Ops_l123_25;
+  assign _zz__zz_when_Fp16Ops_l123_26_1 = {10'd0, _zz__zz_when_Fp16Ops_l123_26_2};
+  assign _zz__zz_when_Fp16Ops_l130_8_1 = ($signed(_zz__zz_when_Fp16Ops_l130_8_2) + $signed(_zz__zz_when_Fp16Ops_l130_8_10));
+  assign _zz__zz_when_Fp16Ops_l130_8_2 = ($signed(_zz__zz_when_Fp16Ops_l130_8_3) - $signed(8'h0f));
+  assign _zz__zz_when_Fp16Ops_l130_8_3 = ($signed(_zz__zz_when_Fp16Ops_l130_8_4) + $signed(_zz__zz_when_Fp16Ops_l130_8_7));
+  assign _zz__zz_when_Fp16Ops_l130_8_4 = _zz__zz_when_Fp16Ops_l130_8_5;
+  assign _zz__zz_when_Fp16Ops_l130_8_6 = _zz_when_Fp16Ops_l78_16[14 : 10];
+  assign _zz__zz_when_Fp16Ops_l130_8_5 = {3'd0, _zz__zz_when_Fp16Ops_l130_8_6};
+  assign _zz__zz_when_Fp16Ops_l130_8_7 = _zz__zz_when_Fp16Ops_l130_8_8;
+  assign _zz__zz_when_Fp16Ops_l130_8_9 = _zz_when_Fp16Ops_l78_17[14 : 10];
+  assign _zz__zz_when_Fp16Ops_l130_8_8 = {3'd0, _zz__zz_when_Fp16Ops_l130_8_9};
+  assign _zz__zz_when_Fp16Ops_l130_8_10 = _zz__zz_when_Fp16Ops_l130_8_11;
+  assign _zz__zz_when_Fp16Ops_l130_8_12 = when_Fp16Ops_l110_8;
+  assign _zz__zz_when_Fp16Ops_l130_8_11 = {7'd0, _zz__zz_when_Fp16Ops_l130_8_12};
+  assign _zz__zz_when_Fp16Ops_l130_8_13 = _zz__zz_when_Fp16Ops_l130_8_14;
+  assign _zz__zz_when_Fp16Ops_l130_8_15 = when_Fp16Ops_l123_8;
+  assign _zz__zz_when_Fp16Ops_l130_8_14 = {7'd0, _zz__zz_when_Fp16Ops_l130_8_15};
+  assign _zz__zz_mul_result_0 = _zz_when_Fp16Ops_l130_8[4 : 0];
+  assign _zz__zz_when_Fp16Ops_l234_8 = {1'd0, _zz_when_Fp16Ops_l234_6};
+  assign _zz__zz_when_Fp16Ops_l234_8_1 = {1'd0, _zz_when_Fp16Ops_l234_7};
+  assign _zz__zz_when_Fp16Ops_l234_8_2 = {1'd0, _zz_when_Fp16Ops_l234_6};
+  assign _zz__zz_when_Fp16Ops_l234_8_3 = {1'd0, _zz_when_Fp16Ops_l234_7};
+  assign _zz__zz_when_Fp16Ops_l300_5_1 = _zz_when_Fp16Ops_l300_4[11 : 2];
+  assign _zz__zz_when_Fp16Ops_l300_5 = {1'd0, _zz__zz_when_Fp16Ops_l300_5_1};
+  assign _zz__zz_when_Fp16Ops_l300_5_3 = _zz_when_Fp16Ops_l300_4[1];
+  assign _zz__zz_when_Fp16Ops_l300_5_2 = {10'd0, _zz__zz_when_Fp16Ops_l300_5_3};
+  assign _zz__zz_when_Fp16Ops_l306_2_1 = ($signed(_zz__zz_when_Fp16Ops_l306_2_2) - $signed(8'h0c));
+  assign _zz__zz_when_Fp16Ops_l306_2_2 = ($signed(_zz__zz_when_Fp16Ops_l306_2_3) + $signed(_zz__zz_when_Fp16Ops_l306_2_5));
+  assign _zz__zz_when_Fp16Ops_l306_2_3 = _zz__zz_when_Fp16Ops_l306_2_4;
+  assign _zz__zz_when_Fp16Ops_l306_2_4 = {3'd0, _zz_when_Fp16Ops_l215_10};
+  assign _zz__zz_when_Fp16Ops_l306_2_5 = _zz__zz_when_Fp16Ops_l306_2_6;
+  assign _zz__zz_when_Fp16Ops_l306_2_6 = {4'd0, switch_Fp16Ops_l274_2};
+  assign _zz__zz_when_Fp16Ops_l306_2_7 = _zz__zz_when_Fp16Ops_l306_2_8;
+  assign _zz__zz_when_Fp16Ops_l306_2_9 = when_Fp16Ops_l300_2;
+  assign _zz__zz_when_Fp16Ops_l306_2_8 = {7'd0, _zz__zz_when_Fp16Ops_l306_2_9};
+  assign _zz__zz_add_result_1 = _zz_when_Fp16Ops_l306_2[4 : 0];
+  assign _zz__zz_when_Fp16Ops_l234_11 = {1'd0, _zz_when_Fp16Ops_l234_9};
+  assign _zz__zz_when_Fp16Ops_l234_11_1 = {1'd0, _zz_when_Fp16Ops_l234_10};
+  assign _zz__zz_when_Fp16Ops_l234_11_2 = {1'd0, _zz_when_Fp16Ops_l234_9};
+  assign _zz__zz_when_Fp16Ops_l234_11_3 = {1'd0, _zz_when_Fp16Ops_l234_10};
+  assign _zz__zz_when_Fp16Ops_l300_7_1 = _zz_when_Fp16Ops_l300_6[11 : 2];
+  assign _zz__zz_when_Fp16Ops_l300_7 = {1'd0, _zz__zz_when_Fp16Ops_l300_7_1};
+  assign _zz__zz_when_Fp16Ops_l300_7_3 = _zz_when_Fp16Ops_l300_6[1];
+  assign _zz__zz_when_Fp16Ops_l300_7_2 = {10'd0, _zz__zz_when_Fp16Ops_l300_7_3};
+  assign _zz__zz_when_Fp16Ops_l306_3_1 = ($signed(_zz__zz_when_Fp16Ops_l306_3_2) - $signed(8'h0c));
+  assign _zz__zz_when_Fp16Ops_l306_3_2 = ($signed(_zz__zz_when_Fp16Ops_l306_3_3) + $signed(_zz__zz_when_Fp16Ops_l306_3_5));
+  assign _zz__zz_when_Fp16Ops_l306_3_3 = _zz__zz_when_Fp16Ops_l306_3_4;
+  assign _zz__zz_when_Fp16Ops_l306_3_4 = {3'd0, _zz_when_Fp16Ops_l215_14};
+  assign _zz__zz_when_Fp16Ops_l306_3_5 = _zz__zz_when_Fp16Ops_l306_3_6;
+  assign _zz__zz_when_Fp16Ops_l306_3_6 = {4'd0, switch_Fp16Ops_l274_3};
+  assign _zz__zz_when_Fp16Ops_l306_3_7 = _zz__zz_when_Fp16Ops_l306_3_8;
+  assign _zz__zz_when_Fp16Ops_l306_3_9 = when_Fp16Ops_l300_3;
+  assign _zz__zz_when_Fp16Ops_l306_3_8 = {7'd0, _zz__zz_when_Fp16Ops_l306_3_9};
+  assign _zz__zz_sub_result_1 = _zz_when_Fp16Ops_l306_3[4 : 0];
+  assign _zz__zz_when_Fp16Ops_l123_29 = {1'd0, _zz_when_Fp16Ops_l123_27};
+  assign _zz__zz_when_Fp16Ops_l123_29_2 = _zz_when_Fp16Ops_l123_28;
+  assign _zz__zz_when_Fp16Ops_l123_29_1 = {10'd0, _zz__zz_when_Fp16Ops_l123_29_2};
+  assign _zz__zz_when_Fp16Ops_l130_9_1 = ($signed(_zz__zz_when_Fp16Ops_l130_9_2) + $signed(_zz__zz_when_Fp16Ops_l130_9_10));
+  assign _zz__zz_when_Fp16Ops_l130_9_2 = ($signed(_zz__zz_when_Fp16Ops_l130_9_3) - $signed(8'h0f));
+  assign _zz__zz_when_Fp16Ops_l130_9_3 = ($signed(_zz__zz_when_Fp16Ops_l130_9_4) + $signed(_zz__zz_when_Fp16Ops_l130_9_7));
+  assign _zz__zz_when_Fp16Ops_l130_9_4 = _zz__zz_when_Fp16Ops_l130_9_5;
+  assign _zz__zz_when_Fp16Ops_l130_9_6 = _zz_when_Fp16Ops_l78_18[14 : 10];
+  assign _zz__zz_when_Fp16Ops_l130_9_5 = {3'd0, _zz__zz_when_Fp16Ops_l130_9_6};
+  assign _zz__zz_when_Fp16Ops_l130_9_7 = _zz__zz_when_Fp16Ops_l130_9_8;
+  assign _zz__zz_when_Fp16Ops_l130_9_9 = _zz_when_Fp16Ops_l78_19[14 : 10];
+  assign _zz__zz_when_Fp16Ops_l130_9_8 = {3'd0, _zz__zz_when_Fp16Ops_l130_9_9};
+  assign _zz__zz_when_Fp16Ops_l130_9_10 = _zz__zz_when_Fp16Ops_l130_9_11;
+  assign _zz__zz_when_Fp16Ops_l130_9_12 = when_Fp16Ops_l110_9;
+  assign _zz__zz_when_Fp16Ops_l130_9_11 = {7'd0, _zz__zz_when_Fp16Ops_l130_9_12};
+  assign _zz__zz_when_Fp16Ops_l130_9_13 = _zz__zz_when_Fp16Ops_l130_9_14;
+  assign _zz__zz_when_Fp16Ops_l130_9_15 = when_Fp16Ops_l123_9;
+  assign _zz__zz_when_Fp16Ops_l130_9_14 = {7'd0, _zz__zz_when_Fp16Ops_l130_9_15};
+  assign _zz__zz_mul_result_1 = _zz_when_Fp16Ops_l130_9[4 : 0];
+  assign _zz__zz_when_Fp16Ops_l234_14 = {1'd0, _zz_when_Fp16Ops_l234_12};
+  assign _zz__zz_when_Fp16Ops_l234_14_1 = {1'd0, _zz_when_Fp16Ops_l234_13};
+  assign _zz__zz_when_Fp16Ops_l234_14_2 = {1'd0, _zz_when_Fp16Ops_l234_12};
+  assign _zz__zz_when_Fp16Ops_l234_14_3 = {1'd0, _zz_when_Fp16Ops_l234_13};
+  assign _zz__zz_when_Fp16Ops_l300_9_1 = _zz_when_Fp16Ops_l300_8[11 : 2];
+  assign _zz__zz_when_Fp16Ops_l300_9 = {1'd0, _zz__zz_when_Fp16Ops_l300_9_1};
+  assign _zz__zz_when_Fp16Ops_l300_9_3 = _zz_when_Fp16Ops_l300_8[1];
+  assign _zz__zz_when_Fp16Ops_l300_9_2 = {10'd0, _zz__zz_when_Fp16Ops_l300_9_3};
+  assign _zz__zz_when_Fp16Ops_l306_4_1 = ($signed(_zz__zz_when_Fp16Ops_l306_4_2) - $signed(8'h0c));
+  assign _zz__zz_when_Fp16Ops_l306_4_2 = ($signed(_zz__zz_when_Fp16Ops_l306_4_3) + $signed(_zz__zz_when_Fp16Ops_l306_4_5));
+  assign _zz__zz_when_Fp16Ops_l306_4_3 = _zz__zz_when_Fp16Ops_l306_4_4;
+  assign _zz__zz_when_Fp16Ops_l306_4_4 = {3'd0, _zz_when_Fp16Ops_l215_18};
+  assign _zz__zz_when_Fp16Ops_l306_4_5 = _zz__zz_when_Fp16Ops_l306_4_6;
+  assign _zz__zz_when_Fp16Ops_l306_4_6 = {4'd0, switch_Fp16Ops_l274_4};
+  assign _zz__zz_when_Fp16Ops_l306_4_7 = _zz__zz_when_Fp16Ops_l306_4_8;
+  assign _zz__zz_when_Fp16Ops_l306_4_9 = when_Fp16Ops_l300_4;
+  assign _zz__zz_when_Fp16Ops_l306_4_8 = {7'd0, _zz__zz_when_Fp16Ops_l306_4_9};
+  assign _zz__zz_add_result_2 = _zz_when_Fp16Ops_l306_4[4 : 0];
+  assign _zz__zz_when_Fp16Ops_l234_17 = {1'd0, _zz_when_Fp16Ops_l234_15};
+  assign _zz__zz_when_Fp16Ops_l234_17_1 = {1'd0, _zz_when_Fp16Ops_l234_16};
+  assign _zz__zz_when_Fp16Ops_l234_17_2 = {1'd0, _zz_when_Fp16Ops_l234_15};
+  assign _zz__zz_when_Fp16Ops_l234_17_3 = {1'd0, _zz_when_Fp16Ops_l234_16};
+  assign _zz__zz_when_Fp16Ops_l300_11_1 = _zz_when_Fp16Ops_l300_10[11 : 2];
+  assign _zz__zz_when_Fp16Ops_l300_11 = {1'd0, _zz__zz_when_Fp16Ops_l300_11_1};
+  assign _zz__zz_when_Fp16Ops_l300_11_3 = _zz_when_Fp16Ops_l300_10[1];
+  assign _zz__zz_when_Fp16Ops_l300_11_2 = {10'd0, _zz__zz_when_Fp16Ops_l300_11_3};
+  assign _zz__zz_when_Fp16Ops_l306_5_1 = ($signed(_zz__zz_when_Fp16Ops_l306_5_2) - $signed(8'h0c));
+  assign _zz__zz_when_Fp16Ops_l306_5_2 = ($signed(_zz__zz_when_Fp16Ops_l306_5_3) + $signed(_zz__zz_when_Fp16Ops_l306_5_5));
+  assign _zz__zz_when_Fp16Ops_l306_5_3 = _zz__zz_when_Fp16Ops_l306_5_4;
+  assign _zz__zz_when_Fp16Ops_l306_5_4 = {3'd0, _zz_when_Fp16Ops_l215_22};
+  assign _zz__zz_when_Fp16Ops_l306_5_5 = _zz__zz_when_Fp16Ops_l306_5_6;
+  assign _zz__zz_when_Fp16Ops_l306_5_6 = {4'd0, switch_Fp16Ops_l274_5};
+  assign _zz__zz_when_Fp16Ops_l306_5_7 = _zz__zz_when_Fp16Ops_l306_5_8;
+  assign _zz__zz_when_Fp16Ops_l306_5_9 = when_Fp16Ops_l300_5;
+  assign _zz__zz_when_Fp16Ops_l306_5_8 = {7'd0, _zz__zz_when_Fp16Ops_l306_5_9};
+  assign _zz__zz_sub_result_2 = _zz_when_Fp16Ops_l306_5[4 : 0];
+  assign _zz__zz_when_Fp16Ops_l123_32 = {1'd0, _zz_when_Fp16Ops_l123_30};
+  assign _zz__zz_when_Fp16Ops_l123_32_2 = _zz_when_Fp16Ops_l123_31;
+  assign _zz__zz_when_Fp16Ops_l123_32_1 = {10'd0, _zz__zz_when_Fp16Ops_l123_32_2};
+  assign _zz__zz_when_Fp16Ops_l130_10_1 = ($signed(_zz__zz_when_Fp16Ops_l130_10_2) + $signed(_zz__zz_when_Fp16Ops_l130_10_10));
+  assign _zz__zz_when_Fp16Ops_l130_10_2 = ($signed(_zz__zz_when_Fp16Ops_l130_10_3) - $signed(8'h0f));
+  assign _zz__zz_when_Fp16Ops_l130_10_3 = ($signed(_zz__zz_when_Fp16Ops_l130_10_4) + $signed(_zz__zz_when_Fp16Ops_l130_10_7));
+  assign _zz__zz_when_Fp16Ops_l130_10_4 = _zz__zz_when_Fp16Ops_l130_10_5;
+  assign _zz__zz_when_Fp16Ops_l130_10_6 = _zz_when_Fp16Ops_l78_20[14 : 10];
+  assign _zz__zz_when_Fp16Ops_l130_10_5 = {3'd0, _zz__zz_when_Fp16Ops_l130_10_6};
+  assign _zz__zz_when_Fp16Ops_l130_10_7 = _zz__zz_when_Fp16Ops_l130_10_8;
+  assign _zz__zz_when_Fp16Ops_l130_10_9 = _zz_when_Fp16Ops_l78_21[14 : 10];
+  assign _zz__zz_when_Fp16Ops_l130_10_8 = {3'd0, _zz__zz_when_Fp16Ops_l130_10_9};
+  assign _zz__zz_when_Fp16Ops_l130_10_10 = _zz__zz_when_Fp16Ops_l130_10_11;
+  assign _zz__zz_when_Fp16Ops_l130_10_12 = when_Fp16Ops_l110_10;
+  assign _zz__zz_when_Fp16Ops_l130_10_11 = {7'd0, _zz__zz_when_Fp16Ops_l130_10_12};
+  assign _zz__zz_when_Fp16Ops_l130_10_13 = _zz__zz_when_Fp16Ops_l130_10_14;
+  assign _zz__zz_when_Fp16Ops_l130_10_15 = when_Fp16Ops_l123_10;
+  assign _zz__zz_when_Fp16Ops_l130_10_14 = {7'd0, _zz__zz_when_Fp16Ops_l130_10_15};
+  assign _zz__zz_mul_result_2 = _zz_when_Fp16Ops_l130_10[4 : 0];
+  assign _zz__zz_when_Fp16Ops_l234_20 = {1'd0, _zz_when_Fp16Ops_l234_18};
+  assign _zz__zz_when_Fp16Ops_l234_20_1 = {1'd0, _zz_when_Fp16Ops_l234_19};
+  assign _zz__zz_when_Fp16Ops_l234_20_2 = {1'd0, _zz_when_Fp16Ops_l234_18};
+  assign _zz__zz_when_Fp16Ops_l234_20_3 = {1'd0, _zz_when_Fp16Ops_l234_19};
+  assign _zz__zz_when_Fp16Ops_l300_13_1 = _zz_when_Fp16Ops_l300_12[11 : 2];
+  assign _zz__zz_when_Fp16Ops_l300_13 = {1'd0, _zz__zz_when_Fp16Ops_l300_13_1};
+  assign _zz__zz_when_Fp16Ops_l300_13_3 = _zz_when_Fp16Ops_l300_12[1];
+  assign _zz__zz_when_Fp16Ops_l300_13_2 = {10'd0, _zz__zz_when_Fp16Ops_l300_13_3};
+  assign _zz__zz_when_Fp16Ops_l306_6_1 = ($signed(_zz__zz_when_Fp16Ops_l306_6_2) - $signed(8'h0c));
+  assign _zz__zz_when_Fp16Ops_l306_6_2 = ($signed(_zz__zz_when_Fp16Ops_l306_6_3) + $signed(_zz__zz_when_Fp16Ops_l306_6_5));
+  assign _zz__zz_when_Fp16Ops_l306_6_3 = _zz__zz_when_Fp16Ops_l306_6_4;
+  assign _zz__zz_when_Fp16Ops_l306_6_4 = {3'd0, _zz_when_Fp16Ops_l215_26};
+  assign _zz__zz_when_Fp16Ops_l306_6_5 = _zz__zz_when_Fp16Ops_l306_6_6;
+  assign _zz__zz_when_Fp16Ops_l306_6_6 = {4'd0, switch_Fp16Ops_l274_6};
+  assign _zz__zz_when_Fp16Ops_l306_6_7 = _zz__zz_when_Fp16Ops_l306_6_8;
+  assign _zz__zz_when_Fp16Ops_l306_6_9 = when_Fp16Ops_l300_6;
+  assign _zz__zz_when_Fp16Ops_l306_6_8 = {7'd0, _zz__zz_when_Fp16Ops_l306_6_9};
+  assign _zz__zz_add_result_3 = _zz_when_Fp16Ops_l306_6[4 : 0];
+  assign _zz__zz_when_Fp16Ops_l234_23 = {1'd0, _zz_when_Fp16Ops_l234_21};
+  assign _zz__zz_when_Fp16Ops_l234_23_1 = {1'd0, _zz_when_Fp16Ops_l234_22};
+  assign _zz__zz_when_Fp16Ops_l234_23_2 = {1'd0, _zz_when_Fp16Ops_l234_21};
+  assign _zz__zz_when_Fp16Ops_l234_23_3 = {1'd0, _zz_when_Fp16Ops_l234_22};
+  assign _zz__zz_when_Fp16Ops_l300_15_1 = _zz_when_Fp16Ops_l300_14[11 : 2];
+  assign _zz__zz_when_Fp16Ops_l300_15 = {1'd0, _zz__zz_when_Fp16Ops_l300_15_1};
+  assign _zz__zz_when_Fp16Ops_l300_15_3 = _zz_when_Fp16Ops_l300_14[1];
+  assign _zz__zz_when_Fp16Ops_l300_15_2 = {10'd0, _zz__zz_when_Fp16Ops_l300_15_3};
+  assign _zz__zz_when_Fp16Ops_l306_7_1 = ($signed(_zz__zz_when_Fp16Ops_l306_7_2) - $signed(8'h0c));
+  assign _zz__zz_when_Fp16Ops_l306_7_2 = ($signed(_zz__zz_when_Fp16Ops_l306_7_3) + $signed(_zz__zz_when_Fp16Ops_l306_7_5));
+  assign _zz__zz_when_Fp16Ops_l306_7_3 = _zz__zz_when_Fp16Ops_l306_7_4;
+  assign _zz__zz_when_Fp16Ops_l306_7_4 = {3'd0, _zz_when_Fp16Ops_l215_30};
+  assign _zz__zz_when_Fp16Ops_l306_7_5 = _zz__zz_when_Fp16Ops_l306_7_6;
+  assign _zz__zz_when_Fp16Ops_l306_7_6 = {4'd0, switch_Fp16Ops_l274_7};
+  assign _zz__zz_when_Fp16Ops_l306_7_7 = _zz__zz_when_Fp16Ops_l306_7_8;
+  assign _zz__zz_when_Fp16Ops_l306_7_9 = when_Fp16Ops_l300_7;
+  assign _zz__zz_when_Fp16Ops_l306_7_8 = {7'd0, _zz__zz_when_Fp16Ops_l306_7_9};
+  assign _zz__zz_sub_result_3 = _zz_when_Fp16Ops_l306_7[4 : 0];
+  assign _zz__zz_when_Fp16Ops_l123_35 = {1'd0, _zz_when_Fp16Ops_l123_33};
+  assign _zz__zz_when_Fp16Ops_l123_35_2 = _zz_when_Fp16Ops_l123_34;
+  assign _zz__zz_when_Fp16Ops_l123_35_1 = {10'd0, _zz__zz_when_Fp16Ops_l123_35_2};
+  assign _zz__zz_when_Fp16Ops_l130_11_1 = ($signed(_zz__zz_when_Fp16Ops_l130_11_2) + $signed(_zz__zz_when_Fp16Ops_l130_11_10));
+  assign _zz__zz_when_Fp16Ops_l130_11_2 = ($signed(_zz__zz_when_Fp16Ops_l130_11_3) - $signed(8'h0f));
+  assign _zz__zz_when_Fp16Ops_l130_11_3 = ($signed(_zz__zz_when_Fp16Ops_l130_11_4) + $signed(_zz__zz_when_Fp16Ops_l130_11_7));
+  assign _zz__zz_when_Fp16Ops_l130_11_4 = _zz__zz_when_Fp16Ops_l130_11_5;
+  assign _zz__zz_when_Fp16Ops_l130_11_6 = _zz_when_Fp16Ops_l78_22[14 : 10];
+  assign _zz__zz_when_Fp16Ops_l130_11_5 = {3'd0, _zz__zz_when_Fp16Ops_l130_11_6};
+  assign _zz__zz_when_Fp16Ops_l130_11_7 = _zz__zz_when_Fp16Ops_l130_11_8;
+  assign _zz__zz_when_Fp16Ops_l130_11_9 = _zz_when_Fp16Ops_l78_23[14 : 10];
+  assign _zz__zz_when_Fp16Ops_l130_11_8 = {3'd0, _zz__zz_when_Fp16Ops_l130_11_9};
+  assign _zz__zz_when_Fp16Ops_l130_11_10 = _zz__zz_when_Fp16Ops_l130_11_11;
+  assign _zz__zz_when_Fp16Ops_l130_11_12 = when_Fp16Ops_l110_11;
+  assign _zz__zz_when_Fp16Ops_l130_11_11 = {7'd0, _zz__zz_when_Fp16Ops_l130_11_12};
+  assign _zz__zz_when_Fp16Ops_l130_11_13 = _zz__zz_when_Fp16Ops_l130_11_14;
+  assign _zz__zz_when_Fp16Ops_l130_11_15 = when_Fp16Ops_l123_11;
+  assign _zz__zz_when_Fp16Ops_l130_11_14 = {7'd0, _zz__zz_when_Fp16Ops_l130_11_15};
+  assign _zz__zz_mul_result_3 = _zz_when_Fp16Ops_l130_11[4 : 0];
+  assign _zz__zz_when_Fp16Ops_l234_26 = {1'd0, _zz_when_Fp16Ops_l234_24};
+  assign _zz__zz_when_Fp16Ops_l234_26_1 = {1'd0, _zz_when_Fp16Ops_l234_25};
+  assign _zz__zz_when_Fp16Ops_l234_26_2 = {1'd0, _zz_when_Fp16Ops_l234_24};
+  assign _zz__zz_when_Fp16Ops_l234_26_3 = {1'd0, _zz_when_Fp16Ops_l234_25};
+  assign _zz__zz_when_Fp16Ops_l300_17_1 = _zz_when_Fp16Ops_l300_16[11 : 2];
+  assign _zz__zz_when_Fp16Ops_l300_17 = {1'd0, _zz__zz_when_Fp16Ops_l300_17_1};
+  assign _zz__zz_when_Fp16Ops_l300_17_3 = _zz_when_Fp16Ops_l300_16[1];
+  assign _zz__zz_when_Fp16Ops_l300_17_2 = {10'd0, _zz__zz_when_Fp16Ops_l300_17_3};
+  assign _zz__zz_when_Fp16Ops_l306_8_1 = ($signed(_zz__zz_when_Fp16Ops_l306_8_2) - $signed(8'h0c));
+  assign _zz__zz_when_Fp16Ops_l306_8_2 = ($signed(_zz__zz_when_Fp16Ops_l306_8_3) + $signed(_zz__zz_when_Fp16Ops_l306_8_5));
+  assign _zz__zz_when_Fp16Ops_l306_8_3 = _zz__zz_when_Fp16Ops_l306_8_4;
+  assign _zz__zz_when_Fp16Ops_l306_8_4 = {3'd0, _zz_when_Fp16Ops_l215_34};
+  assign _zz__zz_when_Fp16Ops_l306_8_5 = _zz__zz_when_Fp16Ops_l306_8_6;
+  assign _zz__zz_when_Fp16Ops_l306_8_6 = {4'd0, switch_Fp16Ops_l274_8};
+  assign _zz__zz_when_Fp16Ops_l306_8_7 = _zz__zz_when_Fp16Ops_l306_8_8;
+  assign _zz__zz_when_Fp16Ops_l306_8_9 = when_Fp16Ops_l300_8;
+  assign _zz__zz_when_Fp16Ops_l306_8_8 = {7'd0, _zz__zz_when_Fp16Ops_l306_8_9};
+  assign _zz__zz_add_result_4 = _zz_when_Fp16Ops_l306_8[4 : 0];
+  assign _zz__zz_when_Fp16Ops_l234_29 = {1'd0, _zz_when_Fp16Ops_l234_27};
+  assign _zz__zz_when_Fp16Ops_l234_29_1 = {1'd0, _zz_when_Fp16Ops_l234_28};
+  assign _zz__zz_when_Fp16Ops_l234_29_2 = {1'd0, _zz_when_Fp16Ops_l234_27};
+  assign _zz__zz_when_Fp16Ops_l234_29_3 = {1'd0, _zz_when_Fp16Ops_l234_28};
+  assign _zz__zz_when_Fp16Ops_l300_19_1 = _zz_when_Fp16Ops_l300_18[11 : 2];
+  assign _zz__zz_when_Fp16Ops_l300_19 = {1'd0, _zz__zz_when_Fp16Ops_l300_19_1};
+  assign _zz__zz_when_Fp16Ops_l300_19_3 = _zz_when_Fp16Ops_l300_18[1];
+  assign _zz__zz_when_Fp16Ops_l300_19_2 = {10'd0, _zz__zz_when_Fp16Ops_l300_19_3};
+  assign _zz__zz_when_Fp16Ops_l306_9 = ($signed(_zz__zz_when_Fp16Ops_l306_9_1) - $signed(8'h0c));
+  assign _zz__zz_when_Fp16Ops_l306_9_1 = ($signed(_zz__zz_when_Fp16Ops_l306_9_2) + $signed(_zz__zz_when_Fp16Ops_l306_9_4));
+  assign _zz__zz_when_Fp16Ops_l306_9_2 = _zz__zz_when_Fp16Ops_l306_9_3;
+  assign _zz__zz_when_Fp16Ops_l306_9_3 = {3'd0, _zz_when_Fp16Ops_l215_38};
+  assign _zz__zz_when_Fp16Ops_l306_9_4 = _zz__zz_when_Fp16Ops_l306_9_5;
+  assign _zz__zz_when_Fp16Ops_l306_9_5 = {4'd0, switch_Fp16Ops_l274_9};
+  assign _zz__zz_when_Fp16Ops_l306_9_6 = _zz__zz_when_Fp16Ops_l306_9_7;
+  assign _zz__zz_when_Fp16Ops_l306_9_8 = when_Fp16Ops_l300_9;
+  assign _zz__zz_when_Fp16Ops_l306_9_7 = {7'd0, _zz__zz_when_Fp16Ops_l306_9_8};
+  assign _zz__zz_sub_result_4 = _zz_when_Fp16Ops_l306_9[4 : 0];
+  assign _zz__zz_when_Fp16Ops_l123_38 = {1'd0, _zz_when_Fp16Ops_l123_36};
+  assign _zz__zz_when_Fp16Ops_l123_38_2 = _zz_when_Fp16Ops_l123_37;
+  assign _zz__zz_when_Fp16Ops_l123_38_1 = {10'd0, _zz__zz_when_Fp16Ops_l123_38_2};
+  assign _zz__zz_when_Fp16Ops_l130_12_1 = ($signed(_zz__zz_when_Fp16Ops_l130_12_2) + $signed(_zz__zz_when_Fp16Ops_l130_12_10));
+  assign _zz__zz_when_Fp16Ops_l130_12_2 = ($signed(_zz__zz_when_Fp16Ops_l130_12_3) - $signed(8'h0f));
+  assign _zz__zz_when_Fp16Ops_l130_12_3 = ($signed(_zz__zz_when_Fp16Ops_l130_12_4) + $signed(_zz__zz_when_Fp16Ops_l130_12_7));
+  assign _zz__zz_when_Fp16Ops_l130_12_4 = _zz__zz_when_Fp16Ops_l130_12_5;
+  assign _zz__zz_when_Fp16Ops_l130_12_6 = _zz_when_Fp16Ops_l78_24[14 : 10];
+  assign _zz__zz_when_Fp16Ops_l130_12_5 = {3'd0, _zz__zz_when_Fp16Ops_l130_12_6};
+  assign _zz__zz_when_Fp16Ops_l130_12_7 = _zz__zz_when_Fp16Ops_l130_12_8;
+  assign _zz__zz_when_Fp16Ops_l130_12_9 = _zz_when_Fp16Ops_l78_25[14 : 10];
+  assign _zz__zz_when_Fp16Ops_l130_12_8 = {3'd0, _zz__zz_when_Fp16Ops_l130_12_9};
+  assign _zz__zz_when_Fp16Ops_l130_12_10 = _zz__zz_when_Fp16Ops_l130_12_11;
+  assign _zz__zz_when_Fp16Ops_l130_12_12 = when_Fp16Ops_l110_12;
+  assign _zz__zz_when_Fp16Ops_l130_12_11 = {7'd0, _zz__zz_when_Fp16Ops_l130_12_12};
+  assign _zz__zz_when_Fp16Ops_l130_12_13 = _zz__zz_when_Fp16Ops_l130_12_14;
+  assign _zz__zz_when_Fp16Ops_l130_12_15 = when_Fp16Ops_l123_12;
+  assign _zz__zz_when_Fp16Ops_l130_12_14 = {7'd0, _zz__zz_when_Fp16Ops_l130_12_15};
+  assign _zz__zz_mul_result_4 = _zz_when_Fp16Ops_l130_12[4 : 0];
+  assign _zz__zz_when_Fp16Ops_l234_32 = {1'd0, _zz_when_Fp16Ops_l234_30};
+  assign _zz__zz_when_Fp16Ops_l234_32_1 = {1'd0, _zz_when_Fp16Ops_l234_31};
+  assign _zz__zz_when_Fp16Ops_l234_32_2 = {1'd0, _zz_when_Fp16Ops_l234_30};
+  assign _zz__zz_when_Fp16Ops_l234_32_3 = {1'd0, _zz_when_Fp16Ops_l234_31};
+  assign _zz__zz_when_Fp16Ops_l300_21_1 = _zz_when_Fp16Ops_l300_20[11 : 2];
+  assign _zz__zz_when_Fp16Ops_l300_21 = {1'd0, _zz__zz_when_Fp16Ops_l300_21_1};
+  assign _zz__zz_when_Fp16Ops_l300_21_3 = _zz_when_Fp16Ops_l300_20[1];
+  assign _zz__zz_when_Fp16Ops_l300_21_2 = {10'd0, _zz__zz_when_Fp16Ops_l300_21_3};
+  assign _zz__zz_when_Fp16Ops_l306_10 = ($signed(_zz__zz_when_Fp16Ops_l306_10_1) - $signed(8'h0c));
+  assign _zz__zz_when_Fp16Ops_l306_10_1 = ($signed(_zz__zz_when_Fp16Ops_l306_10_2) + $signed(_zz__zz_when_Fp16Ops_l306_10_4));
+  assign _zz__zz_when_Fp16Ops_l306_10_2 = _zz__zz_when_Fp16Ops_l306_10_3;
+  assign _zz__zz_when_Fp16Ops_l306_10_3 = {3'd0, _zz_when_Fp16Ops_l215_42};
+  assign _zz__zz_when_Fp16Ops_l306_10_4 = _zz__zz_when_Fp16Ops_l306_10_5;
+  assign _zz__zz_when_Fp16Ops_l306_10_5 = {4'd0, switch_Fp16Ops_l274_10};
+  assign _zz__zz_when_Fp16Ops_l306_10_6 = _zz__zz_when_Fp16Ops_l306_10_7;
+  assign _zz__zz_when_Fp16Ops_l306_10_8 = when_Fp16Ops_l300_10;
+  assign _zz__zz_when_Fp16Ops_l306_10_7 = {7'd0, _zz__zz_when_Fp16Ops_l306_10_8};
+  assign _zz__zz_add_result_5 = _zz_when_Fp16Ops_l306_10[4 : 0];
+  assign _zz__zz_when_Fp16Ops_l234_35 = {1'd0, _zz_when_Fp16Ops_l234_33};
+  assign _zz__zz_when_Fp16Ops_l234_35_1 = {1'd0, _zz_when_Fp16Ops_l234_34};
+  assign _zz__zz_when_Fp16Ops_l234_35_2 = {1'd0, _zz_when_Fp16Ops_l234_33};
+  assign _zz__zz_when_Fp16Ops_l234_35_3 = {1'd0, _zz_when_Fp16Ops_l234_34};
+  assign _zz__zz_when_Fp16Ops_l300_23_1 = _zz_when_Fp16Ops_l300_22[11 : 2];
+  assign _zz__zz_when_Fp16Ops_l300_23 = {1'd0, _zz__zz_when_Fp16Ops_l300_23_1};
+  assign _zz__zz_when_Fp16Ops_l300_23_3 = _zz_when_Fp16Ops_l300_22[1];
+  assign _zz__zz_when_Fp16Ops_l300_23_2 = {10'd0, _zz__zz_when_Fp16Ops_l300_23_3};
+  assign _zz__zz_when_Fp16Ops_l306_11 = ($signed(_zz__zz_when_Fp16Ops_l306_11_1) - $signed(8'h0c));
+  assign _zz__zz_when_Fp16Ops_l306_11_1 = ($signed(_zz__zz_when_Fp16Ops_l306_11_2) + $signed(_zz__zz_when_Fp16Ops_l306_11_4));
+  assign _zz__zz_when_Fp16Ops_l306_11_2 = _zz__zz_when_Fp16Ops_l306_11_3;
+  assign _zz__zz_when_Fp16Ops_l306_11_3 = {3'd0, _zz_when_Fp16Ops_l215_46};
+  assign _zz__zz_when_Fp16Ops_l306_11_4 = _zz__zz_when_Fp16Ops_l306_11_5;
+  assign _zz__zz_when_Fp16Ops_l306_11_5 = {4'd0, switch_Fp16Ops_l274_11};
+  assign _zz__zz_when_Fp16Ops_l306_11_6 = _zz__zz_when_Fp16Ops_l306_11_7;
+  assign _zz__zz_when_Fp16Ops_l306_11_8 = when_Fp16Ops_l300_11;
+  assign _zz__zz_when_Fp16Ops_l306_11_7 = {7'd0, _zz__zz_when_Fp16Ops_l306_11_8};
+  assign _zz__zz_sub_result_5 = _zz_when_Fp16Ops_l306_11[4 : 0];
+  assign _zz__zz_when_Fp16Ops_l123_41 = {1'd0, _zz_when_Fp16Ops_l123_39};
+  assign _zz__zz_when_Fp16Ops_l123_41_2 = _zz_when_Fp16Ops_l123_40;
+  assign _zz__zz_when_Fp16Ops_l123_41_1 = {10'd0, _zz__zz_when_Fp16Ops_l123_41_2};
+  assign _zz__zz_when_Fp16Ops_l130_13_1 = ($signed(_zz__zz_when_Fp16Ops_l130_13_2) + $signed(_zz__zz_when_Fp16Ops_l130_13_10));
+  assign _zz__zz_when_Fp16Ops_l130_13_2 = ($signed(_zz__zz_when_Fp16Ops_l130_13_3) - $signed(8'h0f));
+  assign _zz__zz_when_Fp16Ops_l130_13_3 = ($signed(_zz__zz_when_Fp16Ops_l130_13_4) + $signed(_zz__zz_when_Fp16Ops_l130_13_7));
+  assign _zz__zz_when_Fp16Ops_l130_13_4 = _zz__zz_when_Fp16Ops_l130_13_5;
+  assign _zz__zz_when_Fp16Ops_l130_13_6 = _zz_when_Fp16Ops_l78_26[14 : 10];
+  assign _zz__zz_when_Fp16Ops_l130_13_5 = {3'd0, _zz__zz_when_Fp16Ops_l130_13_6};
+  assign _zz__zz_when_Fp16Ops_l130_13_7 = _zz__zz_when_Fp16Ops_l130_13_8;
+  assign _zz__zz_when_Fp16Ops_l130_13_9 = _zz_when_Fp16Ops_l78_27[14 : 10];
+  assign _zz__zz_when_Fp16Ops_l130_13_8 = {3'd0, _zz__zz_when_Fp16Ops_l130_13_9};
+  assign _zz__zz_when_Fp16Ops_l130_13_10 = _zz__zz_when_Fp16Ops_l130_13_11;
+  assign _zz__zz_when_Fp16Ops_l130_13_12 = when_Fp16Ops_l110_13;
+  assign _zz__zz_when_Fp16Ops_l130_13_11 = {7'd0, _zz__zz_when_Fp16Ops_l130_13_12};
+  assign _zz__zz_when_Fp16Ops_l130_13_13 = _zz__zz_when_Fp16Ops_l130_13_14;
+  assign _zz__zz_when_Fp16Ops_l130_13_15 = when_Fp16Ops_l123_13;
+  assign _zz__zz_when_Fp16Ops_l130_13_14 = {7'd0, _zz__zz_when_Fp16Ops_l130_13_15};
+  assign _zz__zz_mul_result_5 = _zz_when_Fp16Ops_l130_13[4 : 0];
+  assign _zz__zz_when_Fp16Ops_l234_38 = {1'd0, _zz_when_Fp16Ops_l234_36};
+  assign _zz__zz_when_Fp16Ops_l234_38_1 = {1'd0, _zz_when_Fp16Ops_l234_37};
+  assign _zz__zz_when_Fp16Ops_l234_38_2 = {1'd0, _zz_when_Fp16Ops_l234_36};
+  assign _zz__zz_when_Fp16Ops_l234_38_3 = {1'd0, _zz_when_Fp16Ops_l234_37};
+  assign _zz__zz_when_Fp16Ops_l300_25_1 = _zz_when_Fp16Ops_l300_24[11 : 2];
+  assign _zz__zz_when_Fp16Ops_l300_25 = {1'd0, _zz__zz_when_Fp16Ops_l300_25_1};
+  assign _zz__zz_when_Fp16Ops_l300_25_3 = _zz_when_Fp16Ops_l300_24[1];
+  assign _zz__zz_when_Fp16Ops_l300_25_2 = {10'd0, _zz__zz_when_Fp16Ops_l300_25_3};
+  assign _zz__zz_when_Fp16Ops_l306_12 = ($signed(_zz__zz_when_Fp16Ops_l306_12_1) - $signed(8'h0c));
+  assign _zz__zz_when_Fp16Ops_l306_12_1 = ($signed(_zz__zz_when_Fp16Ops_l306_12_2) + $signed(_zz__zz_when_Fp16Ops_l306_12_4));
+  assign _zz__zz_when_Fp16Ops_l306_12_2 = _zz__zz_when_Fp16Ops_l306_12_3;
+  assign _zz__zz_when_Fp16Ops_l306_12_3 = {3'd0, _zz_when_Fp16Ops_l215_50};
+  assign _zz__zz_when_Fp16Ops_l306_12_4 = _zz__zz_when_Fp16Ops_l306_12_5;
+  assign _zz__zz_when_Fp16Ops_l306_12_5 = {4'd0, switch_Fp16Ops_l274_12};
+  assign _zz__zz_when_Fp16Ops_l306_12_6 = _zz__zz_when_Fp16Ops_l306_12_7;
+  assign _zz__zz_when_Fp16Ops_l306_12_8 = when_Fp16Ops_l300_12;
+  assign _zz__zz_when_Fp16Ops_l306_12_7 = {7'd0, _zz__zz_when_Fp16Ops_l306_12_8};
+  assign _zz__zz_add_result_6 = _zz_when_Fp16Ops_l306_12[4 : 0];
+  assign _zz__zz_when_Fp16Ops_l234_41 = {1'd0, _zz_when_Fp16Ops_l234_39};
+  assign _zz__zz_when_Fp16Ops_l234_41_1 = {1'd0, _zz_when_Fp16Ops_l234_40};
+  assign _zz__zz_when_Fp16Ops_l234_41_2 = {1'd0, _zz_when_Fp16Ops_l234_39};
+  assign _zz__zz_when_Fp16Ops_l234_41_3 = {1'd0, _zz_when_Fp16Ops_l234_40};
+  assign _zz__zz_when_Fp16Ops_l300_27_1 = _zz_when_Fp16Ops_l300_26[11 : 2];
+  assign _zz__zz_when_Fp16Ops_l300_27 = {1'd0, _zz__zz_when_Fp16Ops_l300_27_1};
+  assign _zz__zz_when_Fp16Ops_l300_27_3 = _zz_when_Fp16Ops_l300_26[1];
+  assign _zz__zz_when_Fp16Ops_l300_27_2 = {10'd0, _zz__zz_when_Fp16Ops_l300_27_3};
+  assign _zz__zz_when_Fp16Ops_l306_13 = ($signed(_zz__zz_when_Fp16Ops_l306_13_1) - $signed(8'h0c));
+  assign _zz__zz_when_Fp16Ops_l306_13_1 = ($signed(_zz__zz_when_Fp16Ops_l306_13_2) + $signed(_zz__zz_when_Fp16Ops_l306_13_4));
+  assign _zz__zz_when_Fp16Ops_l306_13_2 = _zz__zz_when_Fp16Ops_l306_13_3;
+  assign _zz__zz_when_Fp16Ops_l306_13_3 = {3'd0, _zz_when_Fp16Ops_l215_54};
+  assign _zz__zz_when_Fp16Ops_l306_13_4 = _zz__zz_when_Fp16Ops_l306_13_5;
+  assign _zz__zz_when_Fp16Ops_l306_13_5 = {4'd0, switch_Fp16Ops_l274_13};
+  assign _zz__zz_when_Fp16Ops_l306_13_6 = _zz__zz_when_Fp16Ops_l306_13_7;
+  assign _zz__zz_when_Fp16Ops_l306_13_8 = when_Fp16Ops_l300_13;
+  assign _zz__zz_when_Fp16Ops_l306_13_7 = {7'd0, _zz__zz_when_Fp16Ops_l306_13_8};
+  assign _zz__zz_sub_result_6 = _zz_when_Fp16Ops_l306_13[4 : 0];
+  assign _zz__zz_when_Fp16Ops_l123_44 = {1'd0, _zz_when_Fp16Ops_l123_42};
+  assign _zz__zz_when_Fp16Ops_l123_44_2 = _zz_when_Fp16Ops_l123_43;
+  assign _zz__zz_when_Fp16Ops_l123_44_1 = {10'd0, _zz__zz_when_Fp16Ops_l123_44_2};
+  assign _zz__zz_when_Fp16Ops_l130_14_1 = ($signed(_zz__zz_when_Fp16Ops_l130_14_2) + $signed(_zz__zz_when_Fp16Ops_l130_14_10));
+  assign _zz__zz_when_Fp16Ops_l130_14_2 = ($signed(_zz__zz_when_Fp16Ops_l130_14_3) - $signed(8'h0f));
+  assign _zz__zz_when_Fp16Ops_l130_14_3 = ($signed(_zz__zz_when_Fp16Ops_l130_14_4) + $signed(_zz__zz_when_Fp16Ops_l130_14_7));
+  assign _zz__zz_when_Fp16Ops_l130_14_4 = _zz__zz_when_Fp16Ops_l130_14_5;
+  assign _zz__zz_when_Fp16Ops_l130_14_6 = _zz_when_Fp16Ops_l78_28[14 : 10];
+  assign _zz__zz_when_Fp16Ops_l130_14_5 = {3'd0, _zz__zz_when_Fp16Ops_l130_14_6};
+  assign _zz__zz_when_Fp16Ops_l130_14_7 = _zz__zz_when_Fp16Ops_l130_14_8;
+  assign _zz__zz_when_Fp16Ops_l130_14_9 = _zz_when_Fp16Ops_l78_29[14 : 10];
+  assign _zz__zz_when_Fp16Ops_l130_14_8 = {3'd0, _zz__zz_when_Fp16Ops_l130_14_9};
+  assign _zz__zz_when_Fp16Ops_l130_14_10 = _zz__zz_when_Fp16Ops_l130_14_11;
+  assign _zz__zz_when_Fp16Ops_l130_14_12 = when_Fp16Ops_l110_14;
+  assign _zz__zz_when_Fp16Ops_l130_14_11 = {7'd0, _zz__zz_when_Fp16Ops_l130_14_12};
+  assign _zz__zz_when_Fp16Ops_l130_14_13 = _zz__zz_when_Fp16Ops_l130_14_14;
+  assign _zz__zz_when_Fp16Ops_l130_14_15 = when_Fp16Ops_l123_14;
+  assign _zz__zz_when_Fp16Ops_l130_14_14 = {7'd0, _zz__zz_when_Fp16Ops_l130_14_15};
+  assign _zz__zz_mul_result_6 = _zz_when_Fp16Ops_l130_14[4 : 0];
+  assign _zz__zz_when_Fp16Ops_l234_44 = {1'd0, _zz_when_Fp16Ops_l234_42};
+  assign _zz__zz_when_Fp16Ops_l234_44_1 = {1'd0, _zz_when_Fp16Ops_l234_43};
+  assign _zz__zz_when_Fp16Ops_l234_44_2 = {1'd0, _zz_when_Fp16Ops_l234_42};
+  assign _zz__zz_when_Fp16Ops_l234_44_3 = {1'd0, _zz_when_Fp16Ops_l234_43};
+  assign _zz__zz_when_Fp16Ops_l300_29_1 = _zz_when_Fp16Ops_l300_28[11 : 2];
+  assign _zz__zz_when_Fp16Ops_l300_29 = {1'd0, _zz__zz_when_Fp16Ops_l300_29_1};
+  assign _zz__zz_when_Fp16Ops_l300_29_3 = _zz_when_Fp16Ops_l300_28[1];
+  assign _zz__zz_when_Fp16Ops_l300_29_2 = {10'd0, _zz__zz_when_Fp16Ops_l300_29_3};
+  assign _zz__zz_when_Fp16Ops_l306_14 = ($signed(_zz__zz_when_Fp16Ops_l306_14_1) - $signed(8'h0c));
+  assign _zz__zz_when_Fp16Ops_l306_14_1 = ($signed(_zz__zz_when_Fp16Ops_l306_14_2) + $signed(_zz__zz_when_Fp16Ops_l306_14_4));
+  assign _zz__zz_when_Fp16Ops_l306_14_2 = _zz__zz_when_Fp16Ops_l306_14_3;
+  assign _zz__zz_when_Fp16Ops_l306_14_3 = {3'd0, _zz_when_Fp16Ops_l215_58};
+  assign _zz__zz_when_Fp16Ops_l306_14_4 = _zz__zz_when_Fp16Ops_l306_14_5;
+  assign _zz__zz_when_Fp16Ops_l306_14_5 = {4'd0, switch_Fp16Ops_l274_14};
+  assign _zz__zz_when_Fp16Ops_l306_14_6 = _zz__zz_when_Fp16Ops_l306_14_7;
+  assign _zz__zz_when_Fp16Ops_l306_14_8 = when_Fp16Ops_l300_14;
+  assign _zz__zz_when_Fp16Ops_l306_14_7 = {7'd0, _zz__zz_when_Fp16Ops_l306_14_8};
+  assign _zz__zz_add_result_7 = _zz_when_Fp16Ops_l306_14[4 : 0];
+  assign _zz__zz_when_Fp16Ops_l234_47 = {1'd0, _zz_when_Fp16Ops_l234_45};
+  assign _zz__zz_when_Fp16Ops_l234_47_1 = {1'd0, _zz_when_Fp16Ops_l234_46};
+  assign _zz__zz_when_Fp16Ops_l234_47_2 = {1'd0, _zz_when_Fp16Ops_l234_45};
+  assign _zz__zz_when_Fp16Ops_l234_47_3 = {1'd0, _zz_when_Fp16Ops_l234_46};
+  assign _zz__zz_when_Fp16Ops_l300_31_1 = _zz_when_Fp16Ops_l300_30[11 : 2];
+  assign _zz__zz_when_Fp16Ops_l300_31 = {1'd0, _zz__zz_when_Fp16Ops_l300_31_1};
+  assign _zz__zz_when_Fp16Ops_l300_31_3 = _zz_when_Fp16Ops_l300_30[1];
+  assign _zz__zz_when_Fp16Ops_l300_31_2 = {10'd0, _zz__zz_when_Fp16Ops_l300_31_3};
+  assign _zz__zz_when_Fp16Ops_l306_15 = ($signed(_zz__zz_when_Fp16Ops_l306_15_1) - $signed(8'h0c));
+  assign _zz__zz_when_Fp16Ops_l306_15_1 = ($signed(_zz__zz_when_Fp16Ops_l306_15_2) + $signed(_zz__zz_when_Fp16Ops_l306_15_4));
+  assign _zz__zz_when_Fp16Ops_l306_15_2 = _zz__zz_when_Fp16Ops_l306_15_3;
+  assign _zz__zz_when_Fp16Ops_l306_15_3 = {3'd0, _zz_when_Fp16Ops_l215_62};
+  assign _zz__zz_when_Fp16Ops_l306_15_4 = _zz__zz_when_Fp16Ops_l306_15_5;
+  assign _zz__zz_when_Fp16Ops_l306_15_5 = {4'd0, switch_Fp16Ops_l274_15};
+  assign _zz__zz_when_Fp16Ops_l306_15_6 = _zz__zz_when_Fp16Ops_l306_15_7;
+  assign _zz__zz_when_Fp16Ops_l306_15_8 = when_Fp16Ops_l300_15;
+  assign _zz__zz_when_Fp16Ops_l306_15_7 = {7'd0, _zz__zz_when_Fp16Ops_l306_15_8};
+  assign _zz__zz_sub_result_7 = _zz_when_Fp16Ops_l306_15[4 : 0];
+  assign _zz__zz_when_Fp16Ops_l123_47 = {1'd0, _zz_when_Fp16Ops_l123_45};
+  assign _zz__zz_when_Fp16Ops_l123_47_2 = _zz_when_Fp16Ops_l123_46;
+  assign _zz__zz_when_Fp16Ops_l123_47_1 = {10'd0, _zz__zz_when_Fp16Ops_l123_47_2};
+  assign _zz__zz_when_Fp16Ops_l130_15 = ($signed(_zz__zz_when_Fp16Ops_l130_15_1) + $signed(_zz__zz_when_Fp16Ops_l130_15_9));
+  assign _zz__zz_when_Fp16Ops_l130_15_1 = ($signed(_zz__zz_when_Fp16Ops_l130_15_2) - $signed(8'h0f));
+  assign _zz__zz_when_Fp16Ops_l130_15_2 = ($signed(_zz__zz_when_Fp16Ops_l130_15_3) + $signed(_zz__zz_when_Fp16Ops_l130_15_6));
+  assign _zz__zz_when_Fp16Ops_l130_15_3 = _zz__zz_when_Fp16Ops_l130_15_4;
+  assign _zz__zz_when_Fp16Ops_l130_15_5 = _zz_when_Fp16Ops_l78_30[14 : 10];
+  assign _zz__zz_when_Fp16Ops_l130_15_4 = {3'd0, _zz__zz_when_Fp16Ops_l130_15_5};
+  assign _zz__zz_when_Fp16Ops_l130_15_6 = _zz__zz_when_Fp16Ops_l130_15_7;
+  assign _zz__zz_when_Fp16Ops_l130_15_8 = _zz_when_Fp16Ops_l78_31[14 : 10];
+  assign _zz__zz_when_Fp16Ops_l130_15_7 = {3'd0, _zz__zz_when_Fp16Ops_l130_15_8};
+  assign _zz__zz_when_Fp16Ops_l130_15_9 = _zz__zz_when_Fp16Ops_l130_15_10;
+  assign _zz__zz_when_Fp16Ops_l130_15_11 = when_Fp16Ops_l110_15;
+  assign _zz__zz_when_Fp16Ops_l130_15_10 = {7'd0, _zz__zz_when_Fp16Ops_l130_15_11};
+  assign _zz__zz_when_Fp16Ops_l130_15_12 = _zz__zz_when_Fp16Ops_l130_15_13;
+  assign _zz__zz_when_Fp16Ops_l130_15_14 = when_Fp16Ops_l123_15;
+  assign _zz__zz_when_Fp16Ops_l130_15_13 = {7'd0, _zz__zz_when_Fp16Ops_l130_15_14};
+  assign _zz__zz_mul_result_7 = _zz_when_Fp16Ops_l130_15[4 : 0];
   assign _zz_max_result_0_4 = a_lanes_0[14 : 0];
   assign _zz_max_result_0_5 = 15'h0;
   assign _zz_max_result_0_6 = b_lanes_0[14 : 0];
@@ -3949,31 +3949,31 @@ module VecAlu (
   assign when_VecAlu_l139_61 = (b_indices_5 == 3'b111);
   assign when_VecAlu_l139_62 = (b_indices_6 == 3'b111);
   assign when_VecAlu_l139_63 = (b_indices_7 == 3'b111);
-  assign _zz_when_Fp16Ops_l76 = (((a_lanes_0[14 : 10] == 5'h0) && (a_lanes_0[9 : 0] != 10'h0)) ? {a_lanes_0[15],15'h0} : a_lanes_0);
-  assign _zz_when_Fp16Ops_l76_1 = (((b_lanes_0[14 : 10] == 5'h0) && (b_lanes_0[9 : 0] != 10'h0)) ? {b_lanes_0[15],15'h0} : b_lanes_0);
-  assign _zz_scale_result_0_1 = (_zz_when_Fp16Ops_l76[15] ^ _zz_when_Fp16Ops_l76_1[15]);
-  assign _zz_when_Fp16Ops_l78 = (_zz_when_Fp16Ops_l76[14 : 0] == 15'h0);
-  assign _zz_when_Fp16Ops_l78_1 = (_zz_when_Fp16Ops_l76_1[14 : 0] == 15'h0);
-  assign _zz_when_Fp16Ops_l78_2 = ((_zz_when_Fp16Ops_l76[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76[9 : 0] == 10'h0));
-  assign _zz_when_Fp16Ops_l78_3 = ((_zz_when_Fp16Ops_l76_1[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_1[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l76 = (((_zz_when_Fp16Ops_l76[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l76_1[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_1[9 : 0] != 10'h0)));
+  assign _zz_when_Fp16Ops_l78 = (((a_lanes_0[14 : 10] == 5'h0) && (a_lanes_0[9 : 0] != 10'h0)) ? {a_lanes_0[15],15'h0} : a_lanes_0);
+  assign _zz_when_Fp16Ops_l78_1 = (((b_lanes_0[14 : 10] == 5'h0) && (b_lanes_0[9 : 0] != 10'h0)) ? {b_lanes_0[15],15'h0} : b_lanes_0);
+  assign _zz_scale_result_0_1 = (_zz_when_Fp16Ops_l78[15] ^ _zz_when_Fp16Ops_l78_1[15]);
+  assign _zz_when_Fp16Ops_l80 = (_zz_when_Fp16Ops_l78[14 : 0] == 15'h0);
+  assign _zz_when_Fp16Ops_l80_1 = (_zz_when_Fp16Ops_l78_1[14 : 0] == 15'h0);
+  assign _zz_when_Fp16Ops_l80_2 = ((_zz_when_Fp16Ops_l78[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78[9 : 0] == 10'h0));
+  assign _zz_when_Fp16Ops_l80_3 = ((_zz_when_Fp16Ops_l78_1[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_1[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l78 = (((_zz_when_Fp16Ops_l78[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l78_1[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_1[9 : 0] != 10'h0)));
   always @(*) begin
-    if(when_Fp16Ops_l76) begin
+    if(when_Fp16Ops_l78) begin
       _zz_scale_result_0 = 16'h7e00;
     end else begin
-      if(when_Fp16Ops_l78) begin
+      if(when_Fp16Ops_l80) begin
         _zz_scale_result_0 = 16'h7e00;
       end else begin
-        if(when_Fp16Ops_l80) begin
+        if(when_Fp16Ops_l82) begin
           _zz_scale_result_0 = {{_zz_scale_result_0_1,5'h1f},10'h0};
         end else begin
-          if(when_Fp16Ops_l82) begin
+          if(when_Fp16Ops_l84) begin
             _zz_scale_result_0 = {_zz_scale_result_0_1,15'h0};
           end else begin
-            if(when_Fp16Ops_l128) begin
+            if(when_Fp16Ops_l130) begin
               _zz_scale_result_0 = {{_zz_scale_result_0_1,5'h1f},10'h0};
             end else begin
-              if(when_Fp16Ops_l130) begin
+              if(when_Fp16Ops_l132) begin
                 _zz_scale_result_0 = {_zz_scale_result_0_1,15'h0};
               end else begin
                 _zz_scale_result_0 = {{_zz_scale_result_0_1,_zz__zz_scale_result_0},_zz_scale_result_0_2};
@@ -3985,66 +3985,66 @@ module VecAlu (
     end
   end
 
-  assign _zz_when_Fp16Ops_l108 = ({1'b1,_zz_when_Fp16Ops_l76[9 : 0]} * {1'b1,_zz_when_Fp16Ops_l76_1[9 : 0]});
-  assign when_Fp16Ops_l108 = _zz_when_Fp16Ops_l108[21];
+  assign _zz_when_Fp16Ops_l110 = ({1'b1,_zz_when_Fp16Ops_l78[9 : 0]} * {1'b1,_zz_when_Fp16Ops_l78_1[9 : 0]});
+  assign when_Fp16Ops_l110 = _zz_when_Fp16Ops_l110[21];
   always @(*) begin
-    if(when_Fp16Ops_l108) begin
-      _zz_when_Fp16Ops_l121 = _zz_when_Fp16Ops_l108[20 : 11];
+    if(when_Fp16Ops_l110) begin
+      _zz_when_Fp16Ops_l123 = _zz_when_Fp16Ops_l110[20 : 11];
     end else begin
-      _zz_when_Fp16Ops_l121 = _zz_when_Fp16Ops_l108[19 : 10];
+      _zz_when_Fp16Ops_l123 = _zz_when_Fp16Ops_l110[19 : 10];
     end
   end
 
   always @(*) begin
-    if(when_Fp16Ops_l108) begin
-      _zz_when_Fp16Ops_l121_1 = _zz_when_Fp16Ops_l108[10];
+    if(when_Fp16Ops_l110) begin
+      _zz_when_Fp16Ops_l123_1 = _zz_when_Fp16Ops_l110[10];
     end else begin
-      _zz_when_Fp16Ops_l121_1 = _zz_when_Fp16Ops_l108[9];
+      _zz_when_Fp16Ops_l123_1 = _zz_when_Fp16Ops_l110[9];
     end
   end
 
-  assign _zz_when_Fp16Ops_l121_2 = (_zz__zz_when_Fp16Ops_l121_2 + _zz__zz_when_Fp16Ops_l121_2_1);
-  assign when_Fp16Ops_l121 = _zz_when_Fp16Ops_l121_2[10];
-  assign _zz_when_Fp16Ops_l128 = ($signed(_zz__zz_when_Fp16Ops_l128) + $signed(_zz__zz_when_Fp16Ops_l128_12));
+  assign _zz_when_Fp16Ops_l123_2 = (_zz__zz_when_Fp16Ops_l123_2 + _zz__zz_when_Fp16Ops_l123_2_1);
+  assign when_Fp16Ops_l123 = _zz_when_Fp16Ops_l123_2[10];
+  assign _zz_when_Fp16Ops_l130 = ($signed(_zz__zz_when_Fp16Ops_l130) + $signed(_zz__zz_when_Fp16Ops_l130_12));
   always @(*) begin
-    if(when_Fp16Ops_l121) begin
+    if(when_Fp16Ops_l123) begin
       _zz_scale_result_0_2 = 10'h0;
     end else begin
-      _zz_scale_result_0_2 = _zz_when_Fp16Ops_l121_2[9 : 0];
+      _zz_scale_result_0_2 = _zz_when_Fp16Ops_l123_2[9 : 0];
     end
   end
 
-  assign when_Fp16Ops_l128 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l128));
-  assign when_Fp16Ops_l130 = ($signed(_zz_when_Fp16Ops_l128) <= $signed(8'h0));
-  assign when_Fp16Ops_l78 = ((_zz_when_Fp16Ops_l78_2 && _zz_when_Fp16Ops_l78_1) || (_zz_when_Fp16Ops_l78 && _zz_when_Fp16Ops_l78_3));
-  assign when_Fp16Ops_l80 = (_zz_when_Fp16Ops_l78_2 || _zz_when_Fp16Ops_l78_3);
-  assign when_Fp16Ops_l82 = (_zz_when_Fp16Ops_l78 || _zz_when_Fp16Ops_l78_1);
+  assign when_Fp16Ops_l130 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l130));
+  assign when_Fp16Ops_l132 = ($signed(_zz_when_Fp16Ops_l130) <= $signed(8'h0));
+  assign when_Fp16Ops_l80 = ((_zz_when_Fp16Ops_l80_2 && _zz_when_Fp16Ops_l80_1) || (_zz_when_Fp16Ops_l80 && _zz_when_Fp16Ops_l80_3));
+  assign when_Fp16Ops_l82 = (_zz_when_Fp16Ops_l80_2 || _zz_when_Fp16Ops_l80_3);
+  assign when_Fp16Ops_l84 = (_zz_when_Fp16Ops_l80 || _zz_when_Fp16Ops_l80_1);
   assign scale_result_0 = _zz_scale_result_0;
-  assign _zz_when_Fp16Ops_l76_2 = (((a_lanes_1[14 : 10] == 5'h0) && (a_lanes_1[9 : 0] != 10'h0)) ? {a_lanes_1[15],15'h0} : a_lanes_1);
-  assign _zz_when_Fp16Ops_l76_3 = (((b_lanes_0[14 : 10] == 5'h0) && (b_lanes_0[9 : 0] != 10'h0)) ? {b_lanes_0[15],15'h0} : b_lanes_0);
-  assign _zz_scale_result_1_1 = (_zz_when_Fp16Ops_l76_2[15] ^ _zz_when_Fp16Ops_l76_3[15]);
-  assign _zz_when_Fp16Ops_l78_4 = (_zz_when_Fp16Ops_l76_2[14 : 0] == 15'h0);
-  assign _zz_when_Fp16Ops_l78_5 = (_zz_when_Fp16Ops_l76_3[14 : 0] == 15'h0);
-  assign _zz_when_Fp16Ops_l78_6 = ((_zz_when_Fp16Ops_l76_2[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_2[9 : 0] == 10'h0));
-  assign _zz_when_Fp16Ops_l78_7 = ((_zz_when_Fp16Ops_l76_3[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_3[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l76_1 = (((_zz_when_Fp16Ops_l76_2[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_2[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l76_3[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_3[9 : 0] != 10'h0)));
+  assign _zz_when_Fp16Ops_l78_2 = (((a_lanes_1[14 : 10] == 5'h0) && (a_lanes_1[9 : 0] != 10'h0)) ? {a_lanes_1[15],15'h0} : a_lanes_1);
+  assign _zz_when_Fp16Ops_l78_3 = (((b_lanes_0[14 : 10] == 5'h0) && (b_lanes_0[9 : 0] != 10'h0)) ? {b_lanes_0[15],15'h0} : b_lanes_0);
+  assign _zz_scale_result_1_1 = (_zz_when_Fp16Ops_l78_2[15] ^ _zz_when_Fp16Ops_l78_3[15]);
+  assign _zz_when_Fp16Ops_l80_4 = (_zz_when_Fp16Ops_l78_2[14 : 0] == 15'h0);
+  assign _zz_when_Fp16Ops_l80_5 = (_zz_when_Fp16Ops_l78_3[14 : 0] == 15'h0);
+  assign _zz_when_Fp16Ops_l80_6 = ((_zz_when_Fp16Ops_l78_2[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_2[9 : 0] == 10'h0));
+  assign _zz_when_Fp16Ops_l80_7 = ((_zz_when_Fp16Ops_l78_3[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_3[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l78_1 = (((_zz_when_Fp16Ops_l78_2[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_2[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l78_3[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_3[9 : 0] != 10'h0)));
   always @(*) begin
-    if(when_Fp16Ops_l76_1) begin
+    if(when_Fp16Ops_l78_1) begin
       _zz_scale_result_1 = 16'h7e00;
     end else begin
-      if(when_Fp16Ops_l78_1) begin
+      if(when_Fp16Ops_l80_1) begin
         _zz_scale_result_1 = 16'h7e00;
       end else begin
-        if(when_Fp16Ops_l80_1) begin
+        if(when_Fp16Ops_l82_1) begin
           _zz_scale_result_1 = {{_zz_scale_result_1_1,5'h1f},10'h0};
         end else begin
-          if(when_Fp16Ops_l82_1) begin
+          if(when_Fp16Ops_l84_1) begin
             _zz_scale_result_1 = {_zz_scale_result_1_1,15'h0};
           end else begin
-            if(when_Fp16Ops_l128_1) begin
+            if(when_Fp16Ops_l130_1) begin
               _zz_scale_result_1 = {{_zz_scale_result_1_1,5'h1f},10'h0};
             end else begin
-              if(when_Fp16Ops_l130_1) begin
+              if(when_Fp16Ops_l132_1) begin
                 _zz_scale_result_1 = {_zz_scale_result_1_1,15'h0};
               end else begin
                 _zz_scale_result_1 = {{_zz_scale_result_1_1,_zz__zz_scale_result_1},_zz_scale_result_1_2};
@@ -4056,66 +4056,66 @@ module VecAlu (
     end
   end
 
-  assign _zz_when_Fp16Ops_l108_1 = ({1'b1,_zz_when_Fp16Ops_l76_2[9 : 0]} * {1'b1,_zz_when_Fp16Ops_l76_3[9 : 0]});
-  assign when_Fp16Ops_l108_1 = _zz_when_Fp16Ops_l108_1[21];
+  assign _zz_when_Fp16Ops_l110_1 = ({1'b1,_zz_when_Fp16Ops_l78_2[9 : 0]} * {1'b1,_zz_when_Fp16Ops_l78_3[9 : 0]});
+  assign when_Fp16Ops_l110_1 = _zz_when_Fp16Ops_l110_1[21];
   always @(*) begin
-    if(when_Fp16Ops_l108_1) begin
-      _zz_when_Fp16Ops_l121_3 = _zz_when_Fp16Ops_l108_1[20 : 11];
+    if(when_Fp16Ops_l110_1) begin
+      _zz_when_Fp16Ops_l123_3 = _zz_when_Fp16Ops_l110_1[20 : 11];
     end else begin
-      _zz_when_Fp16Ops_l121_3 = _zz_when_Fp16Ops_l108_1[19 : 10];
+      _zz_when_Fp16Ops_l123_3 = _zz_when_Fp16Ops_l110_1[19 : 10];
     end
   end
 
   always @(*) begin
-    if(when_Fp16Ops_l108_1) begin
-      _zz_when_Fp16Ops_l121_4 = _zz_when_Fp16Ops_l108_1[10];
+    if(when_Fp16Ops_l110_1) begin
+      _zz_when_Fp16Ops_l123_4 = _zz_when_Fp16Ops_l110_1[10];
     end else begin
-      _zz_when_Fp16Ops_l121_4 = _zz_when_Fp16Ops_l108_1[9];
+      _zz_when_Fp16Ops_l123_4 = _zz_when_Fp16Ops_l110_1[9];
     end
   end
 
-  assign _zz_when_Fp16Ops_l121_5 = (_zz__zz_when_Fp16Ops_l121_5 + _zz__zz_when_Fp16Ops_l121_5_1);
-  assign when_Fp16Ops_l121_1 = _zz_when_Fp16Ops_l121_5[10];
-  assign _zz_when_Fp16Ops_l128_1 = ($signed(_zz__zz_when_Fp16Ops_l128_1_1) + $signed(_zz__zz_when_Fp16Ops_l128_1_13));
+  assign _zz_when_Fp16Ops_l123_5 = (_zz__zz_when_Fp16Ops_l123_5 + _zz__zz_when_Fp16Ops_l123_5_1);
+  assign when_Fp16Ops_l123_1 = _zz_when_Fp16Ops_l123_5[10];
+  assign _zz_when_Fp16Ops_l130_1 = ($signed(_zz__zz_when_Fp16Ops_l130_1_1) + $signed(_zz__zz_when_Fp16Ops_l130_1_13));
   always @(*) begin
-    if(when_Fp16Ops_l121_1) begin
+    if(when_Fp16Ops_l123_1) begin
       _zz_scale_result_1_2 = 10'h0;
     end else begin
-      _zz_scale_result_1_2 = _zz_when_Fp16Ops_l121_5[9 : 0];
+      _zz_scale_result_1_2 = _zz_when_Fp16Ops_l123_5[9 : 0];
     end
   end
 
-  assign when_Fp16Ops_l128_1 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l128_1));
-  assign when_Fp16Ops_l130_1 = ($signed(_zz_when_Fp16Ops_l128_1) <= $signed(8'h0));
-  assign when_Fp16Ops_l78_1 = ((_zz_when_Fp16Ops_l78_6 && _zz_when_Fp16Ops_l78_5) || (_zz_when_Fp16Ops_l78_4 && _zz_when_Fp16Ops_l78_7));
-  assign when_Fp16Ops_l80_1 = (_zz_when_Fp16Ops_l78_6 || _zz_when_Fp16Ops_l78_7);
-  assign when_Fp16Ops_l82_1 = (_zz_when_Fp16Ops_l78_4 || _zz_when_Fp16Ops_l78_5);
+  assign when_Fp16Ops_l130_1 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l130_1));
+  assign when_Fp16Ops_l132_1 = ($signed(_zz_when_Fp16Ops_l130_1) <= $signed(8'h0));
+  assign when_Fp16Ops_l80_1 = ((_zz_when_Fp16Ops_l80_6 && _zz_when_Fp16Ops_l80_5) || (_zz_when_Fp16Ops_l80_4 && _zz_when_Fp16Ops_l80_7));
+  assign when_Fp16Ops_l82_1 = (_zz_when_Fp16Ops_l80_6 || _zz_when_Fp16Ops_l80_7);
+  assign when_Fp16Ops_l84_1 = (_zz_when_Fp16Ops_l80_4 || _zz_when_Fp16Ops_l80_5);
   assign scale_result_1 = _zz_scale_result_1;
-  assign _zz_when_Fp16Ops_l76_4 = (((a_lanes_2[14 : 10] == 5'h0) && (a_lanes_2[9 : 0] != 10'h0)) ? {a_lanes_2[15],15'h0} : a_lanes_2);
-  assign _zz_when_Fp16Ops_l76_5 = (((b_lanes_0[14 : 10] == 5'h0) && (b_lanes_0[9 : 0] != 10'h0)) ? {b_lanes_0[15],15'h0} : b_lanes_0);
-  assign _zz_scale_result_2_1 = (_zz_when_Fp16Ops_l76_4[15] ^ _zz_when_Fp16Ops_l76_5[15]);
-  assign _zz_when_Fp16Ops_l78_8 = (_zz_when_Fp16Ops_l76_4[14 : 0] == 15'h0);
-  assign _zz_when_Fp16Ops_l78_9 = (_zz_when_Fp16Ops_l76_5[14 : 0] == 15'h0);
-  assign _zz_when_Fp16Ops_l78_10 = ((_zz_when_Fp16Ops_l76_4[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_4[9 : 0] == 10'h0));
-  assign _zz_when_Fp16Ops_l78_11 = ((_zz_when_Fp16Ops_l76_5[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_5[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l76_2 = (((_zz_when_Fp16Ops_l76_4[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_4[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l76_5[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_5[9 : 0] != 10'h0)));
+  assign _zz_when_Fp16Ops_l78_4 = (((a_lanes_2[14 : 10] == 5'h0) && (a_lanes_2[9 : 0] != 10'h0)) ? {a_lanes_2[15],15'h0} : a_lanes_2);
+  assign _zz_when_Fp16Ops_l78_5 = (((b_lanes_0[14 : 10] == 5'h0) && (b_lanes_0[9 : 0] != 10'h0)) ? {b_lanes_0[15],15'h0} : b_lanes_0);
+  assign _zz_scale_result_2_1 = (_zz_when_Fp16Ops_l78_4[15] ^ _zz_when_Fp16Ops_l78_5[15]);
+  assign _zz_when_Fp16Ops_l80_8 = (_zz_when_Fp16Ops_l78_4[14 : 0] == 15'h0);
+  assign _zz_when_Fp16Ops_l80_9 = (_zz_when_Fp16Ops_l78_5[14 : 0] == 15'h0);
+  assign _zz_when_Fp16Ops_l80_10 = ((_zz_when_Fp16Ops_l78_4[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_4[9 : 0] == 10'h0));
+  assign _zz_when_Fp16Ops_l80_11 = ((_zz_when_Fp16Ops_l78_5[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_5[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l78_2 = (((_zz_when_Fp16Ops_l78_4[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_4[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l78_5[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_5[9 : 0] != 10'h0)));
   always @(*) begin
-    if(when_Fp16Ops_l76_2) begin
+    if(when_Fp16Ops_l78_2) begin
       _zz_scale_result_2 = 16'h7e00;
     end else begin
-      if(when_Fp16Ops_l78_2) begin
+      if(when_Fp16Ops_l80_2) begin
         _zz_scale_result_2 = 16'h7e00;
       end else begin
-        if(when_Fp16Ops_l80_2) begin
+        if(when_Fp16Ops_l82_2) begin
           _zz_scale_result_2 = {{_zz_scale_result_2_1,5'h1f},10'h0};
         end else begin
-          if(when_Fp16Ops_l82_2) begin
+          if(when_Fp16Ops_l84_2) begin
             _zz_scale_result_2 = {_zz_scale_result_2_1,15'h0};
           end else begin
-            if(when_Fp16Ops_l128_2) begin
+            if(when_Fp16Ops_l130_2) begin
               _zz_scale_result_2 = {{_zz_scale_result_2_1,5'h1f},10'h0};
             end else begin
-              if(when_Fp16Ops_l130_2) begin
+              if(when_Fp16Ops_l132_2) begin
                 _zz_scale_result_2 = {_zz_scale_result_2_1,15'h0};
               end else begin
                 _zz_scale_result_2 = {{_zz_scale_result_2_1,_zz__zz_scale_result_2},_zz_scale_result_2_2};
@@ -4127,66 +4127,66 @@ module VecAlu (
     end
   end
 
-  assign _zz_when_Fp16Ops_l108_2 = ({1'b1,_zz_when_Fp16Ops_l76_4[9 : 0]} * {1'b1,_zz_when_Fp16Ops_l76_5[9 : 0]});
-  assign when_Fp16Ops_l108_2 = _zz_when_Fp16Ops_l108_2[21];
+  assign _zz_when_Fp16Ops_l110_2 = ({1'b1,_zz_when_Fp16Ops_l78_4[9 : 0]} * {1'b1,_zz_when_Fp16Ops_l78_5[9 : 0]});
+  assign when_Fp16Ops_l110_2 = _zz_when_Fp16Ops_l110_2[21];
   always @(*) begin
-    if(when_Fp16Ops_l108_2) begin
-      _zz_when_Fp16Ops_l121_6 = _zz_when_Fp16Ops_l108_2[20 : 11];
+    if(when_Fp16Ops_l110_2) begin
+      _zz_when_Fp16Ops_l123_6 = _zz_when_Fp16Ops_l110_2[20 : 11];
     end else begin
-      _zz_when_Fp16Ops_l121_6 = _zz_when_Fp16Ops_l108_2[19 : 10];
+      _zz_when_Fp16Ops_l123_6 = _zz_when_Fp16Ops_l110_2[19 : 10];
     end
   end
 
   always @(*) begin
-    if(when_Fp16Ops_l108_2) begin
-      _zz_when_Fp16Ops_l121_7 = _zz_when_Fp16Ops_l108_2[10];
+    if(when_Fp16Ops_l110_2) begin
+      _zz_when_Fp16Ops_l123_7 = _zz_when_Fp16Ops_l110_2[10];
     end else begin
-      _zz_when_Fp16Ops_l121_7 = _zz_when_Fp16Ops_l108_2[9];
+      _zz_when_Fp16Ops_l123_7 = _zz_when_Fp16Ops_l110_2[9];
     end
   end
 
-  assign _zz_when_Fp16Ops_l121_8 = (_zz__zz_when_Fp16Ops_l121_8 + _zz__zz_when_Fp16Ops_l121_8_1);
-  assign when_Fp16Ops_l121_2 = _zz_when_Fp16Ops_l121_8[10];
-  assign _zz_when_Fp16Ops_l128_2 = ($signed(_zz__zz_when_Fp16Ops_l128_2_1) + $signed(_zz__zz_when_Fp16Ops_l128_2_13));
+  assign _zz_when_Fp16Ops_l123_8 = (_zz__zz_when_Fp16Ops_l123_8 + _zz__zz_when_Fp16Ops_l123_8_1);
+  assign when_Fp16Ops_l123_2 = _zz_when_Fp16Ops_l123_8[10];
+  assign _zz_when_Fp16Ops_l130_2 = ($signed(_zz__zz_when_Fp16Ops_l130_2_1) + $signed(_zz__zz_when_Fp16Ops_l130_2_13));
   always @(*) begin
-    if(when_Fp16Ops_l121_2) begin
+    if(when_Fp16Ops_l123_2) begin
       _zz_scale_result_2_2 = 10'h0;
     end else begin
-      _zz_scale_result_2_2 = _zz_when_Fp16Ops_l121_8[9 : 0];
+      _zz_scale_result_2_2 = _zz_when_Fp16Ops_l123_8[9 : 0];
     end
   end
 
-  assign when_Fp16Ops_l128_2 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l128_2));
-  assign when_Fp16Ops_l130_2 = ($signed(_zz_when_Fp16Ops_l128_2) <= $signed(8'h0));
-  assign when_Fp16Ops_l78_2 = ((_zz_when_Fp16Ops_l78_10 && _zz_when_Fp16Ops_l78_9) || (_zz_when_Fp16Ops_l78_8 && _zz_when_Fp16Ops_l78_11));
-  assign when_Fp16Ops_l80_2 = (_zz_when_Fp16Ops_l78_10 || _zz_when_Fp16Ops_l78_11);
-  assign when_Fp16Ops_l82_2 = (_zz_when_Fp16Ops_l78_8 || _zz_when_Fp16Ops_l78_9);
+  assign when_Fp16Ops_l130_2 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l130_2));
+  assign when_Fp16Ops_l132_2 = ($signed(_zz_when_Fp16Ops_l130_2) <= $signed(8'h0));
+  assign when_Fp16Ops_l80_2 = ((_zz_when_Fp16Ops_l80_10 && _zz_when_Fp16Ops_l80_9) || (_zz_when_Fp16Ops_l80_8 && _zz_when_Fp16Ops_l80_11));
+  assign when_Fp16Ops_l82_2 = (_zz_when_Fp16Ops_l80_10 || _zz_when_Fp16Ops_l80_11);
+  assign when_Fp16Ops_l84_2 = (_zz_when_Fp16Ops_l80_8 || _zz_when_Fp16Ops_l80_9);
   assign scale_result_2 = _zz_scale_result_2;
-  assign _zz_when_Fp16Ops_l76_6 = (((a_lanes_3[14 : 10] == 5'h0) && (a_lanes_3[9 : 0] != 10'h0)) ? {a_lanes_3[15],15'h0} : a_lanes_3);
-  assign _zz_when_Fp16Ops_l76_7 = (((b_lanes_0[14 : 10] == 5'h0) && (b_lanes_0[9 : 0] != 10'h0)) ? {b_lanes_0[15],15'h0} : b_lanes_0);
-  assign _zz_scale_result_3_1 = (_zz_when_Fp16Ops_l76_6[15] ^ _zz_when_Fp16Ops_l76_7[15]);
-  assign _zz_when_Fp16Ops_l78_12 = (_zz_when_Fp16Ops_l76_6[14 : 0] == 15'h0);
-  assign _zz_when_Fp16Ops_l78_13 = (_zz_when_Fp16Ops_l76_7[14 : 0] == 15'h0);
-  assign _zz_when_Fp16Ops_l78_14 = ((_zz_when_Fp16Ops_l76_6[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_6[9 : 0] == 10'h0));
-  assign _zz_when_Fp16Ops_l78_15 = ((_zz_when_Fp16Ops_l76_7[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_7[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l76_3 = (((_zz_when_Fp16Ops_l76_6[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_6[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l76_7[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_7[9 : 0] != 10'h0)));
+  assign _zz_when_Fp16Ops_l78_6 = (((a_lanes_3[14 : 10] == 5'h0) && (a_lanes_3[9 : 0] != 10'h0)) ? {a_lanes_3[15],15'h0} : a_lanes_3);
+  assign _zz_when_Fp16Ops_l78_7 = (((b_lanes_0[14 : 10] == 5'h0) && (b_lanes_0[9 : 0] != 10'h0)) ? {b_lanes_0[15],15'h0} : b_lanes_0);
+  assign _zz_scale_result_3_1 = (_zz_when_Fp16Ops_l78_6[15] ^ _zz_when_Fp16Ops_l78_7[15]);
+  assign _zz_when_Fp16Ops_l80_12 = (_zz_when_Fp16Ops_l78_6[14 : 0] == 15'h0);
+  assign _zz_when_Fp16Ops_l80_13 = (_zz_when_Fp16Ops_l78_7[14 : 0] == 15'h0);
+  assign _zz_when_Fp16Ops_l80_14 = ((_zz_when_Fp16Ops_l78_6[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_6[9 : 0] == 10'h0));
+  assign _zz_when_Fp16Ops_l80_15 = ((_zz_when_Fp16Ops_l78_7[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_7[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l78_3 = (((_zz_when_Fp16Ops_l78_6[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_6[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l78_7[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_7[9 : 0] != 10'h0)));
   always @(*) begin
-    if(when_Fp16Ops_l76_3) begin
+    if(when_Fp16Ops_l78_3) begin
       _zz_scale_result_3 = 16'h7e00;
     end else begin
-      if(when_Fp16Ops_l78_3) begin
+      if(when_Fp16Ops_l80_3) begin
         _zz_scale_result_3 = 16'h7e00;
       end else begin
-        if(when_Fp16Ops_l80_3) begin
+        if(when_Fp16Ops_l82_3) begin
           _zz_scale_result_3 = {{_zz_scale_result_3_1,5'h1f},10'h0};
         end else begin
-          if(when_Fp16Ops_l82_3) begin
+          if(when_Fp16Ops_l84_3) begin
             _zz_scale_result_3 = {_zz_scale_result_3_1,15'h0};
           end else begin
-            if(when_Fp16Ops_l128_3) begin
+            if(when_Fp16Ops_l130_3) begin
               _zz_scale_result_3 = {{_zz_scale_result_3_1,5'h1f},10'h0};
             end else begin
-              if(when_Fp16Ops_l130_3) begin
+              if(when_Fp16Ops_l132_3) begin
                 _zz_scale_result_3 = {_zz_scale_result_3_1,15'h0};
               end else begin
                 _zz_scale_result_3 = {{_zz_scale_result_3_1,_zz__zz_scale_result_3},_zz_scale_result_3_2};
@@ -4198,66 +4198,66 @@ module VecAlu (
     end
   end
 
-  assign _zz_when_Fp16Ops_l108_3 = ({1'b1,_zz_when_Fp16Ops_l76_6[9 : 0]} * {1'b1,_zz_when_Fp16Ops_l76_7[9 : 0]});
-  assign when_Fp16Ops_l108_3 = _zz_when_Fp16Ops_l108_3[21];
+  assign _zz_when_Fp16Ops_l110_3 = ({1'b1,_zz_when_Fp16Ops_l78_6[9 : 0]} * {1'b1,_zz_when_Fp16Ops_l78_7[9 : 0]});
+  assign when_Fp16Ops_l110_3 = _zz_when_Fp16Ops_l110_3[21];
   always @(*) begin
-    if(when_Fp16Ops_l108_3) begin
-      _zz_when_Fp16Ops_l121_9 = _zz_when_Fp16Ops_l108_3[20 : 11];
+    if(when_Fp16Ops_l110_3) begin
+      _zz_when_Fp16Ops_l123_9 = _zz_when_Fp16Ops_l110_3[20 : 11];
     end else begin
-      _zz_when_Fp16Ops_l121_9 = _zz_when_Fp16Ops_l108_3[19 : 10];
+      _zz_when_Fp16Ops_l123_9 = _zz_when_Fp16Ops_l110_3[19 : 10];
     end
   end
 
   always @(*) begin
-    if(when_Fp16Ops_l108_3) begin
-      _zz_when_Fp16Ops_l121_10 = _zz_when_Fp16Ops_l108_3[10];
+    if(when_Fp16Ops_l110_3) begin
+      _zz_when_Fp16Ops_l123_10 = _zz_when_Fp16Ops_l110_3[10];
     end else begin
-      _zz_when_Fp16Ops_l121_10 = _zz_when_Fp16Ops_l108_3[9];
+      _zz_when_Fp16Ops_l123_10 = _zz_when_Fp16Ops_l110_3[9];
     end
   end
 
-  assign _zz_when_Fp16Ops_l121_11 = (_zz__zz_when_Fp16Ops_l121_11 + _zz__zz_when_Fp16Ops_l121_11_1);
-  assign when_Fp16Ops_l121_3 = _zz_when_Fp16Ops_l121_11[10];
-  assign _zz_when_Fp16Ops_l128_3 = ($signed(_zz__zz_when_Fp16Ops_l128_3_1) + $signed(_zz__zz_when_Fp16Ops_l128_3_13));
+  assign _zz_when_Fp16Ops_l123_11 = (_zz__zz_when_Fp16Ops_l123_11 + _zz__zz_when_Fp16Ops_l123_11_1);
+  assign when_Fp16Ops_l123_3 = _zz_when_Fp16Ops_l123_11[10];
+  assign _zz_when_Fp16Ops_l130_3 = ($signed(_zz__zz_when_Fp16Ops_l130_3_1) + $signed(_zz__zz_when_Fp16Ops_l130_3_13));
   always @(*) begin
-    if(when_Fp16Ops_l121_3) begin
+    if(when_Fp16Ops_l123_3) begin
       _zz_scale_result_3_2 = 10'h0;
     end else begin
-      _zz_scale_result_3_2 = _zz_when_Fp16Ops_l121_11[9 : 0];
+      _zz_scale_result_3_2 = _zz_when_Fp16Ops_l123_11[9 : 0];
     end
   end
 
-  assign when_Fp16Ops_l128_3 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l128_3));
-  assign when_Fp16Ops_l130_3 = ($signed(_zz_when_Fp16Ops_l128_3) <= $signed(8'h0));
-  assign when_Fp16Ops_l78_3 = ((_zz_when_Fp16Ops_l78_14 && _zz_when_Fp16Ops_l78_13) || (_zz_when_Fp16Ops_l78_12 && _zz_when_Fp16Ops_l78_15));
-  assign when_Fp16Ops_l80_3 = (_zz_when_Fp16Ops_l78_14 || _zz_when_Fp16Ops_l78_15);
-  assign when_Fp16Ops_l82_3 = (_zz_when_Fp16Ops_l78_12 || _zz_when_Fp16Ops_l78_13);
+  assign when_Fp16Ops_l130_3 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l130_3));
+  assign when_Fp16Ops_l132_3 = ($signed(_zz_when_Fp16Ops_l130_3) <= $signed(8'h0));
+  assign when_Fp16Ops_l80_3 = ((_zz_when_Fp16Ops_l80_14 && _zz_when_Fp16Ops_l80_13) || (_zz_when_Fp16Ops_l80_12 && _zz_when_Fp16Ops_l80_15));
+  assign when_Fp16Ops_l82_3 = (_zz_when_Fp16Ops_l80_14 || _zz_when_Fp16Ops_l80_15);
+  assign when_Fp16Ops_l84_3 = (_zz_when_Fp16Ops_l80_12 || _zz_when_Fp16Ops_l80_13);
   assign scale_result_3 = _zz_scale_result_3;
-  assign _zz_when_Fp16Ops_l76_8 = (((a_lanes_4[14 : 10] == 5'h0) && (a_lanes_4[9 : 0] != 10'h0)) ? {a_lanes_4[15],15'h0} : a_lanes_4);
-  assign _zz_when_Fp16Ops_l76_9 = (((b_lanes_0[14 : 10] == 5'h0) && (b_lanes_0[9 : 0] != 10'h0)) ? {b_lanes_0[15],15'h0} : b_lanes_0);
-  assign _zz_scale_result_4_1 = (_zz_when_Fp16Ops_l76_8[15] ^ _zz_when_Fp16Ops_l76_9[15]);
-  assign _zz_when_Fp16Ops_l78_16 = (_zz_when_Fp16Ops_l76_8[14 : 0] == 15'h0);
-  assign _zz_when_Fp16Ops_l78_17 = (_zz_when_Fp16Ops_l76_9[14 : 0] == 15'h0);
-  assign _zz_when_Fp16Ops_l78_18 = ((_zz_when_Fp16Ops_l76_8[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_8[9 : 0] == 10'h0));
-  assign _zz_when_Fp16Ops_l78_19 = ((_zz_when_Fp16Ops_l76_9[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_9[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l76_4 = (((_zz_when_Fp16Ops_l76_8[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_8[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l76_9[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_9[9 : 0] != 10'h0)));
+  assign _zz_when_Fp16Ops_l78_8 = (((a_lanes_4[14 : 10] == 5'h0) && (a_lanes_4[9 : 0] != 10'h0)) ? {a_lanes_4[15],15'h0} : a_lanes_4);
+  assign _zz_when_Fp16Ops_l78_9 = (((b_lanes_0[14 : 10] == 5'h0) && (b_lanes_0[9 : 0] != 10'h0)) ? {b_lanes_0[15],15'h0} : b_lanes_0);
+  assign _zz_scale_result_4_1 = (_zz_when_Fp16Ops_l78_8[15] ^ _zz_when_Fp16Ops_l78_9[15]);
+  assign _zz_when_Fp16Ops_l80_16 = (_zz_when_Fp16Ops_l78_8[14 : 0] == 15'h0);
+  assign _zz_when_Fp16Ops_l80_17 = (_zz_when_Fp16Ops_l78_9[14 : 0] == 15'h0);
+  assign _zz_when_Fp16Ops_l80_18 = ((_zz_when_Fp16Ops_l78_8[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_8[9 : 0] == 10'h0));
+  assign _zz_when_Fp16Ops_l80_19 = ((_zz_when_Fp16Ops_l78_9[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_9[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l78_4 = (((_zz_when_Fp16Ops_l78_8[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_8[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l78_9[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_9[9 : 0] != 10'h0)));
   always @(*) begin
-    if(when_Fp16Ops_l76_4) begin
+    if(when_Fp16Ops_l78_4) begin
       _zz_scale_result_4 = 16'h7e00;
     end else begin
-      if(when_Fp16Ops_l78_4) begin
+      if(when_Fp16Ops_l80_4) begin
         _zz_scale_result_4 = 16'h7e00;
       end else begin
-        if(when_Fp16Ops_l80_4) begin
+        if(when_Fp16Ops_l82_4) begin
           _zz_scale_result_4 = {{_zz_scale_result_4_1,5'h1f},10'h0};
         end else begin
-          if(when_Fp16Ops_l82_4) begin
+          if(when_Fp16Ops_l84_4) begin
             _zz_scale_result_4 = {_zz_scale_result_4_1,15'h0};
           end else begin
-            if(when_Fp16Ops_l128_4) begin
+            if(when_Fp16Ops_l130_4) begin
               _zz_scale_result_4 = {{_zz_scale_result_4_1,5'h1f},10'h0};
             end else begin
-              if(when_Fp16Ops_l130_4) begin
+              if(when_Fp16Ops_l132_4) begin
                 _zz_scale_result_4 = {_zz_scale_result_4_1,15'h0};
               end else begin
                 _zz_scale_result_4 = {{_zz_scale_result_4_1,_zz__zz_scale_result_4},_zz_scale_result_4_2};
@@ -4269,66 +4269,66 @@ module VecAlu (
     end
   end
 
-  assign _zz_when_Fp16Ops_l108_4 = ({1'b1,_zz_when_Fp16Ops_l76_8[9 : 0]} * {1'b1,_zz_when_Fp16Ops_l76_9[9 : 0]});
-  assign when_Fp16Ops_l108_4 = _zz_when_Fp16Ops_l108_4[21];
+  assign _zz_when_Fp16Ops_l110_4 = ({1'b1,_zz_when_Fp16Ops_l78_8[9 : 0]} * {1'b1,_zz_when_Fp16Ops_l78_9[9 : 0]});
+  assign when_Fp16Ops_l110_4 = _zz_when_Fp16Ops_l110_4[21];
   always @(*) begin
-    if(when_Fp16Ops_l108_4) begin
-      _zz_when_Fp16Ops_l121_12 = _zz_when_Fp16Ops_l108_4[20 : 11];
+    if(when_Fp16Ops_l110_4) begin
+      _zz_when_Fp16Ops_l123_12 = _zz_when_Fp16Ops_l110_4[20 : 11];
     end else begin
-      _zz_when_Fp16Ops_l121_12 = _zz_when_Fp16Ops_l108_4[19 : 10];
+      _zz_when_Fp16Ops_l123_12 = _zz_when_Fp16Ops_l110_4[19 : 10];
     end
   end
 
   always @(*) begin
-    if(when_Fp16Ops_l108_4) begin
-      _zz_when_Fp16Ops_l121_13 = _zz_when_Fp16Ops_l108_4[10];
+    if(when_Fp16Ops_l110_4) begin
+      _zz_when_Fp16Ops_l123_13 = _zz_when_Fp16Ops_l110_4[10];
     end else begin
-      _zz_when_Fp16Ops_l121_13 = _zz_when_Fp16Ops_l108_4[9];
+      _zz_when_Fp16Ops_l123_13 = _zz_when_Fp16Ops_l110_4[9];
     end
   end
 
-  assign _zz_when_Fp16Ops_l121_14 = (_zz__zz_when_Fp16Ops_l121_14 + _zz__zz_when_Fp16Ops_l121_14_1);
-  assign when_Fp16Ops_l121_4 = _zz_when_Fp16Ops_l121_14[10];
-  assign _zz_when_Fp16Ops_l128_4 = ($signed(_zz__zz_when_Fp16Ops_l128_4_1) + $signed(_zz__zz_when_Fp16Ops_l128_4_13));
+  assign _zz_when_Fp16Ops_l123_14 = (_zz__zz_when_Fp16Ops_l123_14 + _zz__zz_when_Fp16Ops_l123_14_1);
+  assign when_Fp16Ops_l123_4 = _zz_when_Fp16Ops_l123_14[10];
+  assign _zz_when_Fp16Ops_l130_4 = ($signed(_zz__zz_when_Fp16Ops_l130_4_1) + $signed(_zz__zz_when_Fp16Ops_l130_4_13));
   always @(*) begin
-    if(when_Fp16Ops_l121_4) begin
+    if(when_Fp16Ops_l123_4) begin
       _zz_scale_result_4_2 = 10'h0;
     end else begin
-      _zz_scale_result_4_2 = _zz_when_Fp16Ops_l121_14[9 : 0];
+      _zz_scale_result_4_2 = _zz_when_Fp16Ops_l123_14[9 : 0];
     end
   end
 
-  assign when_Fp16Ops_l128_4 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l128_4));
-  assign when_Fp16Ops_l130_4 = ($signed(_zz_when_Fp16Ops_l128_4) <= $signed(8'h0));
-  assign when_Fp16Ops_l78_4 = ((_zz_when_Fp16Ops_l78_18 && _zz_when_Fp16Ops_l78_17) || (_zz_when_Fp16Ops_l78_16 && _zz_when_Fp16Ops_l78_19));
-  assign when_Fp16Ops_l80_4 = (_zz_when_Fp16Ops_l78_18 || _zz_when_Fp16Ops_l78_19);
-  assign when_Fp16Ops_l82_4 = (_zz_when_Fp16Ops_l78_16 || _zz_when_Fp16Ops_l78_17);
+  assign when_Fp16Ops_l130_4 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l130_4));
+  assign when_Fp16Ops_l132_4 = ($signed(_zz_when_Fp16Ops_l130_4) <= $signed(8'h0));
+  assign when_Fp16Ops_l80_4 = ((_zz_when_Fp16Ops_l80_18 && _zz_when_Fp16Ops_l80_17) || (_zz_when_Fp16Ops_l80_16 && _zz_when_Fp16Ops_l80_19));
+  assign when_Fp16Ops_l82_4 = (_zz_when_Fp16Ops_l80_18 || _zz_when_Fp16Ops_l80_19);
+  assign when_Fp16Ops_l84_4 = (_zz_when_Fp16Ops_l80_16 || _zz_when_Fp16Ops_l80_17);
   assign scale_result_4 = _zz_scale_result_4;
-  assign _zz_when_Fp16Ops_l76_10 = (((a_lanes_5[14 : 10] == 5'h0) && (a_lanes_5[9 : 0] != 10'h0)) ? {a_lanes_5[15],15'h0} : a_lanes_5);
-  assign _zz_when_Fp16Ops_l76_11 = (((b_lanes_0[14 : 10] == 5'h0) && (b_lanes_0[9 : 0] != 10'h0)) ? {b_lanes_0[15],15'h0} : b_lanes_0);
-  assign _zz_scale_result_5_1 = (_zz_when_Fp16Ops_l76_10[15] ^ _zz_when_Fp16Ops_l76_11[15]);
-  assign _zz_when_Fp16Ops_l78_20 = (_zz_when_Fp16Ops_l76_10[14 : 0] == 15'h0);
-  assign _zz_when_Fp16Ops_l78_21 = (_zz_when_Fp16Ops_l76_11[14 : 0] == 15'h0);
-  assign _zz_when_Fp16Ops_l78_22 = ((_zz_when_Fp16Ops_l76_10[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_10[9 : 0] == 10'h0));
-  assign _zz_when_Fp16Ops_l78_23 = ((_zz_when_Fp16Ops_l76_11[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_11[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l76_5 = (((_zz_when_Fp16Ops_l76_10[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_10[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l76_11[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_11[9 : 0] != 10'h0)));
+  assign _zz_when_Fp16Ops_l78_10 = (((a_lanes_5[14 : 10] == 5'h0) && (a_lanes_5[9 : 0] != 10'h0)) ? {a_lanes_5[15],15'h0} : a_lanes_5);
+  assign _zz_when_Fp16Ops_l78_11 = (((b_lanes_0[14 : 10] == 5'h0) && (b_lanes_0[9 : 0] != 10'h0)) ? {b_lanes_0[15],15'h0} : b_lanes_0);
+  assign _zz_scale_result_5_1 = (_zz_when_Fp16Ops_l78_10[15] ^ _zz_when_Fp16Ops_l78_11[15]);
+  assign _zz_when_Fp16Ops_l80_20 = (_zz_when_Fp16Ops_l78_10[14 : 0] == 15'h0);
+  assign _zz_when_Fp16Ops_l80_21 = (_zz_when_Fp16Ops_l78_11[14 : 0] == 15'h0);
+  assign _zz_when_Fp16Ops_l80_22 = ((_zz_when_Fp16Ops_l78_10[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_10[9 : 0] == 10'h0));
+  assign _zz_when_Fp16Ops_l80_23 = ((_zz_when_Fp16Ops_l78_11[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_11[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l78_5 = (((_zz_when_Fp16Ops_l78_10[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_10[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l78_11[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_11[9 : 0] != 10'h0)));
   always @(*) begin
-    if(when_Fp16Ops_l76_5) begin
+    if(when_Fp16Ops_l78_5) begin
       _zz_scale_result_5 = 16'h7e00;
     end else begin
-      if(when_Fp16Ops_l78_5) begin
+      if(when_Fp16Ops_l80_5) begin
         _zz_scale_result_5 = 16'h7e00;
       end else begin
-        if(when_Fp16Ops_l80_5) begin
+        if(when_Fp16Ops_l82_5) begin
           _zz_scale_result_5 = {{_zz_scale_result_5_1,5'h1f},10'h0};
         end else begin
-          if(when_Fp16Ops_l82_5) begin
+          if(when_Fp16Ops_l84_5) begin
             _zz_scale_result_5 = {_zz_scale_result_5_1,15'h0};
           end else begin
-            if(when_Fp16Ops_l128_5) begin
+            if(when_Fp16Ops_l130_5) begin
               _zz_scale_result_5 = {{_zz_scale_result_5_1,5'h1f},10'h0};
             end else begin
-              if(when_Fp16Ops_l130_5) begin
+              if(when_Fp16Ops_l132_5) begin
                 _zz_scale_result_5 = {_zz_scale_result_5_1,15'h0};
               end else begin
                 _zz_scale_result_5 = {{_zz_scale_result_5_1,_zz__zz_scale_result_5},_zz_scale_result_5_2};
@@ -4340,66 +4340,66 @@ module VecAlu (
     end
   end
 
-  assign _zz_when_Fp16Ops_l108_5 = ({1'b1,_zz_when_Fp16Ops_l76_10[9 : 0]} * {1'b1,_zz_when_Fp16Ops_l76_11[9 : 0]});
-  assign when_Fp16Ops_l108_5 = _zz_when_Fp16Ops_l108_5[21];
+  assign _zz_when_Fp16Ops_l110_5 = ({1'b1,_zz_when_Fp16Ops_l78_10[9 : 0]} * {1'b1,_zz_when_Fp16Ops_l78_11[9 : 0]});
+  assign when_Fp16Ops_l110_5 = _zz_when_Fp16Ops_l110_5[21];
   always @(*) begin
-    if(when_Fp16Ops_l108_5) begin
-      _zz_when_Fp16Ops_l121_15 = _zz_when_Fp16Ops_l108_5[20 : 11];
+    if(when_Fp16Ops_l110_5) begin
+      _zz_when_Fp16Ops_l123_15 = _zz_when_Fp16Ops_l110_5[20 : 11];
     end else begin
-      _zz_when_Fp16Ops_l121_15 = _zz_when_Fp16Ops_l108_5[19 : 10];
+      _zz_when_Fp16Ops_l123_15 = _zz_when_Fp16Ops_l110_5[19 : 10];
     end
   end
 
   always @(*) begin
-    if(when_Fp16Ops_l108_5) begin
-      _zz_when_Fp16Ops_l121_16 = _zz_when_Fp16Ops_l108_5[10];
+    if(when_Fp16Ops_l110_5) begin
+      _zz_when_Fp16Ops_l123_16 = _zz_when_Fp16Ops_l110_5[10];
     end else begin
-      _zz_when_Fp16Ops_l121_16 = _zz_when_Fp16Ops_l108_5[9];
+      _zz_when_Fp16Ops_l123_16 = _zz_when_Fp16Ops_l110_5[9];
     end
   end
 
-  assign _zz_when_Fp16Ops_l121_17 = (_zz__zz_when_Fp16Ops_l121_17 + _zz__zz_when_Fp16Ops_l121_17_1);
-  assign when_Fp16Ops_l121_5 = _zz_when_Fp16Ops_l121_17[10];
-  assign _zz_when_Fp16Ops_l128_5 = ($signed(_zz__zz_when_Fp16Ops_l128_5_1) + $signed(_zz__zz_when_Fp16Ops_l128_5_13));
+  assign _zz_when_Fp16Ops_l123_17 = (_zz__zz_when_Fp16Ops_l123_17 + _zz__zz_when_Fp16Ops_l123_17_1);
+  assign when_Fp16Ops_l123_5 = _zz_when_Fp16Ops_l123_17[10];
+  assign _zz_when_Fp16Ops_l130_5 = ($signed(_zz__zz_when_Fp16Ops_l130_5_1) + $signed(_zz__zz_when_Fp16Ops_l130_5_13));
   always @(*) begin
-    if(when_Fp16Ops_l121_5) begin
+    if(when_Fp16Ops_l123_5) begin
       _zz_scale_result_5_2 = 10'h0;
     end else begin
-      _zz_scale_result_5_2 = _zz_when_Fp16Ops_l121_17[9 : 0];
+      _zz_scale_result_5_2 = _zz_when_Fp16Ops_l123_17[9 : 0];
     end
   end
 
-  assign when_Fp16Ops_l128_5 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l128_5));
-  assign when_Fp16Ops_l130_5 = ($signed(_zz_when_Fp16Ops_l128_5) <= $signed(8'h0));
-  assign when_Fp16Ops_l78_5 = ((_zz_when_Fp16Ops_l78_22 && _zz_when_Fp16Ops_l78_21) || (_zz_when_Fp16Ops_l78_20 && _zz_when_Fp16Ops_l78_23));
-  assign when_Fp16Ops_l80_5 = (_zz_when_Fp16Ops_l78_22 || _zz_when_Fp16Ops_l78_23);
-  assign when_Fp16Ops_l82_5 = (_zz_when_Fp16Ops_l78_20 || _zz_when_Fp16Ops_l78_21);
+  assign when_Fp16Ops_l130_5 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l130_5));
+  assign when_Fp16Ops_l132_5 = ($signed(_zz_when_Fp16Ops_l130_5) <= $signed(8'h0));
+  assign when_Fp16Ops_l80_5 = ((_zz_when_Fp16Ops_l80_22 && _zz_when_Fp16Ops_l80_21) || (_zz_when_Fp16Ops_l80_20 && _zz_when_Fp16Ops_l80_23));
+  assign when_Fp16Ops_l82_5 = (_zz_when_Fp16Ops_l80_22 || _zz_when_Fp16Ops_l80_23);
+  assign when_Fp16Ops_l84_5 = (_zz_when_Fp16Ops_l80_20 || _zz_when_Fp16Ops_l80_21);
   assign scale_result_5 = _zz_scale_result_5;
-  assign _zz_when_Fp16Ops_l76_12 = (((a_lanes_6[14 : 10] == 5'h0) && (a_lanes_6[9 : 0] != 10'h0)) ? {a_lanes_6[15],15'h0} : a_lanes_6);
-  assign _zz_when_Fp16Ops_l76_13 = (((b_lanes_0[14 : 10] == 5'h0) && (b_lanes_0[9 : 0] != 10'h0)) ? {b_lanes_0[15],15'h0} : b_lanes_0);
-  assign _zz_scale_result_6_1 = (_zz_when_Fp16Ops_l76_12[15] ^ _zz_when_Fp16Ops_l76_13[15]);
-  assign _zz_when_Fp16Ops_l78_24 = (_zz_when_Fp16Ops_l76_12[14 : 0] == 15'h0);
-  assign _zz_when_Fp16Ops_l78_25 = (_zz_when_Fp16Ops_l76_13[14 : 0] == 15'h0);
-  assign _zz_when_Fp16Ops_l78_26 = ((_zz_when_Fp16Ops_l76_12[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_12[9 : 0] == 10'h0));
-  assign _zz_when_Fp16Ops_l78_27 = ((_zz_when_Fp16Ops_l76_13[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_13[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l76_6 = (((_zz_when_Fp16Ops_l76_12[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_12[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l76_13[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_13[9 : 0] != 10'h0)));
+  assign _zz_when_Fp16Ops_l78_12 = (((a_lanes_6[14 : 10] == 5'h0) && (a_lanes_6[9 : 0] != 10'h0)) ? {a_lanes_6[15],15'h0} : a_lanes_6);
+  assign _zz_when_Fp16Ops_l78_13 = (((b_lanes_0[14 : 10] == 5'h0) && (b_lanes_0[9 : 0] != 10'h0)) ? {b_lanes_0[15],15'h0} : b_lanes_0);
+  assign _zz_scale_result_6_1 = (_zz_when_Fp16Ops_l78_12[15] ^ _zz_when_Fp16Ops_l78_13[15]);
+  assign _zz_when_Fp16Ops_l80_24 = (_zz_when_Fp16Ops_l78_12[14 : 0] == 15'h0);
+  assign _zz_when_Fp16Ops_l80_25 = (_zz_when_Fp16Ops_l78_13[14 : 0] == 15'h0);
+  assign _zz_when_Fp16Ops_l80_26 = ((_zz_when_Fp16Ops_l78_12[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_12[9 : 0] == 10'h0));
+  assign _zz_when_Fp16Ops_l80_27 = ((_zz_when_Fp16Ops_l78_13[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_13[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l78_6 = (((_zz_when_Fp16Ops_l78_12[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_12[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l78_13[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_13[9 : 0] != 10'h0)));
   always @(*) begin
-    if(when_Fp16Ops_l76_6) begin
+    if(when_Fp16Ops_l78_6) begin
       _zz_scale_result_6 = 16'h7e00;
     end else begin
-      if(when_Fp16Ops_l78_6) begin
+      if(when_Fp16Ops_l80_6) begin
         _zz_scale_result_6 = 16'h7e00;
       end else begin
-        if(when_Fp16Ops_l80_6) begin
+        if(when_Fp16Ops_l82_6) begin
           _zz_scale_result_6 = {{_zz_scale_result_6_1,5'h1f},10'h0};
         end else begin
-          if(when_Fp16Ops_l82_6) begin
+          if(when_Fp16Ops_l84_6) begin
             _zz_scale_result_6 = {_zz_scale_result_6_1,15'h0};
           end else begin
-            if(when_Fp16Ops_l128_6) begin
+            if(when_Fp16Ops_l130_6) begin
               _zz_scale_result_6 = {{_zz_scale_result_6_1,5'h1f},10'h0};
             end else begin
-              if(when_Fp16Ops_l130_6) begin
+              if(when_Fp16Ops_l132_6) begin
                 _zz_scale_result_6 = {_zz_scale_result_6_1,15'h0};
               end else begin
                 _zz_scale_result_6 = {{_zz_scale_result_6_1,_zz__zz_scale_result_6},_zz_scale_result_6_2};
@@ -4411,66 +4411,66 @@ module VecAlu (
     end
   end
 
-  assign _zz_when_Fp16Ops_l108_6 = ({1'b1,_zz_when_Fp16Ops_l76_12[9 : 0]} * {1'b1,_zz_when_Fp16Ops_l76_13[9 : 0]});
-  assign when_Fp16Ops_l108_6 = _zz_when_Fp16Ops_l108_6[21];
+  assign _zz_when_Fp16Ops_l110_6 = ({1'b1,_zz_when_Fp16Ops_l78_12[9 : 0]} * {1'b1,_zz_when_Fp16Ops_l78_13[9 : 0]});
+  assign when_Fp16Ops_l110_6 = _zz_when_Fp16Ops_l110_6[21];
   always @(*) begin
-    if(when_Fp16Ops_l108_6) begin
-      _zz_when_Fp16Ops_l121_18 = _zz_when_Fp16Ops_l108_6[20 : 11];
+    if(when_Fp16Ops_l110_6) begin
+      _zz_when_Fp16Ops_l123_18 = _zz_when_Fp16Ops_l110_6[20 : 11];
     end else begin
-      _zz_when_Fp16Ops_l121_18 = _zz_when_Fp16Ops_l108_6[19 : 10];
+      _zz_when_Fp16Ops_l123_18 = _zz_when_Fp16Ops_l110_6[19 : 10];
     end
   end
 
   always @(*) begin
-    if(when_Fp16Ops_l108_6) begin
-      _zz_when_Fp16Ops_l121_19 = _zz_when_Fp16Ops_l108_6[10];
+    if(when_Fp16Ops_l110_6) begin
+      _zz_when_Fp16Ops_l123_19 = _zz_when_Fp16Ops_l110_6[10];
     end else begin
-      _zz_when_Fp16Ops_l121_19 = _zz_when_Fp16Ops_l108_6[9];
+      _zz_when_Fp16Ops_l123_19 = _zz_when_Fp16Ops_l110_6[9];
     end
   end
 
-  assign _zz_when_Fp16Ops_l121_20 = (_zz__zz_when_Fp16Ops_l121_20 + _zz__zz_when_Fp16Ops_l121_20_1);
-  assign when_Fp16Ops_l121_6 = _zz_when_Fp16Ops_l121_20[10];
-  assign _zz_when_Fp16Ops_l128_6 = ($signed(_zz__zz_when_Fp16Ops_l128_6_1) + $signed(_zz__zz_when_Fp16Ops_l128_6_13));
+  assign _zz_when_Fp16Ops_l123_20 = (_zz__zz_when_Fp16Ops_l123_20 + _zz__zz_when_Fp16Ops_l123_20_1);
+  assign when_Fp16Ops_l123_6 = _zz_when_Fp16Ops_l123_20[10];
+  assign _zz_when_Fp16Ops_l130_6 = ($signed(_zz__zz_when_Fp16Ops_l130_6_1) + $signed(_zz__zz_when_Fp16Ops_l130_6_13));
   always @(*) begin
-    if(when_Fp16Ops_l121_6) begin
+    if(when_Fp16Ops_l123_6) begin
       _zz_scale_result_6_2 = 10'h0;
     end else begin
-      _zz_scale_result_6_2 = _zz_when_Fp16Ops_l121_20[9 : 0];
+      _zz_scale_result_6_2 = _zz_when_Fp16Ops_l123_20[9 : 0];
     end
   end
 
-  assign when_Fp16Ops_l128_6 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l128_6));
-  assign when_Fp16Ops_l130_6 = ($signed(_zz_when_Fp16Ops_l128_6) <= $signed(8'h0));
-  assign when_Fp16Ops_l78_6 = ((_zz_when_Fp16Ops_l78_26 && _zz_when_Fp16Ops_l78_25) || (_zz_when_Fp16Ops_l78_24 && _zz_when_Fp16Ops_l78_27));
-  assign when_Fp16Ops_l80_6 = (_zz_when_Fp16Ops_l78_26 || _zz_when_Fp16Ops_l78_27);
-  assign when_Fp16Ops_l82_6 = (_zz_when_Fp16Ops_l78_24 || _zz_when_Fp16Ops_l78_25);
+  assign when_Fp16Ops_l130_6 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l130_6));
+  assign when_Fp16Ops_l132_6 = ($signed(_zz_when_Fp16Ops_l130_6) <= $signed(8'h0));
+  assign when_Fp16Ops_l80_6 = ((_zz_when_Fp16Ops_l80_26 && _zz_when_Fp16Ops_l80_25) || (_zz_when_Fp16Ops_l80_24 && _zz_when_Fp16Ops_l80_27));
+  assign when_Fp16Ops_l82_6 = (_zz_when_Fp16Ops_l80_26 || _zz_when_Fp16Ops_l80_27);
+  assign when_Fp16Ops_l84_6 = (_zz_when_Fp16Ops_l80_24 || _zz_when_Fp16Ops_l80_25);
   assign scale_result_6 = _zz_scale_result_6;
-  assign _zz_when_Fp16Ops_l76_14 = (((a_lanes_7[14 : 10] == 5'h0) && (a_lanes_7[9 : 0] != 10'h0)) ? {a_lanes_7[15],15'h0} : a_lanes_7);
-  assign _zz_when_Fp16Ops_l76_15 = (((b_lanes_0[14 : 10] == 5'h0) && (b_lanes_0[9 : 0] != 10'h0)) ? {b_lanes_0[15],15'h0} : b_lanes_0);
-  assign _zz_scale_result_7_1 = (_zz_when_Fp16Ops_l76_14[15] ^ _zz_when_Fp16Ops_l76_15[15]);
-  assign _zz_when_Fp16Ops_l78_28 = (_zz_when_Fp16Ops_l76_14[14 : 0] == 15'h0);
-  assign _zz_when_Fp16Ops_l78_29 = (_zz_when_Fp16Ops_l76_15[14 : 0] == 15'h0);
-  assign _zz_when_Fp16Ops_l78_30 = ((_zz_when_Fp16Ops_l76_14[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_14[9 : 0] == 10'h0));
-  assign _zz_when_Fp16Ops_l78_31 = ((_zz_when_Fp16Ops_l76_15[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_15[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l76_7 = (((_zz_when_Fp16Ops_l76_14[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_14[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l76_15[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_15[9 : 0] != 10'h0)));
+  assign _zz_when_Fp16Ops_l78_14 = (((a_lanes_7[14 : 10] == 5'h0) && (a_lanes_7[9 : 0] != 10'h0)) ? {a_lanes_7[15],15'h0} : a_lanes_7);
+  assign _zz_when_Fp16Ops_l78_15 = (((b_lanes_0[14 : 10] == 5'h0) && (b_lanes_0[9 : 0] != 10'h0)) ? {b_lanes_0[15],15'h0} : b_lanes_0);
+  assign _zz_scale_result_7_1 = (_zz_when_Fp16Ops_l78_14[15] ^ _zz_when_Fp16Ops_l78_15[15]);
+  assign _zz_when_Fp16Ops_l80_28 = (_zz_when_Fp16Ops_l78_14[14 : 0] == 15'h0);
+  assign _zz_when_Fp16Ops_l80_29 = (_zz_when_Fp16Ops_l78_15[14 : 0] == 15'h0);
+  assign _zz_when_Fp16Ops_l80_30 = ((_zz_when_Fp16Ops_l78_14[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_14[9 : 0] == 10'h0));
+  assign _zz_when_Fp16Ops_l80_31 = ((_zz_when_Fp16Ops_l78_15[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_15[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l78_7 = (((_zz_when_Fp16Ops_l78_14[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_14[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l78_15[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_15[9 : 0] != 10'h0)));
   always @(*) begin
-    if(when_Fp16Ops_l76_7) begin
+    if(when_Fp16Ops_l78_7) begin
       _zz_scale_result_7 = 16'h7e00;
     end else begin
-      if(when_Fp16Ops_l78_7) begin
+      if(when_Fp16Ops_l80_7) begin
         _zz_scale_result_7 = 16'h7e00;
       end else begin
-        if(when_Fp16Ops_l80_7) begin
+        if(when_Fp16Ops_l82_7) begin
           _zz_scale_result_7 = {{_zz_scale_result_7_1,5'h1f},10'h0};
         end else begin
-          if(when_Fp16Ops_l82_7) begin
+          if(when_Fp16Ops_l84_7) begin
             _zz_scale_result_7 = {_zz_scale_result_7_1,15'h0};
           end else begin
-            if(when_Fp16Ops_l128_7) begin
+            if(when_Fp16Ops_l130_7) begin
               _zz_scale_result_7 = {{_zz_scale_result_7_1,5'h1f},10'h0};
             end else begin
-              if(when_Fp16Ops_l130_7) begin
+              if(when_Fp16Ops_l132_7) begin
                 _zz_scale_result_7 = {_zz_scale_result_7_1,15'h0};
               end else begin
                 _zz_scale_result_7 = {{_zz_scale_result_7_1,_zz__zz_scale_result_7},_zz_scale_result_7_2};
@@ -4482,40 +4482,40 @@ module VecAlu (
     end
   end
 
-  assign _zz_when_Fp16Ops_l108_7 = ({1'b1,_zz_when_Fp16Ops_l76_14[9 : 0]} * {1'b1,_zz_when_Fp16Ops_l76_15[9 : 0]});
-  assign when_Fp16Ops_l108_7 = _zz_when_Fp16Ops_l108_7[21];
+  assign _zz_when_Fp16Ops_l110_7 = ({1'b1,_zz_when_Fp16Ops_l78_14[9 : 0]} * {1'b1,_zz_when_Fp16Ops_l78_15[9 : 0]});
+  assign when_Fp16Ops_l110_7 = _zz_when_Fp16Ops_l110_7[21];
   always @(*) begin
-    if(when_Fp16Ops_l108_7) begin
-      _zz_when_Fp16Ops_l121_21 = _zz_when_Fp16Ops_l108_7[20 : 11];
+    if(when_Fp16Ops_l110_7) begin
+      _zz_when_Fp16Ops_l123_21 = _zz_when_Fp16Ops_l110_7[20 : 11];
     end else begin
-      _zz_when_Fp16Ops_l121_21 = _zz_when_Fp16Ops_l108_7[19 : 10];
+      _zz_when_Fp16Ops_l123_21 = _zz_when_Fp16Ops_l110_7[19 : 10];
     end
   end
 
   always @(*) begin
-    if(when_Fp16Ops_l108_7) begin
-      _zz_when_Fp16Ops_l121_22 = _zz_when_Fp16Ops_l108_7[10];
+    if(when_Fp16Ops_l110_7) begin
+      _zz_when_Fp16Ops_l123_22 = _zz_when_Fp16Ops_l110_7[10];
     end else begin
-      _zz_when_Fp16Ops_l121_22 = _zz_when_Fp16Ops_l108_7[9];
+      _zz_when_Fp16Ops_l123_22 = _zz_when_Fp16Ops_l110_7[9];
     end
   end
 
-  assign _zz_when_Fp16Ops_l121_23 = (_zz__zz_when_Fp16Ops_l121_23 + _zz__zz_when_Fp16Ops_l121_23_1);
-  assign when_Fp16Ops_l121_7 = _zz_when_Fp16Ops_l121_23[10];
-  assign _zz_when_Fp16Ops_l128_7 = ($signed(_zz__zz_when_Fp16Ops_l128_7_1) + $signed(_zz__zz_when_Fp16Ops_l128_7_13));
+  assign _zz_when_Fp16Ops_l123_23 = (_zz__zz_when_Fp16Ops_l123_23 + _zz__zz_when_Fp16Ops_l123_23_1);
+  assign when_Fp16Ops_l123_7 = _zz_when_Fp16Ops_l123_23[10];
+  assign _zz_when_Fp16Ops_l130_7 = ($signed(_zz__zz_when_Fp16Ops_l130_7_1) + $signed(_zz__zz_when_Fp16Ops_l130_7_13));
   always @(*) begin
-    if(when_Fp16Ops_l121_7) begin
+    if(when_Fp16Ops_l123_7) begin
       _zz_scale_result_7_2 = 10'h0;
     end else begin
-      _zz_scale_result_7_2 = _zz_when_Fp16Ops_l121_23[9 : 0];
+      _zz_scale_result_7_2 = _zz_when_Fp16Ops_l123_23[9 : 0];
     end
   end
 
-  assign when_Fp16Ops_l128_7 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l128_7));
-  assign when_Fp16Ops_l130_7 = ($signed(_zz_when_Fp16Ops_l128_7) <= $signed(8'h0));
-  assign when_Fp16Ops_l78_7 = ((_zz_when_Fp16Ops_l78_30 && _zz_when_Fp16Ops_l78_29) || (_zz_when_Fp16Ops_l78_28 && _zz_when_Fp16Ops_l78_31));
-  assign when_Fp16Ops_l80_7 = (_zz_when_Fp16Ops_l78_30 || _zz_when_Fp16Ops_l78_31);
-  assign when_Fp16Ops_l82_7 = (_zz_when_Fp16Ops_l78_28 || _zz_when_Fp16Ops_l78_29);
+  assign when_Fp16Ops_l130_7 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l130_7));
+  assign when_Fp16Ops_l132_7 = ($signed(_zz_when_Fp16Ops_l130_7) <= $signed(8'h0));
+  assign when_Fp16Ops_l80_7 = ((_zz_when_Fp16Ops_l80_30 && _zz_when_Fp16Ops_l80_29) || (_zz_when_Fp16Ops_l80_28 && _zz_when_Fp16Ops_l80_31));
+  assign when_Fp16Ops_l82_7 = (_zz_when_Fp16Ops_l80_30 || _zz_when_Fp16Ops_l80_31);
+  assign when_Fp16Ops_l84_7 = (_zz_when_Fp16Ops_l80_28 || _zz_when_Fp16Ops_l80_29);
   assign scale_result_7 = _zz_scale_result_7;
   assign _zz_when_VecAlu_l166 = b_lanes_0[15];
   assign _zz_when_VecAlu_l166_1 = a_lanes_0[15];
@@ -5605,53 +5605,53 @@ module VecAlu (
   end
 
   assign cast_f16_i4_result_7 = _zz_cast_f16_i4_result_7_4;
-  assign _zz_when_Fp16Ops_l184 = (((a_lanes_0[14 : 10] == 5'h0) && (a_lanes_0[9 : 0] != 10'h0)) ? {a_lanes_0[15],15'h0} : a_lanes_0);
-  assign _zz_when_Fp16Ops_l186 = (((b_lanes_0[14 : 10] == 5'h0) && (b_lanes_0[9 : 0] != 10'h0)) ? {b_lanes_0[15],15'h0} : b_lanes_0);
-  assign _zz_when_Fp16Ops_l173 = _zz_when_Fp16Ops_l184[15];
-  assign _zz_when_Fp16Ops_l173_1 = _zz_when_Fp16Ops_l186[15];
-  assign _zz_when_Fp16Ops_l213 = _zz_when_Fp16Ops_l184[14 : 10];
-  assign _zz_when_Fp16Ops_l213_1 = _zz_when_Fp16Ops_l186[14 : 10];
-  assign when_Fp16Ops_l184 = (_zz_when_Fp16Ops_l184[14 : 0] == 15'h0);
+  assign _zz_when_Fp16Ops_l186 = (((a_lanes_0[14 : 10] == 5'h0) && (a_lanes_0[9 : 0] != 10'h0)) ? {a_lanes_0[15],15'h0} : a_lanes_0);
+  assign _zz_when_Fp16Ops_l188 = (((b_lanes_0[14 : 10] == 5'h0) && (b_lanes_0[9 : 0] != 10'h0)) ? {b_lanes_0[15],15'h0} : b_lanes_0);
+  assign _zz_when_Fp16Ops_l175 = _zz_when_Fp16Ops_l186[15];
+  assign _zz_when_Fp16Ops_l175_1 = _zz_when_Fp16Ops_l188[15];
+  assign _zz_when_Fp16Ops_l215 = _zz_when_Fp16Ops_l186[14 : 10];
+  assign _zz_when_Fp16Ops_l215_1 = _zz_when_Fp16Ops_l188[14 : 10];
   assign when_Fp16Ops_l186 = (_zz_when_Fp16Ops_l186[14 : 0] == 15'h0);
-  assign when_Fp16Ops_l178 = ((_zz_when_Fp16Ops_l184[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l184[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l188 = (_zz_when_Fp16Ops_l188[14 : 0] == 15'h0);
   assign when_Fp16Ops_l180 = ((_zz_when_Fp16Ops_l186[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l170 = (((_zz_when_Fp16Ops_l184[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l184[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l186[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186[9 : 0] != 10'h0)));
+  assign when_Fp16Ops_l182 = ((_zz_when_Fp16Ops_l188[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l188[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l172 = (((_zz_when_Fp16Ops_l186[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l188[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l188[9 : 0] != 10'h0)));
   always @(*) begin
-    if(when_Fp16Ops_l170) begin
+    if(when_Fp16Ops_l172) begin
       _zz_add_result_0 = 16'h7e00;
     end else begin
-      if(when_Fp16Ops_l172) begin
-        if(when_Fp16Ops_l173) begin
+      if(when_Fp16Ops_l174) begin
+        if(when_Fp16Ops_l175) begin
           _zz_add_result_0 = 16'h7e00;
         end else begin
-          _zz_add_result_0 = _zz_when_Fp16Ops_l184;
+          _zz_add_result_0 = _zz_when_Fp16Ops_l186;
         end
       end else begin
-        if(when_Fp16Ops_l178) begin
-          _zz_add_result_0 = _zz_when_Fp16Ops_l184;
+        if(when_Fp16Ops_l180) begin
+          _zz_add_result_0 = _zz_when_Fp16Ops_l186;
         end else begin
-          if(when_Fp16Ops_l180) begin
-            _zz_add_result_0 = _zz_when_Fp16Ops_l186;
+          if(when_Fp16Ops_l182) begin
+            _zz_add_result_0 = _zz_when_Fp16Ops_l188;
           end else begin
-            if(when_Fp16Ops_l182) begin
+            if(when_Fp16Ops_l184) begin
               _zz_add_result_0 = 16'h0;
             end else begin
-              if(when_Fp16Ops_l184) begin
-                _zz_add_result_0 = _zz_when_Fp16Ops_l186;
+              if(when_Fp16Ops_l186) begin
+                _zz_add_result_0 = _zz_when_Fp16Ops_l188;
               end else begin
-                if(when_Fp16Ops_l186) begin
-                  _zz_add_result_0 = _zz_when_Fp16Ops_l184;
+                if(when_Fp16Ops_l188) begin
+                  _zz_add_result_0 = _zz_when_Fp16Ops_l186;
                 end else begin
-                  if(when_Fp16Ops_l232) begin
+                  if(when_Fp16Ops_l234) begin
                     _zz_add_result_0 = 16'h0;
                   end else begin
-                    if(when_Fp16Ops_l304) begin
-                      _zz_add_result_0 = {{_zz_when_Fp16Ops_l224_3,5'h1f},10'h0};
+                    if(when_Fp16Ops_l306) begin
+                      _zz_add_result_0 = {{_zz_when_Fp16Ops_l226_3,5'h1f},10'h0};
                     end else begin
-                      if(when_Fp16Ops_l306) begin
-                        _zz_add_result_0 = {_zz_when_Fp16Ops_l224_3,15'h0};
+                      if(when_Fp16Ops_l308) begin
+                        _zz_add_result_0 = {_zz_when_Fp16Ops_l226_3,15'h0};
                       end else begin
-                        _zz_add_result_0 = {{_zz_when_Fp16Ops_l224_3,_zz__zz_add_result_0},_zz_add_result_0_1};
+                        _zz_add_result_0 = {{_zz_when_Fp16Ops_l226_3,_zz__zz_add_result_0},_zz_add_result_0_1};
                       end
                     end
                   end
@@ -5664,75 +5664,75 @@ module VecAlu (
     end
   end
 
-  assign when_Fp16Ops_l173 = (_zz_when_Fp16Ops_l173 != _zz_when_Fp16Ops_l173_1);
-  assign _zz_when_Fp16Ops_l224 = {1'b1,_zz_when_Fp16Ops_l184[9 : 0]};
-  assign _zz_when_Fp16Ops_l224_1 = {1'b1,_zz_when_Fp16Ops_l186[9 : 0]};
-  assign _zz_when_Fp16Ops_l224_2 = ((_zz_when_Fp16Ops_l213 < _zz_when_Fp16Ops_l213_1) || ((_zz_when_Fp16Ops_l213_1 == _zz_when_Fp16Ops_l213) && (_zz_when_Fp16Ops_l224 < _zz_when_Fp16Ops_l224_1)));
-  assign _zz_when_Fp16Ops_l224_3 = (_zz_when_Fp16Ops_l224_2 ? _zz_when_Fp16Ops_l173_1 : _zz_when_Fp16Ops_l173);
-  assign _zz_when_Fp16Ops_l213_2 = (_zz_when_Fp16Ops_l224_2 ? _zz_when_Fp16Ops_l213_1 : _zz_when_Fp16Ops_l213);
-  assign _zz_when_Fp16Ops_l213_3 = (_zz_when_Fp16Ops_l213_2 - (_zz_when_Fp16Ops_l224_2 ? _zz_when_Fp16Ops_l213 : _zz_when_Fp16Ops_l213_1));
-  assign _zz_when_Fp16Ops_l232 = {(_zz_when_Fp16Ops_l224_2 ? _zz_when_Fp16Ops_l224_1 : _zz_when_Fp16Ops_l224),2'b00};
-  assign when_Fp16Ops_l213 = (5'h0d <= _zz_when_Fp16Ops_l213_3);
+  assign when_Fp16Ops_l175 = (_zz_when_Fp16Ops_l175 != _zz_when_Fp16Ops_l175_1);
+  assign _zz_when_Fp16Ops_l226 = {1'b1,_zz_when_Fp16Ops_l186[9 : 0]};
+  assign _zz_when_Fp16Ops_l226_1 = {1'b1,_zz_when_Fp16Ops_l188[9 : 0]};
+  assign _zz_when_Fp16Ops_l226_2 = ((_zz_when_Fp16Ops_l215 < _zz_when_Fp16Ops_l215_1) || ((_zz_when_Fp16Ops_l215_1 == _zz_when_Fp16Ops_l215) && (_zz_when_Fp16Ops_l226 < _zz_when_Fp16Ops_l226_1)));
+  assign _zz_when_Fp16Ops_l226_3 = (_zz_when_Fp16Ops_l226_2 ? _zz_when_Fp16Ops_l175_1 : _zz_when_Fp16Ops_l175);
+  assign _zz_when_Fp16Ops_l215_2 = (_zz_when_Fp16Ops_l226_2 ? _zz_when_Fp16Ops_l215_1 : _zz_when_Fp16Ops_l215);
+  assign _zz_when_Fp16Ops_l215_3 = (_zz_when_Fp16Ops_l215_2 - (_zz_when_Fp16Ops_l226_2 ? _zz_when_Fp16Ops_l215 : _zz_when_Fp16Ops_l215_1));
+  assign _zz_when_Fp16Ops_l234 = {(_zz_when_Fp16Ops_l226_2 ? _zz_when_Fp16Ops_l226_1 : _zz_when_Fp16Ops_l226),2'b00};
+  assign when_Fp16Ops_l215 = (5'h0d <= _zz_when_Fp16Ops_l215_3);
   always @(*) begin
-    if(when_Fp16Ops_l213) begin
-      _zz_when_Fp16Ops_l232_1 = 13'h0;
+    if(when_Fp16Ops_l215) begin
+      _zz_when_Fp16Ops_l234_1 = 13'h0;
     end else begin
-      _zz_when_Fp16Ops_l232_1 = ({(_zz_when_Fp16Ops_l224_2 ? _zz_when_Fp16Ops_l224 : _zz_when_Fp16Ops_l224_1),2'b00} >>> _zz_when_Fp16Ops_l213_3);
+      _zz_when_Fp16Ops_l234_1 = ({(_zz_when_Fp16Ops_l226_2 ? _zz_when_Fp16Ops_l226 : _zz_when_Fp16Ops_l226_1),2'b00} >>> _zz_when_Fp16Ops_l215_3);
     end
   end
 
-  assign when_Fp16Ops_l224 = (_zz_when_Fp16Ops_l224_3 != (_zz_when_Fp16Ops_l224_2 ? _zz_when_Fp16Ops_l173 : _zz_when_Fp16Ops_l173_1));
+  assign when_Fp16Ops_l226 = (_zz_when_Fp16Ops_l226_3 != (_zz_when_Fp16Ops_l226_2 ? _zz_when_Fp16Ops_l175 : _zz_when_Fp16Ops_l175_1));
   always @(*) begin
-    if(when_Fp16Ops_l224) begin
-      _zz_when_Fp16Ops_l232_2 = (_zz__zz_when_Fp16Ops_l232_2 - _zz__zz_when_Fp16Ops_l232_2_1);
+    if(when_Fp16Ops_l226) begin
+      _zz_when_Fp16Ops_l234_2 = (_zz__zz_when_Fp16Ops_l234_2 - _zz__zz_when_Fp16Ops_l234_2_1);
     end else begin
-      _zz_when_Fp16Ops_l232_2 = (_zz__zz_when_Fp16Ops_l232_2_2 + _zz__zz_when_Fp16Ops_l232_2_3);
+      _zz_when_Fp16Ops_l234_2 = (_zz__zz_when_Fp16Ops_l234_2_2 + _zz__zz_when_Fp16Ops_l234_2_3);
     end
   end
 
-  assign when_Fp16Ops_l232 = (_zz_when_Fp16Ops_l232_2 == 14'h0);
+  assign when_Fp16Ops_l234 = (_zz_when_Fp16Ops_l234_2 == 14'h0);
   always @(*) begin
-    switch_Fp16Ops_l272 = 4'b0000;
-    if(when_Fp16Ops_l244) begin
-      switch_Fp16Ops_l272 = 4'b1101;
+    switch_Fp16Ops_l274 = 4'b0000;
+    if(when_Fp16Ops_l246) begin
+      switch_Fp16Ops_l274 = 4'b1101;
     end else begin
-      if(when_Fp16Ops_l245) begin
-        switch_Fp16Ops_l272 = 4'b1100;
+      if(when_Fp16Ops_l247) begin
+        switch_Fp16Ops_l274 = 4'b1100;
       end else begin
-        if(when_Fp16Ops_l246) begin
-          switch_Fp16Ops_l272 = 4'b1011;
+        if(when_Fp16Ops_l248) begin
+          switch_Fp16Ops_l274 = 4'b1011;
         end else begin
-          if(when_Fp16Ops_l247) begin
-            switch_Fp16Ops_l272 = 4'b1010;
+          if(when_Fp16Ops_l249) begin
+            switch_Fp16Ops_l274 = 4'b1010;
           end else begin
-            if(when_Fp16Ops_l248) begin
-              switch_Fp16Ops_l272 = 4'b1001;
+            if(when_Fp16Ops_l250) begin
+              switch_Fp16Ops_l274 = 4'b1001;
             end else begin
-              if(when_Fp16Ops_l249) begin
-                switch_Fp16Ops_l272 = 4'b1000;
+              if(when_Fp16Ops_l251) begin
+                switch_Fp16Ops_l274 = 4'b1000;
               end else begin
-                if(when_Fp16Ops_l250) begin
-                  switch_Fp16Ops_l272 = 4'b0111;
+                if(when_Fp16Ops_l252) begin
+                  switch_Fp16Ops_l274 = 4'b0111;
                 end else begin
-                  if(when_Fp16Ops_l251) begin
-                    switch_Fp16Ops_l272 = 4'b0110;
+                  if(when_Fp16Ops_l253) begin
+                    switch_Fp16Ops_l274 = 4'b0110;
                   end else begin
-                    if(when_Fp16Ops_l252) begin
-                      switch_Fp16Ops_l272 = 4'b0101;
+                    if(when_Fp16Ops_l254) begin
+                      switch_Fp16Ops_l274 = 4'b0101;
                     end else begin
-                      if(when_Fp16Ops_l253) begin
-                        switch_Fp16Ops_l272 = 4'b0100;
+                      if(when_Fp16Ops_l255) begin
+                        switch_Fp16Ops_l274 = 4'b0100;
                       end else begin
-                        if(when_Fp16Ops_l254) begin
-                          switch_Fp16Ops_l272 = 4'b0011;
+                        if(when_Fp16Ops_l256) begin
+                          switch_Fp16Ops_l274 = 4'b0011;
                         end else begin
-                          if(when_Fp16Ops_l255) begin
-                            switch_Fp16Ops_l272 = 4'b0010;
+                          if(when_Fp16Ops_l257) begin
+                            switch_Fp16Ops_l274 = 4'b0010;
                           end else begin
-                            if(when_Fp16Ops_l256) begin
-                              switch_Fp16Ops_l272 = 4'b0001;
+                            if(when_Fp16Ops_l258) begin
+                              switch_Fp16Ops_l274 = 4'b0001;
                             end else begin
-                              switch_Fp16Ops_l272 = 4'b0000;
+                              switch_Fp16Ops_l274 = 4'b0000;
                             end
                           end
                         end
@@ -5748,130 +5748,130 @@ module VecAlu (
     end
   end
 
-  assign when_Fp16Ops_l244 = _zz_when_Fp16Ops_l232_2[13];
-  assign when_Fp16Ops_l245 = _zz_when_Fp16Ops_l232_2[12];
-  assign when_Fp16Ops_l246 = _zz_when_Fp16Ops_l232_2[11];
-  assign when_Fp16Ops_l247 = _zz_when_Fp16Ops_l232_2[10];
-  assign when_Fp16Ops_l248 = _zz_when_Fp16Ops_l232_2[9];
-  assign when_Fp16Ops_l249 = _zz_when_Fp16Ops_l232_2[8];
-  assign when_Fp16Ops_l250 = _zz_when_Fp16Ops_l232_2[7];
-  assign when_Fp16Ops_l251 = _zz_when_Fp16Ops_l232_2[6];
-  assign when_Fp16Ops_l252 = _zz_when_Fp16Ops_l232_2[5];
-  assign when_Fp16Ops_l253 = _zz_when_Fp16Ops_l232_2[4];
-  assign when_Fp16Ops_l254 = _zz_when_Fp16Ops_l232_2[3];
-  assign when_Fp16Ops_l255 = _zz_when_Fp16Ops_l232_2[2];
-  assign when_Fp16Ops_l256 = _zz_when_Fp16Ops_l232_2[1];
+  assign when_Fp16Ops_l246 = _zz_when_Fp16Ops_l234_2[13];
+  assign when_Fp16Ops_l247 = _zz_when_Fp16Ops_l234_2[12];
+  assign when_Fp16Ops_l248 = _zz_when_Fp16Ops_l234_2[11];
+  assign when_Fp16Ops_l249 = _zz_when_Fp16Ops_l234_2[10];
+  assign when_Fp16Ops_l250 = _zz_when_Fp16Ops_l234_2[9];
+  assign when_Fp16Ops_l251 = _zz_when_Fp16Ops_l234_2[8];
+  assign when_Fp16Ops_l252 = _zz_when_Fp16Ops_l234_2[7];
+  assign when_Fp16Ops_l253 = _zz_when_Fp16Ops_l234_2[6];
+  assign when_Fp16Ops_l254 = _zz_when_Fp16Ops_l234_2[5];
+  assign when_Fp16Ops_l255 = _zz_when_Fp16Ops_l234_2[4];
+  assign when_Fp16Ops_l256 = _zz_when_Fp16Ops_l234_2[3];
+  assign when_Fp16Ops_l257 = _zz_when_Fp16Ops_l234_2[2];
+  assign when_Fp16Ops_l258 = _zz_when_Fp16Ops_l234_2[1];
   always @(*) begin
-    case(switch_Fp16Ops_l272)
+    case(switch_Fp16Ops_l274)
       4'b1101 : begin
-        _zz_when_Fp16Ops_l298 = (_zz_when_Fp16Ops_l232_2 >>> 1);
+        _zz_when_Fp16Ops_l300 = (_zz_when_Fp16Ops_l234_2 >>> 1);
       end
       4'b1100 : begin
-        _zz_when_Fp16Ops_l298 = _zz_when_Fp16Ops_l232_2;
+        _zz_when_Fp16Ops_l300 = _zz_when_Fp16Ops_l234_2;
       end
       4'b1011 : begin
-        _zz_when_Fp16Ops_l298 = (_zz_when_Fp16Ops_l232_2 <<< 1);
+        _zz_when_Fp16Ops_l300 = (_zz_when_Fp16Ops_l234_2 <<< 1);
       end
       4'b1010 : begin
-        _zz_when_Fp16Ops_l298 = (_zz_when_Fp16Ops_l232_2 <<< 2);
+        _zz_when_Fp16Ops_l300 = (_zz_when_Fp16Ops_l234_2 <<< 2);
       end
       4'b1001 : begin
-        _zz_when_Fp16Ops_l298 = (_zz_when_Fp16Ops_l232_2 <<< 3);
+        _zz_when_Fp16Ops_l300 = (_zz_when_Fp16Ops_l234_2 <<< 3);
       end
       4'b1000 : begin
-        _zz_when_Fp16Ops_l298 = (_zz_when_Fp16Ops_l232_2 <<< 4);
+        _zz_when_Fp16Ops_l300 = (_zz_when_Fp16Ops_l234_2 <<< 4);
       end
       4'b0111 : begin
-        _zz_when_Fp16Ops_l298 = (_zz_when_Fp16Ops_l232_2 <<< 5);
+        _zz_when_Fp16Ops_l300 = (_zz_when_Fp16Ops_l234_2 <<< 5);
       end
       4'b0110 : begin
-        _zz_when_Fp16Ops_l298 = (_zz_when_Fp16Ops_l232_2 <<< 6);
+        _zz_when_Fp16Ops_l300 = (_zz_when_Fp16Ops_l234_2 <<< 6);
       end
       4'b0101 : begin
-        _zz_when_Fp16Ops_l298 = (_zz_when_Fp16Ops_l232_2 <<< 7);
+        _zz_when_Fp16Ops_l300 = (_zz_when_Fp16Ops_l234_2 <<< 7);
       end
       4'b0100 : begin
-        _zz_when_Fp16Ops_l298 = (_zz_when_Fp16Ops_l232_2 <<< 8);
+        _zz_when_Fp16Ops_l300 = (_zz_when_Fp16Ops_l234_2 <<< 8);
       end
       4'b0011 : begin
-        _zz_when_Fp16Ops_l298 = (_zz_when_Fp16Ops_l232_2 <<< 9);
+        _zz_when_Fp16Ops_l300 = (_zz_when_Fp16Ops_l234_2 <<< 9);
       end
       4'b0010 : begin
-        _zz_when_Fp16Ops_l298 = (_zz_when_Fp16Ops_l232_2 <<< 10);
+        _zz_when_Fp16Ops_l300 = (_zz_when_Fp16Ops_l234_2 <<< 10);
       end
       4'b0001 : begin
-        _zz_when_Fp16Ops_l298 = (_zz_when_Fp16Ops_l232_2 <<< 11);
+        _zz_when_Fp16Ops_l300 = (_zz_when_Fp16Ops_l234_2 <<< 11);
       end
       default : begin
-        _zz_when_Fp16Ops_l298 = (_zz_when_Fp16Ops_l232_2 <<< 12);
+        _zz_when_Fp16Ops_l300 = (_zz_when_Fp16Ops_l234_2 <<< 12);
       end
     endcase
   end
 
-  assign _zz_when_Fp16Ops_l298_1 = (_zz__zz_when_Fp16Ops_l298_1 + _zz__zz_when_Fp16Ops_l298_1_2);
-  assign when_Fp16Ops_l298 = _zz_when_Fp16Ops_l298_1[10];
-  assign _zz_when_Fp16Ops_l304 = ($signed(_zz__zz_when_Fp16Ops_l304) + $signed(_zz__zz_when_Fp16Ops_l304_6));
+  assign _zz_when_Fp16Ops_l300_1 = (_zz__zz_when_Fp16Ops_l300_1 + _zz__zz_when_Fp16Ops_l300_1_2);
+  assign when_Fp16Ops_l300 = _zz_when_Fp16Ops_l300_1[10];
+  assign _zz_when_Fp16Ops_l306 = ($signed(_zz__zz_when_Fp16Ops_l306) + $signed(_zz__zz_when_Fp16Ops_l306_6));
   always @(*) begin
-    if(when_Fp16Ops_l298) begin
+    if(when_Fp16Ops_l300) begin
       _zz_add_result_0_1 = 10'h0;
     end else begin
-      _zz_add_result_0_1 = _zz_when_Fp16Ops_l298_1[9 : 0];
+      _zz_add_result_0_1 = _zz_when_Fp16Ops_l300_1[9 : 0];
     end
   end
 
-  assign when_Fp16Ops_l304 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l304));
-  assign when_Fp16Ops_l306 = ($signed(_zz_when_Fp16Ops_l304) <= $signed(8'h0));
-  assign when_Fp16Ops_l172 = (when_Fp16Ops_l178 && when_Fp16Ops_l180);
-  assign when_Fp16Ops_l182 = (when_Fp16Ops_l184 && when_Fp16Ops_l186);
+  assign when_Fp16Ops_l306 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l306));
+  assign when_Fp16Ops_l308 = ($signed(_zz_when_Fp16Ops_l306) <= $signed(8'h0));
+  assign when_Fp16Ops_l174 = (when_Fp16Ops_l180 && when_Fp16Ops_l182);
+  assign when_Fp16Ops_l184 = (when_Fp16Ops_l186 && when_Fp16Ops_l188);
   assign add_result_0 = _zz_add_result_0;
-  assign _zz_when_Fp16Ops_l186_1 = {(! b_lanes_0[15]),b_lanes_0[14 : 0]};
-  assign _zz_when_Fp16Ops_l184_1 = (((a_lanes_0[14 : 10] == 5'h0) && (a_lanes_0[9 : 0] != 10'h0)) ? {a_lanes_0[15],15'h0} : a_lanes_0);
-  assign _zz_when_Fp16Ops_l186_2 = (((_zz_when_Fp16Ops_l186_1[14 : 10] == 5'h0) && (_zz_when_Fp16Ops_l186_1[9 : 0] != 10'h0)) ? {_zz_when_Fp16Ops_l186_1[15],15'h0} : _zz_when_Fp16Ops_l186_1);
-  assign _zz_when_Fp16Ops_l173_2 = _zz_when_Fp16Ops_l184_1[15];
-  assign _zz_when_Fp16Ops_l173_3 = _zz_when_Fp16Ops_l186_2[15];
-  assign _zz_when_Fp16Ops_l213_4 = _zz_when_Fp16Ops_l184_1[14 : 10];
-  assign _zz_when_Fp16Ops_l213_5 = _zz_when_Fp16Ops_l186_2[14 : 10];
-  assign when_Fp16Ops_l184_1 = (_zz_when_Fp16Ops_l184_1[14 : 0] == 15'h0);
-  assign when_Fp16Ops_l186_1 = (_zz_when_Fp16Ops_l186_2[14 : 0] == 15'h0);
-  assign when_Fp16Ops_l178_1 = ((_zz_when_Fp16Ops_l184_1[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l184_1[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l180_1 = ((_zz_when_Fp16Ops_l186_2[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_2[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l170_1 = (((_zz_when_Fp16Ops_l184_1[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l184_1[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l186_2[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_2[9 : 0] != 10'h0)));
+  assign _zz_when_Fp16Ops_l188_1 = {(! b_lanes_0[15]),b_lanes_0[14 : 0]};
+  assign _zz_when_Fp16Ops_l186_1 = (((a_lanes_0[14 : 10] == 5'h0) && (a_lanes_0[9 : 0] != 10'h0)) ? {a_lanes_0[15],15'h0} : a_lanes_0);
+  assign _zz_when_Fp16Ops_l188_2 = (((_zz_when_Fp16Ops_l188_1[14 : 10] == 5'h0) && (_zz_when_Fp16Ops_l188_1[9 : 0] != 10'h0)) ? {_zz_when_Fp16Ops_l188_1[15],15'h0} : _zz_when_Fp16Ops_l188_1);
+  assign _zz_when_Fp16Ops_l175_2 = _zz_when_Fp16Ops_l186_1[15];
+  assign _zz_when_Fp16Ops_l175_3 = _zz_when_Fp16Ops_l188_2[15];
+  assign _zz_when_Fp16Ops_l215_4 = _zz_when_Fp16Ops_l186_1[14 : 10];
+  assign _zz_when_Fp16Ops_l215_5 = _zz_when_Fp16Ops_l188_2[14 : 10];
+  assign when_Fp16Ops_l186_1 = (_zz_when_Fp16Ops_l186_1[14 : 0] == 15'h0);
+  assign when_Fp16Ops_l188_1 = (_zz_when_Fp16Ops_l188_2[14 : 0] == 15'h0);
+  assign when_Fp16Ops_l180_1 = ((_zz_when_Fp16Ops_l186_1[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_1[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l182_1 = ((_zz_when_Fp16Ops_l188_2[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l188_2[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l172_1 = (((_zz_when_Fp16Ops_l186_1[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_1[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l188_2[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l188_2[9 : 0] != 10'h0)));
   always @(*) begin
-    if(when_Fp16Ops_l170_1) begin
+    if(when_Fp16Ops_l172_1) begin
       _zz_sub_result_0 = 16'h7e00;
     end else begin
-      if(when_Fp16Ops_l172_1) begin
-        if(when_Fp16Ops_l173_1) begin
+      if(when_Fp16Ops_l174_1) begin
+        if(when_Fp16Ops_l175_1) begin
           _zz_sub_result_0 = 16'h7e00;
         end else begin
-          _zz_sub_result_0 = _zz_when_Fp16Ops_l184_1;
+          _zz_sub_result_0 = _zz_when_Fp16Ops_l186_1;
         end
       end else begin
-        if(when_Fp16Ops_l178_1) begin
-          _zz_sub_result_0 = _zz_when_Fp16Ops_l184_1;
+        if(when_Fp16Ops_l180_1) begin
+          _zz_sub_result_0 = _zz_when_Fp16Ops_l186_1;
         end else begin
-          if(when_Fp16Ops_l180_1) begin
-            _zz_sub_result_0 = _zz_when_Fp16Ops_l186_2;
+          if(when_Fp16Ops_l182_1) begin
+            _zz_sub_result_0 = _zz_when_Fp16Ops_l188_2;
           end else begin
-            if(when_Fp16Ops_l182_1) begin
+            if(when_Fp16Ops_l184_1) begin
               _zz_sub_result_0 = 16'h0;
             end else begin
-              if(when_Fp16Ops_l184_1) begin
-                _zz_sub_result_0 = _zz_when_Fp16Ops_l186_2;
+              if(when_Fp16Ops_l186_1) begin
+                _zz_sub_result_0 = _zz_when_Fp16Ops_l188_2;
               end else begin
-                if(when_Fp16Ops_l186_1) begin
-                  _zz_sub_result_0 = _zz_when_Fp16Ops_l184_1;
+                if(when_Fp16Ops_l188_1) begin
+                  _zz_sub_result_0 = _zz_when_Fp16Ops_l186_1;
                 end else begin
-                  if(when_Fp16Ops_l232_1) begin
+                  if(when_Fp16Ops_l234_1) begin
                     _zz_sub_result_0 = 16'h0;
                   end else begin
-                    if(when_Fp16Ops_l304_1) begin
-                      _zz_sub_result_0 = {{_zz_when_Fp16Ops_l224_7,5'h1f},10'h0};
+                    if(when_Fp16Ops_l306_1) begin
+                      _zz_sub_result_0 = {{_zz_when_Fp16Ops_l226_7,5'h1f},10'h0};
                     end else begin
-                      if(when_Fp16Ops_l306_1) begin
-                        _zz_sub_result_0 = {_zz_when_Fp16Ops_l224_7,15'h0};
+                      if(when_Fp16Ops_l308_1) begin
+                        _zz_sub_result_0 = {_zz_when_Fp16Ops_l226_7,15'h0};
                       end else begin
-                        _zz_sub_result_0 = {{_zz_when_Fp16Ops_l224_7,_zz__zz_sub_result_0},_zz_sub_result_0_1};
+                        _zz_sub_result_0 = {{_zz_when_Fp16Ops_l226_7,_zz__zz_sub_result_0},_zz_sub_result_0_1};
                       end
                     end
                   end
@@ -5884,75 +5884,75 @@ module VecAlu (
     end
   end
 
-  assign when_Fp16Ops_l173_1 = (_zz_when_Fp16Ops_l173_2 != _zz_when_Fp16Ops_l173_3);
-  assign _zz_when_Fp16Ops_l224_4 = {1'b1,_zz_when_Fp16Ops_l184_1[9 : 0]};
-  assign _zz_when_Fp16Ops_l224_5 = {1'b1,_zz_when_Fp16Ops_l186_2[9 : 0]};
-  assign _zz_when_Fp16Ops_l224_6 = ((_zz_when_Fp16Ops_l213_4 < _zz_when_Fp16Ops_l213_5) || ((_zz_when_Fp16Ops_l213_5 == _zz_when_Fp16Ops_l213_4) && (_zz_when_Fp16Ops_l224_4 < _zz_when_Fp16Ops_l224_5)));
-  assign _zz_when_Fp16Ops_l224_7 = (_zz_when_Fp16Ops_l224_6 ? _zz_when_Fp16Ops_l173_3 : _zz_when_Fp16Ops_l173_2);
-  assign _zz_when_Fp16Ops_l213_6 = (_zz_when_Fp16Ops_l224_6 ? _zz_when_Fp16Ops_l213_5 : _zz_when_Fp16Ops_l213_4);
-  assign _zz_when_Fp16Ops_l213_7 = (_zz_when_Fp16Ops_l213_6 - (_zz_when_Fp16Ops_l224_6 ? _zz_when_Fp16Ops_l213_4 : _zz_when_Fp16Ops_l213_5));
-  assign _zz_when_Fp16Ops_l232_3 = {(_zz_when_Fp16Ops_l224_6 ? _zz_when_Fp16Ops_l224_5 : _zz_when_Fp16Ops_l224_4),2'b00};
-  assign when_Fp16Ops_l213_1 = (5'h0d <= _zz_when_Fp16Ops_l213_7);
+  assign when_Fp16Ops_l175_1 = (_zz_when_Fp16Ops_l175_2 != _zz_when_Fp16Ops_l175_3);
+  assign _zz_when_Fp16Ops_l226_4 = {1'b1,_zz_when_Fp16Ops_l186_1[9 : 0]};
+  assign _zz_when_Fp16Ops_l226_5 = {1'b1,_zz_when_Fp16Ops_l188_2[9 : 0]};
+  assign _zz_when_Fp16Ops_l226_6 = ((_zz_when_Fp16Ops_l215_4 < _zz_when_Fp16Ops_l215_5) || ((_zz_when_Fp16Ops_l215_5 == _zz_when_Fp16Ops_l215_4) && (_zz_when_Fp16Ops_l226_4 < _zz_when_Fp16Ops_l226_5)));
+  assign _zz_when_Fp16Ops_l226_7 = (_zz_when_Fp16Ops_l226_6 ? _zz_when_Fp16Ops_l175_3 : _zz_when_Fp16Ops_l175_2);
+  assign _zz_when_Fp16Ops_l215_6 = (_zz_when_Fp16Ops_l226_6 ? _zz_when_Fp16Ops_l215_5 : _zz_when_Fp16Ops_l215_4);
+  assign _zz_when_Fp16Ops_l215_7 = (_zz_when_Fp16Ops_l215_6 - (_zz_when_Fp16Ops_l226_6 ? _zz_when_Fp16Ops_l215_4 : _zz_when_Fp16Ops_l215_5));
+  assign _zz_when_Fp16Ops_l234_3 = {(_zz_when_Fp16Ops_l226_6 ? _zz_when_Fp16Ops_l226_5 : _zz_when_Fp16Ops_l226_4),2'b00};
+  assign when_Fp16Ops_l215_1 = (5'h0d <= _zz_when_Fp16Ops_l215_7);
   always @(*) begin
-    if(when_Fp16Ops_l213_1) begin
-      _zz_when_Fp16Ops_l232_4 = 13'h0;
+    if(when_Fp16Ops_l215_1) begin
+      _zz_when_Fp16Ops_l234_4 = 13'h0;
     end else begin
-      _zz_when_Fp16Ops_l232_4 = ({(_zz_when_Fp16Ops_l224_6 ? _zz_when_Fp16Ops_l224_4 : _zz_when_Fp16Ops_l224_5),2'b00} >>> _zz_when_Fp16Ops_l213_7);
+      _zz_when_Fp16Ops_l234_4 = ({(_zz_when_Fp16Ops_l226_6 ? _zz_when_Fp16Ops_l226_4 : _zz_when_Fp16Ops_l226_5),2'b00} >>> _zz_when_Fp16Ops_l215_7);
     end
   end
 
-  assign when_Fp16Ops_l224_1 = (_zz_when_Fp16Ops_l224_7 != (_zz_when_Fp16Ops_l224_6 ? _zz_when_Fp16Ops_l173_2 : _zz_when_Fp16Ops_l173_3));
+  assign when_Fp16Ops_l226_1 = (_zz_when_Fp16Ops_l226_7 != (_zz_when_Fp16Ops_l226_6 ? _zz_when_Fp16Ops_l175_2 : _zz_when_Fp16Ops_l175_3));
   always @(*) begin
-    if(when_Fp16Ops_l224_1) begin
-      _zz_when_Fp16Ops_l232_5 = (_zz__zz_when_Fp16Ops_l232_5 - _zz__zz_when_Fp16Ops_l232_5_1);
+    if(when_Fp16Ops_l226_1) begin
+      _zz_when_Fp16Ops_l234_5 = (_zz__zz_when_Fp16Ops_l234_5 - _zz__zz_when_Fp16Ops_l234_5_1);
     end else begin
-      _zz_when_Fp16Ops_l232_5 = (_zz__zz_when_Fp16Ops_l232_5_2 + _zz__zz_when_Fp16Ops_l232_5_3);
+      _zz_when_Fp16Ops_l234_5 = (_zz__zz_when_Fp16Ops_l234_5_2 + _zz__zz_when_Fp16Ops_l234_5_3);
     end
   end
 
-  assign when_Fp16Ops_l232_1 = (_zz_when_Fp16Ops_l232_5 == 14'h0);
+  assign when_Fp16Ops_l234_1 = (_zz_when_Fp16Ops_l234_5 == 14'h0);
   always @(*) begin
-    switch_Fp16Ops_l272_1 = 4'b0000;
-    if(when_Fp16Ops_l244_1) begin
-      switch_Fp16Ops_l272_1 = 4'b1101;
+    switch_Fp16Ops_l274_1 = 4'b0000;
+    if(when_Fp16Ops_l246_1) begin
+      switch_Fp16Ops_l274_1 = 4'b1101;
     end else begin
-      if(when_Fp16Ops_l245_1) begin
-        switch_Fp16Ops_l272_1 = 4'b1100;
+      if(when_Fp16Ops_l247_1) begin
+        switch_Fp16Ops_l274_1 = 4'b1100;
       end else begin
-        if(when_Fp16Ops_l246_1) begin
-          switch_Fp16Ops_l272_1 = 4'b1011;
+        if(when_Fp16Ops_l248_1) begin
+          switch_Fp16Ops_l274_1 = 4'b1011;
         end else begin
-          if(when_Fp16Ops_l247_1) begin
-            switch_Fp16Ops_l272_1 = 4'b1010;
+          if(when_Fp16Ops_l249_1) begin
+            switch_Fp16Ops_l274_1 = 4'b1010;
           end else begin
-            if(when_Fp16Ops_l248_1) begin
-              switch_Fp16Ops_l272_1 = 4'b1001;
+            if(when_Fp16Ops_l250_1) begin
+              switch_Fp16Ops_l274_1 = 4'b1001;
             end else begin
-              if(when_Fp16Ops_l249_1) begin
-                switch_Fp16Ops_l272_1 = 4'b1000;
+              if(when_Fp16Ops_l251_1) begin
+                switch_Fp16Ops_l274_1 = 4'b1000;
               end else begin
-                if(when_Fp16Ops_l250_1) begin
-                  switch_Fp16Ops_l272_1 = 4'b0111;
+                if(when_Fp16Ops_l252_1) begin
+                  switch_Fp16Ops_l274_1 = 4'b0111;
                 end else begin
-                  if(when_Fp16Ops_l251_1) begin
-                    switch_Fp16Ops_l272_1 = 4'b0110;
+                  if(when_Fp16Ops_l253_1) begin
+                    switch_Fp16Ops_l274_1 = 4'b0110;
                   end else begin
-                    if(when_Fp16Ops_l252_1) begin
-                      switch_Fp16Ops_l272_1 = 4'b0101;
+                    if(when_Fp16Ops_l254_1) begin
+                      switch_Fp16Ops_l274_1 = 4'b0101;
                     end else begin
-                      if(when_Fp16Ops_l253_1) begin
-                        switch_Fp16Ops_l272_1 = 4'b0100;
+                      if(when_Fp16Ops_l255_1) begin
+                        switch_Fp16Ops_l274_1 = 4'b0100;
                       end else begin
-                        if(when_Fp16Ops_l254_1) begin
-                          switch_Fp16Ops_l272_1 = 4'b0011;
+                        if(when_Fp16Ops_l256_1) begin
+                          switch_Fp16Ops_l274_1 = 4'b0011;
                         end else begin
-                          if(when_Fp16Ops_l255_1) begin
-                            switch_Fp16Ops_l272_1 = 4'b0010;
+                          if(when_Fp16Ops_l257_1) begin
+                            switch_Fp16Ops_l274_1 = 4'b0010;
                           end else begin
-                            if(when_Fp16Ops_l256_1) begin
-                              switch_Fp16Ops_l272_1 = 4'b0001;
+                            if(when_Fp16Ops_l258_1) begin
+                              switch_Fp16Ops_l274_1 = 4'b0001;
                             end else begin
-                              switch_Fp16Ops_l272_1 = 4'b0000;
+                              switch_Fp16Ops_l274_1 = 4'b0000;
                             end
                           end
                         end
@@ -5968,107 +5968,107 @@ module VecAlu (
     end
   end
 
-  assign when_Fp16Ops_l244_1 = _zz_when_Fp16Ops_l232_5[13];
-  assign when_Fp16Ops_l245_1 = _zz_when_Fp16Ops_l232_5[12];
-  assign when_Fp16Ops_l246_1 = _zz_when_Fp16Ops_l232_5[11];
-  assign when_Fp16Ops_l247_1 = _zz_when_Fp16Ops_l232_5[10];
-  assign when_Fp16Ops_l248_1 = _zz_when_Fp16Ops_l232_5[9];
-  assign when_Fp16Ops_l249_1 = _zz_when_Fp16Ops_l232_5[8];
-  assign when_Fp16Ops_l250_1 = _zz_when_Fp16Ops_l232_5[7];
-  assign when_Fp16Ops_l251_1 = _zz_when_Fp16Ops_l232_5[6];
-  assign when_Fp16Ops_l252_1 = _zz_when_Fp16Ops_l232_5[5];
-  assign when_Fp16Ops_l253_1 = _zz_when_Fp16Ops_l232_5[4];
-  assign when_Fp16Ops_l254_1 = _zz_when_Fp16Ops_l232_5[3];
-  assign when_Fp16Ops_l255_1 = _zz_when_Fp16Ops_l232_5[2];
-  assign when_Fp16Ops_l256_1 = _zz_when_Fp16Ops_l232_5[1];
+  assign when_Fp16Ops_l246_1 = _zz_when_Fp16Ops_l234_5[13];
+  assign when_Fp16Ops_l247_1 = _zz_when_Fp16Ops_l234_5[12];
+  assign when_Fp16Ops_l248_1 = _zz_when_Fp16Ops_l234_5[11];
+  assign when_Fp16Ops_l249_1 = _zz_when_Fp16Ops_l234_5[10];
+  assign when_Fp16Ops_l250_1 = _zz_when_Fp16Ops_l234_5[9];
+  assign when_Fp16Ops_l251_1 = _zz_when_Fp16Ops_l234_5[8];
+  assign when_Fp16Ops_l252_1 = _zz_when_Fp16Ops_l234_5[7];
+  assign when_Fp16Ops_l253_1 = _zz_when_Fp16Ops_l234_5[6];
+  assign when_Fp16Ops_l254_1 = _zz_when_Fp16Ops_l234_5[5];
+  assign when_Fp16Ops_l255_1 = _zz_when_Fp16Ops_l234_5[4];
+  assign when_Fp16Ops_l256_1 = _zz_when_Fp16Ops_l234_5[3];
+  assign when_Fp16Ops_l257_1 = _zz_when_Fp16Ops_l234_5[2];
+  assign when_Fp16Ops_l258_1 = _zz_when_Fp16Ops_l234_5[1];
   always @(*) begin
-    case(switch_Fp16Ops_l272_1)
+    case(switch_Fp16Ops_l274_1)
       4'b1101 : begin
-        _zz_when_Fp16Ops_l298_2 = (_zz_when_Fp16Ops_l232_5 >>> 1);
+        _zz_when_Fp16Ops_l300_2 = (_zz_when_Fp16Ops_l234_5 >>> 1);
       end
       4'b1100 : begin
-        _zz_when_Fp16Ops_l298_2 = _zz_when_Fp16Ops_l232_5;
+        _zz_when_Fp16Ops_l300_2 = _zz_when_Fp16Ops_l234_5;
       end
       4'b1011 : begin
-        _zz_when_Fp16Ops_l298_2 = (_zz_when_Fp16Ops_l232_5 <<< 1);
+        _zz_when_Fp16Ops_l300_2 = (_zz_when_Fp16Ops_l234_5 <<< 1);
       end
       4'b1010 : begin
-        _zz_when_Fp16Ops_l298_2 = (_zz_when_Fp16Ops_l232_5 <<< 2);
+        _zz_when_Fp16Ops_l300_2 = (_zz_when_Fp16Ops_l234_5 <<< 2);
       end
       4'b1001 : begin
-        _zz_when_Fp16Ops_l298_2 = (_zz_when_Fp16Ops_l232_5 <<< 3);
+        _zz_when_Fp16Ops_l300_2 = (_zz_when_Fp16Ops_l234_5 <<< 3);
       end
       4'b1000 : begin
-        _zz_when_Fp16Ops_l298_2 = (_zz_when_Fp16Ops_l232_5 <<< 4);
+        _zz_when_Fp16Ops_l300_2 = (_zz_when_Fp16Ops_l234_5 <<< 4);
       end
       4'b0111 : begin
-        _zz_when_Fp16Ops_l298_2 = (_zz_when_Fp16Ops_l232_5 <<< 5);
+        _zz_when_Fp16Ops_l300_2 = (_zz_when_Fp16Ops_l234_5 <<< 5);
       end
       4'b0110 : begin
-        _zz_when_Fp16Ops_l298_2 = (_zz_when_Fp16Ops_l232_5 <<< 6);
+        _zz_when_Fp16Ops_l300_2 = (_zz_when_Fp16Ops_l234_5 <<< 6);
       end
       4'b0101 : begin
-        _zz_when_Fp16Ops_l298_2 = (_zz_when_Fp16Ops_l232_5 <<< 7);
+        _zz_when_Fp16Ops_l300_2 = (_zz_when_Fp16Ops_l234_5 <<< 7);
       end
       4'b0100 : begin
-        _zz_when_Fp16Ops_l298_2 = (_zz_when_Fp16Ops_l232_5 <<< 8);
+        _zz_when_Fp16Ops_l300_2 = (_zz_when_Fp16Ops_l234_5 <<< 8);
       end
       4'b0011 : begin
-        _zz_when_Fp16Ops_l298_2 = (_zz_when_Fp16Ops_l232_5 <<< 9);
+        _zz_when_Fp16Ops_l300_2 = (_zz_when_Fp16Ops_l234_5 <<< 9);
       end
       4'b0010 : begin
-        _zz_when_Fp16Ops_l298_2 = (_zz_when_Fp16Ops_l232_5 <<< 10);
+        _zz_when_Fp16Ops_l300_2 = (_zz_when_Fp16Ops_l234_5 <<< 10);
       end
       4'b0001 : begin
-        _zz_when_Fp16Ops_l298_2 = (_zz_when_Fp16Ops_l232_5 <<< 11);
+        _zz_when_Fp16Ops_l300_2 = (_zz_when_Fp16Ops_l234_5 <<< 11);
       end
       default : begin
-        _zz_when_Fp16Ops_l298_2 = (_zz_when_Fp16Ops_l232_5 <<< 12);
+        _zz_when_Fp16Ops_l300_2 = (_zz_when_Fp16Ops_l234_5 <<< 12);
       end
     endcase
   end
 
-  assign _zz_when_Fp16Ops_l298_3 = (_zz__zz_when_Fp16Ops_l298_3 + _zz__zz_when_Fp16Ops_l298_3_2);
-  assign when_Fp16Ops_l298_1 = _zz_when_Fp16Ops_l298_3[10];
-  assign _zz_when_Fp16Ops_l304_1 = ($signed(_zz__zz_when_Fp16Ops_l304_1_1) + $signed(_zz__zz_when_Fp16Ops_l304_1_7));
+  assign _zz_when_Fp16Ops_l300_3 = (_zz__zz_when_Fp16Ops_l300_3 + _zz__zz_when_Fp16Ops_l300_3_2);
+  assign when_Fp16Ops_l300_1 = _zz_when_Fp16Ops_l300_3[10];
+  assign _zz_when_Fp16Ops_l306_1 = ($signed(_zz__zz_when_Fp16Ops_l306_1_1) + $signed(_zz__zz_when_Fp16Ops_l306_1_7));
   always @(*) begin
-    if(when_Fp16Ops_l298_1) begin
+    if(when_Fp16Ops_l300_1) begin
       _zz_sub_result_0_1 = 10'h0;
     end else begin
-      _zz_sub_result_0_1 = _zz_when_Fp16Ops_l298_3[9 : 0];
+      _zz_sub_result_0_1 = _zz_when_Fp16Ops_l300_3[9 : 0];
     end
   end
 
-  assign when_Fp16Ops_l304_1 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l304_1));
-  assign when_Fp16Ops_l306_1 = ($signed(_zz_when_Fp16Ops_l304_1) <= $signed(8'h0));
-  assign when_Fp16Ops_l172_1 = (when_Fp16Ops_l178_1 && when_Fp16Ops_l180_1);
-  assign when_Fp16Ops_l182_1 = (when_Fp16Ops_l184_1 && when_Fp16Ops_l186_1);
+  assign when_Fp16Ops_l306_1 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l306_1));
+  assign when_Fp16Ops_l308_1 = ($signed(_zz_when_Fp16Ops_l306_1) <= $signed(8'h0));
+  assign when_Fp16Ops_l174_1 = (when_Fp16Ops_l180_1 && when_Fp16Ops_l182_1);
+  assign when_Fp16Ops_l184_1 = (when_Fp16Ops_l186_1 && when_Fp16Ops_l188_1);
   assign sub_result_0 = _zz_sub_result_0;
-  assign _zz_when_Fp16Ops_l76_16 = (((a_lanes_0[14 : 10] == 5'h0) && (a_lanes_0[9 : 0] != 10'h0)) ? {a_lanes_0[15],15'h0} : a_lanes_0);
-  assign _zz_when_Fp16Ops_l76_17 = (((b_lanes_0[14 : 10] == 5'h0) && (b_lanes_0[9 : 0] != 10'h0)) ? {b_lanes_0[15],15'h0} : b_lanes_0);
-  assign _zz_mul_result_0_1 = (_zz_when_Fp16Ops_l76_16[15] ^ _zz_when_Fp16Ops_l76_17[15]);
-  assign _zz_when_Fp16Ops_l78_32 = (_zz_when_Fp16Ops_l76_16[14 : 0] == 15'h0);
-  assign _zz_when_Fp16Ops_l78_33 = (_zz_when_Fp16Ops_l76_17[14 : 0] == 15'h0);
-  assign _zz_when_Fp16Ops_l78_34 = ((_zz_when_Fp16Ops_l76_16[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_16[9 : 0] == 10'h0));
-  assign _zz_when_Fp16Ops_l78_35 = ((_zz_when_Fp16Ops_l76_17[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_17[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l76_8 = (((_zz_when_Fp16Ops_l76_16[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_16[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l76_17[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_17[9 : 0] != 10'h0)));
+  assign _zz_when_Fp16Ops_l78_16 = (((a_lanes_0[14 : 10] == 5'h0) && (a_lanes_0[9 : 0] != 10'h0)) ? {a_lanes_0[15],15'h0} : a_lanes_0);
+  assign _zz_when_Fp16Ops_l78_17 = (((b_lanes_0[14 : 10] == 5'h0) && (b_lanes_0[9 : 0] != 10'h0)) ? {b_lanes_0[15],15'h0} : b_lanes_0);
+  assign _zz_mul_result_0_1 = (_zz_when_Fp16Ops_l78_16[15] ^ _zz_when_Fp16Ops_l78_17[15]);
+  assign _zz_when_Fp16Ops_l80_32 = (_zz_when_Fp16Ops_l78_16[14 : 0] == 15'h0);
+  assign _zz_when_Fp16Ops_l80_33 = (_zz_when_Fp16Ops_l78_17[14 : 0] == 15'h0);
+  assign _zz_when_Fp16Ops_l80_34 = ((_zz_when_Fp16Ops_l78_16[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_16[9 : 0] == 10'h0));
+  assign _zz_when_Fp16Ops_l80_35 = ((_zz_when_Fp16Ops_l78_17[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_17[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l78_8 = (((_zz_when_Fp16Ops_l78_16[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_16[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l78_17[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_17[9 : 0] != 10'h0)));
   always @(*) begin
-    if(when_Fp16Ops_l76_8) begin
+    if(when_Fp16Ops_l78_8) begin
       _zz_mul_result_0 = 16'h7e00;
     end else begin
-      if(when_Fp16Ops_l78_8) begin
+      if(when_Fp16Ops_l80_8) begin
         _zz_mul_result_0 = 16'h7e00;
       end else begin
-        if(when_Fp16Ops_l80_8) begin
+        if(when_Fp16Ops_l82_8) begin
           _zz_mul_result_0 = {{_zz_mul_result_0_1,5'h1f},10'h0};
         end else begin
-          if(when_Fp16Ops_l82_8) begin
+          if(when_Fp16Ops_l84_8) begin
             _zz_mul_result_0 = {_zz_mul_result_0_1,15'h0};
           end else begin
-            if(when_Fp16Ops_l128_8) begin
+            if(when_Fp16Ops_l130_8) begin
               _zz_mul_result_0 = {{_zz_mul_result_0_1,5'h1f},10'h0};
             end else begin
-              if(when_Fp16Ops_l130_8) begin
+              if(when_Fp16Ops_l132_8) begin
                 _zz_mul_result_0 = {_zz_mul_result_0_1,15'h0};
               end else begin
                 _zz_mul_result_0 = {{_zz_mul_result_0_1,_zz__zz_mul_result_0},_zz_mul_result_0_2};
@@ -6080,88 +6080,88 @@ module VecAlu (
     end
   end
 
-  assign _zz_when_Fp16Ops_l108_8 = ({1'b1,_zz_when_Fp16Ops_l76_16[9 : 0]} * {1'b1,_zz_when_Fp16Ops_l76_17[9 : 0]});
-  assign when_Fp16Ops_l108_8 = _zz_when_Fp16Ops_l108_8[21];
+  assign _zz_when_Fp16Ops_l110_8 = ({1'b1,_zz_when_Fp16Ops_l78_16[9 : 0]} * {1'b1,_zz_when_Fp16Ops_l78_17[9 : 0]});
+  assign when_Fp16Ops_l110_8 = _zz_when_Fp16Ops_l110_8[21];
   always @(*) begin
-    if(when_Fp16Ops_l108_8) begin
-      _zz_when_Fp16Ops_l121_24 = _zz_when_Fp16Ops_l108_8[20 : 11];
+    if(when_Fp16Ops_l110_8) begin
+      _zz_when_Fp16Ops_l123_24 = _zz_when_Fp16Ops_l110_8[20 : 11];
     end else begin
-      _zz_when_Fp16Ops_l121_24 = _zz_when_Fp16Ops_l108_8[19 : 10];
+      _zz_when_Fp16Ops_l123_24 = _zz_when_Fp16Ops_l110_8[19 : 10];
     end
   end
 
   always @(*) begin
-    if(when_Fp16Ops_l108_8) begin
-      _zz_when_Fp16Ops_l121_25 = _zz_when_Fp16Ops_l108_8[10];
+    if(when_Fp16Ops_l110_8) begin
+      _zz_when_Fp16Ops_l123_25 = _zz_when_Fp16Ops_l110_8[10];
     end else begin
-      _zz_when_Fp16Ops_l121_25 = _zz_when_Fp16Ops_l108_8[9];
+      _zz_when_Fp16Ops_l123_25 = _zz_when_Fp16Ops_l110_8[9];
     end
   end
 
-  assign _zz_when_Fp16Ops_l121_26 = (_zz__zz_when_Fp16Ops_l121_26 + _zz__zz_when_Fp16Ops_l121_26_1);
-  assign when_Fp16Ops_l121_8 = _zz_when_Fp16Ops_l121_26[10];
-  assign _zz_when_Fp16Ops_l128_8 = ($signed(_zz__zz_when_Fp16Ops_l128_8_1) + $signed(_zz__zz_when_Fp16Ops_l128_8_13));
+  assign _zz_when_Fp16Ops_l123_26 = (_zz__zz_when_Fp16Ops_l123_26 + _zz__zz_when_Fp16Ops_l123_26_1);
+  assign when_Fp16Ops_l123_8 = _zz_when_Fp16Ops_l123_26[10];
+  assign _zz_when_Fp16Ops_l130_8 = ($signed(_zz__zz_when_Fp16Ops_l130_8_1) + $signed(_zz__zz_when_Fp16Ops_l130_8_13));
   always @(*) begin
-    if(when_Fp16Ops_l121_8) begin
+    if(when_Fp16Ops_l123_8) begin
       _zz_mul_result_0_2 = 10'h0;
     end else begin
-      _zz_mul_result_0_2 = _zz_when_Fp16Ops_l121_26[9 : 0];
+      _zz_mul_result_0_2 = _zz_when_Fp16Ops_l123_26[9 : 0];
     end
   end
 
-  assign when_Fp16Ops_l128_8 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l128_8));
-  assign when_Fp16Ops_l130_8 = ($signed(_zz_when_Fp16Ops_l128_8) <= $signed(8'h0));
-  assign when_Fp16Ops_l78_8 = ((_zz_when_Fp16Ops_l78_34 && _zz_when_Fp16Ops_l78_33) || (_zz_when_Fp16Ops_l78_32 && _zz_when_Fp16Ops_l78_35));
-  assign when_Fp16Ops_l80_8 = (_zz_when_Fp16Ops_l78_34 || _zz_when_Fp16Ops_l78_35);
-  assign when_Fp16Ops_l82_8 = (_zz_when_Fp16Ops_l78_32 || _zz_when_Fp16Ops_l78_33);
+  assign when_Fp16Ops_l130_8 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l130_8));
+  assign when_Fp16Ops_l132_8 = ($signed(_zz_when_Fp16Ops_l130_8) <= $signed(8'h0));
+  assign when_Fp16Ops_l80_8 = ((_zz_when_Fp16Ops_l80_34 && _zz_when_Fp16Ops_l80_33) || (_zz_when_Fp16Ops_l80_32 && _zz_when_Fp16Ops_l80_35));
+  assign when_Fp16Ops_l82_8 = (_zz_when_Fp16Ops_l80_34 || _zz_when_Fp16Ops_l80_35);
+  assign when_Fp16Ops_l84_8 = (_zz_when_Fp16Ops_l80_32 || _zz_when_Fp16Ops_l80_33);
   assign mul_result_0 = _zz_mul_result_0;
-  assign _zz_when_Fp16Ops_l184_2 = (((a_lanes_1[14 : 10] == 5'h0) && (a_lanes_1[9 : 0] != 10'h0)) ? {a_lanes_1[15],15'h0} : a_lanes_1);
-  assign _zz_when_Fp16Ops_l186_3 = (((b_lanes_1[14 : 10] == 5'h0) && (b_lanes_1[9 : 0] != 10'h0)) ? {b_lanes_1[15],15'h0} : b_lanes_1);
-  assign _zz_when_Fp16Ops_l173_4 = _zz_when_Fp16Ops_l184_2[15];
-  assign _zz_when_Fp16Ops_l173_5 = _zz_when_Fp16Ops_l186_3[15];
-  assign _zz_when_Fp16Ops_l213_8 = _zz_when_Fp16Ops_l184_2[14 : 10];
-  assign _zz_when_Fp16Ops_l213_9 = _zz_when_Fp16Ops_l186_3[14 : 10];
-  assign when_Fp16Ops_l184_2 = (_zz_when_Fp16Ops_l184_2[14 : 0] == 15'h0);
-  assign when_Fp16Ops_l186_2 = (_zz_when_Fp16Ops_l186_3[14 : 0] == 15'h0);
-  assign when_Fp16Ops_l178_2 = ((_zz_when_Fp16Ops_l184_2[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l184_2[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l180_2 = ((_zz_when_Fp16Ops_l186_3[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_3[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l170_2 = (((_zz_when_Fp16Ops_l184_2[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l184_2[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l186_3[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_3[9 : 0] != 10'h0)));
+  assign _zz_when_Fp16Ops_l186_2 = (((a_lanes_1[14 : 10] == 5'h0) && (a_lanes_1[9 : 0] != 10'h0)) ? {a_lanes_1[15],15'h0} : a_lanes_1);
+  assign _zz_when_Fp16Ops_l188_3 = (((b_lanes_1[14 : 10] == 5'h0) && (b_lanes_1[9 : 0] != 10'h0)) ? {b_lanes_1[15],15'h0} : b_lanes_1);
+  assign _zz_when_Fp16Ops_l175_4 = _zz_when_Fp16Ops_l186_2[15];
+  assign _zz_when_Fp16Ops_l175_5 = _zz_when_Fp16Ops_l188_3[15];
+  assign _zz_when_Fp16Ops_l215_8 = _zz_when_Fp16Ops_l186_2[14 : 10];
+  assign _zz_when_Fp16Ops_l215_9 = _zz_when_Fp16Ops_l188_3[14 : 10];
+  assign when_Fp16Ops_l186_2 = (_zz_when_Fp16Ops_l186_2[14 : 0] == 15'h0);
+  assign when_Fp16Ops_l188_2 = (_zz_when_Fp16Ops_l188_3[14 : 0] == 15'h0);
+  assign when_Fp16Ops_l180_2 = ((_zz_when_Fp16Ops_l186_2[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_2[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l182_2 = ((_zz_when_Fp16Ops_l188_3[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l188_3[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l172_2 = (((_zz_when_Fp16Ops_l186_2[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_2[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l188_3[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l188_3[9 : 0] != 10'h0)));
   always @(*) begin
-    if(when_Fp16Ops_l170_2) begin
+    if(when_Fp16Ops_l172_2) begin
       _zz_add_result_1 = 16'h7e00;
     end else begin
-      if(when_Fp16Ops_l172_2) begin
-        if(when_Fp16Ops_l173_2) begin
+      if(when_Fp16Ops_l174_2) begin
+        if(when_Fp16Ops_l175_2) begin
           _zz_add_result_1 = 16'h7e00;
         end else begin
-          _zz_add_result_1 = _zz_when_Fp16Ops_l184_2;
+          _zz_add_result_1 = _zz_when_Fp16Ops_l186_2;
         end
       end else begin
-        if(when_Fp16Ops_l178_2) begin
-          _zz_add_result_1 = _zz_when_Fp16Ops_l184_2;
+        if(when_Fp16Ops_l180_2) begin
+          _zz_add_result_1 = _zz_when_Fp16Ops_l186_2;
         end else begin
-          if(when_Fp16Ops_l180_2) begin
-            _zz_add_result_1 = _zz_when_Fp16Ops_l186_3;
+          if(when_Fp16Ops_l182_2) begin
+            _zz_add_result_1 = _zz_when_Fp16Ops_l188_3;
           end else begin
-            if(when_Fp16Ops_l182_2) begin
+            if(when_Fp16Ops_l184_2) begin
               _zz_add_result_1 = 16'h0;
             end else begin
-              if(when_Fp16Ops_l184_2) begin
-                _zz_add_result_1 = _zz_when_Fp16Ops_l186_3;
+              if(when_Fp16Ops_l186_2) begin
+                _zz_add_result_1 = _zz_when_Fp16Ops_l188_3;
               end else begin
-                if(when_Fp16Ops_l186_2) begin
-                  _zz_add_result_1 = _zz_when_Fp16Ops_l184_2;
+                if(when_Fp16Ops_l188_2) begin
+                  _zz_add_result_1 = _zz_when_Fp16Ops_l186_2;
                 end else begin
-                  if(when_Fp16Ops_l232_2) begin
+                  if(when_Fp16Ops_l234_2) begin
                     _zz_add_result_1 = 16'h0;
                   end else begin
-                    if(when_Fp16Ops_l304_2) begin
-                      _zz_add_result_1 = {{_zz_when_Fp16Ops_l224_11,5'h1f},10'h0};
+                    if(when_Fp16Ops_l306_2) begin
+                      _zz_add_result_1 = {{_zz_when_Fp16Ops_l226_11,5'h1f},10'h0};
                     end else begin
-                      if(when_Fp16Ops_l306_2) begin
-                        _zz_add_result_1 = {_zz_when_Fp16Ops_l224_11,15'h0};
+                      if(when_Fp16Ops_l308_2) begin
+                        _zz_add_result_1 = {_zz_when_Fp16Ops_l226_11,15'h0};
                       end else begin
-                        _zz_add_result_1 = {{_zz_when_Fp16Ops_l224_11,_zz__zz_add_result_1},_zz_add_result_1_1};
+                        _zz_add_result_1 = {{_zz_when_Fp16Ops_l226_11,_zz__zz_add_result_1},_zz_add_result_1_1};
                       end
                     end
                   end
@@ -6174,75 +6174,75 @@ module VecAlu (
     end
   end
 
-  assign when_Fp16Ops_l173_2 = (_zz_when_Fp16Ops_l173_4 != _zz_when_Fp16Ops_l173_5);
-  assign _zz_when_Fp16Ops_l224_8 = {1'b1,_zz_when_Fp16Ops_l184_2[9 : 0]};
-  assign _zz_when_Fp16Ops_l224_9 = {1'b1,_zz_when_Fp16Ops_l186_3[9 : 0]};
-  assign _zz_when_Fp16Ops_l224_10 = ((_zz_when_Fp16Ops_l213_8 < _zz_when_Fp16Ops_l213_9) || ((_zz_when_Fp16Ops_l213_9 == _zz_when_Fp16Ops_l213_8) && (_zz_when_Fp16Ops_l224_8 < _zz_when_Fp16Ops_l224_9)));
-  assign _zz_when_Fp16Ops_l224_11 = (_zz_when_Fp16Ops_l224_10 ? _zz_when_Fp16Ops_l173_5 : _zz_when_Fp16Ops_l173_4);
-  assign _zz_when_Fp16Ops_l213_10 = (_zz_when_Fp16Ops_l224_10 ? _zz_when_Fp16Ops_l213_9 : _zz_when_Fp16Ops_l213_8);
-  assign _zz_when_Fp16Ops_l213_11 = (_zz_when_Fp16Ops_l213_10 - (_zz_when_Fp16Ops_l224_10 ? _zz_when_Fp16Ops_l213_8 : _zz_when_Fp16Ops_l213_9));
-  assign _zz_when_Fp16Ops_l232_6 = {(_zz_when_Fp16Ops_l224_10 ? _zz_when_Fp16Ops_l224_9 : _zz_when_Fp16Ops_l224_8),2'b00};
-  assign when_Fp16Ops_l213_2 = (5'h0d <= _zz_when_Fp16Ops_l213_11);
+  assign when_Fp16Ops_l175_2 = (_zz_when_Fp16Ops_l175_4 != _zz_when_Fp16Ops_l175_5);
+  assign _zz_when_Fp16Ops_l226_8 = {1'b1,_zz_when_Fp16Ops_l186_2[9 : 0]};
+  assign _zz_when_Fp16Ops_l226_9 = {1'b1,_zz_when_Fp16Ops_l188_3[9 : 0]};
+  assign _zz_when_Fp16Ops_l226_10 = ((_zz_when_Fp16Ops_l215_8 < _zz_when_Fp16Ops_l215_9) || ((_zz_when_Fp16Ops_l215_9 == _zz_when_Fp16Ops_l215_8) && (_zz_when_Fp16Ops_l226_8 < _zz_when_Fp16Ops_l226_9)));
+  assign _zz_when_Fp16Ops_l226_11 = (_zz_when_Fp16Ops_l226_10 ? _zz_when_Fp16Ops_l175_5 : _zz_when_Fp16Ops_l175_4);
+  assign _zz_when_Fp16Ops_l215_10 = (_zz_when_Fp16Ops_l226_10 ? _zz_when_Fp16Ops_l215_9 : _zz_when_Fp16Ops_l215_8);
+  assign _zz_when_Fp16Ops_l215_11 = (_zz_when_Fp16Ops_l215_10 - (_zz_when_Fp16Ops_l226_10 ? _zz_when_Fp16Ops_l215_8 : _zz_when_Fp16Ops_l215_9));
+  assign _zz_when_Fp16Ops_l234_6 = {(_zz_when_Fp16Ops_l226_10 ? _zz_when_Fp16Ops_l226_9 : _zz_when_Fp16Ops_l226_8),2'b00};
+  assign when_Fp16Ops_l215_2 = (5'h0d <= _zz_when_Fp16Ops_l215_11);
   always @(*) begin
-    if(when_Fp16Ops_l213_2) begin
-      _zz_when_Fp16Ops_l232_7 = 13'h0;
+    if(when_Fp16Ops_l215_2) begin
+      _zz_when_Fp16Ops_l234_7 = 13'h0;
     end else begin
-      _zz_when_Fp16Ops_l232_7 = ({(_zz_when_Fp16Ops_l224_10 ? _zz_when_Fp16Ops_l224_8 : _zz_when_Fp16Ops_l224_9),2'b00} >>> _zz_when_Fp16Ops_l213_11);
+      _zz_when_Fp16Ops_l234_7 = ({(_zz_when_Fp16Ops_l226_10 ? _zz_when_Fp16Ops_l226_8 : _zz_when_Fp16Ops_l226_9),2'b00} >>> _zz_when_Fp16Ops_l215_11);
     end
   end
 
-  assign when_Fp16Ops_l224_2 = (_zz_when_Fp16Ops_l224_11 != (_zz_when_Fp16Ops_l224_10 ? _zz_when_Fp16Ops_l173_4 : _zz_when_Fp16Ops_l173_5));
+  assign when_Fp16Ops_l226_2 = (_zz_when_Fp16Ops_l226_11 != (_zz_when_Fp16Ops_l226_10 ? _zz_when_Fp16Ops_l175_4 : _zz_when_Fp16Ops_l175_5));
   always @(*) begin
-    if(when_Fp16Ops_l224_2) begin
-      _zz_when_Fp16Ops_l232_8 = (_zz__zz_when_Fp16Ops_l232_8 - _zz__zz_when_Fp16Ops_l232_8_1);
+    if(when_Fp16Ops_l226_2) begin
+      _zz_when_Fp16Ops_l234_8 = (_zz__zz_when_Fp16Ops_l234_8 - _zz__zz_when_Fp16Ops_l234_8_1);
     end else begin
-      _zz_when_Fp16Ops_l232_8 = (_zz__zz_when_Fp16Ops_l232_8_2 + _zz__zz_when_Fp16Ops_l232_8_3);
+      _zz_when_Fp16Ops_l234_8 = (_zz__zz_when_Fp16Ops_l234_8_2 + _zz__zz_when_Fp16Ops_l234_8_3);
     end
   end
 
-  assign when_Fp16Ops_l232_2 = (_zz_when_Fp16Ops_l232_8 == 14'h0);
+  assign when_Fp16Ops_l234_2 = (_zz_when_Fp16Ops_l234_8 == 14'h0);
   always @(*) begin
-    switch_Fp16Ops_l272_2 = 4'b0000;
-    if(when_Fp16Ops_l244_2) begin
-      switch_Fp16Ops_l272_2 = 4'b1101;
+    switch_Fp16Ops_l274_2 = 4'b0000;
+    if(when_Fp16Ops_l246_2) begin
+      switch_Fp16Ops_l274_2 = 4'b1101;
     end else begin
-      if(when_Fp16Ops_l245_2) begin
-        switch_Fp16Ops_l272_2 = 4'b1100;
+      if(when_Fp16Ops_l247_2) begin
+        switch_Fp16Ops_l274_2 = 4'b1100;
       end else begin
-        if(when_Fp16Ops_l246_2) begin
-          switch_Fp16Ops_l272_2 = 4'b1011;
+        if(when_Fp16Ops_l248_2) begin
+          switch_Fp16Ops_l274_2 = 4'b1011;
         end else begin
-          if(when_Fp16Ops_l247_2) begin
-            switch_Fp16Ops_l272_2 = 4'b1010;
+          if(when_Fp16Ops_l249_2) begin
+            switch_Fp16Ops_l274_2 = 4'b1010;
           end else begin
-            if(when_Fp16Ops_l248_2) begin
-              switch_Fp16Ops_l272_2 = 4'b1001;
+            if(when_Fp16Ops_l250_2) begin
+              switch_Fp16Ops_l274_2 = 4'b1001;
             end else begin
-              if(when_Fp16Ops_l249_2) begin
-                switch_Fp16Ops_l272_2 = 4'b1000;
+              if(when_Fp16Ops_l251_2) begin
+                switch_Fp16Ops_l274_2 = 4'b1000;
               end else begin
-                if(when_Fp16Ops_l250_2) begin
-                  switch_Fp16Ops_l272_2 = 4'b0111;
+                if(when_Fp16Ops_l252_2) begin
+                  switch_Fp16Ops_l274_2 = 4'b0111;
                 end else begin
-                  if(when_Fp16Ops_l251_2) begin
-                    switch_Fp16Ops_l272_2 = 4'b0110;
+                  if(when_Fp16Ops_l253_2) begin
+                    switch_Fp16Ops_l274_2 = 4'b0110;
                   end else begin
-                    if(when_Fp16Ops_l252_2) begin
-                      switch_Fp16Ops_l272_2 = 4'b0101;
+                    if(when_Fp16Ops_l254_2) begin
+                      switch_Fp16Ops_l274_2 = 4'b0101;
                     end else begin
-                      if(when_Fp16Ops_l253_2) begin
-                        switch_Fp16Ops_l272_2 = 4'b0100;
+                      if(when_Fp16Ops_l255_2) begin
+                        switch_Fp16Ops_l274_2 = 4'b0100;
                       end else begin
-                        if(when_Fp16Ops_l254_2) begin
-                          switch_Fp16Ops_l272_2 = 4'b0011;
+                        if(when_Fp16Ops_l256_2) begin
+                          switch_Fp16Ops_l274_2 = 4'b0011;
                         end else begin
-                          if(when_Fp16Ops_l255_2) begin
-                            switch_Fp16Ops_l272_2 = 4'b0010;
+                          if(when_Fp16Ops_l257_2) begin
+                            switch_Fp16Ops_l274_2 = 4'b0010;
                           end else begin
-                            if(when_Fp16Ops_l256_2) begin
-                              switch_Fp16Ops_l272_2 = 4'b0001;
+                            if(when_Fp16Ops_l258_2) begin
+                              switch_Fp16Ops_l274_2 = 4'b0001;
                             end else begin
-                              switch_Fp16Ops_l272_2 = 4'b0000;
+                              switch_Fp16Ops_l274_2 = 4'b0000;
                             end
                           end
                         end
@@ -6258,130 +6258,130 @@ module VecAlu (
     end
   end
 
-  assign when_Fp16Ops_l244_2 = _zz_when_Fp16Ops_l232_8[13];
-  assign when_Fp16Ops_l245_2 = _zz_when_Fp16Ops_l232_8[12];
-  assign when_Fp16Ops_l246_2 = _zz_when_Fp16Ops_l232_8[11];
-  assign when_Fp16Ops_l247_2 = _zz_when_Fp16Ops_l232_8[10];
-  assign when_Fp16Ops_l248_2 = _zz_when_Fp16Ops_l232_8[9];
-  assign when_Fp16Ops_l249_2 = _zz_when_Fp16Ops_l232_8[8];
-  assign when_Fp16Ops_l250_2 = _zz_when_Fp16Ops_l232_8[7];
-  assign when_Fp16Ops_l251_2 = _zz_when_Fp16Ops_l232_8[6];
-  assign when_Fp16Ops_l252_2 = _zz_when_Fp16Ops_l232_8[5];
-  assign when_Fp16Ops_l253_2 = _zz_when_Fp16Ops_l232_8[4];
-  assign when_Fp16Ops_l254_2 = _zz_when_Fp16Ops_l232_8[3];
-  assign when_Fp16Ops_l255_2 = _zz_when_Fp16Ops_l232_8[2];
-  assign when_Fp16Ops_l256_2 = _zz_when_Fp16Ops_l232_8[1];
+  assign when_Fp16Ops_l246_2 = _zz_when_Fp16Ops_l234_8[13];
+  assign when_Fp16Ops_l247_2 = _zz_when_Fp16Ops_l234_8[12];
+  assign when_Fp16Ops_l248_2 = _zz_when_Fp16Ops_l234_8[11];
+  assign when_Fp16Ops_l249_2 = _zz_when_Fp16Ops_l234_8[10];
+  assign when_Fp16Ops_l250_2 = _zz_when_Fp16Ops_l234_8[9];
+  assign when_Fp16Ops_l251_2 = _zz_when_Fp16Ops_l234_8[8];
+  assign when_Fp16Ops_l252_2 = _zz_when_Fp16Ops_l234_8[7];
+  assign when_Fp16Ops_l253_2 = _zz_when_Fp16Ops_l234_8[6];
+  assign when_Fp16Ops_l254_2 = _zz_when_Fp16Ops_l234_8[5];
+  assign when_Fp16Ops_l255_2 = _zz_when_Fp16Ops_l234_8[4];
+  assign when_Fp16Ops_l256_2 = _zz_when_Fp16Ops_l234_8[3];
+  assign when_Fp16Ops_l257_2 = _zz_when_Fp16Ops_l234_8[2];
+  assign when_Fp16Ops_l258_2 = _zz_when_Fp16Ops_l234_8[1];
   always @(*) begin
-    case(switch_Fp16Ops_l272_2)
+    case(switch_Fp16Ops_l274_2)
       4'b1101 : begin
-        _zz_when_Fp16Ops_l298_4 = (_zz_when_Fp16Ops_l232_8 >>> 1);
+        _zz_when_Fp16Ops_l300_4 = (_zz_when_Fp16Ops_l234_8 >>> 1);
       end
       4'b1100 : begin
-        _zz_when_Fp16Ops_l298_4 = _zz_when_Fp16Ops_l232_8;
+        _zz_when_Fp16Ops_l300_4 = _zz_when_Fp16Ops_l234_8;
       end
       4'b1011 : begin
-        _zz_when_Fp16Ops_l298_4 = (_zz_when_Fp16Ops_l232_8 <<< 1);
+        _zz_when_Fp16Ops_l300_4 = (_zz_when_Fp16Ops_l234_8 <<< 1);
       end
       4'b1010 : begin
-        _zz_when_Fp16Ops_l298_4 = (_zz_when_Fp16Ops_l232_8 <<< 2);
+        _zz_when_Fp16Ops_l300_4 = (_zz_when_Fp16Ops_l234_8 <<< 2);
       end
       4'b1001 : begin
-        _zz_when_Fp16Ops_l298_4 = (_zz_when_Fp16Ops_l232_8 <<< 3);
+        _zz_when_Fp16Ops_l300_4 = (_zz_when_Fp16Ops_l234_8 <<< 3);
       end
       4'b1000 : begin
-        _zz_when_Fp16Ops_l298_4 = (_zz_when_Fp16Ops_l232_8 <<< 4);
+        _zz_when_Fp16Ops_l300_4 = (_zz_when_Fp16Ops_l234_8 <<< 4);
       end
       4'b0111 : begin
-        _zz_when_Fp16Ops_l298_4 = (_zz_when_Fp16Ops_l232_8 <<< 5);
+        _zz_when_Fp16Ops_l300_4 = (_zz_when_Fp16Ops_l234_8 <<< 5);
       end
       4'b0110 : begin
-        _zz_when_Fp16Ops_l298_4 = (_zz_when_Fp16Ops_l232_8 <<< 6);
+        _zz_when_Fp16Ops_l300_4 = (_zz_when_Fp16Ops_l234_8 <<< 6);
       end
       4'b0101 : begin
-        _zz_when_Fp16Ops_l298_4 = (_zz_when_Fp16Ops_l232_8 <<< 7);
+        _zz_when_Fp16Ops_l300_4 = (_zz_when_Fp16Ops_l234_8 <<< 7);
       end
       4'b0100 : begin
-        _zz_when_Fp16Ops_l298_4 = (_zz_when_Fp16Ops_l232_8 <<< 8);
+        _zz_when_Fp16Ops_l300_4 = (_zz_when_Fp16Ops_l234_8 <<< 8);
       end
       4'b0011 : begin
-        _zz_when_Fp16Ops_l298_4 = (_zz_when_Fp16Ops_l232_8 <<< 9);
+        _zz_when_Fp16Ops_l300_4 = (_zz_when_Fp16Ops_l234_8 <<< 9);
       end
       4'b0010 : begin
-        _zz_when_Fp16Ops_l298_4 = (_zz_when_Fp16Ops_l232_8 <<< 10);
+        _zz_when_Fp16Ops_l300_4 = (_zz_when_Fp16Ops_l234_8 <<< 10);
       end
       4'b0001 : begin
-        _zz_when_Fp16Ops_l298_4 = (_zz_when_Fp16Ops_l232_8 <<< 11);
+        _zz_when_Fp16Ops_l300_4 = (_zz_when_Fp16Ops_l234_8 <<< 11);
       end
       default : begin
-        _zz_when_Fp16Ops_l298_4 = (_zz_when_Fp16Ops_l232_8 <<< 12);
+        _zz_when_Fp16Ops_l300_4 = (_zz_when_Fp16Ops_l234_8 <<< 12);
       end
     endcase
   end
 
-  assign _zz_when_Fp16Ops_l298_5 = (_zz__zz_when_Fp16Ops_l298_5 + _zz__zz_when_Fp16Ops_l298_5_2);
-  assign when_Fp16Ops_l298_2 = _zz_when_Fp16Ops_l298_5[10];
-  assign _zz_when_Fp16Ops_l304_2 = ($signed(_zz__zz_when_Fp16Ops_l304_2_1) + $signed(_zz__zz_when_Fp16Ops_l304_2_7));
+  assign _zz_when_Fp16Ops_l300_5 = (_zz__zz_when_Fp16Ops_l300_5 + _zz__zz_when_Fp16Ops_l300_5_2);
+  assign when_Fp16Ops_l300_2 = _zz_when_Fp16Ops_l300_5[10];
+  assign _zz_when_Fp16Ops_l306_2 = ($signed(_zz__zz_when_Fp16Ops_l306_2_1) + $signed(_zz__zz_when_Fp16Ops_l306_2_7));
   always @(*) begin
-    if(when_Fp16Ops_l298_2) begin
+    if(when_Fp16Ops_l300_2) begin
       _zz_add_result_1_1 = 10'h0;
     end else begin
-      _zz_add_result_1_1 = _zz_when_Fp16Ops_l298_5[9 : 0];
+      _zz_add_result_1_1 = _zz_when_Fp16Ops_l300_5[9 : 0];
     end
   end
 
-  assign when_Fp16Ops_l304_2 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l304_2));
-  assign when_Fp16Ops_l306_2 = ($signed(_zz_when_Fp16Ops_l304_2) <= $signed(8'h0));
-  assign when_Fp16Ops_l172_2 = (when_Fp16Ops_l178_2 && when_Fp16Ops_l180_2);
-  assign when_Fp16Ops_l182_2 = (when_Fp16Ops_l184_2 && when_Fp16Ops_l186_2);
+  assign when_Fp16Ops_l306_2 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l306_2));
+  assign when_Fp16Ops_l308_2 = ($signed(_zz_when_Fp16Ops_l306_2) <= $signed(8'h0));
+  assign when_Fp16Ops_l174_2 = (when_Fp16Ops_l180_2 && when_Fp16Ops_l182_2);
+  assign when_Fp16Ops_l184_2 = (when_Fp16Ops_l186_2 && when_Fp16Ops_l188_2);
   assign add_result_1 = _zz_add_result_1;
-  assign _zz_when_Fp16Ops_l186_4 = {(! b_lanes_1[15]),b_lanes_1[14 : 0]};
-  assign _zz_when_Fp16Ops_l184_3 = (((a_lanes_1[14 : 10] == 5'h0) && (a_lanes_1[9 : 0] != 10'h0)) ? {a_lanes_1[15],15'h0} : a_lanes_1);
-  assign _zz_when_Fp16Ops_l186_5 = (((_zz_when_Fp16Ops_l186_4[14 : 10] == 5'h0) && (_zz_when_Fp16Ops_l186_4[9 : 0] != 10'h0)) ? {_zz_when_Fp16Ops_l186_4[15],15'h0} : _zz_when_Fp16Ops_l186_4);
-  assign _zz_when_Fp16Ops_l173_6 = _zz_when_Fp16Ops_l184_3[15];
-  assign _zz_when_Fp16Ops_l173_7 = _zz_when_Fp16Ops_l186_5[15];
-  assign _zz_when_Fp16Ops_l213_12 = _zz_when_Fp16Ops_l184_3[14 : 10];
-  assign _zz_when_Fp16Ops_l213_13 = _zz_when_Fp16Ops_l186_5[14 : 10];
-  assign when_Fp16Ops_l184_3 = (_zz_when_Fp16Ops_l184_3[14 : 0] == 15'h0);
-  assign when_Fp16Ops_l186_3 = (_zz_when_Fp16Ops_l186_5[14 : 0] == 15'h0);
-  assign when_Fp16Ops_l178_3 = ((_zz_when_Fp16Ops_l184_3[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l184_3[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l180_3 = ((_zz_when_Fp16Ops_l186_5[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_5[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l170_3 = (((_zz_when_Fp16Ops_l184_3[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l184_3[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l186_5[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_5[9 : 0] != 10'h0)));
+  assign _zz_when_Fp16Ops_l188_4 = {(! b_lanes_1[15]),b_lanes_1[14 : 0]};
+  assign _zz_when_Fp16Ops_l186_3 = (((a_lanes_1[14 : 10] == 5'h0) && (a_lanes_1[9 : 0] != 10'h0)) ? {a_lanes_1[15],15'h0} : a_lanes_1);
+  assign _zz_when_Fp16Ops_l188_5 = (((_zz_when_Fp16Ops_l188_4[14 : 10] == 5'h0) && (_zz_when_Fp16Ops_l188_4[9 : 0] != 10'h0)) ? {_zz_when_Fp16Ops_l188_4[15],15'h0} : _zz_when_Fp16Ops_l188_4);
+  assign _zz_when_Fp16Ops_l175_6 = _zz_when_Fp16Ops_l186_3[15];
+  assign _zz_when_Fp16Ops_l175_7 = _zz_when_Fp16Ops_l188_5[15];
+  assign _zz_when_Fp16Ops_l215_12 = _zz_when_Fp16Ops_l186_3[14 : 10];
+  assign _zz_when_Fp16Ops_l215_13 = _zz_when_Fp16Ops_l188_5[14 : 10];
+  assign when_Fp16Ops_l186_3 = (_zz_when_Fp16Ops_l186_3[14 : 0] == 15'h0);
+  assign when_Fp16Ops_l188_3 = (_zz_when_Fp16Ops_l188_5[14 : 0] == 15'h0);
+  assign when_Fp16Ops_l180_3 = ((_zz_when_Fp16Ops_l186_3[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_3[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l182_3 = ((_zz_when_Fp16Ops_l188_5[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l188_5[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l172_3 = (((_zz_when_Fp16Ops_l186_3[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_3[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l188_5[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l188_5[9 : 0] != 10'h0)));
   always @(*) begin
-    if(when_Fp16Ops_l170_3) begin
+    if(when_Fp16Ops_l172_3) begin
       _zz_sub_result_1 = 16'h7e00;
     end else begin
-      if(when_Fp16Ops_l172_3) begin
-        if(when_Fp16Ops_l173_3) begin
+      if(when_Fp16Ops_l174_3) begin
+        if(when_Fp16Ops_l175_3) begin
           _zz_sub_result_1 = 16'h7e00;
         end else begin
-          _zz_sub_result_1 = _zz_when_Fp16Ops_l184_3;
+          _zz_sub_result_1 = _zz_when_Fp16Ops_l186_3;
         end
       end else begin
-        if(when_Fp16Ops_l178_3) begin
-          _zz_sub_result_1 = _zz_when_Fp16Ops_l184_3;
+        if(when_Fp16Ops_l180_3) begin
+          _zz_sub_result_1 = _zz_when_Fp16Ops_l186_3;
         end else begin
-          if(when_Fp16Ops_l180_3) begin
-            _zz_sub_result_1 = _zz_when_Fp16Ops_l186_5;
+          if(when_Fp16Ops_l182_3) begin
+            _zz_sub_result_1 = _zz_when_Fp16Ops_l188_5;
           end else begin
-            if(when_Fp16Ops_l182_3) begin
+            if(when_Fp16Ops_l184_3) begin
               _zz_sub_result_1 = 16'h0;
             end else begin
-              if(when_Fp16Ops_l184_3) begin
-                _zz_sub_result_1 = _zz_when_Fp16Ops_l186_5;
+              if(when_Fp16Ops_l186_3) begin
+                _zz_sub_result_1 = _zz_when_Fp16Ops_l188_5;
               end else begin
-                if(when_Fp16Ops_l186_3) begin
-                  _zz_sub_result_1 = _zz_when_Fp16Ops_l184_3;
+                if(when_Fp16Ops_l188_3) begin
+                  _zz_sub_result_1 = _zz_when_Fp16Ops_l186_3;
                 end else begin
-                  if(when_Fp16Ops_l232_3) begin
+                  if(when_Fp16Ops_l234_3) begin
                     _zz_sub_result_1 = 16'h0;
                   end else begin
-                    if(when_Fp16Ops_l304_3) begin
-                      _zz_sub_result_1 = {{_zz_when_Fp16Ops_l224_15,5'h1f},10'h0};
+                    if(when_Fp16Ops_l306_3) begin
+                      _zz_sub_result_1 = {{_zz_when_Fp16Ops_l226_15,5'h1f},10'h0};
                     end else begin
-                      if(when_Fp16Ops_l306_3) begin
-                        _zz_sub_result_1 = {_zz_when_Fp16Ops_l224_15,15'h0};
+                      if(when_Fp16Ops_l308_3) begin
+                        _zz_sub_result_1 = {_zz_when_Fp16Ops_l226_15,15'h0};
                       end else begin
-                        _zz_sub_result_1 = {{_zz_when_Fp16Ops_l224_15,_zz__zz_sub_result_1},_zz_sub_result_1_1};
+                        _zz_sub_result_1 = {{_zz_when_Fp16Ops_l226_15,_zz__zz_sub_result_1},_zz_sub_result_1_1};
                       end
                     end
                   end
@@ -6394,75 +6394,75 @@ module VecAlu (
     end
   end
 
-  assign when_Fp16Ops_l173_3 = (_zz_when_Fp16Ops_l173_6 != _zz_when_Fp16Ops_l173_7);
-  assign _zz_when_Fp16Ops_l224_12 = {1'b1,_zz_when_Fp16Ops_l184_3[9 : 0]};
-  assign _zz_when_Fp16Ops_l224_13 = {1'b1,_zz_when_Fp16Ops_l186_5[9 : 0]};
-  assign _zz_when_Fp16Ops_l224_14 = ((_zz_when_Fp16Ops_l213_12 < _zz_when_Fp16Ops_l213_13) || ((_zz_when_Fp16Ops_l213_13 == _zz_when_Fp16Ops_l213_12) && (_zz_when_Fp16Ops_l224_12 < _zz_when_Fp16Ops_l224_13)));
-  assign _zz_when_Fp16Ops_l224_15 = (_zz_when_Fp16Ops_l224_14 ? _zz_when_Fp16Ops_l173_7 : _zz_when_Fp16Ops_l173_6);
-  assign _zz_when_Fp16Ops_l213_14 = (_zz_when_Fp16Ops_l224_14 ? _zz_when_Fp16Ops_l213_13 : _zz_when_Fp16Ops_l213_12);
-  assign _zz_when_Fp16Ops_l213_15 = (_zz_when_Fp16Ops_l213_14 - (_zz_when_Fp16Ops_l224_14 ? _zz_when_Fp16Ops_l213_12 : _zz_when_Fp16Ops_l213_13));
-  assign _zz_when_Fp16Ops_l232_9 = {(_zz_when_Fp16Ops_l224_14 ? _zz_when_Fp16Ops_l224_13 : _zz_when_Fp16Ops_l224_12),2'b00};
-  assign when_Fp16Ops_l213_3 = (5'h0d <= _zz_when_Fp16Ops_l213_15);
+  assign when_Fp16Ops_l175_3 = (_zz_when_Fp16Ops_l175_6 != _zz_when_Fp16Ops_l175_7);
+  assign _zz_when_Fp16Ops_l226_12 = {1'b1,_zz_when_Fp16Ops_l186_3[9 : 0]};
+  assign _zz_when_Fp16Ops_l226_13 = {1'b1,_zz_when_Fp16Ops_l188_5[9 : 0]};
+  assign _zz_when_Fp16Ops_l226_14 = ((_zz_when_Fp16Ops_l215_12 < _zz_when_Fp16Ops_l215_13) || ((_zz_when_Fp16Ops_l215_13 == _zz_when_Fp16Ops_l215_12) && (_zz_when_Fp16Ops_l226_12 < _zz_when_Fp16Ops_l226_13)));
+  assign _zz_when_Fp16Ops_l226_15 = (_zz_when_Fp16Ops_l226_14 ? _zz_when_Fp16Ops_l175_7 : _zz_when_Fp16Ops_l175_6);
+  assign _zz_when_Fp16Ops_l215_14 = (_zz_when_Fp16Ops_l226_14 ? _zz_when_Fp16Ops_l215_13 : _zz_when_Fp16Ops_l215_12);
+  assign _zz_when_Fp16Ops_l215_15 = (_zz_when_Fp16Ops_l215_14 - (_zz_when_Fp16Ops_l226_14 ? _zz_when_Fp16Ops_l215_12 : _zz_when_Fp16Ops_l215_13));
+  assign _zz_when_Fp16Ops_l234_9 = {(_zz_when_Fp16Ops_l226_14 ? _zz_when_Fp16Ops_l226_13 : _zz_when_Fp16Ops_l226_12),2'b00};
+  assign when_Fp16Ops_l215_3 = (5'h0d <= _zz_when_Fp16Ops_l215_15);
   always @(*) begin
-    if(when_Fp16Ops_l213_3) begin
-      _zz_when_Fp16Ops_l232_10 = 13'h0;
+    if(when_Fp16Ops_l215_3) begin
+      _zz_when_Fp16Ops_l234_10 = 13'h0;
     end else begin
-      _zz_when_Fp16Ops_l232_10 = ({(_zz_when_Fp16Ops_l224_14 ? _zz_when_Fp16Ops_l224_12 : _zz_when_Fp16Ops_l224_13),2'b00} >>> _zz_when_Fp16Ops_l213_15);
+      _zz_when_Fp16Ops_l234_10 = ({(_zz_when_Fp16Ops_l226_14 ? _zz_when_Fp16Ops_l226_12 : _zz_when_Fp16Ops_l226_13),2'b00} >>> _zz_when_Fp16Ops_l215_15);
     end
   end
 
-  assign when_Fp16Ops_l224_3 = (_zz_when_Fp16Ops_l224_15 != (_zz_when_Fp16Ops_l224_14 ? _zz_when_Fp16Ops_l173_6 : _zz_when_Fp16Ops_l173_7));
+  assign when_Fp16Ops_l226_3 = (_zz_when_Fp16Ops_l226_15 != (_zz_when_Fp16Ops_l226_14 ? _zz_when_Fp16Ops_l175_6 : _zz_when_Fp16Ops_l175_7));
   always @(*) begin
-    if(when_Fp16Ops_l224_3) begin
-      _zz_when_Fp16Ops_l232_11 = (_zz__zz_when_Fp16Ops_l232_11 - _zz__zz_when_Fp16Ops_l232_11_1);
+    if(when_Fp16Ops_l226_3) begin
+      _zz_when_Fp16Ops_l234_11 = (_zz__zz_when_Fp16Ops_l234_11 - _zz__zz_when_Fp16Ops_l234_11_1);
     end else begin
-      _zz_when_Fp16Ops_l232_11 = (_zz__zz_when_Fp16Ops_l232_11_2 + _zz__zz_when_Fp16Ops_l232_11_3);
+      _zz_when_Fp16Ops_l234_11 = (_zz__zz_when_Fp16Ops_l234_11_2 + _zz__zz_when_Fp16Ops_l234_11_3);
     end
   end
 
-  assign when_Fp16Ops_l232_3 = (_zz_when_Fp16Ops_l232_11 == 14'h0);
+  assign when_Fp16Ops_l234_3 = (_zz_when_Fp16Ops_l234_11 == 14'h0);
   always @(*) begin
-    switch_Fp16Ops_l272_3 = 4'b0000;
-    if(when_Fp16Ops_l244_3) begin
-      switch_Fp16Ops_l272_3 = 4'b1101;
+    switch_Fp16Ops_l274_3 = 4'b0000;
+    if(when_Fp16Ops_l246_3) begin
+      switch_Fp16Ops_l274_3 = 4'b1101;
     end else begin
-      if(when_Fp16Ops_l245_3) begin
-        switch_Fp16Ops_l272_3 = 4'b1100;
+      if(when_Fp16Ops_l247_3) begin
+        switch_Fp16Ops_l274_3 = 4'b1100;
       end else begin
-        if(when_Fp16Ops_l246_3) begin
-          switch_Fp16Ops_l272_3 = 4'b1011;
+        if(when_Fp16Ops_l248_3) begin
+          switch_Fp16Ops_l274_3 = 4'b1011;
         end else begin
-          if(when_Fp16Ops_l247_3) begin
-            switch_Fp16Ops_l272_3 = 4'b1010;
+          if(when_Fp16Ops_l249_3) begin
+            switch_Fp16Ops_l274_3 = 4'b1010;
           end else begin
-            if(when_Fp16Ops_l248_3) begin
-              switch_Fp16Ops_l272_3 = 4'b1001;
+            if(when_Fp16Ops_l250_3) begin
+              switch_Fp16Ops_l274_3 = 4'b1001;
             end else begin
-              if(when_Fp16Ops_l249_3) begin
-                switch_Fp16Ops_l272_3 = 4'b1000;
+              if(when_Fp16Ops_l251_3) begin
+                switch_Fp16Ops_l274_3 = 4'b1000;
               end else begin
-                if(when_Fp16Ops_l250_3) begin
-                  switch_Fp16Ops_l272_3 = 4'b0111;
+                if(when_Fp16Ops_l252_3) begin
+                  switch_Fp16Ops_l274_3 = 4'b0111;
                 end else begin
-                  if(when_Fp16Ops_l251_3) begin
-                    switch_Fp16Ops_l272_3 = 4'b0110;
+                  if(when_Fp16Ops_l253_3) begin
+                    switch_Fp16Ops_l274_3 = 4'b0110;
                   end else begin
-                    if(when_Fp16Ops_l252_3) begin
-                      switch_Fp16Ops_l272_3 = 4'b0101;
+                    if(when_Fp16Ops_l254_3) begin
+                      switch_Fp16Ops_l274_3 = 4'b0101;
                     end else begin
-                      if(when_Fp16Ops_l253_3) begin
-                        switch_Fp16Ops_l272_3 = 4'b0100;
+                      if(when_Fp16Ops_l255_3) begin
+                        switch_Fp16Ops_l274_3 = 4'b0100;
                       end else begin
-                        if(when_Fp16Ops_l254_3) begin
-                          switch_Fp16Ops_l272_3 = 4'b0011;
+                        if(when_Fp16Ops_l256_3) begin
+                          switch_Fp16Ops_l274_3 = 4'b0011;
                         end else begin
-                          if(when_Fp16Ops_l255_3) begin
-                            switch_Fp16Ops_l272_3 = 4'b0010;
+                          if(when_Fp16Ops_l257_3) begin
+                            switch_Fp16Ops_l274_3 = 4'b0010;
                           end else begin
-                            if(when_Fp16Ops_l256_3) begin
-                              switch_Fp16Ops_l272_3 = 4'b0001;
+                            if(when_Fp16Ops_l258_3) begin
+                              switch_Fp16Ops_l274_3 = 4'b0001;
                             end else begin
-                              switch_Fp16Ops_l272_3 = 4'b0000;
+                              switch_Fp16Ops_l274_3 = 4'b0000;
                             end
                           end
                         end
@@ -6478,107 +6478,107 @@ module VecAlu (
     end
   end
 
-  assign when_Fp16Ops_l244_3 = _zz_when_Fp16Ops_l232_11[13];
-  assign when_Fp16Ops_l245_3 = _zz_when_Fp16Ops_l232_11[12];
-  assign when_Fp16Ops_l246_3 = _zz_when_Fp16Ops_l232_11[11];
-  assign when_Fp16Ops_l247_3 = _zz_when_Fp16Ops_l232_11[10];
-  assign when_Fp16Ops_l248_3 = _zz_when_Fp16Ops_l232_11[9];
-  assign when_Fp16Ops_l249_3 = _zz_when_Fp16Ops_l232_11[8];
-  assign when_Fp16Ops_l250_3 = _zz_when_Fp16Ops_l232_11[7];
-  assign when_Fp16Ops_l251_3 = _zz_when_Fp16Ops_l232_11[6];
-  assign when_Fp16Ops_l252_3 = _zz_when_Fp16Ops_l232_11[5];
-  assign when_Fp16Ops_l253_3 = _zz_when_Fp16Ops_l232_11[4];
-  assign when_Fp16Ops_l254_3 = _zz_when_Fp16Ops_l232_11[3];
-  assign when_Fp16Ops_l255_3 = _zz_when_Fp16Ops_l232_11[2];
-  assign when_Fp16Ops_l256_3 = _zz_when_Fp16Ops_l232_11[1];
+  assign when_Fp16Ops_l246_3 = _zz_when_Fp16Ops_l234_11[13];
+  assign when_Fp16Ops_l247_3 = _zz_when_Fp16Ops_l234_11[12];
+  assign when_Fp16Ops_l248_3 = _zz_when_Fp16Ops_l234_11[11];
+  assign when_Fp16Ops_l249_3 = _zz_when_Fp16Ops_l234_11[10];
+  assign when_Fp16Ops_l250_3 = _zz_when_Fp16Ops_l234_11[9];
+  assign when_Fp16Ops_l251_3 = _zz_when_Fp16Ops_l234_11[8];
+  assign when_Fp16Ops_l252_3 = _zz_when_Fp16Ops_l234_11[7];
+  assign when_Fp16Ops_l253_3 = _zz_when_Fp16Ops_l234_11[6];
+  assign when_Fp16Ops_l254_3 = _zz_when_Fp16Ops_l234_11[5];
+  assign when_Fp16Ops_l255_3 = _zz_when_Fp16Ops_l234_11[4];
+  assign when_Fp16Ops_l256_3 = _zz_when_Fp16Ops_l234_11[3];
+  assign when_Fp16Ops_l257_3 = _zz_when_Fp16Ops_l234_11[2];
+  assign when_Fp16Ops_l258_3 = _zz_when_Fp16Ops_l234_11[1];
   always @(*) begin
-    case(switch_Fp16Ops_l272_3)
+    case(switch_Fp16Ops_l274_3)
       4'b1101 : begin
-        _zz_when_Fp16Ops_l298_6 = (_zz_when_Fp16Ops_l232_11 >>> 1);
+        _zz_when_Fp16Ops_l300_6 = (_zz_when_Fp16Ops_l234_11 >>> 1);
       end
       4'b1100 : begin
-        _zz_when_Fp16Ops_l298_6 = _zz_when_Fp16Ops_l232_11;
+        _zz_when_Fp16Ops_l300_6 = _zz_when_Fp16Ops_l234_11;
       end
       4'b1011 : begin
-        _zz_when_Fp16Ops_l298_6 = (_zz_when_Fp16Ops_l232_11 <<< 1);
+        _zz_when_Fp16Ops_l300_6 = (_zz_when_Fp16Ops_l234_11 <<< 1);
       end
       4'b1010 : begin
-        _zz_when_Fp16Ops_l298_6 = (_zz_when_Fp16Ops_l232_11 <<< 2);
+        _zz_when_Fp16Ops_l300_6 = (_zz_when_Fp16Ops_l234_11 <<< 2);
       end
       4'b1001 : begin
-        _zz_when_Fp16Ops_l298_6 = (_zz_when_Fp16Ops_l232_11 <<< 3);
+        _zz_when_Fp16Ops_l300_6 = (_zz_when_Fp16Ops_l234_11 <<< 3);
       end
       4'b1000 : begin
-        _zz_when_Fp16Ops_l298_6 = (_zz_when_Fp16Ops_l232_11 <<< 4);
+        _zz_when_Fp16Ops_l300_6 = (_zz_when_Fp16Ops_l234_11 <<< 4);
       end
       4'b0111 : begin
-        _zz_when_Fp16Ops_l298_6 = (_zz_when_Fp16Ops_l232_11 <<< 5);
+        _zz_when_Fp16Ops_l300_6 = (_zz_when_Fp16Ops_l234_11 <<< 5);
       end
       4'b0110 : begin
-        _zz_when_Fp16Ops_l298_6 = (_zz_when_Fp16Ops_l232_11 <<< 6);
+        _zz_when_Fp16Ops_l300_6 = (_zz_when_Fp16Ops_l234_11 <<< 6);
       end
       4'b0101 : begin
-        _zz_when_Fp16Ops_l298_6 = (_zz_when_Fp16Ops_l232_11 <<< 7);
+        _zz_when_Fp16Ops_l300_6 = (_zz_when_Fp16Ops_l234_11 <<< 7);
       end
       4'b0100 : begin
-        _zz_when_Fp16Ops_l298_6 = (_zz_when_Fp16Ops_l232_11 <<< 8);
+        _zz_when_Fp16Ops_l300_6 = (_zz_when_Fp16Ops_l234_11 <<< 8);
       end
       4'b0011 : begin
-        _zz_when_Fp16Ops_l298_6 = (_zz_when_Fp16Ops_l232_11 <<< 9);
+        _zz_when_Fp16Ops_l300_6 = (_zz_when_Fp16Ops_l234_11 <<< 9);
       end
       4'b0010 : begin
-        _zz_when_Fp16Ops_l298_6 = (_zz_when_Fp16Ops_l232_11 <<< 10);
+        _zz_when_Fp16Ops_l300_6 = (_zz_when_Fp16Ops_l234_11 <<< 10);
       end
       4'b0001 : begin
-        _zz_when_Fp16Ops_l298_6 = (_zz_when_Fp16Ops_l232_11 <<< 11);
+        _zz_when_Fp16Ops_l300_6 = (_zz_when_Fp16Ops_l234_11 <<< 11);
       end
       default : begin
-        _zz_when_Fp16Ops_l298_6 = (_zz_when_Fp16Ops_l232_11 <<< 12);
+        _zz_when_Fp16Ops_l300_6 = (_zz_when_Fp16Ops_l234_11 <<< 12);
       end
     endcase
   end
 
-  assign _zz_when_Fp16Ops_l298_7 = (_zz__zz_when_Fp16Ops_l298_7 + _zz__zz_when_Fp16Ops_l298_7_2);
-  assign when_Fp16Ops_l298_3 = _zz_when_Fp16Ops_l298_7[10];
-  assign _zz_when_Fp16Ops_l304_3 = ($signed(_zz__zz_when_Fp16Ops_l304_3_1) + $signed(_zz__zz_when_Fp16Ops_l304_3_7));
+  assign _zz_when_Fp16Ops_l300_7 = (_zz__zz_when_Fp16Ops_l300_7 + _zz__zz_when_Fp16Ops_l300_7_2);
+  assign when_Fp16Ops_l300_3 = _zz_when_Fp16Ops_l300_7[10];
+  assign _zz_when_Fp16Ops_l306_3 = ($signed(_zz__zz_when_Fp16Ops_l306_3_1) + $signed(_zz__zz_when_Fp16Ops_l306_3_7));
   always @(*) begin
-    if(when_Fp16Ops_l298_3) begin
+    if(when_Fp16Ops_l300_3) begin
       _zz_sub_result_1_1 = 10'h0;
     end else begin
-      _zz_sub_result_1_1 = _zz_when_Fp16Ops_l298_7[9 : 0];
+      _zz_sub_result_1_1 = _zz_when_Fp16Ops_l300_7[9 : 0];
     end
   end
 
-  assign when_Fp16Ops_l304_3 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l304_3));
-  assign when_Fp16Ops_l306_3 = ($signed(_zz_when_Fp16Ops_l304_3) <= $signed(8'h0));
-  assign when_Fp16Ops_l172_3 = (when_Fp16Ops_l178_3 && when_Fp16Ops_l180_3);
-  assign when_Fp16Ops_l182_3 = (when_Fp16Ops_l184_3 && when_Fp16Ops_l186_3);
+  assign when_Fp16Ops_l306_3 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l306_3));
+  assign when_Fp16Ops_l308_3 = ($signed(_zz_when_Fp16Ops_l306_3) <= $signed(8'h0));
+  assign when_Fp16Ops_l174_3 = (when_Fp16Ops_l180_3 && when_Fp16Ops_l182_3);
+  assign when_Fp16Ops_l184_3 = (when_Fp16Ops_l186_3 && when_Fp16Ops_l188_3);
   assign sub_result_1 = _zz_sub_result_1;
-  assign _zz_when_Fp16Ops_l76_18 = (((a_lanes_1[14 : 10] == 5'h0) && (a_lanes_1[9 : 0] != 10'h0)) ? {a_lanes_1[15],15'h0} : a_lanes_1);
-  assign _zz_when_Fp16Ops_l76_19 = (((b_lanes_1[14 : 10] == 5'h0) && (b_lanes_1[9 : 0] != 10'h0)) ? {b_lanes_1[15],15'h0} : b_lanes_1);
-  assign _zz_mul_result_1_1 = (_zz_when_Fp16Ops_l76_18[15] ^ _zz_when_Fp16Ops_l76_19[15]);
-  assign _zz_when_Fp16Ops_l78_36 = (_zz_when_Fp16Ops_l76_18[14 : 0] == 15'h0);
-  assign _zz_when_Fp16Ops_l78_37 = (_zz_when_Fp16Ops_l76_19[14 : 0] == 15'h0);
-  assign _zz_when_Fp16Ops_l78_38 = ((_zz_when_Fp16Ops_l76_18[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_18[9 : 0] == 10'h0));
-  assign _zz_when_Fp16Ops_l78_39 = ((_zz_when_Fp16Ops_l76_19[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_19[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l76_9 = (((_zz_when_Fp16Ops_l76_18[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_18[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l76_19[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_19[9 : 0] != 10'h0)));
+  assign _zz_when_Fp16Ops_l78_18 = (((a_lanes_1[14 : 10] == 5'h0) && (a_lanes_1[9 : 0] != 10'h0)) ? {a_lanes_1[15],15'h0} : a_lanes_1);
+  assign _zz_when_Fp16Ops_l78_19 = (((b_lanes_1[14 : 10] == 5'h0) && (b_lanes_1[9 : 0] != 10'h0)) ? {b_lanes_1[15],15'h0} : b_lanes_1);
+  assign _zz_mul_result_1_1 = (_zz_when_Fp16Ops_l78_18[15] ^ _zz_when_Fp16Ops_l78_19[15]);
+  assign _zz_when_Fp16Ops_l80_36 = (_zz_when_Fp16Ops_l78_18[14 : 0] == 15'h0);
+  assign _zz_when_Fp16Ops_l80_37 = (_zz_when_Fp16Ops_l78_19[14 : 0] == 15'h0);
+  assign _zz_when_Fp16Ops_l80_38 = ((_zz_when_Fp16Ops_l78_18[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_18[9 : 0] == 10'h0));
+  assign _zz_when_Fp16Ops_l80_39 = ((_zz_when_Fp16Ops_l78_19[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_19[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l78_9 = (((_zz_when_Fp16Ops_l78_18[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_18[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l78_19[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_19[9 : 0] != 10'h0)));
   always @(*) begin
-    if(when_Fp16Ops_l76_9) begin
+    if(when_Fp16Ops_l78_9) begin
       _zz_mul_result_1 = 16'h7e00;
     end else begin
-      if(when_Fp16Ops_l78_9) begin
+      if(when_Fp16Ops_l80_9) begin
         _zz_mul_result_1 = 16'h7e00;
       end else begin
-        if(when_Fp16Ops_l80_9) begin
+        if(when_Fp16Ops_l82_9) begin
           _zz_mul_result_1 = {{_zz_mul_result_1_1,5'h1f},10'h0};
         end else begin
-          if(when_Fp16Ops_l82_9) begin
+          if(when_Fp16Ops_l84_9) begin
             _zz_mul_result_1 = {_zz_mul_result_1_1,15'h0};
           end else begin
-            if(when_Fp16Ops_l128_9) begin
+            if(when_Fp16Ops_l130_9) begin
               _zz_mul_result_1 = {{_zz_mul_result_1_1,5'h1f},10'h0};
             end else begin
-              if(when_Fp16Ops_l130_9) begin
+              if(when_Fp16Ops_l132_9) begin
                 _zz_mul_result_1 = {_zz_mul_result_1_1,15'h0};
               end else begin
                 _zz_mul_result_1 = {{_zz_mul_result_1_1,_zz__zz_mul_result_1},_zz_mul_result_1_2};
@@ -6590,88 +6590,88 @@ module VecAlu (
     end
   end
 
-  assign _zz_when_Fp16Ops_l108_9 = ({1'b1,_zz_when_Fp16Ops_l76_18[9 : 0]} * {1'b1,_zz_when_Fp16Ops_l76_19[9 : 0]});
-  assign when_Fp16Ops_l108_9 = _zz_when_Fp16Ops_l108_9[21];
+  assign _zz_when_Fp16Ops_l110_9 = ({1'b1,_zz_when_Fp16Ops_l78_18[9 : 0]} * {1'b1,_zz_when_Fp16Ops_l78_19[9 : 0]});
+  assign when_Fp16Ops_l110_9 = _zz_when_Fp16Ops_l110_9[21];
   always @(*) begin
-    if(when_Fp16Ops_l108_9) begin
-      _zz_when_Fp16Ops_l121_27 = _zz_when_Fp16Ops_l108_9[20 : 11];
+    if(when_Fp16Ops_l110_9) begin
+      _zz_when_Fp16Ops_l123_27 = _zz_when_Fp16Ops_l110_9[20 : 11];
     end else begin
-      _zz_when_Fp16Ops_l121_27 = _zz_when_Fp16Ops_l108_9[19 : 10];
+      _zz_when_Fp16Ops_l123_27 = _zz_when_Fp16Ops_l110_9[19 : 10];
     end
   end
 
   always @(*) begin
-    if(when_Fp16Ops_l108_9) begin
-      _zz_when_Fp16Ops_l121_28 = _zz_when_Fp16Ops_l108_9[10];
+    if(when_Fp16Ops_l110_9) begin
+      _zz_when_Fp16Ops_l123_28 = _zz_when_Fp16Ops_l110_9[10];
     end else begin
-      _zz_when_Fp16Ops_l121_28 = _zz_when_Fp16Ops_l108_9[9];
+      _zz_when_Fp16Ops_l123_28 = _zz_when_Fp16Ops_l110_9[9];
     end
   end
 
-  assign _zz_when_Fp16Ops_l121_29 = (_zz__zz_when_Fp16Ops_l121_29 + _zz__zz_when_Fp16Ops_l121_29_1);
-  assign when_Fp16Ops_l121_9 = _zz_when_Fp16Ops_l121_29[10];
-  assign _zz_when_Fp16Ops_l128_9 = ($signed(_zz__zz_when_Fp16Ops_l128_9_1) + $signed(_zz__zz_when_Fp16Ops_l128_9_13));
+  assign _zz_when_Fp16Ops_l123_29 = (_zz__zz_when_Fp16Ops_l123_29 + _zz__zz_when_Fp16Ops_l123_29_1);
+  assign when_Fp16Ops_l123_9 = _zz_when_Fp16Ops_l123_29[10];
+  assign _zz_when_Fp16Ops_l130_9 = ($signed(_zz__zz_when_Fp16Ops_l130_9_1) + $signed(_zz__zz_when_Fp16Ops_l130_9_13));
   always @(*) begin
-    if(when_Fp16Ops_l121_9) begin
+    if(when_Fp16Ops_l123_9) begin
       _zz_mul_result_1_2 = 10'h0;
     end else begin
-      _zz_mul_result_1_2 = _zz_when_Fp16Ops_l121_29[9 : 0];
+      _zz_mul_result_1_2 = _zz_when_Fp16Ops_l123_29[9 : 0];
     end
   end
 
-  assign when_Fp16Ops_l128_9 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l128_9));
-  assign when_Fp16Ops_l130_9 = ($signed(_zz_when_Fp16Ops_l128_9) <= $signed(8'h0));
-  assign when_Fp16Ops_l78_9 = ((_zz_when_Fp16Ops_l78_38 && _zz_when_Fp16Ops_l78_37) || (_zz_when_Fp16Ops_l78_36 && _zz_when_Fp16Ops_l78_39));
-  assign when_Fp16Ops_l80_9 = (_zz_when_Fp16Ops_l78_38 || _zz_when_Fp16Ops_l78_39);
-  assign when_Fp16Ops_l82_9 = (_zz_when_Fp16Ops_l78_36 || _zz_when_Fp16Ops_l78_37);
+  assign when_Fp16Ops_l130_9 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l130_9));
+  assign when_Fp16Ops_l132_9 = ($signed(_zz_when_Fp16Ops_l130_9) <= $signed(8'h0));
+  assign when_Fp16Ops_l80_9 = ((_zz_when_Fp16Ops_l80_38 && _zz_when_Fp16Ops_l80_37) || (_zz_when_Fp16Ops_l80_36 && _zz_when_Fp16Ops_l80_39));
+  assign when_Fp16Ops_l82_9 = (_zz_when_Fp16Ops_l80_38 || _zz_when_Fp16Ops_l80_39);
+  assign when_Fp16Ops_l84_9 = (_zz_when_Fp16Ops_l80_36 || _zz_when_Fp16Ops_l80_37);
   assign mul_result_1 = _zz_mul_result_1;
-  assign _zz_when_Fp16Ops_l184_4 = (((a_lanes_2[14 : 10] == 5'h0) && (a_lanes_2[9 : 0] != 10'h0)) ? {a_lanes_2[15],15'h0} : a_lanes_2);
-  assign _zz_when_Fp16Ops_l186_6 = (((b_lanes_2[14 : 10] == 5'h0) && (b_lanes_2[9 : 0] != 10'h0)) ? {b_lanes_2[15],15'h0} : b_lanes_2);
-  assign _zz_when_Fp16Ops_l173_8 = _zz_when_Fp16Ops_l184_4[15];
-  assign _zz_when_Fp16Ops_l173_9 = _zz_when_Fp16Ops_l186_6[15];
-  assign _zz_when_Fp16Ops_l213_16 = _zz_when_Fp16Ops_l184_4[14 : 10];
-  assign _zz_when_Fp16Ops_l213_17 = _zz_when_Fp16Ops_l186_6[14 : 10];
-  assign when_Fp16Ops_l184_4 = (_zz_when_Fp16Ops_l184_4[14 : 0] == 15'h0);
-  assign when_Fp16Ops_l186_4 = (_zz_when_Fp16Ops_l186_6[14 : 0] == 15'h0);
-  assign when_Fp16Ops_l178_4 = ((_zz_when_Fp16Ops_l184_4[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l184_4[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l180_4 = ((_zz_when_Fp16Ops_l186_6[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_6[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l170_4 = (((_zz_when_Fp16Ops_l184_4[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l184_4[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l186_6[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_6[9 : 0] != 10'h0)));
+  assign _zz_when_Fp16Ops_l186_4 = (((a_lanes_2[14 : 10] == 5'h0) && (a_lanes_2[9 : 0] != 10'h0)) ? {a_lanes_2[15],15'h0} : a_lanes_2);
+  assign _zz_when_Fp16Ops_l188_6 = (((b_lanes_2[14 : 10] == 5'h0) && (b_lanes_2[9 : 0] != 10'h0)) ? {b_lanes_2[15],15'h0} : b_lanes_2);
+  assign _zz_when_Fp16Ops_l175_8 = _zz_when_Fp16Ops_l186_4[15];
+  assign _zz_when_Fp16Ops_l175_9 = _zz_when_Fp16Ops_l188_6[15];
+  assign _zz_when_Fp16Ops_l215_16 = _zz_when_Fp16Ops_l186_4[14 : 10];
+  assign _zz_when_Fp16Ops_l215_17 = _zz_when_Fp16Ops_l188_6[14 : 10];
+  assign when_Fp16Ops_l186_4 = (_zz_when_Fp16Ops_l186_4[14 : 0] == 15'h0);
+  assign when_Fp16Ops_l188_4 = (_zz_when_Fp16Ops_l188_6[14 : 0] == 15'h0);
+  assign when_Fp16Ops_l180_4 = ((_zz_when_Fp16Ops_l186_4[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_4[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l182_4 = ((_zz_when_Fp16Ops_l188_6[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l188_6[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l172_4 = (((_zz_when_Fp16Ops_l186_4[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_4[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l188_6[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l188_6[9 : 0] != 10'h0)));
   always @(*) begin
-    if(when_Fp16Ops_l170_4) begin
+    if(when_Fp16Ops_l172_4) begin
       _zz_add_result_2 = 16'h7e00;
     end else begin
-      if(when_Fp16Ops_l172_4) begin
-        if(when_Fp16Ops_l173_4) begin
+      if(when_Fp16Ops_l174_4) begin
+        if(when_Fp16Ops_l175_4) begin
           _zz_add_result_2 = 16'h7e00;
         end else begin
-          _zz_add_result_2 = _zz_when_Fp16Ops_l184_4;
+          _zz_add_result_2 = _zz_when_Fp16Ops_l186_4;
         end
       end else begin
-        if(when_Fp16Ops_l178_4) begin
-          _zz_add_result_2 = _zz_when_Fp16Ops_l184_4;
+        if(when_Fp16Ops_l180_4) begin
+          _zz_add_result_2 = _zz_when_Fp16Ops_l186_4;
         end else begin
-          if(when_Fp16Ops_l180_4) begin
-            _zz_add_result_2 = _zz_when_Fp16Ops_l186_6;
+          if(when_Fp16Ops_l182_4) begin
+            _zz_add_result_2 = _zz_when_Fp16Ops_l188_6;
           end else begin
-            if(when_Fp16Ops_l182_4) begin
+            if(when_Fp16Ops_l184_4) begin
               _zz_add_result_2 = 16'h0;
             end else begin
-              if(when_Fp16Ops_l184_4) begin
-                _zz_add_result_2 = _zz_when_Fp16Ops_l186_6;
+              if(when_Fp16Ops_l186_4) begin
+                _zz_add_result_2 = _zz_when_Fp16Ops_l188_6;
               end else begin
-                if(when_Fp16Ops_l186_4) begin
-                  _zz_add_result_2 = _zz_when_Fp16Ops_l184_4;
+                if(when_Fp16Ops_l188_4) begin
+                  _zz_add_result_2 = _zz_when_Fp16Ops_l186_4;
                 end else begin
-                  if(when_Fp16Ops_l232_4) begin
+                  if(when_Fp16Ops_l234_4) begin
                     _zz_add_result_2 = 16'h0;
                   end else begin
-                    if(when_Fp16Ops_l304_4) begin
-                      _zz_add_result_2 = {{_zz_when_Fp16Ops_l224_19,5'h1f},10'h0};
+                    if(when_Fp16Ops_l306_4) begin
+                      _zz_add_result_2 = {{_zz_when_Fp16Ops_l226_19,5'h1f},10'h0};
                     end else begin
-                      if(when_Fp16Ops_l306_4) begin
-                        _zz_add_result_2 = {_zz_when_Fp16Ops_l224_19,15'h0};
+                      if(when_Fp16Ops_l308_4) begin
+                        _zz_add_result_2 = {_zz_when_Fp16Ops_l226_19,15'h0};
                       end else begin
-                        _zz_add_result_2 = {{_zz_when_Fp16Ops_l224_19,_zz__zz_add_result_2},_zz_add_result_2_1};
+                        _zz_add_result_2 = {{_zz_when_Fp16Ops_l226_19,_zz__zz_add_result_2},_zz_add_result_2_1};
                       end
                     end
                   end
@@ -6684,75 +6684,75 @@ module VecAlu (
     end
   end
 
-  assign when_Fp16Ops_l173_4 = (_zz_when_Fp16Ops_l173_8 != _zz_when_Fp16Ops_l173_9);
-  assign _zz_when_Fp16Ops_l224_16 = {1'b1,_zz_when_Fp16Ops_l184_4[9 : 0]};
-  assign _zz_when_Fp16Ops_l224_17 = {1'b1,_zz_when_Fp16Ops_l186_6[9 : 0]};
-  assign _zz_when_Fp16Ops_l224_18 = ((_zz_when_Fp16Ops_l213_16 < _zz_when_Fp16Ops_l213_17) || ((_zz_when_Fp16Ops_l213_17 == _zz_when_Fp16Ops_l213_16) && (_zz_when_Fp16Ops_l224_16 < _zz_when_Fp16Ops_l224_17)));
-  assign _zz_when_Fp16Ops_l224_19 = (_zz_when_Fp16Ops_l224_18 ? _zz_when_Fp16Ops_l173_9 : _zz_when_Fp16Ops_l173_8);
-  assign _zz_when_Fp16Ops_l213_18 = (_zz_when_Fp16Ops_l224_18 ? _zz_when_Fp16Ops_l213_17 : _zz_when_Fp16Ops_l213_16);
-  assign _zz_when_Fp16Ops_l213_19 = (_zz_when_Fp16Ops_l213_18 - (_zz_when_Fp16Ops_l224_18 ? _zz_when_Fp16Ops_l213_16 : _zz_when_Fp16Ops_l213_17));
-  assign _zz_when_Fp16Ops_l232_12 = {(_zz_when_Fp16Ops_l224_18 ? _zz_when_Fp16Ops_l224_17 : _zz_when_Fp16Ops_l224_16),2'b00};
-  assign when_Fp16Ops_l213_4 = (5'h0d <= _zz_when_Fp16Ops_l213_19);
+  assign when_Fp16Ops_l175_4 = (_zz_when_Fp16Ops_l175_8 != _zz_when_Fp16Ops_l175_9);
+  assign _zz_when_Fp16Ops_l226_16 = {1'b1,_zz_when_Fp16Ops_l186_4[9 : 0]};
+  assign _zz_when_Fp16Ops_l226_17 = {1'b1,_zz_when_Fp16Ops_l188_6[9 : 0]};
+  assign _zz_when_Fp16Ops_l226_18 = ((_zz_when_Fp16Ops_l215_16 < _zz_when_Fp16Ops_l215_17) || ((_zz_when_Fp16Ops_l215_17 == _zz_when_Fp16Ops_l215_16) && (_zz_when_Fp16Ops_l226_16 < _zz_when_Fp16Ops_l226_17)));
+  assign _zz_when_Fp16Ops_l226_19 = (_zz_when_Fp16Ops_l226_18 ? _zz_when_Fp16Ops_l175_9 : _zz_when_Fp16Ops_l175_8);
+  assign _zz_when_Fp16Ops_l215_18 = (_zz_when_Fp16Ops_l226_18 ? _zz_when_Fp16Ops_l215_17 : _zz_when_Fp16Ops_l215_16);
+  assign _zz_when_Fp16Ops_l215_19 = (_zz_when_Fp16Ops_l215_18 - (_zz_when_Fp16Ops_l226_18 ? _zz_when_Fp16Ops_l215_16 : _zz_when_Fp16Ops_l215_17));
+  assign _zz_when_Fp16Ops_l234_12 = {(_zz_when_Fp16Ops_l226_18 ? _zz_when_Fp16Ops_l226_17 : _zz_when_Fp16Ops_l226_16),2'b00};
+  assign when_Fp16Ops_l215_4 = (5'h0d <= _zz_when_Fp16Ops_l215_19);
   always @(*) begin
-    if(when_Fp16Ops_l213_4) begin
-      _zz_when_Fp16Ops_l232_13 = 13'h0;
+    if(when_Fp16Ops_l215_4) begin
+      _zz_when_Fp16Ops_l234_13 = 13'h0;
     end else begin
-      _zz_when_Fp16Ops_l232_13 = ({(_zz_when_Fp16Ops_l224_18 ? _zz_when_Fp16Ops_l224_16 : _zz_when_Fp16Ops_l224_17),2'b00} >>> _zz_when_Fp16Ops_l213_19);
+      _zz_when_Fp16Ops_l234_13 = ({(_zz_when_Fp16Ops_l226_18 ? _zz_when_Fp16Ops_l226_16 : _zz_when_Fp16Ops_l226_17),2'b00} >>> _zz_when_Fp16Ops_l215_19);
     end
   end
 
-  assign when_Fp16Ops_l224_4 = (_zz_when_Fp16Ops_l224_19 != (_zz_when_Fp16Ops_l224_18 ? _zz_when_Fp16Ops_l173_8 : _zz_when_Fp16Ops_l173_9));
+  assign when_Fp16Ops_l226_4 = (_zz_when_Fp16Ops_l226_19 != (_zz_when_Fp16Ops_l226_18 ? _zz_when_Fp16Ops_l175_8 : _zz_when_Fp16Ops_l175_9));
   always @(*) begin
-    if(when_Fp16Ops_l224_4) begin
-      _zz_when_Fp16Ops_l232_14 = (_zz__zz_when_Fp16Ops_l232_14 - _zz__zz_when_Fp16Ops_l232_14_1);
+    if(when_Fp16Ops_l226_4) begin
+      _zz_when_Fp16Ops_l234_14 = (_zz__zz_when_Fp16Ops_l234_14 - _zz__zz_when_Fp16Ops_l234_14_1);
     end else begin
-      _zz_when_Fp16Ops_l232_14 = (_zz__zz_when_Fp16Ops_l232_14_2 + _zz__zz_when_Fp16Ops_l232_14_3);
+      _zz_when_Fp16Ops_l234_14 = (_zz__zz_when_Fp16Ops_l234_14_2 + _zz__zz_when_Fp16Ops_l234_14_3);
     end
   end
 
-  assign when_Fp16Ops_l232_4 = (_zz_when_Fp16Ops_l232_14 == 14'h0);
+  assign when_Fp16Ops_l234_4 = (_zz_when_Fp16Ops_l234_14 == 14'h0);
   always @(*) begin
-    switch_Fp16Ops_l272_4 = 4'b0000;
-    if(when_Fp16Ops_l244_4) begin
-      switch_Fp16Ops_l272_4 = 4'b1101;
+    switch_Fp16Ops_l274_4 = 4'b0000;
+    if(when_Fp16Ops_l246_4) begin
+      switch_Fp16Ops_l274_4 = 4'b1101;
     end else begin
-      if(when_Fp16Ops_l245_4) begin
-        switch_Fp16Ops_l272_4 = 4'b1100;
+      if(when_Fp16Ops_l247_4) begin
+        switch_Fp16Ops_l274_4 = 4'b1100;
       end else begin
-        if(when_Fp16Ops_l246_4) begin
-          switch_Fp16Ops_l272_4 = 4'b1011;
+        if(when_Fp16Ops_l248_4) begin
+          switch_Fp16Ops_l274_4 = 4'b1011;
         end else begin
-          if(when_Fp16Ops_l247_4) begin
-            switch_Fp16Ops_l272_4 = 4'b1010;
+          if(when_Fp16Ops_l249_4) begin
+            switch_Fp16Ops_l274_4 = 4'b1010;
           end else begin
-            if(when_Fp16Ops_l248_4) begin
-              switch_Fp16Ops_l272_4 = 4'b1001;
+            if(when_Fp16Ops_l250_4) begin
+              switch_Fp16Ops_l274_4 = 4'b1001;
             end else begin
-              if(when_Fp16Ops_l249_4) begin
-                switch_Fp16Ops_l272_4 = 4'b1000;
+              if(when_Fp16Ops_l251_4) begin
+                switch_Fp16Ops_l274_4 = 4'b1000;
               end else begin
-                if(when_Fp16Ops_l250_4) begin
-                  switch_Fp16Ops_l272_4 = 4'b0111;
+                if(when_Fp16Ops_l252_4) begin
+                  switch_Fp16Ops_l274_4 = 4'b0111;
                 end else begin
-                  if(when_Fp16Ops_l251_4) begin
-                    switch_Fp16Ops_l272_4 = 4'b0110;
+                  if(when_Fp16Ops_l253_4) begin
+                    switch_Fp16Ops_l274_4 = 4'b0110;
                   end else begin
-                    if(when_Fp16Ops_l252_4) begin
-                      switch_Fp16Ops_l272_4 = 4'b0101;
+                    if(when_Fp16Ops_l254_4) begin
+                      switch_Fp16Ops_l274_4 = 4'b0101;
                     end else begin
-                      if(when_Fp16Ops_l253_4) begin
-                        switch_Fp16Ops_l272_4 = 4'b0100;
+                      if(when_Fp16Ops_l255_4) begin
+                        switch_Fp16Ops_l274_4 = 4'b0100;
                       end else begin
-                        if(when_Fp16Ops_l254_4) begin
-                          switch_Fp16Ops_l272_4 = 4'b0011;
+                        if(when_Fp16Ops_l256_4) begin
+                          switch_Fp16Ops_l274_4 = 4'b0011;
                         end else begin
-                          if(when_Fp16Ops_l255_4) begin
-                            switch_Fp16Ops_l272_4 = 4'b0010;
+                          if(when_Fp16Ops_l257_4) begin
+                            switch_Fp16Ops_l274_4 = 4'b0010;
                           end else begin
-                            if(when_Fp16Ops_l256_4) begin
-                              switch_Fp16Ops_l272_4 = 4'b0001;
+                            if(when_Fp16Ops_l258_4) begin
+                              switch_Fp16Ops_l274_4 = 4'b0001;
                             end else begin
-                              switch_Fp16Ops_l272_4 = 4'b0000;
+                              switch_Fp16Ops_l274_4 = 4'b0000;
                             end
                           end
                         end
@@ -6768,130 +6768,130 @@ module VecAlu (
     end
   end
 
-  assign when_Fp16Ops_l244_4 = _zz_when_Fp16Ops_l232_14[13];
-  assign when_Fp16Ops_l245_4 = _zz_when_Fp16Ops_l232_14[12];
-  assign when_Fp16Ops_l246_4 = _zz_when_Fp16Ops_l232_14[11];
-  assign when_Fp16Ops_l247_4 = _zz_when_Fp16Ops_l232_14[10];
-  assign when_Fp16Ops_l248_4 = _zz_when_Fp16Ops_l232_14[9];
-  assign when_Fp16Ops_l249_4 = _zz_when_Fp16Ops_l232_14[8];
-  assign when_Fp16Ops_l250_4 = _zz_when_Fp16Ops_l232_14[7];
-  assign when_Fp16Ops_l251_4 = _zz_when_Fp16Ops_l232_14[6];
-  assign when_Fp16Ops_l252_4 = _zz_when_Fp16Ops_l232_14[5];
-  assign when_Fp16Ops_l253_4 = _zz_when_Fp16Ops_l232_14[4];
-  assign when_Fp16Ops_l254_4 = _zz_when_Fp16Ops_l232_14[3];
-  assign when_Fp16Ops_l255_4 = _zz_when_Fp16Ops_l232_14[2];
-  assign when_Fp16Ops_l256_4 = _zz_when_Fp16Ops_l232_14[1];
+  assign when_Fp16Ops_l246_4 = _zz_when_Fp16Ops_l234_14[13];
+  assign when_Fp16Ops_l247_4 = _zz_when_Fp16Ops_l234_14[12];
+  assign when_Fp16Ops_l248_4 = _zz_when_Fp16Ops_l234_14[11];
+  assign when_Fp16Ops_l249_4 = _zz_when_Fp16Ops_l234_14[10];
+  assign when_Fp16Ops_l250_4 = _zz_when_Fp16Ops_l234_14[9];
+  assign when_Fp16Ops_l251_4 = _zz_when_Fp16Ops_l234_14[8];
+  assign when_Fp16Ops_l252_4 = _zz_when_Fp16Ops_l234_14[7];
+  assign when_Fp16Ops_l253_4 = _zz_when_Fp16Ops_l234_14[6];
+  assign when_Fp16Ops_l254_4 = _zz_when_Fp16Ops_l234_14[5];
+  assign when_Fp16Ops_l255_4 = _zz_when_Fp16Ops_l234_14[4];
+  assign when_Fp16Ops_l256_4 = _zz_when_Fp16Ops_l234_14[3];
+  assign when_Fp16Ops_l257_4 = _zz_when_Fp16Ops_l234_14[2];
+  assign when_Fp16Ops_l258_4 = _zz_when_Fp16Ops_l234_14[1];
   always @(*) begin
-    case(switch_Fp16Ops_l272_4)
+    case(switch_Fp16Ops_l274_4)
       4'b1101 : begin
-        _zz_when_Fp16Ops_l298_8 = (_zz_when_Fp16Ops_l232_14 >>> 1);
+        _zz_when_Fp16Ops_l300_8 = (_zz_when_Fp16Ops_l234_14 >>> 1);
       end
       4'b1100 : begin
-        _zz_when_Fp16Ops_l298_8 = _zz_when_Fp16Ops_l232_14;
+        _zz_when_Fp16Ops_l300_8 = _zz_when_Fp16Ops_l234_14;
       end
       4'b1011 : begin
-        _zz_when_Fp16Ops_l298_8 = (_zz_when_Fp16Ops_l232_14 <<< 1);
+        _zz_when_Fp16Ops_l300_8 = (_zz_when_Fp16Ops_l234_14 <<< 1);
       end
       4'b1010 : begin
-        _zz_when_Fp16Ops_l298_8 = (_zz_when_Fp16Ops_l232_14 <<< 2);
+        _zz_when_Fp16Ops_l300_8 = (_zz_when_Fp16Ops_l234_14 <<< 2);
       end
       4'b1001 : begin
-        _zz_when_Fp16Ops_l298_8 = (_zz_when_Fp16Ops_l232_14 <<< 3);
+        _zz_when_Fp16Ops_l300_8 = (_zz_when_Fp16Ops_l234_14 <<< 3);
       end
       4'b1000 : begin
-        _zz_when_Fp16Ops_l298_8 = (_zz_when_Fp16Ops_l232_14 <<< 4);
+        _zz_when_Fp16Ops_l300_8 = (_zz_when_Fp16Ops_l234_14 <<< 4);
       end
       4'b0111 : begin
-        _zz_when_Fp16Ops_l298_8 = (_zz_when_Fp16Ops_l232_14 <<< 5);
+        _zz_when_Fp16Ops_l300_8 = (_zz_when_Fp16Ops_l234_14 <<< 5);
       end
       4'b0110 : begin
-        _zz_when_Fp16Ops_l298_8 = (_zz_when_Fp16Ops_l232_14 <<< 6);
+        _zz_when_Fp16Ops_l300_8 = (_zz_when_Fp16Ops_l234_14 <<< 6);
       end
       4'b0101 : begin
-        _zz_when_Fp16Ops_l298_8 = (_zz_when_Fp16Ops_l232_14 <<< 7);
+        _zz_when_Fp16Ops_l300_8 = (_zz_when_Fp16Ops_l234_14 <<< 7);
       end
       4'b0100 : begin
-        _zz_when_Fp16Ops_l298_8 = (_zz_when_Fp16Ops_l232_14 <<< 8);
+        _zz_when_Fp16Ops_l300_8 = (_zz_when_Fp16Ops_l234_14 <<< 8);
       end
       4'b0011 : begin
-        _zz_when_Fp16Ops_l298_8 = (_zz_when_Fp16Ops_l232_14 <<< 9);
+        _zz_when_Fp16Ops_l300_8 = (_zz_when_Fp16Ops_l234_14 <<< 9);
       end
       4'b0010 : begin
-        _zz_when_Fp16Ops_l298_8 = (_zz_when_Fp16Ops_l232_14 <<< 10);
+        _zz_when_Fp16Ops_l300_8 = (_zz_when_Fp16Ops_l234_14 <<< 10);
       end
       4'b0001 : begin
-        _zz_when_Fp16Ops_l298_8 = (_zz_when_Fp16Ops_l232_14 <<< 11);
+        _zz_when_Fp16Ops_l300_8 = (_zz_when_Fp16Ops_l234_14 <<< 11);
       end
       default : begin
-        _zz_when_Fp16Ops_l298_8 = (_zz_when_Fp16Ops_l232_14 <<< 12);
+        _zz_when_Fp16Ops_l300_8 = (_zz_when_Fp16Ops_l234_14 <<< 12);
       end
     endcase
   end
 
-  assign _zz_when_Fp16Ops_l298_9 = (_zz__zz_when_Fp16Ops_l298_9 + _zz__zz_when_Fp16Ops_l298_9_2);
-  assign when_Fp16Ops_l298_4 = _zz_when_Fp16Ops_l298_9[10];
-  assign _zz_when_Fp16Ops_l304_4 = ($signed(_zz__zz_when_Fp16Ops_l304_4_1) + $signed(_zz__zz_when_Fp16Ops_l304_4_7));
+  assign _zz_when_Fp16Ops_l300_9 = (_zz__zz_when_Fp16Ops_l300_9 + _zz__zz_when_Fp16Ops_l300_9_2);
+  assign when_Fp16Ops_l300_4 = _zz_when_Fp16Ops_l300_9[10];
+  assign _zz_when_Fp16Ops_l306_4 = ($signed(_zz__zz_when_Fp16Ops_l306_4_1) + $signed(_zz__zz_when_Fp16Ops_l306_4_7));
   always @(*) begin
-    if(when_Fp16Ops_l298_4) begin
+    if(when_Fp16Ops_l300_4) begin
       _zz_add_result_2_1 = 10'h0;
     end else begin
-      _zz_add_result_2_1 = _zz_when_Fp16Ops_l298_9[9 : 0];
+      _zz_add_result_2_1 = _zz_when_Fp16Ops_l300_9[9 : 0];
     end
   end
 
-  assign when_Fp16Ops_l304_4 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l304_4));
-  assign when_Fp16Ops_l306_4 = ($signed(_zz_when_Fp16Ops_l304_4) <= $signed(8'h0));
-  assign when_Fp16Ops_l172_4 = (when_Fp16Ops_l178_4 && when_Fp16Ops_l180_4);
-  assign when_Fp16Ops_l182_4 = (when_Fp16Ops_l184_4 && when_Fp16Ops_l186_4);
+  assign when_Fp16Ops_l306_4 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l306_4));
+  assign when_Fp16Ops_l308_4 = ($signed(_zz_when_Fp16Ops_l306_4) <= $signed(8'h0));
+  assign when_Fp16Ops_l174_4 = (when_Fp16Ops_l180_4 && when_Fp16Ops_l182_4);
+  assign when_Fp16Ops_l184_4 = (when_Fp16Ops_l186_4 && when_Fp16Ops_l188_4);
   assign add_result_2 = _zz_add_result_2;
-  assign _zz_when_Fp16Ops_l186_7 = {(! b_lanes_2[15]),b_lanes_2[14 : 0]};
-  assign _zz_when_Fp16Ops_l184_5 = (((a_lanes_2[14 : 10] == 5'h0) && (a_lanes_2[9 : 0] != 10'h0)) ? {a_lanes_2[15],15'h0} : a_lanes_2);
-  assign _zz_when_Fp16Ops_l186_8 = (((_zz_when_Fp16Ops_l186_7[14 : 10] == 5'h0) && (_zz_when_Fp16Ops_l186_7[9 : 0] != 10'h0)) ? {_zz_when_Fp16Ops_l186_7[15],15'h0} : _zz_when_Fp16Ops_l186_7);
-  assign _zz_when_Fp16Ops_l173_10 = _zz_when_Fp16Ops_l184_5[15];
-  assign _zz_when_Fp16Ops_l173_11 = _zz_when_Fp16Ops_l186_8[15];
-  assign _zz_when_Fp16Ops_l213_20 = _zz_when_Fp16Ops_l184_5[14 : 10];
-  assign _zz_when_Fp16Ops_l213_21 = _zz_when_Fp16Ops_l186_8[14 : 10];
-  assign when_Fp16Ops_l184_5 = (_zz_when_Fp16Ops_l184_5[14 : 0] == 15'h0);
-  assign when_Fp16Ops_l186_5 = (_zz_when_Fp16Ops_l186_8[14 : 0] == 15'h0);
-  assign when_Fp16Ops_l178_5 = ((_zz_when_Fp16Ops_l184_5[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l184_5[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l180_5 = ((_zz_when_Fp16Ops_l186_8[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_8[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l170_5 = (((_zz_when_Fp16Ops_l184_5[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l184_5[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l186_8[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_8[9 : 0] != 10'h0)));
+  assign _zz_when_Fp16Ops_l188_7 = {(! b_lanes_2[15]),b_lanes_2[14 : 0]};
+  assign _zz_when_Fp16Ops_l186_5 = (((a_lanes_2[14 : 10] == 5'h0) && (a_lanes_2[9 : 0] != 10'h0)) ? {a_lanes_2[15],15'h0} : a_lanes_2);
+  assign _zz_when_Fp16Ops_l188_8 = (((_zz_when_Fp16Ops_l188_7[14 : 10] == 5'h0) && (_zz_when_Fp16Ops_l188_7[9 : 0] != 10'h0)) ? {_zz_when_Fp16Ops_l188_7[15],15'h0} : _zz_when_Fp16Ops_l188_7);
+  assign _zz_when_Fp16Ops_l175_10 = _zz_when_Fp16Ops_l186_5[15];
+  assign _zz_when_Fp16Ops_l175_11 = _zz_when_Fp16Ops_l188_8[15];
+  assign _zz_when_Fp16Ops_l215_20 = _zz_when_Fp16Ops_l186_5[14 : 10];
+  assign _zz_when_Fp16Ops_l215_21 = _zz_when_Fp16Ops_l188_8[14 : 10];
+  assign when_Fp16Ops_l186_5 = (_zz_when_Fp16Ops_l186_5[14 : 0] == 15'h0);
+  assign when_Fp16Ops_l188_5 = (_zz_when_Fp16Ops_l188_8[14 : 0] == 15'h0);
+  assign when_Fp16Ops_l180_5 = ((_zz_when_Fp16Ops_l186_5[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_5[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l182_5 = ((_zz_when_Fp16Ops_l188_8[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l188_8[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l172_5 = (((_zz_when_Fp16Ops_l186_5[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_5[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l188_8[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l188_8[9 : 0] != 10'h0)));
   always @(*) begin
-    if(when_Fp16Ops_l170_5) begin
+    if(when_Fp16Ops_l172_5) begin
       _zz_sub_result_2 = 16'h7e00;
     end else begin
-      if(when_Fp16Ops_l172_5) begin
-        if(when_Fp16Ops_l173_5) begin
+      if(when_Fp16Ops_l174_5) begin
+        if(when_Fp16Ops_l175_5) begin
           _zz_sub_result_2 = 16'h7e00;
         end else begin
-          _zz_sub_result_2 = _zz_when_Fp16Ops_l184_5;
+          _zz_sub_result_2 = _zz_when_Fp16Ops_l186_5;
         end
       end else begin
-        if(when_Fp16Ops_l178_5) begin
-          _zz_sub_result_2 = _zz_when_Fp16Ops_l184_5;
+        if(when_Fp16Ops_l180_5) begin
+          _zz_sub_result_2 = _zz_when_Fp16Ops_l186_5;
         end else begin
-          if(when_Fp16Ops_l180_5) begin
-            _zz_sub_result_2 = _zz_when_Fp16Ops_l186_8;
+          if(when_Fp16Ops_l182_5) begin
+            _zz_sub_result_2 = _zz_when_Fp16Ops_l188_8;
           end else begin
-            if(when_Fp16Ops_l182_5) begin
+            if(when_Fp16Ops_l184_5) begin
               _zz_sub_result_2 = 16'h0;
             end else begin
-              if(when_Fp16Ops_l184_5) begin
-                _zz_sub_result_2 = _zz_when_Fp16Ops_l186_8;
+              if(when_Fp16Ops_l186_5) begin
+                _zz_sub_result_2 = _zz_when_Fp16Ops_l188_8;
               end else begin
-                if(when_Fp16Ops_l186_5) begin
-                  _zz_sub_result_2 = _zz_when_Fp16Ops_l184_5;
+                if(when_Fp16Ops_l188_5) begin
+                  _zz_sub_result_2 = _zz_when_Fp16Ops_l186_5;
                 end else begin
-                  if(when_Fp16Ops_l232_5) begin
+                  if(when_Fp16Ops_l234_5) begin
                     _zz_sub_result_2 = 16'h0;
                   end else begin
-                    if(when_Fp16Ops_l304_5) begin
-                      _zz_sub_result_2 = {{_zz_when_Fp16Ops_l224_23,5'h1f},10'h0};
+                    if(when_Fp16Ops_l306_5) begin
+                      _zz_sub_result_2 = {{_zz_when_Fp16Ops_l226_23,5'h1f},10'h0};
                     end else begin
-                      if(when_Fp16Ops_l306_5) begin
-                        _zz_sub_result_2 = {_zz_when_Fp16Ops_l224_23,15'h0};
+                      if(when_Fp16Ops_l308_5) begin
+                        _zz_sub_result_2 = {_zz_when_Fp16Ops_l226_23,15'h0};
                       end else begin
-                        _zz_sub_result_2 = {{_zz_when_Fp16Ops_l224_23,_zz__zz_sub_result_2},_zz_sub_result_2_1};
+                        _zz_sub_result_2 = {{_zz_when_Fp16Ops_l226_23,_zz__zz_sub_result_2},_zz_sub_result_2_1};
                       end
                     end
                   end
@@ -6904,75 +6904,75 @@ module VecAlu (
     end
   end
 
-  assign when_Fp16Ops_l173_5 = (_zz_when_Fp16Ops_l173_10 != _zz_when_Fp16Ops_l173_11);
-  assign _zz_when_Fp16Ops_l224_20 = {1'b1,_zz_when_Fp16Ops_l184_5[9 : 0]};
-  assign _zz_when_Fp16Ops_l224_21 = {1'b1,_zz_when_Fp16Ops_l186_8[9 : 0]};
-  assign _zz_when_Fp16Ops_l224_22 = ((_zz_when_Fp16Ops_l213_20 < _zz_when_Fp16Ops_l213_21) || ((_zz_when_Fp16Ops_l213_21 == _zz_when_Fp16Ops_l213_20) && (_zz_when_Fp16Ops_l224_20 < _zz_when_Fp16Ops_l224_21)));
-  assign _zz_when_Fp16Ops_l224_23 = (_zz_when_Fp16Ops_l224_22 ? _zz_when_Fp16Ops_l173_11 : _zz_when_Fp16Ops_l173_10);
-  assign _zz_when_Fp16Ops_l213_22 = (_zz_when_Fp16Ops_l224_22 ? _zz_when_Fp16Ops_l213_21 : _zz_when_Fp16Ops_l213_20);
-  assign _zz_when_Fp16Ops_l213_23 = (_zz_when_Fp16Ops_l213_22 - (_zz_when_Fp16Ops_l224_22 ? _zz_when_Fp16Ops_l213_20 : _zz_when_Fp16Ops_l213_21));
-  assign _zz_when_Fp16Ops_l232_15 = {(_zz_when_Fp16Ops_l224_22 ? _zz_when_Fp16Ops_l224_21 : _zz_when_Fp16Ops_l224_20),2'b00};
-  assign when_Fp16Ops_l213_5 = (5'h0d <= _zz_when_Fp16Ops_l213_23);
+  assign when_Fp16Ops_l175_5 = (_zz_when_Fp16Ops_l175_10 != _zz_when_Fp16Ops_l175_11);
+  assign _zz_when_Fp16Ops_l226_20 = {1'b1,_zz_when_Fp16Ops_l186_5[9 : 0]};
+  assign _zz_when_Fp16Ops_l226_21 = {1'b1,_zz_when_Fp16Ops_l188_8[9 : 0]};
+  assign _zz_when_Fp16Ops_l226_22 = ((_zz_when_Fp16Ops_l215_20 < _zz_when_Fp16Ops_l215_21) || ((_zz_when_Fp16Ops_l215_21 == _zz_when_Fp16Ops_l215_20) && (_zz_when_Fp16Ops_l226_20 < _zz_when_Fp16Ops_l226_21)));
+  assign _zz_when_Fp16Ops_l226_23 = (_zz_when_Fp16Ops_l226_22 ? _zz_when_Fp16Ops_l175_11 : _zz_when_Fp16Ops_l175_10);
+  assign _zz_when_Fp16Ops_l215_22 = (_zz_when_Fp16Ops_l226_22 ? _zz_when_Fp16Ops_l215_21 : _zz_when_Fp16Ops_l215_20);
+  assign _zz_when_Fp16Ops_l215_23 = (_zz_when_Fp16Ops_l215_22 - (_zz_when_Fp16Ops_l226_22 ? _zz_when_Fp16Ops_l215_20 : _zz_when_Fp16Ops_l215_21));
+  assign _zz_when_Fp16Ops_l234_15 = {(_zz_when_Fp16Ops_l226_22 ? _zz_when_Fp16Ops_l226_21 : _zz_when_Fp16Ops_l226_20),2'b00};
+  assign when_Fp16Ops_l215_5 = (5'h0d <= _zz_when_Fp16Ops_l215_23);
   always @(*) begin
-    if(when_Fp16Ops_l213_5) begin
-      _zz_when_Fp16Ops_l232_16 = 13'h0;
+    if(when_Fp16Ops_l215_5) begin
+      _zz_when_Fp16Ops_l234_16 = 13'h0;
     end else begin
-      _zz_when_Fp16Ops_l232_16 = ({(_zz_when_Fp16Ops_l224_22 ? _zz_when_Fp16Ops_l224_20 : _zz_when_Fp16Ops_l224_21),2'b00} >>> _zz_when_Fp16Ops_l213_23);
+      _zz_when_Fp16Ops_l234_16 = ({(_zz_when_Fp16Ops_l226_22 ? _zz_when_Fp16Ops_l226_20 : _zz_when_Fp16Ops_l226_21),2'b00} >>> _zz_when_Fp16Ops_l215_23);
     end
   end
 
-  assign when_Fp16Ops_l224_5 = (_zz_when_Fp16Ops_l224_23 != (_zz_when_Fp16Ops_l224_22 ? _zz_when_Fp16Ops_l173_10 : _zz_when_Fp16Ops_l173_11));
+  assign when_Fp16Ops_l226_5 = (_zz_when_Fp16Ops_l226_23 != (_zz_when_Fp16Ops_l226_22 ? _zz_when_Fp16Ops_l175_10 : _zz_when_Fp16Ops_l175_11));
   always @(*) begin
-    if(when_Fp16Ops_l224_5) begin
-      _zz_when_Fp16Ops_l232_17 = (_zz__zz_when_Fp16Ops_l232_17 - _zz__zz_when_Fp16Ops_l232_17_1);
+    if(when_Fp16Ops_l226_5) begin
+      _zz_when_Fp16Ops_l234_17 = (_zz__zz_when_Fp16Ops_l234_17 - _zz__zz_when_Fp16Ops_l234_17_1);
     end else begin
-      _zz_when_Fp16Ops_l232_17 = (_zz__zz_when_Fp16Ops_l232_17_2 + _zz__zz_when_Fp16Ops_l232_17_3);
+      _zz_when_Fp16Ops_l234_17 = (_zz__zz_when_Fp16Ops_l234_17_2 + _zz__zz_when_Fp16Ops_l234_17_3);
     end
   end
 
-  assign when_Fp16Ops_l232_5 = (_zz_when_Fp16Ops_l232_17 == 14'h0);
+  assign when_Fp16Ops_l234_5 = (_zz_when_Fp16Ops_l234_17 == 14'h0);
   always @(*) begin
-    switch_Fp16Ops_l272_5 = 4'b0000;
-    if(when_Fp16Ops_l244_5) begin
-      switch_Fp16Ops_l272_5 = 4'b1101;
+    switch_Fp16Ops_l274_5 = 4'b0000;
+    if(when_Fp16Ops_l246_5) begin
+      switch_Fp16Ops_l274_5 = 4'b1101;
     end else begin
-      if(when_Fp16Ops_l245_5) begin
-        switch_Fp16Ops_l272_5 = 4'b1100;
+      if(when_Fp16Ops_l247_5) begin
+        switch_Fp16Ops_l274_5 = 4'b1100;
       end else begin
-        if(when_Fp16Ops_l246_5) begin
-          switch_Fp16Ops_l272_5 = 4'b1011;
+        if(when_Fp16Ops_l248_5) begin
+          switch_Fp16Ops_l274_5 = 4'b1011;
         end else begin
-          if(when_Fp16Ops_l247_5) begin
-            switch_Fp16Ops_l272_5 = 4'b1010;
+          if(when_Fp16Ops_l249_5) begin
+            switch_Fp16Ops_l274_5 = 4'b1010;
           end else begin
-            if(when_Fp16Ops_l248_5) begin
-              switch_Fp16Ops_l272_5 = 4'b1001;
+            if(when_Fp16Ops_l250_5) begin
+              switch_Fp16Ops_l274_5 = 4'b1001;
             end else begin
-              if(when_Fp16Ops_l249_5) begin
-                switch_Fp16Ops_l272_5 = 4'b1000;
+              if(when_Fp16Ops_l251_5) begin
+                switch_Fp16Ops_l274_5 = 4'b1000;
               end else begin
-                if(when_Fp16Ops_l250_5) begin
-                  switch_Fp16Ops_l272_5 = 4'b0111;
+                if(when_Fp16Ops_l252_5) begin
+                  switch_Fp16Ops_l274_5 = 4'b0111;
                 end else begin
-                  if(when_Fp16Ops_l251_5) begin
-                    switch_Fp16Ops_l272_5 = 4'b0110;
+                  if(when_Fp16Ops_l253_5) begin
+                    switch_Fp16Ops_l274_5 = 4'b0110;
                   end else begin
-                    if(when_Fp16Ops_l252_5) begin
-                      switch_Fp16Ops_l272_5 = 4'b0101;
+                    if(when_Fp16Ops_l254_5) begin
+                      switch_Fp16Ops_l274_5 = 4'b0101;
                     end else begin
-                      if(when_Fp16Ops_l253_5) begin
-                        switch_Fp16Ops_l272_5 = 4'b0100;
+                      if(when_Fp16Ops_l255_5) begin
+                        switch_Fp16Ops_l274_5 = 4'b0100;
                       end else begin
-                        if(when_Fp16Ops_l254_5) begin
-                          switch_Fp16Ops_l272_5 = 4'b0011;
+                        if(when_Fp16Ops_l256_5) begin
+                          switch_Fp16Ops_l274_5 = 4'b0011;
                         end else begin
-                          if(when_Fp16Ops_l255_5) begin
-                            switch_Fp16Ops_l272_5 = 4'b0010;
+                          if(when_Fp16Ops_l257_5) begin
+                            switch_Fp16Ops_l274_5 = 4'b0010;
                           end else begin
-                            if(when_Fp16Ops_l256_5) begin
-                              switch_Fp16Ops_l272_5 = 4'b0001;
+                            if(when_Fp16Ops_l258_5) begin
+                              switch_Fp16Ops_l274_5 = 4'b0001;
                             end else begin
-                              switch_Fp16Ops_l272_5 = 4'b0000;
+                              switch_Fp16Ops_l274_5 = 4'b0000;
                             end
                           end
                         end
@@ -6988,107 +6988,107 @@ module VecAlu (
     end
   end
 
-  assign when_Fp16Ops_l244_5 = _zz_when_Fp16Ops_l232_17[13];
-  assign when_Fp16Ops_l245_5 = _zz_when_Fp16Ops_l232_17[12];
-  assign when_Fp16Ops_l246_5 = _zz_when_Fp16Ops_l232_17[11];
-  assign when_Fp16Ops_l247_5 = _zz_when_Fp16Ops_l232_17[10];
-  assign when_Fp16Ops_l248_5 = _zz_when_Fp16Ops_l232_17[9];
-  assign when_Fp16Ops_l249_5 = _zz_when_Fp16Ops_l232_17[8];
-  assign when_Fp16Ops_l250_5 = _zz_when_Fp16Ops_l232_17[7];
-  assign when_Fp16Ops_l251_5 = _zz_when_Fp16Ops_l232_17[6];
-  assign when_Fp16Ops_l252_5 = _zz_when_Fp16Ops_l232_17[5];
-  assign when_Fp16Ops_l253_5 = _zz_when_Fp16Ops_l232_17[4];
-  assign when_Fp16Ops_l254_5 = _zz_when_Fp16Ops_l232_17[3];
-  assign when_Fp16Ops_l255_5 = _zz_when_Fp16Ops_l232_17[2];
-  assign when_Fp16Ops_l256_5 = _zz_when_Fp16Ops_l232_17[1];
+  assign when_Fp16Ops_l246_5 = _zz_when_Fp16Ops_l234_17[13];
+  assign when_Fp16Ops_l247_5 = _zz_when_Fp16Ops_l234_17[12];
+  assign when_Fp16Ops_l248_5 = _zz_when_Fp16Ops_l234_17[11];
+  assign when_Fp16Ops_l249_5 = _zz_when_Fp16Ops_l234_17[10];
+  assign when_Fp16Ops_l250_5 = _zz_when_Fp16Ops_l234_17[9];
+  assign when_Fp16Ops_l251_5 = _zz_when_Fp16Ops_l234_17[8];
+  assign when_Fp16Ops_l252_5 = _zz_when_Fp16Ops_l234_17[7];
+  assign when_Fp16Ops_l253_5 = _zz_when_Fp16Ops_l234_17[6];
+  assign when_Fp16Ops_l254_5 = _zz_when_Fp16Ops_l234_17[5];
+  assign when_Fp16Ops_l255_5 = _zz_when_Fp16Ops_l234_17[4];
+  assign when_Fp16Ops_l256_5 = _zz_when_Fp16Ops_l234_17[3];
+  assign when_Fp16Ops_l257_5 = _zz_when_Fp16Ops_l234_17[2];
+  assign when_Fp16Ops_l258_5 = _zz_when_Fp16Ops_l234_17[1];
   always @(*) begin
-    case(switch_Fp16Ops_l272_5)
+    case(switch_Fp16Ops_l274_5)
       4'b1101 : begin
-        _zz_when_Fp16Ops_l298_10 = (_zz_when_Fp16Ops_l232_17 >>> 1);
+        _zz_when_Fp16Ops_l300_10 = (_zz_when_Fp16Ops_l234_17 >>> 1);
       end
       4'b1100 : begin
-        _zz_when_Fp16Ops_l298_10 = _zz_when_Fp16Ops_l232_17;
+        _zz_when_Fp16Ops_l300_10 = _zz_when_Fp16Ops_l234_17;
       end
       4'b1011 : begin
-        _zz_when_Fp16Ops_l298_10 = (_zz_when_Fp16Ops_l232_17 <<< 1);
+        _zz_when_Fp16Ops_l300_10 = (_zz_when_Fp16Ops_l234_17 <<< 1);
       end
       4'b1010 : begin
-        _zz_when_Fp16Ops_l298_10 = (_zz_when_Fp16Ops_l232_17 <<< 2);
+        _zz_when_Fp16Ops_l300_10 = (_zz_when_Fp16Ops_l234_17 <<< 2);
       end
       4'b1001 : begin
-        _zz_when_Fp16Ops_l298_10 = (_zz_when_Fp16Ops_l232_17 <<< 3);
+        _zz_when_Fp16Ops_l300_10 = (_zz_when_Fp16Ops_l234_17 <<< 3);
       end
       4'b1000 : begin
-        _zz_when_Fp16Ops_l298_10 = (_zz_when_Fp16Ops_l232_17 <<< 4);
+        _zz_when_Fp16Ops_l300_10 = (_zz_when_Fp16Ops_l234_17 <<< 4);
       end
       4'b0111 : begin
-        _zz_when_Fp16Ops_l298_10 = (_zz_when_Fp16Ops_l232_17 <<< 5);
+        _zz_when_Fp16Ops_l300_10 = (_zz_when_Fp16Ops_l234_17 <<< 5);
       end
       4'b0110 : begin
-        _zz_when_Fp16Ops_l298_10 = (_zz_when_Fp16Ops_l232_17 <<< 6);
+        _zz_when_Fp16Ops_l300_10 = (_zz_when_Fp16Ops_l234_17 <<< 6);
       end
       4'b0101 : begin
-        _zz_when_Fp16Ops_l298_10 = (_zz_when_Fp16Ops_l232_17 <<< 7);
+        _zz_when_Fp16Ops_l300_10 = (_zz_when_Fp16Ops_l234_17 <<< 7);
       end
       4'b0100 : begin
-        _zz_when_Fp16Ops_l298_10 = (_zz_when_Fp16Ops_l232_17 <<< 8);
+        _zz_when_Fp16Ops_l300_10 = (_zz_when_Fp16Ops_l234_17 <<< 8);
       end
       4'b0011 : begin
-        _zz_when_Fp16Ops_l298_10 = (_zz_when_Fp16Ops_l232_17 <<< 9);
+        _zz_when_Fp16Ops_l300_10 = (_zz_when_Fp16Ops_l234_17 <<< 9);
       end
       4'b0010 : begin
-        _zz_when_Fp16Ops_l298_10 = (_zz_when_Fp16Ops_l232_17 <<< 10);
+        _zz_when_Fp16Ops_l300_10 = (_zz_when_Fp16Ops_l234_17 <<< 10);
       end
       4'b0001 : begin
-        _zz_when_Fp16Ops_l298_10 = (_zz_when_Fp16Ops_l232_17 <<< 11);
+        _zz_when_Fp16Ops_l300_10 = (_zz_when_Fp16Ops_l234_17 <<< 11);
       end
       default : begin
-        _zz_when_Fp16Ops_l298_10 = (_zz_when_Fp16Ops_l232_17 <<< 12);
+        _zz_when_Fp16Ops_l300_10 = (_zz_when_Fp16Ops_l234_17 <<< 12);
       end
     endcase
   end
 
-  assign _zz_when_Fp16Ops_l298_11 = (_zz__zz_when_Fp16Ops_l298_11 + _zz__zz_when_Fp16Ops_l298_11_2);
-  assign when_Fp16Ops_l298_5 = _zz_when_Fp16Ops_l298_11[10];
-  assign _zz_when_Fp16Ops_l304_5 = ($signed(_zz__zz_when_Fp16Ops_l304_5_1) + $signed(_zz__zz_when_Fp16Ops_l304_5_7));
+  assign _zz_when_Fp16Ops_l300_11 = (_zz__zz_when_Fp16Ops_l300_11 + _zz__zz_when_Fp16Ops_l300_11_2);
+  assign when_Fp16Ops_l300_5 = _zz_when_Fp16Ops_l300_11[10];
+  assign _zz_when_Fp16Ops_l306_5 = ($signed(_zz__zz_when_Fp16Ops_l306_5_1) + $signed(_zz__zz_when_Fp16Ops_l306_5_7));
   always @(*) begin
-    if(when_Fp16Ops_l298_5) begin
+    if(when_Fp16Ops_l300_5) begin
       _zz_sub_result_2_1 = 10'h0;
     end else begin
-      _zz_sub_result_2_1 = _zz_when_Fp16Ops_l298_11[9 : 0];
+      _zz_sub_result_2_1 = _zz_when_Fp16Ops_l300_11[9 : 0];
     end
   end
 
-  assign when_Fp16Ops_l304_5 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l304_5));
-  assign when_Fp16Ops_l306_5 = ($signed(_zz_when_Fp16Ops_l304_5) <= $signed(8'h0));
-  assign when_Fp16Ops_l172_5 = (when_Fp16Ops_l178_5 && when_Fp16Ops_l180_5);
-  assign when_Fp16Ops_l182_5 = (when_Fp16Ops_l184_5 && when_Fp16Ops_l186_5);
+  assign when_Fp16Ops_l306_5 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l306_5));
+  assign when_Fp16Ops_l308_5 = ($signed(_zz_when_Fp16Ops_l306_5) <= $signed(8'h0));
+  assign when_Fp16Ops_l174_5 = (when_Fp16Ops_l180_5 && when_Fp16Ops_l182_5);
+  assign when_Fp16Ops_l184_5 = (when_Fp16Ops_l186_5 && when_Fp16Ops_l188_5);
   assign sub_result_2 = _zz_sub_result_2;
-  assign _zz_when_Fp16Ops_l76_20 = (((a_lanes_2[14 : 10] == 5'h0) && (a_lanes_2[9 : 0] != 10'h0)) ? {a_lanes_2[15],15'h0} : a_lanes_2);
-  assign _zz_when_Fp16Ops_l76_21 = (((b_lanes_2[14 : 10] == 5'h0) && (b_lanes_2[9 : 0] != 10'h0)) ? {b_lanes_2[15],15'h0} : b_lanes_2);
-  assign _zz_mul_result_2_1 = (_zz_when_Fp16Ops_l76_20[15] ^ _zz_when_Fp16Ops_l76_21[15]);
-  assign _zz_when_Fp16Ops_l78_40 = (_zz_when_Fp16Ops_l76_20[14 : 0] == 15'h0);
-  assign _zz_when_Fp16Ops_l78_41 = (_zz_when_Fp16Ops_l76_21[14 : 0] == 15'h0);
-  assign _zz_when_Fp16Ops_l78_42 = ((_zz_when_Fp16Ops_l76_20[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_20[9 : 0] == 10'h0));
-  assign _zz_when_Fp16Ops_l78_43 = ((_zz_when_Fp16Ops_l76_21[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_21[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l76_10 = (((_zz_when_Fp16Ops_l76_20[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_20[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l76_21[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_21[9 : 0] != 10'h0)));
+  assign _zz_when_Fp16Ops_l78_20 = (((a_lanes_2[14 : 10] == 5'h0) && (a_lanes_2[9 : 0] != 10'h0)) ? {a_lanes_2[15],15'h0} : a_lanes_2);
+  assign _zz_when_Fp16Ops_l78_21 = (((b_lanes_2[14 : 10] == 5'h0) && (b_lanes_2[9 : 0] != 10'h0)) ? {b_lanes_2[15],15'h0} : b_lanes_2);
+  assign _zz_mul_result_2_1 = (_zz_when_Fp16Ops_l78_20[15] ^ _zz_when_Fp16Ops_l78_21[15]);
+  assign _zz_when_Fp16Ops_l80_40 = (_zz_when_Fp16Ops_l78_20[14 : 0] == 15'h0);
+  assign _zz_when_Fp16Ops_l80_41 = (_zz_when_Fp16Ops_l78_21[14 : 0] == 15'h0);
+  assign _zz_when_Fp16Ops_l80_42 = ((_zz_when_Fp16Ops_l78_20[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_20[9 : 0] == 10'h0));
+  assign _zz_when_Fp16Ops_l80_43 = ((_zz_when_Fp16Ops_l78_21[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_21[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l78_10 = (((_zz_when_Fp16Ops_l78_20[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_20[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l78_21[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_21[9 : 0] != 10'h0)));
   always @(*) begin
-    if(when_Fp16Ops_l76_10) begin
+    if(when_Fp16Ops_l78_10) begin
       _zz_mul_result_2 = 16'h7e00;
     end else begin
-      if(when_Fp16Ops_l78_10) begin
+      if(when_Fp16Ops_l80_10) begin
         _zz_mul_result_2 = 16'h7e00;
       end else begin
-        if(when_Fp16Ops_l80_10) begin
+        if(when_Fp16Ops_l82_10) begin
           _zz_mul_result_2 = {{_zz_mul_result_2_1,5'h1f},10'h0};
         end else begin
-          if(when_Fp16Ops_l82_10) begin
+          if(when_Fp16Ops_l84_10) begin
             _zz_mul_result_2 = {_zz_mul_result_2_1,15'h0};
           end else begin
-            if(when_Fp16Ops_l128_10) begin
+            if(when_Fp16Ops_l130_10) begin
               _zz_mul_result_2 = {{_zz_mul_result_2_1,5'h1f},10'h0};
             end else begin
-              if(when_Fp16Ops_l130_10) begin
+              if(when_Fp16Ops_l132_10) begin
                 _zz_mul_result_2 = {_zz_mul_result_2_1,15'h0};
               end else begin
                 _zz_mul_result_2 = {{_zz_mul_result_2_1,_zz__zz_mul_result_2},_zz_mul_result_2_2};
@@ -7100,88 +7100,88 @@ module VecAlu (
     end
   end
 
-  assign _zz_when_Fp16Ops_l108_10 = ({1'b1,_zz_when_Fp16Ops_l76_20[9 : 0]} * {1'b1,_zz_when_Fp16Ops_l76_21[9 : 0]});
-  assign when_Fp16Ops_l108_10 = _zz_when_Fp16Ops_l108_10[21];
+  assign _zz_when_Fp16Ops_l110_10 = ({1'b1,_zz_when_Fp16Ops_l78_20[9 : 0]} * {1'b1,_zz_when_Fp16Ops_l78_21[9 : 0]});
+  assign when_Fp16Ops_l110_10 = _zz_when_Fp16Ops_l110_10[21];
   always @(*) begin
-    if(when_Fp16Ops_l108_10) begin
-      _zz_when_Fp16Ops_l121_30 = _zz_when_Fp16Ops_l108_10[20 : 11];
+    if(when_Fp16Ops_l110_10) begin
+      _zz_when_Fp16Ops_l123_30 = _zz_when_Fp16Ops_l110_10[20 : 11];
     end else begin
-      _zz_when_Fp16Ops_l121_30 = _zz_when_Fp16Ops_l108_10[19 : 10];
+      _zz_when_Fp16Ops_l123_30 = _zz_when_Fp16Ops_l110_10[19 : 10];
     end
   end
 
   always @(*) begin
-    if(when_Fp16Ops_l108_10) begin
-      _zz_when_Fp16Ops_l121_31 = _zz_when_Fp16Ops_l108_10[10];
+    if(when_Fp16Ops_l110_10) begin
+      _zz_when_Fp16Ops_l123_31 = _zz_when_Fp16Ops_l110_10[10];
     end else begin
-      _zz_when_Fp16Ops_l121_31 = _zz_when_Fp16Ops_l108_10[9];
+      _zz_when_Fp16Ops_l123_31 = _zz_when_Fp16Ops_l110_10[9];
     end
   end
 
-  assign _zz_when_Fp16Ops_l121_32 = (_zz__zz_when_Fp16Ops_l121_32 + _zz__zz_when_Fp16Ops_l121_32_1);
-  assign when_Fp16Ops_l121_10 = _zz_when_Fp16Ops_l121_32[10];
-  assign _zz_when_Fp16Ops_l128_10 = ($signed(_zz__zz_when_Fp16Ops_l128_10_1) + $signed(_zz__zz_when_Fp16Ops_l128_10_13));
+  assign _zz_when_Fp16Ops_l123_32 = (_zz__zz_when_Fp16Ops_l123_32 + _zz__zz_when_Fp16Ops_l123_32_1);
+  assign when_Fp16Ops_l123_10 = _zz_when_Fp16Ops_l123_32[10];
+  assign _zz_when_Fp16Ops_l130_10 = ($signed(_zz__zz_when_Fp16Ops_l130_10_1) + $signed(_zz__zz_when_Fp16Ops_l130_10_13));
   always @(*) begin
-    if(when_Fp16Ops_l121_10) begin
+    if(when_Fp16Ops_l123_10) begin
       _zz_mul_result_2_2 = 10'h0;
     end else begin
-      _zz_mul_result_2_2 = _zz_when_Fp16Ops_l121_32[9 : 0];
+      _zz_mul_result_2_2 = _zz_when_Fp16Ops_l123_32[9 : 0];
     end
   end
 
-  assign when_Fp16Ops_l128_10 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l128_10));
-  assign when_Fp16Ops_l130_10 = ($signed(_zz_when_Fp16Ops_l128_10) <= $signed(8'h0));
-  assign when_Fp16Ops_l78_10 = ((_zz_when_Fp16Ops_l78_42 && _zz_when_Fp16Ops_l78_41) || (_zz_when_Fp16Ops_l78_40 && _zz_when_Fp16Ops_l78_43));
-  assign when_Fp16Ops_l80_10 = (_zz_when_Fp16Ops_l78_42 || _zz_when_Fp16Ops_l78_43);
-  assign when_Fp16Ops_l82_10 = (_zz_when_Fp16Ops_l78_40 || _zz_when_Fp16Ops_l78_41);
+  assign when_Fp16Ops_l130_10 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l130_10));
+  assign when_Fp16Ops_l132_10 = ($signed(_zz_when_Fp16Ops_l130_10) <= $signed(8'h0));
+  assign when_Fp16Ops_l80_10 = ((_zz_when_Fp16Ops_l80_42 && _zz_when_Fp16Ops_l80_41) || (_zz_when_Fp16Ops_l80_40 && _zz_when_Fp16Ops_l80_43));
+  assign when_Fp16Ops_l82_10 = (_zz_when_Fp16Ops_l80_42 || _zz_when_Fp16Ops_l80_43);
+  assign when_Fp16Ops_l84_10 = (_zz_when_Fp16Ops_l80_40 || _zz_when_Fp16Ops_l80_41);
   assign mul_result_2 = _zz_mul_result_2;
-  assign _zz_when_Fp16Ops_l184_6 = (((a_lanes_3[14 : 10] == 5'h0) && (a_lanes_3[9 : 0] != 10'h0)) ? {a_lanes_3[15],15'h0} : a_lanes_3);
-  assign _zz_when_Fp16Ops_l186_9 = (((b_lanes_3[14 : 10] == 5'h0) && (b_lanes_3[9 : 0] != 10'h0)) ? {b_lanes_3[15],15'h0} : b_lanes_3);
-  assign _zz_when_Fp16Ops_l173_12 = _zz_when_Fp16Ops_l184_6[15];
-  assign _zz_when_Fp16Ops_l173_13 = _zz_when_Fp16Ops_l186_9[15];
-  assign _zz_when_Fp16Ops_l213_24 = _zz_when_Fp16Ops_l184_6[14 : 10];
-  assign _zz_when_Fp16Ops_l213_25 = _zz_when_Fp16Ops_l186_9[14 : 10];
-  assign when_Fp16Ops_l184_6 = (_zz_when_Fp16Ops_l184_6[14 : 0] == 15'h0);
-  assign when_Fp16Ops_l186_6 = (_zz_when_Fp16Ops_l186_9[14 : 0] == 15'h0);
-  assign when_Fp16Ops_l178_6 = ((_zz_when_Fp16Ops_l184_6[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l184_6[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l180_6 = ((_zz_when_Fp16Ops_l186_9[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_9[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l170_6 = (((_zz_when_Fp16Ops_l184_6[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l184_6[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l186_9[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_9[9 : 0] != 10'h0)));
+  assign _zz_when_Fp16Ops_l186_6 = (((a_lanes_3[14 : 10] == 5'h0) && (a_lanes_3[9 : 0] != 10'h0)) ? {a_lanes_3[15],15'h0} : a_lanes_3);
+  assign _zz_when_Fp16Ops_l188_9 = (((b_lanes_3[14 : 10] == 5'h0) && (b_lanes_3[9 : 0] != 10'h0)) ? {b_lanes_3[15],15'h0} : b_lanes_3);
+  assign _zz_when_Fp16Ops_l175_12 = _zz_when_Fp16Ops_l186_6[15];
+  assign _zz_when_Fp16Ops_l175_13 = _zz_when_Fp16Ops_l188_9[15];
+  assign _zz_when_Fp16Ops_l215_24 = _zz_when_Fp16Ops_l186_6[14 : 10];
+  assign _zz_when_Fp16Ops_l215_25 = _zz_when_Fp16Ops_l188_9[14 : 10];
+  assign when_Fp16Ops_l186_6 = (_zz_when_Fp16Ops_l186_6[14 : 0] == 15'h0);
+  assign when_Fp16Ops_l188_6 = (_zz_when_Fp16Ops_l188_9[14 : 0] == 15'h0);
+  assign when_Fp16Ops_l180_6 = ((_zz_when_Fp16Ops_l186_6[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_6[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l182_6 = ((_zz_when_Fp16Ops_l188_9[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l188_9[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l172_6 = (((_zz_when_Fp16Ops_l186_6[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_6[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l188_9[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l188_9[9 : 0] != 10'h0)));
   always @(*) begin
-    if(when_Fp16Ops_l170_6) begin
+    if(when_Fp16Ops_l172_6) begin
       _zz_add_result_3 = 16'h7e00;
     end else begin
-      if(when_Fp16Ops_l172_6) begin
-        if(when_Fp16Ops_l173_6) begin
+      if(when_Fp16Ops_l174_6) begin
+        if(when_Fp16Ops_l175_6) begin
           _zz_add_result_3 = 16'h7e00;
         end else begin
-          _zz_add_result_3 = _zz_when_Fp16Ops_l184_6;
+          _zz_add_result_3 = _zz_when_Fp16Ops_l186_6;
         end
       end else begin
-        if(when_Fp16Ops_l178_6) begin
-          _zz_add_result_3 = _zz_when_Fp16Ops_l184_6;
+        if(when_Fp16Ops_l180_6) begin
+          _zz_add_result_3 = _zz_when_Fp16Ops_l186_6;
         end else begin
-          if(when_Fp16Ops_l180_6) begin
-            _zz_add_result_3 = _zz_when_Fp16Ops_l186_9;
+          if(when_Fp16Ops_l182_6) begin
+            _zz_add_result_3 = _zz_when_Fp16Ops_l188_9;
           end else begin
-            if(when_Fp16Ops_l182_6) begin
+            if(when_Fp16Ops_l184_6) begin
               _zz_add_result_3 = 16'h0;
             end else begin
-              if(when_Fp16Ops_l184_6) begin
-                _zz_add_result_3 = _zz_when_Fp16Ops_l186_9;
+              if(when_Fp16Ops_l186_6) begin
+                _zz_add_result_3 = _zz_when_Fp16Ops_l188_9;
               end else begin
-                if(when_Fp16Ops_l186_6) begin
-                  _zz_add_result_3 = _zz_when_Fp16Ops_l184_6;
+                if(when_Fp16Ops_l188_6) begin
+                  _zz_add_result_3 = _zz_when_Fp16Ops_l186_6;
                 end else begin
-                  if(when_Fp16Ops_l232_6) begin
+                  if(when_Fp16Ops_l234_6) begin
                     _zz_add_result_3 = 16'h0;
                   end else begin
-                    if(when_Fp16Ops_l304_6) begin
-                      _zz_add_result_3 = {{_zz_when_Fp16Ops_l224_27,5'h1f},10'h0};
+                    if(when_Fp16Ops_l306_6) begin
+                      _zz_add_result_3 = {{_zz_when_Fp16Ops_l226_27,5'h1f},10'h0};
                     end else begin
-                      if(when_Fp16Ops_l306_6) begin
-                        _zz_add_result_3 = {_zz_when_Fp16Ops_l224_27,15'h0};
+                      if(when_Fp16Ops_l308_6) begin
+                        _zz_add_result_3 = {_zz_when_Fp16Ops_l226_27,15'h0};
                       end else begin
-                        _zz_add_result_3 = {{_zz_when_Fp16Ops_l224_27,_zz__zz_add_result_3},_zz_add_result_3_1};
+                        _zz_add_result_3 = {{_zz_when_Fp16Ops_l226_27,_zz__zz_add_result_3},_zz_add_result_3_1};
                       end
                     end
                   end
@@ -7194,75 +7194,75 @@ module VecAlu (
     end
   end
 
-  assign when_Fp16Ops_l173_6 = (_zz_when_Fp16Ops_l173_12 != _zz_when_Fp16Ops_l173_13);
-  assign _zz_when_Fp16Ops_l224_24 = {1'b1,_zz_when_Fp16Ops_l184_6[9 : 0]};
-  assign _zz_when_Fp16Ops_l224_25 = {1'b1,_zz_when_Fp16Ops_l186_9[9 : 0]};
-  assign _zz_when_Fp16Ops_l224_26 = ((_zz_when_Fp16Ops_l213_24 < _zz_when_Fp16Ops_l213_25) || ((_zz_when_Fp16Ops_l213_25 == _zz_when_Fp16Ops_l213_24) && (_zz_when_Fp16Ops_l224_24 < _zz_when_Fp16Ops_l224_25)));
-  assign _zz_when_Fp16Ops_l224_27 = (_zz_when_Fp16Ops_l224_26 ? _zz_when_Fp16Ops_l173_13 : _zz_when_Fp16Ops_l173_12);
-  assign _zz_when_Fp16Ops_l213_26 = (_zz_when_Fp16Ops_l224_26 ? _zz_when_Fp16Ops_l213_25 : _zz_when_Fp16Ops_l213_24);
-  assign _zz_when_Fp16Ops_l213_27 = (_zz_when_Fp16Ops_l213_26 - (_zz_when_Fp16Ops_l224_26 ? _zz_when_Fp16Ops_l213_24 : _zz_when_Fp16Ops_l213_25));
-  assign _zz_when_Fp16Ops_l232_18 = {(_zz_when_Fp16Ops_l224_26 ? _zz_when_Fp16Ops_l224_25 : _zz_when_Fp16Ops_l224_24),2'b00};
-  assign when_Fp16Ops_l213_6 = (5'h0d <= _zz_when_Fp16Ops_l213_27);
+  assign when_Fp16Ops_l175_6 = (_zz_when_Fp16Ops_l175_12 != _zz_when_Fp16Ops_l175_13);
+  assign _zz_when_Fp16Ops_l226_24 = {1'b1,_zz_when_Fp16Ops_l186_6[9 : 0]};
+  assign _zz_when_Fp16Ops_l226_25 = {1'b1,_zz_when_Fp16Ops_l188_9[9 : 0]};
+  assign _zz_when_Fp16Ops_l226_26 = ((_zz_when_Fp16Ops_l215_24 < _zz_when_Fp16Ops_l215_25) || ((_zz_when_Fp16Ops_l215_25 == _zz_when_Fp16Ops_l215_24) && (_zz_when_Fp16Ops_l226_24 < _zz_when_Fp16Ops_l226_25)));
+  assign _zz_when_Fp16Ops_l226_27 = (_zz_when_Fp16Ops_l226_26 ? _zz_when_Fp16Ops_l175_13 : _zz_when_Fp16Ops_l175_12);
+  assign _zz_when_Fp16Ops_l215_26 = (_zz_when_Fp16Ops_l226_26 ? _zz_when_Fp16Ops_l215_25 : _zz_when_Fp16Ops_l215_24);
+  assign _zz_when_Fp16Ops_l215_27 = (_zz_when_Fp16Ops_l215_26 - (_zz_when_Fp16Ops_l226_26 ? _zz_when_Fp16Ops_l215_24 : _zz_when_Fp16Ops_l215_25));
+  assign _zz_when_Fp16Ops_l234_18 = {(_zz_when_Fp16Ops_l226_26 ? _zz_when_Fp16Ops_l226_25 : _zz_when_Fp16Ops_l226_24),2'b00};
+  assign when_Fp16Ops_l215_6 = (5'h0d <= _zz_when_Fp16Ops_l215_27);
   always @(*) begin
-    if(when_Fp16Ops_l213_6) begin
-      _zz_when_Fp16Ops_l232_19 = 13'h0;
+    if(when_Fp16Ops_l215_6) begin
+      _zz_when_Fp16Ops_l234_19 = 13'h0;
     end else begin
-      _zz_when_Fp16Ops_l232_19 = ({(_zz_when_Fp16Ops_l224_26 ? _zz_when_Fp16Ops_l224_24 : _zz_when_Fp16Ops_l224_25),2'b00} >>> _zz_when_Fp16Ops_l213_27);
+      _zz_when_Fp16Ops_l234_19 = ({(_zz_when_Fp16Ops_l226_26 ? _zz_when_Fp16Ops_l226_24 : _zz_when_Fp16Ops_l226_25),2'b00} >>> _zz_when_Fp16Ops_l215_27);
     end
   end
 
-  assign when_Fp16Ops_l224_6 = (_zz_when_Fp16Ops_l224_27 != (_zz_when_Fp16Ops_l224_26 ? _zz_when_Fp16Ops_l173_12 : _zz_when_Fp16Ops_l173_13));
+  assign when_Fp16Ops_l226_6 = (_zz_when_Fp16Ops_l226_27 != (_zz_when_Fp16Ops_l226_26 ? _zz_when_Fp16Ops_l175_12 : _zz_when_Fp16Ops_l175_13));
   always @(*) begin
-    if(when_Fp16Ops_l224_6) begin
-      _zz_when_Fp16Ops_l232_20 = (_zz__zz_when_Fp16Ops_l232_20 - _zz__zz_when_Fp16Ops_l232_20_1);
+    if(when_Fp16Ops_l226_6) begin
+      _zz_when_Fp16Ops_l234_20 = (_zz__zz_when_Fp16Ops_l234_20 - _zz__zz_when_Fp16Ops_l234_20_1);
     end else begin
-      _zz_when_Fp16Ops_l232_20 = (_zz__zz_when_Fp16Ops_l232_20_2 + _zz__zz_when_Fp16Ops_l232_20_3);
+      _zz_when_Fp16Ops_l234_20 = (_zz__zz_when_Fp16Ops_l234_20_2 + _zz__zz_when_Fp16Ops_l234_20_3);
     end
   end
 
-  assign when_Fp16Ops_l232_6 = (_zz_when_Fp16Ops_l232_20 == 14'h0);
+  assign when_Fp16Ops_l234_6 = (_zz_when_Fp16Ops_l234_20 == 14'h0);
   always @(*) begin
-    switch_Fp16Ops_l272_6 = 4'b0000;
-    if(when_Fp16Ops_l244_6) begin
-      switch_Fp16Ops_l272_6 = 4'b1101;
+    switch_Fp16Ops_l274_6 = 4'b0000;
+    if(when_Fp16Ops_l246_6) begin
+      switch_Fp16Ops_l274_6 = 4'b1101;
     end else begin
-      if(when_Fp16Ops_l245_6) begin
-        switch_Fp16Ops_l272_6 = 4'b1100;
+      if(when_Fp16Ops_l247_6) begin
+        switch_Fp16Ops_l274_6 = 4'b1100;
       end else begin
-        if(when_Fp16Ops_l246_6) begin
-          switch_Fp16Ops_l272_6 = 4'b1011;
+        if(when_Fp16Ops_l248_6) begin
+          switch_Fp16Ops_l274_6 = 4'b1011;
         end else begin
-          if(when_Fp16Ops_l247_6) begin
-            switch_Fp16Ops_l272_6 = 4'b1010;
+          if(when_Fp16Ops_l249_6) begin
+            switch_Fp16Ops_l274_6 = 4'b1010;
           end else begin
-            if(when_Fp16Ops_l248_6) begin
-              switch_Fp16Ops_l272_6 = 4'b1001;
+            if(when_Fp16Ops_l250_6) begin
+              switch_Fp16Ops_l274_6 = 4'b1001;
             end else begin
-              if(when_Fp16Ops_l249_6) begin
-                switch_Fp16Ops_l272_6 = 4'b1000;
+              if(when_Fp16Ops_l251_6) begin
+                switch_Fp16Ops_l274_6 = 4'b1000;
               end else begin
-                if(when_Fp16Ops_l250_6) begin
-                  switch_Fp16Ops_l272_6 = 4'b0111;
+                if(when_Fp16Ops_l252_6) begin
+                  switch_Fp16Ops_l274_6 = 4'b0111;
                 end else begin
-                  if(when_Fp16Ops_l251_6) begin
-                    switch_Fp16Ops_l272_6 = 4'b0110;
+                  if(when_Fp16Ops_l253_6) begin
+                    switch_Fp16Ops_l274_6 = 4'b0110;
                   end else begin
-                    if(when_Fp16Ops_l252_6) begin
-                      switch_Fp16Ops_l272_6 = 4'b0101;
+                    if(when_Fp16Ops_l254_6) begin
+                      switch_Fp16Ops_l274_6 = 4'b0101;
                     end else begin
-                      if(when_Fp16Ops_l253_6) begin
-                        switch_Fp16Ops_l272_6 = 4'b0100;
+                      if(when_Fp16Ops_l255_6) begin
+                        switch_Fp16Ops_l274_6 = 4'b0100;
                       end else begin
-                        if(when_Fp16Ops_l254_6) begin
-                          switch_Fp16Ops_l272_6 = 4'b0011;
+                        if(when_Fp16Ops_l256_6) begin
+                          switch_Fp16Ops_l274_6 = 4'b0011;
                         end else begin
-                          if(when_Fp16Ops_l255_6) begin
-                            switch_Fp16Ops_l272_6 = 4'b0010;
+                          if(when_Fp16Ops_l257_6) begin
+                            switch_Fp16Ops_l274_6 = 4'b0010;
                           end else begin
-                            if(when_Fp16Ops_l256_6) begin
-                              switch_Fp16Ops_l272_6 = 4'b0001;
+                            if(when_Fp16Ops_l258_6) begin
+                              switch_Fp16Ops_l274_6 = 4'b0001;
                             end else begin
-                              switch_Fp16Ops_l272_6 = 4'b0000;
+                              switch_Fp16Ops_l274_6 = 4'b0000;
                             end
                           end
                         end
@@ -7278,130 +7278,130 @@ module VecAlu (
     end
   end
 
-  assign when_Fp16Ops_l244_6 = _zz_when_Fp16Ops_l232_20[13];
-  assign when_Fp16Ops_l245_6 = _zz_when_Fp16Ops_l232_20[12];
-  assign when_Fp16Ops_l246_6 = _zz_when_Fp16Ops_l232_20[11];
-  assign when_Fp16Ops_l247_6 = _zz_when_Fp16Ops_l232_20[10];
-  assign when_Fp16Ops_l248_6 = _zz_when_Fp16Ops_l232_20[9];
-  assign when_Fp16Ops_l249_6 = _zz_when_Fp16Ops_l232_20[8];
-  assign when_Fp16Ops_l250_6 = _zz_when_Fp16Ops_l232_20[7];
-  assign when_Fp16Ops_l251_6 = _zz_when_Fp16Ops_l232_20[6];
-  assign when_Fp16Ops_l252_6 = _zz_when_Fp16Ops_l232_20[5];
-  assign when_Fp16Ops_l253_6 = _zz_when_Fp16Ops_l232_20[4];
-  assign when_Fp16Ops_l254_6 = _zz_when_Fp16Ops_l232_20[3];
-  assign when_Fp16Ops_l255_6 = _zz_when_Fp16Ops_l232_20[2];
-  assign when_Fp16Ops_l256_6 = _zz_when_Fp16Ops_l232_20[1];
+  assign when_Fp16Ops_l246_6 = _zz_when_Fp16Ops_l234_20[13];
+  assign when_Fp16Ops_l247_6 = _zz_when_Fp16Ops_l234_20[12];
+  assign when_Fp16Ops_l248_6 = _zz_when_Fp16Ops_l234_20[11];
+  assign when_Fp16Ops_l249_6 = _zz_when_Fp16Ops_l234_20[10];
+  assign when_Fp16Ops_l250_6 = _zz_when_Fp16Ops_l234_20[9];
+  assign when_Fp16Ops_l251_6 = _zz_when_Fp16Ops_l234_20[8];
+  assign when_Fp16Ops_l252_6 = _zz_when_Fp16Ops_l234_20[7];
+  assign when_Fp16Ops_l253_6 = _zz_when_Fp16Ops_l234_20[6];
+  assign when_Fp16Ops_l254_6 = _zz_when_Fp16Ops_l234_20[5];
+  assign when_Fp16Ops_l255_6 = _zz_when_Fp16Ops_l234_20[4];
+  assign when_Fp16Ops_l256_6 = _zz_when_Fp16Ops_l234_20[3];
+  assign when_Fp16Ops_l257_6 = _zz_when_Fp16Ops_l234_20[2];
+  assign when_Fp16Ops_l258_6 = _zz_when_Fp16Ops_l234_20[1];
   always @(*) begin
-    case(switch_Fp16Ops_l272_6)
+    case(switch_Fp16Ops_l274_6)
       4'b1101 : begin
-        _zz_when_Fp16Ops_l298_12 = (_zz_when_Fp16Ops_l232_20 >>> 1);
+        _zz_when_Fp16Ops_l300_12 = (_zz_when_Fp16Ops_l234_20 >>> 1);
       end
       4'b1100 : begin
-        _zz_when_Fp16Ops_l298_12 = _zz_when_Fp16Ops_l232_20;
+        _zz_when_Fp16Ops_l300_12 = _zz_when_Fp16Ops_l234_20;
       end
       4'b1011 : begin
-        _zz_when_Fp16Ops_l298_12 = (_zz_when_Fp16Ops_l232_20 <<< 1);
+        _zz_when_Fp16Ops_l300_12 = (_zz_when_Fp16Ops_l234_20 <<< 1);
       end
       4'b1010 : begin
-        _zz_when_Fp16Ops_l298_12 = (_zz_when_Fp16Ops_l232_20 <<< 2);
+        _zz_when_Fp16Ops_l300_12 = (_zz_when_Fp16Ops_l234_20 <<< 2);
       end
       4'b1001 : begin
-        _zz_when_Fp16Ops_l298_12 = (_zz_when_Fp16Ops_l232_20 <<< 3);
+        _zz_when_Fp16Ops_l300_12 = (_zz_when_Fp16Ops_l234_20 <<< 3);
       end
       4'b1000 : begin
-        _zz_when_Fp16Ops_l298_12 = (_zz_when_Fp16Ops_l232_20 <<< 4);
+        _zz_when_Fp16Ops_l300_12 = (_zz_when_Fp16Ops_l234_20 <<< 4);
       end
       4'b0111 : begin
-        _zz_when_Fp16Ops_l298_12 = (_zz_when_Fp16Ops_l232_20 <<< 5);
+        _zz_when_Fp16Ops_l300_12 = (_zz_when_Fp16Ops_l234_20 <<< 5);
       end
       4'b0110 : begin
-        _zz_when_Fp16Ops_l298_12 = (_zz_when_Fp16Ops_l232_20 <<< 6);
+        _zz_when_Fp16Ops_l300_12 = (_zz_when_Fp16Ops_l234_20 <<< 6);
       end
       4'b0101 : begin
-        _zz_when_Fp16Ops_l298_12 = (_zz_when_Fp16Ops_l232_20 <<< 7);
+        _zz_when_Fp16Ops_l300_12 = (_zz_when_Fp16Ops_l234_20 <<< 7);
       end
       4'b0100 : begin
-        _zz_when_Fp16Ops_l298_12 = (_zz_when_Fp16Ops_l232_20 <<< 8);
+        _zz_when_Fp16Ops_l300_12 = (_zz_when_Fp16Ops_l234_20 <<< 8);
       end
       4'b0011 : begin
-        _zz_when_Fp16Ops_l298_12 = (_zz_when_Fp16Ops_l232_20 <<< 9);
+        _zz_when_Fp16Ops_l300_12 = (_zz_when_Fp16Ops_l234_20 <<< 9);
       end
       4'b0010 : begin
-        _zz_when_Fp16Ops_l298_12 = (_zz_when_Fp16Ops_l232_20 <<< 10);
+        _zz_when_Fp16Ops_l300_12 = (_zz_when_Fp16Ops_l234_20 <<< 10);
       end
       4'b0001 : begin
-        _zz_when_Fp16Ops_l298_12 = (_zz_when_Fp16Ops_l232_20 <<< 11);
+        _zz_when_Fp16Ops_l300_12 = (_zz_when_Fp16Ops_l234_20 <<< 11);
       end
       default : begin
-        _zz_when_Fp16Ops_l298_12 = (_zz_when_Fp16Ops_l232_20 <<< 12);
+        _zz_when_Fp16Ops_l300_12 = (_zz_when_Fp16Ops_l234_20 <<< 12);
       end
     endcase
   end
 
-  assign _zz_when_Fp16Ops_l298_13 = (_zz__zz_when_Fp16Ops_l298_13 + _zz__zz_when_Fp16Ops_l298_13_2);
-  assign when_Fp16Ops_l298_6 = _zz_when_Fp16Ops_l298_13[10];
-  assign _zz_when_Fp16Ops_l304_6 = ($signed(_zz__zz_when_Fp16Ops_l304_6_1) + $signed(_zz__zz_when_Fp16Ops_l304_6_7));
+  assign _zz_when_Fp16Ops_l300_13 = (_zz__zz_when_Fp16Ops_l300_13 + _zz__zz_when_Fp16Ops_l300_13_2);
+  assign when_Fp16Ops_l300_6 = _zz_when_Fp16Ops_l300_13[10];
+  assign _zz_when_Fp16Ops_l306_6 = ($signed(_zz__zz_when_Fp16Ops_l306_6_1) + $signed(_zz__zz_when_Fp16Ops_l306_6_7));
   always @(*) begin
-    if(when_Fp16Ops_l298_6) begin
+    if(when_Fp16Ops_l300_6) begin
       _zz_add_result_3_1 = 10'h0;
     end else begin
-      _zz_add_result_3_1 = _zz_when_Fp16Ops_l298_13[9 : 0];
+      _zz_add_result_3_1 = _zz_when_Fp16Ops_l300_13[9 : 0];
     end
   end
 
-  assign when_Fp16Ops_l304_6 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l304_6));
-  assign when_Fp16Ops_l306_6 = ($signed(_zz_when_Fp16Ops_l304_6) <= $signed(8'h0));
-  assign when_Fp16Ops_l172_6 = (when_Fp16Ops_l178_6 && when_Fp16Ops_l180_6);
-  assign when_Fp16Ops_l182_6 = (when_Fp16Ops_l184_6 && when_Fp16Ops_l186_6);
+  assign when_Fp16Ops_l306_6 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l306_6));
+  assign when_Fp16Ops_l308_6 = ($signed(_zz_when_Fp16Ops_l306_6) <= $signed(8'h0));
+  assign when_Fp16Ops_l174_6 = (when_Fp16Ops_l180_6 && when_Fp16Ops_l182_6);
+  assign when_Fp16Ops_l184_6 = (when_Fp16Ops_l186_6 && when_Fp16Ops_l188_6);
   assign add_result_3 = _zz_add_result_3;
-  assign _zz_when_Fp16Ops_l186_10 = {(! b_lanes_3[15]),b_lanes_3[14 : 0]};
-  assign _zz_when_Fp16Ops_l184_7 = (((a_lanes_3[14 : 10] == 5'h0) && (a_lanes_3[9 : 0] != 10'h0)) ? {a_lanes_3[15],15'h0} : a_lanes_3);
-  assign _zz_when_Fp16Ops_l186_11 = (((_zz_when_Fp16Ops_l186_10[14 : 10] == 5'h0) && (_zz_when_Fp16Ops_l186_10[9 : 0] != 10'h0)) ? {_zz_when_Fp16Ops_l186_10[15],15'h0} : _zz_when_Fp16Ops_l186_10);
-  assign _zz_when_Fp16Ops_l173_14 = _zz_when_Fp16Ops_l184_7[15];
-  assign _zz_when_Fp16Ops_l173_15 = _zz_when_Fp16Ops_l186_11[15];
-  assign _zz_when_Fp16Ops_l213_28 = _zz_when_Fp16Ops_l184_7[14 : 10];
-  assign _zz_when_Fp16Ops_l213_29 = _zz_when_Fp16Ops_l186_11[14 : 10];
-  assign when_Fp16Ops_l184_7 = (_zz_when_Fp16Ops_l184_7[14 : 0] == 15'h0);
-  assign when_Fp16Ops_l186_7 = (_zz_when_Fp16Ops_l186_11[14 : 0] == 15'h0);
-  assign when_Fp16Ops_l178_7 = ((_zz_when_Fp16Ops_l184_7[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l184_7[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l180_7 = ((_zz_when_Fp16Ops_l186_11[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_11[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l170_7 = (((_zz_when_Fp16Ops_l184_7[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l184_7[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l186_11[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_11[9 : 0] != 10'h0)));
+  assign _zz_when_Fp16Ops_l188_10 = {(! b_lanes_3[15]),b_lanes_3[14 : 0]};
+  assign _zz_when_Fp16Ops_l186_7 = (((a_lanes_3[14 : 10] == 5'h0) && (a_lanes_3[9 : 0] != 10'h0)) ? {a_lanes_3[15],15'h0} : a_lanes_3);
+  assign _zz_when_Fp16Ops_l188_11 = (((_zz_when_Fp16Ops_l188_10[14 : 10] == 5'h0) && (_zz_when_Fp16Ops_l188_10[9 : 0] != 10'h0)) ? {_zz_when_Fp16Ops_l188_10[15],15'h0} : _zz_when_Fp16Ops_l188_10);
+  assign _zz_when_Fp16Ops_l175_14 = _zz_when_Fp16Ops_l186_7[15];
+  assign _zz_when_Fp16Ops_l175_15 = _zz_when_Fp16Ops_l188_11[15];
+  assign _zz_when_Fp16Ops_l215_28 = _zz_when_Fp16Ops_l186_7[14 : 10];
+  assign _zz_when_Fp16Ops_l215_29 = _zz_when_Fp16Ops_l188_11[14 : 10];
+  assign when_Fp16Ops_l186_7 = (_zz_when_Fp16Ops_l186_7[14 : 0] == 15'h0);
+  assign when_Fp16Ops_l188_7 = (_zz_when_Fp16Ops_l188_11[14 : 0] == 15'h0);
+  assign when_Fp16Ops_l180_7 = ((_zz_when_Fp16Ops_l186_7[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_7[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l182_7 = ((_zz_when_Fp16Ops_l188_11[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l188_11[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l172_7 = (((_zz_when_Fp16Ops_l186_7[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_7[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l188_11[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l188_11[9 : 0] != 10'h0)));
   always @(*) begin
-    if(when_Fp16Ops_l170_7) begin
+    if(when_Fp16Ops_l172_7) begin
       _zz_sub_result_3 = 16'h7e00;
     end else begin
-      if(when_Fp16Ops_l172_7) begin
-        if(when_Fp16Ops_l173_7) begin
+      if(when_Fp16Ops_l174_7) begin
+        if(when_Fp16Ops_l175_7) begin
           _zz_sub_result_3 = 16'h7e00;
         end else begin
-          _zz_sub_result_3 = _zz_when_Fp16Ops_l184_7;
+          _zz_sub_result_3 = _zz_when_Fp16Ops_l186_7;
         end
       end else begin
-        if(when_Fp16Ops_l178_7) begin
-          _zz_sub_result_3 = _zz_when_Fp16Ops_l184_7;
+        if(when_Fp16Ops_l180_7) begin
+          _zz_sub_result_3 = _zz_when_Fp16Ops_l186_7;
         end else begin
-          if(when_Fp16Ops_l180_7) begin
-            _zz_sub_result_3 = _zz_when_Fp16Ops_l186_11;
+          if(when_Fp16Ops_l182_7) begin
+            _zz_sub_result_3 = _zz_when_Fp16Ops_l188_11;
           end else begin
-            if(when_Fp16Ops_l182_7) begin
+            if(when_Fp16Ops_l184_7) begin
               _zz_sub_result_3 = 16'h0;
             end else begin
-              if(when_Fp16Ops_l184_7) begin
-                _zz_sub_result_3 = _zz_when_Fp16Ops_l186_11;
+              if(when_Fp16Ops_l186_7) begin
+                _zz_sub_result_3 = _zz_when_Fp16Ops_l188_11;
               end else begin
-                if(when_Fp16Ops_l186_7) begin
-                  _zz_sub_result_3 = _zz_when_Fp16Ops_l184_7;
+                if(when_Fp16Ops_l188_7) begin
+                  _zz_sub_result_3 = _zz_when_Fp16Ops_l186_7;
                 end else begin
-                  if(when_Fp16Ops_l232_7) begin
+                  if(when_Fp16Ops_l234_7) begin
                     _zz_sub_result_3 = 16'h0;
                   end else begin
-                    if(when_Fp16Ops_l304_7) begin
-                      _zz_sub_result_3 = {{_zz_when_Fp16Ops_l224_31,5'h1f},10'h0};
+                    if(when_Fp16Ops_l306_7) begin
+                      _zz_sub_result_3 = {{_zz_when_Fp16Ops_l226_31,5'h1f},10'h0};
                     end else begin
-                      if(when_Fp16Ops_l306_7) begin
-                        _zz_sub_result_3 = {_zz_when_Fp16Ops_l224_31,15'h0};
+                      if(when_Fp16Ops_l308_7) begin
+                        _zz_sub_result_3 = {_zz_when_Fp16Ops_l226_31,15'h0};
                       end else begin
-                        _zz_sub_result_3 = {{_zz_when_Fp16Ops_l224_31,_zz__zz_sub_result_3},_zz_sub_result_3_1};
+                        _zz_sub_result_3 = {{_zz_when_Fp16Ops_l226_31,_zz__zz_sub_result_3},_zz_sub_result_3_1};
                       end
                     end
                   end
@@ -7414,75 +7414,75 @@ module VecAlu (
     end
   end
 
-  assign when_Fp16Ops_l173_7 = (_zz_when_Fp16Ops_l173_14 != _zz_when_Fp16Ops_l173_15);
-  assign _zz_when_Fp16Ops_l224_28 = {1'b1,_zz_when_Fp16Ops_l184_7[9 : 0]};
-  assign _zz_when_Fp16Ops_l224_29 = {1'b1,_zz_when_Fp16Ops_l186_11[9 : 0]};
-  assign _zz_when_Fp16Ops_l224_30 = ((_zz_when_Fp16Ops_l213_28 < _zz_when_Fp16Ops_l213_29) || ((_zz_when_Fp16Ops_l213_29 == _zz_when_Fp16Ops_l213_28) && (_zz_when_Fp16Ops_l224_28 < _zz_when_Fp16Ops_l224_29)));
-  assign _zz_when_Fp16Ops_l224_31 = (_zz_when_Fp16Ops_l224_30 ? _zz_when_Fp16Ops_l173_15 : _zz_when_Fp16Ops_l173_14);
-  assign _zz_when_Fp16Ops_l213_30 = (_zz_when_Fp16Ops_l224_30 ? _zz_when_Fp16Ops_l213_29 : _zz_when_Fp16Ops_l213_28);
-  assign _zz_when_Fp16Ops_l213_31 = (_zz_when_Fp16Ops_l213_30 - (_zz_when_Fp16Ops_l224_30 ? _zz_when_Fp16Ops_l213_28 : _zz_when_Fp16Ops_l213_29));
-  assign _zz_when_Fp16Ops_l232_21 = {(_zz_when_Fp16Ops_l224_30 ? _zz_when_Fp16Ops_l224_29 : _zz_when_Fp16Ops_l224_28),2'b00};
-  assign when_Fp16Ops_l213_7 = (5'h0d <= _zz_when_Fp16Ops_l213_31);
+  assign when_Fp16Ops_l175_7 = (_zz_when_Fp16Ops_l175_14 != _zz_when_Fp16Ops_l175_15);
+  assign _zz_when_Fp16Ops_l226_28 = {1'b1,_zz_when_Fp16Ops_l186_7[9 : 0]};
+  assign _zz_when_Fp16Ops_l226_29 = {1'b1,_zz_when_Fp16Ops_l188_11[9 : 0]};
+  assign _zz_when_Fp16Ops_l226_30 = ((_zz_when_Fp16Ops_l215_28 < _zz_when_Fp16Ops_l215_29) || ((_zz_when_Fp16Ops_l215_29 == _zz_when_Fp16Ops_l215_28) && (_zz_when_Fp16Ops_l226_28 < _zz_when_Fp16Ops_l226_29)));
+  assign _zz_when_Fp16Ops_l226_31 = (_zz_when_Fp16Ops_l226_30 ? _zz_when_Fp16Ops_l175_15 : _zz_when_Fp16Ops_l175_14);
+  assign _zz_when_Fp16Ops_l215_30 = (_zz_when_Fp16Ops_l226_30 ? _zz_when_Fp16Ops_l215_29 : _zz_when_Fp16Ops_l215_28);
+  assign _zz_when_Fp16Ops_l215_31 = (_zz_when_Fp16Ops_l215_30 - (_zz_when_Fp16Ops_l226_30 ? _zz_when_Fp16Ops_l215_28 : _zz_when_Fp16Ops_l215_29));
+  assign _zz_when_Fp16Ops_l234_21 = {(_zz_when_Fp16Ops_l226_30 ? _zz_when_Fp16Ops_l226_29 : _zz_when_Fp16Ops_l226_28),2'b00};
+  assign when_Fp16Ops_l215_7 = (5'h0d <= _zz_when_Fp16Ops_l215_31);
   always @(*) begin
-    if(when_Fp16Ops_l213_7) begin
-      _zz_when_Fp16Ops_l232_22 = 13'h0;
+    if(when_Fp16Ops_l215_7) begin
+      _zz_when_Fp16Ops_l234_22 = 13'h0;
     end else begin
-      _zz_when_Fp16Ops_l232_22 = ({(_zz_when_Fp16Ops_l224_30 ? _zz_when_Fp16Ops_l224_28 : _zz_when_Fp16Ops_l224_29),2'b00} >>> _zz_when_Fp16Ops_l213_31);
+      _zz_when_Fp16Ops_l234_22 = ({(_zz_when_Fp16Ops_l226_30 ? _zz_when_Fp16Ops_l226_28 : _zz_when_Fp16Ops_l226_29),2'b00} >>> _zz_when_Fp16Ops_l215_31);
     end
   end
 
-  assign when_Fp16Ops_l224_7 = (_zz_when_Fp16Ops_l224_31 != (_zz_when_Fp16Ops_l224_30 ? _zz_when_Fp16Ops_l173_14 : _zz_when_Fp16Ops_l173_15));
+  assign when_Fp16Ops_l226_7 = (_zz_when_Fp16Ops_l226_31 != (_zz_when_Fp16Ops_l226_30 ? _zz_when_Fp16Ops_l175_14 : _zz_when_Fp16Ops_l175_15));
   always @(*) begin
-    if(when_Fp16Ops_l224_7) begin
-      _zz_when_Fp16Ops_l232_23 = (_zz__zz_when_Fp16Ops_l232_23 - _zz__zz_when_Fp16Ops_l232_23_1);
+    if(when_Fp16Ops_l226_7) begin
+      _zz_when_Fp16Ops_l234_23 = (_zz__zz_when_Fp16Ops_l234_23 - _zz__zz_when_Fp16Ops_l234_23_1);
     end else begin
-      _zz_when_Fp16Ops_l232_23 = (_zz__zz_when_Fp16Ops_l232_23_2 + _zz__zz_when_Fp16Ops_l232_23_3);
+      _zz_when_Fp16Ops_l234_23 = (_zz__zz_when_Fp16Ops_l234_23_2 + _zz__zz_when_Fp16Ops_l234_23_3);
     end
   end
 
-  assign when_Fp16Ops_l232_7 = (_zz_when_Fp16Ops_l232_23 == 14'h0);
+  assign when_Fp16Ops_l234_7 = (_zz_when_Fp16Ops_l234_23 == 14'h0);
   always @(*) begin
-    switch_Fp16Ops_l272_7 = 4'b0000;
-    if(when_Fp16Ops_l244_7) begin
-      switch_Fp16Ops_l272_7 = 4'b1101;
+    switch_Fp16Ops_l274_7 = 4'b0000;
+    if(when_Fp16Ops_l246_7) begin
+      switch_Fp16Ops_l274_7 = 4'b1101;
     end else begin
-      if(when_Fp16Ops_l245_7) begin
-        switch_Fp16Ops_l272_7 = 4'b1100;
+      if(when_Fp16Ops_l247_7) begin
+        switch_Fp16Ops_l274_7 = 4'b1100;
       end else begin
-        if(when_Fp16Ops_l246_7) begin
-          switch_Fp16Ops_l272_7 = 4'b1011;
+        if(when_Fp16Ops_l248_7) begin
+          switch_Fp16Ops_l274_7 = 4'b1011;
         end else begin
-          if(when_Fp16Ops_l247_7) begin
-            switch_Fp16Ops_l272_7 = 4'b1010;
+          if(when_Fp16Ops_l249_7) begin
+            switch_Fp16Ops_l274_7 = 4'b1010;
           end else begin
-            if(when_Fp16Ops_l248_7) begin
-              switch_Fp16Ops_l272_7 = 4'b1001;
+            if(when_Fp16Ops_l250_7) begin
+              switch_Fp16Ops_l274_7 = 4'b1001;
             end else begin
-              if(when_Fp16Ops_l249_7) begin
-                switch_Fp16Ops_l272_7 = 4'b1000;
+              if(when_Fp16Ops_l251_7) begin
+                switch_Fp16Ops_l274_7 = 4'b1000;
               end else begin
-                if(when_Fp16Ops_l250_7) begin
-                  switch_Fp16Ops_l272_7 = 4'b0111;
+                if(when_Fp16Ops_l252_7) begin
+                  switch_Fp16Ops_l274_7 = 4'b0111;
                 end else begin
-                  if(when_Fp16Ops_l251_7) begin
-                    switch_Fp16Ops_l272_7 = 4'b0110;
+                  if(when_Fp16Ops_l253_7) begin
+                    switch_Fp16Ops_l274_7 = 4'b0110;
                   end else begin
-                    if(when_Fp16Ops_l252_7) begin
-                      switch_Fp16Ops_l272_7 = 4'b0101;
+                    if(when_Fp16Ops_l254_7) begin
+                      switch_Fp16Ops_l274_7 = 4'b0101;
                     end else begin
-                      if(when_Fp16Ops_l253_7) begin
-                        switch_Fp16Ops_l272_7 = 4'b0100;
+                      if(when_Fp16Ops_l255_7) begin
+                        switch_Fp16Ops_l274_7 = 4'b0100;
                       end else begin
-                        if(when_Fp16Ops_l254_7) begin
-                          switch_Fp16Ops_l272_7 = 4'b0011;
+                        if(when_Fp16Ops_l256_7) begin
+                          switch_Fp16Ops_l274_7 = 4'b0011;
                         end else begin
-                          if(when_Fp16Ops_l255_7) begin
-                            switch_Fp16Ops_l272_7 = 4'b0010;
+                          if(when_Fp16Ops_l257_7) begin
+                            switch_Fp16Ops_l274_7 = 4'b0010;
                           end else begin
-                            if(when_Fp16Ops_l256_7) begin
-                              switch_Fp16Ops_l272_7 = 4'b0001;
+                            if(when_Fp16Ops_l258_7) begin
+                              switch_Fp16Ops_l274_7 = 4'b0001;
                             end else begin
-                              switch_Fp16Ops_l272_7 = 4'b0000;
+                              switch_Fp16Ops_l274_7 = 4'b0000;
                             end
                           end
                         end
@@ -7498,107 +7498,107 @@ module VecAlu (
     end
   end
 
-  assign when_Fp16Ops_l244_7 = _zz_when_Fp16Ops_l232_23[13];
-  assign when_Fp16Ops_l245_7 = _zz_when_Fp16Ops_l232_23[12];
-  assign when_Fp16Ops_l246_7 = _zz_when_Fp16Ops_l232_23[11];
-  assign when_Fp16Ops_l247_7 = _zz_when_Fp16Ops_l232_23[10];
-  assign when_Fp16Ops_l248_7 = _zz_when_Fp16Ops_l232_23[9];
-  assign when_Fp16Ops_l249_7 = _zz_when_Fp16Ops_l232_23[8];
-  assign when_Fp16Ops_l250_7 = _zz_when_Fp16Ops_l232_23[7];
-  assign when_Fp16Ops_l251_7 = _zz_when_Fp16Ops_l232_23[6];
-  assign when_Fp16Ops_l252_7 = _zz_when_Fp16Ops_l232_23[5];
-  assign when_Fp16Ops_l253_7 = _zz_when_Fp16Ops_l232_23[4];
-  assign when_Fp16Ops_l254_7 = _zz_when_Fp16Ops_l232_23[3];
-  assign when_Fp16Ops_l255_7 = _zz_when_Fp16Ops_l232_23[2];
-  assign when_Fp16Ops_l256_7 = _zz_when_Fp16Ops_l232_23[1];
+  assign when_Fp16Ops_l246_7 = _zz_when_Fp16Ops_l234_23[13];
+  assign when_Fp16Ops_l247_7 = _zz_when_Fp16Ops_l234_23[12];
+  assign when_Fp16Ops_l248_7 = _zz_when_Fp16Ops_l234_23[11];
+  assign when_Fp16Ops_l249_7 = _zz_when_Fp16Ops_l234_23[10];
+  assign when_Fp16Ops_l250_7 = _zz_when_Fp16Ops_l234_23[9];
+  assign when_Fp16Ops_l251_7 = _zz_when_Fp16Ops_l234_23[8];
+  assign when_Fp16Ops_l252_7 = _zz_when_Fp16Ops_l234_23[7];
+  assign when_Fp16Ops_l253_7 = _zz_when_Fp16Ops_l234_23[6];
+  assign when_Fp16Ops_l254_7 = _zz_when_Fp16Ops_l234_23[5];
+  assign when_Fp16Ops_l255_7 = _zz_when_Fp16Ops_l234_23[4];
+  assign when_Fp16Ops_l256_7 = _zz_when_Fp16Ops_l234_23[3];
+  assign when_Fp16Ops_l257_7 = _zz_when_Fp16Ops_l234_23[2];
+  assign when_Fp16Ops_l258_7 = _zz_when_Fp16Ops_l234_23[1];
   always @(*) begin
-    case(switch_Fp16Ops_l272_7)
+    case(switch_Fp16Ops_l274_7)
       4'b1101 : begin
-        _zz_when_Fp16Ops_l298_14 = (_zz_when_Fp16Ops_l232_23 >>> 1);
+        _zz_when_Fp16Ops_l300_14 = (_zz_when_Fp16Ops_l234_23 >>> 1);
       end
       4'b1100 : begin
-        _zz_when_Fp16Ops_l298_14 = _zz_when_Fp16Ops_l232_23;
+        _zz_when_Fp16Ops_l300_14 = _zz_when_Fp16Ops_l234_23;
       end
       4'b1011 : begin
-        _zz_when_Fp16Ops_l298_14 = (_zz_when_Fp16Ops_l232_23 <<< 1);
+        _zz_when_Fp16Ops_l300_14 = (_zz_when_Fp16Ops_l234_23 <<< 1);
       end
       4'b1010 : begin
-        _zz_when_Fp16Ops_l298_14 = (_zz_when_Fp16Ops_l232_23 <<< 2);
+        _zz_when_Fp16Ops_l300_14 = (_zz_when_Fp16Ops_l234_23 <<< 2);
       end
       4'b1001 : begin
-        _zz_when_Fp16Ops_l298_14 = (_zz_when_Fp16Ops_l232_23 <<< 3);
+        _zz_when_Fp16Ops_l300_14 = (_zz_when_Fp16Ops_l234_23 <<< 3);
       end
       4'b1000 : begin
-        _zz_when_Fp16Ops_l298_14 = (_zz_when_Fp16Ops_l232_23 <<< 4);
+        _zz_when_Fp16Ops_l300_14 = (_zz_when_Fp16Ops_l234_23 <<< 4);
       end
       4'b0111 : begin
-        _zz_when_Fp16Ops_l298_14 = (_zz_when_Fp16Ops_l232_23 <<< 5);
+        _zz_when_Fp16Ops_l300_14 = (_zz_when_Fp16Ops_l234_23 <<< 5);
       end
       4'b0110 : begin
-        _zz_when_Fp16Ops_l298_14 = (_zz_when_Fp16Ops_l232_23 <<< 6);
+        _zz_when_Fp16Ops_l300_14 = (_zz_when_Fp16Ops_l234_23 <<< 6);
       end
       4'b0101 : begin
-        _zz_when_Fp16Ops_l298_14 = (_zz_when_Fp16Ops_l232_23 <<< 7);
+        _zz_when_Fp16Ops_l300_14 = (_zz_when_Fp16Ops_l234_23 <<< 7);
       end
       4'b0100 : begin
-        _zz_when_Fp16Ops_l298_14 = (_zz_when_Fp16Ops_l232_23 <<< 8);
+        _zz_when_Fp16Ops_l300_14 = (_zz_when_Fp16Ops_l234_23 <<< 8);
       end
       4'b0011 : begin
-        _zz_when_Fp16Ops_l298_14 = (_zz_when_Fp16Ops_l232_23 <<< 9);
+        _zz_when_Fp16Ops_l300_14 = (_zz_when_Fp16Ops_l234_23 <<< 9);
       end
       4'b0010 : begin
-        _zz_when_Fp16Ops_l298_14 = (_zz_when_Fp16Ops_l232_23 <<< 10);
+        _zz_when_Fp16Ops_l300_14 = (_zz_when_Fp16Ops_l234_23 <<< 10);
       end
       4'b0001 : begin
-        _zz_when_Fp16Ops_l298_14 = (_zz_when_Fp16Ops_l232_23 <<< 11);
+        _zz_when_Fp16Ops_l300_14 = (_zz_when_Fp16Ops_l234_23 <<< 11);
       end
       default : begin
-        _zz_when_Fp16Ops_l298_14 = (_zz_when_Fp16Ops_l232_23 <<< 12);
+        _zz_when_Fp16Ops_l300_14 = (_zz_when_Fp16Ops_l234_23 <<< 12);
       end
     endcase
   end
 
-  assign _zz_when_Fp16Ops_l298_15 = (_zz__zz_when_Fp16Ops_l298_15 + _zz__zz_when_Fp16Ops_l298_15_2);
-  assign when_Fp16Ops_l298_7 = _zz_when_Fp16Ops_l298_15[10];
-  assign _zz_when_Fp16Ops_l304_7 = ($signed(_zz__zz_when_Fp16Ops_l304_7_1) + $signed(_zz__zz_when_Fp16Ops_l304_7_7));
+  assign _zz_when_Fp16Ops_l300_15 = (_zz__zz_when_Fp16Ops_l300_15 + _zz__zz_when_Fp16Ops_l300_15_2);
+  assign when_Fp16Ops_l300_7 = _zz_when_Fp16Ops_l300_15[10];
+  assign _zz_when_Fp16Ops_l306_7 = ($signed(_zz__zz_when_Fp16Ops_l306_7_1) + $signed(_zz__zz_when_Fp16Ops_l306_7_7));
   always @(*) begin
-    if(when_Fp16Ops_l298_7) begin
+    if(when_Fp16Ops_l300_7) begin
       _zz_sub_result_3_1 = 10'h0;
     end else begin
-      _zz_sub_result_3_1 = _zz_when_Fp16Ops_l298_15[9 : 0];
+      _zz_sub_result_3_1 = _zz_when_Fp16Ops_l300_15[9 : 0];
     end
   end
 
-  assign when_Fp16Ops_l304_7 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l304_7));
-  assign when_Fp16Ops_l306_7 = ($signed(_zz_when_Fp16Ops_l304_7) <= $signed(8'h0));
-  assign when_Fp16Ops_l172_7 = (when_Fp16Ops_l178_7 && when_Fp16Ops_l180_7);
-  assign when_Fp16Ops_l182_7 = (when_Fp16Ops_l184_7 && when_Fp16Ops_l186_7);
+  assign when_Fp16Ops_l306_7 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l306_7));
+  assign when_Fp16Ops_l308_7 = ($signed(_zz_when_Fp16Ops_l306_7) <= $signed(8'h0));
+  assign when_Fp16Ops_l174_7 = (when_Fp16Ops_l180_7 && when_Fp16Ops_l182_7);
+  assign when_Fp16Ops_l184_7 = (when_Fp16Ops_l186_7 && when_Fp16Ops_l188_7);
   assign sub_result_3 = _zz_sub_result_3;
-  assign _zz_when_Fp16Ops_l76_22 = (((a_lanes_3[14 : 10] == 5'h0) && (a_lanes_3[9 : 0] != 10'h0)) ? {a_lanes_3[15],15'h0} : a_lanes_3);
-  assign _zz_when_Fp16Ops_l76_23 = (((b_lanes_3[14 : 10] == 5'h0) && (b_lanes_3[9 : 0] != 10'h0)) ? {b_lanes_3[15],15'h0} : b_lanes_3);
-  assign _zz_mul_result_3_1 = (_zz_when_Fp16Ops_l76_22[15] ^ _zz_when_Fp16Ops_l76_23[15]);
-  assign _zz_when_Fp16Ops_l78_44 = (_zz_when_Fp16Ops_l76_22[14 : 0] == 15'h0);
-  assign _zz_when_Fp16Ops_l78_45 = (_zz_when_Fp16Ops_l76_23[14 : 0] == 15'h0);
-  assign _zz_when_Fp16Ops_l78_46 = ((_zz_when_Fp16Ops_l76_22[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_22[9 : 0] == 10'h0));
-  assign _zz_when_Fp16Ops_l78_47 = ((_zz_when_Fp16Ops_l76_23[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_23[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l76_11 = (((_zz_when_Fp16Ops_l76_22[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_22[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l76_23[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_23[9 : 0] != 10'h0)));
+  assign _zz_when_Fp16Ops_l78_22 = (((a_lanes_3[14 : 10] == 5'h0) && (a_lanes_3[9 : 0] != 10'h0)) ? {a_lanes_3[15],15'h0} : a_lanes_3);
+  assign _zz_when_Fp16Ops_l78_23 = (((b_lanes_3[14 : 10] == 5'h0) && (b_lanes_3[9 : 0] != 10'h0)) ? {b_lanes_3[15],15'h0} : b_lanes_3);
+  assign _zz_mul_result_3_1 = (_zz_when_Fp16Ops_l78_22[15] ^ _zz_when_Fp16Ops_l78_23[15]);
+  assign _zz_when_Fp16Ops_l80_44 = (_zz_when_Fp16Ops_l78_22[14 : 0] == 15'h0);
+  assign _zz_when_Fp16Ops_l80_45 = (_zz_when_Fp16Ops_l78_23[14 : 0] == 15'h0);
+  assign _zz_when_Fp16Ops_l80_46 = ((_zz_when_Fp16Ops_l78_22[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_22[9 : 0] == 10'h0));
+  assign _zz_when_Fp16Ops_l80_47 = ((_zz_when_Fp16Ops_l78_23[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_23[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l78_11 = (((_zz_when_Fp16Ops_l78_22[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_22[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l78_23[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_23[9 : 0] != 10'h0)));
   always @(*) begin
-    if(when_Fp16Ops_l76_11) begin
+    if(when_Fp16Ops_l78_11) begin
       _zz_mul_result_3 = 16'h7e00;
     end else begin
-      if(when_Fp16Ops_l78_11) begin
+      if(when_Fp16Ops_l80_11) begin
         _zz_mul_result_3 = 16'h7e00;
       end else begin
-        if(when_Fp16Ops_l80_11) begin
+        if(when_Fp16Ops_l82_11) begin
           _zz_mul_result_3 = {{_zz_mul_result_3_1,5'h1f},10'h0};
         end else begin
-          if(when_Fp16Ops_l82_11) begin
+          if(when_Fp16Ops_l84_11) begin
             _zz_mul_result_3 = {_zz_mul_result_3_1,15'h0};
           end else begin
-            if(when_Fp16Ops_l128_11) begin
+            if(when_Fp16Ops_l130_11) begin
               _zz_mul_result_3 = {{_zz_mul_result_3_1,5'h1f},10'h0};
             end else begin
-              if(when_Fp16Ops_l130_11) begin
+              if(when_Fp16Ops_l132_11) begin
                 _zz_mul_result_3 = {_zz_mul_result_3_1,15'h0};
               end else begin
                 _zz_mul_result_3 = {{_zz_mul_result_3_1,_zz__zz_mul_result_3},_zz_mul_result_3_2};
@@ -7610,88 +7610,88 @@ module VecAlu (
     end
   end
 
-  assign _zz_when_Fp16Ops_l108_11 = ({1'b1,_zz_when_Fp16Ops_l76_22[9 : 0]} * {1'b1,_zz_when_Fp16Ops_l76_23[9 : 0]});
-  assign when_Fp16Ops_l108_11 = _zz_when_Fp16Ops_l108_11[21];
+  assign _zz_when_Fp16Ops_l110_11 = ({1'b1,_zz_when_Fp16Ops_l78_22[9 : 0]} * {1'b1,_zz_when_Fp16Ops_l78_23[9 : 0]});
+  assign when_Fp16Ops_l110_11 = _zz_when_Fp16Ops_l110_11[21];
   always @(*) begin
-    if(when_Fp16Ops_l108_11) begin
-      _zz_when_Fp16Ops_l121_33 = _zz_when_Fp16Ops_l108_11[20 : 11];
+    if(when_Fp16Ops_l110_11) begin
+      _zz_when_Fp16Ops_l123_33 = _zz_when_Fp16Ops_l110_11[20 : 11];
     end else begin
-      _zz_when_Fp16Ops_l121_33 = _zz_when_Fp16Ops_l108_11[19 : 10];
+      _zz_when_Fp16Ops_l123_33 = _zz_when_Fp16Ops_l110_11[19 : 10];
     end
   end
 
   always @(*) begin
-    if(when_Fp16Ops_l108_11) begin
-      _zz_when_Fp16Ops_l121_34 = _zz_when_Fp16Ops_l108_11[10];
+    if(when_Fp16Ops_l110_11) begin
+      _zz_when_Fp16Ops_l123_34 = _zz_when_Fp16Ops_l110_11[10];
     end else begin
-      _zz_when_Fp16Ops_l121_34 = _zz_when_Fp16Ops_l108_11[9];
+      _zz_when_Fp16Ops_l123_34 = _zz_when_Fp16Ops_l110_11[9];
     end
   end
 
-  assign _zz_when_Fp16Ops_l121_35 = (_zz__zz_when_Fp16Ops_l121_35 + _zz__zz_when_Fp16Ops_l121_35_1);
-  assign when_Fp16Ops_l121_11 = _zz_when_Fp16Ops_l121_35[10];
-  assign _zz_when_Fp16Ops_l128_11 = ($signed(_zz__zz_when_Fp16Ops_l128_11_1) + $signed(_zz__zz_when_Fp16Ops_l128_11_13));
+  assign _zz_when_Fp16Ops_l123_35 = (_zz__zz_when_Fp16Ops_l123_35 + _zz__zz_when_Fp16Ops_l123_35_1);
+  assign when_Fp16Ops_l123_11 = _zz_when_Fp16Ops_l123_35[10];
+  assign _zz_when_Fp16Ops_l130_11 = ($signed(_zz__zz_when_Fp16Ops_l130_11_1) + $signed(_zz__zz_when_Fp16Ops_l130_11_13));
   always @(*) begin
-    if(when_Fp16Ops_l121_11) begin
+    if(when_Fp16Ops_l123_11) begin
       _zz_mul_result_3_2 = 10'h0;
     end else begin
-      _zz_mul_result_3_2 = _zz_when_Fp16Ops_l121_35[9 : 0];
+      _zz_mul_result_3_2 = _zz_when_Fp16Ops_l123_35[9 : 0];
     end
   end
 
-  assign when_Fp16Ops_l128_11 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l128_11));
-  assign when_Fp16Ops_l130_11 = ($signed(_zz_when_Fp16Ops_l128_11) <= $signed(8'h0));
-  assign when_Fp16Ops_l78_11 = ((_zz_when_Fp16Ops_l78_46 && _zz_when_Fp16Ops_l78_45) || (_zz_when_Fp16Ops_l78_44 && _zz_when_Fp16Ops_l78_47));
-  assign when_Fp16Ops_l80_11 = (_zz_when_Fp16Ops_l78_46 || _zz_when_Fp16Ops_l78_47);
-  assign when_Fp16Ops_l82_11 = (_zz_when_Fp16Ops_l78_44 || _zz_when_Fp16Ops_l78_45);
+  assign when_Fp16Ops_l130_11 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l130_11));
+  assign when_Fp16Ops_l132_11 = ($signed(_zz_when_Fp16Ops_l130_11) <= $signed(8'h0));
+  assign when_Fp16Ops_l80_11 = ((_zz_when_Fp16Ops_l80_46 && _zz_when_Fp16Ops_l80_45) || (_zz_when_Fp16Ops_l80_44 && _zz_when_Fp16Ops_l80_47));
+  assign when_Fp16Ops_l82_11 = (_zz_when_Fp16Ops_l80_46 || _zz_when_Fp16Ops_l80_47);
+  assign when_Fp16Ops_l84_11 = (_zz_when_Fp16Ops_l80_44 || _zz_when_Fp16Ops_l80_45);
   assign mul_result_3 = _zz_mul_result_3;
-  assign _zz_when_Fp16Ops_l184_8 = (((a_lanes_4[14 : 10] == 5'h0) && (a_lanes_4[9 : 0] != 10'h0)) ? {a_lanes_4[15],15'h0} : a_lanes_4);
-  assign _zz_when_Fp16Ops_l186_12 = (((b_lanes_4[14 : 10] == 5'h0) && (b_lanes_4[9 : 0] != 10'h0)) ? {b_lanes_4[15],15'h0} : b_lanes_4);
-  assign _zz_when_Fp16Ops_l173_16 = _zz_when_Fp16Ops_l184_8[15];
-  assign _zz_when_Fp16Ops_l173_17 = _zz_when_Fp16Ops_l186_12[15];
-  assign _zz_when_Fp16Ops_l213_32 = _zz_when_Fp16Ops_l184_8[14 : 10];
-  assign _zz_when_Fp16Ops_l213_33 = _zz_when_Fp16Ops_l186_12[14 : 10];
-  assign when_Fp16Ops_l184_8 = (_zz_when_Fp16Ops_l184_8[14 : 0] == 15'h0);
-  assign when_Fp16Ops_l186_8 = (_zz_when_Fp16Ops_l186_12[14 : 0] == 15'h0);
-  assign when_Fp16Ops_l178_8 = ((_zz_when_Fp16Ops_l184_8[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l184_8[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l180_8 = ((_zz_when_Fp16Ops_l186_12[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_12[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l170_8 = (((_zz_when_Fp16Ops_l184_8[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l184_8[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l186_12[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_12[9 : 0] != 10'h0)));
+  assign _zz_when_Fp16Ops_l186_8 = (((a_lanes_4[14 : 10] == 5'h0) && (a_lanes_4[9 : 0] != 10'h0)) ? {a_lanes_4[15],15'h0} : a_lanes_4);
+  assign _zz_when_Fp16Ops_l188_12 = (((b_lanes_4[14 : 10] == 5'h0) && (b_lanes_4[9 : 0] != 10'h0)) ? {b_lanes_4[15],15'h0} : b_lanes_4);
+  assign _zz_when_Fp16Ops_l175_16 = _zz_when_Fp16Ops_l186_8[15];
+  assign _zz_when_Fp16Ops_l175_17 = _zz_when_Fp16Ops_l188_12[15];
+  assign _zz_when_Fp16Ops_l215_32 = _zz_when_Fp16Ops_l186_8[14 : 10];
+  assign _zz_when_Fp16Ops_l215_33 = _zz_when_Fp16Ops_l188_12[14 : 10];
+  assign when_Fp16Ops_l186_8 = (_zz_when_Fp16Ops_l186_8[14 : 0] == 15'h0);
+  assign when_Fp16Ops_l188_8 = (_zz_when_Fp16Ops_l188_12[14 : 0] == 15'h0);
+  assign when_Fp16Ops_l180_8 = ((_zz_when_Fp16Ops_l186_8[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_8[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l182_8 = ((_zz_when_Fp16Ops_l188_12[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l188_12[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l172_8 = (((_zz_when_Fp16Ops_l186_8[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_8[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l188_12[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l188_12[9 : 0] != 10'h0)));
   always @(*) begin
-    if(when_Fp16Ops_l170_8) begin
+    if(when_Fp16Ops_l172_8) begin
       _zz_add_result_4 = 16'h7e00;
     end else begin
-      if(when_Fp16Ops_l172_8) begin
-        if(when_Fp16Ops_l173_8) begin
+      if(when_Fp16Ops_l174_8) begin
+        if(when_Fp16Ops_l175_8) begin
           _zz_add_result_4 = 16'h7e00;
         end else begin
-          _zz_add_result_4 = _zz_when_Fp16Ops_l184_8;
+          _zz_add_result_4 = _zz_when_Fp16Ops_l186_8;
         end
       end else begin
-        if(when_Fp16Ops_l178_8) begin
-          _zz_add_result_4 = _zz_when_Fp16Ops_l184_8;
+        if(when_Fp16Ops_l180_8) begin
+          _zz_add_result_4 = _zz_when_Fp16Ops_l186_8;
         end else begin
-          if(when_Fp16Ops_l180_8) begin
-            _zz_add_result_4 = _zz_when_Fp16Ops_l186_12;
+          if(when_Fp16Ops_l182_8) begin
+            _zz_add_result_4 = _zz_when_Fp16Ops_l188_12;
           end else begin
-            if(when_Fp16Ops_l182_8) begin
+            if(when_Fp16Ops_l184_8) begin
               _zz_add_result_4 = 16'h0;
             end else begin
-              if(when_Fp16Ops_l184_8) begin
-                _zz_add_result_4 = _zz_when_Fp16Ops_l186_12;
+              if(when_Fp16Ops_l186_8) begin
+                _zz_add_result_4 = _zz_when_Fp16Ops_l188_12;
               end else begin
-                if(when_Fp16Ops_l186_8) begin
-                  _zz_add_result_4 = _zz_when_Fp16Ops_l184_8;
+                if(when_Fp16Ops_l188_8) begin
+                  _zz_add_result_4 = _zz_when_Fp16Ops_l186_8;
                 end else begin
-                  if(when_Fp16Ops_l232_8) begin
+                  if(when_Fp16Ops_l234_8) begin
                     _zz_add_result_4 = 16'h0;
                   end else begin
-                    if(when_Fp16Ops_l304_8) begin
-                      _zz_add_result_4 = {{_zz_when_Fp16Ops_l224_35,5'h1f},10'h0};
+                    if(when_Fp16Ops_l306_8) begin
+                      _zz_add_result_4 = {{_zz_when_Fp16Ops_l226_35,5'h1f},10'h0};
                     end else begin
-                      if(when_Fp16Ops_l306_8) begin
-                        _zz_add_result_4 = {_zz_when_Fp16Ops_l224_35,15'h0};
+                      if(when_Fp16Ops_l308_8) begin
+                        _zz_add_result_4 = {_zz_when_Fp16Ops_l226_35,15'h0};
                       end else begin
-                        _zz_add_result_4 = {{_zz_when_Fp16Ops_l224_35,_zz__zz_add_result_4},_zz_add_result_4_1};
+                        _zz_add_result_4 = {{_zz_when_Fp16Ops_l226_35,_zz__zz_add_result_4},_zz_add_result_4_1};
                       end
                     end
                   end
@@ -7704,75 +7704,75 @@ module VecAlu (
     end
   end
 
-  assign when_Fp16Ops_l173_8 = (_zz_when_Fp16Ops_l173_16 != _zz_when_Fp16Ops_l173_17);
-  assign _zz_when_Fp16Ops_l224_32 = {1'b1,_zz_when_Fp16Ops_l184_8[9 : 0]};
-  assign _zz_when_Fp16Ops_l224_33 = {1'b1,_zz_when_Fp16Ops_l186_12[9 : 0]};
-  assign _zz_when_Fp16Ops_l224_34 = ((_zz_when_Fp16Ops_l213_32 < _zz_when_Fp16Ops_l213_33) || ((_zz_when_Fp16Ops_l213_33 == _zz_when_Fp16Ops_l213_32) && (_zz_when_Fp16Ops_l224_32 < _zz_when_Fp16Ops_l224_33)));
-  assign _zz_when_Fp16Ops_l224_35 = (_zz_when_Fp16Ops_l224_34 ? _zz_when_Fp16Ops_l173_17 : _zz_when_Fp16Ops_l173_16);
-  assign _zz_when_Fp16Ops_l213_34 = (_zz_when_Fp16Ops_l224_34 ? _zz_when_Fp16Ops_l213_33 : _zz_when_Fp16Ops_l213_32);
-  assign _zz_when_Fp16Ops_l213_35 = (_zz_when_Fp16Ops_l213_34 - (_zz_when_Fp16Ops_l224_34 ? _zz_when_Fp16Ops_l213_32 : _zz_when_Fp16Ops_l213_33));
-  assign _zz_when_Fp16Ops_l232_24 = {(_zz_when_Fp16Ops_l224_34 ? _zz_when_Fp16Ops_l224_33 : _zz_when_Fp16Ops_l224_32),2'b00};
-  assign when_Fp16Ops_l213_8 = (5'h0d <= _zz_when_Fp16Ops_l213_35);
+  assign when_Fp16Ops_l175_8 = (_zz_when_Fp16Ops_l175_16 != _zz_when_Fp16Ops_l175_17);
+  assign _zz_when_Fp16Ops_l226_32 = {1'b1,_zz_when_Fp16Ops_l186_8[9 : 0]};
+  assign _zz_when_Fp16Ops_l226_33 = {1'b1,_zz_when_Fp16Ops_l188_12[9 : 0]};
+  assign _zz_when_Fp16Ops_l226_34 = ((_zz_when_Fp16Ops_l215_32 < _zz_when_Fp16Ops_l215_33) || ((_zz_when_Fp16Ops_l215_33 == _zz_when_Fp16Ops_l215_32) && (_zz_when_Fp16Ops_l226_32 < _zz_when_Fp16Ops_l226_33)));
+  assign _zz_when_Fp16Ops_l226_35 = (_zz_when_Fp16Ops_l226_34 ? _zz_when_Fp16Ops_l175_17 : _zz_when_Fp16Ops_l175_16);
+  assign _zz_when_Fp16Ops_l215_34 = (_zz_when_Fp16Ops_l226_34 ? _zz_when_Fp16Ops_l215_33 : _zz_when_Fp16Ops_l215_32);
+  assign _zz_when_Fp16Ops_l215_35 = (_zz_when_Fp16Ops_l215_34 - (_zz_when_Fp16Ops_l226_34 ? _zz_when_Fp16Ops_l215_32 : _zz_when_Fp16Ops_l215_33));
+  assign _zz_when_Fp16Ops_l234_24 = {(_zz_when_Fp16Ops_l226_34 ? _zz_when_Fp16Ops_l226_33 : _zz_when_Fp16Ops_l226_32),2'b00};
+  assign when_Fp16Ops_l215_8 = (5'h0d <= _zz_when_Fp16Ops_l215_35);
   always @(*) begin
-    if(when_Fp16Ops_l213_8) begin
-      _zz_when_Fp16Ops_l232_25 = 13'h0;
+    if(when_Fp16Ops_l215_8) begin
+      _zz_when_Fp16Ops_l234_25 = 13'h0;
     end else begin
-      _zz_when_Fp16Ops_l232_25 = ({(_zz_when_Fp16Ops_l224_34 ? _zz_when_Fp16Ops_l224_32 : _zz_when_Fp16Ops_l224_33),2'b00} >>> _zz_when_Fp16Ops_l213_35);
+      _zz_when_Fp16Ops_l234_25 = ({(_zz_when_Fp16Ops_l226_34 ? _zz_when_Fp16Ops_l226_32 : _zz_when_Fp16Ops_l226_33),2'b00} >>> _zz_when_Fp16Ops_l215_35);
     end
   end
 
-  assign when_Fp16Ops_l224_8 = (_zz_when_Fp16Ops_l224_35 != (_zz_when_Fp16Ops_l224_34 ? _zz_when_Fp16Ops_l173_16 : _zz_when_Fp16Ops_l173_17));
+  assign when_Fp16Ops_l226_8 = (_zz_when_Fp16Ops_l226_35 != (_zz_when_Fp16Ops_l226_34 ? _zz_when_Fp16Ops_l175_16 : _zz_when_Fp16Ops_l175_17));
   always @(*) begin
-    if(when_Fp16Ops_l224_8) begin
-      _zz_when_Fp16Ops_l232_26 = (_zz__zz_when_Fp16Ops_l232_26 - _zz__zz_when_Fp16Ops_l232_26_1);
+    if(when_Fp16Ops_l226_8) begin
+      _zz_when_Fp16Ops_l234_26 = (_zz__zz_when_Fp16Ops_l234_26 - _zz__zz_when_Fp16Ops_l234_26_1);
     end else begin
-      _zz_when_Fp16Ops_l232_26 = (_zz__zz_when_Fp16Ops_l232_26_2 + _zz__zz_when_Fp16Ops_l232_26_3);
+      _zz_when_Fp16Ops_l234_26 = (_zz__zz_when_Fp16Ops_l234_26_2 + _zz__zz_when_Fp16Ops_l234_26_3);
     end
   end
 
-  assign when_Fp16Ops_l232_8 = (_zz_when_Fp16Ops_l232_26 == 14'h0);
+  assign when_Fp16Ops_l234_8 = (_zz_when_Fp16Ops_l234_26 == 14'h0);
   always @(*) begin
-    switch_Fp16Ops_l272_8 = 4'b0000;
-    if(when_Fp16Ops_l244_8) begin
-      switch_Fp16Ops_l272_8 = 4'b1101;
+    switch_Fp16Ops_l274_8 = 4'b0000;
+    if(when_Fp16Ops_l246_8) begin
+      switch_Fp16Ops_l274_8 = 4'b1101;
     end else begin
-      if(when_Fp16Ops_l245_8) begin
-        switch_Fp16Ops_l272_8 = 4'b1100;
+      if(when_Fp16Ops_l247_8) begin
+        switch_Fp16Ops_l274_8 = 4'b1100;
       end else begin
-        if(when_Fp16Ops_l246_8) begin
-          switch_Fp16Ops_l272_8 = 4'b1011;
+        if(when_Fp16Ops_l248_8) begin
+          switch_Fp16Ops_l274_8 = 4'b1011;
         end else begin
-          if(when_Fp16Ops_l247_8) begin
-            switch_Fp16Ops_l272_8 = 4'b1010;
+          if(when_Fp16Ops_l249_8) begin
+            switch_Fp16Ops_l274_8 = 4'b1010;
           end else begin
-            if(when_Fp16Ops_l248_8) begin
-              switch_Fp16Ops_l272_8 = 4'b1001;
+            if(when_Fp16Ops_l250_8) begin
+              switch_Fp16Ops_l274_8 = 4'b1001;
             end else begin
-              if(when_Fp16Ops_l249_8) begin
-                switch_Fp16Ops_l272_8 = 4'b1000;
+              if(when_Fp16Ops_l251_8) begin
+                switch_Fp16Ops_l274_8 = 4'b1000;
               end else begin
-                if(when_Fp16Ops_l250_8) begin
-                  switch_Fp16Ops_l272_8 = 4'b0111;
+                if(when_Fp16Ops_l252_8) begin
+                  switch_Fp16Ops_l274_8 = 4'b0111;
                 end else begin
-                  if(when_Fp16Ops_l251_8) begin
-                    switch_Fp16Ops_l272_8 = 4'b0110;
+                  if(when_Fp16Ops_l253_8) begin
+                    switch_Fp16Ops_l274_8 = 4'b0110;
                   end else begin
-                    if(when_Fp16Ops_l252_8) begin
-                      switch_Fp16Ops_l272_8 = 4'b0101;
+                    if(when_Fp16Ops_l254_8) begin
+                      switch_Fp16Ops_l274_8 = 4'b0101;
                     end else begin
-                      if(when_Fp16Ops_l253_8) begin
-                        switch_Fp16Ops_l272_8 = 4'b0100;
+                      if(when_Fp16Ops_l255_8) begin
+                        switch_Fp16Ops_l274_8 = 4'b0100;
                       end else begin
-                        if(when_Fp16Ops_l254_8) begin
-                          switch_Fp16Ops_l272_8 = 4'b0011;
+                        if(when_Fp16Ops_l256_8) begin
+                          switch_Fp16Ops_l274_8 = 4'b0011;
                         end else begin
-                          if(when_Fp16Ops_l255_8) begin
-                            switch_Fp16Ops_l272_8 = 4'b0010;
+                          if(when_Fp16Ops_l257_8) begin
+                            switch_Fp16Ops_l274_8 = 4'b0010;
                           end else begin
-                            if(when_Fp16Ops_l256_8) begin
-                              switch_Fp16Ops_l272_8 = 4'b0001;
+                            if(when_Fp16Ops_l258_8) begin
+                              switch_Fp16Ops_l274_8 = 4'b0001;
                             end else begin
-                              switch_Fp16Ops_l272_8 = 4'b0000;
+                              switch_Fp16Ops_l274_8 = 4'b0000;
                             end
                           end
                         end
@@ -7788,130 +7788,130 @@ module VecAlu (
     end
   end
 
-  assign when_Fp16Ops_l244_8 = _zz_when_Fp16Ops_l232_26[13];
-  assign when_Fp16Ops_l245_8 = _zz_when_Fp16Ops_l232_26[12];
-  assign when_Fp16Ops_l246_8 = _zz_when_Fp16Ops_l232_26[11];
-  assign when_Fp16Ops_l247_8 = _zz_when_Fp16Ops_l232_26[10];
-  assign when_Fp16Ops_l248_8 = _zz_when_Fp16Ops_l232_26[9];
-  assign when_Fp16Ops_l249_8 = _zz_when_Fp16Ops_l232_26[8];
-  assign when_Fp16Ops_l250_8 = _zz_when_Fp16Ops_l232_26[7];
-  assign when_Fp16Ops_l251_8 = _zz_when_Fp16Ops_l232_26[6];
-  assign when_Fp16Ops_l252_8 = _zz_when_Fp16Ops_l232_26[5];
-  assign when_Fp16Ops_l253_8 = _zz_when_Fp16Ops_l232_26[4];
-  assign when_Fp16Ops_l254_8 = _zz_when_Fp16Ops_l232_26[3];
-  assign when_Fp16Ops_l255_8 = _zz_when_Fp16Ops_l232_26[2];
-  assign when_Fp16Ops_l256_8 = _zz_when_Fp16Ops_l232_26[1];
+  assign when_Fp16Ops_l246_8 = _zz_when_Fp16Ops_l234_26[13];
+  assign when_Fp16Ops_l247_8 = _zz_when_Fp16Ops_l234_26[12];
+  assign when_Fp16Ops_l248_8 = _zz_when_Fp16Ops_l234_26[11];
+  assign when_Fp16Ops_l249_8 = _zz_when_Fp16Ops_l234_26[10];
+  assign when_Fp16Ops_l250_8 = _zz_when_Fp16Ops_l234_26[9];
+  assign when_Fp16Ops_l251_8 = _zz_when_Fp16Ops_l234_26[8];
+  assign when_Fp16Ops_l252_8 = _zz_when_Fp16Ops_l234_26[7];
+  assign when_Fp16Ops_l253_8 = _zz_when_Fp16Ops_l234_26[6];
+  assign when_Fp16Ops_l254_8 = _zz_when_Fp16Ops_l234_26[5];
+  assign when_Fp16Ops_l255_8 = _zz_when_Fp16Ops_l234_26[4];
+  assign when_Fp16Ops_l256_8 = _zz_when_Fp16Ops_l234_26[3];
+  assign when_Fp16Ops_l257_8 = _zz_when_Fp16Ops_l234_26[2];
+  assign when_Fp16Ops_l258_8 = _zz_when_Fp16Ops_l234_26[1];
   always @(*) begin
-    case(switch_Fp16Ops_l272_8)
+    case(switch_Fp16Ops_l274_8)
       4'b1101 : begin
-        _zz_when_Fp16Ops_l298_16 = (_zz_when_Fp16Ops_l232_26 >>> 1);
+        _zz_when_Fp16Ops_l300_16 = (_zz_when_Fp16Ops_l234_26 >>> 1);
       end
       4'b1100 : begin
-        _zz_when_Fp16Ops_l298_16 = _zz_when_Fp16Ops_l232_26;
+        _zz_when_Fp16Ops_l300_16 = _zz_when_Fp16Ops_l234_26;
       end
       4'b1011 : begin
-        _zz_when_Fp16Ops_l298_16 = (_zz_when_Fp16Ops_l232_26 <<< 1);
+        _zz_when_Fp16Ops_l300_16 = (_zz_when_Fp16Ops_l234_26 <<< 1);
       end
       4'b1010 : begin
-        _zz_when_Fp16Ops_l298_16 = (_zz_when_Fp16Ops_l232_26 <<< 2);
+        _zz_when_Fp16Ops_l300_16 = (_zz_when_Fp16Ops_l234_26 <<< 2);
       end
       4'b1001 : begin
-        _zz_when_Fp16Ops_l298_16 = (_zz_when_Fp16Ops_l232_26 <<< 3);
+        _zz_when_Fp16Ops_l300_16 = (_zz_when_Fp16Ops_l234_26 <<< 3);
       end
       4'b1000 : begin
-        _zz_when_Fp16Ops_l298_16 = (_zz_when_Fp16Ops_l232_26 <<< 4);
+        _zz_when_Fp16Ops_l300_16 = (_zz_when_Fp16Ops_l234_26 <<< 4);
       end
       4'b0111 : begin
-        _zz_when_Fp16Ops_l298_16 = (_zz_when_Fp16Ops_l232_26 <<< 5);
+        _zz_when_Fp16Ops_l300_16 = (_zz_when_Fp16Ops_l234_26 <<< 5);
       end
       4'b0110 : begin
-        _zz_when_Fp16Ops_l298_16 = (_zz_when_Fp16Ops_l232_26 <<< 6);
+        _zz_when_Fp16Ops_l300_16 = (_zz_when_Fp16Ops_l234_26 <<< 6);
       end
       4'b0101 : begin
-        _zz_when_Fp16Ops_l298_16 = (_zz_when_Fp16Ops_l232_26 <<< 7);
+        _zz_when_Fp16Ops_l300_16 = (_zz_when_Fp16Ops_l234_26 <<< 7);
       end
       4'b0100 : begin
-        _zz_when_Fp16Ops_l298_16 = (_zz_when_Fp16Ops_l232_26 <<< 8);
+        _zz_when_Fp16Ops_l300_16 = (_zz_when_Fp16Ops_l234_26 <<< 8);
       end
       4'b0011 : begin
-        _zz_when_Fp16Ops_l298_16 = (_zz_when_Fp16Ops_l232_26 <<< 9);
+        _zz_when_Fp16Ops_l300_16 = (_zz_when_Fp16Ops_l234_26 <<< 9);
       end
       4'b0010 : begin
-        _zz_when_Fp16Ops_l298_16 = (_zz_when_Fp16Ops_l232_26 <<< 10);
+        _zz_when_Fp16Ops_l300_16 = (_zz_when_Fp16Ops_l234_26 <<< 10);
       end
       4'b0001 : begin
-        _zz_when_Fp16Ops_l298_16 = (_zz_when_Fp16Ops_l232_26 <<< 11);
+        _zz_when_Fp16Ops_l300_16 = (_zz_when_Fp16Ops_l234_26 <<< 11);
       end
       default : begin
-        _zz_when_Fp16Ops_l298_16 = (_zz_when_Fp16Ops_l232_26 <<< 12);
+        _zz_when_Fp16Ops_l300_16 = (_zz_when_Fp16Ops_l234_26 <<< 12);
       end
     endcase
   end
 
-  assign _zz_when_Fp16Ops_l298_17 = (_zz__zz_when_Fp16Ops_l298_17 + _zz__zz_when_Fp16Ops_l298_17_2);
-  assign when_Fp16Ops_l298_8 = _zz_when_Fp16Ops_l298_17[10];
-  assign _zz_when_Fp16Ops_l304_8 = ($signed(_zz__zz_when_Fp16Ops_l304_8_1) + $signed(_zz__zz_when_Fp16Ops_l304_8_7));
+  assign _zz_when_Fp16Ops_l300_17 = (_zz__zz_when_Fp16Ops_l300_17 + _zz__zz_when_Fp16Ops_l300_17_2);
+  assign when_Fp16Ops_l300_8 = _zz_when_Fp16Ops_l300_17[10];
+  assign _zz_when_Fp16Ops_l306_8 = ($signed(_zz__zz_when_Fp16Ops_l306_8_1) + $signed(_zz__zz_when_Fp16Ops_l306_8_7));
   always @(*) begin
-    if(when_Fp16Ops_l298_8) begin
+    if(when_Fp16Ops_l300_8) begin
       _zz_add_result_4_1 = 10'h0;
     end else begin
-      _zz_add_result_4_1 = _zz_when_Fp16Ops_l298_17[9 : 0];
+      _zz_add_result_4_1 = _zz_when_Fp16Ops_l300_17[9 : 0];
     end
   end
 
-  assign when_Fp16Ops_l304_8 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l304_8));
-  assign when_Fp16Ops_l306_8 = ($signed(_zz_when_Fp16Ops_l304_8) <= $signed(8'h0));
-  assign when_Fp16Ops_l172_8 = (when_Fp16Ops_l178_8 && when_Fp16Ops_l180_8);
-  assign when_Fp16Ops_l182_8 = (when_Fp16Ops_l184_8 && when_Fp16Ops_l186_8);
+  assign when_Fp16Ops_l306_8 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l306_8));
+  assign when_Fp16Ops_l308_8 = ($signed(_zz_when_Fp16Ops_l306_8) <= $signed(8'h0));
+  assign when_Fp16Ops_l174_8 = (when_Fp16Ops_l180_8 && when_Fp16Ops_l182_8);
+  assign when_Fp16Ops_l184_8 = (when_Fp16Ops_l186_8 && when_Fp16Ops_l188_8);
   assign add_result_4 = _zz_add_result_4;
-  assign _zz_when_Fp16Ops_l186_13 = {(! b_lanes_4[15]),b_lanes_4[14 : 0]};
-  assign _zz_when_Fp16Ops_l184_9 = (((a_lanes_4[14 : 10] == 5'h0) && (a_lanes_4[9 : 0] != 10'h0)) ? {a_lanes_4[15],15'h0} : a_lanes_4);
-  assign _zz_when_Fp16Ops_l186_14 = (((_zz_when_Fp16Ops_l186_13[14 : 10] == 5'h0) && (_zz_when_Fp16Ops_l186_13[9 : 0] != 10'h0)) ? {_zz_when_Fp16Ops_l186_13[15],15'h0} : _zz_when_Fp16Ops_l186_13);
-  assign _zz_when_Fp16Ops_l173_18 = _zz_when_Fp16Ops_l184_9[15];
-  assign _zz_when_Fp16Ops_l173_19 = _zz_when_Fp16Ops_l186_14[15];
-  assign _zz_when_Fp16Ops_l213_36 = _zz_when_Fp16Ops_l184_9[14 : 10];
-  assign _zz_when_Fp16Ops_l213_37 = _zz_when_Fp16Ops_l186_14[14 : 10];
-  assign when_Fp16Ops_l184_9 = (_zz_when_Fp16Ops_l184_9[14 : 0] == 15'h0);
-  assign when_Fp16Ops_l186_9 = (_zz_when_Fp16Ops_l186_14[14 : 0] == 15'h0);
-  assign when_Fp16Ops_l178_9 = ((_zz_when_Fp16Ops_l184_9[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l184_9[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l180_9 = ((_zz_when_Fp16Ops_l186_14[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_14[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l170_9 = (((_zz_when_Fp16Ops_l184_9[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l184_9[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l186_14[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_14[9 : 0] != 10'h0)));
+  assign _zz_when_Fp16Ops_l188_13 = {(! b_lanes_4[15]),b_lanes_4[14 : 0]};
+  assign _zz_when_Fp16Ops_l186_9 = (((a_lanes_4[14 : 10] == 5'h0) && (a_lanes_4[9 : 0] != 10'h0)) ? {a_lanes_4[15],15'h0} : a_lanes_4);
+  assign _zz_when_Fp16Ops_l188_14 = (((_zz_when_Fp16Ops_l188_13[14 : 10] == 5'h0) && (_zz_when_Fp16Ops_l188_13[9 : 0] != 10'h0)) ? {_zz_when_Fp16Ops_l188_13[15],15'h0} : _zz_when_Fp16Ops_l188_13);
+  assign _zz_when_Fp16Ops_l175_18 = _zz_when_Fp16Ops_l186_9[15];
+  assign _zz_when_Fp16Ops_l175_19 = _zz_when_Fp16Ops_l188_14[15];
+  assign _zz_when_Fp16Ops_l215_36 = _zz_when_Fp16Ops_l186_9[14 : 10];
+  assign _zz_when_Fp16Ops_l215_37 = _zz_when_Fp16Ops_l188_14[14 : 10];
+  assign when_Fp16Ops_l186_9 = (_zz_when_Fp16Ops_l186_9[14 : 0] == 15'h0);
+  assign when_Fp16Ops_l188_9 = (_zz_when_Fp16Ops_l188_14[14 : 0] == 15'h0);
+  assign when_Fp16Ops_l180_9 = ((_zz_when_Fp16Ops_l186_9[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_9[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l182_9 = ((_zz_when_Fp16Ops_l188_14[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l188_14[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l172_9 = (((_zz_when_Fp16Ops_l186_9[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_9[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l188_14[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l188_14[9 : 0] != 10'h0)));
   always @(*) begin
-    if(when_Fp16Ops_l170_9) begin
+    if(when_Fp16Ops_l172_9) begin
       _zz_sub_result_4 = 16'h7e00;
     end else begin
-      if(when_Fp16Ops_l172_9) begin
-        if(when_Fp16Ops_l173_9) begin
+      if(when_Fp16Ops_l174_9) begin
+        if(when_Fp16Ops_l175_9) begin
           _zz_sub_result_4 = 16'h7e00;
         end else begin
-          _zz_sub_result_4 = _zz_when_Fp16Ops_l184_9;
+          _zz_sub_result_4 = _zz_when_Fp16Ops_l186_9;
         end
       end else begin
-        if(when_Fp16Ops_l178_9) begin
-          _zz_sub_result_4 = _zz_when_Fp16Ops_l184_9;
+        if(when_Fp16Ops_l180_9) begin
+          _zz_sub_result_4 = _zz_when_Fp16Ops_l186_9;
         end else begin
-          if(when_Fp16Ops_l180_9) begin
-            _zz_sub_result_4 = _zz_when_Fp16Ops_l186_14;
+          if(when_Fp16Ops_l182_9) begin
+            _zz_sub_result_4 = _zz_when_Fp16Ops_l188_14;
           end else begin
-            if(when_Fp16Ops_l182_9) begin
+            if(when_Fp16Ops_l184_9) begin
               _zz_sub_result_4 = 16'h0;
             end else begin
-              if(when_Fp16Ops_l184_9) begin
-                _zz_sub_result_4 = _zz_when_Fp16Ops_l186_14;
+              if(when_Fp16Ops_l186_9) begin
+                _zz_sub_result_4 = _zz_when_Fp16Ops_l188_14;
               end else begin
-                if(when_Fp16Ops_l186_9) begin
-                  _zz_sub_result_4 = _zz_when_Fp16Ops_l184_9;
+                if(when_Fp16Ops_l188_9) begin
+                  _zz_sub_result_4 = _zz_when_Fp16Ops_l186_9;
                 end else begin
-                  if(when_Fp16Ops_l232_9) begin
+                  if(when_Fp16Ops_l234_9) begin
                     _zz_sub_result_4 = 16'h0;
                   end else begin
-                    if(when_Fp16Ops_l304_9) begin
-                      _zz_sub_result_4 = {{_zz_when_Fp16Ops_l224_39,5'h1f},10'h0};
+                    if(when_Fp16Ops_l306_9) begin
+                      _zz_sub_result_4 = {{_zz_when_Fp16Ops_l226_39,5'h1f},10'h0};
                     end else begin
-                      if(when_Fp16Ops_l306_9) begin
-                        _zz_sub_result_4 = {_zz_when_Fp16Ops_l224_39,15'h0};
+                      if(when_Fp16Ops_l308_9) begin
+                        _zz_sub_result_4 = {_zz_when_Fp16Ops_l226_39,15'h0};
                       end else begin
-                        _zz_sub_result_4 = {{_zz_when_Fp16Ops_l224_39,_zz__zz_sub_result_4},_zz_sub_result_4_1};
+                        _zz_sub_result_4 = {{_zz_when_Fp16Ops_l226_39,_zz__zz_sub_result_4},_zz_sub_result_4_1};
                       end
                     end
                   end
@@ -7924,75 +7924,75 @@ module VecAlu (
     end
   end
 
-  assign when_Fp16Ops_l173_9 = (_zz_when_Fp16Ops_l173_18 != _zz_when_Fp16Ops_l173_19);
-  assign _zz_when_Fp16Ops_l224_36 = {1'b1,_zz_when_Fp16Ops_l184_9[9 : 0]};
-  assign _zz_when_Fp16Ops_l224_37 = {1'b1,_zz_when_Fp16Ops_l186_14[9 : 0]};
-  assign _zz_when_Fp16Ops_l224_38 = ((_zz_when_Fp16Ops_l213_36 < _zz_when_Fp16Ops_l213_37) || ((_zz_when_Fp16Ops_l213_37 == _zz_when_Fp16Ops_l213_36) && (_zz_when_Fp16Ops_l224_36 < _zz_when_Fp16Ops_l224_37)));
-  assign _zz_when_Fp16Ops_l224_39 = (_zz_when_Fp16Ops_l224_38 ? _zz_when_Fp16Ops_l173_19 : _zz_when_Fp16Ops_l173_18);
-  assign _zz_when_Fp16Ops_l213_38 = (_zz_when_Fp16Ops_l224_38 ? _zz_when_Fp16Ops_l213_37 : _zz_when_Fp16Ops_l213_36);
-  assign _zz_when_Fp16Ops_l213_39 = (_zz_when_Fp16Ops_l213_38 - (_zz_when_Fp16Ops_l224_38 ? _zz_when_Fp16Ops_l213_36 : _zz_when_Fp16Ops_l213_37));
-  assign _zz_when_Fp16Ops_l232_27 = {(_zz_when_Fp16Ops_l224_38 ? _zz_when_Fp16Ops_l224_37 : _zz_when_Fp16Ops_l224_36),2'b00};
-  assign when_Fp16Ops_l213_9 = (5'h0d <= _zz_when_Fp16Ops_l213_39);
+  assign when_Fp16Ops_l175_9 = (_zz_when_Fp16Ops_l175_18 != _zz_when_Fp16Ops_l175_19);
+  assign _zz_when_Fp16Ops_l226_36 = {1'b1,_zz_when_Fp16Ops_l186_9[9 : 0]};
+  assign _zz_when_Fp16Ops_l226_37 = {1'b1,_zz_when_Fp16Ops_l188_14[9 : 0]};
+  assign _zz_when_Fp16Ops_l226_38 = ((_zz_when_Fp16Ops_l215_36 < _zz_when_Fp16Ops_l215_37) || ((_zz_when_Fp16Ops_l215_37 == _zz_when_Fp16Ops_l215_36) && (_zz_when_Fp16Ops_l226_36 < _zz_when_Fp16Ops_l226_37)));
+  assign _zz_when_Fp16Ops_l226_39 = (_zz_when_Fp16Ops_l226_38 ? _zz_when_Fp16Ops_l175_19 : _zz_when_Fp16Ops_l175_18);
+  assign _zz_when_Fp16Ops_l215_38 = (_zz_when_Fp16Ops_l226_38 ? _zz_when_Fp16Ops_l215_37 : _zz_when_Fp16Ops_l215_36);
+  assign _zz_when_Fp16Ops_l215_39 = (_zz_when_Fp16Ops_l215_38 - (_zz_when_Fp16Ops_l226_38 ? _zz_when_Fp16Ops_l215_36 : _zz_when_Fp16Ops_l215_37));
+  assign _zz_when_Fp16Ops_l234_27 = {(_zz_when_Fp16Ops_l226_38 ? _zz_when_Fp16Ops_l226_37 : _zz_when_Fp16Ops_l226_36),2'b00};
+  assign when_Fp16Ops_l215_9 = (5'h0d <= _zz_when_Fp16Ops_l215_39);
   always @(*) begin
-    if(when_Fp16Ops_l213_9) begin
-      _zz_when_Fp16Ops_l232_28 = 13'h0;
+    if(when_Fp16Ops_l215_9) begin
+      _zz_when_Fp16Ops_l234_28 = 13'h0;
     end else begin
-      _zz_when_Fp16Ops_l232_28 = ({(_zz_when_Fp16Ops_l224_38 ? _zz_when_Fp16Ops_l224_36 : _zz_when_Fp16Ops_l224_37),2'b00} >>> _zz_when_Fp16Ops_l213_39);
+      _zz_when_Fp16Ops_l234_28 = ({(_zz_when_Fp16Ops_l226_38 ? _zz_when_Fp16Ops_l226_36 : _zz_when_Fp16Ops_l226_37),2'b00} >>> _zz_when_Fp16Ops_l215_39);
     end
   end
 
-  assign when_Fp16Ops_l224_9 = (_zz_when_Fp16Ops_l224_39 != (_zz_when_Fp16Ops_l224_38 ? _zz_when_Fp16Ops_l173_18 : _zz_when_Fp16Ops_l173_19));
+  assign when_Fp16Ops_l226_9 = (_zz_when_Fp16Ops_l226_39 != (_zz_when_Fp16Ops_l226_38 ? _zz_when_Fp16Ops_l175_18 : _zz_when_Fp16Ops_l175_19));
   always @(*) begin
-    if(when_Fp16Ops_l224_9) begin
-      _zz_when_Fp16Ops_l232_29 = (_zz__zz_when_Fp16Ops_l232_29 - _zz__zz_when_Fp16Ops_l232_29_1);
+    if(when_Fp16Ops_l226_9) begin
+      _zz_when_Fp16Ops_l234_29 = (_zz__zz_when_Fp16Ops_l234_29 - _zz__zz_when_Fp16Ops_l234_29_1);
     end else begin
-      _zz_when_Fp16Ops_l232_29 = (_zz__zz_when_Fp16Ops_l232_29_2 + _zz__zz_when_Fp16Ops_l232_29_3);
+      _zz_when_Fp16Ops_l234_29 = (_zz__zz_when_Fp16Ops_l234_29_2 + _zz__zz_when_Fp16Ops_l234_29_3);
     end
   end
 
-  assign when_Fp16Ops_l232_9 = (_zz_when_Fp16Ops_l232_29 == 14'h0);
+  assign when_Fp16Ops_l234_9 = (_zz_when_Fp16Ops_l234_29 == 14'h0);
   always @(*) begin
-    switch_Fp16Ops_l272_9 = 4'b0000;
-    if(when_Fp16Ops_l244_9) begin
-      switch_Fp16Ops_l272_9 = 4'b1101;
+    switch_Fp16Ops_l274_9 = 4'b0000;
+    if(when_Fp16Ops_l246_9) begin
+      switch_Fp16Ops_l274_9 = 4'b1101;
     end else begin
-      if(when_Fp16Ops_l245_9) begin
-        switch_Fp16Ops_l272_9 = 4'b1100;
+      if(when_Fp16Ops_l247_9) begin
+        switch_Fp16Ops_l274_9 = 4'b1100;
       end else begin
-        if(when_Fp16Ops_l246_9) begin
-          switch_Fp16Ops_l272_9 = 4'b1011;
+        if(when_Fp16Ops_l248_9) begin
+          switch_Fp16Ops_l274_9 = 4'b1011;
         end else begin
-          if(when_Fp16Ops_l247_9) begin
-            switch_Fp16Ops_l272_9 = 4'b1010;
+          if(when_Fp16Ops_l249_9) begin
+            switch_Fp16Ops_l274_9 = 4'b1010;
           end else begin
-            if(when_Fp16Ops_l248_9) begin
-              switch_Fp16Ops_l272_9 = 4'b1001;
+            if(when_Fp16Ops_l250_9) begin
+              switch_Fp16Ops_l274_9 = 4'b1001;
             end else begin
-              if(when_Fp16Ops_l249_9) begin
-                switch_Fp16Ops_l272_9 = 4'b1000;
+              if(when_Fp16Ops_l251_9) begin
+                switch_Fp16Ops_l274_9 = 4'b1000;
               end else begin
-                if(when_Fp16Ops_l250_9) begin
-                  switch_Fp16Ops_l272_9 = 4'b0111;
+                if(when_Fp16Ops_l252_9) begin
+                  switch_Fp16Ops_l274_9 = 4'b0111;
                 end else begin
-                  if(when_Fp16Ops_l251_9) begin
-                    switch_Fp16Ops_l272_9 = 4'b0110;
+                  if(when_Fp16Ops_l253_9) begin
+                    switch_Fp16Ops_l274_9 = 4'b0110;
                   end else begin
-                    if(when_Fp16Ops_l252_9) begin
-                      switch_Fp16Ops_l272_9 = 4'b0101;
+                    if(when_Fp16Ops_l254_9) begin
+                      switch_Fp16Ops_l274_9 = 4'b0101;
                     end else begin
-                      if(when_Fp16Ops_l253_9) begin
-                        switch_Fp16Ops_l272_9 = 4'b0100;
+                      if(when_Fp16Ops_l255_9) begin
+                        switch_Fp16Ops_l274_9 = 4'b0100;
                       end else begin
-                        if(when_Fp16Ops_l254_9) begin
-                          switch_Fp16Ops_l272_9 = 4'b0011;
+                        if(when_Fp16Ops_l256_9) begin
+                          switch_Fp16Ops_l274_9 = 4'b0011;
                         end else begin
-                          if(when_Fp16Ops_l255_9) begin
-                            switch_Fp16Ops_l272_9 = 4'b0010;
+                          if(when_Fp16Ops_l257_9) begin
+                            switch_Fp16Ops_l274_9 = 4'b0010;
                           end else begin
-                            if(when_Fp16Ops_l256_9) begin
-                              switch_Fp16Ops_l272_9 = 4'b0001;
+                            if(when_Fp16Ops_l258_9) begin
+                              switch_Fp16Ops_l274_9 = 4'b0001;
                             end else begin
-                              switch_Fp16Ops_l272_9 = 4'b0000;
+                              switch_Fp16Ops_l274_9 = 4'b0000;
                             end
                           end
                         end
@@ -8008,107 +8008,107 @@ module VecAlu (
     end
   end
 
-  assign when_Fp16Ops_l244_9 = _zz_when_Fp16Ops_l232_29[13];
-  assign when_Fp16Ops_l245_9 = _zz_when_Fp16Ops_l232_29[12];
-  assign when_Fp16Ops_l246_9 = _zz_when_Fp16Ops_l232_29[11];
-  assign when_Fp16Ops_l247_9 = _zz_when_Fp16Ops_l232_29[10];
-  assign when_Fp16Ops_l248_9 = _zz_when_Fp16Ops_l232_29[9];
-  assign when_Fp16Ops_l249_9 = _zz_when_Fp16Ops_l232_29[8];
-  assign when_Fp16Ops_l250_9 = _zz_when_Fp16Ops_l232_29[7];
-  assign when_Fp16Ops_l251_9 = _zz_when_Fp16Ops_l232_29[6];
-  assign when_Fp16Ops_l252_9 = _zz_when_Fp16Ops_l232_29[5];
-  assign when_Fp16Ops_l253_9 = _zz_when_Fp16Ops_l232_29[4];
-  assign when_Fp16Ops_l254_9 = _zz_when_Fp16Ops_l232_29[3];
-  assign when_Fp16Ops_l255_9 = _zz_when_Fp16Ops_l232_29[2];
-  assign when_Fp16Ops_l256_9 = _zz_when_Fp16Ops_l232_29[1];
+  assign when_Fp16Ops_l246_9 = _zz_when_Fp16Ops_l234_29[13];
+  assign when_Fp16Ops_l247_9 = _zz_when_Fp16Ops_l234_29[12];
+  assign when_Fp16Ops_l248_9 = _zz_when_Fp16Ops_l234_29[11];
+  assign when_Fp16Ops_l249_9 = _zz_when_Fp16Ops_l234_29[10];
+  assign when_Fp16Ops_l250_9 = _zz_when_Fp16Ops_l234_29[9];
+  assign when_Fp16Ops_l251_9 = _zz_when_Fp16Ops_l234_29[8];
+  assign when_Fp16Ops_l252_9 = _zz_when_Fp16Ops_l234_29[7];
+  assign when_Fp16Ops_l253_9 = _zz_when_Fp16Ops_l234_29[6];
+  assign when_Fp16Ops_l254_9 = _zz_when_Fp16Ops_l234_29[5];
+  assign when_Fp16Ops_l255_9 = _zz_when_Fp16Ops_l234_29[4];
+  assign when_Fp16Ops_l256_9 = _zz_when_Fp16Ops_l234_29[3];
+  assign when_Fp16Ops_l257_9 = _zz_when_Fp16Ops_l234_29[2];
+  assign when_Fp16Ops_l258_9 = _zz_when_Fp16Ops_l234_29[1];
   always @(*) begin
-    case(switch_Fp16Ops_l272_9)
+    case(switch_Fp16Ops_l274_9)
       4'b1101 : begin
-        _zz_when_Fp16Ops_l298_18 = (_zz_when_Fp16Ops_l232_29 >>> 1);
+        _zz_when_Fp16Ops_l300_18 = (_zz_when_Fp16Ops_l234_29 >>> 1);
       end
       4'b1100 : begin
-        _zz_when_Fp16Ops_l298_18 = _zz_when_Fp16Ops_l232_29;
+        _zz_when_Fp16Ops_l300_18 = _zz_when_Fp16Ops_l234_29;
       end
       4'b1011 : begin
-        _zz_when_Fp16Ops_l298_18 = (_zz_when_Fp16Ops_l232_29 <<< 1);
+        _zz_when_Fp16Ops_l300_18 = (_zz_when_Fp16Ops_l234_29 <<< 1);
       end
       4'b1010 : begin
-        _zz_when_Fp16Ops_l298_18 = (_zz_when_Fp16Ops_l232_29 <<< 2);
+        _zz_when_Fp16Ops_l300_18 = (_zz_when_Fp16Ops_l234_29 <<< 2);
       end
       4'b1001 : begin
-        _zz_when_Fp16Ops_l298_18 = (_zz_when_Fp16Ops_l232_29 <<< 3);
+        _zz_when_Fp16Ops_l300_18 = (_zz_when_Fp16Ops_l234_29 <<< 3);
       end
       4'b1000 : begin
-        _zz_when_Fp16Ops_l298_18 = (_zz_when_Fp16Ops_l232_29 <<< 4);
+        _zz_when_Fp16Ops_l300_18 = (_zz_when_Fp16Ops_l234_29 <<< 4);
       end
       4'b0111 : begin
-        _zz_when_Fp16Ops_l298_18 = (_zz_when_Fp16Ops_l232_29 <<< 5);
+        _zz_when_Fp16Ops_l300_18 = (_zz_when_Fp16Ops_l234_29 <<< 5);
       end
       4'b0110 : begin
-        _zz_when_Fp16Ops_l298_18 = (_zz_when_Fp16Ops_l232_29 <<< 6);
+        _zz_when_Fp16Ops_l300_18 = (_zz_when_Fp16Ops_l234_29 <<< 6);
       end
       4'b0101 : begin
-        _zz_when_Fp16Ops_l298_18 = (_zz_when_Fp16Ops_l232_29 <<< 7);
+        _zz_when_Fp16Ops_l300_18 = (_zz_when_Fp16Ops_l234_29 <<< 7);
       end
       4'b0100 : begin
-        _zz_when_Fp16Ops_l298_18 = (_zz_when_Fp16Ops_l232_29 <<< 8);
+        _zz_when_Fp16Ops_l300_18 = (_zz_when_Fp16Ops_l234_29 <<< 8);
       end
       4'b0011 : begin
-        _zz_when_Fp16Ops_l298_18 = (_zz_when_Fp16Ops_l232_29 <<< 9);
+        _zz_when_Fp16Ops_l300_18 = (_zz_when_Fp16Ops_l234_29 <<< 9);
       end
       4'b0010 : begin
-        _zz_when_Fp16Ops_l298_18 = (_zz_when_Fp16Ops_l232_29 <<< 10);
+        _zz_when_Fp16Ops_l300_18 = (_zz_when_Fp16Ops_l234_29 <<< 10);
       end
       4'b0001 : begin
-        _zz_when_Fp16Ops_l298_18 = (_zz_when_Fp16Ops_l232_29 <<< 11);
+        _zz_when_Fp16Ops_l300_18 = (_zz_when_Fp16Ops_l234_29 <<< 11);
       end
       default : begin
-        _zz_when_Fp16Ops_l298_18 = (_zz_when_Fp16Ops_l232_29 <<< 12);
+        _zz_when_Fp16Ops_l300_18 = (_zz_when_Fp16Ops_l234_29 <<< 12);
       end
     endcase
   end
 
-  assign _zz_when_Fp16Ops_l298_19 = (_zz__zz_when_Fp16Ops_l298_19 + _zz__zz_when_Fp16Ops_l298_19_2);
-  assign when_Fp16Ops_l298_9 = _zz_when_Fp16Ops_l298_19[10];
-  assign _zz_when_Fp16Ops_l304_9 = ($signed(_zz__zz_when_Fp16Ops_l304_9) + $signed(_zz__zz_when_Fp16Ops_l304_9_6));
+  assign _zz_when_Fp16Ops_l300_19 = (_zz__zz_when_Fp16Ops_l300_19 + _zz__zz_when_Fp16Ops_l300_19_2);
+  assign when_Fp16Ops_l300_9 = _zz_when_Fp16Ops_l300_19[10];
+  assign _zz_when_Fp16Ops_l306_9 = ($signed(_zz__zz_when_Fp16Ops_l306_9) + $signed(_zz__zz_when_Fp16Ops_l306_9_6));
   always @(*) begin
-    if(when_Fp16Ops_l298_9) begin
+    if(when_Fp16Ops_l300_9) begin
       _zz_sub_result_4_1 = 10'h0;
     end else begin
-      _zz_sub_result_4_1 = _zz_when_Fp16Ops_l298_19[9 : 0];
+      _zz_sub_result_4_1 = _zz_when_Fp16Ops_l300_19[9 : 0];
     end
   end
 
-  assign when_Fp16Ops_l304_9 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l304_9));
-  assign when_Fp16Ops_l306_9 = ($signed(_zz_when_Fp16Ops_l304_9) <= $signed(8'h0));
-  assign when_Fp16Ops_l172_9 = (when_Fp16Ops_l178_9 && when_Fp16Ops_l180_9);
-  assign when_Fp16Ops_l182_9 = (when_Fp16Ops_l184_9 && when_Fp16Ops_l186_9);
+  assign when_Fp16Ops_l306_9 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l306_9));
+  assign when_Fp16Ops_l308_9 = ($signed(_zz_when_Fp16Ops_l306_9) <= $signed(8'h0));
+  assign when_Fp16Ops_l174_9 = (when_Fp16Ops_l180_9 && when_Fp16Ops_l182_9);
+  assign when_Fp16Ops_l184_9 = (when_Fp16Ops_l186_9 && when_Fp16Ops_l188_9);
   assign sub_result_4 = _zz_sub_result_4;
-  assign _zz_when_Fp16Ops_l76_24 = (((a_lanes_4[14 : 10] == 5'h0) && (a_lanes_4[9 : 0] != 10'h0)) ? {a_lanes_4[15],15'h0} : a_lanes_4);
-  assign _zz_when_Fp16Ops_l76_25 = (((b_lanes_4[14 : 10] == 5'h0) && (b_lanes_4[9 : 0] != 10'h0)) ? {b_lanes_4[15],15'h0} : b_lanes_4);
-  assign _zz_mul_result_4_1 = (_zz_when_Fp16Ops_l76_24[15] ^ _zz_when_Fp16Ops_l76_25[15]);
-  assign _zz_when_Fp16Ops_l78_48 = (_zz_when_Fp16Ops_l76_24[14 : 0] == 15'h0);
-  assign _zz_when_Fp16Ops_l78_49 = (_zz_when_Fp16Ops_l76_25[14 : 0] == 15'h0);
-  assign _zz_when_Fp16Ops_l78_50 = ((_zz_when_Fp16Ops_l76_24[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_24[9 : 0] == 10'h0));
-  assign _zz_when_Fp16Ops_l78_51 = ((_zz_when_Fp16Ops_l76_25[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_25[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l76_12 = (((_zz_when_Fp16Ops_l76_24[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_24[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l76_25[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_25[9 : 0] != 10'h0)));
+  assign _zz_when_Fp16Ops_l78_24 = (((a_lanes_4[14 : 10] == 5'h0) && (a_lanes_4[9 : 0] != 10'h0)) ? {a_lanes_4[15],15'h0} : a_lanes_4);
+  assign _zz_when_Fp16Ops_l78_25 = (((b_lanes_4[14 : 10] == 5'h0) && (b_lanes_4[9 : 0] != 10'h0)) ? {b_lanes_4[15],15'h0} : b_lanes_4);
+  assign _zz_mul_result_4_1 = (_zz_when_Fp16Ops_l78_24[15] ^ _zz_when_Fp16Ops_l78_25[15]);
+  assign _zz_when_Fp16Ops_l80_48 = (_zz_when_Fp16Ops_l78_24[14 : 0] == 15'h0);
+  assign _zz_when_Fp16Ops_l80_49 = (_zz_when_Fp16Ops_l78_25[14 : 0] == 15'h0);
+  assign _zz_when_Fp16Ops_l80_50 = ((_zz_when_Fp16Ops_l78_24[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_24[9 : 0] == 10'h0));
+  assign _zz_when_Fp16Ops_l80_51 = ((_zz_when_Fp16Ops_l78_25[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_25[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l78_12 = (((_zz_when_Fp16Ops_l78_24[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_24[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l78_25[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_25[9 : 0] != 10'h0)));
   always @(*) begin
-    if(when_Fp16Ops_l76_12) begin
+    if(when_Fp16Ops_l78_12) begin
       _zz_mul_result_4 = 16'h7e00;
     end else begin
-      if(when_Fp16Ops_l78_12) begin
+      if(when_Fp16Ops_l80_12) begin
         _zz_mul_result_4 = 16'h7e00;
       end else begin
-        if(when_Fp16Ops_l80_12) begin
+        if(when_Fp16Ops_l82_12) begin
           _zz_mul_result_4 = {{_zz_mul_result_4_1,5'h1f},10'h0};
         end else begin
-          if(when_Fp16Ops_l82_12) begin
+          if(when_Fp16Ops_l84_12) begin
             _zz_mul_result_4 = {_zz_mul_result_4_1,15'h0};
           end else begin
-            if(when_Fp16Ops_l128_12) begin
+            if(when_Fp16Ops_l130_12) begin
               _zz_mul_result_4 = {{_zz_mul_result_4_1,5'h1f},10'h0};
             end else begin
-              if(when_Fp16Ops_l130_12) begin
+              if(when_Fp16Ops_l132_12) begin
                 _zz_mul_result_4 = {_zz_mul_result_4_1,15'h0};
               end else begin
                 _zz_mul_result_4 = {{_zz_mul_result_4_1,_zz__zz_mul_result_4},_zz_mul_result_4_2};
@@ -8120,88 +8120,88 @@ module VecAlu (
     end
   end
 
-  assign _zz_when_Fp16Ops_l108_12 = ({1'b1,_zz_when_Fp16Ops_l76_24[9 : 0]} * {1'b1,_zz_when_Fp16Ops_l76_25[9 : 0]});
-  assign when_Fp16Ops_l108_12 = _zz_when_Fp16Ops_l108_12[21];
+  assign _zz_when_Fp16Ops_l110_12 = ({1'b1,_zz_when_Fp16Ops_l78_24[9 : 0]} * {1'b1,_zz_when_Fp16Ops_l78_25[9 : 0]});
+  assign when_Fp16Ops_l110_12 = _zz_when_Fp16Ops_l110_12[21];
   always @(*) begin
-    if(when_Fp16Ops_l108_12) begin
-      _zz_when_Fp16Ops_l121_36 = _zz_when_Fp16Ops_l108_12[20 : 11];
+    if(when_Fp16Ops_l110_12) begin
+      _zz_when_Fp16Ops_l123_36 = _zz_when_Fp16Ops_l110_12[20 : 11];
     end else begin
-      _zz_when_Fp16Ops_l121_36 = _zz_when_Fp16Ops_l108_12[19 : 10];
+      _zz_when_Fp16Ops_l123_36 = _zz_when_Fp16Ops_l110_12[19 : 10];
     end
   end
 
   always @(*) begin
-    if(when_Fp16Ops_l108_12) begin
-      _zz_when_Fp16Ops_l121_37 = _zz_when_Fp16Ops_l108_12[10];
+    if(when_Fp16Ops_l110_12) begin
+      _zz_when_Fp16Ops_l123_37 = _zz_when_Fp16Ops_l110_12[10];
     end else begin
-      _zz_when_Fp16Ops_l121_37 = _zz_when_Fp16Ops_l108_12[9];
+      _zz_when_Fp16Ops_l123_37 = _zz_when_Fp16Ops_l110_12[9];
     end
   end
 
-  assign _zz_when_Fp16Ops_l121_38 = (_zz__zz_when_Fp16Ops_l121_38 + _zz__zz_when_Fp16Ops_l121_38_1);
-  assign when_Fp16Ops_l121_12 = _zz_when_Fp16Ops_l121_38[10];
-  assign _zz_when_Fp16Ops_l128_12 = ($signed(_zz__zz_when_Fp16Ops_l128_12_1) + $signed(_zz__zz_when_Fp16Ops_l128_12_13));
+  assign _zz_when_Fp16Ops_l123_38 = (_zz__zz_when_Fp16Ops_l123_38 + _zz__zz_when_Fp16Ops_l123_38_1);
+  assign when_Fp16Ops_l123_12 = _zz_when_Fp16Ops_l123_38[10];
+  assign _zz_when_Fp16Ops_l130_12 = ($signed(_zz__zz_when_Fp16Ops_l130_12_1) + $signed(_zz__zz_when_Fp16Ops_l130_12_13));
   always @(*) begin
-    if(when_Fp16Ops_l121_12) begin
+    if(when_Fp16Ops_l123_12) begin
       _zz_mul_result_4_2 = 10'h0;
     end else begin
-      _zz_mul_result_4_2 = _zz_when_Fp16Ops_l121_38[9 : 0];
+      _zz_mul_result_4_2 = _zz_when_Fp16Ops_l123_38[9 : 0];
     end
   end
 
-  assign when_Fp16Ops_l128_12 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l128_12));
-  assign when_Fp16Ops_l130_12 = ($signed(_zz_when_Fp16Ops_l128_12) <= $signed(8'h0));
-  assign when_Fp16Ops_l78_12 = ((_zz_when_Fp16Ops_l78_50 && _zz_when_Fp16Ops_l78_49) || (_zz_when_Fp16Ops_l78_48 && _zz_when_Fp16Ops_l78_51));
-  assign when_Fp16Ops_l80_12 = (_zz_when_Fp16Ops_l78_50 || _zz_when_Fp16Ops_l78_51);
-  assign when_Fp16Ops_l82_12 = (_zz_when_Fp16Ops_l78_48 || _zz_when_Fp16Ops_l78_49);
+  assign when_Fp16Ops_l130_12 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l130_12));
+  assign when_Fp16Ops_l132_12 = ($signed(_zz_when_Fp16Ops_l130_12) <= $signed(8'h0));
+  assign when_Fp16Ops_l80_12 = ((_zz_when_Fp16Ops_l80_50 && _zz_when_Fp16Ops_l80_49) || (_zz_when_Fp16Ops_l80_48 && _zz_when_Fp16Ops_l80_51));
+  assign when_Fp16Ops_l82_12 = (_zz_when_Fp16Ops_l80_50 || _zz_when_Fp16Ops_l80_51);
+  assign when_Fp16Ops_l84_12 = (_zz_when_Fp16Ops_l80_48 || _zz_when_Fp16Ops_l80_49);
   assign mul_result_4 = _zz_mul_result_4;
-  assign _zz_when_Fp16Ops_l184_10 = (((a_lanes_5[14 : 10] == 5'h0) && (a_lanes_5[9 : 0] != 10'h0)) ? {a_lanes_5[15],15'h0} : a_lanes_5);
-  assign _zz_when_Fp16Ops_l186_15 = (((b_lanes_5[14 : 10] == 5'h0) && (b_lanes_5[9 : 0] != 10'h0)) ? {b_lanes_5[15],15'h0} : b_lanes_5);
-  assign _zz_when_Fp16Ops_l173_20 = _zz_when_Fp16Ops_l184_10[15];
-  assign _zz_when_Fp16Ops_l173_21 = _zz_when_Fp16Ops_l186_15[15];
-  assign _zz_when_Fp16Ops_l213_40 = _zz_when_Fp16Ops_l184_10[14 : 10];
-  assign _zz_when_Fp16Ops_l213_41 = _zz_when_Fp16Ops_l186_15[14 : 10];
-  assign when_Fp16Ops_l184_10 = (_zz_when_Fp16Ops_l184_10[14 : 0] == 15'h0);
-  assign when_Fp16Ops_l186_10 = (_zz_when_Fp16Ops_l186_15[14 : 0] == 15'h0);
-  assign when_Fp16Ops_l178_10 = ((_zz_when_Fp16Ops_l184_10[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l184_10[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l180_10 = ((_zz_when_Fp16Ops_l186_15[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_15[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l170_10 = (((_zz_when_Fp16Ops_l184_10[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l184_10[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l186_15[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_15[9 : 0] != 10'h0)));
+  assign _zz_when_Fp16Ops_l186_10 = (((a_lanes_5[14 : 10] == 5'h0) && (a_lanes_5[9 : 0] != 10'h0)) ? {a_lanes_5[15],15'h0} : a_lanes_5);
+  assign _zz_when_Fp16Ops_l188_15 = (((b_lanes_5[14 : 10] == 5'h0) && (b_lanes_5[9 : 0] != 10'h0)) ? {b_lanes_5[15],15'h0} : b_lanes_5);
+  assign _zz_when_Fp16Ops_l175_20 = _zz_when_Fp16Ops_l186_10[15];
+  assign _zz_when_Fp16Ops_l175_21 = _zz_when_Fp16Ops_l188_15[15];
+  assign _zz_when_Fp16Ops_l215_40 = _zz_when_Fp16Ops_l186_10[14 : 10];
+  assign _zz_when_Fp16Ops_l215_41 = _zz_when_Fp16Ops_l188_15[14 : 10];
+  assign when_Fp16Ops_l186_10 = (_zz_when_Fp16Ops_l186_10[14 : 0] == 15'h0);
+  assign when_Fp16Ops_l188_10 = (_zz_when_Fp16Ops_l188_15[14 : 0] == 15'h0);
+  assign when_Fp16Ops_l180_10 = ((_zz_when_Fp16Ops_l186_10[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_10[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l182_10 = ((_zz_when_Fp16Ops_l188_15[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l188_15[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l172_10 = (((_zz_when_Fp16Ops_l186_10[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_10[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l188_15[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l188_15[9 : 0] != 10'h0)));
   always @(*) begin
-    if(when_Fp16Ops_l170_10) begin
+    if(when_Fp16Ops_l172_10) begin
       _zz_add_result_5 = 16'h7e00;
     end else begin
-      if(when_Fp16Ops_l172_10) begin
-        if(when_Fp16Ops_l173_10) begin
+      if(when_Fp16Ops_l174_10) begin
+        if(when_Fp16Ops_l175_10) begin
           _zz_add_result_5 = 16'h7e00;
         end else begin
-          _zz_add_result_5 = _zz_when_Fp16Ops_l184_10;
+          _zz_add_result_5 = _zz_when_Fp16Ops_l186_10;
         end
       end else begin
-        if(when_Fp16Ops_l178_10) begin
-          _zz_add_result_5 = _zz_when_Fp16Ops_l184_10;
+        if(when_Fp16Ops_l180_10) begin
+          _zz_add_result_5 = _zz_when_Fp16Ops_l186_10;
         end else begin
-          if(when_Fp16Ops_l180_10) begin
-            _zz_add_result_5 = _zz_when_Fp16Ops_l186_15;
+          if(when_Fp16Ops_l182_10) begin
+            _zz_add_result_5 = _zz_when_Fp16Ops_l188_15;
           end else begin
-            if(when_Fp16Ops_l182_10) begin
+            if(when_Fp16Ops_l184_10) begin
               _zz_add_result_5 = 16'h0;
             end else begin
-              if(when_Fp16Ops_l184_10) begin
-                _zz_add_result_5 = _zz_when_Fp16Ops_l186_15;
+              if(when_Fp16Ops_l186_10) begin
+                _zz_add_result_5 = _zz_when_Fp16Ops_l188_15;
               end else begin
-                if(when_Fp16Ops_l186_10) begin
-                  _zz_add_result_5 = _zz_when_Fp16Ops_l184_10;
+                if(when_Fp16Ops_l188_10) begin
+                  _zz_add_result_5 = _zz_when_Fp16Ops_l186_10;
                 end else begin
-                  if(when_Fp16Ops_l232_10) begin
+                  if(when_Fp16Ops_l234_10) begin
                     _zz_add_result_5 = 16'h0;
                   end else begin
-                    if(when_Fp16Ops_l304_10) begin
-                      _zz_add_result_5 = {{_zz_when_Fp16Ops_l224_43,5'h1f},10'h0};
+                    if(when_Fp16Ops_l306_10) begin
+                      _zz_add_result_5 = {{_zz_when_Fp16Ops_l226_43,5'h1f},10'h0};
                     end else begin
-                      if(when_Fp16Ops_l306_10) begin
-                        _zz_add_result_5 = {_zz_when_Fp16Ops_l224_43,15'h0};
+                      if(when_Fp16Ops_l308_10) begin
+                        _zz_add_result_5 = {_zz_when_Fp16Ops_l226_43,15'h0};
                       end else begin
-                        _zz_add_result_5 = {{_zz_when_Fp16Ops_l224_43,_zz__zz_add_result_5},_zz_add_result_5_1};
+                        _zz_add_result_5 = {{_zz_when_Fp16Ops_l226_43,_zz__zz_add_result_5},_zz_add_result_5_1};
                       end
                     end
                   end
@@ -8214,75 +8214,75 @@ module VecAlu (
     end
   end
 
-  assign when_Fp16Ops_l173_10 = (_zz_when_Fp16Ops_l173_20 != _zz_when_Fp16Ops_l173_21);
-  assign _zz_when_Fp16Ops_l224_40 = {1'b1,_zz_when_Fp16Ops_l184_10[9 : 0]};
-  assign _zz_when_Fp16Ops_l224_41 = {1'b1,_zz_when_Fp16Ops_l186_15[9 : 0]};
-  assign _zz_when_Fp16Ops_l224_42 = ((_zz_when_Fp16Ops_l213_40 < _zz_when_Fp16Ops_l213_41) || ((_zz_when_Fp16Ops_l213_41 == _zz_when_Fp16Ops_l213_40) && (_zz_when_Fp16Ops_l224_40 < _zz_when_Fp16Ops_l224_41)));
-  assign _zz_when_Fp16Ops_l224_43 = (_zz_when_Fp16Ops_l224_42 ? _zz_when_Fp16Ops_l173_21 : _zz_when_Fp16Ops_l173_20);
-  assign _zz_when_Fp16Ops_l213_42 = (_zz_when_Fp16Ops_l224_42 ? _zz_when_Fp16Ops_l213_41 : _zz_when_Fp16Ops_l213_40);
-  assign _zz_when_Fp16Ops_l213_43 = (_zz_when_Fp16Ops_l213_42 - (_zz_when_Fp16Ops_l224_42 ? _zz_when_Fp16Ops_l213_40 : _zz_when_Fp16Ops_l213_41));
-  assign _zz_when_Fp16Ops_l232_30 = {(_zz_when_Fp16Ops_l224_42 ? _zz_when_Fp16Ops_l224_41 : _zz_when_Fp16Ops_l224_40),2'b00};
-  assign when_Fp16Ops_l213_10 = (5'h0d <= _zz_when_Fp16Ops_l213_43);
+  assign when_Fp16Ops_l175_10 = (_zz_when_Fp16Ops_l175_20 != _zz_when_Fp16Ops_l175_21);
+  assign _zz_when_Fp16Ops_l226_40 = {1'b1,_zz_when_Fp16Ops_l186_10[9 : 0]};
+  assign _zz_when_Fp16Ops_l226_41 = {1'b1,_zz_when_Fp16Ops_l188_15[9 : 0]};
+  assign _zz_when_Fp16Ops_l226_42 = ((_zz_when_Fp16Ops_l215_40 < _zz_when_Fp16Ops_l215_41) || ((_zz_when_Fp16Ops_l215_41 == _zz_when_Fp16Ops_l215_40) && (_zz_when_Fp16Ops_l226_40 < _zz_when_Fp16Ops_l226_41)));
+  assign _zz_when_Fp16Ops_l226_43 = (_zz_when_Fp16Ops_l226_42 ? _zz_when_Fp16Ops_l175_21 : _zz_when_Fp16Ops_l175_20);
+  assign _zz_when_Fp16Ops_l215_42 = (_zz_when_Fp16Ops_l226_42 ? _zz_when_Fp16Ops_l215_41 : _zz_when_Fp16Ops_l215_40);
+  assign _zz_when_Fp16Ops_l215_43 = (_zz_when_Fp16Ops_l215_42 - (_zz_when_Fp16Ops_l226_42 ? _zz_when_Fp16Ops_l215_40 : _zz_when_Fp16Ops_l215_41));
+  assign _zz_when_Fp16Ops_l234_30 = {(_zz_when_Fp16Ops_l226_42 ? _zz_when_Fp16Ops_l226_41 : _zz_when_Fp16Ops_l226_40),2'b00};
+  assign when_Fp16Ops_l215_10 = (5'h0d <= _zz_when_Fp16Ops_l215_43);
   always @(*) begin
-    if(when_Fp16Ops_l213_10) begin
-      _zz_when_Fp16Ops_l232_31 = 13'h0;
+    if(when_Fp16Ops_l215_10) begin
+      _zz_when_Fp16Ops_l234_31 = 13'h0;
     end else begin
-      _zz_when_Fp16Ops_l232_31 = ({(_zz_when_Fp16Ops_l224_42 ? _zz_when_Fp16Ops_l224_40 : _zz_when_Fp16Ops_l224_41),2'b00} >>> _zz_when_Fp16Ops_l213_43);
+      _zz_when_Fp16Ops_l234_31 = ({(_zz_when_Fp16Ops_l226_42 ? _zz_when_Fp16Ops_l226_40 : _zz_when_Fp16Ops_l226_41),2'b00} >>> _zz_when_Fp16Ops_l215_43);
     end
   end
 
-  assign when_Fp16Ops_l224_10 = (_zz_when_Fp16Ops_l224_43 != (_zz_when_Fp16Ops_l224_42 ? _zz_when_Fp16Ops_l173_20 : _zz_when_Fp16Ops_l173_21));
+  assign when_Fp16Ops_l226_10 = (_zz_when_Fp16Ops_l226_43 != (_zz_when_Fp16Ops_l226_42 ? _zz_when_Fp16Ops_l175_20 : _zz_when_Fp16Ops_l175_21));
   always @(*) begin
-    if(when_Fp16Ops_l224_10) begin
-      _zz_when_Fp16Ops_l232_32 = (_zz__zz_when_Fp16Ops_l232_32 - _zz__zz_when_Fp16Ops_l232_32_1);
+    if(when_Fp16Ops_l226_10) begin
+      _zz_when_Fp16Ops_l234_32 = (_zz__zz_when_Fp16Ops_l234_32 - _zz__zz_when_Fp16Ops_l234_32_1);
     end else begin
-      _zz_when_Fp16Ops_l232_32 = (_zz__zz_when_Fp16Ops_l232_32_2 + _zz__zz_when_Fp16Ops_l232_32_3);
+      _zz_when_Fp16Ops_l234_32 = (_zz__zz_when_Fp16Ops_l234_32_2 + _zz__zz_when_Fp16Ops_l234_32_3);
     end
   end
 
-  assign when_Fp16Ops_l232_10 = (_zz_when_Fp16Ops_l232_32 == 14'h0);
+  assign when_Fp16Ops_l234_10 = (_zz_when_Fp16Ops_l234_32 == 14'h0);
   always @(*) begin
-    switch_Fp16Ops_l272_10 = 4'b0000;
-    if(when_Fp16Ops_l244_10) begin
-      switch_Fp16Ops_l272_10 = 4'b1101;
+    switch_Fp16Ops_l274_10 = 4'b0000;
+    if(when_Fp16Ops_l246_10) begin
+      switch_Fp16Ops_l274_10 = 4'b1101;
     end else begin
-      if(when_Fp16Ops_l245_10) begin
-        switch_Fp16Ops_l272_10 = 4'b1100;
+      if(when_Fp16Ops_l247_10) begin
+        switch_Fp16Ops_l274_10 = 4'b1100;
       end else begin
-        if(when_Fp16Ops_l246_10) begin
-          switch_Fp16Ops_l272_10 = 4'b1011;
+        if(when_Fp16Ops_l248_10) begin
+          switch_Fp16Ops_l274_10 = 4'b1011;
         end else begin
-          if(when_Fp16Ops_l247_10) begin
-            switch_Fp16Ops_l272_10 = 4'b1010;
+          if(when_Fp16Ops_l249_10) begin
+            switch_Fp16Ops_l274_10 = 4'b1010;
           end else begin
-            if(when_Fp16Ops_l248_10) begin
-              switch_Fp16Ops_l272_10 = 4'b1001;
+            if(when_Fp16Ops_l250_10) begin
+              switch_Fp16Ops_l274_10 = 4'b1001;
             end else begin
-              if(when_Fp16Ops_l249_10) begin
-                switch_Fp16Ops_l272_10 = 4'b1000;
+              if(when_Fp16Ops_l251_10) begin
+                switch_Fp16Ops_l274_10 = 4'b1000;
               end else begin
-                if(when_Fp16Ops_l250_10) begin
-                  switch_Fp16Ops_l272_10 = 4'b0111;
+                if(when_Fp16Ops_l252_10) begin
+                  switch_Fp16Ops_l274_10 = 4'b0111;
                 end else begin
-                  if(when_Fp16Ops_l251_10) begin
-                    switch_Fp16Ops_l272_10 = 4'b0110;
+                  if(when_Fp16Ops_l253_10) begin
+                    switch_Fp16Ops_l274_10 = 4'b0110;
                   end else begin
-                    if(when_Fp16Ops_l252_10) begin
-                      switch_Fp16Ops_l272_10 = 4'b0101;
+                    if(when_Fp16Ops_l254_10) begin
+                      switch_Fp16Ops_l274_10 = 4'b0101;
                     end else begin
-                      if(when_Fp16Ops_l253_10) begin
-                        switch_Fp16Ops_l272_10 = 4'b0100;
+                      if(when_Fp16Ops_l255_10) begin
+                        switch_Fp16Ops_l274_10 = 4'b0100;
                       end else begin
-                        if(when_Fp16Ops_l254_10) begin
-                          switch_Fp16Ops_l272_10 = 4'b0011;
+                        if(when_Fp16Ops_l256_10) begin
+                          switch_Fp16Ops_l274_10 = 4'b0011;
                         end else begin
-                          if(when_Fp16Ops_l255_10) begin
-                            switch_Fp16Ops_l272_10 = 4'b0010;
+                          if(when_Fp16Ops_l257_10) begin
+                            switch_Fp16Ops_l274_10 = 4'b0010;
                           end else begin
-                            if(when_Fp16Ops_l256_10) begin
-                              switch_Fp16Ops_l272_10 = 4'b0001;
+                            if(when_Fp16Ops_l258_10) begin
+                              switch_Fp16Ops_l274_10 = 4'b0001;
                             end else begin
-                              switch_Fp16Ops_l272_10 = 4'b0000;
+                              switch_Fp16Ops_l274_10 = 4'b0000;
                             end
                           end
                         end
@@ -8298,130 +8298,130 @@ module VecAlu (
     end
   end
 
-  assign when_Fp16Ops_l244_10 = _zz_when_Fp16Ops_l232_32[13];
-  assign when_Fp16Ops_l245_10 = _zz_when_Fp16Ops_l232_32[12];
-  assign when_Fp16Ops_l246_10 = _zz_when_Fp16Ops_l232_32[11];
-  assign when_Fp16Ops_l247_10 = _zz_when_Fp16Ops_l232_32[10];
-  assign when_Fp16Ops_l248_10 = _zz_when_Fp16Ops_l232_32[9];
-  assign when_Fp16Ops_l249_10 = _zz_when_Fp16Ops_l232_32[8];
-  assign when_Fp16Ops_l250_10 = _zz_when_Fp16Ops_l232_32[7];
-  assign when_Fp16Ops_l251_10 = _zz_when_Fp16Ops_l232_32[6];
-  assign when_Fp16Ops_l252_10 = _zz_when_Fp16Ops_l232_32[5];
-  assign when_Fp16Ops_l253_10 = _zz_when_Fp16Ops_l232_32[4];
-  assign when_Fp16Ops_l254_10 = _zz_when_Fp16Ops_l232_32[3];
-  assign when_Fp16Ops_l255_10 = _zz_when_Fp16Ops_l232_32[2];
-  assign when_Fp16Ops_l256_10 = _zz_when_Fp16Ops_l232_32[1];
+  assign when_Fp16Ops_l246_10 = _zz_when_Fp16Ops_l234_32[13];
+  assign when_Fp16Ops_l247_10 = _zz_when_Fp16Ops_l234_32[12];
+  assign when_Fp16Ops_l248_10 = _zz_when_Fp16Ops_l234_32[11];
+  assign when_Fp16Ops_l249_10 = _zz_when_Fp16Ops_l234_32[10];
+  assign when_Fp16Ops_l250_10 = _zz_when_Fp16Ops_l234_32[9];
+  assign when_Fp16Ops_l251_10 = _zz_when_Fp16Ops_l234_32[8];
+  assign when_Fp16Ops_l252_10 = _zz_when_Fp16Ops_l234_32[7];
+  assign when_Fp16Ops_l253_10 = _zz_when_Fp16Ops_l234_32[6];
+  assign when_Fp16Ops_l254_10 = _zz_when_Fp16Ops_l234_32[5];
+  assign when_Fp16Ops_l255_10 = _zz_when_Fp16Ops_l234_32[4];
+  assign when_Fp16Ops_l256_10 = _zz_when_Fp16Ops_l234_32[3];
+  assign when_Fp16Ops_l257_10 = _zz_when_Fp16Ops_l234_32[2];
+  assign when_Fp16Ops_l258_10 = _zz_when_Fp16Ops_l234_32[1];
   always @(*) begin
-    case(switch_Fp16Ops_l272_10)
+    case(switch_Fp16Ops_l274_10)
       4'b1101 : begin
-        _zz_when_Fp16Ops_l298_20 = (_zz_when_Fp16Ops_l232_32 >>> 1);
+        _zz_when_Fp16Ops_l300_20 = (_zz_when_Fp16Ops_l234_32 >>> 1);
       end
       4'b1100 : begin
-        _zz_when_Fp16Ops_l298_20 = _zz_when_Fp16Ops_l232_32;
+        _zz_when_Fp16Ops_l300_20 = _zz_when_Fp16Ops_l234_32;
       end
       4'b1011 : begin
-        _zz_when_Fp16Ops_l298_20 = (_zz_when_Fp16Ops_l232_32 <<< 1);
+        _zz_when_Fp16Ops_l300_20 = (_zz_when_Fp16Ops_l234_32 <<< 1);
       end
       4'b1010 : begin
-        _zz_when_Fp16Ops_l298_20 = (_zz_when_Fp16Ops_l232_32 <<< 2);
+        _zz_when_Fp16Ops_l300_20 = (_zz_when_Fp16Ops_l234_32 <<< 2);
       end
       4'b1001 : begin
-        _zz_when_Fp16Ops_l298_20 = (_zz_when_Fp16Ops_l232_32 <<< 3);
+        _zz_when_Fp16Ops_l300_20 = (_zz_when_Fp16Ops_l234_32 <<< 3);
       end
       4'b1000 : begin
-        _zz_when_Fp16Ops_l298_20 = (_zz_when_Fp16Ops_l232_32 <<< 4);
+        _zz_when_Fp16Ops_l300_20 = (_zz_when_Fp16Ops_l234_32 <<< 4);
       end
       4'b0111 : begin
-        _zz_when_Fp16Ops_l298_20 = (_zz_when_Fp16Ops_l232_32 <<< 5);
+        _zz_when_Fp16Ops_l300_20 = (_zz_when_Fp16Ops_l234_32 <<< 5);
       end
       4'b0110 : begin
-        _zz_when_Fp16Ops_l298_20 = (_zz_when_Fp16Ops_l232_32 <<< 6);
+        _zz_when_Fp16Ops_l300_20 = (_zz_when_Fp16Ops_l234_32 <<< 6);
       end
       4'b0101 : begin
-        _zz_when_Fp16Ops_l298_20 = (_zz_when_Fp16Ops_l232_32 <<< 7);
+        _zz_when_Fp16Ops_l300_20 = (_zz_when_Fp16Ops_l234_32 <<< 7);
       end
       4'b0100 : begin
-        _zz_when_Fp16Ops_l298_20 = (_zz_when_Fp16Ops_l232_32 <<< 8);
+        _zz_when_Fp16Ops_l300_20 = (_zz_when_Fp16Ops_l234_32 <<< 8);
       end
       4'b0011 : begin
-        _zz_when_Fp16Ops_l298_20 = (_zz_when_Fp16Ops_l232_32 <<< 9);
+        _zz_when_Fp16Ops_l300_20 = (_zz_when_Fp16Ops_l234_32 <<< 9);
       end
       4'b0010 : begin
-        _zz_when_Fp16Ops_l298_20 = (_zz_when_Fp16Ops_l232_32 <<< 10);
+        _zz_when_Fp16Ops_l300_20 = (_zz_when_Fp16Ops_l234_32 <<< 10);
       end
       4'b0001 : begin
-        _zz_when_Fp16Ops_l298_20 = (_zz_when_Fp16Ops_l232_32 <<< 11);
+        _zz_when_Fp16Ops_l300_20 = (_zz_when_Fp16Ops_l234_32 <<< 11);
       end
       default : begin
-        _zz_when_Fp16Ops_l298_20 = (_zz_when_Fp16Ops_l232_32 <<< 12);
+        _zz_when_Fp16Ops_l300_20 = (_zz_when_Fp16Ops_l234_32 <<< 12);
       end
     endcase
   end
 
-  assign _zz_when_Fp16Ops_l298_21 = (_zz__zz_when_Fp16Ops_l298_21 + _zz__zz_when_Fp16Ops_l298_21_2);
-  assign when_Fp16Ops_l298_10 = _zz_when_Fp16Ops_l298_21[10];
-  assign _zz_when_Fp16Ops_l304_10 = ($signed(_zz__zz_when_Fp16Ops_l304_10) + $signed(_zz__zz_when_Fp16Ops_l304_10_6));
+  assign _zz_when_Fp16Ops_l300_21 = (_zz__zz_when_Fp16Ops_l300_21 + _zz__zz_when_Fp16Ops_l300_21_2);
+  assign when_Fp16Ops_l300_10 = _zz_when_Fp16Ops_l300_21[10];
+  assign _zz_when_Fp16Ops_l306_10 = ($signed(_zz__zz_when_Fp16Ops_l306_10) + $signed(_zz__zz_when_Fp16Ops_l306_10_6));
   always @(*) begin
-    if(when_Fp16Ops_l298_10) begin
+    if(when_Fp16Ops_l300_10) begin
       _zz_add_result_5_1 = 10'h0;
     end else begin
-      _zz_add_result_5_1 = _zz_when_Fp16Ops_l298_21[9 : 0];
+      _zz_add_result_5_1 = _zz_when_Fp16Ops_l300_21[9 : 0];
     end
   end
 
-  assign when_Fp16Ops_l304_10 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l304_10));
-  assign when_Fp16Ops_l306_10 = ($signed(_zz_when_Fp16Ops_l304_10) <= $signed(8'h0));
-  assign when_Fp16Ops_l172_10 = (when_Fp16Ops_l178_10 && when_Fp16Ops_l180_10);
-  assign when_Fp16Ops_l182_10 = (when_Fp16Ops_l184_10 && when_Fp16Ops_l186_10);
+  assign when_Fp16Ops_l306_10 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l306_10));
+  assign when_Fp16Ops_l308_10 = ($signed(_zz_when_Fp16Ops_l306_10) <= $signed(8'h0));
+  assign when_Fp16Ops_l174_10 = (when_Fp16Ops_l180_10 && when_Fp16Ops_l182_10);
+  assign when_Fp16Ops_l184_10 = (when_Fp16Ops_l186_10 && when_Fp16Ops_l188_10);
   assign add_result_5 = _zz_add_result_5;
-  assign _zz_when_Fp16Ops_l186_16 = {(! b_lanes_5[15]),b_lanes_5[14 : 0]};
-  assign _zz_when_Fp16Ops_l184_11 = (((a_lanes_5[14 : 10] == 5'h0) && (a_lanes_5[9 : 0] != 10'h0)) ? {a_lanes_5[15],15'h0} : a_lanes_5);
-  assign _zz_when_Fp16Ops_l186_17 = (((_zz_when_Fp16Ops_l186_16[14 : 10] == 5'h0) && (_zz_when_Fp16Ops_l186_16[9 : 0] != 10'h0)) ? {_zz_when_Fp16Ops_l186_16[15],15'h0} : _zz_when_Fp16Ops_l186_16);
-  assign _zz_when_Fp16Ops_l173_22 = _zz_when_Fp16Ops_l184_11[15];
-  assign _zz_when_Fp16Ops_l173_23 = _zz_when_Fp16Ops_l186_17[15];
-  assign _zz_when_Fp16Ops_l213_44 = _zz_when_Fp16Ops_l184_11[14 : 10];
-  assign _zz_when_Fp16Ops_l213_45 = _zz_when_Fp16Ops_l186_17[14 : 10];
-  assign when_Fp16Ops_l184_11 = (_zz_when_Fp16Ops_l184_11[14 : 0] == 15'h0);
-  assign when_Fp16Ops_l186_11 = (_zz_when_Fp16Ops_l186_17[14 : 0] == 15'h0);
-  assign when_Fp16Ops_l178_11 = ((_zz_when_Fp16Ops_l184_11[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l184_11[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l180_11 = ((_zz_when_Fp16Ops_l186_17[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_17[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l170_11 = (((_zz_when_Fp16Ops_l184_11[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l184_11[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l186_17[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_17[9 : 0] != 10'h0)));
+  assign _zz_when_Fp16Ops_l188_16 = {(! b_lanes_5[15]),b_lanes_5[14 : 0]};
+  assign _zz_when_Fp16Ops_l186_11 = (((a_lanes_5[14 : 10] == 5'h0) && (a_lanes_5[9 : 0] != 10'h0)) ? {a_lanes_5[15],15'h0} : a_lanes_5);
+  assign _zz_when_Fp16Ops_l188_17 = (((_zz_when_Fp16Ops_l188_16[14 : 10] == 5'h0) && (_zz_when_Fp16Ops_l188_16[9 : 0] != 10'h0)) ? {_zz_when_Fp16Ops_l188_16[15],15'h0} : _zz_when_Fp16Ops_l188_16);
+  assign _zz_when_Fp16Ops_l175_22 = _zz_when_Fp16Ops_l186_11[15];
+  assign _zz_when_Fp16Ops_l175_23 = _zz_when_Fp16Ops_l188_17[15];
+  assign _zz_when_Fp16Ops_l215_44 = _zz_when_Fp16Ops_l186_11[14 : 10];
+  assign _zz_when_Fp16Ops_l215_45 = _zz_when_Fp16Ops_l188_17[14 : 10];
+  assign when_Fp16Ops_l186_11 = (_zz_when_Fp16Ops_l186_11[14 : 0] == 15'h0);
+  assign when_Fp16Ops_l188_11 = (_zz_when_Fp16Ops_l188_17[14 : 0] == 15'h0);
+  assign when_Fp16Ops_l180_11 = ((_zz_when_Fp16Ops_l186_11[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_11[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l182_11 = ((_zz_when_Fp16Ops_l188_17[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l188_17[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l172_11 = (((_zz_when_Fp16Ops_l186_11[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_11[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l188_17[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l188_17[9 : 0] != 10'h0)));
   always @(*) begin
-    if(when_Fp16Ops_l170_11) begin
+    if(when_Fp16Ops_l172_11) begin
       _zz_sub_result_5 = 16'h7e00;
     end else begin
-      if(when_Fp16Ops_l172_11) begin
-        if(when_Fp16Ops_l173_11) begin
+      if(when_Fp16Ops_l174_11) begin
+        if(when_Fp16Ops_l175_11) begin
           _zz_sub_result_5 = 16'h7e00;
         end else begin
-          _zz_sub_result_5 = _zz_when_Fp16Ops_l184_11;
+          _zz_sub_result_5 = _zz_when_Fp16Ops_l186_11;
         end
       end else begin
-        if(when_Fp16Ops_l178_11) begin
-          _zz_sub_result_5 = _zz_when_Fp16Ops_l184_11;
+        if(when_Fp16Ops_l180_11) begin
+          _zz_sub_result_5 = _zz_when_Fp16Ops_l186_11;
         end else begin
-          if(when_Fp16Ops_l180_11) begin
-            _zz_sub_result_5 = _zz_when_Fp16Ops_l186_17;
+          if(when_Fp16Ops_l182_11) begin
+            _zz_sub_result_5 = _zz_when_Fp16Ops_l188_17;
           end else begin
-            if(when_Fp16Ops_l182_11) begin
+            if(when_Fp16Ops_l184_11) begin
               _zz_sub_result_5 = 16'h0;
             end else begin
-              if(when_Fp16Ops_l184_11) begin
-                _zz_sub_result_5 = _zz_when_Fp16Ops_l186_17;
+              if(when_Fp16Ops_l186_11) begin
+                _zz_sub_result_5 = _zz_when_Fp16Ops_l188_17;
               end else begin
-                if(when_Fp16Ops_l186_11) begin
-                  _zz_sub_result_5 = _zz_when_Fp16Ops_l184_11;
+                if(when_Fp16Ops_l188_11) begin
+                  _zz_sub_result_5 = _zz_when_Fp16Ops_l186_11;
                 end else begin
-                  if(when_Fp16Ops_l232_11) begin
+                  if(when_Fp16Ops_l234_11) begin
                     _zz_sub_result_5 = 16'h0;
                   end else begin
-                    if(when_Fp16Ops_l304_11) begin
-                      _zz_sub_result_5 = {{_zz_when_Fp16Ops_l224_47,5'h1f},10'h0};
+                    if(when_Fp16Ops_l306_11) begin
+                      _zz_sub_result_5 = {{_zz_when_Fp16Ops_l226_47,5'h1f},10'h0};
                     end else begin
-                      if(when_Fp16Ops_l306_11) begin
-                        _zz_sub_result_5 = {_zz_when_Fp16Ops_l224_47,15'h0};
+                      if(when_Fp16Ops_l308_11) begin
+                        _zz_sub_result_5 = {_zz_when_Fp16Ops_l226_47,15'h0};
                       end else begin
-                        _zz_sub_result_5 = {{_zz_when_Fp16Ops_l224_47,_zz__zz_sub_result_5},_zz_sub_result_5_1};
+                        _zz_sub_result_5 = {{_zz_when_Fp16Ops_l226_47,_zz__zz_sub_result_5},_zz_sub_result_5_1};
                       end
                     end
                   end
@@ -8434,75 +8434,75 @@ module VecAlu (
     end
   end
 
-  assign when_Fp16Ops_l173_11 = (_zz_when_Fp16Ops_l173_22 != _zz_when_Fp16Ops_l173_23);
-  assign _zz_when_Fp16Ops_l224_44 = {1'b1,_zz_when_Fp16Ops_l184_11[9 : 0]};
-  assign _zz_when_Fp16Ops_l224_45 = {1'b1,_zz_when_Fp16Ops_l186_17[9 : 0]};
-  assign _zz_when_Fp16Ops_l224_46 = ((_zz_when_Fp16Ops_l213_44 < _zz_when_Fp16Ops_l213_45) || ((_zz_when_Fp16Ops_l213_45 == _zz_when_Fp16Ops_l213_44) && (_zz_when_Fp16Ops_l224_44 < _zz_when_Fp16Ops_l224_45)));
-  assign _zz_when_Fp16Ops_l224_47 = (_zz_when_Fp16Ops_l224_46 ? _zz_when_Fp16Ops_l173_23 : _zz_when_Fp16Ops_l173_22);
-  assign _zz_when_Fp16Ops_l213_46 = (_zz_when_Fp16Ops_l224_46 ? _zz_when_Fp16Ops_l213_45 : _zz_when_Fp16Ops_l213_44);
-  assign _zz_when_Fp16Ops_l213_47 = (_zz_when_Fp16Ops_l213_46 - (_zz_when_Fp16Ops_l224_46 ? _zz_when_Fp16Ops_l213_44 : _zz_when_Fp16Ops_l213_45));
-  assign _zz_when_Fp16Ops_l232_33 = {(_zz_when_Fp16Ops_l224_46 ? _zz_when_Fp16Ops_l224_45 : _zz_when_Fp16Ops_l224_44),2'b00};
-  assign when_Fp16Ops_l213_11 = (5'h0d <= _zz_when_Fp16Ops_l213_47);
+  assign when_Fp16Ops_l175_11 = (_zz_when_Fp16Ops_l175_22 != _zz_when_Fp16Ops_l175_23);
+  assign _zz_when_Fp16Ops_l226_44 = {1'b1,_zz_when_Fp16Ops_l186_11[9 : 0]};
+  assign _zz_when_Fp16Ops_l226_45 = {1'b1,_zz_when_Fp16Ops_l188_17[9 : 0]};
+  assign _zz_when_Fp16Ops_l226_46 = ((_zz_when_Fp16Ops_l215_44 < _zz_when_Fp16Ops_l215_45) || ((_zz_when_Fp16Ops_l215_45 == _zz_when_Fp16Ops_l215_44) && (_zz_when_Fp16Ops_l226_44 < _zz_when_Fp16Ops_l226_45)));
+  assign _zz_when_Fp16Ops_l226_47 = (_zz_when_Fp16Ops_l226_46 ? _zz_when_Fp16Ops_l175_23 : _zz_when_Fp16Ops_l175_22);
+  assign _zz_when_Fp16Ops_l215_46 = (_zz_when_Fp16Ops_l226_46 ? _zz_when_Fp16Ops_l215_45 : _zz_when_Fp16Ops_l215_44);
+  assign _zz_when_Fp16Ops_l215_47 = (_zz_when_Fp16Ops_l215_46 - (_zz_when_Fp16Ops_l226_46 ? _zz_when_Fp16Ops_l215_44 : _zz_when_Fp16Ops_l215_45));
+  assign _zz_when_Fp16Ops_l234_33 = {(_zz_when_Fp16Ops_l226_46 ? _zz_when_Fp16Ops_l226_45 : _zz_when_Fp16Ops_l226_44),2'b00};
+  assign when_Fp16Ops_l215_11 = (5'h0d <= _zz_when_Fp16Ops_l215_47);
   always @(*) begin
-    if(when_Fp16Ops_l213_11) begin
-      _zz_when_Fp16Ops_l232_34 = 13'h0;
+    if(when_Fp16Ops_l215_11) begin
+      _zz_when_Fp16Ops_l234_34 = 13'h0;
     end else begin
-      _zz_when_Fp16Ops_l232_34 = ({(_zz_when_Fp16Ops_l224_46 ? _zz_when_Fp16Ops_l224_44 : _zz_when_Fp16Ops_l224_45),2'b00} >>> _zz_when_Fp16Ops_l213_47);
+      _zz_when_Fp16Ops_l234_34 = ({(_zz_when_Fp16Ops_l226_46 ? _zz_when_Fp16Ops_l226_44 : _zz_when_Fp16Ops_l226_45),2'b00} >>> _zz_when_Fp16Ops_l215_47);
     end
   end
 
-  assign when_Fp16Ops_l224_11 = (_zz_when_Fp16Ops_l224_47 != (_zz_when_Fp16Ops_l224_46 ? _zz_when_Fp16Ops_l173_22 : _zz_when_Fp16Ops_l173_23));
+  assign when_Fp16Ops_l226_11 = (_zz_when_Fp16Ops_l226_47 != (_zz_when_Fp16Ops_l226_46 ? _zz_when_Fp16Ops_l175_22 : _zz_when_Fp16Ops_l175_23));
   always @(*) begin
-    if(when_Fp16Ops_l224_11) begin
-      _zz_when_Fp16Ops_l232_35 = (_zz__zz_when_Fp16Ops_l232_35 - _zz__zz_when_Fp16Ops_l232_35_1);
+    if(when_Fp16Ops_l226_11) begin
+      _zz_when_Fp16Ops_l234_35 = (_zz__zz_when_Fp16Ops_l234_35 - _zz__zz_when_Fp16Ops_l234_35_1);
     end else begin
-      _zz_when_Fp16Ops_l232_35 = (_zz__zz_when_Fp16Ops_l232_35_2 + _zz__zz_when_Fp16Ops_l232_35_3);
+      _zz_when_Fp16Ops_l234_35 = (_zz__zz_when_Fp16Ops_l234_35_2 + _zz__zz_when_Fp16Ops_l234_35_3);
     end
   end
 
-  assign when_Fp16Ops_l232_11 = (_zz_when_Fp16Ops_l232_35 == 14'h0);
+  assign when_Fp16Ops_l234_11 = (_zz_when_Fp16Ops_l234_35 == 14'h0);
   always @(*) begin
-    switch_Fp16Ops_l272_11 = 4'b0000;
-    if(when_Fp16Ops_l244_11) begin
-      switch_Fp16Ops_l272_11 = 4'b1101;
+    switch_Fp16Ops_l274_11 = 4'b0000;
+    if(when_Fp16Ops_l246_11) begin
+      switch_Fp16Ops_l274_11 = 4'b1101;
     end else begin
-      if(when_Fp16Ops_l245_11) begin
-        switch_Fp16Ops_l272_11 = 4'b1100;
+      if(when_Fp16Ops_l247_11) begin
+        switch_Fp16Ops_l274_11 = 4'b1100;
       end else begin
-        if(when_Fp16Ops_l246_11) begin
-          switch_Fp16Ops_l272_11 = 4'b1011;
+        if(when_Fp16Ops_l248_11) begin
+          switch_Fp16Ops_l274_11 = 4'b1011;
         end else begin
-          if(when_Fp16Ops_l247_11) begin
-            switch_Fp16Ops_l272_11 = 4'b1010;
+          if(when_Fp16Ops_l249_11) begin
+            switch_Fp16Ops_l274_11 = 4'b1010;
           end else begin
-            if(when_Fp16Ops_l248_11) begin
-              switch_Fp16Ops_l272_11 = 4'b1001;
+            if(when_Fp16Ops_l250_11) begin
+              switch_Fp16Ops_l274_11 = 4'b1001;
             end else begin
-              if(when_Fp16Ops_l249_11) begin
-                switch_Fp16Ops_l272_11 = 4'b1000;
+              if(when_Fp16Ops_l251_11) begin
+                switch_Fp16Ops_l274_11 = 4'b1000;
               end else begin
-                if(when_Fp16Ops_l250_11) begin
-                  switch_Fp16Ops_l272_11 = 4'b0111;
+                if(when_Fp16Ops_l252_11) begin
+                  switch_Fp16Ops_l274_11 = 4'b0111;
                 end else begin
-                  if(when_Fp16Ops_l251_11) begin
-                    switch_Fp16Ops_l272_11 = 4'b0110;
+                  if(when_Fp16Ops_l253_11) begin
+                    switch_Fp16Ops_l274_11 = 4'b0110;
                   end else begin
-                    if(when_Fp16Ops_l252_11) begin
-                      switch_Fp16Ops_l272_11 = 4'b0101;
+                    if(when_Fp16Ops_l254_11) begin
+                      switch_Fp16Ops_l274_11 = 4'b0101;
                     end else begin
-                      if(when_Fp16Ops_l253_11) begin
-                        switch_Fp16Ops_l272_11 = 4'b0100;
+                      if(when_Fp16Ops_l255_11) begin
+                        switch_Fp16Ops_l274_11 = 4'b0100;
                       end else begin
-                        if(when_Fp16Ops_l254_11) begin
-                          switch_Fp16Ops_l272_11 = 4'b0011;
+                        if(when_Fp16Ops_l256_11) begin
+                          switch_Fp16Ops_l274_11 = 4'b0011;
                         end else begin
-                          if(when_Fp16Ops_l255_11) begin
-                            switch_Fp16Ops_l272_11 = 4'b0010;
+                          if(when_Fp16Ops_l257_11) begin
+                            switch_Fp16Ops_l274_11 = 4'b0010;
                           end else begin
-                            if(when_Fp16Ops_l256_11) begin
-                              switch_Fp16Ops_l272_11 = 4'b0001;
+                            if(when_Fp16Ops_l258_11) begin
+                              switch_Fp16Ops_l274_11 = 4'b0001;
                             end else begin
-                              switch_Fp16Ops_l272_11 = 4'b0000;
+                              switch_Fp16Ops_l274_11 = 4'b0000;
                             end
                           end
                         end
@@ -8518,107 +8518,107 @@ module VecAlu (
     end
   end
 
-  assign when_Fp16Ops_l244_11 = _zz_when_Fp16Ops_l232_35[13];
-  assign when_Fp16Ops_l245_11 = _zz_when_Fp16Ops_l232_35[12];
-  assign when_Fp16Ops_l246_11 = _zz_when_Fp16Ops_l232_35[11];
-  assign when_Fp16Ops_l247_11 = _zz_when_Fp16Ops_l232_35[10];
-  assign when_Fp16Ops_l248_11 = _zz_when_Fp16Ops_l232_35[9];
-  assign when_Fp16Ops_l249_11 = _zz_when_Fp16Ops_l232_35[8];
-  assign when_Fp16Ops_l250_11 = _zz_when_Fp16Ops_l232_35[7];
-  assign when_Fp16Ops_l251_11 = _zz_when_Fp16Ops_l232_35[6];
-  assign when_Fp16Ops_l252_11 = _zz_when_Fp16Ops_l232_35[5];
-  assign when_Fp16Ops_l253_11 = _zz_when_Fp16Ops_l232_35[4];
-  assign when_Fp16Ops_l254_11 = _zz_when_Fp16Ops_l232_35[3];
-  assign when_Fp16Ops_l255_11 = _zz_when_Fp16Ops_l232_35[2];
-  assign when_Fp16Ops_l256_11 = _zz_when_Fp16Ops_l232_35[1];
+  assign when_Fp16Ops_l246_11 = _zz_when_Fp16Ops_l234_35[13];
+  assign when_Fp16Ops_l247_11 = _zz_when_Fp16Ops_l234_35[12];
+  assign when_Fp16Ops_l248_11 = _zz_when_Fp16Ops_l234_35[11];
+  assign when_Fp16Ops_l249_11 = _zz_when_Fp16Ops_l234_35[10];
+  assign when_Fp16Ops_l250_11 = _zz_when_Fp16Ops_l234_35[9];
+  assign when_Fp16Ops_l251_11 = _zz_when_Fp16Ops_l234_35[8];
+  assign when_Fp16Ops_l252_11 = _zz_when_Fp16Ops_l234_35[7];
+  assign when_Fp16Ops_l253_11 = _zz_when_Fp16Ops_l234_35[6];
+  assign when_Fp16Ops_l254_11 = _zz_when_Fp16Ops_l234_35[5];
+  assign when_Fp16Ops_l255_11 = _zz_when_Fp16Ops_l234_35[4];
+  assign when_Fp16Ops_l256_11 = _zz_when_Fp16Ops_l234_35[3];
+  assign when_Fp16Ops_l257_11 = _zz_when_Fp16Ops_l234_35[2];
+  assign when_Fp16Ops_l258_11 = _zz_when_Fp16Ops_l234_35[1];
   always @(*) begin
-    case(switch_Fp16Ops_l272_11)
+    case(switch_Fp16Ops_l274_11)
       4'b1101 : begin
-        _zz_when_Fp16Ops_l298_22 = (_zz_when_Fp16Ops_l232_35 >>> 1);
+        _zz_when_Fp16Ops_l300_22 = (_zz_when_Fp16Ops_l234_35 >>> 1);
       end
       4'b1100 : begin
-        _zz_when_Fp16Ops_l298_22 = _zz_when_Fp16Ops_l232_35;
+        _zz_when_Fp16Ops_l300_22 = _zz_when_Fp16Ops_l234_35;
       end
       4'b1011 : begin
-        _zz_when_Fp16Ops_l298_22 = (_zz_when_Fp16Ops_l232_35 <<< 1);
+        _zz_when_Fp16Ops_l300_22 = (_zz_when_Fp16Ops_l234_35 <<< 1);
       end
       4'b1010 : begin
-        _zz_when_Fp16Ops_l298_22 = (_zz_when_Fp16Ops_l232_35 <<< 2);
+        _zz_when_Fp16Ops_l300_22 = (_zz_when_Fp16Ops_l234_35 <<< 2);
       end
       4'b1001 : begin
-        _zz_when_Fp16Ops_l298_22 = (_zz_when_Fp16Ops_l232_35 <<< 3);
+        _zz_when_Fp16Ops_l300_22 = (_zz_when_Fp16Ops_l234_35 <<< 3);
       end
       4'b1000 : begin
-        _zz_when_Fp16Ops_l298_22 = (_zz_when_Fp16Ops_l232_35 <<< 4);
+        _zz_when_Fp16Ops_l300_22 = (_zz_when_Fp16Ops_l234_35 <<< 4);
       end
       4'b0111 : begin
-        _zz_when_Fp16Ops_l298_22 = (_zz_when_Fp16Ops_l232_35 <<< 5);
+        _zz_when_Fp16Ops_l300_22 = (_zz_when_Fp16Ops_l234_35 <<< 5);
       end
       4'b0110 : begin
-        _zz_when_Fp16Ops_l298_22 = (_zz_when_Fp16Ops_l232_35 <<< 6);
+        _zz_when_Fp16Ops_l300_22 = (_zz_when_Fp16Ops_l234_35 <<< 6);
       end
       4'b0101 : begin
-        _zz_when_Fp16Ops_l298_22 = (_zz_when_Fp16Ops_l232_35 <<< 7);
+        _zz_when_Fp16Ops_l300_22 = (_zz_when_Fp16Ops_l234_35 <<< 7);
       end
       4'b0100 : begin
-        _zz_when_Fp16Ops_l298_22 = (_zz_when_Fp16Ops_l232_35 <<< 8);
+        _zz_when_Fp16Ops_l300_22 = (_zz_when_Fp16Ops_l234_35 <<< 8);
       end
       4'b0011 : begin
-        _zz_when_Fp16Ops_l298_22 = (_zz_when_Fp16Ops_l232_35 <<< 9);
+        _zz_when_Fp16Ops_l300_22 = (_zz_when_Fp16Ops_l234_35 <<< 9);
       end
       4'b0010 : begin
-        _zz_when_Fp16Ops_l298_22 = (_zz_when_Fp16Ops_l232_35 <<< 10);
+        _zz_when_Fp16Ops_l300_22 = (_zz_when_Fp16Ops_l234_35 <<< 10);
       end
       4'b0001 : begin
-        _zz_when_Fp16Ops_l298_22 = (_zz_when_Fp16Ops_l232_35 <<< 11);
+        _zz_when_Fp16Ops_l300_22 = (_zz_when_Fp16Ops_l234_35 <<< 11);
       end
       default : begin
-        _zz_when_Fp16Ops_l298_22 = (_zz_when_Fp16Ops_l232_35 <<< 12);
+        _zz_when_Fp16Ops_l300_22 = (_zz_when_Fp16Ops_l234_35 <<< 12);
       end
     endcase
   end
 
-  assign _zz_when_Fp16Ops_l298_23 = (_zz__zz_when_Fp16Ops_l298_23 + _zz__zz_when_Fp16Ops_l298_23_2);
-  assign when_Fp16Ops_l298_11 = _zz_when_Fp16Ops_l298_23[10];
-  assign _zz_when_Fp16Ops_l304_11 = ($signed(_zz__zz_when_Fp16Ops_l304_11) + $signed(_zz__zz_when_Fp16Ops_l304_11_6));
+  assign _zz_when_Fp16Ops_l300_23 = (_zz__zz_when_Fp16Ops_l300_23 + _zz__zz_when_Fp16Ops_l300_23_2);
+  assign when_Fp16Ops_l300_11 = _zz_when_Fp16Ops_l300_23[10];
+  assign _zz_when_Fp16Ops_l306_11 = ($signed(_zz__zz_when_Fp16Ops_l306_11) + $signed(_zz__zz_when_Fp16Ops_l306_11_6));
   always @(*) begin
-    if(when_Fp16Ops_l298_11) begin
+    if(when_Fp16Ops_l300_11) begin
       _zz_sub_result_5_1 = 10'h0;
     end else begin
-      _zz_sub_result_5_1 = _zz_when_Fp16Ops_l298_23[9 : 0];
+      _zz_sub_result_5_1 = _zz_when_Fp16Ops_l300_23[9 : 0];
     end
   end
 
-  assign when_Fp16Ops_l304_11 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l304_11));
-  assign when_Fp16Ops_l306_11 = ($signed(_zz_when_Fp16Ops_l304_11) <= $signed(8'h0));
-  assign when_Fp16Ops_l172_11 = (when_Fp16Ops_l178_11 && when_Fp16Ops_l180_11);
-  assign when_Fp16Ops_l182_11 = (when_Fp16Ops_l184_11 && when_Fp16Ops_l186_11);
+  assign when_Fp16Ops_l306_11 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l306_11));
+  assign when_Fp16Ops_l308_11 = ($signed(_zz_when_Fp16Ops_l306_11) <= $signed(8'h0));
+  assign when_Fp16Ops_l174_11 = (when_Fp16Ops_l180_11 && when_Fp16Ops_l182_11);
+  assign when_Fp16Ops_l184_11 = (when_Fp16Ops_l186_11 && when_Fp16Ops_l188_11);
   assign sub_result_5 = _zz_sub_result_5;
-  assign _zz_when_Fp16Ops_l76_26 = (((a_lanes_5[14 : 10] == 5'h0) && (a_lanes_5[9 : 0] != 10'h0)) ? {a_lanes_5[15],15'h0} : a_lanes_5);
-  assign _zz_when_Fp16Ops_l76_27 = (((b_lanes_5[14 : 10] == 5'h0) && (b_lanes_5[9 : 0] != 10'h0)) ? {b_lanes_5[15],15'h0} : b_lanes_5);
-  assign _zz_mul_result_5_1 = (_zz_when_Fp16Ops_l76_26[15] ^ _zz_when_Fp16Ops_l76_27[15]);
-  assign _zz_when_Fp16Ops_l78_52 = (_zz_when_Fp16Ops_l76_26[14 : 0] == 15'h0);
-  assign _zz_when_Fp16Ops_l78_53 = (_zz_when_Fp16Ops_l76_27[14 : 0] == 15'h0);
-  assign _zz_when_Fp16Ops_l78_54 = ((_zz_when_Fp16Ops_l76_26[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_26[9 : 0] == 10'h0));
-  assign _zz_when_Fp16Ops_l78_55 = ((_zz_when_Fp16Ops_l76_27[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_27[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l76_13 = (((_zz_when_Fp16Ops_l76_26[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_26[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l76_27[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_27[9 : 0] != 10'h0)));
+  assign _zz_when_Fp16Ops_l78_26 = (((a_lanes_5[14 : 10] == 5'h0) && (a_lanes_5[9 : 0] != 10'h0)) ? {a_lanes_5[15],15'h0} : a_lanes_5);
+  assign _zz_when_Fp16Ops_l78_27 = (((b_lanes_5[14 : 10] == 5'h0) && (b_lanes_5[9 : 0] != 10'h0)) ? {b_lanes_5[15],15'h0} : b_lanes_5);
+  assign _zz_mul_result_5_1 = (_zz_when_Fp16Ops_l78_26[15] ^ _zz_when_Fp16Ops_l78_27[15]);
+  assign _zz_when_Fp16Ops_l80_52 = (_zz_when_Fp16Ops_l78_26[14 : 0] == 15'h0);
+  assign _zz_when_Fp16Ops_l80_53 = (_zz_when_Fp16Ops_l78_27[14 : 0] == 15'h0);
+  assign _zz_when_Fp16Ops_l80_54 = ((_zz_when_Fp16Ops_l78_26[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_26[9 : 0] == 10'h0));
+  assign _zz_when_Fp16Ops_l80_55 = ((_zz_when_Fp16Ops_l78_27[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_27[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l78_13 = (((_zz_when_Fp16Ops_l78_26[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_26[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l78_27[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_27[9 : 0] != 10'h0)));
   always @(*) begin
-    if(when_Fp16Ops_l76_13) begin
+    if(when_Fp16Ops_l78_13) begin
       _zz_mul_result_5 = 16'h7e00;
     end else begin
-      if(when_Fp16Ops_l78_13) begin
+      if(when_Fp16Ops_l80_13) begin
         _zz_mul_result_5 = 16'h7e00;
       end else begin
-        if(when_Fp16Ops_l80_13) begin
+        if(when_Fp16Ops_l82_13) begin
           _zz_mul_result_5 = {{_zz_mul_result_5_1,5'h1f},10'h0};
         end else begin
-          if(when_Fp16Ops_l82_13) begin
+          if(when_Fp16Ops_l84_13) begin
             _zz_mul_result_5 = {_zz_mul_result_5_1,15'h0};
           end else begin
-            if(when_Fp16Ops_l128_13) begin
+            if(when_Fp16Ops_l130_13) begin
               _zz_mul_result_5 = {{_zz_mul_result_5_1,5'h1f},10'h0};
             end else begin
-              if(when_Fp16Ops_l130_13) begin
+              if(when_Fp16Ops_l132_13) begin
                 _zz_mul_result_5 = {_zz_mul_result_5_1,15'h0};
               end else begin
                 _zz_mul_result_5 = {{_zz_mul_result_5_1,_zz__zz_mul_result_5},_zz_mul_result_5_2};
@@ -8630,88 +8630,88 @@ module VecAlu (
     end
   end
 
-  assign _zz_when_Fp16Ops_l108_13 = ({1'b1,_zz_when_Fp16Ops_l76_26[9 : 0]} * {1'b1,_zz_when_Fp16Ops_l76_27[9 : 0]});
-  assign when_Fp16Ops_l108_13 = _zz_when_Fp16Ops_l108_13[21];
+  assign _zz_when_Fp16Ops_l110_13 = ({1'b1,_zz_when_Fp16Ops_l78_26[9 : 0]} * {1'b1,_zz_when_Fp16Ops_l78_27[9 : 0]});
+  assign when_Fp16Ops_l110_13 = _zz_when_Fp16Ops_l110_13[21];
   always @(*) begin
-    if(when_Fp16Ops_l108_13) begin
-      _zz_when_Fp16Ops_l121_39 = _zz_when_Fp16Ops_l108_13[20 : 11];
+    if(when_Fp16Ops_l110_13) begin
+      _zz_when_Fp16Ops_l123_39 = _zz_when_Fp16Ops_l110_13[20 : 11];
     end else begin
-      _zz_when_Fp16Ops_l121_39 = _zz_when_Fp16Ops_l108_13[19 : 10];
+      _zz_when_Fp16Ops_l123_39 = _zz_when_Fp16Ops_l110_13[19 : 10];
     end
   end
 
   always @(*) begin
-    if(when_Fp16Ops_l108_13) begin
-      _zz_when_Fp16Ops_l121_40 = _zz_when_Fp16Ops_l108_13[10];
+    if(when_Fp16Ops_l110_13) begin
+      _zz_when_Fp16Ops_l123_40 = _zz_when_Fp16Ops_l110_13[10];
     end else begin
-      _zz_when_Fp16Ops_l121_40 = _zz_when_Fp16Ops_l108_13[9];
+      _zz_when_Fp16Ops_l123_40 = _zz_when_Fp16Ops_l110_13[9];
     end
   end
 
-  assign _zz_when_Fp16Ops_l121_41 = (_zz__zz_when_Fp16Ops_l121_41 + _zz__zz_when_Fp16Ops_l121_41_1);
-  assign when_Fp16Ops_l121_13 = _zz_when_Fp16Ops_l121_41[10];
-  assign _zz_when_Fp16Ops_l128_13 = ($signed(_zz__zz_when_Fp16Ops_l128_13_1) + $signed(_zz__zz_when_Fp16Ops_l128_13_13));
+  assign _zz_when_Fp16Ops_l123_41 = (_zz__zz_when_Fp16Ops_l123_41 + _zz__zz_when_Fp16Ops_l123_41_1);
+  assign when_Fp16Ops_l123_13 = _zz_when_Fp16Ops_l123_41[10];
+  assign _zz_when_Fp16Ops_l130_13 = ($signed(_zz__zz_when_Fp16Ops_l130_13_1) + $signed(_zz__zz_when_Fp16Ops_l130_13_13));
   always @(*) begin
-    if(when_Fp16Ops_l121_13) begin
+    if(when_Fp16Ops_l123_13) begin
       _zz_mul_result_5_2 = 10'h0;
     end else begin
-      _zz_mul_result_5_2 = _zz_when_Fp16Ops_l121_41[9 : 0];
+      _zz_mul_result_5_2 = _zz_when_Fp16Ops_l123_41[9 : 0];
     end
   end
 
-  assign when_Fp16Ops_l128_13 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l128_13));
-  assign when_Fp16Ops_l130_13 = ($signed(_zz_when_Fp16Ops_l128_13) <= $signed(8'h0));
-  assign when_Fp16Ops_l78_13 = ((_zz_when_Fp16Ops_l78_54 && _zz_when_Fp16Ops_l78_53) || (_zz_when_Fp16Ops_l78_52 && _zz_when_Fp16Ops_l78_55));
-  assign when_Fp16Ops_l80_13 = (_zz_when_Fp16Ops_l78_54 || _zz_when_Fp16Ops_l78_55);
-  assign when_Fp16Ops_l82_13 = (_zz_when_Fp16Ops_l78_52 || _zz_when_Fp16Ops_l78_53);
+  assign when_Fp16Ops_l130_13 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l130_13));
+  assign when_Fp16Ops_l132_13 = ($signed(_zz_when_Fp16Ops_l130_13) <= $signed(8'h0));
+  assign when_Fp16Ops_l80_13 = ((_zz_when_Fp16Ops_l80_54 && _zz_when_Fp16Ops_l80_53) || (_zz_when_Fp16Ops_l80_52 && _zz_when_Fp16Ops_l80_55));
+  assign when_Fp16Ops_l82_13 = (_zz_when_Fp16Ops_l80_54 || _zz_when_Fp16Ops_l80_55);
+  assign when_Fp16Ops_l84_13 = (_zz_when_Fp16Ops_l80_52 || _zz_when_Fp16Ops_l80_53);
   assign mul_result_5 = _zz_mul_result_5;
-  assign _zz_when_Fp16Ops_l184_12 = (((a_lanes_6[14 : 10] == 5'h0) && (a_lanes_6[9 : 0] != 10'h0)) ? {a_lanes_6[15],15'h0} : a_lanes_6);
-  assign _zz_when_Fp16Ops_l186_18 = (((b_lanes_6[14 : 10] == 5'h0) && (b_lanes_6[9 : 0] != 10'h0)) ? {b_lanes_6[15],15'h0} : b_lanes_6);
-  assign _zz_when_Fp16Ops_l173_24 = _zz_when_Fp16Ops_l184_12[15];
-  assign _zz_when_Fp16Ops_l173_25 = _zz_when_Fp16Ops_l186_18[15];
-  assign _zz_when_Fp16Ops_l213_48 = _zz_when_Fp16Ops_l184_12[14 : 10];
-  assign _zz_when_Fp16Ops_l213_49 = _zz_when_Fp16Ops_l186_18[14 : 10];
-  assign when_Fp16Ops_l184_12 = (_zz_when_Fp16Ops_l184_12[14 : 0] == 15'h0);
-  assign when_Fp16Ops_l186_12 = (_zz_when_Fp16Ops_l186_18[14 : 0] == 15'h0);
-  assign when_Fp16Ops_l178_12 = ((_zz_when_Fp16Ops_l184_12[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l184_12[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l180_12 = ((_zz_when_Fp16Ops_l186_18[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_18[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l170_12 = (((_zz_when_Fp16Ops_l184_12[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l184_12[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l186_18[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_18[9 : 0] != 10'h0)));
+  assign _zz_when_Fp16Ops_l186_12 = (((a_lanes_6[14 : 10] == 5'h0) && (a_lanes_6[9 : 0] != 10'h0)) ? {a_lanes_6[15],15'h0} : a_lanes_6);
+  assign _zz_when_Fp16Ops_l188_18 = (((b_lanes_6[14 : 10] == 5'h0) && (b_lanes_6[9 : 0] != 10'h0)) ? {b_lanes_6[15],15'h0} : b_lanes_6);
+  assign _zz_when_Fp16Ops_l175_24 = _zz_when_Fp16Ops_l186_12[15];
+  assign _zz_when_Fp16Ops_l175_25 = _zz_when_Fp16Ops_l188_18[15];
+  assign _zz_when_Fp16Ops_l215_48 = _zz_when_Fp16Ops_l186_12[14 : 10];
+  assign _zz_when_Fp16Ops_l215_49 = _zz_when_Fp16Ops_l188_18[14 : 10];
+  assign when_Fp16Ops_l186_12 = (_zz_when_Fp16Ops_l186_12[14 : 0] == 15'h0);
+  assign when_Fp16Ops_l188_12 = (_zz_when_Fp16Ops_l188_18[14 : 0] == 15'h0);
+  assign when_Fp16Ops_l180_12 = ((_zz_when_Fp16Ops_l186_12[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_12[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l182_12 = ((_zz_when_Fp16Ops_l188_18[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l188_18[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l172_12 = (((_zz_when_Fp16Ops_l186_12[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_12[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l188_18[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l188_18[9 : 0] != 10'h0)));
   always @(*) begin
-    if(when_Fp16Ops_l170_12) begin
+    if(when_Fp16Ops_l172_12) begin
       _zz_add_result_6 = 16'h7e00;
     end else begin
-      if(when_Fp16Ops_l172_12) begin
-        if(when_Fp16Ops_l173_12) begin
+      if(when_Fp16Ops_l174_12) begin
+        if(when_Fp16Ops_l175_12) begin
           _zz_add_result_6 = 16'h7e00;
         end else begin
-          _zz_add_result_6 = _zz_when_Fp16Ops_l184_12;
+          _zz_add_result_6 = _zz_when_Fp16Ops_l186_12;
         end
       end else begin
-        if(when_Fp16Ops_l178_12) begin
-          _zz_add_result_6 = _zz_when_Fp16Ops_l184_12;
+        if(when_Fp16Ops_l180_12) begin
+          _zz_add_result_6 = _zz_when_Fp16Ops_l186_12;
         end else begin
-          if(when_Fp16Ops_l180_12) begin
-            _zz_add_result_6 = _zz_when_Fp16Ops_l186_18;
+          if(when_Fp16Ops_l182_12) begin
+            _zz_add_result_6 = _zz_when_Fp16Ops_l188_18;
           end else begin
-            if(when_Fp16Ops_l182_12) begin
+            if(when_Fp16Ops_l184_12) begin
               _zz_add_result_6 = 16'h0;
             end else begin
-              if(when_Fp16Ops_l184_12) begin
-                _zz_add_result_6 = _zz_when_Fp16Ops_l186_18;
+              if(when_Fp16Ops_l186_12) begin
+                _zz_add_result_6 = _zz_when_Fp16Ops_l188_18;
               end else begin
-                if(when_Fp16Ops_l186_12) begin
-                  _zz_add_result_6 = _zz_when_Fp16Ops_l184_12;
+                if(when_Fp16Ops_l188_12) begin
+                  _zz_add_result_6 = _zz_when_Fp16Ops_l186_12;
                 end else begin
-                  if(when_Fp16Ops_l232_12) begin
+                  if(when_Fp16Ops_l234_12) begin
                     _zz_add_result_6 = 16'h0;
                   end else begin
-                    if(when_Fp16Ops_l304_12) begin
-                      _zz_add_result_6 = {{_zz_when_Fp16Ops_l224_51,5'h1f},10'h0};
+                    if(when_Fp16Ops_l306_12) begin
+                      _zz_add_result_6 = {{_zz_when_Fp16Ops_l226_51,5'h1f},10'h0};
                     end else begin
-                      if(when_Fp16Ops_l306_12) begin
-                        _zz_add_result_6 = {_zz_when_Fp16Ops_l224_51,15'h0};
+                      if(when_Fp16Ops_l308_12) begin
+                        _zz_add_result_6 = {_zz_when_Fp16Ops_l226_51,15'h0};
                       end else begin
-                        _zz_add_result_6 = {{_zz_when_Fp16Ops_l224_51,_zz__zz_add_result_6},_zz_add_result_6_1};
+                        _zz_add_result_6 = {{_zz_when_Fp16Ops_l226_51,_zz__zz_add_result_6},_zz_add_result_6_1};
                       end
                     end
                   end
@@ -8724,75 +8724,75 @@ module VecAlu (
     end
   end
 
-  assign when_Fp16Ops_l173_12 = (_zz_when_Fp16Ops_l173_24 != _zz_when_Fp16Ops_l173_25);
-  assign _zz_when_Fp16Ops_l224_48 = {1'b1,_zz_when_Fp16Ops_l184_12[9 : 0]};
-  assign _zz_when_Fp16Ops_l224_49 = {1'b1,_zz_when_Fp16Ops_l186_18[9 : 0]};
-  assign _zz_when_Fp16Ops_l224_50 = ((_zz_when_Fp16Ops_l213_48 < _zz_when_Fp16Ops_l213_49) || ((_zz_when_Fp16Ops_l213_49 == _zz_when_Fp16Ops_l213_48) && (_zz_when_Fp16Ops_l224_48 < _zz_when_Fp16Ops_l224_49)));
-  assign _zz_when_Fp16Ops_l224_51 = (_zz_when_Fp16Ops_l224_50 ? _zz_when_Fp16Ops_l173_25 : _zz_when_Fp16Ops_l173_24);
-  assign _zz_when_Fp16Ops_l213_50 = (_zz_when_Fp16Ops_l224_50 ? _zz_when_Fp16Ops_l213_49 : _zz_when_Fp16Ops_l213_48);
-  assign _zz_when_Fp16Ops_l213_51 = (_zz_when_Fp16Ops_l213_50 - (_zz_when_Fp16Ops_l224_50 ? _zz_when_Fp16Ops_l213_48 : _zz_when_Fp16Ops_l213_49));
-  assign _zz_when_Fp16Ops_l232_36 = {(_zz_when_Fp16Ops_l224_50 ? _zz_when_Fp16Ops_l224_49 : _zz_when_Fp16Ops_l224_48),2'b00};
-  assign when_Fp16Ops_l213_12 = (5'h0d <= _zz_when_Fp16Ops_l213_51);
+  assign when_Fp16Ops_l175_12 = (_zz_when_Fp16Ops_l175_24 != _zz_when_Fp16Ops_l175_25);
+  assign _zz_when_Fp16Ops_l226_48 = {1'b1,_zz_when_Fp16Ops_l186_12[9 : 0]};
+  assign _zz_when_Fp16Ops_l226_49 = {1'b1,_zz_when_Fp16Ops_l188_18[9 : 0]};
+  assign _zz_when_Fp16Ops_l226_50 = ((_zz_when_Fp16Ops_l215_48 < _zz_when_Fp16Ops_l215_49) || ((_zz_when_Fp16Ops_l215_49 == _zz_when_Fp16Ops_l215_48) && (_zz_when_Fp16Ops_l226_48 < _zz_when_Fp16Ops_l226_49)));
+  assign _zz_when_Fp16Ops_l226_51 = (_zz_when_Fp16Ops_l226_50 ? _zz_when_Fp16Ops_l175_25 : _zz_when_Fp16Ops_l175_24);
+  assign _zz_when_Fp16Ops_l215_50 = (_zz_when_Fp16Ops_l226_50 ? _zz_when_Fp16Ops_l215_49 : _zz_when_Fp16Ops_l215_48);
+  assign _zz_when_Fp16Ops_l215_51 = (_zz_when_Fp16Ops_l215_50 - (_zz_when_Fp16Ops_l226_50 ? _zz_when_Fp16Ops_l215_48 : _zz_when_Fp16Ops_l215_49));
+  assign _zz_when_Fp16Ops_l234_36 = {(_zz_when_Fp16Ops_l226_50 ? _zz_when_Fp16Ops_l226_49 : _zz_when_Fp16Ops_l226_48),2'b00};
+  assign when_Fp16Ops_l215_12 = (5'h0d <= _zz_when_Fp16Ops_l215_51);
   always @(*) begin
-    if(when_Fp16Ops_l213_12) begin
-      _zz_when_Fp16Ops_l232_37 = 13'h0;
+    if(when_Fp16Ops_l215_12) begin
+      _zz_when_Fp16Ops_l234_37 = 13'h0;
     end else begin
-      _zz_when_Fp16Ops_l232_37 = ({(_zz_when_Fp16Ops_l224_50 ? _zz_when_Fp16Ops_l224_48 : _zz_when_Fp16Ops_l224_49),2'b00} >>> _zz_when_Fp16Ops_l213_51);
+      _zz_when_Fp16Ops_l234_37 = ({(_zz_when_Fp16Ops_l226_50 ? _zz_when_Fp16Ops_l226_48 : _zz_when_Fp16Ops_l226_49),2'b00} >>> _zz_when_Fp16Ops_l215_51);
     end
   end
 
-  assign when_Fp16Ops_l224_12 = (_zz_when_Fp16Ops_l224_51 != (_zz_when_Fp16Ops_l224_50 ? _zz_when_Fp16Ops_l173_24 : _zz_when_Fp16Ops_l173_25));
+  assign when_Fp16Ops_l226_12 = (_zz_when_Fp16Ops_l226_51 != (_zz_when_Fp16Ops_l226_50 ? _zz_when_Fp16Ops_l175_24 : _zz_when_Fp16Ops_l175_25));
   always @(*) begin
-    if(when_Fp16Ops_l224_12) begin
-      _zz_when_Fp16Ops_l232_38 = (_zz__zz_when_Fp16Ops_l232_38 - _zz__zz_when_Fp16Ops_l232_38_1);
+    if(when_Fp16Ops_l226_12) begin
+      _zz_when_Fp16Ops_l234_38 = (_zz__zz_when_Fp16Ops_l234_38 - _zz__zz_when_Fp16Ops_l234_38_1);
     end else begin
-      _zz_when_Fp16Ops_l232_38 = (_zz__zz_when_Fp16Ops_l232_38_2 + _zz__zz_when_Fp16Ops_l232_38_3);
+      _zz_when_Fp16Ops_l234_38 = (_zz__zz_when_Fp16Ops_l234_38_2 + _zz__zz_when_Fp16Ops_l234_38_3);
     end
   end
 
-  assign when_Fp16Ops_l232_12 = (_zz_when_Fp16Ops_l232_38 == 14'h0);
+  assign when_Fp16Ops_l234_12 = (_zz_when_Fp16Ops_l234_38 == 14'h0);
   always @(*) begin
-    switch_Fp16Ops_l272_12 = 4'b0000;
-    if(when_Fp16Ops_l244_12) begin
-      switch_Fp16Ops_l272_12 = 4'b1101;
+    switch_Fp16Ops_l274_12 = 4'b0000;
+    if(when_Fp16Ops_l246_12) begin
+      switch_Fp16Ops_l274_12 = 4'b1101;
     end else begin
-      if(when_Fp16Ops_l245_12) begin
-        switch_Fp16Ops_l272_12 = 4'b1100;
+      if(when_Fp16Ops_l247_12) begin
+        switch_Fp16Ops_l274_12 = 4'b1100;
       end else begin
-        if(when_Fp16Ops_l246_12) begin
-          switch_Fp16Ops_l272_12 = 4'b1011;
+        if(when_Fp16Ops_l248_12) begin
+          switch_Fp16Ops_l274_12 = 4'b1011;
         end else begin
-          if(when_Fp16Ops_l247_12) begin
-            switch_Fp16Ops_l272_12 = 4'b1010;
+          if(when_Fp16Ops_l249_12) begin
+            switch_Fp16Ops_l274_12 = 4'b1010;
           end else begin
-            if(when_Fp16Ops_l248_12) begin
-              switch_Fp16Ops_l272_12 = 4'b1001;
+            if(when_Fp16Ops_l250_12) begin
+              switch_Fp16Ops_l274_12 = 4'b1001;
             end else begin
-              if(when_Fp16Ops_l249_12) begin
-                switch_Fp16Ops_l272_12 = 4'b1000;
+              if(when_Fp16Ops_l251_12) begin
+                switch_Fp16Ops_l274_12 = 4'b1000;
               end else begin
-                if(when_Fp16Ops_l250_12) begin
-                  switch_Fp16Ops_l272_12 = 4'b0111;
+                if(when_Fp16Ops_l252_12) begin
+                  switch_Fp16Ops_l274_12 = 4'b0111;
                 end else begin
-                  if(when_Fp16Ops_l251_12) begin
-                    switch_Fp16Ops_l272_12 = 4'b0110;
+                  if(when_Fp16Ops_l253_12) begin
+                    switch_Fp16Ops_l274_12 = 4'b0110;
                   end else begin
-                    if(when_Fp16Ops_l252_12) begin
-                      switch_Fp16Ops_l272_12 = 4'b0101;
+                    if(when_Fp16Ops_l254_12) begin
+                      switch_Fp16Ops_l274_12 = 4'b0101;
                     end else begin
-                      if(when_Fp16Ops_l253_12) begin
-                        switch_Fp16Ops_l272_12 = 4'b0100;
+                      if(when_Fp16Ops_l255_12) begin
+                        switch_Fp16Ops_l274_12 = 4'b0100;
                       end else begin
-                        if(when_Fp16Ops_l254_12) begin
-                          switch_Fp16Ops_l272_12 = 4'b0011;
+                        if(when_Fp16Ops_l256_12) begin
+                          switch_Fp16Ops_l274_12 = 4'b0011;
                         end else begin
-                          if(when_Fp16Ops_l255_12) begin
-                            switch_Fp16Ops_l272_12 = 4'b0010;
+                          if(when_Fp16Ops_l257_12) begin
+                            switch_Fp16Ops_l274_12 = 4'b0010;
                           end else begin
-                            if(when_Fp16Ops_l256_12) begin
-                              switch_Fp16Ops_l272_12 = 4'b0001;
+                            if(when_Fp16Ops_l258_12) begin
+                              switch_Fp16Ops_l274_12 = 4'b0001;
                             end else begin
-                              switch_Fp16Ops_l272_12 = 4'b0000;
+                              switch_Fp16Ops_l274_12 = 4'b0000;
                             end
                           end
                         end
@@ -8808,130 +8808,130 @@ module VecAlu (
     end
   end
 
-  assign when_Fp16Ops_l244_12 = _zz_when_Fp16Ops_l232_38[13];
-  assign when_Fp16Ops_l245_12 = _zz_when_Fp16Ops_l232_38[12];
-  assign when_Fp16Ops_l246_12 = _zz_when_Fp16Ops_l232_38[11];
-  assign when_Fp16Ops_l247_12 = _zz_when_Fp16Ops_l232_38[10];
-  assign when_Fp16Ops_l248_12 = _zz_when_Fp16Ops_l232_38[9];
-  assign when_Fp16Ops_l249_12 = _zz_when_Fp16Ops_l232_38[8];
-  assign when_Fp16Ops_l250_12 = _zz_when_Fp16Ops_l232_38[7];
-  assign when_Fp16Ops_l251_12 = _zz_when_Fp16Ops_l232_38[6];
-  assign when_Fp16Ops_l252_12 = _zz_when_Fp16Ops_l232_38[5];
-  assign when_Fp16Ops_l253_12 = _zz_when_Fp16Ops_l232_38[4];
-  assign when_Fp16Ops_l254_12 = _zz_when_Fp16Ops_l232_38[3];
-  assign when_Fp16Ops_l255_12 = _zz_when_Fp16Ops_l232_38[2];
-  assign when_Fp16Ops_l256_12 = _zz_when_Fp16Ops_l232_38[1];
+  assign when_Fp16Ops_l246_12 = _zz_when_Fp16Ops_l234_38[13];
+  assign when_Fp16Ops_l247_12 = _zz_when_Fp16Ops_l234_38[12];
+  assign when_Fp16Ops_l248_12 = _zz_when_Fp16Ops_l234_38[11];
+  assign when_Fp16Ops_l249_12 = _zz_when_Fp16Ops_l234_38[10];
+  assign when_Fp16Ops_l250_12 = _zz_when_Fp16Ops_l234_38[9];
+  assign when_Fp16Ops_l251_12 = _zz_when_Fp16Ops_l234_38[8];
+  assign when_Fp16Ops_l252_12 = _zz_when_Fp16Ops_l234_38[7];
+  assign when_Fp16Ops_l253_12 = _zz_when_Fp16Ops_l234_38[6];
+  assign when_Fp16Ops_l254_12 = _zz_when_Fp16Ops_l234_38[5];
+  assign when_Fp16Ops_l255_12 = _zz_when_Fp16Ops_l234_38[4];
+  assign when_Fp16Ops_l256_12 = _zz_when_Fp16Ops_l234_38[3];
+  assign when_Fp16Ops_l257_12 = _zz_when_Fp16Ops_l234_38[2];
+  assign when_Fp16Ops_l258_12 = _zz_when_Fp16Ops_l234_38[1];
   always @(*) begin
-    case(switch_Fp16Ops_l272_12)
+    case(switch_Fp16Ops_l274_12)
       4'b1101 : begin
-        _zz_when_Fp16Ops_l298_24 = (_zz_when_Fp16Ops_l232_38 >>> 1);
+        _zz_when_Fp16Ops_l300_24 = (_zz_when_Fp16Ops_l234_38 >>> 1);
       end
       4'b1100 : begin
-        _zz_when_Fp16Ops_l298_24 = _zz_when_Fp16Ops_l232_38;
+        _zz_when_Fp16Ops_l300_24 = _zz_when_Fp16Ops_l234_38;
       end
       4'b1011 : begin
-        _zz_when_Fp16Ops_l298_24 = (_zz_when_Fp16Ops_l232_38 <<< 1);
+        _zz_when_Fp16Ops_l300_24 = (_zz_when_Fp16Ops_l234_38 <<< 1);
       end
       4'b1010 : begin
-        _zz_when_Fp16Ops_l298_24 = (_zz_when_Fp16Ops_l232_38 <<< 2);
+        _zz_when_Fp16Ops_l300_24 = (_zz_when_Fp16Ops_l234_38 <<< 2);
       end
       4'b1001 : begin
-        _zz_when_Fp16Ops_l298_24 = (_zz_when_Fp16Ops_l232_38 <<< 3);
+        _zz_when_Fp16Ops_l300_24 = (_zz_when_Fp16Ops_l234_38 <<< 3);
       end
       4'b1000 : begin
-        _zz_when_Fp16Ops_l298_24 = (_zz_when_Fp16Ops_l232_38 <<< 4);
+        _zz_when_Fp16Ops_l300_24 = (_zz_when_Fp16Ops_l234_38 <<< 4);
       end
       4'b0111 : begin
-        _zz_when_Fp16Ops_l298_24 = (_zz_when_Fp16Ops_l232_38 <<< 5);
+        _zz_when_Fp16Ops_l300_24 = (_zz_when_Fp16Ops_l234_38 <<< 5);
       end
       4'b0110 : begin
-        _zz_when_Fp16Ops_l298_24 = (_zz_when_Fp16Ops_l232_38 <<< 6);
+        _zz_when_Fp16Ops_l300_24 = (_zz_when_Fp16Ops_l234_38 <<< 6);
       end
       4'b0101 : begin
-        _zz_when_Fp16Ops_l298_24 = (_zz_when_Fp16Ops_l232_38 <<< 7);
+        _zz_when_Fp16Ops_l300_24 = (_zz_when_Fp16Ops_l234_38 <<< 7);
       end
       4'b0100 : begin
-        _zz_when_Fp16Ops_l298_24 = (_zz_when_Fp16Ops_l232_38 <<< 8);
+        _zz_when_Fp16Ops_l300_24 = (_zz_when_Fp16Ops_l234_38 <<< 8);
       end
       4'b0011 : begin
-        _zz_when_Fp16Ops_l298_24 = (_zz_when_Fp16Ops_l232_38 <<< 9);
+        _zz_when_Fp16Ops_l300_24 = (_zz_when_Fp16Ops_l234_38 <<< 9);
       end
       4'b0010 : begin
-        _zz_when_Fp16Ops_l298_24 = (_zz_when_Fp16Ops_l232_38 <<< 10);
+        _zz_when_Fp16Ops_l300_24 = (_zz_when_Fp16Ops_l234_38 <<< 10);
       end
       4'b0001 : begin
-        _zz_when_Fp16Ops_l298_24 = (_zz_when_Fp16Ops_l232_38 <<< 11);
+        _zz_when_Fp16Ops_l300_24 = (_zz_when_Fp16Ops_l234_38 <<< 11);
       end
       default : begin
-        _zz_when_Fp16Ops_l298_24 = (_zz_when_Fp16Ops_l232_38 <<< 12);
+        _zz_when_Fp16Ops_l300_24 = (_zz_when_Fp16Ops_l234_38 <<< 12);
       end
     endcase
   end
 
-  assign _zz_when_Fp16Ops_l298_25 = (_zz__zz_when_Fp16Ops_l298_25 + _zz__zz_when_Fp16Ops_l298_25_2);
-  assign when_Fp16Ops_l298_12 = _zz_when_Fp16Ops_l298_25[10];
-  assign _zz_when_Fp16Ops_l304_12 = ($signed(_zz__zz_when_Fp16Ops_l304_12) + $signed(_zz__zz_when_Fp16Ops_l304_12_6));
+  assign _zz_when_Fp16Ops_l300_25 = (_zz__zz_when_Fp16Ops_l300_25 + _zz__zz_when_Fp16Ops_l300_25_2);
+  assign when_Fp16Ops_l300_12 = _zz_when_Fp16Ops_l300_25[10];
+  assign _zz_when_Fp16Ops_l306_12 = ($signed(_zz__zz_when_Fp16Ops_l306_12) + $signed(_zz__zz_when_Fp16Ops_l306_12_6));
   always @(*) begin
-    if(when_Fp16Ops_l298_12) begin
+    if(when_Fp16Ops_l300_12) begin
       _zz_add_result_6_1 = 10'h0;
     end else begin
-      _zz_add_result_6_1 = _zz_when_Fp16Ops_l298_25[9 : 0];
+      _zz_add_result_6_1 = _zz_when_Fp16Ops_l300_25[9 : 0];
     end
   end
 
-  assign when_Fp16Ops_l304_12 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l304_12));
-  assign when_Fp16Ops_l306_12 = ($signed(_zz_when_Fp16Ops_l304_12) <= $signed(8'h0));
-  assign when_Fp16Ops_l172_12 = (when_Fp16Ops_l178_12 && when_Fp16Ops_l180_12);
-  assign when_Fp16Ops_l182_12 = (when_Fp16Ops_l184_12 && when_Fp16Ops_l186_12);
+  assign when_Fp16Ops_l306_12 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l306_12));
+  assign when_Fp16Ops_l308_12 = ($signed(_zz_when_Fp16Ops_l306_12) <= $signed(8'h0));
+  assign when_Fp16Ops_l174_12 = (when_Fp16Ops_l180_12 && when_Fp16Ops_l182_12);
+  assign when_Fp16Ops_l184_12 = (when_Fp16Ops_l186_12 && when_Fp16Ops_l188_12);
   assign add_result_6 = _zz_add_result_6;
-  assign _zz_when_Fp16Ops_l186_19 = {(! b_lanes_6[15]),b_lanes_6[14 : 0]};
-  assign _zz_when_Fp16Ops_l184_13 = (((a_lanes_6[14 : 10] == 5'h0) && (a_lanes_6[9 : 0] != 10'h0)) ? {a_lanes_6[15],15'h0} : a_lanes_6);
-  assign _zz_when_Fp16Ops_l186_20 = (((_zz_when_Fp16Ops_l186_19[14 : 10] == 5'h0) && (_zz_when_Fp16Ops_l186_19[9 : 0] != 10'h0)) ? {_zz_when_Fp16Ops_l186_19[15],15'h0} : _zz_when_Fp16Ops_l186_19);
-  assign _zz_when_Fp16Ops_l173_26 = _zz_when_Fp16Ops_l184_13[15];
-  assign _zz_when_Fp16Ops_l173_27 = _zz_when_Fp16Ops_l186_20[15];
-  assign _zz_when_Fp16Ops_l213_52 = _zz_when_Fp16Ops_l184_13[14 : 10];
-  assign _zz_when_Fp16Ops_l213_53 = _zz_when_Fp16Ops_l186_20[14 : 10];
-  assign when_Fp16Ops_l184_13 = (_zz_when_Fp16Ops_l184_13[14 : 0] == 15'h0);
-  assign when_Fp16Ops_l186_13 = (_zz_when_Fp16Ops_l186_20[14 : 0] == 15'h0);
-  assign when_Fp16Ops_l178_13 = ((_zz_when_Fp16Ops_l184_13[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l184_13[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l180_13 = ((_zz_when_Fp16Ops_l186_20[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_20[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l170_13 = (((_zz_when_Fp16Ops_l184_13[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l184_13[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l186_20[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_20[9 : 0] != 10'h0)));
+  assign _zz_when_Fp16Ops_l188_19 = {(! b_lanes_6[15]),b_lanes_6[14 : 0]};
+  assign _zz_when_Fp16Ops_l186_13 = (((a_lanes_6[14 : 10] == 5'h0) && (a_lanes_6[9 : 0] != 10'h0)) ? {a_lanes_6[15],15'h0} : a_lanes_6);
+  assign _zz_when_Fp16Ops_l188_20 = (((_zz_when_Fp16Ops_l188_19[14 : 10] == 5'h0) && (_zz_when_Fp16Ops_l188_19[9 : 0] != 10'h0)) ? {_zz_when_Fp16Ops_l188_19[15],15'h0} : _zz_when_Fp16Ops_l188_19);
+  assign _zz_when_Fp16Ops_l175_26 = _zz_when_Fp16Ops_l186_13[15];
+  assign _zz_when_Fp16Ops_l175_27 = _zz_when_Fp16Ops_l188_20[15];
+  assign _zz_when_Fp16Ops_l215_52 = _zz_when_Fp16Ops_l186_13[14 : 10];
+  assign _zz_when_Fp16Ops_l215_53 = _zz_when_Fp16Ops_l188_20[14 : 10];
+  assign when_Fp16Ops_l186_13 = (_zz_when_Fp16Ops_l186_13[14 : 0] == 15'h0);
+  assign when_Fp16Ops_l188_13 = (_zz_when_Fp16Ops_l188_20[14 : 0] == 15'h0);
+  assign when_Fp16Ops_l180_13 = ((_zz_when_Fp16Ops_l186_13[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_13[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l182_13 = ((_zz_when_Fp16Ops_l188_20[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l188_20[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l172_13 = (((_zz_when_Fp16Ops_l186_13[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_13[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l188_20[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l188_20[9 : 0] != 10'h0)));
   always @(*) begin
-    if(when_Fp16Ops_l170_13) begin
+    if(when_Fp16Ops_l172_13) begin
       _zz_sub_result_6 = 16'h7e00;
     end else begin
-      if(when_Fp16Ops_l172_13) begin
-        if(when_Fp16Ops_l173_13) begin
+      if(when_Fp16Ops_l174_13) begin
+        if(when_Fp16Ops_l175_13) begin
           _zz_sub_result_6 = 16'h7e00;
         end else begin
-          _zz_sub_result_6 = _zz_when_Fp16Ops_l184_13;
+          _zz_sub_result_6 = _zz_when_Fp16Ops_l186_13;
         end
       end else begin
-        if(when_Fp16Ops_l178_13) begin
-          _zz_sub_result_6 = _zz_when_Fp16Ops_l184_13;
+        if(when_Fp16Ops_l180_13) begin
+          _zz_sub_result_6 = _zz_when_Fp16Ops_l186_13;
         end else begin
-          if(when_Fp16Ops_l180_13) begin
-            _zz_sub_result_6 = _zz_when_Fp16Ops_l186_20;
+          if(when_Fp16Ops_l182_13) begin
+            _zz_sub_result_6 = _zz_when_Fp16Ops_l188_20;
           end else begin
-            if(when_Fp16Ops_l182_13) begin
+            if(when_Fp16Ops_l184_13) begin
               _zz_sub_result_6 = 16'h0;
             end else begin
-              if(when_Fp16Ops_l184_13) begin
-                _zz_sub_result_6 = _zz_when_Fp16Ops_l186_20;
+              if(when_Fp16Ops_l186_13) begin
+                _zz_sub_result_6 = _zz_when_Fp16Ops_l188_20;
               end else begin
-                if(when_Fp16Ops_l186_13) begin
-                  _zz_sub_result_6 = _zz_when_Fp16Ops_l184_13;
+                if(when_Fp16Ops_l188_13) begin
+                  _zz_sub_result_6 = _zz_when_Fp16Ops_l186_13;
                 end else begin
-                  if(when_Fp16Ops_l232_13) begin
+                  if(when_Fp16Ops_l234_13) begin
                     _zz_sub_result_6 = 16'h0;
                   end else begin
-                    if(when_Fp16Ops_l304_13) begin
-                      _zz_sub_result_6 = {{_zz_when_Fp16Ops_l224_55,5'h1f},10'h0};
+                    if(when_Fp16Ops_l306_13) begin
+                      _zz_sub_result_6 = {{_zz_when_Fp16Ops_l226_55,5'h1f},10'h0};
                     end else begin
-                      if(when_Fp16Ops_l306_13) begin
-                        _zz_sub_result_6 = {_zz_when_Fp16Ops_l224_55,15'h0};
+                      if(when_Fp16Ops_l308_13) begin
+                        _zz_sub_result_6 = {_zz_when_Fp16Ops_l226_55,15'h0};
                       end else begin
-                        _zz_sub_result_6 = {{_zz_when_Fp16Ops_l224_55,_zz__zz_sub_result_6},_zz_sub_result_6_1};
+                        _zz_sub_result_6 = {{_zz_when_Fp16Ops_l226_55,_zz__zz_sub_result_6},_zz_sub_result_6_1};
                       end
                     end
                   end
@@ -8944,75 +8944,75 @@ module VecAlu (
     end
   end
 
-  assign when_Fp16Ops_l173_13 = (_zz_when_Fp16Ops_l173_26 != _zz_when_Fp16Ops_l173_27);
-  assign _zz_when_Fp16Ops_l224_52 = {1'b1,_zz_when_Fp16Ops_l184_13[9 : 0]};
-  assign _zz_when_Fp16Ops_l224_53 = {1'b1,_zz_when_Fp16Ops_l186_20[9 : 0]};
-  assign _zz_when_Fp16Ops_l224_54 = ((_zz_when_Fp16Ops_l213_52 < _zz_when_Fp16Ops_l213_53) || ((_zz_when_Fp16Ops_l213_53 == _zz_when_Fp16Ops_l213_52) && (_zz_when_Fp16Ops_l224_52 < _zz_when_Fp16Ops_l224_53)));
-  assign _zz_when_Fp16Ops_l224_55 = (_zz_when_Fp16Ops_l224_54 ? _zz_when_Fp16Ops_l173_27 : _zz_when_Fp16Ops_l173_26);
-  assign _zz_when_Fp16Ops_l213_54 = (_zz_when_Fp16Ops_l224_54 ? _zz_when_Fp16Ops_l213_53 : _zz_when_Fp16Ops_l213_52);
-  assign _zz_when_Fp16Ops_l213_55 = (_zz_when_Fp16Ops_l213_54 - (_zz_when_Fp16Ops_l224_54 ? _zz_when_Fp16Ops_l213_52 : _zz_when_Fp16Ops_l213_53));
-  assign _zz_when_Fp16Ops_l232_39 = {(_zz_when_Fp16Ops_l224_54 ? _zz_when_Fp16Ops_l224_53 : _zz_when_Fp16Ops_l224_52),2'b00};
-  assign when_Fp16Ops_l213_13 = (5'h0d <= _zz_when_Fp16Ops_l213_55);
+  assign when_Fp16Ops_l175_13 = (_zz_when_Fp16Ops_l175_26 != _zz_when_Fp16Ops_l175_27);
+  assign _zz_when_Fp16Ops_l226_52 = {1'b1,_zz_when_Fp16Ops_l186_13[9 : 0]};
+  assign _zz_when_Fp16Ops_l226_53 = {1'b1,_zz_when_Fp16Ops_l188_20[9 : 0]};
+  assign _zz_when_Fp16Ops_l226_54 = ((_zz_when_Fp16Ops_l215_52 < _zz_when_Fp16Ops_l215_53) || ((_zz_when_Fp16Ops_l215_53 == _zz_when_Fp16Ops_l215_52) && (_zz_when_Fp16Ops_l226_52 < _zz_when_Fp16Ops_l226_53)));
+  assign _zz_when_Fp16Ops_l226_55 = (_zz_when_Fp16Ops_l226_54 ? _zz_when_Fp16Ops_l175_27 : _zz_when_Fp16Ops_l175_26);
+  assign _zz_when_Fp16Ops_l215_54 = (_zz_when_Fp16Ops_l226_54 ? _zz_when_Fp16Ops_l215_53 : _zz_when_Fp16Ops_l215_52);
+  assign _zz_when_Fp16Ops_l215_55 = (_zz_when_Fp16Ops_l215_54 - (_zz_when_Fp16Ops_l226_54 ? _zz_when_Fp16Ops_l215_52 : _zz_when_Fp16Ops_l215_53));
+  assign _zz_when_Fp16Ops_l234_39 = {(_zz_when_Fp16Ops_l226_54 ? _zz_when_Fp16Ops_l226_53 : _zz_when_Fp16Ops_l226_52),2'b00};
+  assign when_Fp16Ops_l215_13 = (5'h0d <= _zz_when_Fp16Ops_l215_55);
   always @(*) begin
-    if(when_Fp16Ops_l213_13) begin
-      _zz_when_Fp16Ops_l232_40 = 13'h0;
+    if(when_Fp16Ops_l215_13) begin
+      _zz_when_Fp16Ops_l234_40 = 13'h0;
     end else begin
-      _zz_when_Fp16Ops_l232_40 = ({(_zz_when_Fp16Ops_l224_54 ? _zz_when_Fp16Ops_l224_52 : _zz_when_Fp16Ops_l224_53),2'b00} >>> _zz_when_Fp16Ops_l213_55);
+      _zz_when_Fp16Ops_l234_40 = ({(_zz_when_Fp16Ops_l226_54 ? _zz_when_Fp16Ops_l226_52 : _zz_when_Fp16Ops_l226_53),2'b00} >>> _zz_when_Fp16Ops_l215_55);
     end
   end
 
-  assign when_Fp16Ops_l224_13 = (_zz_when_Fp16Ops_l224_55 != (_zz_when_Fp16Ops_l224_54 ? _zz_when_Fp16Ops_l173_26 : _zz_when_Fp16Ops_l173_27));
+  assign when_Fp16Ops_l226_13 = (_zz_when_Fp16Ops_l226_55 != (_zz_when_Fp16Ops_l226_54 ? _zz_when_Fp16Ops_l175_26 : _zz_when_Fp16Ops_l175_27));
   always @(*) begin
-    if(when_Fp16Ops_l224_13) begin
-      _zz_when_Fp16Ops_l232_41 = (_zz__zz_when_Fp16Ops_l232_41 - _zz__zz_when_Fp16Ops_l232_41_1);
+    if(when_Fp16Ops_l226_13) begin
+      _zz_when_Fp16Ops_l234_41 = (_zz__zz_when_Fp16Ops_l234_41 - _zz__zz_when_Fp16Ops_l234_41_1);
     end else begin
-      _zz_when_Fp16Ops_l232_41 = (_zz__zz_when_Fp16Ops_l232_41_2 + _zz__zz_when_Fp16Ops_l232_41_3);
+      _zz_when_Fp16Ops_l234_41 = (_zz__zz_when_Fp16Ops_l234_41_2 + _zz__zz_when_Fp16Ops_l234_41_3);
     end
   end
 
-  assign when_Fp16Ops_l232_13 = (_zz_when_Fp16Ops_l232_41 == 14'h0);
+  assign when_Fp16Ops_l234_13 = (_zz_when_Fp16Ops_l234_41 == 14'h0);
   always @(*) begin
-    switch_Fp16Ops_l272_13 = 4'b0000;
-    if(when_Fp16Ops_l244_13) begin
-      switch_Fp16Ops_l272_13 = 4'b1101;
+    switch_Fp16Ops_l274_13 = 4'b0000;
+    if(when_Fp16Ops_l246_13) begin
+      switch_Fp16Ops_l274_13 = 4'b1101;
     end else begin
-      if(when_Fp16Ops_l245_13) begin
-        switch_Fp16Ops_l272_13 = 4'b1100;
+      if(when_Fp16Ops_l247_13) begin
+        switch_Fp16Ops_l274_13 = 4'b1100;
       end else begin
-        if(when_Fp16Ops_l246_13) begin
-          switch_Fp16Ops_l272_13 = 4'b1011;
+        if(when_Fp16Ops_l248_13) begin
+          switch_Fp16Ops_l274_13 = 4'b1011;
         end else begin
-          if(when_Fp16Ops_l247_13) begin
-            switch_Fp16Ops_l272_13 = 4'b1010;
+          if(when_Fp16Ops_l249_13) begin
+            switch_Fp16Ops_l274_13 = 4'b1010;
           end else begin
-            if(when_Fp16Ops_l248_13) begin
-              switch_Fp16Ops_l272_13 = 4'b1001;
+            if(when_Fp16Ops_l250_13) begin
+              switch_Fp16Ops_l274_13 = 4'b1001;
             end else begin
-              if(when_Fp16Ops_l249_13) begin
-                switch_Fp16Ops_l272_13 = 4'b1000;
+              if(when_Fp16Ops_l251_13) begin
+                switch_Fp16Ops_l274_13 = 4'b1000;
               end else begin
-                if(when_Fp16Ops_l250_13) begin
-                  switch_Fp16Ops_l272_13 = 4'b0111;
+                if(when_Fp16Ops_l252_13) begin
+                  switch_Fp16Ops_l274_13 = 4'b0111;
                 end else begin
-                  if(when_Fp16Ops_l251_13) begin
-                    switch_Fp16Ops_l272_13 = 4'b0110;
+                  if(when_Fp16Ops_l253_13) begin
+                    switch_Fp16Ops_l274_13 = 4'b0110;
                   end else begin
-                    if(when_Fp16Ops_l252_13) begin
-                      switch_Fp16Ops_l272_13 = 4'b0101;
+                    if(when_Fp16Ops_l254_13) begin
+                      switch_Fp16Ops_l274_13 = 4'b0101;
                     end else begin
-                      if(when_Fp16Ops_l253_13) begin
-                        switch_Fp16Ops_l272_13 = 4'b0100;
+                      if(when_Fp16Ops_l255_13) begin
+                        switch_Fp16Ops_l274_13 = 4'b0100;
                       end else begin
-                        if(when_Fp16Ops_l254_13) begin
-                          switch_Fp16Ops_l272_13 = 4'b0011;
+                        if(when_Fp16Ops_l256_13) begin
+                          switch_Fp16Ops_l274_13 = 4'b0011;
                         end else begin
-                          if(when_Fp16Ops_l255_13) begin
-                            switch_Fp16Ops_l272_13 = 4'b0010;
+                          if(when_Fp16Ops_l257_13) begin
+                            switch_Fp16Ops_l274_13 = 4'b0010;
                           end else begin
-                            if(when_Fp16Ops_l256_13) begin
-                              switch_Fp16Ops_l272_13 = 4'b0001;
+                            if(when_Fp16Ops_l258_13) begin
+                              switch_Fp16Ops_l274_13 = 4'b0001;
                             end else begin
-                              switch_Fp16Ops_l272_13 = 4'b0000;
+                              switch_Fp16Ops_l274_13 = 4'b0000;
                             end
                           end
                         end
@@ -9028,107 +9028,107 @@ module VecAlu (
     end
   end
 
-  assign when_Fp16Ops_l244_13 = _zz_when_Fp16Ops_l232_41[13];
-  assign when_Fp16Ops_l245_13 = _zz_when_Fp16Ops_l232_41[12];
-  assign when_Fp16Ops_l246_13 = _zz_when_Fp16Ops_l232_41[11];
-  assign when_Fp16Ops_l247_13 = _zz_when_Fp16Ops_l232_41[10];
-  assign when_Fp16Ops_l248_13 = _zz_when_Fp16Ops_l232_41[9];
-  assign when_Fp16Ops_l249_13 = _zz_when_Fp16Ops_l232_41[8];
-  assign when_Fp16Ops_l250_13 = _zz_when_Fp16Ops_l232_41[7];
-  assign when_Fp16Ops_l251_13 = _zz_when_Fp16Ops_l232_41[6];
-  assign when_Fp16Ops_l252_13 = _zz_when_Fp16Ops_l232_41[5];
-  assign when_Fp16Ops_l253_13 = _zz_when_Fp16Ops_l232_41[4];
-  assign when_Fp16Ops_l254_13 = _zz_when_Fp16Ops_l232_41[3];
-  assign when_Fp16Ops_l255_13 = _zz_when_Fp16Ops_l232_41[2];
-  assign when_Fp16Ops_l256_13 = _zz_when_Fp16Ops_l232_41[1];
+  assign when_Fp16Ops_l246_13 = _zz_when_Fp16Ops_l234_41[13];
+  assign when_Fp16Ops_l247_13 = _zz_when_Fp16Ops_l234_41[12];
+  assign when_Fp16Ops_l248_13 = _zz_when_Fp16Ops_l234_41[11];
+  assign when_Fp16Ops_l249_13 = _zz_when_Fp16Ops_l234_41[10];
+  assign when_Fp16Ops_l250_13 = _zz_when_Fp16Ops_l234_41[9];
+  assign when_Fp16Ops_l251_13 = _zz_when_Fp16Ops_l234_41[8];
+  assign when_Fp16Ops_l252_13 = _zz_when_Fp16Ops_l234_41[7];
+  assign when_Fp16Ops_l253_13 = _zz_when_Fp16Ops_l234_41[6];
+  assign when_Fp16Ops_l254_13 = _zz_when_Fp16Ops_l234_41[5];
+  assign when_Fp16Ops_l255_13 = _zz_when_Fp16Ops_l234_41[4];
+  assign when_Fp16Ops_l256_13 = _zz_when_Fp16Ops_l234_41[3];
+  assign when_Fp16Ops_l257_13 = _zz_when_Fp16Ops_l234_41[2];
+  assign when_Fp16Ops_l258_13 = _zz_when_Fp16Ops_l234_41[1];
   always @(*) begin
-    case(switch_Fp16Ops_l272_13)
+    case(switch_Fp16Ops_l274_13)
       4'b1101 : begin
-        _zz_when_Fp16Ops_l298_26 = (_zz_when_Fp16Ops_l232_41 >>> 1);
+        _zz_when_Fp16Ops_l300_26 = (_zz_when_Fp16Ops_l234_41 >>> 1);
       end
       4'b1100 : begin
-        _zz_when_Fp16Ops_l298_26 = _zz_when_Fp16Ops_l232_41;
+        _zz_when_Fp16Ops_l300_26 = _zz_when_Fp16Ops_l234_41;
       end
       4'b1011 : begin
-        _zz_when_Fp16Ops_l298_26 = (_zz_when_Fp16Ops_l232_41 <<< 1);
+        _zz_when_Fp16Ops_l300_26 = (_zz_when_Fp16Ops_l234_41 <<< 1);
       end
       4'b1010 : begin
-        _zz_when_Fp16Ops_l298_26 = (_zz_when_Fp16Ops_l232_41 <<< 2);
+        _zz_when_Fp16Ops_l300_26 = (_zz_when_Fp16Ops_l234_41 <<< 2);
       end
       4'b1001 : begin
-        _zz_when_Fp16Ops_l298_26 = (_zz_when_Fp16Ops_l232_41 <<< 3);
+        _zz_when_Fp16Ops_l300_26 = (_zz_when_Fp16Ops_l234_41 <<< 3);
       end
       4'b1000 : begin
-        _zz_when_Fp16Ops_l298_26 = (_zz_when_Fp16Ops_l232_41 <<< 4);
+        _zz_when_Fp16Ops_l300_26 = (_zz_when_Fp16Ops_l234_41 <<< 4);
       end
       4'b0111 : begin
-        _zz_when_Fp16Ops_l298_26 = (_zz_when_Fp16Ops_l232_41 <<< 5);
+        _zz_when_Fp16Ops_l300_26 = (_zz_when_Fp16Ops_l234_41 <<< 5);
       end
       4'b0110 : begin
-        _zz_when_Fp16Ops_l298_26 = (_zz_when_Fp16Ops_l232_41 <<< 6);
+        _zz_when_Fp16Ops_l300_26 = (_zz_when_Fp16Ops_l234_41 <<< 6);
       end
       4'b0101 : begin
-        _zz_when_Fp16Ops_l298_26 = (_zz_when_Fp16Ops_l232_41 <<< 7);
+        _zz_when_Fp16Ops_l300_26 = (_zz_when_Fp16Ops_l234_41 <<< 7);
       end
       4'b0100 : begin
-        _zz_when_Fp16Ops_l298_26 = (_zz_when_Fp16Ops_l232_41 <<< 8);
+        _zz_when_Fp16Ops_l300_26 = (_zz_when_Fp16Ops_l234_41 <<< 8);
       end
       4'b0011 : begin
-        _zz_when_Fp16Ops_l298_26 = (_zz_when_Fp16Ops_l232_41 <<< 9);
+        _zz_when_Fp16Ops_l300_26 = (_zz_when_Fp16Ops_l234_41 <<< 9);
       end
       4'b0010 : begin
-        _zz_when_Fp16Ops_l298_26 = (_zz_when_Fp16Ops_l232_41 <<< 10);
+        _zz_when_Fp16Ops_l300_26 = (_zz_when_Fp16Ops_l234_41 <<< 10);
       end
       4'b0001 : begin
-        _zz_when_Fp16Ops_l298_26 = (_zz_when_Fp16Ops_l232_41 <<< 11);
+        _zz_when_Fp16Ops_l300_26 = (_zz_when_Fp16Ops_l234_41 <<< 11);
       end
       default : begin
-        _zz_when_Fp16Ops_l298_26 = (_zz_when_Fp16Ops_l232_41 <<< 12);
+        _zz_when_Fp16Ops_l300_26 = (_zz_when_Fp16Ops_l234_41 <<< 12);
       end
     endcase
   end
 
-  assign _zz_when_Fp16Ops_l298_27 = (_zz__zz_when_Fp16Ops_l298_27 + _zz__zz_when_Fp16Ops_l298_27_2);
-  assign when_Fp16Ops_l298_13 = _zz_when_Fp16Ops_l298_27[10];
-  assign _zz_when_Fp16Ops_l304_13 = ($signed(_zz__zz_when_Fp16Ops_l304_13) + $signed(_zz__zz_when_Fp16Ops_l304_13_6));
+  assign _zz_when_Fp16Ops_l300_27 = (_zz__zz_when_Fp16Ops_l300_27 + _zz__zz_when_Fp16Ops_l300_27_2);
+  assign when_Fp16Ops_l300_13 = _zz_when_Fp16Ops_l300_27[10];
+  assign _zz_when_Fp16Ops_l306_13 = ($signed(_zz__zz_when_Fp16Ops_l306_13) + $signed(_zz__zz_when_Fp16Ops_l306_13_6));
   always @(*) begin
-    if(when_Fp16Ops_l298_13) begin
+    if(when_Fp16Ops_l300_13) begin
       _zz_sub_result_6_1 = 10'h0;
     end else begin
-      _zz_sub_result_6_1 = _zz_when_Fp16Ops_l298_27[9 : 0];
+      _zz_sub_result_6_1 = _zz_when_Fp16Ops_l300_27[9 : 0];
     end
   end
 
-  assign when_Fp16Ops_l304_13 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l304_13));
-  assign when_Fp16Ops_l306_13 = ($signed(_zz_when_Fp16Ops_l304_13) <= $signed(8'h0));
-  assign when_Fp16Ops_l172_13 = (when_Fp16Ops_l178_13 && when_Fp16Ops_l180_13);
-  assign when_Fp16Ops_l182_13 = (when_Fp16Ops_l184_13 && when_Fp16Ops_l186_13);
+  assign when_Fp16Ops_l306_13 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l306_13));
+  assign when_Fp16Ops_l308_13 = ($signed(_zz_when_Fp16Ops_l306_13) <= $signed(8'h0));
+  assign when_Fp16Ops_l174_13 = (when_Fp16Ops_l180_13 && when_Fp16Ops_l182_13);
+  assign when_Fp16Ops_l184_13 = (when_Fp16Ops_l186_13 && when_Fp16Ops_l188_13);
   assign sub_result_6 = _zz_sub_result_6;
-  assign _zz_when_Fp16Ops_l76_28 = (((a_lanes_6[14 : 10] == 5'h0) && (a_lanes_6[9 : 0] != 10'h0)) ? {a_lanes_6[15],15'h0} : a_lanes_6);
-  assign _zz_when_Fp16Ops_l76_29 = (((b_lanes_6[14 : 10] == 5'h0) && (b_lanes_6[9 : 0] != 10'h0)) ? {b_lanes_6[15],15'h0} : b_lanes_6);
-  assign _zz_mul_result_6_1 = (_zz_when_Fp16Ops_l76_28[15] ^ _zz_when_Fp16Ops_l76_29[15]);
-  assign _zz_when_Fp16Ops_l78_56 = (_zz_when_Fp16Ops_l76_28[14 : 0] == 15'h0);
-  assign _zz_when_Fp16Ops_l78_57 = (_zz_when_Fp16Ops_l76_29[14 : 0] == 15'h0);
-  assign _zz_when_Fp16Ops_l78_58 = ((_zz_when_Fp16Ops_l76_28[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_28[9 : 0] == 10'h0));
-  assign _zz_when_Fp16Ops_l78_59 = ((_zz_when_Fp16Ops_l76_29[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_29[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l76_14 = (((_zz_when_Fp16Ops_l76_28[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_28[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l76_29[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_29[9 : 0] != 10'h0)));
+  assign _zz_when_Fp16Ops_l78_28 = (((a_lanes_6[14 : 10] == 5'h0) && (a_lanes_6[9 : 0] != 10'h0)) ? {a_lanes_6[15],15'h0} : a_lanes_6);
+  assign _zz_when_Fp16Ops_l78_29 = (((b_lanes_6[14 : 10] == 5'h0) && (b_lanes_6[9 : 0] != 10'h0)) ? {b_lanes_6[15],15'h0} : b_lanes_6);
+  assign _zz_mul_result_6_1 = (_zz_when_Fp16Ops_l78_28[15] ^ _zz_when_Fp16Ops_l78_29[15]);
+  assign _zz_when_Fp16Ops_l80_56 = (_zz_when_Fp16Ops_l78_28[14 : 0] == 15'h0);
+  assign _zz_when_Fp16Ops_l80_57 = (_zz_when_Fp16Ops_l78_29[14 : 0] == 15'h0);
+  assign _zz_when_Fp16Ops_l80_58 = ((_zz_when_Fp16Ops_l78_28[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_28[9 : 0] == 10'h0));
+  assign _zz_when_Fp16Ops_l80_59 = ((_zz_when_Fp16Ops_l78_29[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_29[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l78_14 = (((_zz_when_Fp16Ops_l78_28[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_28[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l78_29[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_29[9 : 0] != 10'h0)));
   always @(*) begin
-    if(when_Fp16Ops_l76_14) begin
+    if(when_Fp16Ops_l78_14) begin
       _zz_mul_result_6 = 16'h7e00;
     end else begin
-      if(when_Fp16Ops_l78_14) begin
+      if(when_Fp16Ops_l80_14) begin
         _zz_mul_result_6 = 16'h7e00;
       end else begin
-        if(when_Fp16Ops_l80_14) begin
+        if(when_Fp16Ops_l82_14) begin
           _zz_mul_result_6 = {{_zz_mul_result_6_1,5'h1f},10'h0};
         end else begin
-          if(when_Fp16Ops_l82_14) begin
+          if(when_Fp16Ops_l84_14) begin
             _zz_mul_result_6 = {_zz_mul_result_6_1,15'h0};
           end else begin
-            if(when_Fp16Ops_l128_14) begin
+            if(when_Fp16Ops_l130_14) begin
               _zz_mul_result_6 = {{_zz_mul_result_6_1,5'h1f},10'h0};
             end else begin
-              if(when_Fp16Ops_l130_14) begin
+              if(when_Fp16Ops_l132_14) begin
                 _zz_mul_result_6 = {_zz_mul_result_6_1,15'h0};
               end else begin
                 _zz_mul_result_6 = {{_zz_mul_result_6_1,_zz__zz_mul_result_6},_zz_mul_result_6_2};
@@ -9140,88 +9140,88 @@ module VecAlu (
     end
   end
 
-  assign _zz_when_Fp16Ops_l108_14 = ({1'b1,_zz_when_Fp16Ops_l76_28[9 : 0]} * {1'b1,_zz_when_Fp16Ops_l76_29[9 : 0]});
-  assign when_Fp16Ops_l108_14 = _zz_when_Fp16Ops_l108_14[21];
+  assign _zz_when_Fp16Ops_l110_14 = ({1'b1,_zz_when_Fp16Ops_l78_28[9 : 0]} * {1'b1,_zz_when_Fp16Ops_l78_29[9 : 0]});
+  assign when_Fp16Ops_l110_14 = _zz_when_Fp16Ops_l110_14[21];
   always @(*) begin
-    if(when_Fp16Ops_l108_14) begin
-      _zz_when_Fp16Ops_l121_42 = _zz_when_Fp16Ops_l108_14[20 : 11];
+    if(when_Fp16Ops_l110_14) begin
+      _zz_when_Fp16Ops_l123_42 = _zz_when_Fp16Ops_l110_14[20 : 11];
     end else begin
-      _zz_when_Fp16Ops_l121_42 = _zz_when_Fp16Ops_l108_14[19 : 10];
+      _zz_when_Fp16Ops_l123_42 = _zz_when_Fp16Ops_l110_14[19 : 10];
     end
   end
 
   always @(*) begin
-    if(when_Fp16Ops_l108_14) begin
-      _zz_when_Fp16Ops_l121_43 = _zz_when_Fp16Ops_l108_14[10];
+    if(when_Fp16Ops_l110_14) begin
+      _zz_when_Fp16Ops_l123_43 = _zz_when_Fp16Ops_l110_14[10];
     end else begin
-      _zz_when_Fp16Ops_l121_43 = _zz_when_Fp16Ops_l108_14[9];
+      _zz_when_Fp16Ops_l123_43 = _zz_when_Fp16Ops_l110_14[9];
     end
   end
 
-  assign _zz_when_Fp16Ops_l121_44 = (_zz__zz_when_Fp16Ops_l121_44 + _zz__zz_when_Fp16Ops_l121_44_1);
-  assign when_Fp16Ops_l121_14 = _zz_when_Fp16Ops_l121_44[10];
-  assign _zz_when_Fp16Ops_l128_14 = ($signed(_zz__zz_when_Fp16Ops_l128_14_1) + $signed(_zz__zz_when_Fp16Ops_l128_14_13));
+  assign _zz_when_Fp16Ops_l123_44 = (_zz__zz_when_Fp16Ops_l123_44 + _zz__zz_when_Fp16Ops_l123_44_1);
+  assign when_Fp16Ops_l123_14 = _zz_when_Fp16Ops_l123_44[10];
+  assign _zz_when_Fp16Ops_l130_14 = ($signed(_zz__zz_when_Fp16Ops_l130_14_1) + $signed(_zz__zz_when_Fp16Ops_l130_14_13));
   always @(*) begin
-    if(when_Fp16Ops_l121_14) begin
+    if(when_Fp16Ops_l123_14) begin
       _zz_mul_result_6_2 = 10'h0;
     end else begin
-      _zz_mul_result_6_2 = _zz_when_Fp16Ops_l121_44[9 : 0];
+      _zz_mul_result_6_2 = _zz_when_Fp16Ops_l123_44[9 : 0];
     end
   end
 
-  assign when_Fp16Ops_l128_14 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l128_14));
-  assign when_Fp16Ops_l130_14 = ($signed(_zz_when_Fp16Ops_l128_14) <= $signed(8'h0));
-  assign when_Fp16Ops_l78_14 = ((_zz_when_Fp16Ops_l78_58 && _zz_when_Fp16Ops_l78_57) || (_zz_when_Fp16Ops_l78_56 && _zz_when_Fp16Ops_l78_59));
-  assign when_Fp16Ops_l80_14 = (_zz_when_Fp16Ops_l78_58 || _zz_when_Fp16Ops_l78_59);
-  assign when_Fp16Ops_l82_14 = (_zz_when_Fp16Ops_l78_56 || _zz_when_Fp16Ops_l78_57);
+  assign when_Fp16Ops_l130_14 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l130_14));
+  assign when_Fp16Ops_l132_14 = ($signed(_zz_when_Fp16Ops_l130_14) <= $signed(8'h0));
+  assign when_Fp16Ops_l80_14 = ((_zz_when_Fp16Ops_l80_58 && _zz_when_Fp16Ops_l80_57) || (_zz_when_Fp16Ops_l80_56 && _zz_when_Fp16Ops_l80_59));
+  assign when_Fp16Ops_l82_14 = (_zz_when_Fp16Ops_l80_58 || _zz_when_Fp16Ops_l80_59);
+  assign when_Fp16Ops_l84_14 = (_zz_when_Fp16Ops_l80_56 || _zz_when_Fp16Ops_l80_57);
   assign mul_result_6 = _zz_mul_result_6;
-  assign _zz_when_Fp16Ops_l184_14 = (((a_lanes_7[14 : 10] == 5'h0) && (a_lanes_7[9 : 0] != 10'h0)) ? {a_lanes_7[15],15'h0} : a_lanes_7);
-  assign _zz_when_Fp16Ops_l186_21 = (((b_lanes_7[14 : 10] == 5'h0) && (b_lanes_7[9 : 0] != 10'h0)) ? {b_lanes_7[15],15'h0} : b_lanes_7);
-  assign _zz_when_Fp16Ops_l173_28 = _zz_when_Fp16Ops_l184_14[15];
-  assign _zz_when_Fp16Ops_l173_29 = _zz_when_Fp16Ops_l186_21[15];
-  assign _zz_when_Fp16Ops_l213_56 = _zz_when_Fp16Ops_l184_14[14 : 10];
-  assign _zz_when_Fp16Ops_l213_57 = _zz_when_Fp16Ops_l186_21[14 : 10];
-  assign when_Fp16Ops_l184_14 = (_zz_when_Fp16Ops_l184_14[14 : 0] == 15'h0);
-  assign when_Fp16Ops_l186_14 = (_zz_when_Fp16Ops_l186_21[14 : 0] == 15'h0);
-  assign when_Fp16Ops_l178_14 = ((_zz_when_Fp16Ops_l184_14[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l184_14[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l180_14 = ((_zz_when_Fp16Ops_l186_21[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_21[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l170_14 = (((_zz_when_Fp16Ops_l184_14[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l184_14[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l186_21[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_21[9 : 0] != 10'h0)));
+  assign _zz_when_Fp16Ops_l186_14 = (((a_lanes_7[14 : 10] == 5'h0) && (a_lanes_7[9 : 0] != 10'h0)) ? {a_lanes_7[15],15'h0} : a_lanes_7);
+  assign _zz_when_Fp16Ops_l188_21 = (((b_lanes_7[14 : 10] == 5'h0) && (b_lanes_7[9 : 0] != 10'h0)) ? {b_lanes_7[15],15'h0} : b_lanes_7);
+  assign _zz_when_Fp16Ops_l175_28 = _zz_when_Fp16Ops_l186_14[15];
+  assign _zz_when_Fp16Ops_l175_29 = _zz_when_Fp16Ops_l188_21[15];
+  assign _zz_when_Fp16Ops_l215_56 = _zz_when_Fp16Ops_l186_14[14 : 10];
+  assign _zz_when_Fp16Ops_l215_57 = _zz_when_Fp16Ops_l188_21[14 : 10];
+  assign when_Fp16Ops_l186_14 = (_zz_when_Fp16Ops_l186_14[14 : 0] == 15'h0);
+  assign when_Fp16Ops_l188_14 = (_zz_when_Fp16Ops_l188_21[14 : 0] == 15'h0);
+  assign when_Fp16Ops_l180_14 = ((_zz_when_Fp16Ops_l186_14[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_14[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l182_14 = ((_zz_when_Fp16Ops_l188_21[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l188_21[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l172_14 = (((_zz_when_Fp16Ops_l186_14[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_14[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l188_21[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l188_21[9 : 0] != 10'h0)));
   always @(*) begin
-    if(when_Fp16Ops_l170_14) begin
+    if(when_Fp16Ops_l172_14) begin
       _zz_add_result_7 = 16'h7e00;
     end else begin
-      if(when_Fp16Ops_l172_14) begin
-        if(when_Fp16Ops_l173_14) begin
+      if(when_Fp16Ops_l174_14) begin
+        if(when_Fp16Ops_l175_14) begin
           _zz_add_result_7 = 16'h7e00;
         end else begin
-          _zz_add_result_7 = _zz_when_Fp16Ops_l184_14;
+          _zz_add_result_7 = _zz_when_Fp16Ops_l186_14;
         end
       end else begin
-        if(when_Fp16Ops_l178_14) begin
-          _zz_add_result_7 = _zz_when_Fp16Ops_l184_14;
+        if(when_Fp16Ops_l180_14) begin
+          _zz_add_result_7 = _zz_when_Fp16Ops_l186_14;
         end else begin
-          if(when_Fp16Ops_l180_14) begin
-            _zz_add_result_7 = _zz_when_Fp16Ops_l186_21;
+          if(when_Fp16Ops_l182_14) begin
+            _zz_add_result_7 = _zz_when_Fp16Ops_l188_21;
           end else begin
-            if(when_Fp16Ops_l182_14) begin
+            if(when_Fp16Ops_l184_14) begin
               _zz_add_result_7 = 16'h0;
             end else begin
-              if(when_Fp16Ops_l184_14) begin
-                _zz_add_result_7 = _zz_when_Fp16Ops_l186_21;
+              if(when_Fp16Ops_l186_14) begin
+                _zz_add_result_7 = _zz_when_Fp16Ops_l188_21;
               end else begin
-                if(when_Fp16Ops_l186_14) begin
-                  _zz_add_result_7 = _zz_when_Fp16Ops_l184_14;
+                if(when_Fp16Ops_l188_14) begin
+                  _zz_add_result_7 = _zz_when_Fp16Ops_l186_14;
                 end else begin
-                  if(when_Fp16Ops_l232_14) begin
+                  if(when_Fp16Ops_l234_14) begin
                     _zz_add_result_7 = 16'h0;
                   end else begin
-                    if(when_Fp16Ops_l304_14) begin
-                      _zz_add_result_7 = {{_zz_when_Fp16Ops_l224_59,5'h1f},10'h0};
+                    if(when_Fp16Ops_l306_14) begin
+                      _zz_add_result_7 = {{_zz_when_Fp16Ops_l226_59,5'h1f},10'h0};
                     end else begin
-                      if(when_Fp16Ops_l306_14) begin
-                        _zz_add_result_7 = {_zz_when_Fp16Ops_l224_59,15'h0};
+                      if(when_Fp16Ops_l308_14) begin
+                        _zz_add_result_7 = {_zz_when_Fp16Ops_l226_59,15'h0};
                       end else begin
-                        _zz_add_result_7 = {{_zz_when_Fp16Ops_l224_59,_zz__zz_add_result_7},_zz_add_result_7_1};
+                        _zz_add_result_7 = {{_zz_when_Fp16Ops_l226_59,_zz__zz_add_result_7},_zz_add_result_7_1};
                       end
                     end
                   end
@@ -9234,75 +9234,75 @@ module VecAlu (
     end
   end
 
-  assign when_Fp16Ops_l173_14 = (_zz_when_Fp16Ops_l173_28 != _zz_when_Fp16Ops_l173_29);
-  assign _zz_when_Fp16Ops_l224_56 = {1'b1,_zz_when_Fp16Ops_l184_14[9 : 0]};
-  assign _zz_when_Fp16Ops_l224_57 = {1'b1,_zz_when_Fp16Ops_l186_21[9 : 0]};
-  assign _zz_when_Fp16Ops_l224_58 = ((_zz_when_Fp16Ops_l213_56 < _zz_when_Fp16Ops_l213_57) || ((_zz_when_Fp16Ops_l213_57 == _zz_when_Fp16Ops_l213_56) && (_zz_when_Fp16Ops_l224_56 < _zz_when_Fp16Ops_l224_57)));
-  assign _zz_when_Fp16Ops_l224_59 = (_zz_when_Fp16Ops_l224_58 ? _zz_when_Fp16Ops_l173_29 : _zz_when_Fp16Ops_l173_28);
-  assign _zz_when_Fp16Ops_l213_58 = (_zz_when_Fp16Ops_l224_58 ? _zz_when_Fp16Ops_l213_57 : _zz_when_Fp16Ops_l213_56);
-  assign _zz_when_Fp16Ops_l213_59 = (_zz_when_Fp16Ops_l213_58 - (_zz_when_Fp16Ops_l224_58 ? _zz_when_Fp16Ops_l213_56 : _zz_when_Fp16Ops_l213_57));
-  assign _zz_when_Fp16Ops_l232_42 = {(_zz_when_Fp16Ops_l224_58 ? _zz_when_Fp16Ops_l224_57 : _zz_when_Fp16Ops_l224_56),2'b00};
-  assign when_Fp16Ops_l213_14 = (5'h0d <= _zz_when_Fp16Ops_l213_59);
+  assign when_Fp16Ops_l175_14 = (_zz_when_Fp16Ops_l175_28 != _zz_when_Fp16Ops_l175_29);
+  assign _zz_when_Fp16Ops_l226_56 = {1'b1,_zz_when_Fp16Ops_l186_14[9 : 0]};
+  assign _zz_when_Fp16Ops_l226_57 = {1'b1,_zz_when_Fp16Ops_l188_21[9 : 0]};
+  assign _zz_when_Fp16Ops_l226_58 = ((_zz_when_Fp16Ops_l215_56 < _zz_when_Fp16Ops_l215_57) || ((_zz_when_Fp16Ops_l215_57 == _zz_when_Fp16Ops_l215_56) && (_zz_when_Fp16Ops_l226_56 < _zz_when_Fp16Ops_l226_57)));
+  assign _zz_when_Fp16Ops_l226_59 = (_zz_when_Fp16Ops_l226_58 ? _zz_when_Fp16Ops_l175_29 : _zz_when_Fp16Ops_l175_28);
+  assign _zz_when_Fp16Ops_l215_58 = (_zz_when_Fp16Ops_l226_58 ? _zz_when_Fp16Ops_l215_57 : _zz_when_Fp16Ops_l215_56);
+  assign _zz_when_Fp16Ops_l215_59 = (_zz_when_Fp16Ops_l215_58 - (_zz_when_Fp16Ops_l226_58 ? _zz_when_Fp16Ops_l215_56 : _zz_when_Fp16Ops_l215_57));
+  assign _zz_when_Fp16Ops_l234_42 = {(_zz_when_Fp16Ops_l226_58 ? _zz_when_Fp16Ops_l226_57 : _zz_when_Fp16Ops_l226_56),2'b00};
+  assign when_Fp16Ops_l215_14 = (5'h0d <= _zz_when_Fp16Ops_l215_59);
   always @(*) begin
-    if(when_Fp16Ops_l213_14) begin
-      _zz_when_Fp16Ops_l232_43 = 13'h0;
+    if(when_Fp16Ops_l215_14) begin
+      _zz_when_Fp16Ops_l234_43 = 13'h0;
     end else begin
-      _zz_when_Fp16Ops_l232_43 = ({(_zz_when_Fp16Ops_l224_58 ? _zz_when_Fp16Ops_l224_56 : _zz_when_Fp16Ops_l224_57),2'b00} >>> _zz_when_Fp16Ops_l213_59);
+      _zz_when_Fp16Ops_l234_43 = ({(_zz_when_Fp16Ops_l226_58 ? _zz_when_Fp16Ops_l226_56 : _zz_when_Fp16Ops_l226_57),2'b00} >>> _zz_when_Fp16Ops_l215_59);
     end
   end
 
-  assign when_Fp16Ops_l224_14 = (_zz_when_Fp16Ops_l224_59 != (_zz_when_Fp16Ops_l224_58 ? _zz_when_Fp16Ops_l173_28 : _zz_when_Fp16Ops_l173_29));
+  assign when_Fp16Ops_l226_14 = (_zz_when_Fp16Ops_l226_59 != (_zz_when_Fp16Ops_l226_58 ? _zz_when_Fp16Ops_l175_28 : _zz_when_Fp16Ops_l175_29));
   always @(*) begin
-    if(when_Fp16Ops_l224_14) begin
-      _zz_when_Fp16Ops_l232_44 = (_zz__zz_when_Fp16Ops_l232_44 - _zz__zz_when_Fp16Ops_l232_44_1);
+    if(when_Fp16Ops_l226_14) begin
+      _zz_when_Fp16Ops_l234_44 = (_zz__zz_when_Fp16Ops_l234_44 - _zz__zz_when_Fp16Ops_l234_44_1);
     end else begin
-      _zz_when_Fp16Ops_l232_44 = (_zz__zz_when_Fp16Ops_l232_44_2 + _zz__zz_when_Fp16Ops_l232_44_3);
+      _zz_when_Fp16Ops_l234_44 = (_zz__zz_when_Fp16Ops_l234_44_2 + _zz__zz_when_Fp16Ops_l234_44_3);
     end
   end
 
-  assign when_Fp16Ops_l232_14 = (_zz_when_Fp16Ops_l232_44 == 14'h0);
+  assign when_Fp16Ops_l234_14 = (_zz_when_Fp16Ops_l234_44 == 14'h0);
   always @(*) begin
-    switch_Fp16Ops_l272_14 = 4'b0000;
-    if(when_Fp16Ops_l244_14) begin
-      switch_Fp16Ops_l272_14 = 4'b1101;
+    switch_Fp16Ops_l274_14 = 4'b0000;
+    if(when_Fp16Ops_l246_14) begin
+      switch_Fp16Ops_l274_14 = 4'b1101;
     end else begin
-      if(when_Fp16Ops_l245_14) begin
-        switch_Fp16Ops_l272_14 = 4'b1100;
+      if(when_Fp16Ops_l247_14) begin
+        switch_Fp16Ops_l274_14 = 4'b1100;
       end else begin
-        if(when_Fp16Ops_l246_14) begin
-          switch_Fp16Ops_l272_14 = 4'b1011;
+        if(when_Fp16Ops_l248_14) begin
+          switch_Fp16Ops_l274_14 = 4'b1011;
         end else begin
-          if(when_Fp16Ops_l247_14) begin
-            switch_Fp16Ops_l272_14 = 4'b1010;
+          if(when_Fp16Ops_l249_14) begin
+            switch_Fp16Ops_l274_14 = 4'b1010;
           end else begin
-            if(when_Fp16Ops_l248_14) begin
-              switch_Fp16Ops_l272_14 = 4'b1001;
+            if(when_Fp16Ops_l250_14) begin
+              switch_Fp16Ops_l274_14 = 4'b1001;
             end else begin
-              if(when_Fp16Ops_l249_14) begin
-                switch_Fp16Ops_l272_14 = 4'b1000;
+              if(when_Fp16Ops_l251_14) begin
+                switch_Fp16Ops_l274_14 = 4'b1000;
               end else begin
-                if(when_Fp16Ops_l250_14) begin
-                  switch_Fp16Ops_l272_14 = 4'b0111;
+                if(when_Fp16Ops_l252_14) begin
+                  switch_Fp16Ops_l274_14 = 4'b0111;
                 end else begin
-                  if(when_Fp16Ops_l251_14) begin
-                    switch_Fp16Ops_l272_14 = 4'b0110;
+                  if(when_Fp16Ops_l253_14) begin
+                    switch_Fp16Ops_l274_14 = 4'b0110;
                   end else begin
-                    if(when_Fp16Ops_l252_14) begin
-                      switch_Fp16Ops_l272_14 = 4'b0101;
+                    if(when_Fp16Ops_l254_14) begin
+                      switch_Fp16Ops_l274_14 = 4'b0101;
                     end else begin
-                      if(when_Fp16Ops_l253_14) begin
-                        switch_Fp16Ops_l272_14 = 4'b0100;
+                      if(when_Fp16Ops_l255_14) begin
+                        switch_Fp16Ops_l274_14 = 4'b0100;
                       end else begin
-                        if(when_Fp16Ops_l254_14) begin
-                          switch_Fp16Ops_l272_14 = 4'b0011;
+                        if(when_Fp16Ops_l256_14) begin
+                          switch_Fp16Ops_l274_14 = 4'b0011;
                         end else begin
-                          if(when_Fp16Ops_l255_14) begin
-                            switch_Fp16Ops_l272_14 = 4'b0010;
+                          if(when_Fp16Ops_l257_14) begin
+                            switch_Fp16Ops_l274_14 = 4'b0010;
                           end else begin
-                            if(when_Fp16Ops_l256_14) begin
-                              switch_Fp16Ops_l272_14 = 4'b0001;
+                            if(when_Fp16Ops_l258_14) begin
+                              switch_Fp16Ops_l274_14 = 4'b0001;
                             end else begin
-                              switch_Fp16Ops_l272_14 = 4'b0000;
+                              switch_Fp16Ops_l274_14 = 4'b0000;
                             end
                           end
                         end
@@ -9318,130 +9318,130 @@ module VecAlu (
     end
   end
 
-  assign when_Fp16Ops_l244_14 = _zz_when_Fp16Ops_l232_44[13];
-  assign when_Fp16Ops_l245_14 = _zz_when_Fp16Ops_l232_44[12];
-  assign when_Fp16Ops_l246_14 = _zz_when_Fp16Ops_l232_44[11];
-  assign when_Fp16Ops_l247_14 = _zz_when_Fp16Ops_l232_44[10];
-  assign when_Fp16Ops_l248_14 = _zz_when_Fp16Ops_l232_44[9];
-  assign when_Fp16Ops_l249_14 = _zz_when_Fp16Ops_l232_44[8];
-  assign when_Fp16Ops_l250_14 = _zz_when_Fp16Ops_l232_44[7];
-  assign when_Fp16Ops_l251_14 = _zz_when_Fp16Ops_l232_44[6];
-  assign when_Fp16Ops_l252_14 = _zz_when_Fp16Ops_l232_44[5];
-  assign when_Fp16Ops_l253_14 = _zz_when_Fp16Ops_l232_44[4];
-  assign when_Fp16Ops_l254_14 = _zz_when_Fp16Ops_l232_44[3];
-  assign when_Fp16Ops_l255_14 = _zz_when_Fp16Ops_l232_44[2];
-  assign when_Fp16Ops_l256_14 = _zz_when_Fp16Ops_l232_44[1];
+  assign when_Fp16Ops_l246_14 = _zz_when_Fp16Ops_l234_44[13];
+  assign when_Fp16Ops_l247_14 = _zz_when_Fp16Ops_l234_44[12];
+  assign when_Fp16Ops_l248_14 = _zz_when_Fp16Ops_l234_44[11];
+  assign when_Fp16Ops_l249_14 = _zz_when_Fp16Ops_l234_44[10];
+  assign when_Fp16Ops_l250_14 = _zz_when_Fp16Ops_l234_44[9];
+  assign when_Fp16Ops_l251_14 = _zz_when_Fp16Ops_l234_44[8];
+  assign when_Fp16Ops_l252_14 = _zz_when_Fp16Ops_l234_44[7];
+  assign when_Fp16Ops_l253_14 = _zz_when_Fp16Ops_l234_44[6];
+  assign when_Fp16Ops_l254_14 = _zz_when_Fp16Ops_l234_44[5];
+  assign when_Fp16Ops_l255_14 = _zz_when_Fp16Ops_l234_44[4];
+  assign when_Fp16Ops_l256_14 = _zz_when_Fp16Ops_l234_44[3];
+  assign when_Fp16Ops_l257_14 = _zz_when_Fp16Ops_l234_44[2];
+  assign when_Fp16Ops_l258_14 = _zz_when_Fp16Ops_l234_44[1];
   always @(*) begin
-    case(switch_Fp16Ops_l272_14)
+    case(switch_Fp16Ops_l274_14)
       4'b1101 : begin
-        _zz_when_Fp16Ops_l298_28 = (_zz_when_Fp16Ops_l232_44 >>> 1);
+        _zz_when_Fp16Ops_l300_28 = (_zz_when_Fp16Ops_l234_44 >>> 1);
       end
       4'b1100 : begin
-        _zz_when_Fp16Ops_l298_28 = _zz_when_Fp16Ops_l232_44;
+        _zz_when_Fp16Ops_l300_28 = _zz_when_Fp16Ops_l234_44;
       end
       4'b1011 : begin
-        _zz_when_Fp16Ops_l298_28 = (_zz_when_Fp16Ops_l232_44 <<< 1);
+        _zz_when_Fp16Ops_l300_28 = (_zz_when_Fp16Ops_l234_44 <<< 1);
       end
       4'b1010 : begin
-        _zz_when_Fp16Ops_l298_28 = (_zz_when_Fp16Ops_l232_44 <<< 2);
+        _zz_when_Fp16Ops_l300_28 = (_zz_when_Fp16Ops_l234_44 <<< 2);
       end
       4'b1001 : begin
-        _zz_when_Fp16Ops_l298_28 = (_zz_when_Fp16Ops_l232_44 <<< 3);
+        _zz_when_Fp16Ops_l300_28 = (_zz_when_Fp16Ops_l234_44 <<< 3);
       end
       4'b1000 : begin
-        _zz_when_Fp16Ops_l298_28 = (_zz_when_Fp16Ops_l232_44 <<< 4);
+        _zz_when_Fp16Ops_l300_28 = (_zz_when_Fp16Ops_l234_44 <<< 4);
       end
       4'b0111 : begin
-        _zz_when_Fp16Ops_l298_28 = (_zz_when_Fp16Ops_l232_44 <<< 5);
+        _zz_when_Fp16Ops_l300_28 = (_zz_when_Fp16Ops_l234_44 <<< 5);
       end
       4'b0110 : begin
-        _zz_when_Fp16Ops_l298_28 = (_zz_when_Fp16Ops_l232_44 <<< 6);
+        _zz_when_Fp16Ops_l300_28 = (_zz_when_Fp16Ops_l234_44 <<< 6);
       end
       4'b0101 : begin
-        _zz_when_Fp16Ops_l298_28 = (_zz_when_Fp16Ops_l232_44 <<< 7);
+        _zz_when_Fp16Ops_l300_28 = (_zz_when_Fp16Ops_l234_44 <<< 7);
       end
       4'b0100 : begin
-        _zz_when_Fp16Ops_l298_28 = (_zz_when_Fp16Ops_l232_44 <<< 8);
+        _zz_when_Fp16Ops_l300_28 = (_zz_when_Fp16Ops_l234_44 <<< 8);
       end
       4'b0011 : begin
-        _zz_when_Fp16Ops_l298_28 = (_zz_when_Fp16Ops_l232_44 <<< 9);
+        _zz_when_Fp16Ops_l300_28 = (_zz_when_Fp16Ops_l234_44 <<< 9);
       end
       4'b0010 : begin
-        _zz_when_Fp16Ops_l298_28 = (_zz_when_Fp16Ops_l232_44 <<< 10);
+        _zz_when_Fp16Ops_l300_28 = (_zz_when_Fp16Ops_l234_44 <<< 10);
       end
       4'b0001 : begin
-        _zz_when_Fp16Ops_l298_28 = (_zz_when_Fp16Ops_l232_44 <<< 11);
+        _zz_when_Fp16Ops_l300_28 = (_zz_when_Fp16Ops_l234_44 <<< 11);
       end
       default : begin
-        _zz_when_Fp16Ops_l298_28 = (_zz_when_Fp16Ops_l232_44 <<< 12);
+        _zz_when_Fp16Ops_l300_28 = (_zz_when_Fp16Ops_l234_44 <<< 12);
       end
     endcase
   end
 
-  assign _zz_when_Fp16Ops_l298_29 = (_zz__zz_when_Fp16Ops_l298_29 + _zz__zz_when_Fp16Ops_l298_29_2);
-  assign when_Fp16Ops_l298_14 = _zz_when_Fp16Ops_l298_29[10];
-  assign _zz_when_Fp16Ops_l304_14 = ($signed(_zz__zz_when_Fp16Ops_l304_14) + $signed(_zz__zz_when_Fp16Ops_l304_14_6));
+  assign _zz_when_Fp16Ops_l300_29 = (_zz__zz_when_Fp16Ops_l300_29 + _zz__zz_when_Fp16Ops_l300_29_2);
+  assign when_Fp16Ops_l300_14 = _zz_when_Fp16Ops_l300_29[10];
+  assign _zz_when_Fp16Ops_l306_14 = ($signed(_zz__zz_when_Fp16Ops_l306_14) + $signed(_zz__zz_when_Fp16Ops_l306_14_6));
   always @(*) begin
-    if(when_Fp16Ops_l298_14) begin
+    if(when_Fp16Ops_l300_14) begin
       _zz_add_result_7_1 = 10'h0;
     end else begin
-      _zz_add_result_7_1 = _zz_when_Fp16Ops_l298_29[9 : 0];
+      _zz_add_result_7_1 = _zz_when_Fp16Ops_l300_29[9 : 0];
     end
   end
 
-  assign when_Fp16Ops_l304_14 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l304_14));
-  assign when_Fp16Ops_l306_14 = ($signed(_zz_when_Fp16Ops_l304_14) <= $signed(8'h0));
-  assign when_Fp16Ops_l172_14 = (when_Fp16Ops_l178_14 && when_Fp16Ops_l180_14);
-  assign when_Fp16Ops_l182_14 = (when_Fp16Ops_l184_14 && when_Fp16Ops_l186_14);
+  assign when_Fp16Ops_l306_14 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l306_14));
+  assign when_Fp16Ops_l308_14 = ($signed(_zz_when_Fp16Ops_l306_14) <= $signed(8'h0));
+  assign when_Fp16Ops_l174_14 = (when_Fp16Ops_l180_14 && when_Fp16Ops_l182_14);
+  assign when_Fp16Ops_l184_14 = (when_Fp16Ops_l186_14 && when_Fp16Ops_l188_14);
   assign add_result_7 = _zz_add_result_7;
-  assign _zz_when_Fp16Ops_l186_22 = {(! b_lanes_7[15]),b_lanes_7[14 : 0]};
-  assign _zz_when_Fp16Ops_l184_15 = (((a_lanes_7[14 : 10] == 5'h0) && (a_lanes_7[9 : 0] != 10'h0)) ? {a_lanes_7[15],15'h0} : a_lanes_7);
-  assign _zz_when_Fp16Ops_l186_23 = (((_zz_when_Fp16Ops_l186_22[14 : 10] == 5'h0) && (_zz_when_Fp16Ops_l186_22[9 : 0] != 10'h0)) ? {_zz_when_Fp16Ops_l186_22[15],15'h0} : _zz_when_Fp16Ops_l186_22);
-  assign _zz_when_Fp16Ops_l173_30 = _zz_when_Fp16Ops_l184_15[15];
-  assign _zz_when_Fp16Ops_l173_31 = _zz_when_Fp16Ops_l186_23[15];
-  assign _zz_when_Fp16Ops_l213_60 = _zz_when_Fp16Ops_l184_15[14 : 10];
-  assign _zz_when_Fp16Ops_l213_61 = _zz_when_Fp16Ops_l186_23[14 : 10];
-  assign when_Fp16Ops_l184_15 = (_zz_when_Fp16Ops_l184_15[14 : 0] == 15'h0);
-  assign when_Fp16Ops_l186_15 = (_zz_when_Fp16Ops_l186_23[14 : 0] == 15'h0);
-  assign when_Fp16Ops_l178_15 = ((_zz_when_Fp16Ops_l184_15[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l184_15[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l180_15 = ((_zz_when_Fp16Ops_l186_23[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_23[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l170_15 = (((_zz_when_Fp16Ops_l184_15[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l184_15[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l186_23[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_23[9 : 0] != 10'h0)));
+  assign _zz_when_Fp16Ops_l188_22 = {(! b_lanes_7[15]),b_lanes_7[14 : 0]};
+  assign _zz_when_Fp16Ops_l186_15 = (((a_lanes_7[14 : 10] == 5'h0) && (a_lanes_7[9 : 0] != 10'h0)) ? {a_lanes_7[15],15'h0} : a_lanes_7);
+  assign _zz_when_Fp16Ops_l188_23 = (((_zz_when_Fp16Ops_l188_22[14 : 10] == 5'h0) && (_zz_when_Fp16Ops_l188_22[9 : 0] != 10'h0)) ? {_zz_when_Fp16Ops_l188_22[15],15'h0} : _zz_when_Fp16Ops_l188_22);
+  assign _zz_when_Fp16Ops_l175_30 = _zz_when_Fp16Ops_l186_15[15];
+  assign _zz_when_Fp16Ops_l175_31 = _zz_when_Fp16Ops_l188_23[15];
+  assign _zz_when_Fp16Ops_l215_60 = _zz_when_Fp16Ops_l186_15[14 : 10];
+  assign _zz_when_Fp16Ops_l215_61 = _zz_when_Fp16Ops_l188_23[14 : 10];
+  assign when_Fp16Ops_l186_15 = (_zz_when_Fp16Ops_l186_15[14 : 0] == 15'h0);
+  assign when_Fp16Ops_l188_15 = (_zz_when_Fp16Ops_l188_23[14 : 0] == 15'h0);
+  assign when_Fp16Ops_l180_15 = ((_zz_when_Fp16Ops_l186_15[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_15[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l182_15 = ((_zz_when_Fp16Ops_l188_23[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l188_23[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l172_15 = (((_zz_when_Fp16Ops_l186_15[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l186_15[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l188_23[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l188_23[9 : 0] != 10'h0)));
   always @(*) begin
-    if(when_Fp16Ops_l170_15) begin
+    if(when_Fp16Ops_l172_15) begin
       _zz_sub_result_7 = 16'h7e00;
     end else begin
-      if(when_Fp16Ops_l172_15) begin
-        if(when_Fp16Ops_l173_15) begin
+      if(when_Fp16Ops_l174_15) begin
+        if(when_Fp16Ops_l175_15) begin
           _zz_sub_result_7 = 16'h7e00;
         end else begin
-          _zz_sub_result_7 = _zz_when_Fp16Ops_l184_15;
+          _zz_sub_result_7 = _zz_when_Fp16Ops_l186_15;
         end
       end else begin
-        if(when_Fp16Ops_l178_15) begin
-          _zz_sub_result_7 = _zz_when_Fp16Ops_l184_15;
+        if(when_Fp16Ops_l180_15) begin
+          _zz_sub_result_7 = _zz_when_Fp16Ops_l186_15;
         end else begin
-          if(when_Fp16Ops_l180_15) begin
-            _zz_sub_result_7 = _zz_when_Fp16Ops_l186_23;
+          if(when_Fp16Ops_l182_15) begin
+            _zz_sub_result_7 = _zz_when_Fp16Ops_l188_23;
           end else begin
-            if(when_Fp16Ops_l182_15) begin
+            if(when_Fp16Ops_l184_15) begin
               _zz_sub_result_7 = 16'h0;
             end else begin
-              if(when_Fp16Ops_l184_15) begin
-                _zz_sub_result_7 = _zz_when_Fp16Ops_l186_23;
+              if(when_Fp16Ops_l186_15) begin
+                _zz_sub_result_7 = _zz_when_Fp16Ops_l188_23;
               end else begin
-                if(when_Fp16Ops_l186_15) begin
-                  _zz_sub_result_7 = _zz_when_Fp16Ops_l184_15;
+                if(when_Fp16Ops_l188_15) begin
+                  _zz_sub_result_7 = _zz_when_Fp16Ops_l186_15;
                 end else begin
-                  if(when_Fp16Ops_l232_15) begin
+                  if(when_Fp16Ops_l234_15) begin
                     _zz_sub_result_7 = 16'h0;
                   end else begin
-                    if(when_Fp16Ops_l304_15) begin
-                      _zz_sub_result_7 = {{_zz_when_Fp16Ops_l224_63,5'h1f},10'h0};
+                    if(when_Fp16Ops_l306_15) begin
+                      _zz_sub_result_7 = {{_zz_when_Fp16Ops_l226_63,5'h1f},10'h0};
                     end else begin
-                      if(when_Fp16Ops_l306_15) begin
-                        _zz_sub_result_7 = {_zz_when_Fp16Ops_l224_63,15'h0};
+                      if(when_Fp16Ops_l308_15) begin
+                        _zz_sub_result_7 = {_zz_when_Fp16Ops_l226_63,15'h0};
                       end else begin
-                        _zz_sub_result_7 = {{_zz_when_Fp16Ops_l224_63,_zz__zz_sub_result_7},_zz_sub_result_7_1};
+                        _zz_sub_result_7 = {{_zz_when_Fp16Ops_l226_63,_zz__zz_sub_result_7},_zz_sub_result_7_1};
                       end
                     end
                   end
@@ -9454,75 +9454,75 @@ module VecAlu (
     end
   end
 
-  assign when_Fp16Ops_l173_15 = (_zz_when_Fp16Ops_l173_30 != _zz_when_Fp16Ops_l173_31);
-  assign _zz_when_Fp16Ops_l224_60 = {1'b1,_zz_when_Fp16Ops_l184_15[9 : 0]};
-  assign _zz_when_Fp16Ops_l224_61 = {1'b1,_zz_when_Fp16Ops_l186_23[9 : 0]};
-  assign _zz_when_Fp16Ops_l224_62 = ((_zz_when_Fp16Ops_l213_60 < _zz_when_Fp16Ops_l213_61) || ((_zz_when_Fp16Ops_l213_61 == _zz_when_Fp16Ops_l213_60) && (_zz_when_Fp16Ops_l224_60 < _zz_when_Fp16Ops_l224_61)));
-  assign _zz_when_Fp16Ops_l224_63 = (_zz_when_Fp16Ops_l224_62 ? _zz_when_Fp16Ops_l173_31 : _zz_when_Fp16Ops_l173_30);
-  assign _zz_when_Fp16Ops_l213_62 = (_zz_when_Fp16Ops_l224_62 ? _zz_when_Fp16Ops_l213_61 : _zz_when_Fp16Ops_l213_60);
-  assign _zz_when_Fp16Ops_l213_63 = (_zz_when_Fp16Ops_l213_62 - (_zz_when_Fp16Ops_l224_62 ? _zz_when_Fp16Ops_l213_60 : _zz_when_Fp16Ops_l213_61));
-  assign _zz_when_Fp16Ops_l232_45 = {(_zz_when_Fp16Ops_l224_62 ? _zz_when_Fp16Ops_l224_61 : _zz_when_Fp16Ops_l224_60),2'b00};
-  assign when_Fp16Ops_l213_15 = (5'h0d <= _zz_when_Fp16Ops_l213_63);
+  assign when_Fp16Ops_l175_15 = (_zz_when_Fp16Ops_l175_30 != _zz_when_Fp16Ops_l175_31);
+  assign _zz_when_Fp16Ops_l226_60 = {1'b1,_zz_when_Fp16Ops_l186_15[9 : 0]};
+  assign _zz_when_Fp16Ops_l226_61 = {1'b1,_zz_when_Fp16Ops_l188_23[9 : 0]};
+  assign _zz_when_Fp16Ops_l226_62 = ((_zz_when_Fp16Ops_l215_60 < _zz_when_Fp16Ops_l215_61) || ((_zz_when_Fp16Ops_l215_61 == _zz_when_Fp16Ops_l215_60) && (_zz_when_Fp16Ops_l226_60 < _zz_when_Fp16Ops_l226_61)));
+  assign _zz_when_Fp16Ops_l226_63 = (_zz_when_Fp16Ops_l226_62 ? _zz_when_Fp16Ops_l175_31 : _zz_when_Fp16Ops_l175_30);
+  assign _zz_when_Fp16Ops_l215_62 = (_zz_when_Fp16Ops_l226_62 ? _zz_when_Fp16Ops_l215_61 : _zz_when_Fp16Ops_l215_60);
+  assign _zz_when_Fp16Ops_l215_63 = (_zz_when_Fp16Ops_l215_62 - (_zz_when_Fp16Ops_l226_62 ? _zz_when_Fp16Ops_l215_60 : _zz_when_Fp16Ops_l215_61));
+  assign _zz_when_Fp16Ops_l234_45 = {(_zz_when_Fp16Ops_l226_62 ? _zz_when_Fp16Ops_l226_61 : _zz_when_Fp16Ops_l226_60),2'b00};
+  assign when_Fp16Ops_l215_15 = (5'h0d <= _zz_when_Fp16Ops_l215_63);
   always @(*) begin
-    if(when_Fp16Ops_l213_15) begin
-      _zz_when_Fp16Ops_l232_46 = 13'h0;
+    if(when_Fp16Ops_l215_15) begin
+      _zz_when_Fp16Ops_l234_46 = 13'h0;
     end else begin
-      _zz_when_Fp16Ops_l232_46 = ({(_zz_when_Fp16Ops_l224_62 ? _zz_when_Fp16Ops_l224_60 : _zz_when_Fp16Ops_l224_61),2'b00} >>> _zz_when_Fp16Ops_l213_63);
+      _zz_when_Fp16Ops_l234_46 = ({(_zz_when_Fp16Ops_l226_62 ? _zz_when_Fp16Ops_l226_60 : _zz_when_Fp16Ops_l226_61),2'b00} >>> _zz_when_Fp16Ops_l215_63);
     end
   end
 
-  assign when_Fp16Ops_l224_15 = (_zz_when_Fp16Ops_l224_63 != (_zz_when_Fp16Ops_l224_62 ? _zz_when_Fp16Ops_l173_30 : _zz_when_Fp16Ops_l173_31));
+  assign when_Fp16Ops_l226_15 = (_zz_when_Fp16Ops_l226_63 != (_zz_when_Fp16Ops_l226_62 ? _zz_when_Fp16Ops_l175_30 : _zz_when_Fp16Ops_l175_31));
   always @(*) begin
-    if(when_Fp16Ops_l224_15) begin
-      _zz_when_Fp16Ops_l232_47 = (_zz__zz_when_Fp16Ops_l232_47 - _zz__zz_when_Fp16Ops_l232_47_1);
+    if(when_Fp16Ops_l226_15) begin
+      _zz_when_Fp16Ops_l234_47 = (_zz__zz_when_Fp16Ops_l234_47 - _zz__zz_when_Fp16Ops_l234_47_1);
     end else begin
-      _zz_when_Fp16Ops_l232_47 = (_zz__zz_when_Fp16Ops_l232_47_2 + _zz__zz_when_Fp16Ops_l232_47_3);
+      _zz_when_Fp16Ops_l234_47 = (_zz__zz_when_Fp16Ops_l234_47_2 + _zz__zz_when_Fp16Ops_l234_47_3);
     end
   end
 
-  assign when_Fp16Ops_l232_15 = (_zz_when_Fp16Ops_l232_47 == 14'h0);
+  assign when_Fp16Ops_l234_15 = (_zz_when_Fp16Ops_l234_47 == 14'h0);
   always @(*) begin
-    switch_Fp16Ops_l272_15 = 4'b0000;
-    if(when_Fp16Ops_l244_15) begin
-      switch_Fp16Ops_l272_15 = 4'b1101;
+    switch_Fp16Ops_l274_15 = 4'b0000;
+    if(when_Fp16Ops_l246_15) begin
+      switch_Fp16Ops_l274_15 = 4'b1101;
     end else begin
-      if(when_Fp16Ops_l245_15) begin
-        switch_Fp16Ops_l272_15 = 4'b1100;
+      if(when_Fp16Ops_l247_15) begin
+        switch_Fp16Ops_l274_15 = 4'b1100;
       end else begin
-        if(when_Fp16Ops_l246_15) begin
-          switch_Fp16Ops_l272_15 = 4'b1011;
+        if(when_Fp16Ops_l248_15) begin
+          switch_Fp16Ops_l274_15 = 4'b1011;
         end else begin
-          if(when_Fp16Ops_l247_15) begin
-            switch_Fp16Ops_l272_15 = 4'b1010;
+          if(when_Fp16Ops_l249_15) begin
+            switch_Fp16Ops_l274_15 = 4'b1010;
           end else begin
-            if(when_Fp16Ops_l248_15) begin
-              switch_Fp16Ops_l272_15 = 4'b1001;
+            if(when_Fp16Ops_l250_15) begin
+              switch_Fp16Ops_l274_15 = 4'b1001;
             end else begin
-              if(when_Fp16Ops_l249_15) begin
-                switch_Fp16Ops_l272_15 = 4'b1000;
+              if(when_Fp16Ops_l251_15) begin
+                switch_Fp16Ops_l274_15 = 4'b1000;
               end else begin
-                if(when_Fp16Ops_l250_15) begin
-                  switch_Fp16Ops_l272_15 = 4'b0111;
+                if(when_Fp16Ops_l252_15) begin
+                  switch_Fp16Ops_l274_15 = 4'b0111;
                 end else begin
-                  if(when_Fp16Ops_l251_15) begin
-                    switch_Fp16Ops_l272_15 = 4'b0110;
+                  if(when_Fp16Ops_l253_15) begin
+                    switch_Fp16Ops_l274_15 = 4'b0110;
                   end else begin
-                    if(when_Fp16Ops_l252_15) begin
-                      switch_Fp16Ops_l272_15 = 4'b0101;
+                    if(when_Fp16Ops_l254_15) begin
+                      switch_Fp16Ops_l274_15 = 4'b0101;
                     end else begin
-                      if(when_Fp16Ops_l253_15) begin
-                        switch_Fp16Ops_l272_15 = 4'b0100;
+                      if(when_Fp16Ops_l255_15) begin
+                        switch_Fp16Ops_l274_15 = 4'b0100;
                       end else begin
-                        if(when_Fp16Ops_l254_15) begin
-                          switch_Fp16Ops_l272_15 = 4'b0011;
+                        if(when_Fp16Ops_l256_15) begin
+                          switch_Fp16Ops_l274_15 = 4'b0011;
                         end else begin
-                          if(when_Fp16Ops_l255_15) begin
-                            switch_Fp16Ops_l272_15 = 4'b0010;
+                          if(when_Fp16Ops_l257_15) begin
+                            switch_Fp16Ops_l274_15 = 4'b0010;
                           end else begin
-                            if(when_Fp16Ops_l256_15) begin
-                              switch_Fp16Ops_l272_15 = 4'b0001;
+                            if(when_Fp16Ops_l258_15) begin
+                              switch_Fp16Ops_l274_15 = 4'b0001;
                             end else begin
-                              switch_Fp16Ops_l272_15 = 4'b0000;
+                              switch_Fp16Ops_l274_15 = 4'b0000;
                             end
                           end
                         end
@@ -9538,107 +9538,107 @@ module VecAlu (
     end
   end
 
-  assign when_Fp16Ops_l244_15 = _zz_when_Fp16Ops_l232_47[13];
-  assign when_Fp16Ops_l245_15 = _zz_when_Fp16Ops_l232_47[12];
-  assign when_Fp16Ops_l246_15 = _zz_when_Fp16Ops_l232_47[11];
-  assign when_Fp16Ops_l247_15 = _zz_when_Fp16Ops_l232_47[10];
-  assign when_Fp16Ops_l248_15 = _zz_when_Fp16Ops_l232_47[9];
-  assign when_Fp16Ops_l249_15 = _zz_when_Fp16Ops_l232_47[8];
-  assign when_Fp16Ops_l250_15 = _zz_when_Fp16Ops_l232_47[7];
-  assign when_Fp16Ops_l251_15 = _zz_when_Fp16Ops_l232_47[6];
-  assign when_Fp16Ops_l252_15 = _zz_when_Fp16Ops_l232_47[5];
-  assign when_Fp16Ops_l253_15 = _zz_when_Fp16Ops_l232_47[4];
-  assign when_Fp16Ops_l254_15 = _zz_when_Fp16Ops_l232_47[3];
-  assign when_Fp16Ops_l255_15 = _zz_when_Fp16Ops_l232_47[2];
-  assign when_Fp16Ops_l256_15 = _zz_when_Fp16Ops_l232_47[1];
+  assign when_Fp16Ops_l246_15 = _zz_when_Fp16Ops_l234_47[13];
+  assign when_Fp16Ops_l247_15 = _zz_when_Fp16Ops_l234_47[12];
+  assign when_Fp16Ops_l248_15 = _zz_when_Fp16Ops_l234_47[11];
+  assign when_Fp16Ops_l249_15 = _zz_when_Fp16Ops_l234_47[10];
+  assign when_Fp16Ops_l250_15 = _zz_when_Fp16Ops_l234_47[9];
+  assign when_Fp16Ops_l251_15 = _zz_when_Fp16Ops_l234_47[8];
+  assign when_Fp16Ops_l252_15 = _zz_when_Fp16Ops_l234_47[7];
+  assign when_Fp16Ops_l253_15 = _zz_when_Fp16Ops_l234_47[6];
+  assign when_Fp16Ops_l254_15 = _zz_when_Fp16Ops_l234_47[5];
+  assign when_Fp16Ops_l255_15 = _zz_when_Fp16Ops_l234_47[4];
+  assign when_Fp16Ops_l256_15 = _zz_when_Fp16Ops_l234_47[3];
+  assign when_Fp16Ops_l257_15 = _zz_when_Fp16Ops_l234_47[2];
+  assign when_Fp16Ops_l258_15 = _zz_when_Fp16Ops_l234_47[1];
   always @(*) begin
-    case(switch_Fp16Ops_l272_15)
+    case(switch_Fp16Ops_l274_15)
       4'b1101 : begin
-        _zz_when_Fp16Ops_l298_30 = (_zz_when_Fp16Ops_l232_47 >>> 1);
+        _zz_when_Fp16Ops_l300_30 = (_zz_when_Fp16Ops_l234_47 >>> 1);
       end
       4'b1100 : begin
-        _zz_when_Fp16Ops_l298_30 = _zz_when_Fp16Ops_l232_47;
+        _zz_when_Fp16Ops_l300_30 = _zz_when_Fp16Ops_l234_47;
       end
       4'b1011 : begin
-        _zz_when_Fp16Ops_l298_30 = (_zz_when_Fp16Ops_l232_47 <<< 1);
+        _zz_when_Fp16Ops_l300_30 = (_zz_when_Fp16Ops_l234_47 <<< 1);
       end
       4'b1010 : begin
-        _zz_when_Fp16Ops_l298_30 = (_zz_when_Fp16Ops_l232_47 <<< 2);
+        _zz_when_Fp16Ops_l300_30 = (_zz_when_Fp16Ops_l234_47 <<< 2);
       end
       4'b1001 : begin
-        _zz_when_Fp16Ops_l298_30 = (_zz_when_Fp16Ops_l232_47 <<< 3);
+        _zz_when_Fp16Ops_l300_30 = (_zz_when_Fp16Ops_l234_47 <<< 3);
       end
       4'b1000 : begin
-        _zz_when_Fp16Ops_l298_30 = (_zz_when_Fp16Ops_l232_47 <<< 4);
+        _zz_when_Fp16Ops_l300_30 = (_zz_when_Fp16Ops_l234_47 <<< 4);
       end
       4'b0111 : begin
-        _zz_when_Fp16Ops_l298_30 = (_zz_when_Fp16Ops_l232_47 <<< 5);
+        _zz_when_Fp16Ops_l300_30 = (_zz_when_Fp16Ops_l234_47 <<< 5);
       end
       4'b0110 : begin
-        _zz_when_Fp16Ops_l298_30 = (_zz_when_Fp16Ops_l232_47 <<< 6);
+        _zz_when_Fp16Ops_l300_30 = (_zz_when_Fp16Ops_l234_47 <<< 6);
       end
       4'b0101 : begin
-        _zz_when_Fp16Ops_l298_30 = (_zz_when_Fp16Ops_l232_47 <<< 7);
+        _zz_when_Fp16Ops_l300_30 = (_zz_when_Fp16Ops_l234_47 <<< 7);
       end
       4'b0100 : begin
-        _zz_when_Fp16Ops_l298_30 = (_zz_when_Fp16Ops_l232_47 <<< 8);
+        _zz_when_Fp16Ops_l300_30 = (_zz_when_Fp16Ops_l234_47 <<< 8);
       end
       4'b0011 : begin
-        _zz_when_Fp16Ops_l298_30 = (_zz_when_Fp16Ops_l232_47 <<< 9);
+        _zz_when_Fp16Ops_l300_30 = (_zz_when_Fp16Ops_l234_47 <<< 9);
       end
       4'b0010 : begin
-        _zz_when_Fp16Ops_l298_30 = (_zz_when_Fp16Ops_l232_47 <<< 10);
+        _zz_when_Fp16Ops_l300_30 = (_zz_when_Fp16Ops_l234_47 <<< 10);
       end
       4'b0001 : begin
-        _zz_when_Fp16Ops_l298_30 = (_zz_when_Fp16Ops_l232_47 <<< 11);
+        _zz_when_Fp16Ops_l300_30 = (_zz_when_Fp16Ops_l234_47 <<< 11);
       end
       default : begin
-        _zz_when_Fp16Ops_l298_30 = (_zz_when_Fp16Ops_l232_47 <<< 12);
+        _zz_when_Fp16Ops_l300_30 = (_zz_when_Fp16Ops_l234_47 <<< 12);
       end
     endcase
   end
 
-  assign _zz_when_Fp16Ops_l298_31 = (_zz__zz_when_Fp16Ops_l298_31 + _zz__zz_when_Fp16Ops_l298_31_2);
-  assign when_Fp16Ops_l298_15 = _zz_when_Fp16Ops_l298_31[10];
-  assign _zz_when_Fp16Ops_l304_15 = ($signed(_zz__zz_when_Fp16Ops_l304_15) + $signed(_zz__zz_when_Fp16Ops_l304_15_6));
+  assign _zz_when_Fp16Ops_l300_31 = (_zz__zz_when_Fp16Ops_l300_31 + _zz__zz_when_Fp16Ops_l300_31_2);
+  assign when_Fp16Ops_l300_15 = _zz_when_Fp16Ops_l300_31[10];
+  assign _zz_when_Fp16Ops_l306_15 = ($signed(_zz__zz_when_Fp16Ops_l306_15) + $signed(_zz__zz_when_Fp16Ops_l306_15_6));
   always @(*) begin
-    if(when_Fp16Ops_l298_15) begin
+    if(when_Fp16Ops_l300_15) begin
       _zz_sub_result_7_1 = 10'h0;
     end else begin
-      _zz_sub_result_7_1 = _zz_when_Fp16Ops_l298_31[9 : 0];
+      _zz_sub_result_7_1 = _zz_when_Fp16Ops_l300_31[9 : 0];
     end
   end
 
-  assign when_Fp16Ops_l304_15 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l304_15));
-  assign when_Fp16Ops_l306_15 = ($signed(_zz_when_Fp16Ops_l304_15) <= $signed(8'h0));
-  assign when_Fp16Ops_l172_15 = (when_Fp16Ops_l178_15 && when_Fp16Ops_l180_15);
-  assign when_Fp16Ops_l182_15 = (when_Fp16Ops_l184_15 && when_Fp16Ops_l186_15);
+  assign when_Fp16Ops_l306_15 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l306_15));
+  assign when_Fp16Ops_l308_15 = ($signed(_zz_when_Fp16Ops_l306_15) <= $signed(8'h0));
+  assign when_Fp16Ops_l174_15 = (when_Fp16Ops_l180_15 && when_Fp16Ops_l182_15);
+  assign when_Fp16Ops_l184_15 = (when_Fp16Ops_l186_15 && when_Fp16Ops_l188_15);
   assign sub_result_7 = _zz_sub_result_7;
-  assign _zz_when_Fp16Ops_l76_30 = (((a_lanes_7[14 : 10] == 5'h0) && (a_lanes_7[9 : 0] != 10'h0)) ? {a_lanes_7[15],15'h0} : a_lanes_7);
-  assign _zz_when_Fp16Ops_l76_31 = (((b_lanes_7[14 : 10] == 5'h0) && (b_lanes_7[9 : 0] != 10'h0)) ? {b_lanes_7[15],15'h0} : b_lanes_7);
-  assign _zz_mul_result_7_1 = (_zz_when_Fp16Ops_l76_30[15] ^ _zz_when_Fp16Ops_l76_31[15]);
-  assign _zz_when_Fp16Ops_l78_60 = (_zz_when_Fp16Ops_l76_30[14 : 0] == 15'h0);
-  assign _zz_when_Fp16Ops_l78_61 = (_zz_when_Fp16Ops_l76_31[14 : 0] == 15'h0);
-  assign _zz_when_Fp16Ops_l78_62 = ((_zz_when_Fp16Ops_l76_30[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_30[9 : 0] == 10'h0));
-  assign _zz_when_Fp16Ops_l78_63 = ((_zz_when_Fp16Ops_l76_31[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_31[9 : 0] == 10'h0));
-  assign when_Fp16Ops_l76_15 = (((_zz_when_Fp16Ops_l76_30[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_30[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l76_31[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l76_31[9 : 0] != 10'h0)));
+  assign _zz_when_Fp16Ops_l78_30 = (((a_lanes_7[14 : 10] == 5'h0) && (a_lanes_7[9 : 0] != 10'h0)) ? {a_lanes_7[15],15'h0} : a_lanes_7);
+  assign _zz_when_Fp16Ops_l78_31 = (((b_lanes_7[14 : 10] == 5'h0) && (b_lanes_7[9 : 0] != 10'h0)) ? {b_lanes_7[15],15'h0} : b_lanes_7);
+  assign _zz_mul_result_7_1 = (_zz_when_Fp16Ops_l78_30[15] ^ _zz_when_Fp16Ops_l78_31[15]);
+  assign _zz_when_Fp16Ops_l80_60 = (_zz_when_Fp16Ops_l78_30[14 : 0] == 15'h0);
+  assign _zz_when_Fp16Ops_l80_61 = (_zz_when_Fp16Ops_l78_31[14 : 0] == 15'h0);
+  assign _zz_when_Fp16Ops_l80_62 = ((_zz_when_Fp16Ops_l78_30[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_30[9 : 0] == 10'h0));
+  assign _zz_when_Fp16Ops_l80_63 = ((_zz_when_Fp16Ops_l78_31[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_31[9 : 0] == 10'h0));
+  assign when_Fp16Ops_l78_15 = (((_zz_when_Fp16Ops_l78_30[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_30[9 : 0] != 10'h0)) || ((_zz_when_Fp16Ops_l78_31[14 : 10] == 5'h1f) && (_zz_when_Fp16Ops_l78_31[9 : 0] != 10'h0)));
   always @(*) begin
-    if(when_Fp16Ops_l76_15) begin
+    if(when_Fp16Ops_l78_15) begin
       _zz_mul_result_7 = 16'h7e00;
     end else begin
-      if(when_Fp16Ops_l78_15) begin
+      if(when_Fp16Ops_l80_15) begin
         _zz_mul_result_7 = 16'h7e00;
       end else begin
-        if(when_Fp16Ops_l80_15) begin
+        if(when_Fp16Ops_l82_15) begin
           _zz_mul_result_7 = {{_zz_mul_result_7_1,5'h1f},10'h0};
         end else begin
-          if(when_Fp16Ops_l82_15) begin
+          if(when_Fp16Ops_l84_15) begin
             _zz_mul_result_7 = {_zz_mul_result_7_1,15'h0};
           end else begin
-            if(when_Fp16Ops_l128_15) begin
+            if(when_Fp16Ops_l130_15) begin
               _zz_mul_result_7 = {{_zz_mul_result_7_1,5'h1f},10'h0};
             end else begin
-              if(when_Fp16Ops_l130_15) begin
+              if(when_Fp16Ops_l132_15) begin
                 _zz_mul_result_7 = {_zz_mul_result_7_1,15'h0};
               end else begin
                 _zz_mul_result_7 = {{_zz_mul_result_7_1,_zz__zz_mul_result_7},_zz_mul_result_7_2};
@@ -9650,40 +9650,40 @@ module VecAlu (
     end
   end
 
-  assign _zz_when_Fp16Ops_l108_15 = ({1'b1,_zz_when_Fp16Ops_l76_30[9 : 0]} * {1'b1,_zz_when_Fp16Ops_l76_31[9 : 0]});
-  assign when_Fp16Ops_l108_15 = _zz_when_Fp16Ops_l108_15[21];
+  assign _zz_when_Fp16Ops_l110_15 = ({1'b1,_zz_when_Fp16Ops_l78_30[9 : 0]} * {1'b1,_zz_when_Fp16Ops_l78_31[9 : 0]});
+  assign when_Fp16Ops_l110_15 = _zz_when_Fp16Ops_l110_15[21];
   always @(*) begin
-    if(when_Fp16Ops_l108_15) begin
-      _zz_when_Fp16Ops_l121_45 = _zz_when_Fp16Ops_l108_15[20 : 11];
+    if(when_Fp16Ops_l110_15) begin
+      _zz_when_Fp16Ops_l123_45 = _zz_when_Fp16Ops_l110_15[20 : 11];
     end else begin
-      _zz_when_Fp16Ops_l121_45 = _zz_when_Fp16Ops_l108_15[19 : 10];
+      _zz_when_Fp16Ops_l123_45 = _zz_when_Fp16Ops_l110_15[19 : 10];
     end
   end
 
   always @(*) begin
-    if(when_Fp16Ops_l108_15) begin
-      _zz_when_Fp16Ops_l121_46 = _zz_when_Fp16Ops_l108_15[10];
+    if(when_Fp16Ops_l110_15) begin
+      _zz_when_Fp16Ops_l123_46 = _zz_when_Fp16Ops_l110_15[10];
     end else begin
-      _zz_when_Fp16Ops_l121_46 = _zz_when_Fp16Ops_l108_15[9];
+      _zz_when_Fp16Ops_l123_46 = _zz_when_Fp16Ops_l110_15[9];
     end
   end
 
-  assign _zz_when_Fp16Ops_l121_47 = (_zz__zz_when_Fp16Ops_l121_47 + _zz__zz_when_Fp16Ops_l121_47_1);
-  assign when_Fp16Ops_l121_15 = _zz_when_Fp16Ops_l121_47[10];
-  assign _zz_when_Fp16Ops_l128_15 = ($signed(_zz__zz_when_Fp16Ops_l128_15) + $signed(_zz__zz_when_Fp16Ops_l128_15_12));
+  assign _zz_when_Fp16Ops_l123_47 = (_zz__zz_when_Fp16Ops_l123_47 + _zz__zz_when_Fp16Ops_l123_47_1);
+  assign when_Fp16Ops_l123_15 = _zz_when_Fp16Ops_l123_47[10];
+  assign _zz_when_Fp16Ops_l130_15 = ($signed(_zz__zz_when_Fp16Ops_l130_15) + $signed(_zz__zz_when_Fp16Ops_l130_15_12));
   always @(*) begin
-    if(when_Fp16Ops_l121_15) begin
+    if(when_Fp16Ops_l123_15) begin
       _zz_mul_result_7_2 = 10'h0;
     end else begin
-      _zz_mul_result_7_2 = _zz_when_Fp16Ops_l121_47[9 : 0];
+      _zz_mul_result_7_2 = _zz_when_Fp16Ops_l123_47[9 : 0];
     end
   end
 
-  assign when_Fp16Ops_l128_15 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l128_15));
-  assign when_Fp16Ops_l130_15 = ($signed(_zz_when_Fp16Ops_l128_15) <= $signed(8'h0));
-  assign when_Fp16Ops_l78_15 = ((_zz_when_Fp16Ops_l78_62 && _zz_when_Fp16Ops_l78_61) || (_zz_when_Fp16Ops_l78_60 && _zz_when_Fp16Ops_l78_63));
-  assign when_Fp16Ops_l80_15 = (_zz_when_Fp16Ops_l78_62 || _zz_when_Fp16Ops_l78_63);
-  assign when_Fp16Ops_l82_15 = (_zz_when_Fp16Ops_l78_60 || _zz_when_Fp16Ops_l78_61);
+  assign when_Fp16Ops_l130_15 = ($signed(8'h1f) <= $signed(_zz_when_Fp16Ops_l130_15));
+  assign when_Fp16Ops_l132_15 = ($signed(_zz_when_Fp16Ops_l130_15) <= $signed(8'h0));
+  assign when_Fp16Ops_l80_15 = ((_zz_when_Fp16Ops_l80_62 && _zz_when_Fp16Ops_l80_61) || (_zz_when_Fp16Ops_l80_60 && _zz_when_Fp16Ops_l80_63));
+  assign when_Fp16Ops_l82_15 = (_zz_when_Fp16Ops_l80_62 || _zz_when_Fp16Ops_l80_63);
+  assign when_Fp16Ops_l84_15 = (_zz_when_Fp16Ops_l80_60 || _zz_when_Fp16Ops_l80_61);
   assign mul_result_7 = _zz_mul_result_7;
   assign _zz_max_result_0 = a_lanes_0[15];
   assign _zz_max_result_0_1 = b_lanes_0[15];
