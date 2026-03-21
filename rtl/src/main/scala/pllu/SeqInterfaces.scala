@@ -1,6 +1,7 @@
 package pllu
 
 import spinal.core._
+import spinal.lib._
 
 case class MacInterface(cfg: PlluConfig) extends Bundle {
   val start       = out Bool()
@@ -104,6 +105,20 @@ case class SyncInterface() extends Bundle {
   val msgArrived      = in  Bool()
   val barrierReleased = in  Bool()
   val computeDone     = in  Bits(4 bits)
+}
+
+case class L2Interface() extends Bundle with IMasterSlave {
+  val req    = Bool()
+  val wr     = Bool()
+  val addr   = UInt(23 bits)
+  val wrData = Bits(128 bits)
+  val rdData = Bits(128 bits)
+  val done   = Bool()
+
+  override def asMaster(): Unit = {
+    out(req, wr, addr, wrData)
+    in(rdData, done)
+  }
 }
 
 case class ConfigInterface() extends Bundle {

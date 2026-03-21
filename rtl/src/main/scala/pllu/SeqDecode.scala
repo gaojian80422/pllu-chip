@@ -74,8 +74,12 @@ case class DecodedInst(cfg: PlluConfig) extends Bundle {
   val isOrR        = Bool()
   val isCmpR       = Bool()
 
+  // L2直接访问
+  val isL2LoadV    = Bool()
+  val isL2StoreV   = Bool()
+
   // 聚合控制
-  val isStall      = Bool()   // WAIT_DONE / WAIT_MSG / BARRIER / DMA_WAIT
+  val isStall      = Bool()   // WAIT_DONE / WAIT_MSG / BARRIER / DMA_WAIT / L2_LOAD_V / L2_STORE_V
   val isBranchInst = Bool()   // BRANCH / BRANCH_IF
   val isAlu        = Bool()   // ADD_R ~ CMP_R
 }
@@ -154,6 +158,9 @@ case class SeqDecode(cfg: PlluConfig) extends Component {
   d.isOrR        := False
   d.isCmpR       := False
 
+  d.isL2LoadV    := False
+  d.isL2StoreV   := False
+
   d.isStall      := False
   d.isBranchInst := False
   d.isAlu        := False
@@ -194,6 +201,16 @@ case class SeqDecode(cfg: PlluConfig) extends Component {
       d.isMove      := True
       d.regWriteEn  := True
       d.regWriteSrc := SRC_REG
+    }
+
+    // === L2直接访问 (0x06-0x07) ===
+    is(0x06) {  // L2_LOAD_V dst, src1, imm
+      d.isL2LoadV := True
+      d.isStall   := True
+    }
+    is(0x07) {  // L2_STORE_V src2, src1, imm
+      d.isL2StoreV := True
+      d.isStall    := True
     }
 
     // === 计算触发 (0x08-0x0F) ===
@@ -344,7 +361,7 @@ case class SeqDecode(cfg: PlluConfig) extends Component {
       d.regWriteSrc := SRC_ALU
     }
 
-    // 保留操作码：0x06-0x07, 0x15-0x17, 0x25-0x27, 0x30-0x3F
+    // 保留操作码：0x15-0x17, 0x25-0x27, 0x30-0x3F
     default {
       d.isReserved  := True
       d.isHalt      := True  // 保留指令作为停机处理
