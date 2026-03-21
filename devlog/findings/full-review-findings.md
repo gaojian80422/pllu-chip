@@ -50,6 +50,14 @@
 - DMA 地址约定: sim/RTL 一致但规格文本不准确 (Fix-18)
 - LUT inv_range: sim 用 float32 但硬件用 FP16 (P2, 未修)
 
+### ARGMAX/ARGMIN 结果格式 (P0, 已修复)
+
+RTL Sequencer 从 ReduceUnit 32-bit 结果中取 `[15:0]`（value）写入 R[dst]，但规格要求 R[dst]=index（`[31:16]`）。且 R[dst+1]（value）从未被写入。Python sim 实现正确。
+
+**根因**: ReduceUnit 输出打包为 `[31:16]=index, [15:0]=value`，Sequencer 无条件取低 16-bit，未区分 ARGMAX/ARGMIN 和普通 reduce ops。
+
+**修复**: Sequencer 增加 `isArgOp` 判断选择 `[31:16]` 写 R[dst]，新增 `argWritePending` 延迟写机制（+flushNext bubble）在下一周期写 R[dst+1]=value。
+
 ### 测试覆盖缺口 (Top 5)
 
 1. ISA 编解码无 RTL 级直接测试

@@ -114,6 +114,10 @@ numpy的array/frombuffer/view对批量数据有优势，但对单标量操作（
 
 6 个 Agent 各专注一个维度（计算RTL/控制RTL/存储SoC RTL/Python sim/测试覆盖/外设RTL）并行审查。发现 60+ 问题，其中 P0×4。优势：(1) 每个 Agent 上下文集中，审查深度远超单人全量扫描；(2) 总耗时约 5 分钟（最慢 Agent 决定），6 个 Agent 串行需 30+ 分钟；(3) 交叉验证——readSync 时序问题被 3 个不同 Agent（存储/SoC/控制）独立发现，确认是系统性问题而非孤立 bug。关键经验：为每个 Agent 提供硬件规格文档作为对照基准，并要求按 P0-P3 分级报告，便于后续按优先级分批修复。
 
+## 单写端口 RegFile 的双寄存器写入
+
+ARGMAX/ARGMIN 需要写两个寄存器（R[dst]=index, R[dst+1]=value），但 RegFile 只有单写端口。解决方案：延迟写+pipeline bubble。第一周期正常写回 R[dst]，同时锁存第二个值到 pending 寄存器并用 `flushNext` 插入 bubble；第二周期（bubble 期间）pending 触发写 R[dst+1]，不与任何指令冲突。这比增加双写端口（面积翻倍）或修改 ReduceUnit 接口（改动面大）成本低得多，且 ARGMAX 在推理中调用极低频。
+
 ## readSync 审查清单
 
 全仓库审查发现 5 个模块有 readSync 1 周期延迟遗忘问题。建议新增 SpinalHDL 编码规范：凡使用 `readSync` 的模块，在 grant/done 信号设计时必须确认数据可用时机。检查清单：(1) grant 同周期是否捕获数据？如果是，需要 WAIT_DATA 状态；(2) done 信号是否在数据可用之前发出？如果是，需要延迟 1 拍。
