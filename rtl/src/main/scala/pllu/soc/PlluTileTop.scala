@@ -527,12 +527,29 @@ case class PlluTileTop(cfg: PlluConfig) extends Component {
   dmaController.io.dramGrant  := io.dramGrant
 
   // ==========================================================================
-  // 23. L2 PLLU端口: Phase 1 简化, tie-off
+  // 23. L2 PLLU端口: 将PlluCluster的L2请求连到L2Sram的PLLU端口
+  //     简化仲裁: 取第一个有请求的PLLU (后续需替换为公平仲裁器)
   // ==========================================================================
   l2Sram.io.plluReq    := False
   l2Sram.io.plluWr     := False
   l2Sram.io.plluAddr   := U(0, 23 bits)
   l2Sram.io.plluWrData := B(0, 128 bits)
+
+  for (i <- 0 until cfg.numPllus) {
+    plluCluster.io.l2RdData(i) := l2Sram.io.plluRdData
+    plluCluster.io.l2Done(i)   := False  // 默认: 未完成
+  }
+
+  // 简单优先级仲裁: 编号小的PLLU优先
+  for (i <- (cfg.numPllus - 1) to 0 by -1) {
+    when(plluCluster.io.l2Req(i)) {
+      l2Sram.io.plluReq    := True
+      l2Sram.io.plluWr     := plluCluster.io.l2Wr(i)
+      l2Sram.io.plluAddr   := plluCluster.io.l2Addr(i)
+      l2Sram.io.plluWrData := plluCluster.io.l2WrData(i)
+      plluCluster.io.l2Done(i) := l2Sram.io.plluGrant
+    }
+  }
 
   // ==========================================================================
   // 24. 外部IO连接

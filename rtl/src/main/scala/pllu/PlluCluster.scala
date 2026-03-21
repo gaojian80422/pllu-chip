@@ -1,6 +1,7 @@
 package pllu
 
 import spinal.core._
+import spinal.core.formal._
 
 /** PlluCluster — N个PlluUnit + MeshInterconnect + BarrierTree
   *
@@ -43,6 +44,14 @@ case class PlluCluster(cfg: PlluConfig) extends Component {
     // ========== GlobalCtrl启停 ==========
     val plluStart = in  Bits(cfg.numPllus bits)
     val plluStop  = in  Bits(cfg.numPllus bits)
+
+    // ========== L2直接访问 (各PLLU → L2 SRAM) ==========
+    val l2Req       = out Vec(Bool(),          cfg.numPllus)
+    val l2Wr        = out Vec(Bool(),          cfg.numPllus)
+    val l2Addr      = out Vec(UInt(23 bits),   cfg.numPllus)
+    val l2WrData    = out Vec(Bits(128 bits),  cfg.numPllus)
+    val l2RdData    = in  Vec(Bits(128 bits),  cfg.numPllus)
+    val l2Done      = in  Vec(Bool(),          cfg.numPllus)
 
     // ========== 状态 ==========
     val plluBusy   = out Bits(cfg.numPllus bits)
@@ -152,6 +161,18 @@ case class PlluCluster(cfg: PlluConfig) extends Component {
   }
 
   // ==========================================================================
+  // L2直接访问透传 (Vec形式)
+  // ==========================================================================
+  for (i <- 0 until cfg.numPllus) {
+    io.l2Req(i)        := pllus(i).io.l2Req
+    io.l2Wr(i)         := pllus(i).io.l2Wr
+    io.l2Addr(i)       := pllus(i).io.l2Addr
+    io.l2WrData(i)     := pllus(i).io.l2WrData
+    pllus(i).io.l2RdData := io.l2RdData(i)
+    pllus(i).io.l2Done   := io.l2Done(i)
+  }
+
+  // ==========================================================================
   // GlobalCtrl启停 (Bits逐位分发)
   // ==========================================================================
   for (i <- 0 until cfg.numPllus) {
@@ -171,4 +192,18 @@ case class PlluCluster(cfg: PlluConfig) extends Component {
   }
   io.plluBusy   := busyBits
   io.plluHalted := haltedBits
+
+  // ==========================================================================
+  // 形式验证断言
+  // ==========================================================================
+  GenerationFlags.formal {
+    assumeInitial(clockDomain.isResetActive)
+
+    // 属性4: debugWrEn时恰好一个PLLU被选中写入
+    when(io.debugWrEn) {
+      val wrCount = pllus.map(_.io.debugWrEn.asUInt.resize(log2Up(cfg.numPllus) + 1))
+        .reduce(_ +^ _)
+      assert(wrCount === 1)
+    }
+  }
 }

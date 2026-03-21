@@ -59,6 +59,14 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
     val debugWrEn   = in  Bool()
     val debugRdData = out Bits(32 bits)
 
+    // ========== L2直接访问 (Sequencer → L2 SRAM) ==========
+    val l2Req       = out Bool()
+    val l2Wr        = out Bool()
+    val l2Addr      = out UInt(23 bits)
+    val l2WrData    = out Bits(128 bits)
+    val l2RdData    = in  Bits(128 bits)
+    val l2Done      = in  Bool()
+
     // ========== 状态 ==========
     val busy        = out Bool()
     val halted      = out Bool()
@@ -318,6 +326,16 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
   io.dmaDst2d   := seq.io.dma.dst2dVal
   io.dmaImm2d   := seq.io.dma.imm2d
   seq.io.dma.done := io.dmaDone
+
+  // ==========================================================================
+  // Sequencer → L2 透传到外部IO
+  // ==========================================================================
+  io.l2Req    := seq.io.l2.req
+  io.l2Wr     := seq.io.l2.wr
+  io.l2Addr   := seq.io.l2.addr
+  io.l2WrData := seq.io.l2.wrData
+  seq.io.l2.rdData := io.l2RdData
+  seq.io.l2.done   := io.l2Done
 
   // ==========================================================================
   // MsgInterface 连线

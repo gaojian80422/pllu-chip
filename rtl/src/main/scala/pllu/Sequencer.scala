@@ -1,6 +1,7 @@
 package pllu
 
 import spinal.core._
+import spinal.lib._
 
 /**
   * PLLU Sequencer 顶层模块
@@ -35,6 +36,7 @@ case class Sequencer(cfg: PlluConfig) extends Component {
     val sync    = SyncInterface()
     val msgSend = MsgSendInterface()
     val config  = ConfigInterface()
+    val l2      = master(L2Interface())
   }
 
   // ==================== IRAM ====================
@@ -60,10 +62,17 @@ case class Sequencer(cfg: PlluConfig) extends Component {
   val flushNext = Reg(Bool()) init(False)
 
   // Stall等待机制
-  // stallWait: 0=不等待, 1=DMA_WAIT, 2=WAIT_DONE, 3=WAIT_MSG, 4=BARRIER
+  // stallWait: 0=不等待, 1=DMA_WAIT, 2=WAIT_DONE, 3=WAIT_MSG, 4=BARRIER, 5=L2操作
   val stallWait     = Reg(UInt(3 bits)) init(0)
   val stallWaitMask = Reg(Bits(4 bits)) init(0)  // WAIT_DONE的掩码
   val isStalled     = stallWait =/= 0
+
+  // L2操作锁存寄存器 (stall期间保持请求信号稳定)
+  val l2ReqReg         = Reg(Bool()) init(False)
+  val l2WrReg          = Reg(Bool()) init(False)
+  val l2AddrReg        = Reg(UInt(23 bits)) init(0)
+  val l2L1AddrReg      = Reg(UInt(16 bits)) init(0)  // L2_LOAD_V: L1写目标地址
+  val l2PendingL1Write = Reg(Bool()) init(False)      // L2_LOAD_V: stall结束后需写L1
 
   // ==================== 接口默认值 ====================
   // MAC
@@ -144,6 +153,12 @@ case class Sequencer(cfg: PlluConfig) extends Component {
   io.msgSend.target  := 0
   io.msgSend.msgType := 0
 
+  // L2
+  io.l2.req    := False
+  io.l2.wr     := False
+  io.l2.addr   := 0
+  io.l2.wrData := B(0, 128 bits)
+
   // Config
   io.config.setRoute    := False
   io.config.setLut      := False
@@ -212,8 +227,10 @@ case class Sequencer(cfg: PlluConfig) extends Component {
     pc            := 0
     deValid       := False
     flushNext     := False
-    stallWait     := 0
-    stallWaitMask := 0
+    stallWait        := 0
+    stallWaitMask    := 0
+    l2ReqReg         := False
+    l2PendingL1Write := False
   }
 
   // ==================== Decode 阶段 ====================
@@ -334,6 +351,23 @@ case class Sequencer(cfg: PlluConfig) extends Component {
       is(2) { when((io.sync.computeDone & stallWaitMask) === stallWaitMask) { stallWait := 0 } }
       is(3) { when(io.sync.msgArrived) { stallWait := 0 } }
       is(4) { when(io.sync.barrierReleased) { stallWait := 0 } }
+      is(5) { // L2操作等待
+        // stall期间持续驱动L2请求信号
+        io.l2.req  := l2ReqReg
+        io.l2.wr   := l2WrReg
+        io.l2.addr := l2AddrReg
+        when(io.l2.done) {
+          l2ReqReg := False
+          stallWait := 0
+          when(l2PendingL1Write) {
+            // L2_LOAD_V完成: 将L2读回的128-bit数据写入L1
+            io.l1.writeWord := True
+            io.l1.addr      := l2L1AddrReg
+            io.l1.wdata     := io.l2.rdData(15 downto 0).asSInt  // 写第一个word
+            l2PendingL1Write := False
+          }
+        }
+      }
     }
   }
 
@@ -587,6 +621,40 @@ case class Sequencer(cfg: PlluConfig) extends Component {
       io.msgSend.length  := (src2Val.asUInt.resize(16) |<< 4).resized
       io.msgSend.target  := d.imm(5 downto 0)
       io.msgSend.msgType := d.imm(8 downto 6)
+    }
+
+    // === L2直接访问 ===
+
+    // L2_LOAD_V: 从L2读128-bit向量到L1
+    when(d.isL2LoadV) {
+      val l2Addr = (src1Val.asUInt.resize(23) + immSext.asUInt.resize(23)) |<< 4
+      io.l2.req  := True
+      io.l2.wr   := False
+      io.l2.addr := l2Addr.resized
+      // 锁存请求参数
+      l2ReqReg         := True
+      l2WrReg          := False
+      l2AddrReg        := l2Addr.resized
+      l2PendingL1Write := True
+      l2L1AddrReg      := (dstVal.asUInt.resize(16) |<< 4).resized
+      stallWait        := 5
+    }
+
+    // L2_STORE_V: 将L1的128-bit向量写入L2
+    when(d.isL2StoreV) {
+      val l2Addr = (src1Val.asUInt.resize(23) + immSext.asUInt.resize(23)) |<< 4
+      io.l2.req  := True
+      io.l2.wr   := True
+      io.l2.addr := l2Addr.resized
+      // 从L1读取128-bit向量数据
+      io.l1.readVec := True
+      io.l1.addr    := (src2Val.asUInt.resize(16) |<< 4).resized
+      // 锁存请求参数
+      l2ReqReg         := True
+      l2WrReg          := True
+      l2AddrReg        := l2Addr.resized
+      l2PendingL1Write := False
+      stallWait        := 5
     }
   }
 
