@@ -319,3 +319,13 @@ def test_scale_fp16_inf_handling():
     # 65504 * 2 > 65504 → inf
     for v in result:
         assert np.isinf(v), f"Expected inf, got {v}"
+
+
+def test_lane_mask_8bit():
+    """Test full 8-bit lane mask including upper 4 lanes"""
+    a = np.ones(8, dtype=np.float16)
+    b = np.ones(8, dtype=np.float16) * 2
+    # mask = 0xF0: only lanes 4-7 active
+    result = vec_execute(VecOp.ADD, a, b, lane_mask=0xF0)
+    expected = np.array([0, 0, 0, 0, 3, 3, 3, 3], dtype=np.float16)
+    np.testing.assert_array_equal(result, expected)

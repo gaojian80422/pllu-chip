@@ -138,7 +138,7 @@ class Pllu:
         """VEC_OP: L1读A/B → vec_execute → 结果写回L1"""
         a = np.frombuffer(self.l1.read_block(a_addr, 16), dtype=np.float16)
         b = np.frombuffer(self.l1.read_block(b_addr, 16), dtype=np.float16)
-        result = vec_execute(opcode, a, b)
+        result = vec_execute(opcode, a, b, lane_mask=lane_mask)
         self.l1.write_block(out_addr, np.asarray(result, dtype=np.float16).tobytes())
 
     def _on_lut_exec(self, out_addr: int, in_addr: int, count: int):

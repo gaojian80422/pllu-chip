@@ -192,7 +192,7 @@ class Sequencer:
             cb = self.callbacks.get("vec_op")
             if cb:
                 opcode = imm & 0xF
-                lane_mask = (imm >> 4) & 0xF
+                lane_mask = (imm >> 4) & 0xFF
                 cb(self._read_reg(dst) * 16, self._read_reg(src1) * 16,
                    self._read_reg(src2) * 16, opcode, lane_mask)
 
