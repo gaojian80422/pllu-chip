@@ -1,4 +1,4 @@
-# Phase 1 Sub5 顶层集成 — 发现
+# Phase 1 Sub5 顶层集成 + Phase 1.5 RTL加固 — 发现
 
 ## F1: Sequencer复位态是idle而非halted
 
@@ -71,3 +71,28 @@
 **解决**: 通过cocotb层次路径`dut.riscvSram_1.mem0~mem3`直接写入内存内容（4个byte-lane SRAM），在复位期间完成固件预加载。手写RISC-V机器码（如`lui`+`sw`+`j`）绕过编译器依赖。
 
 **端到端验证路径**: 手写机器码 → RiscvSram → VexRiscv取指 → AXI Interconnect → MmioDecoder → GpioCtrl → io_led，完整覆盖SoC数据通路，仅12个周期即可观察到LED变化。
+
+## F11: MAC_CONFIG ISA编码字段偏移与代码不一致（评审C3）
+
+**现象**: hardware_spec定义MAC_CONFIG imm[3:2]=累加模式, imm[4]=输出模式。但Sequencer代码用imm[2]作accum, imm[3]作outputMode，偏移了1位。
+
+**修复**: `accum := d.imm(3 downto 2).orR`, `outputMode := d.imm(4)`。
+
+**教训**: ISA编码表的位域定义必须与RTL decode逻辑逐位核对。spec review可以捕捉这类问题。
+
+## F12: FeedbackMux config被默认值每周期清零（评审S3）
+
+**现象**: Sequencer的`config.routeVal`只在SET_ROUTE指令执行周期有值，其余周期被默认值覆盖为0。FeedbackMux每个非SET_ROUTE周期路由配置变回全0（所有mux选mac_out）。
+
+**修复**: PlluUnit中增加寄存器锁存路由配置。
+
+**教训**: SpinalHDL默认值+when覆盖模式下，脉冲信号（只持续1周期）不能直接连到需要持续值的端口。凡是"配置类"信号，都需要寄存器锁存。
+
+## F13: 代码评审发现的数据路径简化残留（P3级别）
+
+评审发现3个数据路径简化仍未解决，标记为P3（不阻塞FPGA上板，但影响实际计算正确性）：
+- VecAlu a_data和b_data连同一信号（I1）
+- LUT range_min/max硬连0（I2）
+- MAC 256-bit权重由128-bit重复拼接（S2）
+
+这些需要在FPGA阶段运行真实微程序时修复。
