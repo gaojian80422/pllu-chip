@@ -2,12 +2,14 @@
 
 ## 当前状态
 
-**S8+S9 完成 — RTL 最后 2 大项** (Python 331 tests PASS, Verilog全量编译通过)
+**全仓库审查33项全量修复完成** (Python 331 tests PASS, Verilog全量编译通过)
 
-- S8: DmaController 2D DMA FSM (4新状态: SETUP_2D/ROW_TRANSFER/ROW_WAIT_DATA/ROW_CHECK)
-- S9: PlluFpgaTop 单时钟域版 + PlluAsicTop 骨架 (均含 PlluSocCore 例化+外设stub)
-- PlluFpgaTop: FpgaPll BlackBox + 2FF复位同步器 + LiteDRAM + UART直连 + LED
-- PlluAsicTop: 3时钟域输入 + PlluSocCore + UART + DRAM placeholder
+3个子Spec全部完成:
+- Spec 1 (Python仿真层, 13项): PC环绕/SRAM边界/DMA继承/CAST写回/Reduce上界/MAC FP16精度/SCATTER警告/barrier超时/DMA变量名 + 7个新测试
+- Spec 2 (RTL计算+控制, 9项): lane_mask 8-bit/ARGMAX bubble/VecAlu 2级流水线/LUT 3级流水线/MacArrayV2 8×8脉动阵列(CLZ优化)/性能计数器/FIFO可配/stop机制/ReduceUnit评估
+- Spec 3 (RTL SoC+平台, 11项): DMA_STATUS位布局/FPGA IRAM=128/DECERR/L2 AXI 128-bit/AsyncFifo双时钟/CDC标注/L2 32-bank并行/2D DMA/PlluFpgaTop/PlluAsicTop骨架
+
+hardware_spec.md 更新至 v2.1
 
 ## 下一步
 
@@ -15,19 +17,20 @@ Phase 2: FPGA验证
 - DDR4 MIG IP 接入 (替换 PlluFpgaTop DRAM stub)
 - XDC 约束文件 + Vivado 综合
 - FPGA 板上功能验证 (UART 通信 → IRAM 加载 → 基础指令执行)
+- cocotb RTL 测试适配（VecAlu 2周期/LUT 3周期/MacV2 新接口）
 
 ## 待解决问题
 
 | 问题 | 严重度 | 后续处理 |
 |------|--------|---------|
-| VecAlu/Reduce/LUT 关键路径时序 | P1-时序 | FPGA 综合报告后决定 |
 | SD 控制器响应/数据传输 | P1 | 需要 SD 启动时实现 |
 | PQ k 编码 | P1 | 验证后决定 |
-| DMA_STATUS 位布局 | P2 | P2 批次 |
+| cocotb 测试适配新RTL接口 | P1 | FPGA Phase 2 前 |
+| MAC 脉动阵列权重双缓冲 | P2 | 性能优化 |
 
 ## 已完成
 
-- S8+S9: DmaController 2D DMA FSM(SETUP_2D→ROW_TRANSFER⇄ROW_WAIT_DATA→ROW_CHECK, 继承上次DMA_REQ地址/方向) + PlluFpgaTop(FpgaPll+2FF复位+LiteDRAM+UART+LED, fpga配置8 PLLUs) + PlluAsicTop骨架(3时钟域+PlluSocCore+DRAM placeholder), 全量Verilog编译PASS+331 tests PASS
+- 全仓库审查33项全量修复: Spec1(Python仿真8 bug+5测试) + Spec2(RTL P0×2+VecAlu流水线+LUT流水线+MacV2脉动阵列+计数器/FIFO/stop) + Spec3(DMA_STATUS+FPGA IRAM+DECERR+L2 AXI+AsyncFifo+CDC+L2 32-bank+2D DMA+PlluFpgaTop+PlluAsicTop), 331 tests PASS, hardware_spec v2.1
 - 全仓库审查修复(20项): P0×4(DMA描述符off-by-one+AXI仲裁器地址丢失+VEC_OP lane_mask 8-bit+ISA编码修正) + P1×16(DMA读时序WAIT_DATA+WAIT_DMA功能链+L2 AXI grant检查+PlluL2Bridge读延迟+L1 debug/RMW冲突+L2_STORE_V seqGrant+Sequencer同步信号锁存+LOOP_START errorReg+ReduceUnit fp16_gt统一+FP16 denorm flush-to-zero+PQ负数比较+UART FIFO竞争+UART IRQ 9源+L2 stall唤醒+ARGMAX结果格式修正+硬件规格更新), 303 tests PASS
 - 未解决问题修复(4项): ReduceUnit fp16Add升级为Fp16Ops.fp16_add + DMA超时机制(20-bit可配+sticky error+read-to-clear) + RISC-V DRAM接入LiteDRAM(删stub+io.rvDramAxi) + 中断映射修正(bit4=TempAlert+bit5=Watchdog+新增TempAlert模块+GlobalCtrl TEMP_THRESHOLD@0x38), 全量回归PASS
 - SoC平台分层解耦: PlluTileTop→PlluSocCore+PlluSimTop(三层分离)+PhysicalPorts(DramPort/SdPort/SpiPort)+SD/SPI真实连接+GbE AxiLite预留+FpgaTop/AsicTop骨架, 全量测试PASS
