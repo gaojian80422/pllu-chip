@@ -61,6 +61,11 @@ case class DmaController(cfg: PlluConfig) extends Component {
     val l1RdData = in  Bits(128 bits)
     val l1Grant  = in  Bool()
 
+    // 超时配置 (MMIO)
+    val timeoutCfg        = in  UInt(20 bits)   // 超时周期数, 0=禁用
+    val timeoutError      = out Bool()           // 超时标志 (sticky)
+    val clearTimeoutError = in  Bool()           // 清除脉冲 (RISC-V 读 DMA_ERROR 时)
+
     // 状态
     val busy     = out Bool()
     val queueCnt = out UInt(log2Up(dmaQueueDepth + 1) bits)
@@ -119,6 +124,18 @@ case class DmaController(cfg: PlluConfig) extends Component {
   }
 
   val state = Reg(DmaState()) init(DmaState.IDLE)
+
+  // ===========================================================================
+  // 超时计数器
+  // ===========================================================================
+  val timeoutCounter = Reg(UInt(20 bits)) init(0)
+  val timeoutErrorReg = Reg(Bool()) init(False)
+  io.timeoutError := timeoutErrorReg
+
+  // 超时错误是 sticky 的，由外部 clearTimeoutError 信号清除
+  when(io.clearTimeoutError) {
+    timeoutErrorReg := False
+  }
 
   // 当前描述符 (出队后锁存)
   val curDesc = Reg(DmaDescriptor())
@@ -223,11 +240,16 @@ case class DmaController(cfg: PlluConfig) extends Component {
 
       bytesRemaining := (desc.length << 4).resize(14 bits)  // length × 16
       readPhase := True  // 开始时先读
+      timeoutCounter := io.timeoutCfg  // 初始化超时计数器
       state := DmaState.TRANSFER
     }
 
     is(DmaState.TRANSFER) {
       when(bytesRemaining === 0) {
+        state := DmaState.DONE
+      } elsewhen(io.timeoutCfg =/= 0 && timeoutCounter === 0) {
+        // 超时: 放弃传输，回 DONE
+        timeoutErrorReg := True
         state := DmaState.DONE
       } otherwise {
         switch(curDesc.direction) {
@@ -340,6 +362,13 @@ case class DmaController(cfg: PlluConfig) extends Component {
             }
           }
         }
+        // 超时计数器: 有 grant 重载，无 grant 递减
+        val anyGrant = io.dramGrant || io.l2Grant || io.l1Grant
+        when(anyGrant) {
+          timeoutCounter := io.timeoutCfg
+        } elsewhen(io.timeoutCfg =/= 0 && timeoutCounter =/= 0) {
+          timeoutCounter := timeoutCounter - 1
+        }
       }
     }
 
@@ -368,6 +397,11 @@ case class DmaController(cfg: PlluConfig) extends Component {
     // IDLE 且队列空 → 不 busy
     when(state === DmaState.IDLE && queueEmpty) {
       assert(!io.busy)
+    }
+
+    // 超时启用时, TRANSFER 状态有界退出
+    when(state === DmaState.TRANSFER && io.timeoutCfg =/= 0) {
+      assert(timeoutCounter <= io.timeoutCfg)
     }
 
     // wrPtr 和 rdPtr 范围 (dmaQueueDepth 为 2^n 时由位宽保证)

@@ -47,6 +47,8 @@ async def reset_dut(dut):
     dut.io_l1RdData.value = 0
     dut.io_l1Grant.value = 0
     dut.io_plluId.value = 0
+    dut.io_timeoutCfg.value = 0
+    dut.io_clearTimeoutError.value = 0
     await RisingEdge(dut.clk)
     await RisingEdge(dut.clk)
     dut.reset.value = 0
@@ -414,3 +416,82 @@ async def test_fsm_states(dut):
     assert saw_idle_again, "应回到 IDLE (busy=0)"
 
     dut._log.info("test_fsm_states PASSED")
+
+
+@cocotb.test()
+async def test_timeout_triggers_on_no_grant(dut):
+    """grant 持续为 0 时，超时后 FSM 回 IDLE + timeoutError 置位"""
+    await reset_dut(dut)
+
+    # 配置超时: 50 周期
+    dut.io_timeoutCfg.value = 50
+
+    # 提交 DMA 请求 (方向 0: DRAM→L1)
+    await submit_dma_req(dut, 0, 0, 1, 0, 0)
+
+    # 不给任何 grant
+    dut.io_dramGrant.value = 0
+    dut.io_l1Grant.value = 0
+
+    # 等待超时 (50 + margin)
+    for _ in range(100):
+        await RisingEdge(dut.clk)
+
+    # 验证: FSM 回到 IDLE
+    await wait_idle(dut, max_cycles=50)
+
+    # 验证: timeoutError 被置位 (sticky)
+    assert int(dut.io_timeoutError.value) == 1, "timeoutError should be set after timeout"
+    dut._log.info("test_timeout_triggers_on_no_grant PASSED")
+
+
+@cocotb.test()
+async def test_normal_transfer_no_timeout(dut):
+    """正常传输不触发超时"""
+    await reset_dut(dut)
+
+    # 配置超时: 50 周期
+    dut.io_timeoutCfg.value = 50
+
+    # 写基地址
+    await write_base_reg(dut, sel=0, value=0x1000)
+
+    # 提交请求
+    await submit_dma_req(dut, 0, 0, 1, 0, 0)
+
+    # 给 grant: 模拟正常传输
+    for _ in range(30):
+        await RisingEdge(dut.clk)
+        dut.io_dramGrant.value = 1
+        await RisingEdge(dut.clk)
+        dut.io_dramGrant.value = 0
+        dut.io_l1Grant.value = 1
+        await RisingEdge(dut.clk)
+        dut.io_l1Grant.value = 0
+
+    await wait_idle(dut, max_cycles=200)
+
+    # 验证: 无超时错误
+    assert int(dut.io_timeoutError.value) == 0, "timeoutError should NOT be set"
+    dut._log.info("test_normal_transfer_no_timeout PASSED")
+
+
+@cocotb.test()
+async def test_timeout_disabled_when_zero(dut):
+    """timeoutCfg=0 时超时禁用，FSM 永远等待 grant"""
+    await reset_dut(dut)
+
+    # 超时禁用
+    dut.io_timeoutCfg.value = 0
+
+    # 提交请求
+    await submit_dma_req(dut, 0, 0, 1, 0, 0)
+
+    # 不给 grant, 等待 200 周期
+    for _ in range(200):
+        await RisingEdge(dut.clk)
+
+    # 验证: FSM 仍在 TRANSFER（未超时退出）
+    assert int(dut.io_busy.value) == 1, "DMA should still be busy (no timeout)"
+    assert int(dut.io_timeoutError.value) == 0, "timeoutError should NOT be set"
+    dut._log.info("test_timeout_disabled_when_zero PASSED")

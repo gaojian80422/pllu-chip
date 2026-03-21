@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : DmaController
-// Git hash  : 9cfbc518144097384f803537f5ececbd9011be0c
+// Git hash  : 72ce3446908804dc444aa352e21d5a6e0d95f397
 
 `timescale 1ns/1ps
 
@@ -35,6 +35,9 @@ module DmaController (
   output reg  [127:0]  io_l1WrData,
   input  wire [127:0]  io_l1RdData,
   input  wire          io_l1Grant,
+  input  wire [19:0]   io_timeoutCfg,
+  output wire          io_timeoutError,
+  input  wire          io_clearTimeoutError,
   output wire          io_busy,
   output wire [5:0]    io_queueCnt,
   input  wire [5:0]    io_plluId,
@@ -65,7 +68,7 @@ module DmaController (
   reg        [31:0]   baseRegs_0;
   reg        [31:0]   baseRegs_1;
   reg        [31:0]   baseRegs_2;
-  wire                when_DmaController_l76;
+  wire                when_DmaController_l81;
   wire       [3:0]    _zz_2;
   reg        [4:0]    wrPtr;
   reg        [4:0]    rdPtr;
@@ -74,6 +77,8 @@ module DmaController (
   wire                queueEmpty;
   wire                enqueue;
   reg        [2:0]    state;
+  reg        [19:0]   timeoutCounter;
+  reg                 timeoutErrorReg;
   reg        [15:0]   curDesc_srcOffset;
   reg        [15:0]   curDesc_dstAddr;
   reg        [9:0]    curDesc_length;
@@ -92,16 +97,19 @@ module DmaController (
   reg        [127:0]  readDataBuf;
   reg                 readPhase;
   reg                 dequeued;
-  wire                when_DmaController_l161;
-  wire                when_DmaController_l165;
-  wire                when_DmaController_l174;
+  wire                when_DmaController_l178;
+  wire                when_DmaController_l182;
+  wire                when_DmaController_l191;
   wire       [31:0]   _zz_dramAddrReg;
   wire       [15:0]   _zz_l1AddrReg;
-  wire                when_DmaController_l194;
+  wire                when_DmaController_l211;
   wire       [31:0]   _zz_dramAddrReg_1;
-  wire                when_DmaController_l205;
-  wire                when_DmaController_l230;
-  wire                when_DmaController_l354;
+  wire                when_DmaController_l222;
+  wire                when_DmaController_l248;
+  wire                when_DmaController_l367;
+  wire                when_DmaController_l369;
+  wire                when_DmaController_l250;
+  wire                when_DmaController_l383;
   `ifndef SYNTHESIS
   reg [111:0] state_string;
   `endif
@@ -167,12 +175,13 @@ module DmaController (
     end
   end
 
-  assign when_DmaController_l76 = (io_baseRegWr && (io_baseRegSel < 2'b11));
+  assign when_DmaController_l81 = (io_baseRegWr && (io_baseRegSel < 2'b11));
   assign _zz_2 = ({3'd0,1'b1} <<< io_baseRegSel);
   assign queueFull = (count == 6'h20);
   assign queueEmpty = (count == 6'h0);
   assign io_queueCnt = count;
   assign enqueue = (io_req && (! queueFull));
+  assign io_timeoutError = timeoutErrorReg;
   assign _zz_readData_srcOffset = queue_spinal_port1;
   assign readData_srcOffset = _zz_readData_srcOffset[15 : 0];
   assign readData_dstAddr = _zz_readData_srcOffset[31 : 16];
@@ -189,23 +198,25 @@ module DmaController (
       DmaState_DISPATCH_SETUP : begin
       end
       DmaState_TRANSFER : begin
-        if(!when_DmaController_l230) begin
-          case(curDesc_direction)
-            2'b00 : begin
-              if(readPhase) begin
-                io_dramReq = 1'b1;
+        if(!when_DmaController_l248) begin
+          if(!when_DmaController_l250) begin
+            case(curDesc_direction)
+              2'b00 : begin
+                if(readPhase) begin
+                  io_dramReq = 1'b1;
+                end
               end
-            end
-            2'b01 : begin
-              if(!readPhase) begin
-                io_dramReq = 1'b1;
+              2'b01 : begin
+                if(!readPhase) begin
+                  io_dramReq = 1'b1;
+                end
               end
-            end
-            2'b10 : begin
-            end
-            default : begin
-            end
-          endcase
+              2'b10 : begin
+              end
+              default : begin
+              end
+            endcase
+          end
         end
       end
       default : begin
@@ -223,23 +234,25 @@ module DmaController (
       DmaState_DISPATCH_SETUP : begin
       end
       DmaState_TRANSFER : begin
-        if(!when_DmaController_l230) begin
-          case(curDesc_direction)
-            2'b00 : begin
-              if(readPhase) begin
-                io_dramWr = 1'b0;
+        if(!when_DmaController_l248) begin
+          if(!when_DmaController_l250) begin
+            case(curDesc_direction)
+              2'b00 : begin
+                if(readPhase) begin
+                  io_dramWr = 1'b0;
+                end
               end
-            end
-            2'b01 : begin
-              if(!readPhase) begin
-                io_dramWr = 1'b1;
+              2'b01 : begin
+                if(!readPhase) begin
+                  io_dramWr = 1'b1;
+                end
               end
-            end
-            2'b10 : begin
-            end
-            default : begin
-            end
-          endcase
+              2'b10 : begin
+              end
+              default : begin
+              end
+            endcase
+          end
         end
       end
       default : begin
@@ -257,23 +270,25 @@ module DmaController (
       DmaState_DISPATCH_SETUP : begin
       end
       DmaState_TRANSFER : begin
-        if(!when_DmaController_l230) begin
-          case(curDesc_direction)
-            2'b00 : begin
-              if(readPhase) begin
-                io_dramAddr = dramAddrReg;
+        if(!when_DmaController_l248) begin
+          if(!when_DmaController_l250) begin
+            case(curDesc_direction)
+              2'b00 : begin
+                if(readPhase) begin
+                  io_dramAddr = dramAddrReg;
+                end
               end
-            end
-            2'b01 : begin
-              if(!readPhase) begin
-                io_dramAddr = dramAddrReg;
+              2'b01 : begin
+                if(!readPhase) begin
+                  io_dramAddr = dramAddrReg;
+                end
               end
-            end
-            2'b10 : begin
-            end
-            default : begin
-            end
-          endcase
+              2'b10 : begin
+              end
+              default : begin
+              end
+            endcase
+          end
         end
       end
       default : begin
@@ -291,20 +306,22 @@ module DmaController (
       DmaState_DISPATCH_SETUP : begin
       end
       DmaState_TRANSFER : begin
-        if(!when_DmaController_l230) begin
-          case(curDesc_direction)
-            2'b00 : begin
-            end
-            2'b01 : begin
-              if(!readPhase) begin
-                io_dramWrData = readDataBuf;
+        if(!when_DmaController_l248) begin
+          if(!when_DmaController_l250) begin
+            case(curDesc_direction)
+              2'b00 : begin
               end
-            end
-            2'b10 : begin
-            end
-            default : begin
-            end
-          endcase
+              2'b01 : begin
+                if(!readPhase) begin
+                  io_dramWrData = readDataBuf;
+                end
+              end
+              2'b10 : begin
+              end
+              default : begin
+              end
+            endcase
+          end
         end
       end
       default : begin
@@ -322,23 +339,25 @@ module DmaController (
       DmaState_DISPATCH_SETUP : begin
       end
       DmaState_TRANSFER : begin
-        if(!when_DmaController_l230) begin
-          case(curDesc_direction)
-            2'b00 : begin
-            end
-            2'b01 : begin
-            end
-            2'b10 : begin
-              if(readPhase) begin
-                io_l2Req = 1'b1;
+        if(!when_DmaController_l248) begin
+          if(!when_DmaController_l250) begin
+            case(curDesc_direction)
+              2'b00 : begin
               end
-            end
-            default : begin
-              if(!readPhase) begin
-                io_l2Req = 1'b1;
+              2'b01 : begin
               end
-            end
-          endcase
+              2'b10 : begin
+                if(readPhase) begin
+                  io_l2Req = 1'b1;
+                end
+              end
+              default : begin
+                if(!readPhase) begin
+                  io_l2Req = 1'b1;
+                end
+              end
+            endcase
+          end
         end
       end
       default : begin
@@ -356,23 +375,25 @@ module DmaController (
       DmaState_DISPATCH_SETUP : begin
       end
       DmaState_TRANSFER : begin
-        if(!when_DmaController_l230) begin
-          case(curDesc_direction)
-            2'b00 : begin
-            end
-            2'b01 : begin
-            end
-            2'b10 : begin
-              if(readPhase) begin
-                io_l2Wr = 1'b0;
+        if(!when_DmaController_l248) begin
+          if(!when_DmaController_l250) begin
+            case(curDesc_direction)
+              2'b00 : begin
               end
-            end
-            default : begin
-              if(!readPhase) begin
-                io_l2Wr = 1'b1;
+              2'b01 : begin
               end
-            end
-          endcase
+              2'b10 : begin
+                if(readPhase) begin
+                  io_l2Wr = 1'b0;
+                end
+              end
+              default : begin
+                if(!readPhase) begin
+                  io_l2Wr = 1'b1;
+                end
+              end
+            endcase
+          end
         end
       end
       default : begin
@@ -390,23 +411,25 @@ module DmaController (
       DmaState_DISPATCH_SETUP : begin
       end
       DmaState_TRANSFER : begin
-        if(!when_DmaController_l230) begin
-          case(curDesc_direction)
-            2'b00 : begin
-            end
-            2'b01 : begin
-            end
-            2'b10 : begin
-              if(readPhase) begin
-                io_l2Addr = l2AddrReg;
+        if(!when_DmaController_l248) begin
+          if(!when_DmaController_l250) begin
+            case(curDesc_direction)
+              2'b00 : begin
               end
-            end
-            default : begin
-              if(!readPhase) begin
-                io_l2Addr = l2AddrReg;
+              2'b01 : begin
               end
-            end
-          endcase
+              2'b10 : begin
+                if(readPhase) begin
+                  io_l2Addr = l2AddrReg;
+                end
+              end
+              default : begin
+                if(!readPhase) begin
+                  io_l2Addr = l2AddrReg;
+                end
+              end
+            endcase
+          end
         end
       end
       default : begin
@@ -424,20 +447,22 @@ module DmaController (
       DmaState_DISPATCH_SETUP : begin
       end
       DmaState_TRANSFER : begin
-        if(!when_DmaController_l230) begin
-          case(curDesc_direction)
-            2'b00 : begin
-            end
-            2'b01 : begin
-            end
-            2'b10 : begin
-            end
-            default : begin
-              if(!readPhase) begin
-                io_l2WrData = readDataBuf;
+        if(!when_DmaController_l248) begin
+          if(!when_DmaController_l250) begin
+            case(curDesc_direction)
+              2'b00 : begin
               end
-            end
-          endcase
+              2'b01 : begin
+              end
+              2'b10 : begin
+              end
+              default : begin
+                if(!readPhase) begin
+                  io_l2WrData = readDataBuf;
+                end
+              end
+            endcase
+          end
         end
       end
       default : begin
@@ -455,29 +480,31 @@ module DmaController (
       DmaState_DISPATCH_SETUP : begin
       end
       DmaState_TRANSFER : begin
-        if(!when_DmaController_l230) begin
-          case(curDesc_direction)
-            2'b00 : begin
-              if(!readPhase) begin
-                io_l1Req = 1'b1;
+        if(!when_DmaController_l248) begin
+          if(!when_DmaController_l250) begin
+            case(curDesc_direction)
+              2'b00 : begin
+                if(!readPhase) begin
+                  io_l1Req = 1'b1;
+                end
               end
-            end
-            2'b01 : begin
-              if(readPhase) begin
-                io_l1Req = 1'b1;
+              2'b01 : begin
+                if(readPhase) begin
+                  io_l1Req = 1'b1;
+                end
               end
-            end
-            2'b10 : begin
-              if(!readPhase) begin
-                io_l1Req = 1'b1;
+              2'b10 : begin
+                if(!readPhase) begin
+                  io_l1Req = 1'b1;
+                end
               end
-            end
-            default : begin
-              if(readPhase) begin
-                io_l1Req = 1'b1;
+              default : begin
+                if(readPhase) begin
+                  io_l1Req = 1'b1;
+                end
               end
-            end
-          endcase
+            endcase
+          end
         end
       end
       default : begin
@@ -495,29 +522,31 @@ module DmaController (
       DmaState_DISPATCH_SETUP : begin
       end
       DmaState_TRANSFER : begin
-        if(!when_DmaController_l230) begin
-          case(curDesc_direction)
-            2'b00 : begin
-              if(!readPhase) begin
-                io_l1Wr = 1'b1;
+        if(!when_DmaController_l248) begin
+          if(!when_DmaController_l250) begin
+            case(curDesc_direction)
+              2'b00 : begin
+                if(!readPhase) begin
+                  io_l1Wr = 1'b1;
+                end
               end
-            end
-            2'b01 : begin
-              if(readPhase) begin
-                io_l1Wr = 1'b0;
+              2'b01 : begin
+                if(readPhase) begin
+                  io_l1Wr = 1'b0;
+                end
               end
-            end
-            2'b10 : begin
-              if(!readPhase) begin
-                io_l1Wr = 1'b1;
+              2'b10 : begin
+                if(!readPhase) begin
+                  io_l1Wr = 1'b1;
+                end
               end
-            end
-            default : begin
-              if(readPhase) begin
-                io_l1Wr = 1'b0;
+              default : begin
+                if(readPhase) begin
+                  io_l1Wr = 1'b0;
+                end
               end
-            end
-          endcase
+            endcase
+          end
         end
       end
       default : begin
@@ -535,29 +564,31 @@ module DmaController (
       DmaState_DISPATCH_SETUP : begin
       end
       DmaState_TRANSFER : begin
-        if(!when_DmaController_l230) begin
-          case(curDesc_direction)
-            2'b00 : begin
-              if(!readPhase) begin
-                io_l1Addr = l1AddrReg;
+        if(!when_DmaController_l248) begin
+          if(!when_DmaController_l250) begin
+            case(curDesc_direction)
+              2'b00 : begin
+                if(!readPhase) begin
+                  io_l1Addr = l1AddrReg;
+                end
               end
-            end
-            2'b01 : begin
-              if(readPhase) begin
-                io_l1Addr = l1AddrReg;
+              2'b01 : begin
+                if(readPhase) begin
+                  io_l1Addr = l1AddrReg;
+                end
               end
-            end
-            2'b10 : begin
-              if(!readPhase) begin
-                io_l1Addr = l1AddrReg;
+              2'b10 : begin
+                if(!readPhase) begin
+                  io_l1Addr = l1AddrReg;
+                end
               end
-            end
-            default : begin
-              if(readPhase) begin
-                io_l1Addr = l1AddrReg;
+              default : begin
+                if(readPhase) begin
+                  io_l1Addr = l1AddrReg;
+                end
               end
-            end
-          endcase
+            endcase
+          end
         end
       end
       default : begin
@@ -575,23 +606,25 @@ module DmaController (
       DmaState_DISPATCH_SETUP : begin
       end
       DmaState_TRANSFER : begin
-        if(!when_DmaController_l230) begin
-          case(curDesc_direction)
-            2'b00 : begin
-              if(!readPhase) begin
-                io_l1WrData = readDataBuf;
+        if(!when_DmaController_l248) begin
+          if(!when_DmaController_l250) begin
+            case(curDesc_direction)
+              2'b00 : begin
+                if(!readPhase) begin
+                  io_l1WrData = readDataBuf;
+                end
               end
-            end
-            2'b01 : begin
-            end
-            2'b10 : begin
-              if(!readPhase) begin
-                io_l1WrData = readDataBuf;
+              2'b01 : begin
               end
-            end
-            default : begin
-            end
-          endcase
+              2'b10 : begin
+                if(!readPhase) begin
+                  io_l1WrData = readDataBuf;
+                end
+              end
+              default : begin
+              end
+            endcase
+          end
         end
       end
       default : begin
@@ -604,7 +637,7 @@ module DmaController (
     io_done = 1'b0;
     case(state)
       DmaState_IDLE : begin
-        if(when_DmaController_l161) begin
+        if(when_DmaController_l178) begin
           io_done = 1'b1;
         end
       end
@@ -619,16 +652,19 @@ module DmaController (
     endcase
   end
 
-  assign when_DmaController_l161 = (io_waitDma && queueEmpty);
-  assign when_DmaController_l165 = (! queueEmpty);
-  assign when_DmaController_l174 = (! dequeued);
+  assign when_DmaController_l178 = (io_waitDma && queueEmpty);
+  assign when_DmaController_l182 = (! queueEmpty);
+  assign when_DmaController_l191 = (! dequeued);
   assign _zz_dramAddrReg = {12'd0, _zz__zz_dramAddrReg};
   assign _zz_l1AddrReg = _zz__zz_l1AddrReg[15:0];
-  assign when_DmaController_l194 = (readData_baseSel < 2'b11);
+  assign when_DmaController_l211 = (readData_baseSel < 2'b11);
   assign _zz_dramAddrReg_1 = {12'd0, _zz__zz_dramAddrReg_1};
-  assign when_DmaController_l205 = (readData_baseSel < 2'b11);
-  assign when_DmaController_l230 = (bytesRemaining == 14'h0);
-  assign when_DmaController_l354 = (enqueue && (! ((state == DmaState_DISPATCH_READ) && (! dequeued))));
+  assign when_DmaController_l222 = (readData_baseSel < 2'b11);
+  assign when_DmaController_l248 = (bytesRemaining == 14'h0);
+  assign when_DmaController_l367 = ((io_dramGrant || io_l2Grant) || io_l1Grant);
+  assign when_DmaController_l369 = ((io_timeoutCfg != 20'h0) && (timeoutCounter != 20'h0));
+  assign when_DmaController_l250 = ((io_timeoutCfg != 20'h0) && (timeoutCounter == 20'h0));
+  assign when_DmaController_l383 = (enqueue && (! ((state == DmaState_DISPATCH_READ) && (! dequeued))));
   always @(posedge clk or posedge reset) begin
     if(reset) begin
       baseRegs_0 <= 32'h0;
@@ -638,6 +674,8 @@ module DmaController (
       rdPtr <= 5'h0;
       count <= 6'h0;
       state <= DmaState_IDLE;
+      timeoutCounter <= 20'h0;
+      timeoutErrorReg <= 1'b0;
       dramAddrReg <= 32'h0;
       l2AddrReg <= 23'h0;
       l1AddrReg <= 16'h0;
@@ -646,7 +684,7 @@ module DmaController (
       readPhase <= 1'b0;
       dequeued <= 1'b0;
     end else begin
-      if(when_DmaController_l76) begin
+      if(when_DmaController_l81) begin
         if(_zz_2[0]) begin
           baseRegs_0 <= io_baseRegData;
         end
@@ -660,15 +698,18 @@ module DmaController (
       if(enqueue) begin
         wrPtr <= ((wrPtr == 5'h1f) ? 5'h0 : _zz_wrPtr);
       end
+      if(io_clearTimeoutError) begin
+        timeoutErrorReg <= 1'b0;
+      end
       case(state)
         DmaState_IDLE : begin
-          if(when_DmaController_l165) begin
+          if(when_DmaController_l182) begin
             state <= DmaState_DISPATCH_READ;
             dequeued <= 1'b0;
           end
         end
         DmaState_DISPATCH_READ : begin
-          if(when_DmaController_l174) begin
+          if(when_DmaController_l191) begin
             rdPtr <= ((rdPtr == 5'h1f) ? 5'h0 : _zz_rdPtr);
             count <= (count - 6'h01);
             dequeued <= 1'b1;
@@ -678,7 +719,7 @@ module DmaController (
         DmaState_DISPATCH_SETUP : begin
           case(readData_direction)
             2'b00 : begin
-              if(when_DmaController_l194) begin
+              if(when_DmaController_l211) begin
                 dramAddrReg <= (_zz_dramAddrReg_2 + _zz_dramAddrReg);
               end else begin
                 dramAddrReg <= _zz_dramAddrReg;
@@ -687,7 +728,7 @@ module DmaController (
             end
             2'b01 : begin
               l1AddrReg <= _zz_l1AddrReg_1[15:0];
-              if(when_DmaController_l205) begin
+              if(when_DmaController_l222) begin
                 dramAddrReg <= (_zz_dramAddrReg_3 + _zz_dramAddrReg_1);
               end else begin
                 dramAddrReg <= _zz_dramAddrReg_1;
@@ -704,81 +745,94 @@ module DmaController (
           endcase
           bytesRemaining <= ({4'd0,readData_length} <<< 3'd4);
           readPhase <= 1'b1;
+          timeoutCounter <= io_timeoutCfg;
           state <= DmaState_TRANSFER;
         end
         DmaState_TRANSFER : begin
-          if(when_DmaController_l230) begin
+          if(when_DmaController_l248) begin
             state <= DmaState_DONE;
           end else begin
-            case(curDesc_direction)
-              2'b00 : begin
-                if(readPhase) begin
-                  if(io_dramGrant) begin
-                    readDataBuf <= io_dramRdData;
-                    readPhase <= 1'b0;
-                  end
-                end else begin
-                  if(io_l1Grant) begin
-                    dramAddrReg <= (dramAddrReg + 32'h00000010);
-                    l1AddrReg <= (l1AddrReg + 16'h0010);
-                    bytesRemaining <= (bytesRemaining - 14'h0010);
-                    readPhase <= 1'b1;
-                  end
-                end
-              end
-              2'b01 : begin
-                if(readPhase) begin
-                  if(io_l1Grant) begin
-                    readDataBuf <= io_l1RdData;
-                    readPhase <= 1'b0;
-                  end
-                end else begin
-                  if(io_dramGrant) begin
-                    l1AddrReg <= (l1AddrReg + 16'h0010);
-                    dramAddrReg <= (dramAddrReg + 32'h00000010);
-                    bytesRemaining <= (bytesRemaining - 14'h0010);
-                    readPhase <= 1'b1;
+            if(when_DmaController_l250) begin
+              timeoutErrorReg <= 1'b1;
+              state <= DmaState_DONE;
+            end else begin
+              case(curDesc_direction)
+                2'b00 : begin
+                  if(readPhase) begin
+                    if(io_dramGrant) begin
+                      readDataBuf <= io_dramRdData;
+                      readPhase <= 1'b0;
+                    end
+                  end else begin
+                    if(io_l1Grant) begin
+                      dramAddrReg <= (dramAddrReg + 32'h00000010);
+                      l1AddrReg <= (l1AddrReg + 16'h0010);
+                      bytesRemaining <= (bytesRemaining - 14'h0010);
+                      readPhase <= 1'b1;
+                    end
                   end
                 end
-              end
-              2'b10 : begin
-                if(readPhase) begin
-                  if(io_l2Grant) begin
-                    readDataBuf <= io_l2RdData;
-                    readPhase <= 1'b0;
-                  end
-                end else begin
-                  if(io_l1Grant) begin
-                    l2AddrReg <= (l2AddrReg + 23'h000010);
-                    l1AddrReg <= (l1AddrReg + 16'h0010);
-                    bytesRemaining <= (bytesRemaining - 14'h0010);
-                    readPhase <= 1'b1;
-                  end
-                end
-              end
-              default : begin
-                if(readPhase) begin
-                  if(io_l1Grant) begin
-                    readDataBuf <= io_l1RdData;
-                    readPhase <= 1'b0;
-                  end
-                end else begin
-                  if(io_l2Grant) begin
-                    l1AddrReg <= (l1AddrReg + 16'h0010);
-                    l2AddrReg <= (l2AddrReg + 23'h000010);
-                    bytesRemaining <= (bytesRemaining - 14'h0010);
-                    readPhase <= 1'b1;
+                2'b01 : begin
+                  if(readPhase) begin
+                    if(io_l1Grant) begin
+                      readDataBuf <= io_l1RdData;
+                      readPhase <= 1'b0;
+                    end
+                  end else begin
+                    if(io_dramGrant) begin
+                      l1AddrReg <= (l1AddrReg + 16'h0010);
+                      dramAddrReg <= (dramAddrReg + 32'h00000010);
+                      bytesRemaining <= (bytesRemaining - 14'h0010);
+                      readPhase <= 1'b1;
+                    end
                   end
                 end
+                2'b10 : begin
+                  if(readPhase) begin
+                    if(io_l2Grant) begin
+                      readDataBuf <= io_l2RdData;
+                      readPhase <= 1'b0;
+                    end
+                  end else begin
+                    if(io_l1Grant) begin
+                      l2AddrReg <= (l2AddrReg + 23'h000010);
+                      l1AddrReg <= (l1AddrReg + 16'h0010);
+                      bytesRemaining <= (bytesRemaining - 14'h0010);
+                      readPhase <= 1'b1;
+                    end
+                  end
+                end
+                default : begin
+                  if(readPhase) begin
+                    if(io_l1Grant) begin
+                      readDataBuf <= io_l1RdData;
+                      readPhase <= 1'b0;
+                    end
+                  end else begin
+                    if(io_l2Grant) begin
+                      l1AddrReg <= (l1AddrReg + 16'h0010);
+                      l2AddrReg <= (l2AddrReg + 23'h000010);
+                      bytesRemaining <= (bytesRemaining - 14'h0010);
+                      readPhase <= 1'b1;
+                    end
+                  end
+                end
+              endcase
+              if(when_DmaController_l367) begin
+                timeoutCounter <= io_timeoutCfg;
+              end else begin
+                if(when_DmaController_l369) begin
+                  timeoutCounter <= (timeoutCounter - 20'h00001);
+                end
               end
-            endcase
+            end
           end
         end
         default : begin
           state <= DmaState_IDLE;
         end
       endcase
-      if(when_DmaController_l354) begin
+      if(when_DmaController_l383) begin
         count <= (count + 6'h01);
       end
     end

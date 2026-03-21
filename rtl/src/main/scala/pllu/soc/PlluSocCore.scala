@@ -309,10 +309,23 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
     val effAddr = Mux(awGot, awAddr, axi.aw.payload.addr)
     val effData = Mux(wGot, wData, axi.w.payload.data.asUInt)
 
-    // 基地址寄存器写入: addr[3:2] 选 baseRegSel
-    dmaController.io.baseRegWr   := doWrite
-    dmaController.io.baseRegSel  := effAddr(3 downto 2)
+    // 写解码: 偏移地址分发
+    val writeOffset = effAddr(5 downto 0)
+
+    // 基地址寄存器: +0x20, +0x24, +0x28 → baseRegSel 0/1/2
+    val isBaseRegWrite = doWrite && (
+      writeOffset === U"6'h20" || writeOffset === U"6'h24" || writeOffset === U"6'h28"
+    )
+    dmaController.io.baseRegWr   := isBaseRegWrite
+    dmaController.io.baseRegSel  := writeOffset(3 downto 2)  // 0x20→0, 0x24→1, 0x28→2
     dmaController.io.baseRegData := effData
+
+    // 超时配置: +0x2C
+    val timeoutCfgReg = Reg(UInt(20 bits)) init(0)
+    when(doWrite && writeOffset === U"6'h2C") {
+      timeoutCfgReg := effData(19 downto 0)
+    }
+    dmaController.io.timeoutCfg := timeoutCfgReg
 
     val bPending = Reg(Bool()) init(False)
     when(doWrite) {
@@ -329,17 +342,35 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
       wIdle    := True
     }
 
-    // 读通道: 返回DMA状态
+    // 读通道: 返回DMA状态/错误/超时配置
     val rIdle  = Reg(Bool()) init(True)
     val rValid = Reg(Bool()) init(False)
     val rData  = Reg(Bits(32 bits)) init(0)
 
+    val readOffset = axi.ar.payload.addr(5 downto 0)
+
+    // 读 DMA_ERROR 时清除 timeoutError (read-to-clear)
+    dmaController.io.clearTimeoutError := False  // 默认
     axi.ar.ready := rIdle
     when(rIdle && axi.ar.valid) {
       rIdle  := False
-      // 读取DMA状态: busy + queueCnt
-      rData  := dmaController.io.queueCnt.asBits.resize(16) ## B(0, 15 bits) ## dmaController.io.busy.asBits
       rValid := True
+      // 读解码
+      switch(readOffset) {
+        is(U"6'h00") {  // +0x000: DMA_STATUS
+          rData := dmaController.io.queueCnt.asBits.resize(16) ## B(0, 15 bits) ## dmaController.io.busy.asBits
+        }
+        is(U"6'h04") {  // +0x004: DMA_ERROR (bit0=timeout, read-to-clear)
+          rData := B(0, 31 bits) ## dmaController.io.timeoutError.asBits
+          dmaController.io.clearTimeoutError := True
+        }
+        is(U"6'h2C") {  // +0x02C: DMA_TIMEOUT (读回当前配置)
+          rData := timeoutCfgReg.asBits.resize(32)
+        }
+        default {
+          rData := B(0, 32 bits)
+        }
+      }
     }
 
     axi.r.valid        := rValid

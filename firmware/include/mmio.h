@@ -46,6 +46,7 @@
 #define REG_DMA_BASE_WEIGHT  (*(volatile uint32_t*)0x80005020)
 #define REG_DMA_BASE_KV      (*(volatile uint32_t*)0x80005024)
 #define REG_DMA_BASE_ACT     (*(volatile uint32_t*)0x80005028)
+#define REG_DMA_TIMEOUT      (*(volatile uint32_t*)0x8000502C)
 
 /* Interrupt Controller */
 #define REG_INT_PENDING      (*(volatile uint8_t*)0x8000B000)
