@@ -107,7 +107,7 @@ def test_fp16_identity(mac):
 
 
 def test_fp16_random_vs_numpy(mac):
-    """FP16随机 vs numpy.float16参考"""
+    """FP16随机 vs 逐步FP16累加参考(匹配硬件行为)"""
     rng = np.random.default_rng(77)
     mac.configure(0b00010)
     k = 2
@@ -115,9 +115,12 @@ def test_fp16_random_vs_numpy(mac):
     a = rng.standard_normal((k, 8)).astype(np.float16)
     result = mac.compute(w, a, k_count=k)
 
+    # 参考: 逐k步、逐j步FP16累加, 与硬件行为一致
     ref = np.zeros(8, dtype=np.float16)
     for i in range(k):
-        ref += (w[i] @ a[i]).astype(np.float16)
+        for j in range(8):
+            prod = (w[i][:, j].astype(np.float16) * np.float16(a[i][j])).astype(np.float16)
+            ref = (ref + prod).astype(np.float16)
     np.testing.assert_array_equal(result, ref)
 
 
@@ -264,3 +267,29 @@ def test_dequant_fp16_ulp_boundary():
     # 验证结果是有效 FP16，与输入一致
     for v in result:
         assert np.isfinite(v), f"FP16 overflow: {v}"
+
+
+# === F7: FP16 逐步累加精度对齐 ===
+
+def test_fp16_step_by_step_accumulation():
+    """FP16 模式应逐步截断到 FP16, 匹配硬件逐k步累加行为"""
+    rng = np.random.default_rng(0)
+    w = rng.uniform(-10, 10, (8, 8)).astype(np.float16)
+    a = rng.uniform(-10, 10, 8).astype(np.float16)
+
+    # 手动逐步 FP16 累加 — 硬件参考行为
+    expected = np.zeros(8, dtype=np.float16)
+    for j in range(8):
+        prod = (w[:, j].astype(np.float16) * np.float16(a[j])).astype(np.float16)
+        expected = (expected + prod).astype(np.float16)
+
+    # 验证此数据确实与 float32 @ 结果不同（确认测试有意义）
+    matmul_result = (w @ a).astype(np.float16)
+    assert not np.array_equal(matmul_result, expected), \
+        "测试数据未能区分 float32 和逐步 FP16 累加"
+
+    # MAC 计算
+    mac = MacArray()
+    mac.configure(0b00010)  # FP16, 清零, RAW
+    result = mac.compute(w.reshape(1, 8, 8), a.reshape(1, 8), k_count=1)
+    np.testing.assert_array_equal(result, expected)

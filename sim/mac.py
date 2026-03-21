@@ -105,7 +105,9 @@ class MacArray:
         for k in range(k_count):
             w = weights[k].astype(np.float16)  # (8, 8)
             a = activations[k].astype(np.float16)  # (8,)
-            # FP16精度: 逐步累加保持FP16行为
-            self.accum_fp16 += (w @ a).astype(np.float16)
+            # FP16精度: 逐k步向量化累加, 每步截断到FP16, 匹配硬件行为
+            for j in range(w.shape[1]):
+                prod = (w[:, j].astype(np.float16) * np.float16(a[j])).astype(np.float16)
+                self.accum_fp16 = (self.accum_fp16 + prod).astype(np.float16)
 
         return self.accum_fp16.copy()
