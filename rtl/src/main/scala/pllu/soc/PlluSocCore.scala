@@ -398,14 +398,15 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
   val plluAnyError = plluCluster.io.plluError.map(_.orR).reduce(_ || _)
 
   interruptCtrl.io.sources := Cat(
-    plluAnyError,            // bit 7: PLLU异常
-    timerCtrl.io.irq,        // bit 6: Timer
-    watchdog.io.timeout,     // bit 5: Watchdog超时
-    tempAlert.io.alert,      // bit 4: 温度告警（对齐 Spec）
-    sdController.io.irq,     // bit 3: SD
-    io.gbe_irq_tx,           // bit 2: GbE_tx
-    io.gbe_irq_rx,           // bit 1: GbE_rx
-    dmaController.io.done    // bit 0: DMA完成
+    uartCtrl.io.irq,           // bit 8: UART RX
+    plluAnyError,              // bit 7: PLLU异常
+    timerCtrl.io.irq,          // bit 6: Timer
+    watchdog.io.timeout,       // bit 5: Watchdog超时
+    tempAlert.io.alert,        // bit 4: 温度告警（对齐 Spec）
+    sdController.io.irq,       // bit 3: SD
+    io.gbe_irq_tx,             // bit 2: GbE_tx
+    io.gbe_irq_rx,             // bit 1: GbE_rx
+    dmaController.io.done      // bit 0: DMA完成
   )
 
   // InterruptCtrl.irq → RiscvSubsystem.irq
