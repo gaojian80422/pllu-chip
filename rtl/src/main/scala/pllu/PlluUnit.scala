@@ -91,7 +91,7 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
   val feedbackMux   = FeedbackMux(cfg)
   val priorityQueue = PriorityQueue(cfg)
   val l1Sram        = L1Sram(cfg)
-  val msgInterface  = MsgInterface()
+  val msgInterface  = MsgInterface(cfg)
 
   // ==========================================================================
   // FeedbackMux输出端寄存器 (打断组合环路)
@@ -126,8 +126,8 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
   // ==========================================================================
   // start来自GlobalCtrl或调试桥run命令
   seq.io.start := io.start || debugRun
-  // stop暂时通过外部stop信号 (GlobalCtrl)
-  // Sequencer没有直接的stop端口, 依赖HALT指令
+  // stop来自GlobalCtrl, 直接连接Sequencer的stop端口
+  seq.io.stop := io.stop
 
   // IRAM加载 (来自调试桥)
   seq.io.iramWr     := False
@@ -421,7 +421,7 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
   when(seq.io.stallType === 4) {
     ctrStallBar := ctrStallBar + 1
   }
-  when(!seq.io.halted) {
+  when(!seq.io.halted && !seq.io.stalled) {
     ctrAlive := ctrAlive + 1
   }
 
@@ -572,13 +572,8 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
   io.error  := errorReg
 
   // ==========================================================================
-  // 复位/停止逻辑
+  // 复位/停止逻辑 (stop已通过seq.io.stop直接连接Sequencer)
   // ==========================================================================
-  when(io.stop) {
-    // TODO: Sequencer目前没有stop输入端口, 后续版本需添加
-    // 暂时通过置位debugHalt间接停止(Sequencer下次start前会清除)
-    debugHalt := True
-  }
 
   // ==========================================================================
   // 形式验证断言

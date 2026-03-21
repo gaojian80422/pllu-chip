@@ -20,7 +20,7 @@ import spinal.core._
   * TX FIFO: 4 × MsgFifo(144, 4)
   * RX 缓冲: 1 × MsgFifo(144, 4)
   */
-case class MsgInterface() extends Component {
+case class MsgInterface(cfg: PlluConfig = PlluConfig()) extends Component {
 
   val FLIT_WIDTH  = 144
   val NUM_PORTS   = 4
@@ -61,6 +61,9 @@ case class MsgInterface() extends Component {
     val route_entry  = in  UInt(3 bits)   // 0-7
     val route_config = in  Bits(16 bits)
 
+    // RX FIFO 接近满 (count >= depth - 2)
+    val rxFifoAlmostFull = out Bool()
+
     // 错误标志
     val error_route_fail = out Bool()
   }
@@ -89,7 +92,10 @@ case class MsgInterface() extends Component {
   // =====================================================
   // RX 缓冲: 1 × MsgFifo(FLIT_WIDTH, 4)
   // =====================================================
-  val rxFifo = MsgFifo(FLIT_WIDTH, 8)  // 8深度, 支持64 PLLU Mesh高负载
+  val rxFifo = MsgFifo(FLIT_WIDTH, cfg.rxFifoDepth)  // 可配深度, 支持64 PLLU Mesh高负载
+
+  // RX FIFO almost full: count >= depth - 2
+  io.rxFifoAlmostFull := rxFifo.io.count >= U(cfg.rxFifoDepth - 2)
 
   // =====================================================
   // 发送 FSM

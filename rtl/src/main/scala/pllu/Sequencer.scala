@@ -12,6 +12,7 @@ case class Sequencer(cfg: PlluConfig) extends Component {
   val io = new Bundle {
     // 控制
     val start   = in  Bool()
+    val stop    = in  Bool()
     val halted  = out Bool()
     val stalled = out Bool()
     val stallType = out UInt(3 bits)
@@ -460,14 +461,6 @@ case class Sequencer(cfg: PlluConfig) extends Component {
       }
     }
 
-    // ARGMAX/ARGMIN 延迟写 R[dst+1]: 上一周期的pending, 优先级最高
-    when(argWritePending) {
-      regFile.io.wen   := True
-      regFile.io.waddr := argWriteAddr
-      regFile.io.wdata := argWriteData
-      argWritePending  := False
-    }
-
     // 寄存器写回 (非 LOOP_END，且有写回需求，且不与argWrite冲突)
     when(d.regWriteEn && !d.isLoopEnd && !argWritePending) {
       regFile.io.wen   := True
@@ -524,7 +517,7 @@ case class Sequencer(cfg: PlluConfig) extends Component {
     when(d.isVecOp) {
       io.vec.start    := True
       io.vec.opcode   := d.imm(3 downto 0)
-      io.vec.laneMask := d.imm(7 downto 4).asBits.resize(8)
+      io.vec.laneMask := d.imm(11 downto 4).asBits
       io.vec.outAddr  := (dstVal.asUInt.resize(16) |<< 4).resized
       io.vec.aAddr    := (src1Val.asUInt.resize(16) |<< 4).resized
       io.vec.bAddr    := (src2Val.asUInt.resize(16) |<< 4).resized
@@ -705,6 +698,22 @@ case class Sequencer(cfg: PlluConfig) extends Component {
       l2PendingL1Write := False
       stallWait        := 5
     }
+  }
+
+  // ==================== ARGMAX/ARGMIN 延迟写 R[dst+1] ====================
+  // 放在 execute 块之外, 利用 SpinalHDL 最后赋值生效语义确保优先级
+  // 这样在 flush 周期(bubble)就能执行写回, 不会劫持下一条有效指令
+  when(argWritePending) {
+    regFile.io.wen   := True
+    regFile.io.waddr := argWriteAddr
+    regFile.io.wdata := argWriteData
+    argWritePending  := False
+  }
+
+  // ==================== Stop 逻辑 ====================
+  // 当 stop 拉高且当前指令完成(未 stall)时, 设置 halted 状态
+  when(io.stop && running && !isStalled) {
+    haltedReg := True
   }
 
   // ==================== PC 更新逻辑 ====================

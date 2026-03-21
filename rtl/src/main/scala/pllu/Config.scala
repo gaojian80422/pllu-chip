@@ -22,6 +22,7 @@ case class PlluConfig(
   riscvSramKB:   Int = 96,        // RISC-V固件SRAM
   numIntSources: Int = 9,         // 中断源数量 (含UART IRQ)
   wdtWidth:      Int = 29,        // 看门狗计数器宽度（2^29/500MHz≈1s）
+  rxFifoDepth:   Int = 8,         // MsgInterface RX FIFO 深度
 ) {
   require(numPllus == meshRows * meshCols)
   def l1SizeBytes: Int = l1SizeKB * 1024
@@ -32,7 +33,7 @@ case class PlluConfig(
 }
 
 object PlluConfig {
-  def asic = PlluConfig()
+  def asic = PlluConfig(rxFifoDepth = 16)
   def fpga = PlluConfig(numPllus = 8, meshRows = 2, meshCols = 4,
     l1SizeKB = 32, l2SizeKB = 256, l2Banks = 8, dmaQueueDepth = 8, hasPerfCtr = false)
   def sim  = PlluConfig(numPllus = 4, meshRows = 2, meshCols = 2,
