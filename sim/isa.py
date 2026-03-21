@@ -7,14 +7,16 @@ import dataclasses
 
 
 class Opcode(enum.IntEnum):
-    """40条PLLU指令opcode, 值与hardware_spec.md §3.2一致"""
-    # 数据移动 (0x00-0x05)
+    """42条PLLU指令opcode, 值与hardware_spec.md §3.2一致"""
+    # 数据移动 (0x00-0x07)
     NOP = 0x00
     LOAD_IMM = 0x01
     LOAD_L1 = 0x02
     STORE_L1 = 0x03
     LOAD_L1_V = 0x04
     MOVE = 0x05
+    L2_LOAD_V = 0x06   # L1[R[dst]*16] <- L2[(R[src1]+sext(imm))*16]
+    L2_STORE_V = 0x07  # L2[(R[src1]+sext(imm))*16] <- L1[R[src2]*16]
     # 计算触发 (0x08-0x0F)
     MAC_START = 0x08
     MAC_CONFIG = 0x09
@@ -122,6 +124,8 @@ INST_META: dict = {
     Opcode.STORE_L1:      InstMeta("STORE_L1", ("src2", "src1", "imm")),
     Opcode.LOAD_L1_V:     InstMeta("LOAD_L1_V", ("dst", "src1")),
     Opcode.MOVE:          InstMeta("MOVE", ("dst", "src1")),
+    Opcode.L2_LOAD_V:     InstMeta("L2_LOAD_V", ("dst", "src1", "imm"), signed_imm=True),
+    Opcode.L2_STORE_V:    InstMeta("L2_STORE_V", ("src2", "src1", "imm"), signed_imm=True),
     # 计算触发
     Opcode.MAC_START:     InstMeta("MAC_START", ("src1", "src2", "imm")),
     Opcode.MAC_CONFIG:    InstMeta("MAC_CONFIG", ("imm",)),

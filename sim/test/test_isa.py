@@ -16,8 +16,8 @@ from sim.disassembler import disassemble
 # === Opcode枚举 ===
 
 def test_opcode_count():
-    # spec §3.2写"35条"但逐条数实际是40条(文档错误), +1哨兵RESERVED
-    assert len(Opcode) == 41
+    # 42条指令 + 1哨兵RESERVED
+    assert len(Opcode) == 43
 
 
 # === encode/decode ===
@@ -46,10 +46,34 @@ def test_encode_decode_add_r():
 
 
 def test_roundtrip_all_opcodes():
-    """40条指令encode→decode往返, 未使用字段也保留(硬件don't-care)"""
+    """42条指令encode→decode往返, 未使用字段也保留(硬件don't-care)"""
     for op in Opcode:
         inst = Instruction(opcode=op, dst=2, src1=5, src2=7, imm=123)
         assert decode(encode(inst)) == inst, f"Roundtrip failed for {op.name}"
+
+
+def test_encode_decode_l2_load_v():
+    """L2_LOAD_V: L1[R[dst]*16] <- L2[(R[src1]+sext(imm))*16]"""
+    inst = Instruction(opcode=Opcode.L2_LOAD_V, dst=3, src1=2, imm=64)
+    word = encode(inst)
+    decoded = decode(word)
+    assert decoded == inst
+    assert decoded.opcode == Opcode.L2_LOAD_V
+    assert decoded.dst == 3
+    assert decoded.src1 == 2
+    assert decoded.imm == 64
+
+
+def test_encode_decode_l2_store_v():
+    """L2_STORE_V: L2[(R[src1]+sext(imm))*16] <- L1[R[src2]*16]; 支持负偏移"""
+    inst = Instruction(opcode=Opcode.L2_STORE_V, src1=1, src2=4, imm=-8)
+    word = encode(inst)
+    decoded = decode(word)
+    assert decoded == inst
+    assert decoded.opcode == Opcode.L2_STORE_V
+    assert decoded.src1 == 1
+    assert decoded.src2 == 4
+    assert sign_extend_14(decoded.imm) == -8
 
 
 # === sign_extend_14 ===
@@ -220,6 +244,8 @@ def test_asm_disasm_roundtrip():
         "STORE_L1 R3, R1, 50",
         "LOAD_L1_V R4, R1",
         "MOVE R5, R1",
+        "L2_LOAD_V R3, R2, 64",
+        "L2_STORE_V R4, R1, -8",
         "MAC_START R4, R5, 8",
         "MAC_CONFIG 19",
         "VEC_OP R6, R7, R8, 5",
@@ -274,7 +300,8 @@ def test_full_35_encode_decode_roundtrip():
 
 def test_decode_reserved_opcode():
     # 无效 opcode 不再抛异常, 而是返回带 RESERVED opcode 的指令
-    inst = decode(0x06 << 26)
+    # 使用 0x3E (未定义的 opcode, 0x06/0x07 已分配给 L2_LOAD_V/L2_STORE_V)
+    inst = decode(0x3E << 26)
     assert inst.opcode == Opcode.RESERVED
 
 
