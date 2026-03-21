@@ -96,6 +96,20 @@ L2_LOAD_V/L2_STORE_V在isa.py和RTL都已实现，但Python sequencer漏了。�
 
 numpy的array/frombuffer/view对批量数据有优势，但对单标量操作（寄存器读写、L1单词读写）开销反而比纯Python大：每次创建临时数组+类型转换。判断标准：操作的数据量 < 16字节时，纯Python int/bytes操作更快。批量操作（read_block/write_block）保留numpy。
 
+## 批量问题修复的实现排序策略
+
+多个问题都涉及同一核心文件（如 PlluSocCore.scala）时，按改动量递增排序实现：先改独立文件→再做小改动→最后大改动。每步全量回归。好处：(1)早期 commit 不被后续改动污染，git bisect 定位容易；(2)如果大改动失败，前几步的成果已经安全入库。本次 4 个问题排序：ReduceUnit(独立) → TempAlert(小改SoC) → DMA超时(中改SoC) → DRAM接入(大改SoC)。
+
+## 设计文档+计划的多轮审查 ROI
+
+写完 spec 和 plan 后，派遣审查子代理发现了 **15 个问题**（spec 7 + plan 8），其中 6 个是 Critical（会导致编译失败或运行时错误）。修复成本：几分钟文档编辑。如果这些问题留到实现阶段才发现，每个至少要 10-20 分钟调试。审查的 ROI 约 10x。
+
+关键 Critical 举例：
+- LiteDramBlackBox mapClockDomain double-drive（sbt 全量失败）
+- UInt→Bits 类型不匹配（elaboration 失败）
+- 基地址写解码位切片遗漏 0x28（静默功能丢失）
+- cocotb 函数参数名错误（Python TypeError）
+
 ## L1多端口数据路径的时隙利用
 
 PlluUnit集成中，多个计算单元需要通过L1 SRAM读取不同数据。L1是单端口+8周期时隙调度，不同slot分配给不同请求者。关键技巧：

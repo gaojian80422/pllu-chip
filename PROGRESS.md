@@ -2,13 +2,11 @@
 
 ## 当前状态
 
-**Phase 2 准备: SoC 平台分层解耦 — 完成** (Python 301 tests + cocotb 9 tile tests PASS)
+**Phase 2 准备完成 — 全部遗留问题已清零** (Python 301 tests PASS, 待解决问题 0 项)
 
-- PlluTileTop → PlluSocCore + PlluSimTop 三层分离
-- 新增 PhysicalPorts（DramPort/SdPort/SpiPort）
-- SdController/SpiFlashCtrl 连接到 MMIO + 物理端口暴露
-- GbE 改为 AxiLite 预留接口
-- PlluFpgaTop/PlluAsicTop 骨架就绪
+- 4项遗留问题修复: ReduceUnit FP16 / DMA超时 / RISC-V DRAM / 中断映射
+- SoC 三层分离 + PhysicalPorts + FpgaTop/AsicTop 骨架就绪
+- RISC-V 可通过 AXI 访问 DRAM（LiteDRAM 已接入）
 
 ## 下一步
 
