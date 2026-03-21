@@ -25,6 +25,7 @@ case class VecInterface(cfg: PlluConfig) extends Bundle {
   val aAddr    = out UInt(16 bits)
   val bAddr    = out UInt(16 bits)
   val done     = in  Bool()
+  val busy     = in  Bool()
 }
 
 case class LutInterface(cfg: PlluConfig) extends Bundle {

@@ -2,7 +2,12 @@ package pllu
 
 import spinal.core._
 
-/** 8-lane FP16 向量 ALU (纯组合逻辑，单周期完成)
+/** 8-lane FP16 向量 ALU (2级流水线: S0=运算, S1=锁存+mask+输出)
+  *
+  * FSM: IDLE → S0 → S1 → IDLE
+  *   IDLE: 等待 start
+  *   S0:   锁存输入, FP16 运算在此周期执行 (组合逻辑产生 s0_result)
+  *   S1:   锁存 s0_result, 应用 lane_mask, 输出 result, 拉高 done
   *
   * 支持 14 种操作 (opcode 3 和 15 保留):
   *   0=ADD, 1=SUB, 2=MUL, 4=MAX, 5=MIN, 6=ABS, 7=NEG
@@ -11,7 +16,7 @@ import spinal.core._
   *
   * 接口:
   *   输入: start, opcode[3:0], lane_mask[7:0], a_data[127:0], b_data[127:0]
-  *   输出: done, result[127:0]
+  *   输出: done, busy, result[127:0]
   */
 case class VecAlu(cfg: PlluConfig) extends Component {
   val io = new Bundle {
@@ -21,26 +26,51 @@ case class VecAlu(cfg: PlluConfig) extends Component {
     val a_data    = in  Bits(128 bits)
     val b_data    = in  Bits(128 bits)
     val done      = out Bool()
+    val busy      = out Bool()
     val result    = out Bits(128 bits)
   }
 
-  // 纯组合逻辑
-  io.done := io.start
+  // =========================================================================
+  // FSM 状态机
+  // =========================================================================
+  object State extends SpinalEnum {
+    val IDLE, S0, S1 = newElement()
+  }
+  val state = RegInit(State.IDLE)
+
+  // =========================================================================
+  // S0 阶段: 锁存输入到寄存器
+  // =========================================================================
+  val opcodeReg   = Reg(UInt(4 bits)) init(0)
+  val laneMaskReg = Reg(Bits(8 bits)) init(0)
+  val inputAReg   = Reg(Bits(128 bits)) init(0)
+  val inputBReg   = Reg(Bits(128 bits)) init(0)
+
+  // =========================================================================
+  // S1 阶段: 锁存运算结果
+  // =========================================================================
+  val s1_result = Vec(Reg(Bits(16 bits)) init(0), 8)
+
+  // =========================================================================
+  // 以下是 S0 阶段的组合运算逻辑 (必须在 FSM switch 之前定义)
+  // 所有运算基于锁存后的寄存器 (opcodeReg, inputAReg, inputBReg) 执行
+  // 结果是组合逻辑线网 s0_result, 在 S0 周期被锁存到 s1_result
+  // =========================================================================
 
   // -------------------------------------------------------------------------
-  // 将 128-bit 输入拆分为 8 个 16-bit
+  // 将 128-bit 锁存输入拆分为 8 个 16-bit lane
   // -------------------------------------------------------------------------
   val a_lanes = Vec(Bits(16 bits), 8)
   val b_lanes = Vec(Bits(16 bits), 8)
   for (i <- 0 until 8) {
-    a_lanes(i) := io.a_data((i * 16 + 15) downto (i * 16))
-    b_lanes(i) := io.b_data((i * 16 + 15) downto (i * 16))
+    a_lanes(i) := inputAReg((i * 16 + 15) downto (i * 16))
+    b_lanes(i) := inputBReg((i * 16 + 15) downto (i * 16))
   }
 
   // -------------------------------------------------------------------------
-  // 每种操作的结果 (per-lane)
+  // 每种操作的结果 (per-lane) — 组合逻辑线网
   // -------------------------------------------------------------------------
-  val res_lanes = Vec(Bits(16 bits), 8)
+  val s0_result = Vec(Bits(16 bits), 8)
 
   // 操作码常量
   val OP_ADD        = U(0, 4 bits)
@@ -292,72 +322,105 @@ case class VecAlu(cfg: PlluConfig) extends Component {
   }
 
   // -------------------------------------------------------------------------
-  // 输出多路选择
+  // 输出多路选择 (基于 opcodeReg, 选择对应运算结果到 s0_result)
   // -------------------------------------------------------------------------
   for (i <- 0 until 8) {
-    res_lanes(i) := B(0, 16 bits)  // 默认
+    s0_result(i) := B(0, 16 bits)  // 默认
   }
 
-  switch (io.opcode) {
+  switch (opcodeReg) {
     is (OP_ADD) {
-      for (i <- 0 until 8) { res_lanes(i) := add_result(i) }
+      for (i <- 0 until 8) { s0_result(i) := add_result(i) }
     }
     is (OP_SUB) {
-      for (i <- 0 until 8) { res_lanes(i) := sub_result(i) }
+      for (i <- 0 until 8) { s0_result(i) := sub_result(i) }
     }
     is (OP_MUL) {
-      for (i <- 0 until 8) { res_lanes(i) := mul_result(i) }
+      for (i <- 0 until 8) { s0_result(i) := mul_result(i) }
     }
     is (OP_MAX) {
-      for (i <- 0 until 8) { res_lanes(i) := max_result(i) }
+      for (i <- 0 until 8) { s0_result(i) := max_result(i) }
     }
     is (OP_MIN) {
-      for (i <- 0 until 8) { res_lanes(i) := min_result(i) }
+      for (i <- 0 until 8) { s0_result(i) := min_result(i) }
     }
     is (OP_ABS) {
       for (i <- 0 until 8) {
-        res_lanes(i) := B(0, 1 bits) ## a_lanes(i)(14 downto 0)  // 清除符号位
+        s0_result(i) := B(0, 1 bits) ## a_lanes(i)(14 downto 0)  // 清除符号位
       }
     }
     is (OP_NEG) {
       for (i <- 0 until 8) {
-        res_lanes(i) := (~a_lanes(i)(15)) ## a_lanes(i)(14 downto 0)  // 翻转符号位
+        s0_result(i) := (~a_lanes(i)(15)) ## a_lanes(i)(14 downto 0)  // 翻转符号位
       }
     }
     is (OP_SELECT) {
       for (i <- 0 until 8) {
         // result = (b != 0) ? a : 0
         val b_nonzero = (b_lanes(i) =/= B(0, 16 bits))
-        res_lanes(i) := Mux(b_nonzero, a_lanes(i), B(0, 16 bits))
+        s0_result(i) := Mux(b_nonzero, a_lanes(i), B(0, 16 bits))
       }
     }
     is (OP_GATHER) {
-      for (i <- 0 until 8) { res_lanes(i) := gather_result(i) }
+      for (i <- 0 until 8) { s0_result(i) := gather_result(i) }
     }
     is (OP_SCATTER) {
-      for (i <- 0 until 8) { res_lanes(i) := scatter_result(i) }
+      for (i <- 0 until 8) { s0_result(i) := scatter_result(i) }
     }
     is (OP_CLAMP) {
-      for (i <- 0 until 8) { res_lanes(i) := clamp_result(i) }
+      for (i <- 0 until 8) { s0_result(i) := clamp_result(i) }
     }
     is (OP_CAST_I4_F) {
-      for (i <- 0 until 8) { res_lanes(i) := cast_i4_f16_result(i) }
+      for (i <- 0 until 8) { s0_result(i) := cast_i4_f16_result(i) }
     }
     is (OP_CAST_F_I4) {
-      for (i <- 0 until 8) { res_lanes(i) := cast_f16_i4_result(i) }
+      for (i <- 0 until 8) { s0_result(i) := cast_f16_i4_result(i) }
     }
     is (OP_SCALE) {
-      for (i <- 0 until 8) { res_lanes(i) := scale_result(i) }
+      for (i <- 0 until 8) { s0_result(i) := scale_result(i) }
     }
   }
 
-  // lane_mask 应用: 被 mask 的 lane 输出 0
-  val masked_lanes = Vec(Bits(16 bits), 8)
-  for (i <- 0 until 8) {
-    masked_lanes(i) := Mux(io.lane_mask(i), res_lanes(i), B(0, 16 bits))
-  }
+  // =========================================================================
+  // 输出默认值
+  // =========================================================================
+  io.done   := False
+  io.busy   := (state =/= State.IDLE)
+  io.result := B(0, 128 bits)
 
-  // 组装 128-bit 输出
-  io.result := masked_lanes(7) ## masked_lanes(6) ## masked_lanes(5) ## masked_lanes(4) ##
-               masked_lanes(3) ## masked_lanes(2) ## masked_lanes(1) ## masked_lanes(0)
+  // =========================================================================
+  // FSM 状态转移
+  // =========================================================================
+  switch(state) {
+    is(State.IDLE) {
+      when(io.start) {
+        // 锁存输入
+        opcodeReg   := io.opcode
+        laneMaskReg := io.lane_mask
+        inputAReg   := io.a_data
+        inputBReg   := io.b_data
+        state       := State.S0
+      }
+    }
+    is(State.S0) {
+      // 运算在此周期通过组合逻辑完成 (结果在 s0_result 线网上)
+      // 锁存运算结果到 s1_result 寄存器
+      for (i <- 0 until 8) {
+        s1_result(i) := s0_result(i)
+      }
+      state := State.S1
+    }
+    is(State.S1) {
+      // 应用 lane_mask: 被 mask 的 lane 输出 0
+      val masked = Vec(Bits(16 bits), 8)
+      for (i <- 0 until 8) {
+        masked(i) := Mux(laneMaskReg(i), s1_result(i), B(0, 16 bits))
+      }
+      // 组装 128-bit 输出
+      io.result := masked(7) ## masked(6) ## masked(5) ## masked(4) ##
+                   masked(3) ## masked(2) ## masked(1) ## masked(0)
+      io.done   := True
+      state     := State.IDLE
+    }
+  }
 }

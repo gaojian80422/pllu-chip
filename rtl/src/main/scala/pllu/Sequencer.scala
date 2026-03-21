@@ -64,7 +64,7 @@ case class Sequencer(cfg: PlluConfig) extends Component {
   val flushNext = Reg(Bool()) init(False)
 
   // Stall等待机制
-  // stallWait: 0=不等待, 1=DMA_WAIT, 2=WAIT_DONE, 3=WAIT_MSG, 4=BARRIER, 5=L2操作
+  // stallWait: 0=不等待, 1=DMA_WAIT, 2=WAIT_DONE, 3=WAIT_MSG, 4=BARRIER, 5=L2操作, 6=VEC_OP
   val stallWait     = Reg(UInt(3 bits)) init(0)
   val stallWaitMask = Reg(Bits(4 bits)) init(0)  // WAIT_DONE的掩码
   val isStalled     = stallWait =/= 0
@@ -401,6 +401,9 @@ case class Sequencer(cfg: PlluConfig) extends Component {
           }
         }
       }
+      is(6) { // VEC_OP 2级流水线等待
+        when(io.vec.done) { stallWait := 0 }
+      }
     }
   }
 
@@ -513,7 +516,7 @@ case class Sequencer(cfg: PlluConfig) extends Component {
       io.mac.outputMode := d.imm(4)               // imm[4]=输出模式
     }
 
-    // VEC_OP
+    // VEC_OP: 触发2级流水线VecAlu, stall等待done
     when(d.isVecOp) {
       io.vec.start    := True
       io.vec.opcode   := d.imm(3 downto 0)
@@ -521,6 +524,7 @@ case class Sequencer(cfg: PlluConfig) extends Component {
       io.vec.outAddr  := (dstVal.asUInt.resize(16) |<< 4).resized
       io.vec.aAddr    := (src1Val.asUInt.resize(16) |<< 4).resized
       io.vec.bAddr    := (src2Val.asUInt.resize(16) |<< 4).resized
+      stallWait       := 6  // stall等待VecAlu 2级流水线完成
     }
 
     // LUT_EXEC

@@ -205,8 +205,9 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
   vecAlu.io.a_data := fbVecIn
   vecAlu.io.b_data := l1Sram.io.macRdData
 
-  // VEC done → Sequencer
+  // VEC done/busy → Sequencer
   seq.io.vec.done := vecAlu.io.done
+  seq.io.vec.busy := vecAlu.io.busy
 
   // ==========================================================================
   // Sequencer → LutUnit 连线
