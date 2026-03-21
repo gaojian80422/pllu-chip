@@ -58,10 +58,13 @@ case class UartCtrl(fifoDepth: Int = 8) extends Component {
   txFifoPush := False
   txFifoData := B(0, 8 bits)
 
+  // TX pop signal (set by state machine, consumed by unified count logic)
+  val txPop = Bool()
+  txPop := False
+
   when(txFifoPush && !txFull) {
     txMem.write(txWPtr, txFifoData)
     txWPtr := txWPtr + 1
-    txCount := txCount + 1
   }
 
   // -------------------------------------------------------------------------
@@ -92,7 +95,7 @@ case class UartCtrl(fifoDepth: Int = 8) extends Component {
     when(!txEmpty && baudTick) {
       txShift    := txMem.readAsync(txRPtr)
       txRPtr     := txRPtr + 1
-      txCount    := txCount - 1
+      txPop      := True
       txState    := 1
       txBitCount := 0
     }
@@ -118,6 +121,17 @@ case class UartCtrl(fifoDepth: Int = 8) extends Component {
   }
 
   // -------------------------------------------------------------------------
+  // TX FIFO 统一计数逻辑（解决 push+pop 同周期竞争）
+  // -------------------------------------------------------------------------
+  when(txFifoPush && !txFull && txPop) {
+    // simultaneous push+pop: count unchanged
+  }.elsewhen(txFifoPush && !txFull) {
+    txCount := txCount + 1
+  }.elsewhen(txPop) {
+    txCount := txCount - 1
+  }
+
+  // -------------------------------------------------------------------------
   // RX FIFO（简单循环缓冲区）
   // -------------------------------------------------------------------------
   val rxMem   = Mem(Bits(8 bits), fifoDepth)
@@ -137,7 +151,6 @@ case class UartCtrl(fifoDepth: Int = 8) extends Component {
   when(rxFifoPush && !rxFull) {
     rxMem.write(rxWPtr, rxFifoData)
     rxWPtr := rxWPtr + 1
-    rxCount := rxCount + 1
   }
 
   // RX FIFO读端口（由AXI读驱动）
@@ -148,6 +161,16 @@ case class UartCtrl(fifoDepth: Int = 8) extends Component {
 
   when(rxFifoPop && !rxEmpty) {
     rxRPtr  := rxRPtr + 1
+  }
+
+  // -------------------------------------------------------------------------
+  // RX FIFO 统一计数逻辑（解决 push+pop 同周期竞争）
+  // -------------------------------------------------------------------------
+  when(rxFifoPush && !rxFull && rxFifoPop && !rxEmpty) {
+    // simultaneous push+pop: count unchanged
+  }.elsewhen(rxFifoPush && !rxFull) {
+    rxCount := rxCount + 1
+  }.elsewhen(rxFifoPop && !rxEmpty) {
     rxCount := rxCount - 1
   }
 
