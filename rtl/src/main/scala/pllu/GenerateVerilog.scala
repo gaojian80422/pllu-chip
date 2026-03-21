@@ -62,6 +62,8 @@ object GenerateVerilog extends App {
   outCfg.generate(MeshInterconnect(PlluConfig.sim))
   // sim配置 DmaRequestArbiter (numPllus=4) 用于cocotb测试
   outCfg.generate(DmaRequestArbiter(numPllus = 4))
+  // PlluL2Bridge (numPllus=4) 用于cocotb测试
+  outCfg.generate(PlluL2Bridge(numPllus = 4))
   // PlluCluster (sim配置, numPllus=4, 2×2 mesh)
   outCfg.generate(PlluCluster(PlluConfig.sim))
   // PlluTileTop (sim配置, 芯片顶层集成)
