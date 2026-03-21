@@ -156,8 +156,6 @@ case class ReduceUnit(cfg: PlluConfig) extends Component {
   // -------------------------------------------------------------------------
   // 输出多路选择
   // -------------------------------------------------------------------------
-  io.done := io.start  // 纯组合逻辑，start后立即done
-
   // result: 默认 0
   val resultVal  = Bits(16 bits)
   val resultIdx  = UInt(3 bits)
@@ -191,6 +189,17 @@ case class ReduceUnit(cfg: PlluConfig) extends Component {
     }
   }
 
-  io.result     := resultIdx.resize(16).asBits ## resultVal
-  io.prefix_out := prefixOut
+  // 1级输出寄存器 — 2周期完成 (start → done)
+  val doneReg      = RegNext(io.start) init(False)
+  val resultReg    = Reg(Bits(32 bits)) init(0)
+  val prefixOutReg = Reg(Bits(128 bits)) init(0)
+
+  when(io.start) {
+    resultReg    := resultIdx.resize(16).asBits ## resultVal
+    prefixOutReg := prefixOut
+  }
+
+  io.done       := doneReg
+  io.result     := resultReg
+  io.prefix_out := prefixOutReg
 }
