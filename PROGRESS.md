@@ -11,9 +11,9 @@ Phase 2: FPGA验证 (8 PLLU配置上FPGA, Alinx AXU15EG)
 ## 待解决问题
 
 - P2: L2 plluPort暂tie-off(Phase 2 MoE时补Mesh-L2桥)
-- P3: VecAlu a_data/b_data双操作数连线（当前都连同一反馈总线输出，I1评审问题）
-- P3: LUT range_min/max硬连0（I2评审问题）
-- P3: MAC权重256-bit由128-bit重复拼接（S2评审问题）
+- P3: VecAlu a_data/b_data双操作数连线 — 已修复(a=反馈总线, b=L1 macRdData)
+- P3: LUT range_min/max硬连0 — 已修复(SET_LUT时从L1数据提取锁存)
+- P3: MAC权重256-bit重复拼接 — 已修复(slot 1/2分时读取低/高128-bit拼接)
 
 ## 已完成
 
