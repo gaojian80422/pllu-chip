@@ -493,7 +493,7 @@ case class DmaController(cfg: PlluConfig) extends Component {
           l1AddrReg   := latchedL1Addr
           dramAddrReg := latchedDramAddr
           srcRowBase  := latchedL1Addr.resize(32)
-          dstRowBase  := latchedL1Addr  // dstRowBase 跟踪L1侧
+          dstRowBase  := latchedDramAddr.resize(16)  // dstRowBase 跟踪目标侧(DRAM)
         }
         is(U"2'b10") {
           // L2→L1
@@ -507,7 +507,7 @@ case class DmaController(cfg: PlluConfig) extends Component {
           l1AddrReg  := latchedL1Addr
           l2AddrReg  := latchedL2Addr
           srcRowBase := latchedL1Addr.resize(32)
-          dstRowBase := latchedL1Addr
+          dstRowBase := latchedL2Addr.resize(16)  // dstRowBase 跟踪目标侧(L2)
         }
       }
 
