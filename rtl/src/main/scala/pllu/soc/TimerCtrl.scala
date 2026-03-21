@@ -70,10 +70,11 @@ case class TimerCtrl() extends Component {
   when(writeToCTRL) {
     enable  := axiWData(0)
     autoRld := axiWData(1)
+    when(axiWData(2)) { matched := False }  // W1C: 写1清除matched
   }
 
-  // TIMER_CTRL读回：{30'd0, autoRld, enable}
-  factory.read(autoRld.asBits ## enable.asBits, 0x08)
+  // TIMER_CTRL读回：{29'd0, matched, autoRld, enable}
+  factory.read(matched.asBits ## autoRld.asBits ## enable.asBits, 0x08)
 
   // IRQ输出
   io.irq := matched
