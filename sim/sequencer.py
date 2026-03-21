@@ -105,6 +105,7 @@ class Sequencer:
 
     def step(self) -> bool:
         """执行一条指令, 返回True表示还在运行"""
+        self.pc %= self.IRAM_SIZE
         if self.halted or self.pc >= self.IRAM_SIZE:
             return False
         if self.stalled:
