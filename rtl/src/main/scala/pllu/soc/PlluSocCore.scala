@@ -5,7 +5,7 @@ import spinal.lib._
 import spinal.lib.bus.amba4.axilite._
 import pllu._
 
-/** PlluTileTop — 芯片顶层集成模块
+/** PlluSocCore — 芯片顶层集成模块
   *
   * 将PlluCluster与SoC外设组装成完整系统。
   *
@@ -26,16 +26,26 @@ import pllu._
   *   0=DMA完成, 1=GbE_rx(0), 2=GbE_tx(0), 3=SD(0),
   *   4=温度告警(0), 5=保留(0), 6=Timer, 7=PLLU异常
   */
-case class PlluTileTop(cfg: PlluConfig) extends Component {
+case class PlluSocCore(cfg: PlluConfig) extends Component {
 
   val io = new Bundle {
-    // DRAM 外部接口
-    val dramReq    = out Bool()
-    val dramWr     = out Bool()
-    val dramAddr   = out UInt(32 bits)
-    val dramWrData = out Bits(128 bits)
-    val dramRdData = in  Bits(128 bits)
-    val dramGrant  = in  Bool()
+    // 时钟/复位（wrapper 提供 clk_io 域）
+    val clk_io    = in Bool()     // 125MHz，给 UART/SPI/SD/GbE
+    val rst_io_n  = in Bool()     // clk_io 域同步复位（低有效）
+
+    // DRAM — 简单 req/grant 协议（DmaController 驱动）
+    val dram      = master(DramPort())
+
+    // GbE — 预留 AxiLite 接口（wrapper 决定 stub 或接真实 IP）
+    val gbe_axi   = master(AxiLite4(AxiLite4Config(addressWidth = 32, dataWidth = 32)))
+    val gbe_irq_rx = in Bool()
+    val gbe_irq_tx = in Bool()
+
+    // SD 4-bit — SdController 物理端口
+    val sd        = master(SdPort())
+
+    // SPI Flash — SpiFlashCtrl 物理端口
+    val spi       = master(SpiPort())
 
     // UART
     val uartTx = out Bool()
@@ -68,6 +78,8 @@ case class PlluTileTop(cfg: PlluConfig) extends Component {
   val uartCtrl        = UartCtrl()
   val gpioCtrl        = GpioCtrl()
   val timerCtrl       = TimerCtrl()
+  val sdController    = SdController()
+  val spiFlashCtrl    = SpiFlashCtrl()
 
   // ==========================================================================
   // 1. RiscvSubsystem → AxiInterconnect (主端口)
@@ -340,19 +352,19 @@ case class PlluTileTop(cfg: PlluConfig) extends Component {
   }
 
   // ==========================================================================
-  // 9. MmioDecoder slv[3] → GbE stub (返回0+OKAY)
+  // 9. MmioDecoder slv[3] → GbE AxiLite 透传到外部（wrapper 决定 stub 或真实 IP）
   // ==========================================================================
-  axiLiteStub(mmioDecoder.io.slv(3))
+  io.gbe_axi <> mmioDecoder.io.slv(3)
 
   // ==========================================================================
-  // 10. MmioDecoder slv[4] → SD stub (返回0+OKAY)
+  // 10. MmioDecoder slv[4] → SdController（地址裁剪 32→8）
   // ==========================================================================
-  axiLiteStub(mmioDecoder.io.slv(4))
+  connectAxiWithAddrResize(mmioDecoder.io.slv(4), sdController.io.axi, 8)
 
   // ==========================================================================
-  // 11. MmioDecoder slv[5] → SPI stub (返回0+OKAY)
+  // 11. MmioDecoder slv[5] → SpiFlashCtrl（地址裁剪 32→8）
   // ==========================================================================
-  axiLiteStub(mmioDecoder.io.slv(5))
+  connectAxiWithAddrResize(mmioDecoder.io.slv(5), spiFlashCtrl.io.axi, 8)
 
   // ==========================================================================
   // 12. MmioDecoder slv[6] → UartCtrl (地址裁剪 32→8)
@@ -361,8 +373,8 @@ case class PlluTileTop(cfg: PlluConfig) extends Component {
   // ==========================================================================
   connectAxiWithAddrResize(mmioDecoder.io.slv(6), uartCtrl.io.axi, 8)
   // AxiCdcBridge tie-off (暂不使用)
-  axiCdcBridge.io.clk_io := ClockDomain.current.readClockWire
-  axiCdcBridge.io.rst_io := ClockDomain.current.readResetWire
+  axiCdcBridge.io.clk_io := io.clk_io
+  axiCdcBridge.io.rst_io := !io.rst_io_n  // rst_io 高有效，rst_io_n 低有效
   axiCdcBridge.io.axiIn.aw.valid := False
   axiCdcBridge.io.axiIn.aw.payload.addr := 0
   axiCdcBridge.io.axiIn.aw.payload.prot := 0
@@ -410,9 +422,9 @@ case class PlluTileTop(cfg: PlluConfig) extends Component {
     timerCtrl.io.irq,        // bit 6: Timer
     False,                   // bit 5: 保留
     watchdog.io.timeout,     // bit 4: Watchdog超时告警
-    False,                   // bit 3: SD(stub)
-    False,                   // bit 2: GbE_tx(stub)
-    False,                   // bit 1: GbE_rx(stub)
+    sdController.io.irq,     // bit 3: SD
+    io.gbe_irq_tx,           // bit 2: GbE_tx
+    io.gbe_irq_rx,           // bit 1: GbE_rx
     dmaController.io.done    // bit 0: DMA完成
   )
 
@@ -519,12 +531,12 @@ case class PlluTileTop(cfg: PlluConfig) extends Component {
   // ==========================================================================
   // 22. DMA DRAM端口 → 外部IO
   // ==========================================================================
-  io.dramReq    := dmaController.io.dramReq
-  io.dramWr     := dmaController.io.dramWr
-  io.dramAddr   := dmaController.io.dramAddr
-  io.dramWrData := dmaController.io.dramWrData
-  dmaController.io.dramRdData := io.dramRdData
-  dmaController.io.dramGrant  := io.dramGrant
+  io.dram.req    := dmaController.io.dramReq
+  io.dram.wr     := dmaController.io.dramWr
+  io.dram.addr   := dmaController.io.dramAddr
+  io.dram.wrData := dmaController.io.dramWrData
+  dmaController.io.dramRdData := io.dram.rdData
+  dmaController.io.dramGrant  := io.dram.grant
 
   // ==========================================================================
   // 23. L2 PLLU端口: 通过PlluL2Bridge公平仲裁N个PLLU的L2请求
@@ -560,63 +572,25 @@ case class PlluTileTop(cfg: PlluConfig) extends Component {
   // GpioCtrl温度ADC: 暂固定为0(无外部温度传感器)
   gpioCtrl.io.temp_adc := U(0, 16 bits)
 
+  // SD 物理端口
+  io.sd.clk    := sdController.io.sd_clk
+  io.sd.cmdOut := sdController.io.sd_cmd_out
+  io.sd.cmdOe  := sdController.io.sd_cmd_oe
+  io.sd.datOut := sdController.io.sd_dat_out
+  io.sd.datOe  := sdController.io.sd_dat_oe
+  sdController.io.sd_cmd_in      := io.sd.cmdIn
+  sdController.io.sd_dat_in      := io.sd.datIn
+  sdController.io.sd_card_detect := io.sd.cardDet
+
+  // SPI 物理端口
+  io.spi.clk  := spiFlashCtrl.io.spi_clk
+  io.spi.mosi := spiFlashCtrl.io.spi_mosi
+  io.spi.csN  := spiFlashCtrl.io.spi_cs_n
+  spiFlashCtrl.io.spi_miso := io.spi.miso
+
   // ==========================================================================
   // 辅助函数
   // ==========================================================================
-
-  /** AXI Lite stub从机: 写返回OKAY, 读返回0+OKAY */
-  def axiLiteStub(axi: AxiLite4): Unit = {
-    // 写通道
-    val stubWIdle  = Reg(Bool()) init(True)
-    val stubAwGot  = Reg(Bool()) init(False)
-    val stubWGot   = Reg(Bool()) init(False)
-
-    axi.aw.ready := stubWIdle
-    axi.w.ready  := stubWIdle
-
-    when(stubWIdle) {
-      when(axi.aw.valid) { stubAwGot := True }
-      when(axi.w.valid)  { stubWGot  := True }
-    }
-
-    val stubAwAvail = stubAwGot || (stubWIdle && axi.aw.valid)
-    val stubWAvail  = stubWGot  || (stubWIdle && axi.w.valid)
-    val stubDoWrite = stubWIdle && stubAwAvail && stubWAvail
-
-    val stubBPending = Reg(Bool()) init(False)
-    when(stubDoWrite) {
-      stubWIdle    := False
-      stubBPending := True
-      stubAwGot    := False
-      stubWGot     := False
-    }
-
-    axi.b.valid        := stubBPending
-    axi.b.payload.resp := 0
-    when(stubBPending && axi.b.ready) {
-      stubBPending := False
-      stubWIdle    := True
-    }
-
-    // 读通道
-    val stubRIdle  = Reg(Bool()) init(True)
-    val stubRValid = Reg(Bool()) init(False)
-
-    axi.ar.ready := stubRIdle
-    when(stubRIdle && axi.ar.valid) {
-      stubRIdle  := False
-      stubRValid := True
-    }
-
-    axi.r.valid        := stubRValid
-    axi.r.payload.data := 0
-    axi.r.payload.resp := 0
-
-    when(stubRValid && axi.r.ready) {
-      stubRValid := False
-      stubRIdle  := True
-    }
-  }
 
   /** 连接两个不同addressWidth的AxiLite4端口, 主→从时裁剪地址 */
   def connectAxiWithAddrResize(mstSide: AxiLite4, slvSide: AxiLite4, targetAddrWidth: Int): Unit = {
