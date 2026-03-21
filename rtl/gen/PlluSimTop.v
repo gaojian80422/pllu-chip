@@ -1,16 +1,208 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
-// Component : PlluTileTop
-// Git hash  : 40ff922d14b2a5d20492fdd6b224e4d85659e9f0
+// Component : PlluSimTop
+// Git hash  : 9cfbc518144097384f803537f5ececbd9011be0c
 
 `timescale 1ns/1ps
 
-module PlluTileTop (
+module PlluSimTop (
   output wire          io_dramReq,
   output wire          io_dramWr,
   output wire [31:0]   io_dramAddr,
   output wire [127:0]  io_dramWrData,
   input  wire [127:0]  io_dramRdData,
   input  wire          io_dramGrant,
+  output wire          io_uartTx,
+  input  wire          io_uartRx,
+  output wire [2:0]    io_led,
+  input  wire [7:0]    io_gpioIn,
+  output wire [7:0]    io_gpioOut,
+  input  wire          clk,
+  input  wire          reset
+);
+
+  wire                socCore_io_rst_io_n;
+  wire                socCore_io_dram_req;
+  wire                socCore_io_dram_wr;
+  wire       [31:0]   socCore_io_dram_addr;
+  wire       [127:0]  socCore_io_dram_wrData;
+  wire                socCore_io_gbe_axi_aw_valid;
+  wire       [31:0]   socCore_io_gbe_axi_aw_payload_addr;
+  wire       [2:0]    socCore_io_gbe_axi_aw_payload_prot;
+  wire                socCore_io_gbe_axi_w_valid;
+  wire       [31:0]   socCore_io_gbe_axi_w_payload_data;
+  wire       [3:0]    socCore_io_gbe_axi_w_payload_strb;
+  wire                socCore_io_gbe_axi_b_ready;
+  wire                socCore_io_gbe_axi_ar_valid;
+  wire       [31:0]   socCore_io_gbe_axi_ar_payload_addr;
+  wire       [2:0]    socCore_io_gbe_axi_ar_payload_prot;
+  wire                socCore_io_gbe_axi_r_ready;
+  wire                socCore_io_sd_clk;
+  wire                socCore_io_sd_cmdOut;
+  wire                socCore_io_sd_cmdOe;
+  wire       [3:0]    socCore_io_sd_datOut;
+  wire                socCore_io_sd_datOe;
+  wire                socCore_io_spi_clk;
+  wire                socCore_io_spi_mosi;
+  wire                socCore_io_spi_csN;
+  wire                socCore_io_uartTx;
+  wire       [2:0]    socCore_io_led;
+  wire       [7:0]    socCore_io_gpioOut;
+  reg                 when_PlluSimTop_l88;
+  reg                 _zz_when_PlluSimTop_l98;
+  reg                 _zz_when_PlluSimTop_l98_1;
+  wire                when_PlluSimTop_l98;
+  reg                 _zz_when_PlluSimTop_l107;
+  wire                when_PlluSimTop_l107;
+  reg                 _zz_when_PlluSimTop_l117;
+  reg                 _zz_when_PlluSimTop_l126;
+  wire                when_PlluSimTop_l117;
+  wire                when_PlluSimTop_l126;
+
+  PlluSocCore socCore (
+    .io_clk_io                  (clk                                     ), //i
+    .io_rst_io_n                (socCore_io_rst_io_n                     ), //i
+    .io_dram_req                (socCore_io_dram_req                     ), //o
+    .io_dram_wr                 (socCore_io_dram_wr                      ), //o
+    .io_dram_addr               (socCore_io_dram_addr[31:0]              ), //o
+    .io_dram_wrData             (socCore_io_dram_wrData[127:0]           ), //o
+    .io_dram_rdData             (io_dramRdData[127:0]                    ), //i
+    .io_dram_grant              (io_dramGrant                            ), //i
+    .io_gbe_axi_aw_valid        (socCore_io_gbe_axi_aw_valid             ), //o
+    .io_gbe_axi_aw_ready        (when_PlluSimTop_l88                     ), //i
+    .io_gbe_axi_aw_payload_addr (socCore_io_gbe_axi_aw_payload_addr[31:0]), //o
+    .io_gbe_axi_aw_payload_prot (socCore_io_gbe_axi_aw_payload_prot[2:0] ), //o
+    .io_gbe_axi_w_valid         (socCore_io_gbe_axi_w_valid              ), //o
+    .io_gbe_axi_w_ready         (when_PlluSimTop_l88                     ), //i
+    .io_gbe_axi_w_payload_data  (socCore_io_gbe_axi_w_payload_data[31:0] ), //o
+    .io_gbe_axi_w_payload_strb  (socCore_io_gbe_axi_w_payload_strb[3:0]  ), //o
+    .io_gbe_axi_b_valid         (_zz_when_PlluSimTop_l107                ), //i
+    .io_gbe_axi_b_ready         (socCore_io_gbe_axi_b_ready              ), //o
+    .io_gbe_axi_b_payload_resp  (2'b00                                   ), //i
+    .io_gbe_axi_ar_valid        (socCore_io_gbe_axi_ar_valid             ), //o
+    .io_gbe_axi_ar_ready        (_zz_when_PlluSimTop_l117                ), //i
+    .io_gbe_axi_ar_payload_addr (socCore_io_gbe_axi_ar_payload_addr[31:0]), //o
+    .io_gbe_axi_ar_payload_prot (socCore_io_gbe_axi_ar_payload_prot[2:0] ), //o
+    .io_gbe_axi_r_valid         (_zz_when_PlluSimTop_l126                ), //i
+    .io_gbe_axi_r_ready         (socCore_io_gbe_axi_r_ready              ), //o
+    .io_gbe_axi_r_payload_data  (32'h0                                   ), //i
+    .io_gbe_axi_r_payload_resp  (2'b00                                   ), //i
+    .io_gbe_irq_rx              (1'b0                                    ), //i
+    .io_gbe_irq_tx              (1'b0                                    ), //i
+    .io_sd_clk                  (socCore_io_sd_clk                       ), //o
+    .io_sd_cmdOut               (socCore_io_sd_cmdOut                    ), //o
+    .io_sd_cmdIn                (1'b0                                    ), //i
+    .io_sd_cmdOe                (socCore_io_sd_cmdOe                     ), //o
+    .io_sd_datOut               (socCore_io_sd_datOut[3:0]               ), //o
+    .io_sd_datIn                (4'b0000                                 ), //i
+    .io_sd_datOe                (socCore_io_sd_datOe                     ), //o
+    .io_sd_cardDet              (1'b0                                    ), //i
+    .io_spi_clk                 (socCore_io_spi_clk                      ), //o
+    .io_spi_mosi                (socCore_io_spi_mosi                     ), //o
+    .io_spi_miso                (1'b0                                    ), //i
+    .io_spi_csN                 (socCore_io_spi_csN                      ), //o
+    .io_uartTx                  (socCore_io_uartTx                       ), //o
+    .io_uartRx                  (io_uartRx                               ), //i
+    .io_led                     (socCore_io_led[2:0]                     ), //o
+    .io_gpioIn                  (io_gpioIn[7:0]                          ), //i
+    .io_gpioOut                 (socCore_io_gpioOut[7:0]                 ), //o
+    .clk                        (clk                                     ), //i
+    .reset                      (reset                                   )  //i
+  );
+  assign socCore_io_rst_io_n = (! reset);
+  assign io_dramReq = socCore_io_dram_req;
+  assign io_dramWr = socCore_io_dram_wr;
+  assign io_dramAddr = socCore_io_dram_addr;
+  assign io_dramWrData = socCore_io_dram_wrData;
+  assign io_uartTx = socCore_io_uartTx;
+  assign io_led = socCore_io_led;
+  assign io_gpioOut = socCore_io_gpioOut;
+  assign when_PlluSimTop_l98 = ((when_PlluSimTop_l88 && (_zz_when_PlluSimTop_l98 || (when_PlluSimTop_l88 && socCore_io_gbe_axi_aw_valid))) && (_zz_when_PlluSimTop_l98_1 || (when_PlluSimTop_l88 && socCore_io_gbe_axi_w_valid)));
+  assign when_PlluSimTop_l107 = (_zz_when_PlluSimTop_l107 && socCore_io_gbe_axi_b_ready);
+  assign when_PlluSimTop_l117 = (_zz_when_PlluSimTop_l117 && socCore_io_gbe_axi_ar_valid);
+  assign when_PlluSimTop_l126 = (_zz_when_PlluSimTop_l126 && socCore_io_gbe_axi_r_ready);
+  always @(posedge clk or posedge reset) begin
+    if(reset) begin
+      when_PlluSimTop_l88 <= 1'b1;
+      _zz_when_PlluSimTop_l98 <= 1'b0;
+      _zz_when_PlluSimTop_l98_1 <= 1'b0;
+      _zz_when_PlluSimTop_l107 <= 1'b0;
+      _zz_when_PlluSimTop_l117 <= 1'b1;
+      _zz_when_PlluSimTop_l126 <= 1'b0;
+    end else begin
+      if(when_PlluSimTop_l88) begin
+        if(socCore_io_gbe_axi_aw_valid) begin
+          _zz_when_PlluSimTop_l98 <= 1'b1;
+        end
+        if(socCore_io_gbe_axi_w_valid) begin
+          _zz_when_PlluSimTop_l98_1 <= 1'b1;
+        end
+      end
+      if(when_PlluSimTop_l98) begin
+        when_PlluSimTop_l88 <= 1'b0;
+        _zz_when_PlluSimTop_l107 <= 1'b1;
+        _zz_when_PlluSimTop_l98 <= 1'b0;
+        _zz_when_PlluSimTop_l98_1 <= 1'b0;
+      end
+      if(when_PlluSimTop_l107) begin
+        _zz_when_PlluSimTop_l107 <= 1'b0;
+        when_PlluSimTop_l88 <= 1'b1;
+      end
+      if(when_PlluSimTop_l117) begin
+        _zz_when_PlluSimTop_l117 <= 1'b0;
+        _zz_when_PlluSimTop_l126 <= 1'b1;
+      end
+      if(when_PlluSimTop_l126) begin
+        _zz_when_PlluSimTop_l126 <= 1'b0;
+        _zz_when_PlluSimTop_l117 <= 1'b1;
+      end
+    end
+  end
+
+
+endmodule
+
+module PlluSocCore (
+  input  wire          io_clk_io,
+  input  wire          io_rst_io_n,
+  output wire          io_dram_req,
+  output wire          io_dram_wr,
+  output wire [31:0]   io_dram_addr,
+  output wire [127:0]  io_dram_wrData,
+  input  wire [127:0]  io_dram_rdData,
+  input  wire          io_dram_grant,
+  output wire          io_gbe_axi_aw_valid,
+  input  wire          io_gbe_axi_aw_ready,
+  output wire [31:0]   io_gbe_axi_aw_payload_addr,
+  output wire [2:0]    io_gbe_axi_aw_payload_prot,
+  output wire          io_gbe_axi_w_valid,
+  input  wire          io_gbe_axi_w_ready,
+  output wire [31:0]   io_gbe_axi_w_payload_data,
+  output wire [3:0]    io_gbe_axi_w_payload_strb,
+  input  wire          io_gbe_axi_b_valid,
+  output wire          io_gbe_axi_b_ready,
+  input  wire [1:0]    io_gbe_axi_b_payload_resp,
+  output wire          io_gbe_axi_ar_valid,
+  input  wire          io_gbe_axi_ar_ready,
+  output wire [31:0]   io_gbe_axi_ar_payload_addr,
+  output wire [2:0]    io_gbe_axi_ar_payload_prot,
+  input  wire          io_gbe_axi_r_valid,
+  output wire          io_gbe_axi_r_ready,
+  input  wire [31:0]   io_gbe_axi_r_payload_data,
+  input  wire [1:0]    io_gbe_axi_r_payload_resp,
+  input  wire          io_gbe_irq_rx,
+  input  wire          io_gbe_irq_tx,
+  output wire          io_sd_clk,
+  output wire          io_sd_cmdOut,
+  input  wire          io_sd_cmdIn,
+  output wire          io_sd_cmdOe,
+  output wire [3:0]    io_sd_datOut,
+  input  wire [3:0]    io_sd_datIn,
+  output wire          io_sd_datOe,
+  input  wire          io_sd_cardDet,
+  output wire          io_spi_clk,
+  output wire          io_spi_mosi,
+  input  wire          io_spi_miso,
+  output wire          io_spi_csN,
   output wire          io_uartTx,
   input  wire          io_uartRx,
   output wire [2:0]    io_led,
@@ -46,6 +238,7 @@ module PlluTileTop (
   wire       [7:0]    interruptCtrl_1_io_sources;
   wire       [9:0]    plluDebugBridge_1_io_axi_aw_payload_addr;
   wire       [9:0]    plluDebugBridge_1_io_axi_ar_payload_addr;
+  wire                axiCdcBridge_1_io_rst_io;
   wire       [7:0]    uartCtrl_1_io_axi_aw_payload_addr;
   wire       [7:0]    uartCtrl_1_io_axi_ar_payload_addr;
   wire       [7:0]    gpioCtrl_1_io_axi_aw_payload_addr;
@@ -53,6 +246,10 @@ module PlluTileTop (
   wire       [1:0]    gpioCtrl_1_io_gpio_in;
   wire       [7:0]    timerCtrl_1_io_axi_aw_payload_addr;
   wire       [7:0]    timerCtrl_1_io_axi_ar_payload_addr;
+  wire       [7:0]    sdController_1_io_axi_aw_payload_addr;
+  wire       [7:0]    sdController_1_io_axi_ar_payload_addr;
+  wire       [7:0]    spiFlashCtrl_1_io_axi_aw_payload_addr;
+  wire       [7:0]    spiFlashCtrl_1_io_axi_ar_payload_addr;
   wire       [31:0]   plluCluster_1_io_debugRdData;
   wire                plluCluster_1_io_dmaReq_0;
   wire                plluCluster_1_io_dmaReq_1;
@@ -426,6 +623,31 @@ module PlluTileTop (
   wire       [31:0]   timerCtrl_1_io_axi_r_payload_data;
   wire       [1:0]    timerCtrl_1_io_axi_r_payload_resp;
   wire                timerCtrl_1_io_irq;
+  wire                sdController_1_io_axi_aw_ready;
+  wire                sdController_1_io_axi_w_ready;
+  wire                sdController_1_io_axi_b_valid;
+  wire       [1:0]    sdController_1_io_axi_b_payload_resp;
+  wire                sdController_1_io_axi_ar_ready;
+  wire                sdController_1_io_axi_r_valid;
+  wire       [31:0]   sdController_1_io_axi_r_payload_data;
+  wire       [1:0]    sdController_1_io_axi_r_payload_resp;
+  wire                sdController_1_io_sd_clk;
+  wire                sdController_1_io_sd_cmd_out;
+  wire                sdController_1_io_sd_cmd_oe;
+  wire       [3:0]    sdController_1_io_sd_dat_out;
+  wire                sdController_1_io_sd_dat_oe;
+  wire                sdController_1_io_irq;
+  wire                spiFlashCtrl_1_io_axi_aw_ready;
+  wire                spiFlashCtrl_1_io_axi_w_ready;
+  wire                spiFlashCtrl_1_io_axi_b_valid;
+  wire       [1:0]    spiFlashCtrl_1_io_axi_b_payload_resp;
+  wire                spiFlashCtrl_1_io_axi_ar_ready;
+  wire                spiFlashCtrl_1_io_axi_r_valid;
+  wire       [31:0]   spiFlashCtrl_1_io_axi_r_payload_data;
+  wire       [1:0]    spiFlashCtrl_1_io_axi_r_payload_resp;
+  wire                spiFlashCtrl_1_io_spi_clk;
+  wire                spiFlashCtrl_1_io_spi_mosi;
+  wire                spiFlashCtrl_1_io_spi_cs_n;
   wire       [127:0]  l2Bridge_io_plluRdData_0;
   wire       [127:0]  l2Bridge_io_plluRdData_1;
   wire       [127:0]  l2Bridge_io_plluRdData_2;
@@ -452,14 +674,14 @@ module PlluTileTop (
   wire       [22:0]   l2AxiAdapter_effAddr;
   wire       [31:0]   l2AxiAdapter_effData;
   reg                 l2AxiAdapter_wrPending;
-  wire                when_PlluTileTop_l137;
+  wire                when_PlluSocCore_l149;
   reg                 l2AxiAdapter_rIdle;
   reg        [22:0]   l2AxiAdapter_rAddr;
   reg        [31:0]   l2AxiAdapter_rDataReg;
   reg                 l2AxiAdapter_rDataValid;
   reg                 l2AxiAdapter_rWaitCy;
-  wire                when_PlluTileTop_l151;
-  wire                when_PlluTileTop_l168;
+  wire                when_PlluSocCore_l163;
+  wire                when_PlluSocCore_l180;
   reg                 dramAxiAdapter_wIdle;
   reg                 dramAxiAdapter_awGot;
   reg                 dramAxiAdapter_wGot;
@@ -467,11 +689,11 @@ module PlluTileTop (
   wire                dramAxiAdapter_wAvail;
   wire                dramAxiAdapter_doWrite;
   reg                 dramAxiAdapter_bPending;
-  wire                when_PlluTileTop_l217;
+  wire                when_PlluSocCore_l229;
   reg                 dramAxiAdapter_rIdle;
   reg                 dramAxiAdapter_rValid;
-  wire                when_PlluTileTop_l227;
-  wire                when_PlluTileTop_l236;
+  wire                when_PlluSocCore_l239;
+  wire                when_PlluSocCore_l248;
   reg                 dmaAxiSlave_wIdle;
   reg        [31:0]   dmaAxiSlave_awAddr;
   reg        [31:0]   dmaAxiSlave_wData;
@@ -483,48 +705,18 @@ module PlluTileTop (
   wire       [31:0]   dmaAxiSlave_effAddr;
   wire       [31:0]   dmaAxiSlave_effData;
   reg                 dmaAxiSlave_bPending;
-  wire                when_PlluTileTop_l314;
+  wire                when_PlluSocCore_l326;
   reg                 dmaAxiSlave_rIdle;
   reg                 dmaAxiSlave_rValid;
   reg        [31:0]   dmaAxiSlave_rData;
-  wire                when_PlluTileTop_l325;
-  wire                when_PlluTileTop_l336;
-  reg                 when_PlluTileTop_l577;
-  reg                 _zz_when_PlluTileTop_l587;
-  reg                 _zz_when_PlluTileTop_l587_1;
-  wire                when_PlluTileTop_l587;
-  reg                 _zz_when_PlluTileTop_l596;
-  wire                when_PlluTileTop_l596;
-  reg                 _zz_when_PlluTileTop_l606;
-  reg                 _zz_when_PlluTileTop_l615;
-  wire                when_PlluTileTop_l606;
-  wire                when_PlluTileTop_l615;
-  reg                 when_PlluTileTop_l577_1;
-  reg                 _zz_when_PlluTileTop_l587_2;
-  reg                 _zz_when_PlluTileTop_l587_3;
-  wire                when_PlluTileTop_l587_1;
-  reg                 _zz_when_PlluTileTop_l596_1;
-  wire                when_PlluTileTop_l596_1;
-  reg                 _zz_when_PlluTileTop_l606_1;
-  reg                 _zz_when_PlluTileTop_l615_1;
-  wire                when_PlluTileTop_l606_1;
-  wire                when_PlluTileTop_l615_1;
-  reg                 when_PlluTileTop_l577_2;
-  reg                 _zz_when_PlluTileTop_l587_4;
-  reg                 _zz_when_PlluTileTop_l587_5;
-  wire                when_PlluTileTop_l587_2;
-  reg                 _zz_when_PlluTileTop_l596_2;
-  wire                when_PlluTileTop_l596_2;
-  reg                 _zz_when_PlluTileTop_l606_2;
-  reg                 _zz_when_PlluTileTop_l615_2;
-  wire                when_PlluTileTop_l606_2;
-  wire                when_PlluTileTop_l615_2;
+  wire                when_PlluSocCore_l337;
+  wire                when_PlluSocCore_l348;
   wire                plluAnyError;
   reg        [3:0]    errorBits;
-  wire                when_PlluTileTop_l503;
-  wire                when_PlluTileTop_l503_1;
-  wire                when_PlluTileTop_l503_2;
-  wire                when_PlluTileTop_l503_3;
+  wire                when_PlluSocCore_l515;
+  wire                when_PlluSocCore_l515_1;
+  wire                when_PlluSocCore_l515_2;
+  wire                when_PlluSocCore_l515_3;
 
   assign _zz_dmaAxiSlave_rData_1 = dmaController_1_io_queueCnt;
   assign _zz_dmaAxiSlave_rData = {12'd0, _zz_dmaAxiSlave_rData_1};
@@ -673,8 +865,8 @@ module PlluTileTop (
     .io_dramWr      (dmaController_1_io_dramWr           ), //o
     .io_dramAddr    (dmaController_1_io_dramAddr[31:0]   ), //o
     .io_dramWrData  (dmaController_1_io_dramWrData[127:0]), //o
-    .io_dramRdData  (io_dramRdData[127:0]                ), //i
-    .io_dramGrant   (io_dramGrant                        ), //i
+    .io_dramRdData  (io_dram_rdData[127:0]               ), //i
+    .io_dramGrant   (io_dram_grant                       ), //i
     .io_l2Req       (dmaController_1_io_l2Req            ), //o
     .io_l2Wr        (dmaController_1_io_l2Wr             ), //o
     .io_l2Addr      (dmaController_1_io_l2Addr[22:0]     ), //o
@@ -950,62 +1142,62 @@ module PlluTileTop (
     .io_slv_2_r_payload_data  (dmaAxiSlave_rData[31:0]                        ), //i
     .io_slv_2_r_payload_resp  (2'b00                                          ), //i
     .io_slv_3_aw_valid        (mmioDecoder_1_io_slv_3_aw_valid                ), //o
-    .io_slv_3_aw_ready        (when_PlluTileTop_l577                          ), //i
+    .io_slv_3_aw_ready        (io_gbe_axi_aw_ready                            ), //i
     .io_slv_3_aw_payload_addr (mmioDecoder_1_io_slv_3_aw_payload_addr[31:0]   ), //o
     .io_slv_3_aw_payload_prot (mmioDecoder_1_io_slv_3_aw_payload_prot[2:0]    ), //o
     .io_slv_3_w_valid         (mmioDecoder_1_io_slv_3_w_valid                 ), //o
-    .io_slv_3_w_ready         (when_PlluTileTop_l577                          ), //i
+    .io_slv_3_w_ready         (io_gbe_axi_w_ready                             ), //i
     .io_slv_3_w_payload_data  (mmioDecoder_1_io_slv_3_w_payload_data[31:0]    ), //o
     .io_slv_3_w_payload_strb  (mmioDecoder_1_io_slv_3_w_payload_strb[3:0]     ), //o
-    .io_slv_3_b_valid         (_zz_when_PlluTileTop_l596                      ), //i
+    .io_slv_3_b_valid         (io_gbe_axi_b_valid                             ), //i
     .io_slv_3_b_ready         (mmioDecoder_1_io_slv_3_b_ready                 ), //o
-    .io_slv_3_b_payload_resp  (2'b00                                          ), //i
+    .io_slv_3_b_payload_resp  (io_gbe_axi_b_payload_resp[1:0]                 ), //i
     .io_slv_3_ar_valid        (mmioDecoder_1_io_slv_3_ar_valid                ), //o
-    .io_slv_3_ar_ready        (_zz_when_PlluTileTop_l606                      ), //i
+    .io_slv_3_ar_ready        (io_gbe_axi_ar_ready                            ), //i
     .io_slv_3_ar_payload_addr (mmioDecoder_1_io_slv_3_ar_payload_addr[31:0]   ), //o
     .io_slv_3_ar_payload_prot (mmioDecoder_1_io_slv_3_ar_payload_prot[2:0]    ), //o
-    .io_slv_3_r_valid         (_zz_when_PlluTileTop_l615                      ), //i
+    .io_slv_3_r_valid         (io_gbe_axi_r_valid                             ), //i
     .io_slv_3_r_ready         (mmioDecoder_1_io_slv_3_r_ready                 ), //o
-    .io_slv_3_r_payload_data  (32'h0                                          ), //i
-    .io_slv_3_r_payload_resp  (2'b00                                          ), //i
+    .io_slv_3_r_payload_data  (io_gbe_axi_r_payload_data[31:0]                ), //i
+    .io_slv_3_r_payload_resp  (io_gbe_axi_r_payload_resp[1:0]                 ), //i
     .io_slv_4_aw_valid        (mmioDecoder_1_io_slv_4_aw_valid                ), //o
-    .io_slv_4_aw_ready        (when_PlluTileTop_l577_1                        ), //i
+    .io_slv_4_aw_ready        (sdController_1_io_axi_aw_ready                 ), //i
     .io_slv_4_aw_payload_addr (mmioDecoder_1_io_slv_4_aw_payload_addr[31:0]   ), //o
     .io_slv_4_aw_payload_prot (mmioDecoder_1_io_slv_4_aw_payload_prot[2:0]    ), //o
     .io_slv_4_w_valid         (mmioDecoder_1_io_slv_4_w_valid                 ), //o
-    .io_slv_4_w_ready         (when_PlluTileTop_l577_1                        ), //i
+    .io_slv_4_w_ready         (sdController_1_io_axi_w_ready                  ), //i
     .io_slv_4_w_payload_data  (mmioDecoder_1_io_slv_4_w_payload_data[31:0]    ), //o
     .io_slv_4_w_payload_strb  (mmioDecoder_1_io_slv_4_w_payload_strb[3:0]     ), //o
-    .io_slv_4_b_valid         (_zz_when_PlluTileTop_l596_1                    ), //i
+    .io_slv_4_b_valid         (sdController_1_io_axi_b_valid                  ), //i
     .io_slv_4_b_ready         (mmioDecoder_1_io_slv_4_b_ready                 ), //o
-    .io_slv_4_b_payload_resp  (2'b00                                          ), //i
+    .io_slv_4_b_payload_resp  (sdController_1_io_axi_b_payload_resp[1:0]      ), //i
     .io_slv_4_ar_valid        (mmioDecoder_1_io_slv_4_ar_valid                ), //o
-    .io_slv_4_ar_ready        (_zz_when_PlluTileTop_l606_1                    ), //i
+    .io_slv_4_ar_ready        (sdController_1_io_axi_ar_ready                 ), //i
     .io_slv_4_ar_payload_addr (mmioDecoder_1_io_slv_4_ar_payload_addr[31:0]   ), //o
     .io_slv_4_ar_payload_prot (mmioDecoder_1_io_slv_4_ar_payload_prot[2:0]    ), //o
-    .io_slv_4_r_valid         (_zz_when_PlluTileTop_l615_1                    ), //i
+    .io_slv_4_r_valid         (sdController_1_io_axi_r_valid                  ), //i
     .io_slv_4_r_ready         (mmioDecoder_1_io_slv_4_r_ready                 ), //o
-    .io_slv_4_r_payload_data  (32'h0                                          ), //i
-    .io_slv_4_r_payload_resp  (2'b00                                          ), //i
+    .io_slv_4_r_payload_data  (sdController_1_io_axi_r_payload_data[31:0]     ), //i
+    .io_slv_4_r_payload_resp  (sdController_1_io_axi_r_payload_resp[1:0]      ), //i
     .io_slv_5_aw_valid        (mmioDecoder_1_io_slv_5_aw_valid                ), //o
-    .io_slv_5_aw_ready        (when_PlluTileTop_l577_2                        ), //i
+    .io_slv_5_aw_ready        (spiFlashCtrl_1_io_axi_aw_ready                 ), //i
     .io_slv_5_aw_payload_addr (mmioDecoder_1_io_slv_5_aw_payload_addr[31:0]   ), //o
     .io_slv_5_aw_payload_prot (mmioDecoder_1_io_slv_5_aw_payload_prot[2:0]    ), //o
     .io_slv_5_w_valid         (mmioDecoder_1_io_slv_5_w_valid                 ), //o
-    .io_slv_5_w_ready         (when_PlluTileTop_l577_2                        ), //i
+    .io_slv_5_w_ready         (spiFlashCtrl_1_io_axi_w_ready                  ), //i
     .io_slv_5_w_payload_data  (mmioDecoder_1_io_slv_5_w_payload_data[31:0]    ), //o
     .io_slv_5_w_payload_strb  (mmioDecoder_1_io_slv_5_w_payload_strb[3:0]     ), //o
-    .io_slv_5_b_valid         (_zz_when_PlluTileTop_l596_2                    ), //i
+    .io_slv_5_b_valid         (spiFlashCtrl_1_io_axi_b_valid                  ), //i
     .io_slv_5_b_ready         (mmioDecoder_1_io_slv_5_b_ready                 ), //o
-    .io_slv_5_b_payload_resp  (2'b00                                          ), //i
+    .io_slv_5_b_payload_resp  (spiFlashCtrl_1_io_axi_b_payload_resp[1:0]      ), //i
     .io_slv_5_ar_valid        (mmioDecoder_1_io_slv_5_ar_valid                ), //o
-    .io_slv_5_ar_ready        (_zz_when_PlluTileTop_l606_2                    ), //i
+    .io_slv_5_ar_ready        (spiFlashCtrl_1_io_axi_ar_ready                 ), //i
     .io_slv_5_ar_payload_addr (mmioDecoder_1_io_slv_5_ar_payload_addr[31:0]   ), //o
     .io_slv_5_ar_payload_prot (mmioDecoder_1_io_slv_5_ar_payload_prot[2:0]    ), //o
-    .io_slv_5_r_valid         (_zz_when_PlluTileTop_l615_2                    ), //i
+    .io_slv_5_r_valid         (spiFlashCtrl_1_io_axi_r_valid                  ), //i
     .io_slv_5_r_ready         (mmioDecoder_1_io_slv_5_r_ready                 ), //o
-    .io_slv_5_r_payload_data  (32'h0                                          ), //i
-    .io_slv_5_r_payload_resp  (2'b00                                          ), //i
+    .io_slv_5_r_payload_data  (spiFlashCtrl_1_io_axi_r_payload_data[31:0]     ), //i
+    .io_slv_5_r_payload_resp  (spiFlashCtrl_1_io_axi_r_payload_resp[1:0]      ), //i
     .io_slv_6_aw_valid        (mmioDecoder_1_io_slv_6_aw_valid                ), //o
     .io_slv_6_aw_ready        (uartCtrl_1_io_axi_aw_ready                     ), //i
     .io_slv_6_aw_payload_addr (mmioDecoder_1_io_slv_6_aw_payload_addr[31:0]   ), //o
@@ -1217,8 +1409,8 @@ module PlluTileTop (
     .io_axiIn_r_ready          (1'b0                                         ), //i
     .io_axiIn_r_payload_data   (axiCdcBridge_1_io_axiIn_r_payload_data[31:0] ), //o
     .io_axiIn_r_payload_resp   (axiCdcBridge_1_io_axiIn_r_payload_resp[1:0]  ), //o
-    .io_clk_io                 (clk                                          ), //i
-    .io_rst_io                 (reset                                        ), //i
+    .io_clk_io                 (io_clk_io                                    ), //i
+    .io_rst_io                 (axiCdcBridge_1_io_rst_io                     ), //i
     .io_axiOut_aw_valid        (axiCdcBridge_1_io_axiOut_aw_valid            ), //o
     .io_axiOut_aw_ready        (1'b1                                         ), //i
     .io_axiOut_aw_payload_addr (axiCdcBridge_1_io_axiOut_aw_payload_addr[7:0]), //o
@@ -1318,6 +1510,65 @@ module PlluTileTop (
     .clk                    (clk                                        ), //i
     .reset                  (reset                                      )  //i
   );
+  SdController sdController_1 (
+    .io_axi_aw_valid        (mmioDecoder_1_io_slv_4_aw_valid            ), //i
+    .io_axi_aw_ready        (sdController_1_io_axi_aw_ready             ), //o
+    .io_axi_aw_payload_addr (sdController_1_io_axi_aw_payload_addr[7:0] ), //i
+    .io_axi_aw_payload_prot (mmioDecoder_1_io_slv_4_aw_payload_prot[2:0]), //i
+    .io_axi_w_valid         (mmioDecoder_1_io_slv_4_w_valid             ), //i
+    .io_axi_w_ready         (sdController_1_io_axi_w_ready              ), //o
+    .io_axi_w_payload_data  (mmioDecoder_1_io_slv_4_w_payload_data[31:0]), //i
+    .io_axi_w_payload_strb  (mmioDecoder_1_io_slv_4_w_payload_strb[3:0] ), //i
+    .io_axi_b_valid         (sdController_1_io_axi_b_valid              ), //o
+    .io_axi_b_ready         (mmioDecoder_1_io_slv_4_b_ready             ), //i
+    .io_axi_b_payload_resp  (sdController_1_io_axi_b_payload_resp[1:0]  ), //o
+    .io_axi_ar_valid        (mmioDecoder_1_io_slv_4_ar_valid            ), //i
+    .io_axi_ar_ready        (sdController_1_io_axi_ar_ready             ), //o
+    .io_axi_ar_payload_addr (sdController_1_io_axi_ar_payload_addr[7:0] ), //i
+    .io_axi_ar_payload_prot (mmioDecoder_1_io_slv_4_ar_payload_prot[2:0]), //i
+    .io_axi_r_valid         (sdController_1_io_axi_r_valid              ), //o
+    .io_axi_r_ready         (mmioDecoder_1_io_slv_4_r_ready             ), //i
+    .io_axi_r_payload_data  (sdController_1_io_axi_r_payload_data[31:0] ), //o
+    .io_axi_r_payload_resp  (sdController_1_io_axi_r_payload_resp[1:0]  ), //o
+    .io_sd_clk              (sdController_1_io_sd_clk                   ), //o
+    .io_sd_cmd_out          (sdController_1_io_sd_cmd_out               ), //o
+    .io_sd_cmd_in           (io_sd_cmdIn                                ), //i
+    .io_sd_cmd_oe           (sdController_1_io_sd_cmd_oe                ), //o
+    .io_sd_dat_out          (sdController_1_io_sd_dat_out[3:0]          ), //o
+    .io_sd_dat_in           (io_sd_datIn[3:0]                           ), //i
+    .io_sd_dat_oe           (sdController_1_io_sd_dat_oe                ), //o
+    .io_sd_card_detect      (io_sd_cardDet                              ), //i
+    .io_irq                 (sdController_1_io_irq                      ), //o
+    .clk                    (clk                                        ), //i
+    .reset                  (reset                                      )  //i
+  );
+  SpiFlashCtrl spiFlashCtrl_1 (
+    .io_axi_aw_valid        (mmioDecoder_1_io_slv_5_aw_valid            ), //i
+    .io_axi_aw_ready        (spiFlashCtrl_1_io_axi_aw_ready             ), //o
+    .io_axi_aw_payload_addr (spiFlashCtrl_1_io_axi_aw_payload_addr[7:0] ), //i
+    .io_axi_aw_payload_prot (mmioDecoder_1_io_slv_5_aw_payload_prot[2:0]), //i
+    .io_axi_w_valid         (mmioDecoder_1_io_slv_5_w_valid             ), //i
+    .io_axi_w_ready         (spiFlashCtrl_1_io_axi_w_ready              ), //o
+    .io_axi_w_payload_data  (mmioDecoder_1_io_slv_5_w_payload_data[31:0]), //i
+    .io_axi_w_payload_strb  (mmioDecoder_1_io_slv_5_w_payload_strb[3:0] ), //i
+    .io_axi_b_valid         (spiFlashCtrl_1_io_axi_b_valid              ), //o
+    .io_axi_b_ready         (mmioDecoder_1_io_slv_5_b_ready             ), //i
+    .io_axi_b_payload_resp  (spiFlashCtrl_1_io_axi_b_payload_resp[1:0]  ), //o
+    .io_axi_ar_valid        (mmioDecoder_1_io_slv_5_ar_valid            ), //i
+    .io_axi_ar_ready        (spiFlashCtrl_1_io_axi_ar_ready             ), //o
+    .io_axi_ar_payload_addr (spiFlashCtrl_1_io_axi_ar_payload_addr[7:0] ), //i
+    .io_axi_ar_payload_prot (mmioDecoder_1_io_slv_5_ar_payload_prot[2:0]), //i
+    .io_axi_r_valid         (spiFlashCtrl_1_io_axi_r_valid              ), //o
+    .io_axi_r_ready         (mmioDecoder_1_io_slv_5_r_ready             ), //i
+    .io_axi_r_payload_data  (spiFlashCtrl_1_io_axi_r_payload_data[31:0] ), //o
+    .io_axi_r_payload_resp  (spiFlashCtrl_1_io_axi_r_payload_resp[1:0]  ), //o
+    .io_spi_clk             (spiFlashCtrl_1_io_spi_clk                  ), //o
+    .io_spi_mosi            (spiFlashCtrl_1_io_spi_mosi                 ), //o
+    .io_spi_miso            (io_spi_miso                                ), //i
+    .io_spi_cs_n            (spiFlashCtrl_1_io_spi_cs_n                 ), //o
+    .clk                    (clk                                        ), //i
+    .reset                  (reset                                      )  //i
+  );
   PlluL2Bridge l2Bridge (
     .io_plluReq_0    (plluCluster_1_io_l2Req_0          ), //i
     .io_plluReq_1    (plluCluster_1_io_l2Req_1          ), //i
@@ -1359,18 +1610,18 @@ module PlluTileTop (
   assign l2AxiAdapter_doWrite = ((l2AxiAdapter_wIdle && l2AxiAdapter_awAvail) && l2AxiAdapter_wAvail);
   assign l2AxiAdapter_effAddr = (l2AxiAdapter_awGot ? l2AxiAdapter_awAddr : axiInterconnect_1_io_slv1_aw_payload_addr[22 : 0]);
   assign l2AxiAdapter_effData = (l2AxiAdapter_wGot ? l2AxiAdapter_wData : axiInterconnect_1_io_slv1_w_payload_data);
-  assign when_PlluTileTop_l137 = (l2AxiAdapter_wrPending && axiInterconnect_1_io_slv1_b_ready);
-  assign when_PlluTileTop_l151 = (l2AxiAdapter_rIdle && axiInterconnect_1_io_slv1_ar_valid);
-  assign when_PlluTileTop_l168 = (l2AxiAdapter_rDataValid && axiInterconnect_1_io_slv1_r_ready);
+  assign when_PlluSocCore_l149 = (l2AxiAdapter_wrPending && axiInterconnect_1_io_slv1_b_ready);
+  assign when_PlluSocCore_l163 = (l2AxiAdapter_rIdle && axiInterconnect_1_io_slv1_ar_valid);
+  assign when_PlluSocCore_l180 = (l2AxiAdapter_rDataValid && axiInterconnect_1_io_slv1_r_ready);
   assign l2Sram_1_io_rvReq = (l2AxiAdapter_doWrite || ((! l2AxiAdapter_rIdle) && (! l2AxiAdapter_rDataValid)));
   assign l2Sram_1_io_rvAddr = (l2AxiAdapter_doWrite ? l2AxiAdapter_effAddr : l2AxiAdapter_rAddr);
   assign l2Sram_1_io_rvWrData = {96'd0, l2AxiAdapter_effData};
   assign dramAxiAdapter_awAvail = (dramAxiAdapter_awGot || (dramAxiAdapter_wIdle && axiInterconnect_1_io_slv2_aw_valid));
   assign dramAxiAdapter_wAvail = (dramAxiAdapter_wGot || (dramAxiAdapter_wIdle && axiInterconnect_1_io_slv2_w_valid));
   assign dramAxiAdapter_doWrite = ((dramAxiAdapter_wIdle && dramAxiAdapter_awAvail) && dramAxiAdapter_wAvail);
-  assign when_PlluTileTop_l217 = (dramAxiAdapter_bPending && axiInterconnect_1_io_slv2_b_ready);
-  assign when_PlluTileTop_l227 = (dramAxiAdapter_rIdle && axiInterconnect_1_io_slv2_ar_valid);
-  assign when_PlluTileTop_l236 = (dramAxiAdapter_rValid && axiInterconnect_1_io_slv2_r_ready);
+  assign when_PlluSocCore_l229 = (dramAxiAdapter_bPending && axiInterconnect_1_io_slv2_b_ready);
+  assign when_PlluSocCore_l239 = (dramAxiAdapter_rIdle && axiInterconnect_1_io_slv2_ar_valid);
+  assign when_PlluSocCore_l248 = (dramAxiAdapter_rValid && axiInterconnect_1_io_slv2_r_ready);
   assign globalCtrl_1_io_axi_aw_payload_addr = mmioDecoder_1_io_slv_0_aw_payload_addr[7:0];
   assign globalCtrl_1_io_axi_ar_payload_addr = mmioDecoder_1_io_slv_0_ar_payload_addr[7:0];
   assign plluDebugBridge_1_io_axi_aw_payload_addr = mmioDecoder_1_io_slv_1_aw_payload_addr[9:0];
@@ -1381,23 +1632,27 @@ module PlluTileTop (
   assign dmaAxiSlave_effAddr = (dmaAxiSlave_awGot ? dmaAxiSlave_awAddr : mmioDecoder_1_io_slv_2_aw_payload_addr);
   assign dmaAxiSlave_effData = (dmaAxiSlave_wGot ? dmaAxiSlave_wData : mmioDecoder_1_io_slv_2_w_payload_data);
   assign dmaController_1_io_baseRegSel = dmaAxiSlave_effAddr[3 : 2];
-  assign when_PlluTileTop_l314 = (dmaAxiSlave_bPending && mmioDecoder_1_io_slv_2_b_ready);
-  assign when_PlluTileTop_l325 = (dmaAxiSlave_rIdle && mmioDecoder_1_io_slv_2_ar_valid);
-  assign when_PlluTileTop_l336 = (dmaAxiSlave_rValid && mmioDecoder_1_io_slv_2_r_ready);
-  assign when_PlluTileTop_l587 = ((when_PlluTileTop_l577 && (_zz_when_PlluTileTop_l587 || (when_PlluTileTop_l577 && mmioDecoder_1_io_slv_3_aw_valid))) && (_zz_when_PlluTileTop_l587_1 || (when_PlluTileTop_l577 && mmioDecoder_1_io_slv_3_w_valid)));
-  assign when_PlluTileTop_l596 = (_zz_when_PlluTileTop_l596 && mmioDecoder_1_io_slv_3_b_ready);
-  assign when_PlluTileTop_l606 = (_zz_when_PlluTileTop_l606 && mmioDecoder_1_io_slv_3_ar_valid);
-  assign when_PlluTileTop_l615 = (_zz_when_PlluTileTop_l615 && mmioDecoder_1_io_slv_3_r_ready);
-  assign when_PlluTileTop_l587_1 = ((when_PlluTileTop_l577_1 && (_zz_when_PlluTileTop_l587_2 || (when_PlluTileTop_l577_1 && mmioDecoder_1_io_slv_4_aw_valid))) && (_zz_when_PlluTileTop_l587_3 || (when_PlluTileTop_l577_1 && mmioDecoder_1_io_slv_4_w_valid)));
-  assign when_PlluTileTop_l596_1 = (_zz_when_PlluTileTop_l596_1 && mmioDecoder_1_io_slv_4_b_ready);
-  assign when_PlluTileTop_l606_1 = (_zz_when_PlluTileTop_l606_1 && mmioDecoder_1_io_slv_4_ar_valid);
-  assign when_PlluTileTop_l615_1 = (_zz_when_PlluTileTop_l615_1 && mmioDecoder_1_io_slv_4_r_ready);
-  assign when_PlluTileTop_l587_2 = ((when_PlluTileTop_l577_2 && (_zz_when_PlluTileTop_l587_4 || (when_PlluTileTop_l577_2 && mmioDecoder_1_io_slv_5_aw_valid))) && (_zz_when_PlluTileTop_l587_5 || (when_PlluTileTop_l577_2 && mmioDecoder_1_io_slv_5_w_valid)));
-  assign when_PlluTileTop_l596_2 = (_zz_when_PlluTileTop_l596_2 && mmioDecoder_1_io_slv_5_b_ready);
-  assign when_PlluTileTop_l606_2 = (_zz_when_PlluTileTop_l606_2 && mmioDecoder_1_io_slv_5_ar_valid);
-  assign when_PlluTileTop_l615_2 = (_zz_when_PlluTileTop_l615_2 && mmioDecoder_1_io_slv_5_r_ready);
+  assign when_PlluSocCore_l326 = (dmaAxiSlave_bPending && mmioDecoder_1_io_slv_2_b_ready);
+  assign when_PlluSocCore_l337 = (dmaAxiSlave_rIdle && mmioDecoder_1_io_slv_2_ar_valid);
+  assign when_PlluSocCore_l348 = (dmaAxiSlave_rValid && mmioDecoder_1_io_slv_2_r_ready);
+  assign io_gbe_axi_aw_valid = mmioDecoder_1_io_slv_3_aw_valid;
+  assign io_gbe_axi_aw_payload_addr = mmioDecoder_1_io_slv_3_aw_payload_addr;
+  assign io_gbe_axi_aw_payload_prot = mmioDecoder_1_io_slv_3_aw_payload_prot;
+  assign io_gbe_axi_w_valid = mmioDecoder_1_io_slv_3_w_valid;
+  assign io_gbe_axi_w_payload_data = mmioDecoder_1_io_slv_3_w_payload_data;
+  assign io_gbe_axi_w_payload_strb = mmioDecoder_1_io_slv_3_w_payload_strb;
+  assign io_gbe_axi_b_ready = mmioDecoder_1_io_slv_3_b_ready;
+  assign io_gbe_axi_ar_valid = mmioDecoder_1_io_slv_3_ar_valid;
+  assign io_gbe_axi_ar_payload_addr = mmioDecoder_1_io_slv_3_ar_payload_addr;
+  assign io_gbe_axi_ar_payload_prot = mmioDecoder_1_io_slv_3_ar_payload_prot;
+  assign io_gbe_axi_r_ready = mmioDecoder_1_io_slv_3_r_ready;
+  assign sdController_1_io_axi_aw_payload_addr = mmioDecoder_1_io_slv_4_aw_payload_addr[7:0];
+  assign sdController_1_io_axi_ar_payload_addr = mmioDecoder_1_io_slv_4_ar_payload_addr[7:0];
+  assign spiFlashCtrl_1_io_axi_aw_payload_addr = mmioDecoder_1_io_slv_5_aw_payload_addr[7:0];
+  assign spiFlashCtrl_1_io_axi_ar_payload_addr = mmioDecoder_1_io_slv_5_ar_payload_addr[7:0];
   assign uartCtrl_1_io_axi_aw_payload_addr = mmioDecoder_1_io_slv_6_aw_payload_addr[7:0];
   assign uartCtrl_1_io_axi_ar_payload_addr = mmioDecoder_1_io_slv_6_ar_payload_addr[7:0];
+  assign axiCdcBridge_1_io_rst_io = (! io_rst_io_n);
   assign gpioCtrl_1_io_axi_aw_payload_addr = mmioDecoder_1_io_slv_7_aw_payload_addr[7:0];
   assign gpioCtrl_1_io_axi_ar_payload_addr = mmioDecoder_1_io_slv_7_ar_payload_addr[7:0];
   assign interruptCtrl_1_io_axi_aw_payload_addr = mmioDecoder_1_io_slv_8_aw_payload_addr[7:0];
@@ -1405,7 +1660,7 @@ module PlluTileTop (
   assign timerCtrl_1_io_axi_aw_payload_addr = mmioDecoder_1_io_slv_9_aw_payload_addr[7:0];
   assign timerCtrl_1_io_axi_ar_payload_addr = mmioDecoder_1_io_slv_9_ar_payload_addr[7:0];
   assign plluAnyError = ((((|plluCluster_1_io_plluError_0) || (|plluCluster_1_io_plluError_1)) || (|plluCluster_1_io_plluError_2)) || (|plluCluster_1_io_plluError_3));
-  assign interruptCtrl_1_io_sources = {plluAnyError,{timerCtrl_1_io_irq,{1'b0,{watchdog_1_io_timeout,{1'b0,{1'b0,{1'b0,dmaController_1_io_done}}}}}}};
+  assign interruptCtrl_1_io_sources = {plluAnyError,{timerCtrl_1_io_irq,{1'b0,{watchdog_1_io_timeout,{sdController_1_io_irq,{io_gbe_irq_tx,{io_gbe_irq_rx,dmaController_1_io_done}}}}}}};
   assign globalCtrl_1_io_chipStatus = {{30'h0,((((|plluCluster_1_io_plluError_0) || (|plluCluster_1_io_plluError_1)) || (|plluCluster_1_io_plluError_2)) || (|plluCluster_1_io_plluError_3))},(|plluCluster_1_io_plluBusy)};
   assign plluCluster_1_io_barrierReset = (|globalCtrl_1_io_plluStop);
   always @(*) begin
@@ -1426,48 +1681,56 @@ module PlluTileTop (
   assign plluCluster_1_io_dmaL1Addr_3 = dmaController_1_io_l1Addr[14:0];
   always @(*) begin
     dmaController_1_io_l1Grant = 1'b0;
-    if(when_PlluTileTop_l503) begin
+    if(when_PlluSocCore_l515) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_0;
     end
-    if(when_PlluTileTop_l503_1) begin
+    if(when_PlluSocCore_l515_1) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_1;
     end
-    if(when_PlluTileTop_l503_2) begin
+    if(when_PlluSocCore_l515_2) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_2;
     end
-    if(when_PlluTileTop_l503_3) begin
+    if(when_PlluSocCore_l515_3) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_3;
     end
   end
 
   always @(*) begin
     dmaController_1_io_l1RdData = 128'h0;
-    if(when_PlluTileTop_l503) begin
+    if(when_PlluSocCore_l515) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_0;
     end
-    if(when_PlluTileTop_l503_1) begin
+    if(when_PlluSocCore_l515_1) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_1;
     end
-    if(when_PlluTileTop_l503_2) begin
+    if(when_PlluSocCore_l515_2) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_2;
     end
-    if(when_PlluTileTop_l503_3) begin
+    if(when_PlluSocCore_l515_3) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_3;
     end
   end
 
-  assign when_PlluTileTop_l503 = (dmaController_1_io_plluId == 6'h0);
-  assign when_PlluTileTop_l503_1 = (dmaController_1_io_plluId == 6'h01);
-  assign when_PlluTileTop_l503_2 = (dmaController_1_io_plluId == 6'h02);
-  assign when_PlluTileTop_l503_3 = (dmaController_1_io_plluId == 6'h03);
-  assign io_dramReq = dmaController_1_io_dramReq;
-  assign io_dramWr = dmaController_1_io_dramWr;
-  assign io_dramAddr = dmaController_1_io_dramAddr;
-  assign io_dramWrData = dmaController_1_io_dramWrData;
+  assign when_PlluSocCore_l515 = (dmaController_1_io_plluId == 6'h0);
+  assign when_PlluSocCore_l515_1 = (dmaController_1_io_plluId == 6'h01);
+  assign when_PlluSocCore_l515_2 = (dmaController_1_io_plluId == 6'h02);
+  assign when_PlluSocCore_l515_3 = (dmaController_1_io_plluId == 6'h03);
+  assign io_dram_req = dmaController_1_io_dramReq;
+  assign io_dram_wr = dmaController_1_io_dramWr;
+  assign io_dram_addr = dmaController_1_io_dramAddr;
+  assign io_dram_wrData = dmaController_1_io_dramWrData;
   assign io_uartTx = uartCtrl_1_io_uart_tx;
   assign io_led = gpioCtrl_1_io_gpio_out;
   assign gpioCtrl_1_io_gpio_in = io_gpioIn[1 : 0];
   assign io_gpioOut = {5'd0, gpioCtrl_1_io_gpio_out};
+  assign io_sd_clk = sdController_1_io_sd_clk;
+  assign io_sd_cmdOut = sdController_1_io_sd_cmd_out;
+  assign io_sd_cmdOe = sdController_1_io_sd_cmd_oe;
+  assign io_sd_datOut = sdController_1_io_sd_dat_out;
+  assign io_sd_datOe = sdController_1_io_sd_dat_oe;
+  assign io_spi_clk = spiFlashCtrl_1_io_spi_clk;
+  assign io_spi_mosi = spiFlashCtrl_1_io_spi_mosi;
+  assign io_spi_csN = spiFlashCtrl_1_io_spi_cs_n;
   always @(posedge clk or posedge reset) begin
     if(reset) begin
       l2AxiAdapter_wIdle <= 1'b1;
@@ -1497,24 +1760,6 @@ module PlluTileTop (
       dmaAxiSlave_rIdle <= 1'b1;
       dmaAxiSlave_rValid <= 1'b0;
       dmaAxiSlave_rData <= 32'h0;
-      when_PlluTileTop_l577 <= 1'b1;
-      _zz_when_PlluTileTop_l587 <= 1'b0;
-      _zz_when_PlluTileTop_l587_1 <= 1'b0;
-      _zz_when_PlluTileTop_l596 <= 1'b0;
-      _zz_when_PlluTileTop_l606 <= 1'b1;
-      _zz_when_PlluTileTop_l615 <= 1'b0;
-      when_PlluTileTop_l577_1 <= 1'b1;
-      _zz_when_PlluTileTop_l587_2 <= 1'b0;
-      _zz_when_PlluTileTop_l587_3 <= 1'b0;
-      _zz_when_PlluTileTop_l596_1 <= 1'b0;
-      _zz_when_PlluTileTop_l606_1 <= 1'b1;
-      _zz_when_PlluTileTop_l615_1 <= 1'b0;
-      when_PlluTileTop_l577_2 <= 1'b1;
-      _zz_when_PlluTileTop_l587_4 <= 1'b0;
-      _zz_when_PlluTileTop_l587_5 <= 1'b0;
-      _zz_when_PlluTileTop_l596_2 <= 1'b0;
-      _zz_when_PlluTileTop_l606_2 <= 1'b1;
-      _zz_when_PlluTileTop_l615_2 <= 1'b0;
     end else begin
       if(l2AxiAdapter_wIdle) begin
         if(axiInterconnect_1_io_slv1_aw_valid) begin
@@ -1533,11 +1778,11 @@ module PlluTileTop (
         l2AxiAdapter_awGot <= 1'b0;
         l2AxiAdapter_wGot <= 1'b0;
       end
-      if(when_PlluTileTop_l137) begin
+      if(when_PlluSocCore_l149) begin
         l2AxiAdapter_wrPending <= 1'b0;
         l2AxiAdapter_wIdle <= 1'b1;
       end
-      if(when_PlluTileTop_l151) begin
+      if(when_PlluSocCore_l163) begin
         l2AxiAdapter_rAddr <= axiInterconnect_1_io_slv1_ar_payload_addr[22 : 0];
         l2AxiAdapter_rIdle <= 1'b0;
         l2AxiAdapter_rWaitCy <= 1'b1;
@@ -1547,7 +1792,7 @@ module PlluTileTop (
         l2AxiAdapter_rDataReg <= l2Sram_1_io_rvRdData[31 : 0];
         l2AxiAdapter_rDataValid <= 1'b1;
       end
-      if(when_PlluTileTop_l168) begin
+      if(when_PlluSocCore_l180) begin
         l2AxiAdapter_rDataValid <= 1'b0;
         l2AxiAdapter_rIdle <= 1'b1;
       end
@@ -1565,15 +1810,15 @@ module PlluTileTop (
         dramAxiAdapter_awGot <= 1'b0;
         dramAxiAdapter_wGot <= 1'b0;
       end
-      if(when_PlluTileTop_l217) begin
+      if(when_PlluSocCore_l229) begin
         dramAxiAdapter_bPending <= 1'b0;
         dramAxiAdapter_wIdle <= 1'b1;
       end
-      if(when_PlluTileTop_l227) begin
+      if(when_PlluSocCore_l239) begin
         dramAxiAdapter_rIdle <= 1'b0;
         dramAxiAdapter_rValid <= 1'b1;
       end
-      if(when_PlluTileTop_l236) begin
+      if(when_PlluSocCore_l248) begin
         dramAxiAdapter_rValid <= 1'b0;
         dramAxiAdapter_rIdle <= 1'b1;
       end
@@ -1593,96 +1838,18 @@ module PlluTileTop (
         dmaAxiSlave_awGot <= 1'b0;
         dmaAxiSlave_wGot <= 1'b0;
       end
-      if(when_PlluTileTop_l314) begin
+      if(when_PlluSocCore_l326) begin
         dmaAxiSlave_bPending <= 1'b0;
         dmaAxiSlave_wIdle <= 1'b1;
       end
-      if(when_PlluTileTop_l325) begin
+      if(when_PlluSocCore_l337) begin
         dmaAxiSlave_rIdle <= 1'b0;
         dmaAxiSlave_rData <= {{_zz_dmaAxiSlave_rData,15'h0},dmaController_1_io_busy};
         dmaAxiSlave_rValid <= 1'b1;
       end
-      if(when_PlluTileTop_l336) begin
+      if(when_PlluSocCore_l348) begin
         dmaAxiSlave_rValid <= 1'b0;
         dmaAxiSlave_rIdle <= 1'b1;
-      end
-      if(when_PlluTileTop_l577) begin
-        if(mmioDecoder_1_io_slv_3_aw_valid) begin
-          _zz_when_PlluTileTop_l587 <= 1'b1;
-        end
-        if(mmioDecoder_1_io_slv_3_w_valid) begin
-          _zz_when_PlluTileTop_l587_1 <= 1'b1;
-        end
-      end
-      if(when_PlluTileTop_l587) begin
-        when_PlluTileTop_l577 <= 1'b0;
-        _zz_when_PlluTileTop_l596 <= 1'b1;
-        _zz_when_PlluTileTop_l587 <= 1'b0;
-        _zz_when_PlluTileTop_l587_1 <= 1'b0;
-      end
-      if(when_PlluTileTop_l596) begin
-        _zz_when_PlluTileTop_l596 <= 1'b0;
-        when_PlluTileTop_l577 <= 1'b1;
-      end
-      if(when_PlluTileTop_l606) begin
-        _zz_when_PlluTileTop_l606 <= 1'b0;
-        _zz_when_PlluTileTop_l615 <= 1'b1;
-      end
-      if(when_PlluTileTop_l615) begin
-        _zz_when_PlluTileTop_l615 <= 1'b0;
-        _zz_when_PlluTileTop_l606 <= 1'b1;
-      end
-      if(when_PlluTileTop_l577_1) begin
-        if(mmioDecoder_1_io_slv_4_aw_valid) begin
-          _zz_when_PlluTileTop_l587_2 <= 1'b1;
-        end
-        if(mmioDecoder_1_io_slv_4_w_valid) begin
-          _zz_when_PlluTileTop_l587_3 <= 1'b1;
-        end
-      end
-      if(when_PlluTileTop_l587_1) begin
-        when_PlluTileTop_l577_1 <= 1'b0;
-        _zz_when_PlluTileTop_l596_1 <= 1'b1;
-        _zz_when_PlluTileTop_l587_2 <= 1'b0;
-        _zz_when_PlluTileTop_l587_3 <= 1'b0;
-      end
-      if(when_PlluTileTop_l596_1) begin
-        _zz_when_PlluTileTop_l596_1 <= 1'b0;
-        when_PlluTileTop_l577_1 <= 1'b1;
-      end
-      if(when_PlluTileTop_l606_1) begin
-        _zz_when_PlluTileTop_l606_1 <= 1'b0;
-        _zz_when_PlluTileTop_l615_1 <= 1'b1;
-      end
-      if(when_PlluTileTop_l615_1) begin
-        _zz_when_PlluTileTop_l615_1 <= 1'b0;
-        _zz_when_PlluTileTop_l606_1 <= 1'b1;
-      end
-      if(when_PlluTileTop_l577_2) begin
-        if(mmioDecoder_1_io_slv_5_aw_valid) begin
-          _zz_when_PlluTileTop_l587_4 <= 1'b1;
-        end
-        if(mmioDecoder_1_io_slv_5_w_valid) begin
-          _zz_when_PlluTileTop_l587_5 <= 1'b1;
-        end
-      end
-      if(when_PlluTileTop_l587_2) begin
-        when_PlluTileTop_l577_2 <= 1'b0;
-        _zz_when_PlluTileTop_l596_2 <= 1'b1;
-        _zz_when_PlluTileTop_l587_4 <= 1'b0;
-        _zz_when_PlluTileTop_l587_5 <= 1'b0;
-      end
-      if(when_PlluTileTop_l596_2) begin
-        _zz_when_PlluTileTop_l596_2 <= 1'b0;
-        when_PlluTileTop_l577_2 <= 1'b1;
-      end
-      if(when_PlluTileTop_l606_2) begin
-        _zz_when_PlluTileTop_l606_2 <= 1'b0;
-        _zz_when_PlluTileTop_l615_2 <= 1'b1;
-      end
-      if(when_PlluTileTop_l615_2) begin
-        _zz_when_PlluTileTop_l615_2 <= 1'b0;
-        _zz_when_PlluTileTop_l606_2 <= 1'b1;
       end
     end
   end
@@ -1781,6 +1948,1120 @@ module PlluL2Bridge (
   assign io_plluRdData_1 = io_l2RdData;
   assign io_plluRdData_2 = io_l2RdData;
   assign io_plluRdData_3 = io_l2RdData;
+
+endmodule
+
+module SpiFlashCtrl (
+  input  wire          io_axi_aw_valid,
+  output wire          io_axi_aw_ready,
+  input  wire [7:0]    io_axi_aw_payload_addr,
+  input  wire [2:0]    io_axi_aw_payload_prot,
+  input  wire          io_axi_w_valid,
+  output wire          io_axi_w_ready,
+  input  wire [31:0]   io_axi_w_payload_data,
+  input  wire [3:0]    io_axi_w_payload_strb,
+  output wire          io_axi_b_valid,
+  input  wire          io_axi_b_ready,
+  output wire [1:0]    io_axi_b_payload_resp,
+  input  wire          io_axi_ar_valid,
+  output wire          io_axi_ar_ready,
+  input  wire [7:0]    io_axi_ar_payload_addr,
+  input  wire [2:0]    io_axi_ar_payload_prot,
+  output wire          io_axi_r_valid,
+  input  wire          io_axi_r_ready,
+  output wire [31:0]   io_axi_r_payload_data,
+  output wire [1:0]    io_axi_r_payload_resp,
+  output wire          io_spi_clk,
+  output wire          io_spi_mosi,
+  input  wire          io_spi_miso,
+  output wire          io_spi_cs_n,
+  input  wire          clk,
+  input  wire          reset
+);
+
+  reg        [15:0]   clkDiv;
+  reg                 csReg;
+  reg                 cpolReg;
+  reg                 cphaReg;
+  reg        [7:0]    txShift;
+  reg        [7:0]    rxShift;
+  reg        [7:0]    rxData;
+  reg        [3:0]    bitCnt;
+  reg                 rxValid;
+  reg                 spiClk;
+  reg        [15:0]   divCnt;
+  wire                busy;
+  wire                divTick;
+  wire                when_SpiFlashCtrl_l66;
+  wire                when_SpiFlashCtrl_l92;
+  wire                when_SpiFlashCtrl_l95;
+  wire                when_SpiFlashCtrl_l104;
+  wire                when_SpiFlashCtrl_l111;
+  wire                when_SpiFlashCtrl_l128;
+  wire                when_SpiFlashCtrl_l135;
+  wire                factory_readErrorFlag;
+  wire                factory_writeErrorFlag;
+  wire                factory_readHaltRequest;
+  wire                factory_writeHaltRequest;
+  wire                factory_writeJoinEvent_valid;
+  wire                factory_writeJoinEvent_ready;
+  wire                factory_writeOccur;
+  reg        [1:0]    factory_writeRsp_resp;
+  wire                factory_writeJoinEvent_translated_valid;
+  wire                factory_writeJoinEvent_translated_ready;
+  wire       [1:0]    factory_writeJoinEvent_translated_payload_resp;
+  wire                _zz_factory_writeJoinEvent_translated_ready;
+  wire                factory_writeJoinEvent_translated_haltWhen_valid;
+  wire                factory_writeJoinEvent_translated_haltWhen_ready;
+  wire       [1:0]    factory_writeJoinEvent_translated_haltWhen_payload_resp;
+  wire                factory_writeJoinEvent_translated_haltWhen_halfPipe_valid;
+  wire                factory_writeJoinEvent_translated_haltWhen_halfPipe_ready;
+  wire       [1:0]    factory_writeJoinEvent_translated_haltWhen_halfPipe_payload_resp;
+  reg                 factory_writeJoinEvent_translated_haltWhen_rValid;
+  wire                factory_writeJoinEvent_translated_haltWhen_halfPipe_fire;
+  reg        [1:0]    factory_writeJoinEvent_translated_haltWhen_rData_resp;
+  wire                factory_readDataStage_valid;
+  wire                factory_readDataStage_ready;
+  wire       [7:0]    factory_readDataStage_payload_addr;
+  wire       [2:0]    factory_readDataStage_payload_prot;
+  reg                 io_axi_ar_rValid;
+  wire                factory_readDataStage_fire;
+  reg        [7:0]    io_axi_ar_rData_addr;
+  reg        [2:0]    io_axi_ar_rData_prot;
+  reg        [31:0]   factory_readRsp_data;
+  reg        [1:0]    factory_readRsp_resp;
+  wire                _zz_factory_readDataStage_ready;
+  wire                factory_readDataStage_haltWhen_valid;
+  wire                factory_readDataStage_haltWhen_ready;
+  wire       [7:0]    factory_readDataStage_haltWhen_payload_addr;
+  wire       [2:0]    factory_readDataStage_haltWhen_payload_prot;
+  wire                factory_readDataStage_haltWhen_translated_valid;
+  wire                factory_readDataStage_haltWhen_translated_ready;
+  wire       [31:0]   factory_readDataStage_haltWhen_translated_payload_data;
+  wire       [1:0]    factory_readDataStage_haltWhen_translated_payload_resp;
+  wire       [7:0]    factory_readAddressMasked;
+  wire       [7:0]    factory_writeAddressMasked;
+  wire                factory_readOccur;
+  wire       [31:0]   statusBits;
+  wire                when_SpiFlashCtrl_l179;
+  wire                when_SpiFlashCtrl_l188;
+  wire       [31:0]   ctrlBits;
+
+  assign busy = (bitCnt != 4'b0000);
+  assign divTick = (divCnt == 16'h0);
+  assign when_SpiFlashCtrl_l66 = (divCnt == 16'h0);
+  assign when_SpiFlashCtrl_l92 = (busy && divTick);
+  assign when_SpiFlashCtrl_l95 = (! cphaReg);
+  assign when_SpiFlashCtrl_l104 = (! spiClk);
+  assign when_SpiFlashCtrl_l111 = (bitCnt == 4'b0001);
+  assign when_SpiFlashCtrl_l128 = (! spiClk);
+  assign when_SpiFlashCtrl_l135 = (bitCnt == 4'b0001);
+  assign io_spi_clk = (spiClk ^ cpolReg);
+  assign io_spi_mosi = txShift[7];
+  assign io_spi_cs_n = csReg;
+  assign factory_readErrorFlag = 1'b0;
+  assign factory_writeErrorFlag = 1'b0;
+  assign factory_readHaltRequest = 1'b0;
+  assign factory_writeHaltRequest = 1'b0;
+  assign factory_writeOccur = (factory_writeJoinEvent_valid && factory_writeJoinEvent_ready);
+  assign factory_writeJoinEvent_valid = (io_axi_aw_valid && io_axi_w_valid);
+  assign io_axi_aw_ready = factory_writeOccur;
+  assign io_axi_w_ready = factory_writeOccur;
+  assign factory_writeJoinEvent_translated_valid = factory_writeJoinEvent_valid;
+  assign factory_writeJoinEvent_ready = factory_writeJoinEvent_translated_ready;
+  assign factory_writeJoinEvent_translated_payload_resp = factory_writeRsp_resp;
+  assign _zz_factory_writeJoinEvent_translated_ready = (! factory_writeHaltRequest);
+  assign factory_writeJoinEvent_translated_haltWhen_valid = (factory_writeJoinEvent_translated_valid && _zz_factory_writeJoinEvent_translated_ready);
+  assign factory_writeJoinEvent_translated_ready = (factory_writeJoinEvent_translated_haltWhen_ready && _zz_factory_writeJoinEvent_translated_ready);
+  assign factory_writeJoinEvent_translated_haltWhen_payload_resp = factory_writeJoinEvent_translated_payload_resp;
+  assign factory_writeJoinEvent_translated_haltWhen_halfPipe_fire = (factory_writeJoinEvent_translated_haltWhen_halfPipe_valid && factory_writeJoinEvent_translated_haltWhen_halfPipe_ready);
+  assign factory_writeJoinEvent_translated_haltWhen_ready = (! factory_writeJoinEvent_translated_haltWhen_rValid);
+  assign factory_writeJoinEvent_translated_haltWhen_halfPipe_valid = factory_writeJoinEvent_translated_haltWhen_rValid;
+  assign factory_writeJoinEvent_translated_haltWhen_halfPipe_payload_resp = factory_writeJoinEvent_translated_haltWhen_rData_resp;
+  assign io_axi_b_valid = factory_writeJoinEvent_translated_haltWhen_halfPipe_valid;
+  assign factory_writeJoinEvent_translated_haltWhen_halfPipe_ready = io_axi_b_ready;
+  assign io_axi_b_payload_resp = factory_writeJoinEvent_translated_haltWhen_halfPipe_payload_resp;
+  assign factory_readDataStage_fire = (factory_readDataStage_valid && factory_readDataStage_ready);
+  assign io_axi_ar_ready = (! io_axi_ar_rValid);
+  assign factory_readDataStage_valid = io_axi_ar_rValid;
+  assign factory_readDataStage_payload_addr = io_axi_ar_rData_addr;
+  assign factory_readDataStage_payload_prot = io_axi_ar_rData_prot;
+  assign _zz_factory_readDataStage_ready = (! factory_readHaltRequest);
+  assign factory_readDataStage_haltWhen_valid = (factory_readDataStage_valid && _zz_factory_readDataStage_ready);
+  assign factory_readDataStage_ready = (factory_readDataStage_haltWhen_ready && _zz_factory_readDataStage_ready);
+  assign factory_readDataStage_haltWhen_payload_addr = factory_readDataStage_payload_addr;
+  assign factory_readDataStage_haltWhen_payload_prot = factory_readDataStage_payload_prot;
+  assign factory_readDataStage_haltWhen_translated_valid = factory_readDataStage_haltWhen_valid;
+  assign factory_readDataStage_haltWhen_ready = factory_readDataStage_haltWhen_translated_ready;
+  assign factory_readDataStage_haltWhen_translated_payload_data = factory_readRsp_data;
+  assign factory_readDataStage_haltWhen_translated_payload_resp = factory_readRsp_resp;
+  assign io_axi_r_valid = factory_readDataStage_haltWhen_translated_valid;
+  assign factory_readDataStage_haltWhen_translated_ready = io_axi_r_ready;
+  assign io_axi_r_payload_data = factory_readDataStage_haltWhen_translated_payload_data;
+  assign io_axi_r_payload_resp = factory_readDataStage_haltWhen_translated_payload_resp;
+  always @(*) begin
+    if(factory_writeErrorFlag) begin
+      factory_writeRsp_resp = 2'b10;
+    end else begin
+      factory_writeRsp_resp = 2'b00;
+    end
+  end
+
+  always @(*) begin
+    if(factory_readErrorFlag) begin
+      factory_readRsp_resp = 2'b10;
+    end else begin
+      factory_readRsp_resp = 2'b00;
+    end
+  end
+
+  always @(*) begin
+    factory_readRsp_data = 32'h0;
+    case(factory_readAddressMasked)
+      8'h04 : begin
+        factory_readRsp_data[31 : 0] = statusBits;
+      end
+      8'h0c : begin
+        factory_readRsp_data[15 : 0] = clkDiv;
+      end
+      8'h0 : begin
+        factory_readRsp_data[31 : 0] = {24'd0, rxData};
+      end
+      8'h08 : begin
+        factory_readRsp_data[31 : 0] = ctrlBits;
+      end
+      default : begin
+      end
+    endcase
+  end
+
+  assign factory_readAddressMasked = (factory_readDataStage_payload_addr & (~ 8'h03));
+  assign factory_writeAddressMasked = (io_axi_aw_payload_addr & (~ 8'h03));
+  assign factory_readOccur = (io_axi_r_valid && io_axi_r_ready);
+  assign statusBits = {{30'h0,rxValid},busy};
+  assign when_SpiFlashCtrl_l179 = (((((io_axi_w_valid && io_axi_w_ready) && io_axi_aw_valid) && io_axi_aw_ready) && (io_axi_aw_payload_addr[7 : 2] == 6'h0)) && (! busy));
+  assign when_SpiFlashCtrl_l188 = ((((io_axi_w_valid && io_axi_w_ready) && io_axi_aw_valid) && io_axi_aw_ready) && (io_axi_aw_payload_addr[7 : 2] == 6'h02));
+  assign ctrlBits = {{{29'h0,cphaReg},cpolReg},csReg};
+  always @(posedge clk or posedge reset) begin
+    if(reset) begin
+      clkDiv <= 16'h000a;
+      csReg <= 1'b1;
+      cpolReg <= 1'b0;
+      cphaReg <= 1'b0;
+      txShift <= 8'hff;
+      rxShift <= 8'h0;
+      rxData <= 8'h0;
+      bitCnt <= 4'b0000;
+      rxValid <= 1'b0;
+      spiClk <= 1'b0;
+      divCnt <= 16'h0;
+      factory_writeJoinEvent_translated_haltWhen_rValid <= 1'b0;
+      io_axi_ar_rValid <= 1'b0;
+    end else begin
+      if(busy) begin
+        if(when_SpiFlashCtrl_l66) begin
+          divCnt <= clkDiv;
+        end else begin
+          divCnt <= (divCnt - 16'h0001);
+        end
+      end else begin
+        divCnt <= 16'h0;
+      end
+      if(when_SpiFlashCtrl_l92) begin
+        spiClk <= (! spiClk);
+        if(when_SpiFlashCtrl_l95) begin
+          if(when_SpiFlashCtrl_l104) begin
+            rxShift <= {rxShift[6 : 0],io_spi_miso};
+          end else begin
+            txShift <= {txShift[6 : 0],1'b0};
+            bitCnt <= (bitCnt - 4'b0001);
+            if(when_SpiFlashCtrl_l111) begin
+              rxData <= rxShift;
+              rxValid <= 1'b1;
+            end
+          end
+        end else begin
+          if(when_SpiFlashCtrl_l128) begin
+            txShift <= {txShift[6 : 0],1'b0};
+          end else begin
+            rxShift <= {rxShift[6 : 0],io_spi_miso};
+            bitCnt <= (bitCnt - 4'b0001);
+            if(when_SpiFlashCtrl_l135) begin
+              rxData <= {rxShift[6 : 0],io_spi_miso};
+              rxValid <= 1'b1;
+            end
+          end
+        end
+      end
+      if(factory_writeJoinEvent_translated_haltWhen_valid) begin
+        factory_writeJoinEvent_translated_haltWhen_rValid <= 1'b1;
+      end
+      if(factory_writeJoinEvent_translated_haltWhen_halfPipe_fire) begin
+        factory_writeJoinEvent_translated_haltWhen_rValid <= 1'b0;
+      end
+      if(io_axi_ar_valid) begin
+        io_axi_ar_rValid <= 1'b1;
+      end
+      if(factory_readDataStage_fire) begin
+        io_axi_ar_rValid <= 1'b0;
+      end
+      if(when_SpiFlashCtrl_l179) begin
+        txShift <= io_axi_w_payload_data[7 : 0];
+        bitCnt <= 4'b1000;
+        rxValid <= 1'b0;
+        spiClk <= 1'b0;
+        divCnt <= clkDiv;
+      end
+      if(when_SpiFlashCtrl_l188) begin
+        csReg <= io_axi_w_payload_data[0];
+        cpolReg <= io_axi_w_payload_data[1];
+        cphaReg <= io_axi_w_payload_data[2];
+      end
+      case(factory_writeAddressMasked)
+        8'h0c : begin
+          if(factory_writeOccur) begin
+            clkDiv <= io_axi_w_payload_data[15 : 0];
+          end
+        end
+        default : begin
+        end
+      endcase
+    end
+  end
+
+  always @(posedge clk) begin
+    if(factory_writeJoinEvent_translated_haltWhen_ready) begin
+      factory_writeJoinEvent_translated_haltWhen_rData_resp <= factory_writeJoinEvent_translated_haltWhen_payload_resp;
+    end
+    if(io_axi_ar_ready) begin
+      io_axi_ar_rData_addr <= io_axi_ar_payload_addr;
+      io_axi_ar_rData_prot <= io_axi_ar_payload_prot;
+    end
+  end
+
+
+endmodule
+
+module SdController (
+  input  wire          io_axi_aw_valid,
+  output wire          io_axi_aw_ready,
+  input  wire [7:0]    io_axi_aw_payload_addr,
+  input  wire [2:0]    io_axi_aw_payload_prot,
+  input  wire          io_axi_w_valid,
+  output wire          io_axi_w_ready,
+  input  wire [31:0]   io_axi_w_payload_data,
+  input  wire [3:0]    io_axi_w_payload_strb,
+  output wire          io_axi_b_valid,
+  input  wire          io_axi_b_ready,
+  output wire [1:0]    io_axi_b_payload_resp,
+  input  wire          io_axi_ar_valid,
+  output wire          io_axi_ar_ready,
+  input  wire [7:0]    io_axi_ar_payload_addr,
+  input  wire [2:0]    io_axi_ar_payload_prot,
+  output wire          io_axi_r_valid,
+  input  wire          io_axi_r_ready,
+  output wire [31:0]   io_axi_r_payload_data,
+  output wire [1:0]    io_axi_r_payload_resp,
+  output wire          io_sd_clk,
+  output wire          io_sd_cmd_out,
+  input  wire          io_sd_cmd_in,
+  output wire          io_sd_cmd_oe,
+  output wire [3:0]    io_sd_dat_out,
+  input  wire [3:0]    io_sd_dat_in,
+  output wire          io_sd_dat_oe,
+  input  wire          io_sd_card_detect,
+  output wire          io_irq,
+  input  wire          clk,
+  input  wire          reset
+);
+
+  wire       [7:0]    clkDiv;
+  reg        [7:0]    clkCnt;
+  reg                 sdClkReg;
+  wire                when_SdController_l52;
+  reg        [5:0]    cmdReg;
+  reg        [31:0]   argReg;
+  wire       [31:0]   respReg;
+  reg        [31:0]   dataAddr;
+  reg        [15:0]   dataLen;
+  reg        [1:0]    dataCtrl;
+  reg                 busy;
+  reg                 complete;
+  reg                 errorReg;
+  reg        [47:0]   cmdShift;
+  reg        [5:0]    cmdBitCnt;
+  wire                cmdSending;
+  reg                 sdClkPrev;
+  wire                sdClkRise;
+  wire                when_SdController_l108;
+  wire                when_SdController_l111;
+  wire                factory_readErrorFlag;
+  wire                factory_writeErrorFlag;
+  wire                factory_readHaltRequest;
+  wire                factory_writeHaltRequest;
+  wire                factory_writeJoinEvent_valid;
+  wire                factory_writeJoinEvent_ready;
+  wire                factory_writeOccur;
+  reg        [1:0]    factory_writeRsp_resp;
+  wire                factory_writeJoinEvent_translated_valid;
+  wire                factory_writeJoinEvent_translated_ready;
+  wire       [1:0]    factory_writeJoinEvent_translated_payload_resp;
+  wire                _zz_factory_writeJoinEvent_translated_ready;
+  wire                factory_writeJoinEvent_translated_haltWhen_valid;
+  wire                factory_writeJoinEvent_translated_haltWhen_ready;
+  wire       [1:0]    factory_writeJoinEvent_translated_haltWhen_payload_resp;
+  wire                factory_writeJoinEvent_translated_haltWhen_halfPipe_valid;
+  wire                factory_writeJoinEvent_translated_haltWhen_halfPipe_ready;
+  wire       [1:0]    factory_writeJoinEvent_translated_haltWhen_halfPipe_payload_resp;
+  reg                 factory_writeJoinEvent_translated_haltWhen_rValid;
+  wire                factory_writeJoinEvent_translated_haltWhen_halfPipe_fire;
+  reg        [1:0]    factory_writeJoinEvent_translated_haltWhen_rData_resp;
+  wire                factory_readDataStage_valid;
+  wire                factory_readDataStage_ready;
+  wire       [7:0]    factory_readDataStage_payload_addr;
+  wire       [2:0]    factory_readDataStage_payload_prot;
+  reg                 io_axi_ar_rValid;
+  wire                factory_readDataStage_fire;
+  reg        [7:0]    io_axi_ar_rData_addr;
+  reg        [2:0]    io_axi_ar_rData_prot;
+  reg        [31:0]   factory_readRsp_data;
+  reg        [1:0]    factory_readRsp_resp;
+  wire                _zz_factory_readDataStage_ready;
+  wire                factory_readDataStage_haltWhen_valid;
+  wire                factory_readDataStage_haltWhen_ready;
+  wire       [7:0]    factory_readDataStage_haltWhen_payload_addr;
+  wire       [2:0]    factory_readDataStage_haltWhen_payload_prot;
+  wire                factory_readDataStage_haltWhen_translated_valid;
+  wire                factory_readDataStage_haltWhen_translated_ready;
+  wire       [31:0]   factory_readDataStage_haltWhen_translated_payload_data;
+  wire       [1:0]    factory_readDataStage_haltWhen_translated_payload_resp;
+  wire       [7:0]    factory_readAddressMasked;
+  wire       [7:0]    factory_writeAddressMasked;
+  wire                factory_readOccur;
+  wire       [31:0]   statusBits;
+  wire                when_SdController_l159;
+  wire       [39:0]   _zz_cmdShift;
+  wire       [6:0]    _zz_cmdShift_1;
+  wire                _zz_cmdShift_2;
+  reg        [6:0]    _zz_cmdShift_3;
+  wire                _zz_cmdShift_4;
+  reg        [6:0]    _zz_cmdShift_5;
+  wire                _zz_cmdShift_6;
+  reg        [6:0]    _zz_cmdShift_7;
+  wire                _zz_cmdShift_8;
+  reg        [6:0]    _zz_cmdShift_9;
+  wire                _zz_cmdShift_10;
+  reg        [6:0]    _zz_cmdShift_11;
+  wire                _zz_cmdShift_12;
+  reg        [6:0]    _zz_cmdShift_13;
+  wire                _zz_cmdShift_14;
+  reg        [6:0]    _zz_cmdShift_15;
+  wire                _zz_cmdShift_16;
+  reg        [6:0]    _zz_cmdShift_17;
+  wire                _zz_cmdShift_18;
+  reg        [6:0]    _zz_cmdShift_19;
+  wire                _zz_cmdShift_20;
+  reg        [6:0]    _zz_cmdShift_21;
+  wire                _zz_cmdShift_22;
+  reg        [6:0]    _zz_cmdShift_23;
+  wire                _zz_cmdShift_24;
+  reg        [6:0]    _zz_cmdShift_25;
+  wire                _zz_cmdShift_26;
+  reg        [6:0]    _zz_cmdShift_27;
+  wire                _zz_cmdShift_28;
+  reg        [6:0]    _zz_cmdShift_29;
+  wire                _zz_cmdShift_30;
+  reg        [6:0]    _zz_cmdShift_31;
+  wire                _zz_cmdShift_32;
+  reg        [6:0]    _zz_cmdShift_33;
+  wire                _zz_cmdShift_34;
+  reg        [6:0]    _zz_cmdShift_35;
+  wire                _zz_cmdShift_36;
+  reg        [6:0]    _zz_cmdShift_37;
+  wire                _zz_cmdShift_38;
+  reg        [6:0]    _zz_cmdShift_39;
+  wire                _zz_cmdShift_40;
+  reg        [6:0]    _zz_cmdShift_41;
+  wire                _zz_cmdShift_42;
+  reg        [6:0]    _zz_cmdShift_43;
+  wire                _zz_cmdShift_44;
+  reg        [6:0]    _zz_cmdShift_45;
+  wire                _zz_cmdShift_46;
+  reg        [6:0]    _zz_cmdShift_47;
+  wire                _zz_cmdShift_48;
+  reg        [6:0]    _zz_cmdShift_49;
+  wire                _zz_cmdShift_50;
+  reg        [6:0]    _zz_cmdShift_51;
+  wire                _zz_cmdShift_52;
+  reg        [6:0]    _zz_cmdShift_53;
+  wire                _zz_cmdShift_54;
+  reg        [6:0]    _zz_cmdShift_55;
+  wire                _zz_cmdShift_56;
+  reg        [6:0]    _zz_cmdShift_57;
+  wire                _zz_cmdShift_58;
+  reg        [6:0]    _zz_cmdShift_59;
+  wire                _zz_cmdShift_60;
+  reg        [6:0]    _zz_cmdShift_61;
+  wire                _zz_cmdShift_62;
+  reg        [6:0]    _zz_cmdShift_63;
+  wire                _zz_cmdShift_64;
+  reg        [6:0]    _zz_cmdShift_65;
+  wire                _zz_cmdShift_66;
+  reg        [6:0]    _zz_cmdShift_67;
+  wire                _zz_cmdShift_68;
+  reg        [6:0]    _zz_cmdShift_69;
+  wire                _zz_cmdShift_70;
+  reg        [6:0]    _zz_cmdShift_71;
+  wire                _zz_cmdShift_72;
+  reg        [6:0]    _zz_cmdShift_73;
+  wire                _zz_cmdShift_74;
+  reg        [6:0]    _zz_cmdShift_75;
+  wire                _zz_cmdShift_76;
+  reg        [6:0]    _zz_cmdShift_77;
+  wire                _zz_cmdShift_78;
+  reg        [6:0]    _zz_cmdShift_79;
+  wire                _zz_cmdShift_80;
+  reg        [6:0]    _zz_cmdShift_81;
+  wire       [31:0]   cmdReadBits;
+  wire                when_SdController_l183;
+  wire       [31:0]   dataCtrlBits;
+
+  assign clkDiv = 8'h9b;
+  assign when_SdController_l52 = (clkCnt == 8'h0);
+  assign io_sd_clk = sdClkReg;
+  assign respReg = 32'h0;
+  assign cmdSending = (cmdBitCnt != 6'h0);
+  assign sdClkRise = (sdClkReg && (! sdClkPrev));
+  assign when_SdController_l108 = (cmdSending && sdClkRise);
+  assign when_SdController_l111 = (cmdBitCnt == 6'h01);
+  assign io_sd_cmd_out = (cmdSending ? cmdShift[47] : 1'b1);
+  assign io_sd_cmd_oe = cmdSending;
+  assign io_sd_dat_out = 4'b0000;
+  assign io_sd_dat_oe = 1'b0;
+  assign factory_readErrorFlag = 1'b0;
+  assign factory_writeErrorFlag = 1'b0;
+  assign factory_readHaltRequest = 1'b0;
+  assign factory_writeHaltRequest = 1'b0;
+  assign factory_writeOccur = (factory_writeJoinEvent_valid && factory_writeJoinEvent_ready);
+  assign factory_writeJoinEvent_valid = (io_axi_aw_valid && io_axi_w_valid);
+  assign io_axi_aw_ready = factory_writeOccur;
+  assign io_axi_w_ready = factory_writeOccur;
+  assign factory_writeJoinEvent_translated_valid = factory_writeJoinEvent_valid;
+  assign factory_writeJoinEvent_ready = factory_writeJoinEvent_translated_ready;
+  assign factory_writeJoinEvent_translated_payload_resp = factory_writeRsp_resp;
+  assign _zz_factory_writeJoinEvent_translated_ready = (! factory_writeHaltRequest);
+  assign factory_writeJoinEvent_translated_haltWhen_valid = (factory_writeJoinEvent_translated_valid && _zz_factory_writeJoinEvent_translated_ready);
+  assign factory_writeJoinEvent_translated_ready = (factory_writeJoinEvent_translated_haltWhen_ready && _zz_factory_writeJoinEvent_translated_ready);
+  assign factory_writeJoinEvent_translated_haltWhen_payload_resp = factory_writeJoinEvent_translated_payload_resp;
+  assign factory_writeJoinEvent_translated_haltWhen_halfPipe_fire = (factory_writeJoinEvent_translated_haltWhen_halfPipe_valid && factory_writeJoinEvent_translated_haltWhen_halfPipe_ready);
+  assign factory_writeJoinEvent_translated_haltWhen_ready = (! factory_writeJoinEvent_translated_haltWhen_rValid);
+  assign factory_writeJoinEvent_translated_haltWhen_halfPipe_valid = factory_writeJoinEvent_translated_haltWhen_rValid;
+  assign factory_writeJoinEvent_translated_haltWhen_halfPipe_payload_resp = factory_writeJoinEvent_translated_haltWhen_rData_resp;
+  assign io_axi_b_valid = factory_writeJoinEvent_translated_haltWhen_halfPipe_valid;
+  assign factory_writeJoinEvent_translated_haltWhen_halfPipe_ready = io_axi_b_ready;
+  assign io_axi_b_payload_resp = factory_writeJoinEvent_translated_haltWhen_halfPipe_payload_resp;
+  assign factory_readDataStage_fire = (factory_readDataStage_valid && factory_readDataStage_ready);
+  assign io_axi_ar_ready = (! io_axi_ar_rValid);
+  assign factory_readDataStage_valid = io_axi_ar_rValid;
+  assign factory_readDataStage_payload_addr = io_axi_ar_rData_addr;
+  assign factory_readDataStage_payload_prot = io_axi_ar_rData_prot;
+  assign _zz_factory_readDataStage_ready = (! factory_readHaltRequest);
+  assign factory_readDataStage_haltWhen_valid = (factory_readDataStage_valid && _zz_factory_readDataStage_ready);
+  assign factory_readDataStage_ready = (factory_readDataStage_haltWhen_ready && _zz_factory_readDataStage_ready);
+  assign factory_readDataStage_haltWhen_payload_addr = factory_readDataStage_payload_addr;
+  assign factory_readDataStage_haltWhen_payload_prot = factory_readDataStage_payload_prot;
+  assign factory_readDataStage_haltWhen_translated_valid = factory_readDataStage_haltWhen_valid;
+  assign factory_readDataStage_haltWhen_ready = factory_readDataStage_haltWhen_translated_ready;
+  assign factory_readDataStage_haltWhen_translated_payload_data = factory_readRsp_data;
+  assign factory_readDataStage_haltWhen_translated_payload_resp = factory_readRsp_resp;
+  assign io_axi_r_valid = factory_readDataStage_haltWhen_translated_valid;
+  assign factory_readDataStage_haltWhen_translated_ready = io_axi_r_ready;
+  assign io_axi_r_payload_data = factory_readDataStage_haltWhen_translated_payload_data;
+  assign io_axi_r_payload_resp = factory_readDataStage_haltWhen_translated_payload_resp;
+  always @(*) begin
+    if(factory_writeErrorFlag) begin
+      factory_writeRsp_resp = 2'b10;
+    end else begin
+      factory_writeRsp_resp = 2'b00;
+    end
+  end
+
+  always @(*) begin
+    if(factory_readErrorFlag) begin
+      factory_readRsp_resp = 2'b10;
+    end else begin
+      factory_readRsp_resp = 2'b00;
+    end
+  end
+
+  always @(*) begin
+    factory_readRsp_data = 32'h0;
+    case(factory_readAddressMasked)
+      8'h0 : begin
+        factory_readRsp_data[31 : 0] = statusBits;
+      end
+      8'h08 : begin
+        factory_readRsp_data[31 : 0] = argReg;
+      end
+      8'h0c : begin
+        factory_readRsp_data[31 : 0] = respReg;
+      end
+      8'h10 : begin
+        factory_readRsp_data[31 : 0] = dataAddr;
+      end
+      8'h14 : begin
+        factory_readRsp_data[15 : 0] = dataLen;
+      end
+      8'h04 : begin
+        factory_readRsp_data[31 : 0] = cmdReadBits;
+      end
+      8'h18 : begin
+        factory_readRsp_data[31 : 0] = dataCtrlBits;
+      end
+      default : begin
+      end
+    endcase
+  end
+
+  assign factory_readAddressMasked = (factory_readDataStage_payload_addr & (~ 8'h03));
+  assign factory_writeAddressMasked = (io_axi_aw_payload_addr & (~ 8'h03));
+  assign factory_readOccur = (io_axi_r_valid && io_axi_r_ready);
+  assign statusBits = {{{29'h0,errorReg},busy},io_sd_card_detect};
+  assign when_SdController_l159 = (((((io_axi_w_valid && io_axi_w_ready) && io_axi_aw_valid) && io_axi_aw_ready) && (io_axi_aw_payload_addr[7 : 2] == 6'h01)) && (! busy));
+  assign _zz_cmdShift = {{2'b01,io_axi_w_payload_data[5 : 0]},argReg};
+  assign _zz_cmdShift_1 = 7'h0;
+  assign _zz_cmdShift_2 = (_zz_cmdShift[39] ^ _zz_cmdShift_1[6]);
+  always @(*) begin
+    _zz_cmdShift_3[6] = _zz_cmdShift_1[5];
+    _zz_cmdShift_3[5] = _zz_cmdShift_1[4];
+    _zz_cmdShift_3[4] = _zz_cmdShift_1[3];
+    _zz_cmdShift_3[3] = (_zz_cmdShift_1[2] ^ _zz_cmdShift_2);
+    _zz_cmdShift_3[2] = _zz_cmdShift_1[1];
+    _zz_cmdShift_3[1] = _zz_cmdShift_1[0];
+    _zz_cmdShift_3[0] = _zz_cmdShift_2;
+  end
+
+  assign _zz_cmdShift_4 = (_zz_cmdShift[38] ^ _zz_cmdShift_3[6]);
+  always @(*) begin
+    _zz_cmdShift_5[6] = _zz_cmdShift_3[5];
+    _zz_cmdShift_5[5] = _zz_cmdShift_3[4];
+    _zz_cmdShift_5[4] = _zz_cmdShift_3[3];
+    _zz_cmdShift_5[3] = (_zz_cmdShift_3[2] ^ _zz_cmdShift_4);
+    _zz_cmdShift_5[2] = _zz_cmdShift_3[1];
+    _zz_cmdShift_5[1] = _zz_cmdShift_3[0];
+    _zz_cmdShift_5[0] = _zz_cmdShift_4;
+  end
+
+  assign _zz_cmdShift_6 = (_zz_cmdShift[37] ^ _zz_cmdShift_5[6]);
+  always @(*) begin
+    _zz_cmdShift_7[6] = _zz_cmdShift_5[5];
+    _zz_cmdShift_7[5] = _zz_cmdShift_5[4];
+    _zz_cmdShift_7[4] = _zz_cmdShift_5[3];
+    _zz_cmdShift_7[3] = (_zz_cmdShift_5[2] ^ _zz_cmdShift_6);
+    _zz_cmdShift_7[2] = _zz_cmdShift_5[1];
+    _zz_cmdShift_7[1] = _zz_cmdShift_5[0];
+    _zz_cmdShift_7[0] = _zz_cmdShift_6;
+  end
+
+  assign _zz_cmdShift_8 = (_zz_cmdShift[36] ^ _zz_cmdShift_7[6]);
+  always @(*) begin
+    _zz_cmdShift_9[6] = _zz_cmdShift_7[5];
+    _zz_cmdShift_9[5] = _zz_cmdShift_7[4];
+    _zz_cmdShift_9[4] = _zz_cmdShift_7[3];
+    _zz_cmdShift_9[3] = (_zz_cmdShift_7[2] ^ _zz_cmdShift_8);
+    _zz_cmdShift_9[2] = _zz_cmdShift_7[1];
+    _zz_cmdShift_9[1] = _zz_cmdShift_7[0];
+    _zz_cmdShift_9[0] = _zz_cmdShift_8;
+  end
+
+  assign _zz_cmdShift_10 = (_zz_cmdShift[35] ^ _zz_cmdShift_9[6]);
+  always @(*) begin
+    _zz_cmdShift_11[6] = _zz_cmdShift_9[5];
+    _zz_cmdShift_11[5] = _zz_cmdShift_9[4];
+    _zz_cmdShift_11[4] = _zz_cmdShift_9[3];
+    _zz_cmdShift_11[3] = (_zz_cmdShift_9[2] ^ _zz_cmdShift_10);
+    _zz_cmdShift_11[2] = _zz_cmdShift_9[1];
+    _zz_cmdShift_11[1] = _zz_cmdShift_9[0];
+    _zz_cmdShift_11[0] = _zz_cmdShift_10;
+  end
+
+  assign _zz_cmdShift_12 = (_zz_cmdShift[34] ^ _zz_cmdShift_11[6]);
+  always @(*) begin
+    _zz_cmdShift_13[6] = _zz_cmdShift_11[5];
+    _zz_cmdShift_13[5] = _zz_cmdShift_11[4];
+    _zz_cmdShift_13[4] = _zz_cmdShift_11[3];
+    _zz_cmdShift_13[3] = (_zz_cmdShift_11[2] ^ _zz_cmdShift_12);
+    _zz_cmdShift_13[2] = _zz_cmdShift_11[1];
+    _zz_cmdShift_13[1] = _zz_cmdShift_11[0];
+    _zz_cmdShift_13[0] = _zz_cmdShift_12;
+  end
+
+  assign _zz_cmdShift_14 = (_zz_cmdShift[33] ^ _zz_cmdShift_13[6]);
+  always @(*) begin
+    _zz_cmdShift_15[6] = _zz_cmdShift_13[5];
+    _zz_cmdShift_15[5] = _zz_cmdShift_13[4];
+    _zz_cmdShift_15[4] = _zz_cmdShift_13[3];
+    _zz_cmdShift_15[3] = (_zz_cmdShift_13[2] ^ _zz_cmdShift_14);
+    _zz_cmdShift_15[2] = _zz_cmdShift_13[1];
+    _zz_cmdShift_15[1] = _zz_cmdShift_13[0];
+    _zz_cmdShift_15[0] = _zz_cmdShift_14;
+  end
+
+  assign _zz_cmdShift_16 = (_zz_cmdShift[32] ^ _zz_cmdShift_15[6]);
+  always @(*) begin
+    _zz_cmdShift_17[6] = _zz_cmdShift_15[5];
+    _zz_cmdShift_17[5] = _zz_cmdShift_15[4];
+    _zz_cmdShift_17[4] = _zz_cmdShift_15[3];
+    _zz_cmdShift_17[3] = (_zz_cmdShift_15[2] ^ _zz_cmdShift_16);
+    _zz_cmdShift_17[2] = _zz_cmdShift_15[1];
+    _zz_cmdShift_17[1] = _zz_cmdShift_15[0];
+    _zz_cmdShift_17[0] = _zz_cmdShift_16;
+  end
+
+  assign _zz_cmdShift_18 = (_zz_cmdShift[31] ^ _zz_cmdShift_17[6]);
+  always @(*) begin
+    _zz_cmdShift_19[6] = _zz_cmdShift_17[5];
+    _zz_cmdShift_19[5] = _zz_cmdShift_17[4];
+    _zz_cmdShift_19[4] = _zz_cmdShift_17[3];
+    _zz_cmdShift_19[3] = (_zz_cmdShift_17[2] ^ _zz_cmdShift_18);
+    _zz_cmdShift_19[2] = _zz_cmdShift_17[1];
+    _zz_cmdShift_19[1] = _zz_cmdShift_17[0];
+    _zz_cmdShift_19[0] = _zz_cmdShift_18;
+  end
+
+  assign _zz_cmdShift_20 = (_zz_cmdShift[30] ^ _zz_cmdShift_19[6]);
+  always @(*) begin
+    _zz_cmdShift_21[6] = _zz_cmdShift_19[5];
+    _zz_cmdShift_21[5] = _zz_cmdShift_19[4];
+    _zz_cmdShift_21[4] = _zz_cmdShift_19[3];
+    _zz_cmdShift_21[3] = (_zz_cmdShift_19[2] ^ _zz_cmdShift_20);
+    _zz_cmdShift_21[2] = _zz_cmdShift_19[1];
+    _zz_cmdShift_21[1] = _zz_cmdShift_19[0];
+    _zz_cmdShift_21[0] = _zz_cmdShift_20;
+  end
+
+  assign _zz_cmdShift_22 = (_zz_cmdShift[29] ^ _zz_cmdShift_21[6]);
+  always @(*) begin
+    _zz_cmdShift_23[6] = _zz_cmdShift_21[5];
+    _zz_cmdShift_23[5] = _zz_cmdShift_21[4];
+    _zz_cmdShift_23[4] = _zz_cmdShift_21[3];
+    _zz_cmdShift_23[3] = (_zz_cmdShift_21[2] ^ _zz_cmdShift_22);
+    _zz_cmdShift_23[2] = _zz_cmdShift_21[1];
+    _zz_cmdShift_23[1] = _zz_cmdShift_21[0];
+    _zz_cmdShift_23[0] = _zz_cmdShift_22;
+  end
+
+  assign _zz_cmdShift_24 = (_zz_cmdShift[28] ^ _zz_cmdShift_23[6]);
+  always @(*) begin
+    _zz_cmdShift_25[6] = _zz_cmdShift_23[5];
+    _zz_cmdShift_25[5] = _zz_cmdShift_23[4];
+    _zz_cmdShift_25[4] = _zz_cmdShift_23[3];
+    _zz_cmdShift_25[3] = (_zz_cmdShift_23[2] ^ _zz_cmdShift_24);
+    _zz_cmdShift_25[2] = _zz_cmdShift_23[1];
+    _zz_cmdShift_25[1] = _zz_cmdShift_23[0];
+    _zz_cmdShift_25[0] = _zz_cmdShift_24;
+  end
+
+  assign _zz_cmdShift_26 = (_zz_cmdShift[27] ^ _zz_cmdShift_25[6]);
+  always @(*) begin
+    _zz_cmdShift_27[6] = _zz_cmdShift_25[5];
+    _zz_cmdShift_27[5] = _zz_cmdShift_25[4];
+    _zz_cmdShift_27[4] = _zz_cmdShift_25[3];
+    _zz_cmdShift_27[3] = (_zz_cmdShift_25[2] ^ _zz_cmdShift_26);
+    _zz_cmdShift_27[2] = _zz_cmdShift_25[1];
+    _zz_cmdShift_27[1] = _zz_cmdShift_25[0];
+    _zz_cmdShift_27[0] = _zz_cmdShift_26;
+  end
+
+  assign _zz_cmdShift_28 = (_zz_cmdShift[26] ^ _zz_cmdShift_27[6]);
+  always @(*) begin
+    _zz_cmdShift_29[6] = _zz_cmdShift_27[5];
+    _zz_cmdShift_29[5] = _zz_cmdShift_27[4];
+    _zz_cmdShift_29[4] = _zz_cmdShift_27[3];
+    _zz_cmdShift_29[3] = (_zz_cmdShift_27[2] ^ _zz_cmdShift_28);
+    _zz_cmdShift_29[2] = _zz_cmdShift_27[1];
+    _zz_cmdShift_29[1] = _zz_cmdShift_27[0];
+    _zz_cmdShift_29[0] = _zz_cmdShift_28;
+  end
+
+  assign _zz_cmdShift_30 = (_zz_cmdShift[25] ^ _zz_cmdShift_29[6]);
+  always @(*) begin
+    _zz_cmdShift_31[6] = _zz_cmdShift_29[5];
+    _zz_cmdShift_31[5] = _zz_cmdShift_29[4];
+    _zz_cmdShift_31[4] = _zz_cmdShift_29[3];
+    _zz_cmdShift_31[3] = (_zz_cmdShift_29[2] ^ _zz_cmdShift_30);
+    _zz_cmdShift_31[2] = _zz_cmdShift_29[1];
+    _zz_cmdShift_31[1] = _zz_cmdShift_29[0];
+    _zz_cmdShift_31[0] = _zz_cmdShift_30;
+  end
+
+  assign _zz_cmdShift_32 = (_zz_cmdShift[24] ^ _zz_cmdShift_31[6]);
+  always @(*) begin
+    _zz_cmdShift_33[6] = _zz_cmdShift_31[5];
+    _zz_cmdShift_33[5] = _zz_cmdShift_31[4];
+    _zz_cmdShift_33[4] = _zz_cmdShift_31[3];
+    _zz_cmdShift_33[3] = (_zz_cmdShift_31[2] ^ _zz_cmdShift_32);
+    _zz_cmdShift_33[2] = _zz_cmdShift_31[1];
+    _zz_cmdShift_33[1] = _zz_cmdShift_31[0];
+    _zz_cmdShift_33[0] = _zz_cmdShift_32;
+  end
+
+  assign _zz_cmdShift_34 = (_zz_cmdShift[23] ^ _zz_cmdShift_33[6]);
+  always @(*) begin
+    _zz_cmdShift_35[6] = _zz_cmdShift_33[5];
+    _zz_cmdShift_35[5] = _zz_cmdShift_33[4];
+    _zz_cmdShift_35[4] = _zz_cmdShift_33[3];
+    _zz_cmdShift_35[3] = (_zz_cmdShift_33[2] ^ _zz_cmdShift_34);
+    _zz_cmdShift_35[2] = _zz_cmdShift_33[1];
+    _zz_cmdShift_35[1] = _zz_cmdShift_33[0];
+    _zz_cmdShift_35[0] = _zz_cmdShift_34;
+  end
+
+  assign _zz_cmdShift_36 = (_zz_cmdShift[22] ^ _zz_cmdShift_35[6]);
+  always @(*) begin
+    _zz_cmdShift_37[6] = _zz_cmdShift_35[5];
+    _zz_cmdShift_37[5] = _zz_cmdShift_35[4];
+    _zz_cmdShift_37[4] = _zz_cmdShift_35[3];
+    _zz_cmdShift_37[3] = (_zz_cmdShift_35[2] ^ _zz_cmdShift_36);
+    _zz_cmdShift_37[2] = _zz_cmdShift_35[1];
+    _zz_cmdShift_37[1] = _zz_cmdShift_35[0];
+    _zz_cmdShift_37[0] = _zz_cmdShift_36;
+  end
+
+  assign _zz_cmdShift_38 = (_zz_cmdShift[21] ^ _zz_cmdShift_37[6]);
+  always @(*) begin
+    _zz_cmdShift_39[6] = _zz_cmdShift_37[5];
+    _zz_cmdShift_39[5] = _zz_cmdShift_37[4];
+    _zz_cmdShift_39[4] = _zz_cmdShift_37[3];
+    _zz_cmdShift_39[3] = (_zz_cmdShift_37[2] ^ _zz_cmdShift_38);
+    _zz_cmdShift_39[2] = _zz_cmdShift_37[1];
+    _zz_cmdShift_39[1] = _zz_cmdShift_37[0];
+    _zz_cmdShift_39[0] = _zz_cmdShift_38;
+  end
+
+  assign _zz_cmdShift_40 = (_zz_cmdShift[20] ^ _zz_cmdShift_39[6]);
+  always @(*) begin
+    _zz_cmdShift_41[6] = _zz_cmdShift_39[5];
+    _zz_cmdShift_41[5] = _zz_cmdShift_39[4];
+    _zz_cmdShift_41[4] = _zz_cmdShift_39[3];
+    _zz_cmdShift_41[3] = (_zz_cmdShift_39[2] ^ _zz_cmdShift_40);
+    _zz_cmdShift_41[2] = _zz_cmdShift_39[1];
+    _zz_cmdShift_41[1] = _zz_cmdShift_39[0];
+    _zz_cmdShift_41[0] = _zz_cmdShift_40;
+  end
+
+  assign _zz_cmdShift_42 = (_zz_cmdShift[19] ^ _zz_cmdShift_41[6]);
+  always @(*) begin
+    _zz_cmdShift_43[6] = _zz_cmdShift_41[5];
+    _zz_cmdShift_43[5] = _zz_cmdShift_41[4];
+    _zz_cmdShift_43[4] = _zz_cmdShift_41[3];
+    _zz_cmdShift_43[3] = (_zz_cmdShift_41[2] ^ _zz_cmdShift_42);
+    _zz_cmdShift_43[2] = _zz_cmdShift_41[1];
+    _zz_cmdShift_43[1] = _zz_cmdShift_41[0];
+    _zz_cmdShift_43[0] = _zz_cmdShift_42;
+  end
+
+  assign _zz_cmdShift_44 = (_zz_cmdShift[18] ^ _zz_cmdShift_43[6]);
+  always @(*) begin
+    _zz_cmdShift_45[6] = _zz_cmdShift_43[5];
+    _zz_cmdShift_45[5] = _zz_cmdShift_43[4];
+    _zz_cmdShift_45[4] = _zz_cmdShift_43[3];
+    _zz_cmdShift_45[3] = (_zz_cmdShift_43[2] ^ _zz_cmdShift_44);
+    _zz_cmdShift_45[2] = _zz_cmdShift_43[1];
+    _zz_cmdShift_45[1] = _zz_cmdShift_43[0];
+    _zz_cmdShift_45[0] = _zz_cmdShift_44;
+  end
+
+  assign _zz_cmdShift_46 = (_zz_cmdShift[17] ^ _zz_cmdShift_45[6]);
+  always @(*) begin
+    _zz_cmdShift_47[6] = _zz_cmdShift_45[5];
+    _zz_cmdShift_47[5] = _zz_cmdShift_45[4];
+    _zz_cmdShift_47[4] = _zz_cmdShift_45[3];
+    _zz_cmdShift_47[3] = (_zz_cmdShift_45[2] ^ _zz_cmdShift_46);
+    _zz_cmdShift_47[2] = _zz_cmdShift_45[1];
+    _zz_cmdShift_47[1] = _zz_cmdShift_45[0];
+    _zz_cmdShift_47[0] = _zz_cmdShift_46;
+  end
+
+  assign _zz_cmdShift_48 = (_zz_cmdShift[16] ^ _zz_cmdShift_47[6]);
+  always @(*) begin
+    _zz_cmdShift_49[6] = _zz_cmdShift_47[5];
+    _zz_cmdShift_49[5] = _zz_cmdShift_47[4];
+    _zz_cmdShift_49[4] = _zz_cmdShift_47[3];
+    _zz_cmdShift_49[3] = (_zz_cmdShift_47[2] ^ _zz_cmdShift_48);
+    _zz_cmdShift_49[2] = _zz_cmdShift_47[1];
+    _zz_cmdShift_49[1] = _zz_cmdShift_47[0];
+    _zz_cmdShift_49[0] = _zz_cmdShift_48;
+  end
+
+  assign _zz_cmdShift_50 = (_zz_cmdShift[15] ^ _zz_cmdShift_49[6]);
+  always @(*) begin
+    _zz_cmdShift_51[6] = _zz_cmdShift_49[5];
+    _zz_cmdShift_51[5] = _zz_cmdShift_49[4];
+    _zz_cmdShift_51[4] = _zz_cmdShift_49[3];
+    _zz_cmdShift_51[3] = (_zz_cmdShift_49[2] ^ _zz_cmdShift_50);
+    _zz_cmdShift_51[2] = _zz_cmdShift_49[1];
+    _zz_cmdShift_51[1] = _zz_cmdShift_49[0];
+    _zz_cmdShift_51[0] = _zz_cmdShift_50;
+  end
+
+  assign _zz_cmdShift_52 = (_zz_cmdShift[14] ^ _zz_cmdShift_51[6]);
+  always @(*) begin
+    _zz_cmdShift_53[6] = _zz_cmdShift_51[5];
+    _zz_cmdShift_53[5] = _zz_cmdShift_51[4];
+    _zz_cmdShift_53[4] = _zz_cmdShift_51[3];
+    _zz_cmdShift_53[3] = (_zz_cmdShift_51[2] ^ _zz_cmdShift_52);
+    _zz_cmdShift_53[2] = _zz_cmdShift_51[1];
+    _zz_cmdShift_53[1] = _zz_cmdShift_51[0];
+    _zz_cmdShift_53[0] = _zz_cmdShift_52;
+  end
+
+  assign _zz_cmdShift_54 = (_zz_cmdShift[13] ^ _zz_cmdShift_53[6]);
+  always @(*) begin
+    _zz_cmdShift_55[6] = _zz_cmdShift_53[5];
+    _zz_cmdShift_55[5] = _zz_cmdShift_53[4];
+    _zz_cmdShift_55[4] = _zz_cmdShift_53[3];
+    _zz_cmdShift_55[3] = (_zz_cmdShift_53[2] ^ _zz_cmdShift_54);
+    _zz_cmdShift_55[2] = _zz_cmdShift_53[1];
+    _zz_cmdShift_55[1] = _zz_cmdShift_53[0];
+    _zz_cmdShift_55[0] = _zz_cmdShift_54;
+  end
+
+  assign _zz_cmdShift_56 = (_zz_cmdShift[12] ^ _zz_cmdShift_55[6]);
+  always @(*) begin
+    _zz_cmdShift_57[6] = _zz_cmdShift_55[5];
+    _zz_cmdShift_57[5] = _zz_cmdShift_55[4];
+    _zz_cmdShift_57[4] = _zz_cmdShift_55[3];
+    _zz_cmdShift_57[3] = (_zz_cmdShift_55[2] ^ _zz_cmdShift_56);
+    _zz_cmdShift_57[2] = _zz_cmdShift_55[1];
+    _zz_cmdShift_57[1] = _zz_cmdShift_55[0];
+    _zz_cmdShift_57[0] = _zz_cmdShift_56;
+  end
+
+  assign _zz_cmdShift_58 = (_zz_cmdShift[11] ^ _zz_cmdShift_57[6]);
+  always @(*) begin
+    _zz_cmdShift_59[6] = _zz_cmdShift_57[5];
+    _zz_cmdShift_59[5] = _zz_cmdShift_57[4];
+    _zz_cmdShift_59[4] = _zz_cmdShift_57[3];
+    _zz_cmdShift_59[3] = (_zz_cmdShift_57[2] ^ _zz_cmdShift_58);
+    _zz_cmdShift_59[2] = _zz_cmdShift_57[1];
+    _zz_cmdShift_59[1] = _zz_cmdShift_57[0];
+    _zz_cmdShift_59[0] = _zz_cmdShift_58;
+  end
+
+  assign _zz_cmdShift_60 = (_zz_cmdShift[10] ^ _zz_cmdShift_59[6]);
+  always @(*) begin
+    _zz_cmdShift_61[6] = _zz_cmdShift_59[5];
+    _zz_cmdShift_61[5] = _zz_cmdShift_59[4];
+    _zz_cmdShift_61[4] = _zz_cmdShift_59[3];
+    _zz_cmdShift_61[3] = (_zz_cmdShift_59[2] ^ _zz_cmdShift_60);
+    _zz_cmdShift_61[2] = _zz_cmdShift_59[1];
+    _zz_cmdShift_61[1] = _zz_cmdShift_59[0];
+    _zz_cmdShift_61[0] = _zz_cmdShift_60;
+  end
+
+  assign _zz_cmdShift_62 = (_zz_cmdShift[9] ^ _zz_cmdShift_61[6]);
+  always @(*) begin
+    _zz_cmdShift_63[6] = _zz_cmdShift_61[5];
+    _zz_cmdShift_63[5] = _zz_cmdShift_61[4];
+    _zz_cmdShift_63[4] = _zz_cmdShift_61[3];
+    _zz_cmdShift_63[3] = (_zz_cmdShift_61[2] ^ _zz_cmdShift_62);
+    _zz_cmdShift_63[2] = _zz_cmdShift_61[1];
+    _zz_cmdShift_63[1] = _zz_cmdShift_61[0];
+    _zz_cmdShift_63[0] = _zz_cmdShift_62;
+  end
+
+  assign _zz_cmdShift_64 = (_zz_cmdShift[8] ^ _zz_cmdShift_63[6]);
+  always @(*) begin
+    _zz_cmdShift_65[6] = _zz_cmdShift_63[5];
+    _zz_cmdShift_65[5] = _zz_cmdShift_63[4];
+    _zz_cmdShift_65[4] = _zz_cmdShift_63[3];
+    _zz_cmdShift_65[3] = (_zz_cmdShift_63[2] ^ _zz_cmdShift_64);
+    _zz_cmdShift_65[2] = _zz_cmdShift_63[1];
+    _zz_cmdShift_65[1] = _zz_cmdShift_63[0];
+    _zz_cmdShift_65[0] = _zz_cmdShift_64;
+  end
+
+  assign _zz_cmdShift_66 = (_zz_cmdShift[7] ^ _zz_cmdShift_65[6]);
+  always @(*) begin
+    _zz_cmdShift_67[6] = _zz_cmdShift_65[5];
+    _zz_cmdShift_67[5] = _zz_cmdShift_65[4];
+    _zz_cmdShift_67[4] = _zz_cmdShift_65[3];
+    _zz_cmdShift_67[3] = (_zz_cmdShift_65[2] ^ _zz_cmdShift_66);
+    _zz_cmdShift_67[2] = _zz_cmdShift_65[1];
+    _zz_cmdShift_67[1] = _zz_cmdShift_65[0];
+    _zz_cmdShift_67[0] = _zz_cmdShift_66;
+  end
+
+  assign _zz_cmdShift_68 = (_zz_cmdShift[6] ^ _zz_cmdShift_67[6]);
+  always @(*) begin
+    _zz_cmdShift_69[6] = _zz_cmdShift_67[5];
+    _zz_cmdShift_69[5] = _zz_cmdShift_67[4];
+    _zz_cmdShift_69[4] = _zz_cmdShift_67[3];
+    _zz_cmdShift_69[3] = (_zz_cmdShift_67[2] ^ _zz_cmdShift_68);
+    _zz_cmdShift_69[2] = _zz_cmdShift_67[1];
+    _zz_cmdShift_69[1] = _zz_cmdShift_67[0];
+    _zz_cmdShift_69[0] = _zz_cmdShift_68;
+  end
+
+  assign _zz_cmdShift_70 = (_zz_cmdShift[5] ^ _zz_cmdShift_69[6]);
+  always @(*) begin
+    _zz_cmdShift_71[6] = _zz_cmdShift_69[5];
+    _zz_cmdShift_71[5] = _zz_cmdShift_69[4];
+    _zz_cmdShift_71[4] = _zz_cmdShift_69[3];
+    _zz_cmdShift_71[3] = (_zz_cmdShift_69[2] ^ _zz_cmdShift_70);
+    _zz_cmdShift_71[2] = _zz_cmdShift_69[1];
+    _zz_cmdShift_71[1] = _zz_cmdShift_69[0];
+    _zz_cmdShift_71[0] = _zz_cmdShift_70;
+  end
+
+  assign _zz_cmdShift_72 = (_zz_cmdShift[4] ^ _zz_cmdShift_71[6]);
+  always @(*) begin
+    _zz_cmdShift_73[6] = _zz_cmdShift_71[5];
+    _zz_cmdShift_73[5] = _zz_cmdShift_71[4];
+    _zz_cmdShift_73[4] = _zz_cmdShift_71[3];
+    _zz_cmdShift_73[3] = (_zz_cmdShift_71[2] ^ _zz_cmdShift_72);
+    _zz_cmdShift_73[2] = _zz_cmdShift_71[1];
+    _zz_cmdShift_73[1] = _zz_cmdShift_71[0];
+    _zz_cmdShift_73[0] = _zz_cmdShift_72;
+  end
+
+  assign _zz_cmdShift_74 = (_zz_cmdShift[3] ^ _zz_cmdShift_73[6]);
+  always @(*) begin
+    _zz_cmdShift_75[6] = _zz_cmdShift_73[5];
+    _zz_cmdShift_75[5] = _zz_cmdShift_73[4];
+    _zz_cmdShift_75[4] = _zz_cmdShift_73[3];
+    _zz_cmdShift_75[3] = (_zz_cmdShift_73[2] ^ _zz_cmdShift_74);
+    _zz_cmdShift_75[2] = _zz_cmdShift_73[1];
+    _zz_cmdShift_75[1] = _zz_cmdShift_73[0];
+    _zz_cmdShift_75[0] = _zz_cmdShift_74;
+  end
+
+  assign _zz_cmdShift_76 = (_zz_cmdShift[2] ^ _zz_cmdShift_75[6]);
+  always @(*) begin
+    _zz_cmdShift_77[6] = _zz_cmdShift_75[5];
+    _zz_cmdShift_77[5] = _zz_cmdShift_75[4];
+    _zz_cmdShift_77[4] = _zz_cmdShift_75[3];
+    _zz_cmdShift_77[3] = (_zz_cmdShift_75[2] ^ _zz_cmdShift_76);
+    _zz_cmdShift_77[2] = _zz_cmdShift_75[1];
+    _zz_cmdShift_77[1] = _zz_cmdShift_75[0];
+    _zz_cmdShift_77[0] = _zz_cmdShift_76;
+  end
+
+  assign _zz_cmdShift_78 = (_zz_cmdShift[1] ^ _zz_cmdShift_77[6]);
+  always @(*) begin
+    _zz_cmdShift_79[6] = _zz_cmdShift_77[5];
+    _zz_cmdShift_79[5] = _zz_cmdShift_77[4];
+    _zz_cmdShift_79[4] = _zz_cmdShift_77[3];
+    _zz_cmdShift_79[3] = (_zz_cmdShift_77[2] ^ _zz_cmdShift_78);
+    _zz_cmdShift_79[2] = _zz_cmdShift_77[1];
+    _zz_cmdShift_79[1] = _zz_cmdShift_77[0];
+    _zz_cmdShift_79[0] = _zz_cmdShift_78;
+  end
+
+  assign _zz_cmdShift_80 = (_zz_cmdShift[0] ^ _zz_cmdShift_79[6]);
+  always @(*) begin
+    _zz_cmdShift_81[6] = _zz_cmdShift_79[5];
+    _zz_cmdShift_81[5] = _zz_cmdShift_79[4];
+    _zz_cmdShift_81[4] = _zz_cmdShift_79[3];
+    _zz_cmdShift_81[3] = (_zz_cmdShift_79[2] ^ _zz_cmdShift_80);
+    _zz_cmdShift_81[2] = _zz_cmdShift_79[1];
+    _zz_cmdShift_81[1] = _zz_cmdShift_79[0];
+    _zz_cmdShift_81[0] = _zz_cmdShift_80;
+  end
+
+  assign cmdReadBits = {26'h0,cmdReg};
+  assign when_SdController_l183 = ((((io_axi_w_valid && io_axi_w_ready) && io_axi_aw_valid) && io_axi_aw_ready) && (io_axi_aw_payload_addr[7 : 2] == 6'h06));
+  assign dataCtrlBits = {30'h0,dataCtrl};
+  assign io_irq = complete;
+  always @(posedge clk or posedge reset) begin
+    if(reset) begin
+      clkCnt <= 8'h0;
+      sdClkReg <= 1'b0;
+      cmdReg <= 6'h0;
+      argReg <= 32'h0;
+      dataAddr <= 32'h0;
+      dataLen <= 16'h0;
+      dataCtrl <= 2'b00;
+      busy <= 1'b0;
+      complete <= 1'b0;
+      errorReg <= 1'b0;
+      cmdShift <= 48'h0;
+      cmdBitCnt <= 6'h0;
+      sdClkPrev <= 1'b0;
+      factory_writeJoinEvent_translated_haltWhen_rValid <= 1'b0;
+      io_axi_ar_rValid <= 1'b0;
+    end else begin
+      if(when_SdController_l52) begin
+        clkCnt <= clkDiv;
+        sdClkReg <= (! sdClkReg);
+      end else begin
+        clkCnt <= (clkCnt - 8'h01);
+      end
+      sdClkPrev <= sdClkReg;
+      if(when_SdController_l108) begin
+        cmdShift <= {cmdShift[46 : 0],1'b1};
+        cmdBitCnt <= (cmdBitCnt - 6'h01);
+        if(when_SdController_l111) begin
+          complete <= 1'b1;
+          busy <= 1'b0;
+        end
+      end
+      if(factory_writeJoinEvent_translated_haltWhen_valid) begin
+        factory_writeJoinEvent_translated_haltWhen_rValid <= 1'b1;
+      end
+      if(factory_writeJoinEvent_translated_haltWhen_halfPipe_fire) begin
+        factory_writeJoinEvent_translated_haltWhen_rValid <= 1'b0;
+      end
+      if(io_axi_ar_valid) begin
+        io_axi_ar_rValid <= 1'b1;
+      end
+      if(factory_readDataStage_fire) begin
+        io_axi_ar_rValid <= 1'b0;
+      end
+      if(when_SdController_l159) begin
+        cmdReg <= io_axi_w_payload_data[5 : 0];
+        complete <= 1'b0;
+        errorReg <= 1'b0;
+        cmdShift <= {{_zz_cmdShift,_zz_cmdShift_81},1'b1};
+        cmdBitCnt <= 6'h30;
+        busy <= 1'b1;
+      end
+      if(when_SdController_l183) begin
+        dataCtrl <= io_axi_w_payload_data[1 : 0];
+      end
+      case(factory_writeAddressMasked)
+        8'h08 : begin
+          if(factory_writeOccur) begin
+            argReg <= io_axi_w_payload_data[31 : 0];
+          end
+        end
+        8'h10 : begin
+          if(factory_writeOccur) begin
+            dataAddr <= io_axi_w_payload_data[31 : 0];
+          end
+        end
+        8'h14 : begin
+          if(factory_writeOccur) begin
+            dataLen <= io_axi_w_payload_data[15 : 0];
+          end
+        end
+        default : begin
+        end
+      endcase
+    end
+  end
+
+  always @(posedge clk) begin
+    if(factory_writeJoinEvent_translated_haltWhen_ready) begin
+      factory_writeJoinEvent_translated_haltWhen_rData_resp <= factory_writeJoinEvent_translated_haltWhen_payload_resp;
+    end
+    if(io_axi_ar_ready) begin
+      io_axi_ar_rData_addr <= io_axi_ar_payload_addr;
+      io_axi_ar_rData_prot <= io_axi_ar_payload_prot;
+    end
+  end
+
 
 endmodule
 

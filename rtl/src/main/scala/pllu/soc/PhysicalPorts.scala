@@ -1,6 +1,7 @@
 package pllu.soc
 
 import spinal.core._
+import spinal.lib._
 
 /** 芯片级物理接口 Bundle 定义（不依赖 AxiLite4） */
 

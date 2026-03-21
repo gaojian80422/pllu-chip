@@ -3,6 +3,7 @@ package pllu
 import spinal.core._
 import pllu.cdc._
 import pllu.soc._
+import pllu.platform._
 
 object GenerateVerilog extends App {
   val cfg = PlluConfig.asic
@@ -66,6 +67,6 @@ object GenerateVerilog extends App {
   outCfg.generate(PlluL2Bridge(numPllus = 4))
   // PlluCluster (sim配置, numPllus=4, 2×2 mesh)
   outCfg.generate(PlluCluster(PlluConfig.sim))
-  // PlluTileTop (sim配置, 芯片顶层集成)
-  outCfg.generate(PlluTileTop(PlluConfig.sim))
+  // PlluSimTop (sim配置, 仿真平台顶层)
+  outCfg.generate(PlluSimTop(PlluConfig.sim))
 }
