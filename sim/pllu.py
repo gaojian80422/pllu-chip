@@ -180,7 +180,9 @@ class Pllu:
 
     def _on_dma_req(self, src, dst, length, base_sel, direction):
         """DMA_REQ 回调，带错误检测"""
-        error = self.dma.transfer(src, dst, length, base_sel, direction)
+        error = self.dma.transfer(read_offset=src, write_offset=dst,
+                                  length=length, base_sel=base_sel,
+                                  direction=direction)
         if error == "dma_bounds":
             self.error_status |= 0x01
 

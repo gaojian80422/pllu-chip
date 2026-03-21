@@ -34,7 +34,7 @@ class TestF4DmaReq2dInheritance:
         dma = DmaController(l1=l1, l2=l2)
 
         # 执行 L2→L1 传输, base_sel=L2_DIRECT(3)
-        dma.transfer(src_offset=0, dst_addr=0, length=16,
+        dma.transfer(read_offset=0, write_offset=0, length=16,
                      base_sel=DmaBaseSel.L2_DIRECT, direction=DmaDirection.L2_TO_L1)
         assert dma.last_direction == DmaDirection.L2_TO_L1
         assert dma.last_base_sel == DmaBaseSel.L2_DIRECT
@@ -43,7 +43,7 @@ class TestF4DmaReq2dInheritance:
         dram = bytearray(1024)
         dma._dram_read = lambda addr, size: bytes(dram[addr:addr+size])
         dma.set_base(DmaBaseSel.WEIGHT, 0)
-        dma.transfer(src_offset=0, dst_addr=0, length=16,
+        dma.transfer(read_offset=0, write_offset=0, length=16,
                      base_sel=DmaBaseSel.WEIGHT, direction=DmaDirection.DRAM_TO_L1)
         assert dma.last_direction == DmaDirection.DRAM_TO_L1
         assert dma.last_base_sel == DmaBaseSel.WEIGHT

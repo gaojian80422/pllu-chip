@@ -115,7 +115,7 @@ def test_dma_dram_to_l1():
     dma.set_base(DmaBaseSel.WEIGHT, 0x1000)
 
     # 传输: WEIGHT基地址+偏移0, 到L1地址0, 64字节
-    dma.transfer(src_offset=0, dst_addr=0, length=64,
+    dma.transfer(read_offset=0, write_offset=0, length=64,
                  base_sel=DmaBaseSel.WEIGHT, direction=DmaDirection.DRAM_TO_L1)
 
     # DMA写入的是DMA侧(高32KB), swap后计算侧可读
@@ -141,7 +141,7 @@ def test_dma_l1_to_dram():
     l1.write_block(0x100, test_data, is_dma=True)
 
     # L1→DRAM
-    dma.transfer(src_offset=0x100, dst_addr=0, length=32,
+    dma.transfer(read_offset=0x100, write_offset=0, length=32,
                  base_sel=DmaBaseSel.KV, direction=DmaDirection.L1_TO_DRAM)
 
     assert len(writes) == 1
@@ -162,7 +162,7 @@ def test_dma_base_offset():
     dma.set_base(DmaBaseSel.ACT, 0x5000)
 
     # 偏移=0x100
-    dma.transfer(src_offset=0x100, dst_addr=0, length=16,
+    dma.transfer(read_offset=0x100, write_offset=0, length=16,
                  base_sel=DmaBaseSel.ACT, direction=DmaDirection.DRAM_TO_L1)
 
     l1.swap_buffer()
@@ -222,7 +222,7 @@ def test_dma_bounds_error_l1():
     dma = DmaController(l1=l1,
                         dram_read=lambda addr, size: bytes(dram[addr:addr+size]))
     dma.set_base(0, 0)
-    error = dma.transfer(src_offset=0, dst_addr=0xFFF0, length=64,
+    error = dma.transfer(read_offset=0, write_offset=0xFFF0, length=64,
                          base_sel=0, direction=DmaDirection.DRAM_TO_L1)
     assert error == "dma_bounds"
     assert dma.transfer_count == 0
@@ -234,7 +234,7 @@ def test_dma_bounds_error_l2():
     l1 = L1Sram()
     l2 = L2Sram()
     dma = DmaController(l1=l1, l2=l2)
-    error = dma.transfer(src_offset=0x7FFFF0, dst_addr=0, length=32,
+    error = dma.transfer(read_offset=0x7FFFF0, write_offset=0, length=32,
                          base_sel=0, direction=DmaDirection.L2_TO_L1)
     assert error == "dma_bounds"
 

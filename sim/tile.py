@@ -3,6 +3,7 @@
 模拟完整 Tile 硬件, 暴露 RISC-V 固件视角接口。
 Python 测试代码充当 RISC-V 固件角色。
 """
+import warnings
 import numpy as np
 from sim.pllu import Pllu
 from sim.l2_sram import L2Sram
@@ -22,6 +23,7 @@ class Tile:
         self.l2 = L2Sram()
         self.barrier = BarrierUnit(num_pllus=self.num_pllus)
         self.mesh = MeshNetwork(rows, cols)
+        self._barrier_release_cycle = None
         self.pllus = [
             Pllu(i,
                  dram_read=self._dram_read,
@@ -86,14 +88,26 @@ class Tile:
             self.barrier.tick()
             for pllu in self.pllus:
                 pllu.check_wakeup()
-            # barrier 自动 reset
+            # barrier 自动 reset (含超时保护)
             if self.barrier.is_released():
+                if self._barrier_release_cycle is None:
+                    self._barrier_release_cycle = cycle
                 all_resumed = all(
                     not p.sequencer.stalled or p.sequencer.stall_reason != "barrier"
                     for p in self.pllus
                 )
                 if all_resumed:
                     self.barrier.reset()
+                    self._barrier_release_cycle = None
+                elif (cycle - self._barrier_release_cycle) > 1000:
+                    warnings.warn(
+                        "Barrier timeout: >1000 cycles since release, "
+                        "not all PLLUs resumed. Forcing reset.",
+                        RuntimeWarning,
+                        stacklevel=2,
+                    )
+                    self.barrier.reset()
+                    self._barrier_release_cycle = None
             if all_halted:
                 return cycle + 1
         return max_cycles

@@ -51,13 +51,13 @@ class DmaController:
         if 0 <= sel <= 2:
             self.base_regs[sel] = addr
 
-    def transfer(self, src_offset: int, dst_addr: int, length: int,
+    def transfer(self, read_offset: int, write_offset: int, length: int,
                  base_sel: int, direction: int) -> str | None:
         """执行DMA传输。返回 None 表示成功，错误字符串表示失败。
 
         Args:
-            src_offset: 源偏移(已×16)
-            dst_addr: 目标L1/L2地址(已×16)
+            read_offset: 读偏移(已×16)
+            write_offset: 写偏移(已×16)
             length: 传输字节数(已×16)
             base_sel: 基地址选择
             direction: 传输方向
@@ -66,38 +66,38 @@ class DmaController:
         self.last_base_sel = base_sel
 
         if direction == DmaDirection.DRAM_TO_L1:
-            if self.l1 and self.l1.check_bounds(dst_addr, length):
+            if self.l1 and self.l1.check_bounds(write_offset, length):
                 return "dma_bounds"
-            dram_addr = self.base_regs[base_sel] + src_offset if base_sel < 3 else src_offset
+            dram_addr = self.base_regs[base_sel] + read_offset if base_sel < 3 else read_offset
             if self._dram_read and self.l1:
                 data = self._dram_read(dram_addr, length)
-                self.l1.write_block(dst_addr, data, is_dma=True)
+                self.l1.write_block(write_offset, data, is_dma=True)
 
         elif direction == DmaDirection.L1_TO_DRAM:
-            if self.l1 and self.l1.check_bounds(src_offset, length):
+            if self.l1 and self.l1.check_bounds(read_offset, length):
                 return "dma_bounds"
-            dram_addr = self.base_regs[base_sel] + dst_addr if base_sel < 3 else dst_addr
+            dram_addr = self.base_regs[base_sel] + write_offset if base_sel < 3 else write_offset
             if self._dram_write and self.l1:
-                data = self.l1.read_block(src_offset, length, is_dma=True)
+                data = self.l1.read_block(read_offset, length, is_dma=True)
                 self._dram_write(dram_addr, data)
 
         elif direction == DmaDirection.L2_TO_L1:
-            if self.l2 and (src_offset + length) > self.l2.SIZE:
+            if self.l2 and (read_offset + length) > self.l2.SIZE:
                 return "dma_bounds"
-            if self.l1 and self.l1.check_bounds(dst_addr, length):
+            if self.l1 and self.l1.check_bounds(write_offset, length):
                 return "dma_bounds"
             if self.l2 and self.l1:
-                data = self.l2.read_block(src_offset, length)
-                self.l1.write_block(dst_addr, data, is_dma=True)
+                data = self.l2.read_block(read_offset, length)
+                self.l1.write_block(write_offset, data, is_dma=True)
 
         elif direction == DmaDirection.L1_TO_L2:
-            if self.l1 and self.l1.check_bounds(src_offset, length):
+            if self.l1 and self.l1.check_bounds(read_offset, length):
                 return "dma_bounds"
-            if self.l2 and (dst_addr + length) > self.l2.SIZE:
+            if self.l2 and (write_offset + length) > self.l2.SIZE:
                 return "dma_bounds"
             if self.l1 and self.l2:
-                data = self.l1.read_block(src_offset, length, is_dma=True)
-                self.l2.write_block(dst_addr, data)
+                data = self.l1.read_block(read_offset, length, is_dma=True)
+                self.l2.write_block(write_offset, data)
 
         self.transfer_count += 1
         return None
@@ -123,7 +123,9 @@ class DmaController:
             else:
                 src = src_addr + row * row_width
                 dst = dst_addr + row * stride
-            error = self.transfer(src, dst, row_width, base_sel, direction)
+            error = self.transfer(read_offset=src, write_offset=dst,
+                                  length=row_width, base_sel=base_sel,
+                                  direction=direction)
             if error:
                 return error
         return None

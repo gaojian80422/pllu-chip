@@ -6,6 +6,7 @@ hardware_spec.md §3.3:
 - lane掩码: 8-bit控制哪些lane活跃, bit[i]=1表示lane i活跃
   vec_execute的lane_mask参数, 默认0xFF(全部活跃)
 """
+import warnings
 import numpy as np
 from enum import IntEnum
 
@@ -69,6 +70,20 @@ def vec_execute(op: int, a: np.ndarray, b: np.ndarray, lane_mask: int = 0xFF) ->
         out = a[indices]
     elif op == VecOp.SCATTER:
         indices = b.astype(np.int32) % LANES
+        # 检测重复索引冲突
+        unique_indices = set()
+        has_conflict = False
+        for i in range(LANES):
+            if indices[i] in unique_indices:
+                has_conflict = True
+                break
+            unique_indices.add(indices[i])
+        if has_conflict:
+            warnings.warn(
+                f"SCATTER duplicate index conflict: indices={indices.tolist()}",
+                RuntimeWarning,
+                stacklevel=2,
+            )
         out = np.zeros(LANES, dtype=np.float16)
         for i in range(LANES):
             out[indices[i]] = a[i]
