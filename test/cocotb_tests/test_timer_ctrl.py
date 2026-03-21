@@ -20,7 +20,7 @@ RTL端口 (来自TimerCtrl.v, SpinalHDL生成):
 寄存器映射:
   0x00 TIMER_COUNT (RO) — 自由运行计数器
   0x04 TIMER_CMP   (RW) — 比较值
-  0x08 TIMER_CTRL  (RW) — [0]=使能, [1]=自动重装
+  0x08 TIMER_CTRL  (RW) — [0]=使能, [1]=自动重装, [2]=matched (W1C)
 """
 import cocotb
 from cocotb.clock import Clock
@@ -120,6 +120,10 @@ async def test_compare_interrupt(dut):
 
     assert int(dut.io_irq.value) == 1, f"count到达CMP后irq应为1，实际={int(dut.io_irq.value)}"
 
+    # 验证TIMER_CTRL读回包含matched位 (I15: V2审查修复)
+    ctrl_val = await read_reg(dut, 0x08)
+    assert ctrl_val & 0x4, f"matched bit (bit[2]) should be set after compare, got 0x{ctrl_val:x}"
+
     # count应已停在CMP处（非autoRld模式不回零）
     count = await read_reg(dut, 0x00)
     assert count == 5, f"非autoRld模式count应停在CMP=5处，实际={count}"
@@ -181,3 +185,41 @@ async def test_disabled_no_count(dut):
         await RisingEdge(dut.clk)
     count = await read_reg(dut, 0x00)
     assert count == 0, f"enable=0时count应保持0，实际={count}"
+
+
+# ---------------------------------------------------------------------------
+# 测试5: W1C机制 — 写TIMER_CTRL bit[2]=1 清除matched
+# ---------------------------------------------------------------------------
+@cocotb.test()
+async def test_timer_w1c_clear(dut):
+    """I15: W1C机制 — 写TIMER_CTRL bit[2]=1 清除matched"""
+    cocotb.start_soon(Clock(dut.clk, 10, units="ns").start())
+    await reset_dut(dut)
+
+    # 使能计数器
+    await write_reg(dut, 0x08, 0x01)
+    # 设置CMP=3
+    await write_reg(dut, 0x04, 3)
+
+    # 等待足够周期让count到达CMP
+    for _ in range(20):
+        await RisingEdge(dut.clk)
+        if int(dut.io_irq.value) == 1:
+            break
+
+    assert int(dut.io_irq.value) == 1, "irq should be high after match"
+
+    # 验证matched位已置位
+    ctrl = await read_reg(dut, 0x08)
+    assert ctrl & 0x4, f"matched bit should be set, got 0x{ctrl:x}"
+
+    # W1C: 写bit[2]=1清除matched, 同时保持enable
+    await write_reg(dut, 0x08, 0x05)  # bit[2]=1 (W1C) + bit[0]=1 (keep enable)
+    await RisingEdge(dut.clk)
+
+    # irq应已清除
+    assert int(dut.io_irq.value) == 0, "irq should be low after W1C clear"
+
+    # 再次读CTRL确认matched位已清除
+    ctrl2 = await read_reg(dut, 0x08)
+    assert not (ctrl2 & 0x4), f"matched bit should be cleared after W1C, got 0x{ctrl2:x}"
