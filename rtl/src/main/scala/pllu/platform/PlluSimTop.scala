@@ -4,6 +4,7 @@ import spinal.core._
 import spinal.lib.bus.amba4.axilite._
 import pllu.PlluConfig
 import pllu.soc._
+import pllu.soc.AxiStubs
 
 /** 仿真平台顶层 -- 包裹 PlluSocCore，提供 stub
   *
@@ -87,7 +88,7 @@ case class PlluSimTop(cfg: PlluConfig) extends Component {
   socCore.io.gpioIn := io.gpioIn
 
   // === GbE stub: AxiLite 从端，返回 0+OKAY ===
-  gbeAxiStub(socCore.io.gbe_axi)
+  AxiStubs.gbeAxiStub(socCore.io.gbe_axi)
   socCore.io.gbe_irq_rx := False
   socCore.io.gbe_irq_tx := False
 
@@ -99,61 +100,4 @@ case class PlluSimTop(cfg: PlluConfig) extends Component {
   // === SPI stub: 物理端口 tie-off ===
   socCore.io.spi.miso := False
 
-  // =========================================================================
-  // Stub 辅助函数
-  // =========================================================================
-
-  /** AxiLite 从端 stub: 写返回 OKAY, 读返回 0+OKAY */
-  def gbeAxiStub(axi: AxiLite4): Unit = {
-    // 写通道
-    val stubWIdle  = Reg(Bool()) init(True)
-    val stubAwGot  = Reg(Bool()) init(False)
-    val stubWGot   = Reg(Bool()) init(False)
-
-    axi.aw.ready := stubWIdle
-    axi.w.ready  := stubWIdle
-
-    when(stubWIdle) {
-      when(axi.aw.valid) { stubAwGot := True }
-      when(axi.w.valid)  { stubWGot  := True }
-    }
-
-    val stubAwAvail = stubAwGot || (stubWIdle && axi.aw.valid)
-    val stubWAvail  = stubWGot  || (stubWIdle && axi.w.valid)
-    val stubDoWrite = stubWIdle && stubAwAvail && stubWAvail
-
-    val stubBPending = Reg(Bool()) init(False)
-    when(stubDoWrite) {
-      stubWIdle    := False
-      stubBPending := True
-      stubAwGot    := False
-      stubWGot     := False
-    }
-
-    axi.b.valid        := stubBPending
-    axi.b.payload.resp := 0
-    when(stubBPending && axi.b.ready) {
-      stubBPending := False
-      stubWIdle    := True
-    }
-
-    // 读通道
-    val stubRIdle  = Reg(Bool()) init(True)
-    val stubRValid = Reg(Bool()) init(False)
-
-    axi.ar.ready := stubRIdle
-    when(stubRIdle && axi.ar.valid) {
-      stubRIdle  := False
-      stubRValid := True
-    }
-
-    axi.r.valid        := stubRValid
-    axi.r.payload.data := 0
-    axi.r.payload.resp := 0
-
-    when(stubRValid && axi.r.ready) {
-      stubRValid := False
-      stubRIdle  := True
-    }
-  }
 }

@@ -517,6 +517,9 @@ case class DmaController(cfg: PlluConfig) extends Component {
       state          := DmaState.ROW_TRANSFER
     }
 
+    // TODO: ROW_TRANSFER 与 TRANSFER 共享约100行4方向读写逻辑,
+    // 可提取为 def doTransfer(bytesLeft, waitState, doneState) 减少重复,
+    // 但需确保时序不受影响后再重构。
     is(DmaState.ROW_TRANSFER) {
       when(rowBytesLeft === 0) {
         state := DmaState.ROW_CHECK
@@ -635,6 +638,7 @@ case class DmaController(cfg: PlluConfig) extends Component {
       state := DmaState.ROW_TRANSFER
     }
 
+    // TODO: 添加2D DMA地址溢出检测 (srcRowBase+stride 超出DRAM/L2地址空间时报错)
     is(DmaState.ROW_CHECK) {
       // 当前行传输完成, 检查是否还有更多行
       when(rowsRemaining <= 1) {

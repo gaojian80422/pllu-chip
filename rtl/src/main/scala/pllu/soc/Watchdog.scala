@@ -5,7 +5,7 @@ import spinal.core._
 /** 看门狗定时器
   *
   * 简单递减计数器。RISC-V固件须周期性拉高 reload 信号喂狗，
-  * 否则计数器归零时 timeout 拉高，触发 GlobalCtrl 系统复位。
+  * 否则计数器归零时 timeout 拉高，触发中断, 由软件决定是否复位。
   *
   * 参数:
   *   width — 计数器位宽，默认29位 (2^29 ≈ 1.07秒 @500MHz)

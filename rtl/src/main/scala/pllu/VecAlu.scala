@@ -328,6 +328,7 @@ case class VecAlu(cfg: PlluConfig) extends Component {
     s0_result(i) := B(0, 16 bits)  // 默认
   }
 
+  // 所有14种操作并行计算, switch选择其一。综合器可优化未选路径的逻辑。
   switch (opcodeReg) {
     is (OP_ADD) {
       for (i <- 0 until 8) { s0_result(i) := add_result(i) }

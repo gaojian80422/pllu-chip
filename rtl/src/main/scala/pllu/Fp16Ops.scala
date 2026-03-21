@@ -7,6 +7,8 @@ import spinal.core._
   * FP16格式: [15]=sign, [14:10]=exponent(5-bit, bias=15), [9:0]=mantissa(10-bit, hidden bit)
   * 特殊值: 0x0000=+0, 0x8000=-0, 0x7C00=+inf, 0xFC00=-inf, exp=31&man!=0 -> NaN
   *
+  * 注意: 所有运算使用 Flush-to-Zero (FTZ) 策略 — denormalized 数 flush 为 0, 匹配 GPU FTZ 模式
+  *
   * 提供: 比较、乘法、加法、减法 (纯组合逻辑)
   */
 object Fp16Ops {
