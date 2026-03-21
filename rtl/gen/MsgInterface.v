@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : MsgInterface
-// Git hash  : 8bcc922f3a129d1acd7a3119b71e044729ba551b
+// Git hash  : 2e9fdc891c2a6537af9df10ea53052bb09f2d915
 
 `timescale 1ns/1ps
 
@@ -44,6 +44,7 @@ module MsgInterface (
   input  wire          io_route_wr,
   input  wire [2:0]    io_route_entry,
   input  wire [15:0]   io_route_config,
+  output wire          io_rxFifoAlmostFull,
   output wire          io_error_route_fail,
   input  wire          clk,
   input  wire          reset
@@ -133,32 +134,32 @@ module MsgInterface (
   reg        [143:0]  txPushData_3;
   wire       [15:0]   msgHeader;
   wire       [143:0]  msgFlit;
-  reg                 _zz_when_MsgInterface_l153;
+  reg                 _zz_when_MsgInterface_l159;
   reg        [2:0]    _zz_regPort;
-  wire                when_MsgInterface_l147;
-  wire                when_MsgInterface_l147_1;
-  wire                when_MsgInterface_l147_2;
-  wire                when_MsgInterface_l147_3;
-  wire                when_MsgInterface_l147_4;
-  wire                when_MsgInterface_l147_5;
-  wire                when_MsgInterface_l147_6;
-  wire                when_MsgInterface_l147_7;
   wire                when_MsgInterface_l153;
-  reg                 when_MsgInterface_l172;
-  wire                when_MsgInterface_l167;
-  wire                when_MsgInterface_l167_1;
-  wire                when_MsgInterface_l167_2;
-  wire                when_MsgInterface_l167_3;
-  wire                when_MsgInterface_l178;
-  wire                when_MsgInterface_l178_1;
-  wire                when_MsgInterface_l178_2;
-  wire                when_MsgInterface_l178_3;
+  wire                when_MsgInterface_l153_1;
+  wire                when_MsgInterface_l153_2;
+  wire                when_MsgInterface_l153_3;
+  wire                when_MsgInterface_l153_4;
+  wire                when_MsgInterface_l153_5;
+  wire                when_MsgInterface_l153_6;
+  wire                when_MsgInterface_l153_7;
+  wire                when_MsgInterface_l159;
+  reg                 when_MsgInterface_l178;
+  wire                when_MsgInterface_l173;
+  wire                when_MsgInterface_l173_1;
+  wire                when_MsgInterface_l173_2;
+  wire                when_MsgInterface_l173_3;
+  wire                when_MsgInterface_l184;
+  wire                when_MsgInterface_l184_1;
+  wire                when_MsgInterface_l184_2;
+  wire                when_MsgInterface_l184_3;
   reg                 rxPushValid;
   reg        [143:0]  rxPushData;
-  wire                when_MsgInterface_l207;
-  wire                when_MsgInterface_l207_1;
-  wire                when_MsgInterface_l207_2;
-  wire                when_MsgInterface_l207_3;
+  wire                when_MsgInterface_l213;
+  wire                when_MsgInterface_l213_1;
+  wire                when_MsgInterface_l213_2;
+  wire                when_MsgInterface_l213_3;
   reg                 _zz_io_rx_ready_1;
   reg                 _zz_io_rx_ready_2;
   reg                 _zz_io_rx_ready_3;
@@ -243,6 +244,7 @@ module MsgInterface (
   assign _zz_rtId_0 = io_route_config[8 : 3];
   assign _zz_4 = ({7'd0,1'b1} <<< io_route_entry);
   assign _zz_rtPort_0 = io_route_config[11 : 9];
+  assign io_rxFifoAlmostFull = (4'b0110 <= rxFifo_io_count);
   assign io_error_route_fail = errorRouteFail;
   always @(*) begin
     txPush_0 = 1'b0;
@@ -252,8 +254,8 @@ module MsgInterface (
       SendState_ROUTE_LOOKUP : begin
       end
       default : begin
-        if(!when_MsgInterface_l172) begin
-          if(when_MsgInterface_l178) begin
+        if(!when_MsgInterface_l178) begin
+          if(when_MsgInterface_l184) begin
             txPush_0 = 1'b1;
           end
         end
@@ -269,8 +271,8 @@ module MsgInterface (
       SendState_ROUTE_LOOKUP : begin
       end
       default : begin
-        if(!when_MsgInterface_l172) begin
-          if(when_MsgInterface_l178) begin
+        if(!when_MsgInterface_l178) begin
+          if(when_MsgInterface_l184) begin
             txPushData_0 = msgFlit;
           end
         end
@@ -286,8 +288,8 @@ module MsgInterface (
       SendState_ROUTE_LOOKUP : begin
       end
       default : begin
-        if(!when_MsgInterface_l172) begin
-          if(when_MsgInterface_l178_1) begin
+        if(!when_MsgInterface_l178) begin
+          if(when_MsgInterface_l184_1) begin
             txPush_1 = 1'b1;
           end
         end
@@ -303,8 +305,8 @@ module MsgInterface (
       SendState_ROUTE_LOOKUP : begin
       end
       default : begin
-        if(!when_MsgInterface_l172) begin
-          if(when_MsgInterface_l178_1) begin
+        if(!when_MsgInterface_l178) begin
+          if(when_MsgInterface_l184_1) begin
             txPushData_1 = msgFlit;
           end
         end
@@ -320,8 +322,8 @@ module MsgInterface (
       SendState_ROUTE_LOOKUP : begin
       end
       default : begin
-        if(!when_MsgInterface_l172) begin
-          if(when_MsgInterface_l178_2) begin
+        if(!when_MsgInterface_l178) begin
+          if(when_MsgInterface_l184_2) begin
             txPush_2 = 1'b1;
           end
         end
@@ -337,8 +339,8 @@ module MsgInterface (
       SendState_ROUTE_LOOKUP : begin
       end
       default : begin
-        if(!when_MsgInterface_l172) begin
-          if(when_MsgInterface_l178_2) begin
+        if(!when_MsgInterface_l178) begin
+          if(when_MsgInterface_l184_2) begin
             txPushData_2 = msgFlit;
           end
         end
@@ -354,8 +356,8 @@ module MsgInterface (
       SendState_ROUTE_LOOKUP : begin
       end
       default : begin
-        if(!when_MsgInterface_l172) begin
-          if(when_MsgInterface_l178_3) begin
+        if(!when_MsgInterface_l178) begin
+          if(when_MsgInterface_l184_3) begin
             txPush_3 = 1'b1;
           end
         end
@@ -371,8 +373,8 @@ module MsgInterface (
       SendState_ROUTE_LOOKUP : begin
       end
       default : begin
-        if(!when_MsgInterface_l172) begin
-          if(when_MsgInterface_l178_3) begin
+        if(!when_MsgInterface_l178) begin
+          if(when_MsgInterface_l184_3) begin
             txPushData_3 = msgFlit;
           end
         end
@@ -388,7 +390,7 @@ module MsgInterface (
       SendState_ROUTE_LOOKUP : begin
       end
       default : begin
-        if(!when_MsgInterface_l172) begin
+        if(!when_MsgInterface_l178) begin
           io_send_ack = 1'b1;
         end
       end
@@ -403,7 +405,7 @@ module MsgInterface (
       SendState_ROUTE_LOOKUP : begin
       end
       default : begin
-        if(when_MsgInterface_l172) begin
+        if(when_MsgInterface_l178) begin
           io_send_busy = 1'b1;
         end
       end
@@ -413,94 +415,94 @@ module MsgInterface (
   assign msgHeader = {{{3'b000,4'b0000},io_pllu_id},regType};
   assign msgFlit = {msgHeader,regPayload};
   always @(*) begin
-    _zz_when_MsgInterface_l153 = 1'b0;
-    if(when_MsgInterface_l147) begin
-      _zz_when_MsgInterface_l153 = 1'b1;
+    _zz_when_MsgInterface_l159 = 1'b0;
+    if(when_MsgInterface_l153) begin
+      _zz_when_MsgInterface_l159 = 1'b1;
     end
-    if(when_MsgInterface_l147_1) begin
-      _zz_when_MsgInterface_l153 = 1'b1;
+    if(when_MsgInterface_l153_1) begin
+      _zz_when_MsgInterface_l159 = 1'b1;
     end
-    if(when_MsgInterface_l147_2) begin
-      _zz_when_MsgInterface_l153 = 1'b1;
+    if(when_MsgInterface_l153_2) begin
+      _zz_when_MsgInterface_l159 = 1'b1;
     end
-    if(when_MsgInterface_l147_3) begin
-      _zz_when_MsgInterface_l153 = 1'b1;
+    if(when_MsgInterface_l153_3) begin
+      _zz_when_MsgInterface_l159 = 1'b1;
     end
-    if(when_MsgInterface_l147_4) begin
-      _zz_when_MsgInterface_l153 = 1'b1;
+    if(when_MsgInterface_l153_4) begin
+      _zz_when_MsgInterface_l159 = 1'b1;
     end
-    if(when_MsgInterface_l147_5) begin
-      _zz_when_MsgInterface_l153 = 1'b1;
+    if(when_MsgInterface_l153_5) begin
+      _zz_when_MsgInterface_l159 = 1'b1;
     end
-    if(when_MsgInterface_l147_6) begin
-      _zz_when_MsgInterface_l153 = 1'b1;
+    if(when_MsgInterface_l153_6) begin
+      _zz_when_MsgInterface_l159 = 1'b1;
     end
-    if(when_MsgInterface_l147_7) begin
-      _zz_when_MsgInterface_l153 = 1'b1;
+    if(when_MsgInterface_l153_7) begin
+      _zz_when_MsgInterface_l159 = 1'b1;
     end
   end
 
   always @(*) begin
     _zz_regPort = 3'b000;
-    if(when_MsgInterface_l147) begin
+    if(when_MsgInterface_l153) begin
       _zz_regPort = rtPort_0;
     end
-    if(when_MsgInterface_l147_1) begin
+    if(when_MsgInterface_l153_1) begin
       _zz_regPort = rtPort_1;
     end
-    if(when_MsgInterface_l147_2) begin
+    if(when_MsgInterface_l153_2) begin
       _zz_regPort = rtPort_2;
     end
-    if(when_MsgInterface_l147_3) begin
+    if(when_MsgInterface_l153_3) begin
       _zz_regPort = rtPort_3;
     end
-    if(when_MsgInterface_l147_4) begin
+    if(when_MsgInterface_l153_4) begin
       _zz_regPort = rtPort_4;
     end
-    if(when_MsgInterface_l147_5) begin
+    if(when_MsgInterface_l153_5) begin
       _zz_regPort = rtPort_5;
     end
-    if(when_MsgInterface_l147_6) begin
+    if(when_MsgInterface_l153_6) begin
       _zz_regPort = rtPort_6;
     end
-    if(when_MsgInterface_l147_7) begin
+    if(when_MsgInterface_l153_7) begin
       _zz_regPort = rtPort_7;
     end
   end
 
-  assign when_MsgInterface_l147 = ((rtEnable_0 && (rtType_0 == regType)) && (rtId_0 == regTarget));
-  assign when_MsgInterface_l147_1 = ((rtEnable_1 && (rtType_1 == regType)) && (rtId_1 == regTarget));
-  assign when_MsgInterface_l147_2 = ((rtEnable_2 && (rtType_2 == regType)) && (rtId_2 == regTarget));
-  assign when_MsgInterface_l147_3 = ((rtEnable_3 && (rtType_3 == regType)) && (rtId_3 == regTarget));
-  assign when_MsgInterface_l147_4 = ((rtEnable_4 && (rtType_4 == regType)) && (rtId_4 == regTarget));
-  assign when_MsgInterface_l147_5 = ((rtEnable_5 && (rtType_5 == regType)) && (rtId_5 == regTarget));
-  assign when_MsgInterface_l147_6 = ((rtEnable_6 && (rtType_6 == regType)) && (rtId_6 == regTarget));
-  assign when_MsgInterface_l147_7 = ((rtEnable_7 && (rtType_7 == regType)) && (rtId_7 == regTarget));
-  assign when_MsgInterface_l153 = (! _zz_when_MsgInterface_l153);
+  assign when_MsgInterface_l153 = ((rtEnable_0 && (rtType_0 == regType)) && (rtId_0 == regTarget));
+  assign when_MsgInterface_l153_1 = ((rtEnable_1 && (rtType_1 == regType)) && (rtId_1 == regTarget));
+  assign when_MsgInterface_l153_2 = ((rtEnable_2 && (rtType_2 == regType)) && (rtId_2 == regTarget));
+  assign when_MsgInterface_l153_3 = ((rtEnable_3 && (rtType_3 == regType)) && (rtId_3 == regTarget));
+  assign when_MsgInterface_l153_4 = ((rtEnable_4 && (rtType_4 == regType)) && (rtId_4 == regTarget));
+  assign when_MsgInterface_l153_5 = ((rtEnable_5 && (rtType_5 == regType)) && (rtId_5 == regTarget));
+  assign when_MsgInterface_l153_6 = ((rtEnable_6 && (rtType_6 == regType)) && (rtId_6 == regTarget));
+  assign when_MsgInterface_l153_7 = ((rtEnable_7 && (rtType_7 == regType)) && (rtId_7 == regTarget));
+  assign when_MsgInterface_l159 = (! _zz_when_MsgInterface_l159);
   always @(*) begin
-    when_MsgInterface_l172 = 1'b0;
-    if(when_MsgInterface_l167) begin
-      when_MsgInterface_l172 = txFifos_0_io_full;
+    when_MsgInterface_l178 = 1'b0;
+    if(when_MsgInterface_l173) begin
+      when_MsgInterface_l178 = txFifos_0_io_full;
     end
-    if(when_MsgInterface_l167_1) begin
-      when_MsgInterface_l172 = txFifos_1_io_full;
+    if(when_MsgInterface_l173_1) begin
+      when_MsgInterface_l178 = txFifos_1_io_full;
     end
-    if(when_MsgInterface_l167_2) begin
-      when_MsgInterface_l172 = txFifos_2_io_full;
+    if(when_MsgInterface_l173_2) begin
+      when_MsgInterface_l178 = txFifos_2_io_full;
     end
-    if(when_MsgInterface_l167_3) begin
-      when_MsgInterface_l172 = txFifos_3_io_full;
+    if(when_MsgInterface_l173_3) begin
+      when_MsgInterface_l178 = txFifos_3_io_full;
     end
   end
 
-  assign when_MsgInterface_l167 = (regPort == 2'b00);
-  assign when_MsgInterface_l167_1 = (regPort == 2'b01);
-  assign when_MsgInterface_l167_2 = (regPort == 2'b10);
-  assign when_MsgInterface_l167_3 = (regPort == 2'b11);
-  assign when_MsgInterface_l178 = (regPort == 2'b00);
-  assign when_MsgInterface_l178_1 = (regPort == 2'b01);
-  assign when_MsgInterface_l178_2 = (regPort == 2'b10);
-  assign when_MsgInterface_l178_3 = (regPort == 2'b11);
+  assign when_MsgInterface_l173 = (regPort == 2'b00);
+  assign when_MsgInterface_l173_1 = (regPort == 2'b01);
+  assign when_MsgInterface_l173_2 = (regPort == 2'b10);
+  assign when_MsgInterface_l173_3 = (regPort == 2'b11);
+  assign when_MsgInterface_l184 = (regPort == 2'b00);
+  assign when_MsgInterface_l184_1 = (regPort == 2'b01);
+  assign when_MsgInterface_l184_2 = (regPort == 2'b10);
+  assign when_MsgInterface_l184_3 = (regPort == 2'b11);
   assign io_tx_valid_0 = (! txFifos_0_io_empty);
   assign io_tx_data_0 = txFifos_0_io_popData;
   assign txFifos_0_io_pop = (io_tx_ready_0 && (! txFifos_0_io_empty));
@@ -515,40 +517,40 @@ module MsgInterface (
   assign txFifos_3_io_pop = (io_tx_ready_3 && (! txFifos_3_io_empty));
   always @(*) begin
     rxPushValid = 1'b0;
-    if(when_MsgInterface_l207) begin
+    if(when_MsgInterface_l213) begin
       rxPushValid = 1'b1;
     end
-    if(when_MsgInterface_l207_1) begin
+    if(when_MsgInterface_l213_1) begin
       rxPushValid = 1'b1;
     end
-    if(when_MsgInterface_l207_2) begin
+    if(when_MsgInterface_l213_2) begin
       rxPushValid = 1'b1;
     end
-    if(when_MsgInterface_l207_3) begin
+    if(when_MsgInterface_l213_3) begin
       rxPushValid = 1'b1;
     end
   end
 
   always @(*) begin
     rxPushData = 144'h0;
-    if(when_MsgInterface_l207) begin
+    if(when_MsgInterface_l213) begin
       rxPushData = io_rx_data_3;
     end
-    if(when_MsgInterface_l207_1) begin
+    if(when_MsgInterface_l213_1) begin
       rxPushData = io_rx_data_2;
     end
-    if(when_MsgInterface_l207_2) begin
+    if(when_MsgInterface_l213_2) begin
       rxPushData = io_rx_data_1;
     end
-    if(when_MsgInterface_l207_3) begin
+    if(when_MsgInterface_l213_3) begin
       rxPushData = io_rx_data_0;
     end
   end
 
-  assign when_MsgInterface_l207 = (io_rx_valid_3 && (! rxFifo_io_full));
-  assign when_MsgInterface_l207_1 = (io_rx_valid_2 && (! rxFifo_io_full));
-  assign when_MsgInterface_l207_2 = (io_rx_valid_1 && (! rxFifo_io_full));
-  assign when_MsgInterface_l207_3 = (io_rx_valid_0 && (! rxFifo_io_full));
+  assign when_MsgInterface_l213 = (io_rx_valid_3 && (! rxFifo_io_full));
+  assign when_MsgInterface_l213_1 = (io_rx_valid_2 && (! rxFifo_io_full));
+  assign when_MsgInterface_l213_2 = (io_rx_valid_1 && (! rxFifo_io_full));
+  assign when_MsgInterface_l213_3 = (io_rx_valid_0 && (! rxFifo_io_full));
   assign io_rx_ready_0 = ((io_rx_valid_0 && (! 1'b0)) && (! rxFifo_io_full));
   always @(*) begin
     _zz_io_rx_ready_1 = 1'b0;
@@ -739,7 +741,7 @@ module MsgInterface (
           end
         end
         SendState_ROUTE_LOOKUP : begin
-          if(when_MsgInterface_l153) begin
+          if(when_MsgInterface_l159) begin
             errorRouteFail <= 1'b1;
             sendState_1 <= SendState_IDLE;
           end else begin
@@ -748,7 +750,7 @@ module MsgInterface (
           end
         end
         default : begin
-          if(!when_MsgInterface_l172) begin
+          if(!when_MsgInterface_l178) begin
             sendState_1 <= SendState_IDLE;
           end
         end
