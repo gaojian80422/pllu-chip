@@ -191,7 +191,7 @@ hardware_spec.md 定义 bit4=温度告警，RTL 实际连的是 Watchdog 超时�
 
 #### SoC 集成
 
-- PlluSocCore：例化 TempAlert，输入接 `gpioCtrl.io.temp_out`，输出接中断 bit4
+- PlluSocCore：例化 TempAlert，输入接 `gpioCtrl.io.temp_out`（fan-out，现有 `globalCtrl.io.temperature` 连接保留），输出接中断 bit4
 - Watchdog 移到 bit5
 - 新增 MMIO 寄存器 `TEMP_THRESHOLD`：GlobalCtrl +0x38（绝对地址 0x80000038），默认值 = 85°C 对应 ADC 值
 
