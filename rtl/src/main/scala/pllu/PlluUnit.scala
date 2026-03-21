@@ -84,7 +84,7 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
   // 子模块例化
   // ==========================================================================
   val seq           = Sequencer(cfg)
-  val macArray      = MacArray(cfg)
+  val macArray      = MacArrayWrapper(cfg)
   val vecAlu        = VecAlu(cfg)
   val lutUnit       = LutUnit(cfg)
   val reduceUnit    = ReduceUnit(cfg)
@@ -142,6 +142,8 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
   macArray.io.accum       := seq.io.mac.accum
   macArray.io.output_mode := seq.io.mac.outputMode
   macArray.io.scale_load  := seq.io.mac.scaleLoad
+  macArray.io.kCount      := seq.io.mac.kCount
+  macArray.io.weightWr    := False  // 外部权重写使能 (由L1 SRAM时隙调度控制)
 
   // MAC done/busy → Sequencer
   seq.io.mac.done := macArray.io.done
