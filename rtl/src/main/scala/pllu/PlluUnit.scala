@@ -402,10 +402,18 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
   when(macArray.io.busy) {
     ctrMac := ctrMac + 1
   }
-  // stall周期计数: 使用seq.io.stalled信号(持续为True直到stall解除)
-  // 简化方案: 所有stall统一计入ctrStallDma
-  when(seq.io.stalled) {
+  // stall周期计数: 按stallType分别统计
+  // 1=DMA_WAIT, 2=WAIT_DONE, 5=L2操作 → ctrStallDma
+  // 3=WAIT_MSG → ctrStallMsg
+  // 4=BARRIER → ctrStallBar
+  when(seq.io.stallType === 1 || seq.io.stallType === 2 || seq.io.stallType === 5) {
     ctrStallDma := ctrStallDma + 1
+  }
+  when(seq.io.stallType === 3) {
+    ctrStallMsg := ctrStallMsg + 1
+  }
+  when(seq.io.stallType === 4) {
+    ctrStallBar := ctrStallBar + 1
   }
   when(!seq.io.halted) {
     ctrAlive := ctrAlive + 1

@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : BarrierTree
-// Git hash  : 0a63ca8c0c18f3bdaf89943c35cb858df8e235c9
+// Git hash  : ede15e1ebefd342954fd20f5bc80857f4deb4abb
 
 `timescale 1ns/1ps
 

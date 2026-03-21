@@ -14,6 +14,7 @@ case class Sequencer(cfg: PlluConfig) extends Component {
     val start   = in  Bool()
     val halted  = out Bool()
     val stalled = out Bool()
+    val stallType = out UInt(3 bits)
     val errorIllegalInst = out Bool()
 
     // IRAM 加载 (RISC-V 写)
@@ -194,6 +195,7 @@ case class Sequencer(cfg: PlluConfig) extends Component {
   // ==================== 输出 ====================
   io.halted           := haltedReg
   io.stalled          := isStalled
+  io.stallType        := stallWait
   io.errorIllegalInst := errorReg
   io.debugPc          := pc
 

@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : PlluTileTop
-// Git hash  : 379b308fce8054166c1c9d70a8a238cf180e5c5f
+// Git hash  : ede15e1ebefd342954fd20f5bc80857f4deb4abb
 
 `timescale 1ns/1ps
 
@@ -4009,547 +4009,540 @@ module MmioDecoder (
   input  wire          reset
 );
 
-  reg                 wIdle;
-  reg                 wWaitB;
-  reg        [3:0]    wSelReg;
-  reg                 wDecerr;
-  reg        [31:0]   awAddrReg;
-  reg        [31:0]   wDataReg;
-  reg        [3:0]    wStrbReg;
-  reg                 awGot;
-  reg                 wGot;
-  wire                awAvail;
-  wire                wAvail;
-  wire                doWrite;
-  wire       [31:0]   wEffAddr;
-  wire       [31:0]   wEffData;
-  wire       [3:0]    wEffStrb;
-  wire       [3:0]    switch_MmioDecoder_l60;
-  reg        [3:0]    wSel;
-  reg                 slBValid;
-  reg        [1:0]    slBResp;
-  wire                when_MmioDecoder_l153;
-  wire                when_MmioDecoder_l153_1;
-  wire                when_MmioDecoder_l153_2;
-  wire                when_MmioDecoder_l153_3;
-  wire                when_MmioDecoder_l153_4;
-  wire                when_MmioDecoder_l153_5;
-  wire                when_MmioDecoder_l153_6;
-  wire                when_MmioDecoder_l153_7;
-  wire                when_MmioDecoder_l153_8;
-  wire                when_MmioDecoder_l153_9;
-  wire                when_MmioDecoder_l163;
-  reg                 rIdle;
-  reg        [3:0]    rSelReg;
-  reg                 rDecerr;
-  reg        [31:0]   arAddrReg;
-  reg                 arSent;
-  wire                when_MmioDecoder_l183;
-  wire       [3:0]    switch_MmioDecoder_l60_1;
-  reg        [3:0]    _zz_rSelReg;
-  wire                arIncoming;
-  wire       [3:0]    switch_MmioDecoder_l60_2;
-  reg        [3:0]    arSelNow;
-  reg                 slRValid;
-  reg        [31:0]   slRData;
-  reg        [1:0]    slRResp;
-  wire                when_MmioDecoder_l213;
-  wire                when_MmioDecoder_l213_1;
-  wire                when_MmioDecoder_l213_2;
-  wire                when_MmioDecoder_l213_3;
-  wire                when_MmioDecoder_l213_4;
-  wire                when_MmioDecoder_l213_5;
-  wire                when_MmioDecoder_l213_6;
-  wire                when_MmioDecoder_l213_7;
-  wire                when_MmioDecoder_l213_8;
-  wire                when_MmioDecoder_l213_9;
-  wire                when_MmioDecoder_l225;
+  reg                 when_AxiLiteCrossbar_l53;
+  reg                 _zz_io_mst_b_valid;
+  reg        [3:0]    _zz_io_slv_0_b_ready;
+  reg                 _zz_io_mst_b_valid_1;
+  reg        [31:0]   _zz_io_slv_0_aw_payload_addr;
+  reg        [31:0]   _zz_io_slv_0_w_payload_data;
+  reg        [3:0]    _zz_io_slv_0_w_payload_strb;
+  reg                 _zz_when_AxiLiteCrossbar_l74;
+  reg                 _zz_when_AxiLiteCrossbar_l74_1;
+  wire                when_AxiLiteCrossbar_l74;
+  wire       [31:0]   _zz_io_slv_0_aw_payload_addr_1;
+  wire       [31:0]   _zz_io_slv_0_w_payload_data_1;
+  wire       [3:0]    _zz_io_slv_0_w_payload_strb_1;
+  wire       [3:0]    switch_MmioDecoder_l54;
+  reg        [3:0]    _zz_io_slv_0_aw_valid;
+  reg                 _zz_io_mst_b_valid_2;
+  reg        [1:0]    _zz_io_mst_b_payload_resp;
+  wire                when_AxiLiteCrossbar_l102;
+  wire                when_AxiLiteCrossbar_l102_1;
+  wire                when_AxiLiteCrossbar_l102_2;
+  wire                when_AxiLiteCrossbar_l102_3;
+  wire                when_AxiLiteCrossbar_l102_4;
+  wire                when_AxiLiteCrossbar_l102_5;
+  wire                when_AxiLiteCrossbar_l102_6;
+  wire                when_AxiLiteCrossbar_l102_7;
+  wire                when_AxiLiteCrossbar_l102_8;
+  wire                when_AxiLiteCrossbar_l102_9;
+  wire                when_AxiLiteCrossbar_l111;
+  reg                 _zz_io_mst_ar_ready;
+  reg        [3:0]    _zz_io_slv_0_r_ready;
+  reg                 _zz_io_mst_r_valid;
+  reg                 _zz_io_mst_ar_ready_1;
+  wire                when_AxiLiteCrossbar_l128;
+  wire       [3:0]    switch_MmioDecoder_l54_1;
+  reg        [3:0]    _zz_io_mst_r_valid_1;
+  wire                _zz_io_slv_0_ar_valid;
+  wire       [3:0]    switch_MmioDecoder_l54_2;
+  reg        [3:0]    _zz_io_slv_0_ar_valid_1;
+  reg                 _zz_io_mst_r_valid_2;
+  reg        [31:0]   _zz_io_mst_r_payload_data;
+  reg        [1:0]    _zz_io_mst_r_payload_resp;
+  wire                when_AxiLiteCrossbar_l156;
+  wire                when_AxiLiteCrossbar_l156_1;
+  wire                when_AxiLiteCrossbar_l156_2;
+  wire                when_AxiLiteCrossbar_l156_3;
+  wire                when_AxiLiteCrossbar_l156_4;
+  wire                when_AxiLiteCrossbar_l156_5;
+  wire                when_AxiLiteCrossbar_l156_6;
+  wire                when_AxiLiteCrossbar_l156_7;
+  wire                when_AxiLiteCrossbar_l156_8;
+  wire                when_AxiLiteCrossbar_l156_9;
+  wire                when_AxiLiteCrossbar_l167;
 
-  assign io_mst_aw_ready = wIdle;
-  assign io_mst_w_ready = wIdle;
-  assign awAvail = (awGot || (wIdle && io_mst_aw_valid));
-  assign wAvail = (wGot || (wIdle && io_mst_w_valid));
-  assign doWrite = ((wIdle && awAvail) && wAvail);
-  assign wEffAddr = (awGot ? awAddrReg : io_mst_aw_payload_addr);
-  assign wEffData = (wGot ? wDataReg : io_mst_w_payload_data);
-  assign wEffStrb = (wGot ? wStrbReg : io_mst_w_payload_strb);
-  assign switch_MmioDecoder_l60 = wEffAddr[15 : 12];
+  assign io_mst_aw_ready = when_AxiLiteCrossbar_l53;
+  assign io_mst_w_ready = when_AxiLiteCrossbar_l53;
+  assign when_AxiLiteCrossbar_l74 = ((when_AxiLiteCrossbar_l53 && (_zz_when_AxiLiteCrossbar_l74 || (when_AxiLiteCrossbar_l53 && io_mst_aw_valid))) && (_zz_when_AxiLiteCrossbar_l74_1 || (when_AxiLiteCrossbar_l53 && io_mst_w_valid)));
+  assign _zz_io_slv_0_aw_payload_addr_1 = (_zz_when_AxiLiteCrossbar_l74 ? _zz_io_slv_0_aw_payload_addr : io_mst_aw_payload_addr);
+  assign _zz_io_slv_0_w_payload_data_1 = (_zz_when_AxiLiteCrossbar_l74_1 ? _zz_io_slv_0_w_payload_data : io_mst_w_payload_data);
+  assign _zz_io_slv_0_w_payload_strb_1 = (_zz_when_AxiLiteCrossbar_l74_1 ? _zz_io_slv_0_w_payload_strb : io_mst_w_payload_strb);
+  assign switch_MmioDecoder_l54 = _zz_io_slv_0_aw_payload_addr_1[15 : 12];
   always @(*) begin
-    wSel = 4'b1010;
-    case(switch_MmioDecoder_l60)
+    _zz_io_slv_0_aw_valid = 4'b1010;
+    case(switch_MmioDecoder_l54)
       4'b0000 : begin
-        wSel = 4'b0000;
+        _zz_io_slv_0_aw_valid = 4'b0000;
       end
       4'b0001, 4'b0010, 4'b0011, 4'b0100 : begin
-        wSel = 4'b0001;
+        _zz_io_slv_0_aw_valid = 4'b0001;
       end
       4'b0101 : begin
-        wSel = 4'b0010;
+        _zz_io_slv_0_aw_valid = 4'b0010;
       end
       4'b0110 : begin
-        wSel = 4'b0011;
+        _zz_io_slv_0_aw_valid = 4'b0011;
       end
       4'b0111 : begin
-        wSel = 4'b0100;
+        _zz_io_slv_0_aw_valid = 4'b0100;
       end
       4'b1000 : begin
-        wSel = 4'b0101;
+        _zz_io_slv_0_aw_valid = 4'b0101;
       end
       4'b1001 : begin
-        wSel = 4'b0110;
+        _zz_io_slv_0_aw_valid = 4'b0110;
       end
       4'b1010 : begin
-        wSel = 4'b0111;
+        _zz_io_slv_0_aw_valid = 4'b0111;
       end
       4'b1011 : begin
-        wSel = 4'b1000;
+        _zz_io_slv_0_aw_valid = 4'b1000;
       end
       4'b1100 : begin
-        wSel = 4'b1001;
+        _zz_io_slv_0_aw_valid = 4'b1001;
       end
       default : begin
       end
     endcase
   end
 
-  assign io_slv_0_aw_valid = (doWrite && (wSel == 4'b0000));
-  assign io_slv_0_aw_payload_addr = wEffAddr;
+  assign io_slv_0_aw_valid = (when_AxiLiteCrossbar_l74 && (_zz_io_slv_0_aw_valid == 4'b0000));
+  assign io_slv_0_aw_payload_addr = _zz_io_slv_0_aw_payload_addr_1;
   assign io_slv_0_aw_payload_prot = 3'b000;
-  assign io_slv_0_w_valid = (doWrite && (wSel == 4'b0000));
-  assign io_slv_0_w_payload_data = wEffData;
-  assign io_slv_0_w_payload_strb = wEffStrb;
-  assign io_slv_0_b_ready = (wWaitB && (wSelReg == 4'b0000));
-  assign io_slv_1_aw_valid = (doWrite && (wSel == 4'b0001));
-  assign io_slv_1_aw_payload_addr = wEffAddr;
+  assign io_slv_0_w_valid = (when_AxiLiteCrossbar_l74 && (_zz_io_slv_0_aw_valid == 4'b0000));
+  assign io_slv_0_w_payload_data = _zz_io_slv_0_w_payload_data_1;
+  assign io_slv_0_w_payload_strb = _zz_io_slv_0_w_payload_strb_1;
+  assign io_slv_0_b_ready = (_zz_io_mst_b_valid && (_zz_io_slv_0_b_ready == 4'b0000));
+  assign io_slv_1_aw_valid = (when_AxiLiteCrossbar_l74 && (_zz_io_slv_0_aw_valid == 4'b0001));
+  assign io_slv_1_aw_payload_addr = _zz_io_slv_0_aw_payload_addr_1;
   assign io_slv_1_aw_payload_prot = 3'b000;
-  assign io_slv_1_w_valid = (doWrite && (wSel == 4'b0001));
-  assign io_slv_1_w_payload_data = wEffData;
-  assign io_slv_1_w_payload_strb = wEffStrb;
-  assign io_slv_1_b_ready = (wWaitB && (wSelReg == 4'b0001));
-  assign io_slv_2_aw_valid = (doWrite && (wSel == 4'b0010));
-  assign io_slv_2_aw_payload_addr = wEffAddr;
+  assign io_slv_1_w_valid = (when_AxiLiteCrossbar_l74 && (_zz_io_slv_0_aw_valid == 4'b0001));
+  assign io_slv_1_w_payload_data = _zz_io_slv_0_w_payload_data_1;
+  assign io_slv_1_w_payload_strb = _zz_io_slv_0_w_payload_strb_1;
+  assign io_slv_1_b_ready = (_zz_io_mst_b_valid && (_zz_io_slv_0_b_ready == 4'b0001));
+  assign io_slv_2_aw_valid = (when_AxiLiteCrossbar_l74 && (_zz_io_slv_0_aw_valid == 4'b0010));
+  assign io_slv_2_aw_payload_addr = _zz_io_slv_0_aw_payload_addr_1;
   assign io_slv_2_aw_payload_prot = 3'b000;
-  assign io_slv_2_w_valid = (doWrite && (wSel == 4'b0010));
-  assign io_slv_2_w_payload_data = wEffData;
-  assign io_slv_2_w_payload_strb = wEffStrb;
-  assign io_slv_2_b_ready = (wWaitB && (wSelReg == 4'b0010));
-  assign io_slv_3_aw_valid = (doWrite && (wSel == 4'b0011));
-  assign io_slv_3_aw_payload_addr = wEffAddr;
+  assign io_slv_2_w_valid = (when_AxiLiteCrossbar_l74 && (_zz_io_slv_0_aw_valid == 4'b0010));
+  assign io_slv_2_w_payload_data = _zz_io_slv_0_w_payload_data_1;
+  assign io_slv_2_w_payload_strb = _zz_io_slv_0_w_payload_strb_1;
+  assign io_slv_2_b_ready = (_zz_io_mst_b_valid && (_zz_io_slv_0_b_ready == 4'b0010));
+  assign io_slv_3_aw_valid = (when_AxiLiteCrossbar_l74 && (_zz_io_slv_0_aw_valid == 4'b0011));
+  assign io_slv_3_aw_payload_addr = _zz_io_slv_0_aw_payload_addr_1;
   assign io_slv_3_aw_payload_prot = 3'b000;
-  assign io_slv_3_w_valid = (doWrite && (wSel == 4'b0011));
-  assign io_slv_3_w_payload_data = wEffData;
-  assign io_slv_3_w_payload_strb = wEffStrb;
-  assign io_slv_3_b_ready = (wWaitB && (wSelReg == 4'b0011));
-  assign io_slv_4_aw_valid = (doWrite && (wSel == 4'b0100));
-  assign io_slv_4_aw_payload_addr = wEffAddr;
+  assign io_slv_3_w_valid = (when_AxiLiteCrossbar_l74 && (_zz_io_slv_0_aw_valid == 4'b0011));
+  assign io_slv_3_w_payload_data = _zz_io_slv_0_w_payload_data_1;
+  assign io_slv_3_w_payload_strb = _zz_io_slv_0_w_payload_strb_1;
+  assign io_slv_3_b_ready = (_zz_io_mst_b_valid && (_zz_io_slv_0_b_ready == 4'b0011));
+  assign io_slv_4_aw_valid = (when_AxiLiteCrossbar_l74 && (_zz_io_slv_0_aw_valid == 4'b0100));
+  assign io_slv_4_aw_payload_addr = _zz_io_slv_0_aw_payload_addr_1;
   assign io_slv_4_aw_payload_prot = 3'b000;
-  assign io_slv_4_w_valid = (doWrite && (wSel == 4'b0100));
-  assign io_slv_4_w_payload_data = wEffData;
-  assign io_slv_4_w_payload_strb = wEffStrb;
-  assign io_slv_4_b_ready = (wWaitB && (wSelReg == 4'b0100));
-  assign io_slv_5_aw_valid = (doWrite && (wSel == 4'b0101));
-  assign io_slv_5_aw_payload_addr = wEffAddr;
+  assign io_slv_4_w_valid = (when_AxiLiteCrossbar_l74 && (_zz_io_slv_0_aw_valid == 4'b0100));
+  assign io_slv_4_w_payload_data = _zz_io_slv_0_w_payload_data_1;
+  assign io_slv_4_w_payload_strb = _zz_io_slv_0_w_payload_strb_1;
+  assign io_slv_4_b_ready = (_zz_io_mst_b_valid && (_zz_io_slv_0_b_ready == 4'b0100));
+  assign io_slv_5_aw_valid = (when_AxiLiteCrossbar_l74 && (_zz_io_slv_0_aw_valid == 4'b0101));
+  assign io_slv_5_aw_payload_addr = _zz_io_slv_0_aw_payload_addr_1;
   assign io_slv_5_aw_payload_prot = 3'b000;
-  assign io_slv_5_w_valid = (doWrite && (wSel == 4'b0101));
-  assign io_slv_5_w_payload_data = wEffData;
-  assign io_slv_5_w_payload_strb = wEffStrb;
-  assign io_slv_5_b_ready = (wWaitB && (wSelReg == 4'b0101));
-  assign io_slv_6_aw_valid = (doWrite && (wSel == 4'b0110));
-  assign io_slv_6_aw_payload_addr = wEffAddr;
+  assign io_slv_5_w_valid = (when_AxiLiteCrossbar_l74 && (_zz_io_slv_0_aw_valid == 4'b0101));
+  assign io_slv_5_w_payload_data = _zz_io_slv_0_w_payload_data_1;
+  assign io_slv_5_w_payload_strb = _zz_io_slv_0_w_payload_strb_1;
+  assign io_slv_5_b_ready = (_zz_io_mst_b_valid && (_zz_io_slv_0_b_ready == 4'b0101));
+  assign io_slv_6_aw_valid = (when_AxiLiteCrossbar_l74 && (_zz_io_slv_0_aw_valid == 4'b0110));
+  assign io_slv_6_aw_payload_addr = _zz_io_slv_0_aw_payload_addr_1;
   assign io_slv_6_aw_payload_prot = 3'b000;
-  assign io_slv_6_w_valid = (doWrite && (wSel == 4'b0110));
-  assign io_slv_6_w_payload_data = wEffData;
-  assign io_slv_6_w_payload_strb = wEffStrb;
-  assign io_slv_6_b_ready = (wWaitB && (wSelReg == 4'b0110));
-  assign io_slv_7_aw_valid = (doWrite && (wSel == 4'b0111));
-  assign io_slv_7_aw_payload_addr = wEffAddr;
+  assign io_slv_6_w_valid = (when_AxiLiteCrossbar_l74 && (_zz_io_slv_0_aw_valid == 4'b0110));
+  assign io_slv_6_w_payload_data = _zz_io_slv_0_w_payload_data_1;
+  assign io_slv_6_w_payload_strb = _zz_io_slv_0_w_payload_strb_1;
+  assign io_slv_6_b_ready = (_zz_io_mst_b_valid && (_zz_io_slv_0_b_ready == 4'b0110));
+  assign io_slv_7_aw_valid = (when_AxiLiteCrossbar_l74 && (_zz_io_slv_0_aw_valid == 4'b0111));
+  assign io_slv_7_aw_payload_addr = _zz_io_slv_0_aw_payload_addr_1;
   assign io_slv_7_aw_payload_prot = 3'b000;
-  assign io_slv_7_w_valid = (doWrite && (wSel == 4'b0111));
-  assign io_slv_7_w_payload_data = wEffData;
-  assign io_slv_7_w_payload_strb = wEffStrb;
-  assign io_slv_7_b_ready = (wWaitB && (wSelReg == 4'b0111));
-  assign io_slv_8_aw_valid = (doWrite && (wSel == 4'b1000));
-  assign io_slv_8_aw_payload_addr = wEffAddr;
+  assign io_slv_7_w_valid = (when_AxiLiteCrossbar_l74 && (_zz_io_slv_0_aw_valid == 4'b0111));
+  assign io_slv_7_w_payload_data = _zz_io_slv_0_w_payload_data_1;
+  assign io_slv_7_w_payload_strb = _zz_io_slv_0_w_payload_strb_1;
+  assign io_slv_7_b_ready = (_zz_io_mst_b_valid && (_zz_io_slv_0_b_ready == 4'b0111));
+  assign io_slv_8_aw_valid = (when_AxiLiteCrossbar_l74 && (_zz_io_slv_0_aw_valid == 4'b1000));
+  assign io_slv_8_aw_payload_addr = _zz_io_slv_0_aw_payload_addr_1;
   assign io_slv_8_aw_payload_prot = 3'b000;
-  assign io_slv_8_w_valid = (doWrite && (wSel == 4'b1000));
-  assign io_slv_8_w_payload_data = wEffData;
-  assign io_slv_8_w_payload_strb = wEffStrb;
-  assign io_slv_8_b_ready = (wWaitB && (wSelReg == 4'b1000));
-  assign io_slv_9_aw_valid = (doWrite && (wSel == 4'b1001));
-  assign io_slv_9_aw_payload_addr = wEffAddr;
+  assign io_slv_8_w_valid = (when_AxiLiteCrossbar_l74 && (_zz_io_slv_0_aw_valid == 4'b1000));
+  assign io_slv_8_w_payload_data = _zz_io_slv_0_w_payload_data_1;
+  assign io_slv_8_w_payload_strb = _zz_io_slv_0_w_payload_strb_1;
+  assign io_slv_8_b_ready = (_zz_io_mst_b_valid && (_zz_io_slv_0_b_ready == 4'b1000));
+  assign io_slv_9_aw_valid = (when_AxiLiteCrossbar_l74 && (_zz_io_slv_0_aw_valid == 4'b1001));
+  assign io_slv_9_aw_payload_addr = _zz_io_slv_0_aw_payload_addr_1;
   assign io_slv_9_aw_payload_prot = 3'b000;
-  assign io_slv_9_w_valid = (doWrite && (wSel == 4'b1001));
-  assign io_slv_9_w_payload_data = wEffData;
-  assign io_slv_9_w_payload_strb = wEffStrb;
-  assign io_slv_9_b_ready = (wWaitB && (wSelReg == 4'b1001));
+  assign io_slv_9_w_valid = (when_AxiLiteCrossbar_l74 && (_zz_io_slv_0_aw_valid == 4'b1001));
+  assign io_slv_9_w_payload_data = _zz_io_slv_0_w_payload_data_1;
+  assign io_slv_9_w_payload_strb = _zz_io_slv_0_w_payload_strb_1;
+  assign io_slv_9_b_ready = (_zz_io_mst_b_valid && (_zz_io_slv_0_b_ready == 4'b1001));
   always @(*) begin
-    slBValid = 1'b0;
-    if(when_MmioDecoder_l153) begin
-      slBValid = io_slv_0_b_valid;
+    _zz_io_mst_b_valid_2 = 1'b0;
+    if(when_AxiLiteCrossbar_l102) begin
+      _zz_io_mst_b_valid_2 = io_slv_0_b_valid;
     end
-    if(when_MmioDecoder_l153_1) begin
-      slBValid = io_slv_1_b_valid;
+    if(when_AxiLiteCrossbar_l102_1) begin
+      _zz_io_mst_b_valid_2 = io_slv_1_b_valid;
     end
-    if(when_MmioDecoder_l153_2) begin
-      slBValid = io_slv_2_b_valid;
+    if(when_AxiLiteCrossbar_l102_2) begin
+      _zz_io_mst_b_valid_2 = io_slv_2_b_valid;
     end
-    if(when_MmioDecoder_l153_3) begin
-      slBValid = io_slv_3_b_valid;
+    if(when_AxiLiteCrossbar_l102_3) begin
+      _zz_io_mst_b_valid_2 = io_slv_3_b_valid;
     end
-    if(when_MmioDecoder_l153_4) begin
-      slBValid = io_slv_4_b_valid;
+    if(when_AxiLiteCrossbar_l102_4) begin
+      _zz_io_mst_b_valid_2 = io_slv_4_b_valid;
     end
-    if(when_MmioDecoder_l153_5) begin
-      slBValid = io_slv_5_b_valid;
+    if(when_AxiLiteCrossbar_l102_5) begin
+      _zz_io_mst_b_valid_2 = io_slv_5_b_valid;
     end
-    if(when_MmioDecoder_l153_6) begin
-      slBValid = io_slv_6_b_valid;
+    if(when_AxiLiteCrossbar_l102_6) begin
+      _zz_io_mst_b_valid_2 = io_slv_6_b_valid;
     end
-    if(when_MmioDecoder_l153_7) begin
-      slBValid = io_slv_7_b_valid;
+    if(when_AxiLiteCrossbar_l102_7) begin
+      _zz_io_mst_b_valid_2 = io_slv_7_b_valid;
     end
-    if(when_MmioDecoder_l153_8) begin
-      slBValid = io_slv_8_b_valid;
+    if(when_AxiLiteCrossbar_l102_8) begin
+      _zz_io_mst_b_valid_2 = io_slv_8_b_valid;
     end
-    if(when_MmioDecoder_l153_9) begin
-      slBValid = io_slv_9_b_valid;
+    if(when_AxiLiteCrossbar_l102_9) begin
+      _zz_io_mst_b_valid_2 = io_slv_9_b_valid;
     end
   end
 
   always @(*) begin
-    slBResp = 2'b00;
-    if(when_MmioDecoder_l153) begin
-      slBResp = io_slv_0_b_payload_resp;
+    _zz_io_mst_b_payload_resp = 2'b00;
+    if(when_AxiLiteCrossbar_l102) begin
+      _zz_io_mst_b_payload_resp = io_slv_0_b_payload_resp;
     end
-    if(when_MmioDecoder_l153_1) begin
-      slBResp = io_slv_1_b_payload_resp;
+    if(when_AxiLiteCrossbar_l102_1) begin
+      _zz_io_mst_b_payload_resp = io_slv_1_b_payload_resp;
     end
-    if(when_MmioDecoder_l153_2) begin
-      slBResp = io_slv_2_b_payload_resp;
+    if(when_AxiLiteCrossbar_l102_2) begin
+      _zz_io_mst_b_payload_resp = io_slv_2_b_payload_resp;
     end
-    if(when_MmioDecoder_l153_3) begin
-      slBResp = io_slv_3_b_payload_resp;
+    if(when_AxiLiteCrossbar_l102_3) begin
+      _zz_io_mst_b_payload_resp = io_slv_3_b_payload_resp;
     end
-    if(when_MmioDecoder_l153_4) begin
-      slBResp = io_slv_4_b_payload_resp;
+    if(when_AxiLiteCrossbar_l102_4) begin
+      _zz_io_mst_b_payload_resp = io_slv_4_b_payload_resp;
     end
-    if(when_MmioDecoder_l153_5) begin
-      slBResp = io_slv_5_b_payload_resp;
+    if(when_AxiLiteCrossbar_l102_5) begin
+      _zz_io_mst_b_payload_resp = io_slv_5_b_payload_resp;
     end
-    if(when_MmioDecoder_l153_6) begin
-      slBResp = io_slv_6_b_payload_resp;
+    if(when_AxiLiteCrossbar_l102_6) begin
+      _zz_io_mst_b_payload_resp = io_slv_6_b_payload_resp;
     end
-    if(when_MmioDecoder_l153_7) begin
-      slBResp = io_slv_7_b_payload_resp;
+    if(when_AxiLiteCrossbar_l102_7) begin
+      _zz_io_mst_b_payload_resp = io_slv_7_b_payload_resp;
     end
-    if(when_MmioDecoder_l153_8) begin
-      slBResp = io_slv_8_b_payload_resp;
+    if(when_AxiLiteCrossbar_l102_8) begin
+      _zz_io_mst_b_payload_resp = io_slv_8_b_payload_resp;
     end
-    if(when_MmioDecoder_l153_9) begin
-      slBResp = io_slv_9_b_payload_resp;
+    if(when_AxiLiteCrossbar_l102_9) begin
+      _zz_io_mst_b_payload_resp = io_slv_9_b_payload_resp;
     end
   end
 
-  assign when_MmioDecoder_l153 = (wSelReg == 4'b0000);
-  assign when_MmioDecoder_l153_1 = (wSelReg == 4'b0001);
-  assign when_MmioDecoder_l153_2 = (wSelReg == 4'b0010);
-  assign when_MmioDecoder_l153_3 = (wSelReg == 4'b0011);
-  assign when_MmioDecoder_l153_4 = (wSelReg == 4'b0100);
-  assign when_MmioDecoder_l153_5 = (wSelReg == 4'b0101);
-  assign when_MmioDecoder_l153_6 = (wSelReg == 4'b0110);
-  assign when_MmioDecoder_l153_7 = (wSelReg == 4'b0111);
-  assign when_MmioDecoder_l153_8 = (wSelReg == 4'b1000);
-  assign when_MmioDecoder_l153_9 = (wSelReg == 4'b1001);
-  assign io_mst_b_valid = (wWaitB && (wDecerr || slBValid));
-  assign io_mst_b_payload_resp = (wDecerr ? 2'b11 : slBResp);
-  assign when_MmioDecoder_l163 = ((wWaitB && io_mst_b_ready) && (wDecerr || slBValid));
-  assign io_mst_ar_ready = (rIdle && (! arSent));
-  assign when_MmioDecoder_l183 = ((rIdle && (! arSent)) && io_mst_ar_valid);
-  assign switch_MmioDecoder_l60_1 = io_mst_ar_payload_addr[15 : 12];
+  assign when_AxiLiteCrossbar_l102 = (_zz_io_slv_0_b_ready == 4'b0000);
+  assign when_AxiLiteCrossbar_l102_1 = (_zz_io_slv_0_b_ready == 4'b0001);
+  assign when_AxiLiteCrossbar_l102_2 = (_zz_io_slv_0_b_ready == 4'b0010);
+  assign when_AxiLiteCrossbar_l102_3 = (_zz_io_slv_0_b_ready == 4'b0011);
+  assign when_AxiLiteCrossbar_l102_4 = (_zz_io_slv_0_b_ready == 4'b0100);
+  assign when_AxiLiteCrossbar_l102_5 = (_zz_io_slv_0_b_ready == 4'b0101);
+  assign when_AxiLiteCrossbar_l102_6 = (_zz_io_slv_0_b_ready == 4'b0110);
+  assign when_AxiLiteCrossbar_l102_7 = (_zz_io_slv_0_b_ready == 4'b0111);
+  assign when_AxiLiteCrossbar_l102_8 = (_zz_io_slv_0_b_ready == 4'b1000);
+  assign when_AxiLiteCrossbar_l102_9 = (_zz_io_slv_0_b_ready == 4'b1001);
+  assign io_mst_b_valid = (_zz_io_mst_b_valid && (_zz_io_mst_b_valid_1 || _zz_io_mst_b_valid_2));
+  assign io_mst_b_payload_resp = (_zz_io_mst_b_valid_1 ? 2'b11 : _zz_io_mst_b_payload_resp);
+  assign when_AxiLiteCrossbar_l111 = ((_zz_io_mst_b_valid && io_mst_b_ready) && (_zz_io_mst_b_valid_1 || _zz_io_mst_b_valid_2));
+  assign io_mst_ar_ready = (_zz_io_mst_ar_ready && (! _zz_io_mst_ar_ready_1));
+  assign when_AxiLiteCrossbar_l128 = ((_zz_io_mst_ar_ready && (! _zz_io_mst_ar_ready_1)) && io_mst_ar_valid);
+  assign switch_MmioDecoder_l54_1 = io_mst_ar_payload_addr[15 : 12];
   always @(*) begin
-    _zz_rSelReg = 4'b1010;
-    case(switch_MmioDecoder_l60_1)
+    _zz_io_mst_r_valid_1 = 4'b1010;
+    case(switch_MmioDecoder_l54_1)
       4'b0000 : begin
-        _zz_rSelReg = 4'b0000;
+        _zz_io_mst_r_valid_1 = 4'b0000;
       end
       4'b0001, 4'b0010, 4'b0011, 4'b0100 : begin
-        _zz_rSelReg = 4'b0001;
+        _zz_io_mst_r_valid_1 = 4'b0001;
       end
       4'b0101 : begin
-        _zz_rSelReg = 4'b0010;
+        _zz_io_mst_r_valid_1 = 4'b0010;
       end
       4'b0110 : begin
-        _zz_rSelReg = 4'b0011;
+        _zz_io_mst_r_valid_1 = 4'b0011;
       end
       4'b0111 : begin
-        _zz_rSelReg = 4'b0100;
+        _zz_io_mst_r_valid_1 = 4'b0100;
       end
       4'b1000 : begin
-        _zz_rSelReg = 4'b0101;
+        _zz_io_mst_r_valid_1 = 4'b0101;
       end
       4'b1001 : begin
-        _zz_rSelReg = 4'b0110;
+        _zz_io_mst_r_valid_1 = 4'b0110;
       end
       4'b1010 : begin
-        _zz_rSelReg = 4'b0111;
+        _zz_io_mst_r_valid_1 = 4'b0111;
       end
       4'b1011 : begin
-        _zz_rSelReg = 4'b1000;
+        _zz_io_mst_r_valid_1 = 4'b1000;
       end
       4'b1100 : begin
-        _zz_rSelReg = 4'b1001;
+        _zz_io_mst_r_valid_1 = 4'b1001;
       end
       default : begin
       end
     endcase
   end
 
-  assign arIncoming = ((rIdle && (! arSent)) && io_mst_ar_valid);
-  assign switch_MmioDecoder_l60_2 = io_mst_ar_payload_addr[15 : 12];
+  assign _zz_io_slv_0_ar_valid = ((_zz_io_mst_ar_ready && (! _zz_io_mst_ar_ready_1)) && io_mst_ar_valid);
+  assign switch_MmioDecoder_l54_2 = io_mst_ar_payload_addr[15 : 12];
   always @(*) begin
-    arSelNow = 4'b1010;
-    case(switch_MmioDecoder_l60_2)
+    _zz_io_slv_0_ar_valid_1 = 4'b1010;
+    case(switch_MmioDecoder_l54_2)
       4'b0000 : begin
-        arSelNow = 4'b0000;
+        _zz_io_slv_0_ar_valid_1 = 4'b0000;
       end
       4'b0001, 4'b0010, 4'b0011, 4'b0100 : begin
-        arSelNow = 4'b0001;
+        _zz_io_slv_0_ar_valid_1 = 4'b0001;
       end
       4'b0101 : begin
-        arSelNow = 4'b0010;
+        _zz_io_slv_0_ar_valid_1 = 4'b0010;
       end
       4'b0110 : begin
-        arSelNow = 4'b0011;
+        _zz_io_slv_0_ar_valid_1 = 4'b0011;
       end
       4'b0111 : begin
-        arSelNow = 4'b0100;
+        _zz_io_slv_0_ar_valid_1 = 4'b0100;
       end
       4'b1000 : begin
-        arSelNow = 4'b0101;
+        _zz_io_slv_0_ar_valid_1 = 4'b0101;
       end
       4'b1001 : begin
-        arSelNow = 4'b0110;
+        _zz_io_slv_0_ar_valid_1 = 4'b0110;
       end
       4'b1010 : begin
-        arSelNow = 4'b0111;
+        _zz_io_slv_0_ar_valid_1 = 4'b0111;
       end
       4'b1011 : begin
-        arSelNow = 4'b1000;
+        _zz_io_slv_0_ar_valid_1 = 4'b1000;
       end
       4'b1100 : begin
-        arSelNow = 4'b1001;
+        _zz_io_slv_0_ar_valid_1 = 4'b1001;
       end
       default : begin
       end
     endcase
   end
 
-  assign io_slv_0_ar_valid = (arIncoming && (arSelNow == 4'b0000));
+  assign io_slv_0_ar_valid = (_zz_io_slv_0_ar_valid && (_zz_io_slv_0_ar_valid_1 == 4'b0000));
   assign io_slv_0_ar_payload_addr = io_mst_ar_payload_addr;
   assign io_slv_0_ar_payload_prot = 3'b000;
-  assign io_slv_0_r_ready = (((! rIdle) && (rSelReg == 4'b0000)) && io_mst_r_ready);
-  assign io_slv_1_ar_valid = (arIncoming && (arSelNow == 4'b0001));
+  assign io_slv_0_r_ready = (((! _zz_io_mst_ar_ready) && (_zz_io_slv_0_r_ready == 4'b0000)) && io_mst_r_ready);
+  assign io_slv_1_ar_valid = (_zz_io_slv_0_ar_valid && (_zz_io_slv_0_ar_valid_1 == 4'b0001));
   assign io_slv_1_ar_payload_addr = io_mst_ar_payload_addr;
   assign io_slv_1_ar_payload_prot = 3'b000;
-  assign io_slv_1_r_ready = (((! rIdle) && (rSelReg == 4'b0001)) && io_mst_r_ready);
-  assign io_slv_2_ar_valid = (arIncoming && (arSelNow == 4'b0010));
+  assign io_slv_1_r_ready = (((! _zz_io_mst_ar_ready) && (_zz_io_slv_0_r_ready == 4'b0001)) && io_mst_r_ready);
+  assign io_slv_2_ar_valid = (_zz_io_slv_0_ar_valid && (_zz_io_slv_0_ar_valid_1 == 4'b0010));
   assign io_slv_2_ar_payload_addr = io_mst_ar_payload_addr;
   assign io_slv_2_ar_payload_prot = 3'b000;
-  assign io_slv_2_r_ready = (((! rIdle) && (rSelReg == 4'b0010)) && io_mst_r_ready);
-  assign io_slv_3_ar_valid = (arIncoming && (arSelNow == 4'b0011));
+  assign io_slv_2_r_ready = (((! _zz_io_mst_ar_ready) && (_zz_io_slv_0_r_ready == 4'b0010)) && io_mst_r_ready);
+  assign io_slv_3_ar_valid = (_zz_io_slv_0_ar_valid && (_zz_io_slv_0_ar_valid_1 == 4'b0011));
   assign io_slv_3_ar_payload_addr = io_mst_ar_payload_addr;
   assign io_slv_3_ar_payload_prot = 3'b000;
-  assign io_slv_3_r_ready = (((! rIdle) && (rSelReg == 4'b0011)) && io_mst_r_ready);
-  assign io_slv_4_ar_valid = (arIncoming && (arSelNow == 4'b0100));
+  assign io_slv_3_r_ready = (((! _zz_io_mst_ar_ready) && (_zz_io_slv_0_r_ready == 4'b0011)) && io_mst_r_ready);
+  assign io_slv_4_ar_valid = (_zz_io_slv_0_ar_valid && (_zz_io_slv_0_ar_valid_1 == 4'b0100));
   assign io_slv_4_ar_payload_addr = io_mst_ar_payload_addr;
   assign io_slv_4_ar_payload_prot = 3'b000;
-  assign io_slv_4_r_ready = (((! rIdle) && (rSelReg == 4'b0100)) && io_mst_r_ready);
-  assign io_slv_5_ar_valid = (arIncoming && (arSelNow == 4'b0101));
+  assign io_slv_4_r_ready = (((! _zz_io_mst_ar_ready) && (_zz_io_slv_0_r_ready == 4'b0100)) && io_mst_r_ready);
+  assign io_slv_5_ar_valid = (_zz_io_slv_0_ar_valid && (_zz_io_slv_0_ar_valid_1 == 4'b0101));
   assign io_slv_5_ar_payload_addr = io_mst_ar_payload_addr;
   assign io_slv_5_ar_payload_prot = 3'b000;
-  assign io_slv_5_r_ready = (((! rIdle) && (rSelReg == 4'b0101)) && io_mst_r_ready);
-  assign io_slv_6_ar_valid = (arIncoming && (arSelNow == 4'b0110));
+  assign io_slv_5_r_ready = (((! _zz_io_mst_ar_ready) && (_zz_io_slv_0_r_ready == 4'b0101)) && io_mst_r_ready);
+  assign io_slv_6_ar_valid = (_zz_io_slv_0_ar_valid && (_zz_io_slv_0_ar_valid_1 == 4'b0110));
   assign io_slv_6_ar_payload_addr = io_mst_ar_payload_addr;
   assign io_slv_6_ar_payload_prot = 3'b000;
-  assign io_slv_6_r_ready = (((! rIdle) && (rSelReg == 4'b0110)) && io_mst_r_ready);
-  assign io_slv_7_ar_valid = (arIncoming && (arSelNow == 4'b0111));
+  assign io_slv_6_r_ready = (((! _zz_io_mst_ar_ready) && (_zz_io_slv_0_r_ready == 4'b0110)) && io_mst_r_ready);
+  assign io_slv_7_ar_valid = (_zz_io_slv_0_ar_valid && (_zz_io_slv_0_ar_valid_1 == 4'b0111));
   assign io_slv_7_ar_payload_addr = io_mst_ar_payload_addr;
   assign io_slv_7_ar_payload_prot = 3'b000;
-  assign io_slv_7_r_ready = (((! rIdle) && (rSelReg == 4'b0111)) && io_mst_r_ready);
-  assign io_slv_8_ar_valid = (arIncoming && (arSelNow == 4'b1000));
+  assign io_slv_7_r_ready = (((! _zz_io_mst_ar_ready) && (_zz_io_slv_0_r_ready == 4'b0111)) && io_mst_r_ready);
+  assign io_slv_8_ar_valid = (_zz_io_slv_0_ar_valid && (_zz_io_slv_0_ar_valid_1 == 4'b1000));
   assign io_slv_8_ar_payload_addr = io_mst_ar_payload_addr;
   assign io_slv_8_ar_payload_prot = 3'b000;
-  assign io_slv_8_r_ready = (((! rIdle) && (rSelReg == 4'b1000)) && io_mst_r_ready);
-  assign io_slv_9_ar_valid = (arIncoming && (arSelNow == 4'b1001));
+  assign io_slv_8_r_ready = (((! _zz_io_mst_ar_ready) && (_zz_io_slv_0_r_ready == 4'b1000)) && io_mst_r_ready);
+  assign io_slv_9_ar_valid = (_zz_io_slv_0_ar_valid && (_zz_io_slv_0_ar_valid_1 == 4'b1001));
   assign io_slv_9_ar_payload_addr = io_mst_ar_payload_addr;
   assign io_slv_9_ar_payload_prot = 3'b000;
-  assign io_slv_9_r_ready = (((! rIdle) && (rSelReg == 4'b1001)) && io_mst_r_ready);
+  assign io_slv_9_r_ready = (((! _zz_io_mst_ar_ready) && (_zz_io_slv_0_r_ready == 4'b1001)) && io_mst_r_ready);
   always @(*) begin
-    slRValid = 1'b0;
-    if(when_MmioDecoder_l213) begin
-      slRValid = io_slv_0_r_valid;
+    _zz_io_mst_r_valid_2 = 1'b0;
+    if(when_AxiLiteCrossbar_l156) begin
+      _zz_io_mst_r_valid_2 = io_slv_0_r_valid;
     end
-    if(when_MmioDecoder_l213_1) begin
-      slRValid = io_slv_1_r_valid;
+    if(when_AxiLiteCrossbar_l156_1) begin
+      _zz_io_mst_r_valid_2 = io_slv_1_r_valid;
     end
-    if(when_MmioDecoder_l213_2) begin
-      slRValid = io_slv_2_r_valid;
+    if(when_AxiLiteCrossbar_l156_2) begin
+      _zz_io_mst_r_valid_2 = io_slv_2_r_valid;
     end
-    if(when_MmioDecoder_l213_3) begin
-      slRValid = io_slv_3_r_valid;
+    if(when_AxiLiteCrossbar_l156_3) begin
+      _zz_io_mst_r_valid_2 = io_slv_3_r_valid;
     end
-    if(when_MmioDecoder_l213_4) begin
-      slRValid = io_slv_4_r_valid;
+    if(when_AxiLiteCrossbar_l156_4) begin
+      _zz_io_mst_r_valid_2 = io_slv_4_r_valid;
     end
-    if(when_MmioDecoder_l213_5) begin
-      slRValid = io_slv_5_r_valid;
+    if(when_AxiLiteCrossbar_l156_5) begin
+      _zz_io_mst_r_valid_2 = io_slv_5_r_valid;
     end
-    if(when_MmioDecoder_l213_6) begin
-      slRValid = io_slv_6_r_valid;
+    if(when_AxiLiteCrossbar_l156_6) begin
+      _zz_io_mst_r_valid_2 = io_slv_6_r_valid;
     end
-    if(when_MmioDecoder_l213_7) begin
-      slRValid = io_slv_7_r_valid;
+    if(when_AxiLiteCrossbar_l156_7) begin
+      _zz_io_mst_r_valid_2 = io_slv_7_r_valid;
     end
-    if(when_MmioDecoder_l213_8) begin
-      slRValid = io_slv_8_r_valid;
+    if(when_AxiLiteCrossbar_l156_8) begin
+      _zz_io_mst_r_valid_2 = io_slv_8_r_valid;
     end
-    if(when_MmioDecoder_l213_9) begin
-      slRValid = io_slv_9_r_valid;
+    if(when_AxiLiteCrossbar_l156_9) begin
+      _zz_io_mst_r_valid_2 = io_slv_9_r_valid;
     end
   end
 
   always @(*) begin
-    slRData = 32'h0;
-    if(when_MmioDecoder_l213) begin
-      slRData = io_slv_0_r_payload_data;
+    _zz_io_mst_r_payload_data = 32'h0;
+    if(when_AxiLiteCrossbar_l156) begin
+      _zz_io_mst_r_payload_data = io_slv_0_r_payload_data;
     end
-    if(when_MmioDecoder_l213_1) begin
-      slRData = io_slv_1_r_payload_data;
+    if(when_AxiLiteCrossbar_l156_1) begin
+      _zz_io_mst_r_payload_data = io_slv_1_r_payload_data;
     end
-    if(when_MmioDecoder_l213_2) begin
-      slRData = io_slv_2_r_payload_data;
+    if(when_AxiLiteCrossbar_l156_2) begin
+      _zz_io_mst_r_payload_data = io_slv_2_r_payload_data;
     end
-    if(when_MmioDecoder_l213_3) begin
-      slRData = io_slv_3_r_payload_data;
+    if(when_AxiLiteCrossbar_l156_3) begin
+      _zz_io_mst_r_payload_data = io_slv_3_r_payload_data;
     end
-    if(when_MmioDecoder_l213_4) begin
-      slRData = io_slv_4_r_payload_data;
+    if(when_AxiLiteCrossbar_l156_4) begin
+      _zz_io_mst_r_payload_data = io_slv_4_r_payload_data;
     end
-    if(when_MmioDecoder_l213_5) begin
-      slRData = io_slv_5_r_payload_data;
+    if(when_AxiLiteCrossbar_l156_5) begin
+      _zz_io_mst_r_payload_data = io_slv_5_r_payload_data;
     end
-    if(when_MmioDecoder_l213_6) begin
-      slRData = io_slv_6_r_payload_data;
+    if(when_AxiLiteCrossbar_l156_6) begin
+      _zz_io_mst_r_payload_data = io_slv_6_r_payload_data;
     end
-    if(when_MmioDecoder_l213_7) begin
-      slRData = io_slv_7_r_payload_data;
+    if(when_AxiLiteCrossbar_l156_7) begin
+      _zz_io_mst_r_payload_data = io_slv_7_r_payload_data;
     end
-    if(when_MmioDecoder_l213_8) begin
-      slRData = io_slv_8_r_payload_data;
+    if(when_AxiLiteCrossbar_l156_8) begin
+      _zz_io_mst_r_payload_data = io_slv_8_r_payload_data;
     end
-    if(when_MmioDecoder_l213_9) begin
-      slRData = io_slv_9_r_payload_data;
+    if(when_AxiLiteCrossbar_l156_9) begin
+      _zz_io_mst_r_payload_data = io_slv_9_r_payload_data;
     end
   end
 
   always @(*) begin
-    slRResp = 2'b00;
-    if(when_MmioDecoder_l213) begin
-      slRResp = io_slv_0_r_payload_resp;
+    _zz_io_mst_r_payload_resp = 2'b00;
+    if(when_AxiLiteCrossbar_l156) begin
+      _zz_io_mst_r_payload_resp = io_slv_0_r_payload_resp;
     end
-    if(when_MmioDecoder_l213_1) begin
-      slRResp = io_slv_1_r_payload_resp;
+    if(when_AxiLiteCrossbar_l156_1) begin
+      _zz_io_mst_r_payload_resp = io_slv_1_r_payload_resp;
     end
-    if(when_MmioDecoder_l213_2) begin
-      slRResp = io_slv_2_r_payload_resp;
+    if(when_AxiLiteCrossbar_l156_2) begin
+      _zz_io_mst_r_payload_resp = io_slv_2_r_payload_resp;
     end
-    if(when_MmioDecoder_l213_3) begin
-      slRResp = io_slv_3_r_payload_resp;
+    if(when_AxiLiteCrossbar_l156_3) begin
+      _zz_io_mst_r_payload_resp = io_slv_3_r_payload_resp;
     end
-    if(when_MmioDecoder_l213_4) begin
-      slRResp = io_slv_4_r_payload_resp;
+    if(when_AxiLiteCrossbar_l156_4) begin
+      _zz_io_mst_r_payload_resp = io_slv_4_r_payload_resp;
     end
-    if(when_MmioDecoder_l213_5) begin
-      slRResp = io_slv_5_r_payload_resp;
+    if(when_AxiLiteCrossbar_l156_5) begin
+      _zz_io_mst_r_payload_resp = io_slv_5_r_payload_resp;
     end
-    if(when_MmioDecoder_l213_6) begin
-      slRResp = io_slv_6_r_payload_resp;
+    if(when_AxiLiteCrossbar_l156_6) begin
+      _zz_io_mst_r_payload_resp = io_slv_6_r_payload_resp;
     end
-    if(when_MmioDecoder_l213_7) begin
-      slRResp = io_slv_7_r_payload_resp;
+    if(when_AxiLiteCrossbar_l156_7) begin
+      _zz_io_mst_r_payload_resp = io_slv_7_r_payload_resp;
     end
-    if(when_MmioDecoder_l213_8) begin
-      slRResp = io_slv_8_r_payload_resp;
+    if(when_AxiLiteCrossbar_l156_8) begin
+      _zz_io_mst_r_payload_resp = io_slv_8_r_payload_resp;
     end
-    if(when_MmioDecoder_l213_9) begin
-      slRResp = io_slv_9_r_payload_resp;
+    if(when_AxiLiteCrossbar_l156_9) begin
+      _zz_io_mst_r_payload_resp = io_slv_9_r_payload_resp;
     end
   end
 
-  assign when_MmioDecoder_l213 = (rSelReg == 4'b0000);
-  assign when_MmioDecoder_l213_1 = (rSelReg == 4'b0001);
-  assign when_MmioDecoder_l213_2 = (rSelReg == 4'b0010);
-  assign when_MmioDecoder_l213_3 = (rSelReg == 4'b0011);
-  assign when_MmioDecoder_l213_4 = (rSelReg == 4'b0100);
-  assign when_MmioDecoder_l213_5 = (rSelReg == 4'b0101);
-  assign when_MmioDecoder_l213_6 = (rSelReg == 4'b0110);
-  assign when_MmioDecoder_l213_7 = (rSelReg == 4'b0111);
-  assign when_MmioDecoder_l213_8 = (rSelReg == 4'b1000);
-  assign when_MmioDecoder_l213_9 = (rSelReg == 4'b1001);
-  assign io_mst_r_valid = ((! rIdle) && (rDecerr || slRValid));
-  assign io_mst_r_payload_data = (rDecerr ? 32'h0 : slRData);
-  assign io_mst_r_payload_resp = (rDecerr ? 2'b11 : slRResp);
-  assign when_MmioDecoder_l225 = (((! rIdle) && io_mst_r_ready) && (rDecerr || slRValid));
+  assign when_AxiLiteCrossbar_l156 = (_zz_io_slv_0_r_ready == 4'b0000);
+  assign when_AxiLiteCrossbar_l156_1 = (_zz_io_slv_0_r_ready == 4'b0001);
+  assign when_AxiLiteCrossbar_l156_2 = (_zz_io_slv_0_r_ready == 4'b0010);
+  assign when_AxiLiteCrossbar_l156_3 = (_zz_io_slv_0_r_ready == 4'b0011);
+  assign when_AxiLiteCrossbar_l156_4 = (_zz_io_slv_0_r_ready == 4'b0100);
+  assign when_AxiLiteCrossbar_l156_5 = (_zz_io_slv_0_r_ready == 4'b0101);
+  assign when_AxiLiteCrossbar_l156_6 = (_zz_io_slv_0_r_ready == 4'b0110);
+  assign when_AxiLiteCrossbar_l156_7 = (_zz_io_slv_0_r_ready == 4'b0111);
+  assign when_AxiLiteCrossbar_l156_8 = (_zz_io_slv_0_r_ready == 4'b1000);
+  assign when_AxiLiteCrossbar_l156_9 = (_zz_io_slv_0_r_ready == 4'b1001);
+  assign io_mst_r_valid = ((! _zz_io_mst_ar_ready) && (_zz_io_mst_r_valid || _zz_io_mst_r_valid_2));
+  assign io_mst_r_payload_data = (_zz_io_mst_r_valid ? 32'h0 : _zz_io_mst_r_payload_data);
+  assign io_mst_r_payload_resp = (_zz_io_mst_r_valid ? 2'b11 : _zz_io_mst_r_payload_resp);
+  assign when_AxiLiteCrossbar_l167 = (((! _zz_io_mst_ar_ready) && io_mst_r_ready) && (_zz_io_mst_r_valid || _zz_io_mst_r_valid_2));
   always @(posedge clk or posedge reset) begin
     if(reset) begin
-      wIdle <= 1'b1;
-      wWaitB <= 1'b0;
-      wSelReg <= 4'b0000;
-      wDecerr <= 1'b0;
-      awAddrReg <= 32'h0;
-      wDataReg <= 32'h0;
-      wStrbReg <= 4'b0000;
-      awGot <= 1'b0;
-      wGot <= 1'b0;
-      rIdle <= 1'b1;
-      rSelReg <= 4'b0000;
-      rDecerr <= 1'b0;
-      arAddrReg <= 32'h0;
-      arSent <= 1'b0;
+      when_AxiLiteCrossbar_l53 <= 1'b1;
+      _zz_io_mst_b_valid <= 1'b0;
+      _zz_io_slv_0_b_ready <= 4'b0000;
+      _zz_io_mst_b_valid_1 <= 1'b0;
+      _zz_io_slv_0_aw_payload_addr <= 32'h0;
+      _zz_io_slv_0_w_payload_data <= 32'h0;
+      _zz_io_slv_0_w_payload_strb <= 4'b0000;
+      _zz_when_AxiLiteCrossbar_l74 <= 1'b0;
+      _zz_when_AxiLiteCrossbar_l74_1 <= 1'b0;
+      _zz_io_mst_ar_ready <= 1'b1;
+      _zz_io_slv_0_r_ready <= 4'b0000;
+      _zz_io_mst_r_valid <= 1'b0;
+      _zz_io_mst_ar_ready_1 <= 1'b0;
     end else begin
-      if(wIdle) begin
+      if(when_AxiLiteCrossbar_l53) begin
         if(io_mst_aw_valid) begin
-          awAddrReg <= io_mst_aw_payload_addr;
-          awGot <= 1'b1;
+          _zz_io_slv_0_aw_payload_addr <= io_mst_aw_payload_addr;
+          _zz_when_AxiLiteCrossbar_l74 <= 1'b1;
         end
         if(io_mst_w_valid) begin
-          wDataReg <= io_mst_w_payload_data;
-          wStrbReg <= io_mst_w_payload_strb;
-          wGot <= 1'b1;
+          _zz_io_slv_0_w_payload_data <= io_mst_w_payload_data;
+          _zz_io_slv_0_w_payload_strb <= io_mst_w_payload_strb;
+          _zz_when_AxiLiteCrossbar_l74_1 <= 1'b1;
         end
       end
-      if(doWrite) begin
-        wSelReg <= wSel;
-        wDecerr <= (wSel == 4'b1010);
-        wIdle <= 1'b0;
-        wWaitB <= 1'b1;
-        awGot <= 1'b0;
-        wGot <= 1'b0;
+      if(when_AxiLiteCrossbar_l74) begin
+        _zz_io_slv_0_b_ready <= _zz_io_slv_0_aw_valid;
+        _zz_io_mst_b_valid_1 <= (_zz_io_slv_0_aw_valid == 4'b1010);
+        when_AxiLiteCrossbar_l53 <= 1'b0;
+        _zz_io_mst_b_valid <= 1'b1;
+        _zz_when_AxiLiteCrossbar_l74 <= 1'b0;
+        _zz_when_AxiLiteCrossbar_l74_1 <= 1'b0;
       end
-      if(when_MmioDecoder_l163) begin
-        wWaitB <= 1'b0;
-        wIdle <= 1'b1;
+      if(when_AxiLiteCrossbar_l111) begin
+        _zz_io_mst_b_valid <= 1'b0;
+        when_AxiLiteCrossbar_l53 <= 1'b1;
       end
-      if(when_MmioDecoder_l183) begin
-        rSelReg <= _zz_rSelReg;
-        rDecerr <= (_zz_rSelReg == 4'b1010);
-        arAddrReg <= io_mst_ar_payload_addr;
-        arSent <= 1'b1;
-        rIdle <= 1'b0;
+      if(when_AxiLiteCrossbar_l128) begin
+        _zz_io_slv_0_r_ready <= _zz_io_mst_r_valid_1;
+        _zz_io_mst_r_valid <= (_zz_io_mst_r_valid_1 == 4'b1010);
+        _zz_io_mst_ar_ready_1 <= 1'b1;
+        _zz_io_mst_ar_ready <= 1'b0;
       end
-      if(when_MmioDecoder_l225) begin
-        rIdle <= 1'b1;
-        arSent <= 1'b0;
+      if(when_AxiLiteCrossbar_l167) begin
+        _zz_io_mst_ar_ready <= 1'b1;
+        _zz_io_mst_ar_ready_1 <= 1'b0;
       end
     end
   end
@@ -4657,331 +4650,324 @@ module AxiInterconnect (
   input  wire          reset
 );
 
-  reg                 wIdle;
-  reg                 wWaitB;
-  reg        [2:0]    wSelReg;
-  reg                 wDecerr;
-  reg        [31:0]   awAddrReg;
-  reg        [31:0]   wDataReg;
-  reg        [3:0]    wStrbReg;
-  reg                 awGot;
-  reg                 wGot;
-  wire                awAvail;
-  wire                wAvail;
-  wire                doWrite;
-  wire       [31:0]   wEffAddr;
-  wire       [31:0]   wEffData;
-  wire       [3:0]    wEffStrb;
-  reg        [2:0]    wSel;
-  wire                when_AxiInterconnect_l81;
-  wire                when_AxiInterconnect_l83;
-  wire                when_AxiInterconnect_l85;
-  wire                when_AxiInterconnect_l87;
-  reg                 slBValid;
-  reg        [1:0]    slBResp;
-  wire                when_AxiInterconnect_l174;
-  wire                when_AxiInterconnect_l174_1;
-  wire                when_AxiInterconnect_l174_2;
-  wire                when_AxiInterconnect_l174_3;
-  wire                when_AxiInterconnect_l184;
-  reg                 rIdle;
-  reg        [2:0]    rSelReg;
-  reg                 rDecerr;
-  reg        [31:0]   arAddrReg;
-  reg                 arSent;
-  wire                when_AxiInterconnect_l204;
-  reg        [2:0]    _zz_rSelReg;
-  wire                when_AxiInterconnect_l81_1;
-  wire                when_AxiInterconnect_l83_1;
-  wire                when_AxiInterconnect_l85_1;
-  wire                when_AxiInterconnect_l87_1;
-  wire                arIncoming;
-  reg        [2:0]    arSelNow;
-  wire                when_AxiInterconnect_l81_2;
-  wire                when_AxiInterconnect_l83_2;
-  wire                when_AxiInterconnect_l85_2;
-  wire                when_AxiInterconnect_l87_2;
-  reg                 slRValid;
-  reg        [31:0]   slRData;
-  reg        [1:0]    slRResp;
-  wire                when_AxiInterconnect_l234;
-  wire                when_AxiInterconnect_l234_1;
-  wire                when_AxiInterconnect_l234_2;
-  wire                when_AxiInterconnect_l234_3;
-  wire                when_AxiInterconnect_l246;
+  reg                 when_AxiLiteCrossbar_l53;
+  reg                 _zz_io_mst_b_valid;
+  reg        [2:0]    _zz_io_slv0_b_ready;
+  reg                 _zz_io_mst_b_valid_1;
+  reg        [31:0]   _zz_io_slv0_aw_payload_addr;
+  reg        [31:0]   _zz_io_slv0_w_payload_data;
+  reg        [3:0]    _zz_io_slv0_w_payload_strb;
+  reg                 _zz_when_AxiLiteCrossbar_l74;
+  reg                 _zz_when_AxiLiteCrossbar_l74_1;
+  wire                when_AxiLiteCrossbar_l74;
+  wire       [31:0]   _zz_io_slv0_aw_payload_addr_1;
+  wire       [31:0]   _zz_io_slv0_w_payload_data_1;
+  wire       [3:0]    _zz_io_slv0_w_payload_strb_1;
+  reg        [2:0]    _zz_io_slv0_aw_valid;
+  wire                when_AxiInterconnect_l62;
+  wire                when_AxiInterconnect_l64;
+  wire                when_AxiInterconnect_l66;
+  wire                when_AxiInterconnect_l68;
+  reg                 _zz_io_mst_b_valid_2;
+  reg        [1:0]    _zz_io_mst_b_payload_resp;
+  wire                when_AxiLiteCrossbar_l102;
+  wire                when_AxiLiteCrossbar_l102_1;
+  wire                when_AxiLiteCrossbar_l102_2;
+  wire                when_AxiLiteCrossbar_l102_3;
+  wire                when_AxiLiteCrossbar_l111;
+  reg                 _zz_io_mst_ar_ready;
+  reg        [2:0]    _zz_io_slv0_r_ready;
+  reg                 _zz_io_mst_r_valid;
+  reg                 _zz_io_mst_ar_ready_1;
+  wire                when_AxiLiteCrossbar_l128;
+  reg        [2:0]    _zz_io_mst_r_valid_1;
+  wire                when_AxiInterconnect_l62_1;
+  wire                when_AxiInterconnect_l64_1;
+  wire                when_AxiInterconnect_l66_1;
+  wire                when_AxiInterconnect_l68_1;
+  wire                _zz_io_slv0_ar_valid;
+  reg        [2:0]    _zz_io_slv0_ar_valid_1;
+  wire                when_AxiInterconnect_l62_2;
+  wire                when_AxiInterconnect_l64_2;
+  wire                when_AxiInterconnect_l66_2;
+  wire                when_AxiInterconnect_l68_2;
+  reg                 _zz_io_mst_r_valid_2;
+  reg        [31:0]   _zz_io_mst_r_payload_data;
+  reg        [1:0]    _zz_io_mst_r_payload_resp;
+  wire                when_AxiLiteCrossbar_l156;
+  wire                when_AxiLiteCrossbar_l156_1;
+  wire                when_AxiLiteCrossbar_l156_2;
+  wire                when_AxiLiteCrossbar_l156_3;
+  wire                when_AxiLiteCrossbar_l167;
 
-  assign io_mst_aw_ready = wIdle;
-  assign io_mst_w_ready = wIdle;
-  assign awAvail = (awGot || (wIdle && io_mst_aw_valid));
-  assign wAvail = (wGot || (wIdle && io_mst_w_valid));
-  assign doWrite = ((wIdle && awAvail) && wAvail);
-  assign wEffAddr = (awGot ? awAddrReg : io_mst_aw_payload_addr);
-  assign wEffData = (wGot ? wDataReg : io_mst_w_payload_data);
-  assign wEffStrb = (wGot ? wStrbReg : io_mst_w_payload_strb);
-  assign when_AxiInterconnect_l81 = (wEffAddr <= 32'h00017fff);
+  assign io_mst_aw_ready = when_AxiLiteCrossbar_l53;
+  assign io_mst_w_ready = when_AxiLiteCrossbar_l53;
+  assign when_AxiLiteCrossbar_l74 = ((when_AxiLiteCrossbar_l53 && (_zz_when_AxiLiteCrossbar_l74 || (when_AxiLiteCrossbar_l53 && io_mst_aw_valid))) && (_zz_when_AxiLiteCrossbar_l74_1 || (when_AxiLiteCrossbar_l53 && io_mst_w_valid)));
+  assign _zz_io_slv0_aw_payload_addr_1 = (_zz_when_AxiLiteCrossbar_l74 ? _zz_io_slv0_aw_payload_addr : io_mst_aw_payload_addr);
+  assign _zz_io_slv0_w_payload_data_1 = (_zz_when_AxiLiteCrossbar_l74_1 ? _zz_io_slv0_w_payload_data : io_mst_w_payload_data);
+  assign _zz_io_slv0_w_payload_strb_1 = (_zz_when_AxiLiteCrossbar_l74_1 ? _zz_io_slv0_w_payload_strb : io_mst_w_payload_strb);
+  assign when_AxiInterconnect_l62 = (_zz_io_slv0_aw_payload_addr_1 <= 32'h00017fff);
   always @(*) begin
-    if(when_AxiInterconnect_l81) begin
-      wSel = 3'b000;
+    if(when_AxiInterconnect_l62) begin
+      _zz_io_slv0_aw_valid = 3'b000;
     end else begin
-      if(when_AxiInterconnect_l83) begin
-        wSel = 3'b001;
+      if(when_AxiInterconnect_l64) begin
+        _zz_io_slv0_aw_valid = 3'b001;
       end else begin
-        if(when_AxiInterconnect_l85) begin
-          wSel = 3'b010;
+        if(when_AxiInterconnect_l66) begin
+          _zz_io_slv0_aw_valid = 3'b010;
         end else begin
-          if(when_AxiInterconnect_l87) begin
-            wSel = 3'b011;
+          if(when_AxiInterconnect_l68) begin
+            _zz_io_slv0_aw_valid = 3'b011;
           end else begin
-            wSel = 3'b100;
+            _zz_io_slv0_aw_valid = 3'b100;
           end
         end
       end
     end
   end
 
-  assign when_AxiInterconnect_l83 = ((32'h20000000 <= wEffAddr) && (wEffAddr <= 32'h207fffff));
-  assign when_AxiInterconnect_l85 = ((32'h40000000 <= wEffAddr) && (wEffAddr <= 32'h7fffffff));
-  assign when_AxiInterconnect_l87 = ((32'h80000000 <= wEffAddr) && (wEffAddr <= 32'h8fffffff));
-  assign io_slv0_aw_valid = (doWrite && (wSel == 3'b000));
-  assign io_slv0_aw_payload_addr = wEffAddr;
+  assign when_AxiInterconnect_l64 = ((32'h20000000 <= _zz_io_slv0_aw_payload_addr_1) && (_zz_io_slv0_aw_payload_addr_1 <= 32'h207fffff));
+  assign when_AxiInterconnect_l66 = ((32'h40000000 <= _zz_io_slv0_aw_payload_addr_1) && (_zz_io_slv0_aw_payload_addr_1 <= 32'h7fffffff));
+  assign when_AxiInterconnect_l68 = ((32'h80000000 <= _zz_io_slv0_aw_payload_addr_1) && (_zz_io_slv0_aw_payload_addr_1 <= 32'h8fffffff));
+  assign io_slv0_aw_valid = (when_AxiLiteCrossbar_l74 && (_zz_io_slv0_aw_valid == 3'b000));
+  assign io_slv0_aw_payload_addr = _zz_io_slv0_aw_payload_addr_1;
   assign io_slv0_aw_payload_prot = 3'b000;
-  assign io_slv0_w_valid = (doWrite && (wSel == 3'b000));
-  assign io_slv0_w_payload_data = wEffData;
-  assign io_slv0_w_payload_strb = wEffStrb;
-  assign io_slv0_b_ready = (wWaitB && (wSelReg == 3'b000));
-  assign io_slv1_aw_valid = (doWrite && (wSel == 3'b001));
-  assign io_slv1_aw_payload_addr = wEffAddr;
+  assign io_slv0_w_valid = (when_AxiLiteCrossbar_l74 && (_zz_io_slv0_aw_valid == 3'b000));
+  assign io_slv0_w_payload_data = _zz_io_slv0_w_payload_data_1;
+  assign io_slv0_w_payload_strb = _zz_io_slv0_w_payload_strb_1;
+  assign io_slv0_b_ready = (_zz_io_mst_b_valid && (_zz_io_slv0_b_ready == 3'b000));
+  assign io_slv1_aw_valid = (when_AxiLiteCrossbar_l74 && (_zz_io_slv0_aw_valid == 3'b001));
+  assign io_slv1_aw_payload_addr = _zz_io_slv0_aw_payload_addr_1;
   assign io_slv1_aw_payload_prot = 3'b000;
-  assign io_slv1_w_valid = (doWrite && (wSel == 3'b001));
-  assign io_slv1_w_payload_data = wEffData;
-  assign io_slv1_w_payload_strb = wEffStrb;
-  assign io_slv1_b_ready = (wWaitB && (wSelReg == 3'b001));
-  assign io_slv2_aw_valid = (doWrite && (wSel == 3'b010));
-  assign io_slv2_aw_payload_addr = wEffAddr;
+  assign io_slv1_w_valid = (when_AxiLiteCrossbar_l74 && (_zz_io_slv0_aw_valid == 3'b001));
+  assign io_slv1_w_payload_data = _zz_io_slv0_w_payload_data_1;
+  assign io_slv1_w_payload_strb = _zz_io_slv0_w_payload_strb_1;
+  assign io_slv1_b_ready = (_zz_io_mst_b_valid && (_zz_io_slv0_b_ready == 3'b001));
+  assign io_slv2_aw_valid = (when_AxiLiteCrossbar_l74 && (_zz_io_slv0_aw_valid == 3'b010));
+  assign io_slv2_aw_payload_addr = _zz_io_slv0_aw_payload_addr_1;
   assign io_slv2_aw_payload_prot = 3'b000;
-  assign io_slv2_w_valid = (doWrite && (wSel == 3'b010));
-  assign io_slv2_w_payload_data = wEffData;
-  assign io_slv2_w_payload_strb = wEffStrb;
-  assign io_slv2_b_ready = (wWaitB && (wSelReg == 3'b010));
-  assign io_slv3_aw_valid = (doWrite && (wSel == 3'b011));
-  assign io_slv3_aw_payload_addr = wEffAddr;
+  assign io_slv2_w_valid = (when_AxiLiteCrossbar_l74 && (_zz_io_slv0_aw_valid == 3'b010));
+  assign io_slv2_w_payload_data = _zz_io_slv0_w_payload_data_1;
+  assign io_slv2_w_payload_strb = _zz_io_slv0_w_payload_strb_1;
+  assign io_slv2_b_ready = (_zz_io_mst_b_valid && (_zz_io_slv0_b_ready == 3'b010));
+  assign io_slv3_aw_valid = (when_AxiLiteCrossbar_l74 && (_zz_io_slv0_aw_valid == 3'b011));
+  assign io_slv3_aw_payload_addr = _zz_io_slv0_aw_payload_addr_1;
   assign io_slv3_aw_payload_prot = 3'b000;
-  assign io_slv3_w_valid = (doWrite && (wSel == 3'b011));
-  assign io_slv3_w_payload_data = wEffData;
-  assign io_slv3_w_payload_strb = wEffStrb;
-  assign io_slv3_b_ready = (wWaitB && (wSelReg == 3'b011));
+  assign io_slv3_w_valid = (when_AxiLiteCrossbar_l74 && (_zz_io_slv0_aw_valid == 3'b011));
+  assign io_slv3_w_payload_data = _zz_io_slv0_w_payload_data_1;
+  assign io_slv3_w_payload_strb = _zz_io_slv0_w_payload_strb_1;
+  assign io_slv3_b_ready = (_zz_io_mst_b_valid && (_zz_io_slv0_b_ready == 3'b011));
   always @(*) begin
-    slBValid = 1'b0;
-    if(when_AxiInterconnect_l174) begin
-      slBValid = io_slv0_b_valid;
+    _zz_io_mst_b_valid_2 = 1'b0;
+    if(when_AxiLiteCrossbar_l102) begin
+      _zz_io_mst_b_valid_2 = io_slv0_b_valid;
     end
-    if(when_AxiInterconnect_l174_1) begin
-      slBValid = io_slv1_b_valid;
+    if(when_AxiLiteCrossbar_l102_1) begin
+      _zz_io_mst_b_valid_2 = io_slv1_b_valid;
     end
-    if(when_AxiInterconnect_l174_2) begin
-      slBValid = io_slv2_b_valid;
+    if(when_AxiLiteCrossbar_l102_2) begin
+      _zz_io_mst_b_valid_2 = io_slv2_b_valid;
     end
-    if(when_AxiInterconnect_l174_3) begin
-      slBValid = io_slv3_b_valid;
+    if(when_AxiLiteCrossbar_l102_3) begin
+      _zz_io_mst_b_valid_2 = io_slv3_b_valid;
     end
   end
 
   always @(*) begin
-    slBResp = 2'b00;
-    if(when_AxiInterconnect_l174) begin
-      slBResp = io_slv0_b_payload_resp;
+    _zz_io_mst_b_payload_resp = 2'b00;
+    if(when_AxiLiteCrossbar_l102) begin
+      _zz_io_mst_b_payload_resp = io_slv0_b_payload_resp;
     end
-    if(when_AxiInterconnect_l174_1) begin
-      slBResp = io_slv1_b_payload_resp;
+    if(when_AxiLiteCrossbar_l102_1) begin
+      _zz_io_mst_b_payload_resp = io_slv1_b_payload_resp;
     end
-    if(when_AxiInterconnect_l174_2) begin
-      slBResp = io_slv2_b_payload_resp;
+    if(when_AxiLiteCrossbar_l102_2) begin
+      _zz_io_mst_b_payload_resp = io_slv2_b_payload_resp;
     end
-    if(when_AxiInterconnect_l174_3) begin
-      slBResp = io_slv3_b_payload_resp;
+    if(when_AxiLiteCrossbar_l102_3) begin
+      _zz_io_mst_b_payload_resp = io_slv3_b_payload_resp;
     end
   end
 
-  assign when_AxiInterconnect_l174 = (wSelReg == 3'b000);
-  assign when_AxiInterconnect_l174_1 = (wSelReg == 3'b001);
-  assign when_AxiInterconnect_l174_2 = (wSelReg == 3'b010);
-  assign when_AxiInterconnect_l174_3 = (wSelReg == 3'b011);
-  assign io_mst_b_valid = (wWaitB && (wDecerr || slBValid));
-  assign io_mst_b_payload_resp = (wDecerr ? 2'b11 : slBResp);
-  assign when_AxiInterconnect_l184 = ((wWaitB && io_mst_b_ready) && (wDecerr || slBValid));
-  assign io_mst_ar_ready = (rIdle && (! arSent));
-  assign when_AxiInterconnect_l204 = ((rIdle && (! arSent)) && io_mst_ar_valid);
-  assign when_AxiInterconnect_l81_1 = (io_mst_ar_payload_addr <= 32'h00017fff);
+  assign when_AxiLiteCrossbar_l102 = (_zz_io_slv0_b_ready == 3'b000);
+  assign when_AxiLiteCrossbar_l102_1 = (_zz_io_slv0_b_ready == 3'b001);
+  assign when_AxiLiteCrossbar_l102_2 = (_zz_io_slv0_b_ready == 3'b010);
+  assign when_AxiLiteCrossbar_l102_3 = (_zz_io_slv0_b_ready == 3'b011);
+  assign io_mst_b_valid = (_zz_io_mst_b_valid && (_zz_io_mst_b_valid_1 || _zz_io_mst_b_valid_2));
+  assign io_mst_b_payload_resp = (_zz_io_mst_b_valid_1 ? 2'b11 : _zz_io_mst_b_payload_resp);
+  assign when_AxiLiteCrossbar_l111 = ((_zz_io_mst_b_valid && io_mst_b_ready) && (_zz_io_mst_b_valid_1 || _zz_io_mst_b_valid_2));
+  assign io_mst_ar_ready = (_zz_io_mst_ar_ready && (! _zz_io_mst_ar_ready_1));
+  assign when_AxiLiteCrossbar_l128 = ((_zz_io_mst_ar_ready && (! _zz_io_mst_ar_ready_1)) && io_mst_ar_valid);
+  assign when_AxiInterconnect_l62_1 = (io_mst_ar_payload_addr <= 32'h00017fff);
   always @(*) begin
-    if(when_AxiInterconnect_l81_1) begin
-      _zz_rSelReg = 3'b000;
+    if(when_AxiInterconnect_l62_1) begin
+      _zz_io_mst_r_valid_1 = 3'b000;
     end else begin
-      if(when_AxiInterconnect_l83_1) begin
-        _zz_rSelReg = 3'b001;
+      if(when_AxiInterconnect_l64_1) begin
+        _zz_io_mst_r_valid_1 = 3'b001;
       end else begin
-        if(when_AxiInterconnect_l85_1) begin
-          _zz_rSelReg = 3'b010;
+        if(when_AxiInterconnect_l66_1) begin
+          _zz_io_mst_r_valid_1 = 3'b010;
         end else begin
-          if(when_AxiInterconnect_l87_1) begin
-            _zz_rSelReg = 3'b011;
+          if(when_AxiInterconnect_l68_1) begin
+            _zz_io_mst_r_valid_1 = 3'b011;
           end else begin
-            _zz_rSelReg = 3'b100;
+            _zz_io_mst_r_valid_1 = 3'b100;
           end
         end
       end
     end
   end
 
-  assign when_AxiInterconnect_l83_1 = ((32'h20000000 <= io_mst_ar_payload_addr) && (io_mst_ar_payload_addr <= 32'h207fffff));
-  assign when_AxiInterconnect_l85_1 = ((32'h40000000 <= io_mst_ar_payload_addr) && (io_mst_ar_payload_addr <= 32'h7fffffff));
-  assign when_AxiInterconnect_l87_1 = ((32'h80000000 <= io_mst_ar_payload_addr) && (io_mst_ar_payload_addr <= 32'h8fffffff));
-  assign arIncoming = ((rIdle && (! arSent)) && io_mst_ar_valid);
-  assign when_AxiInterconnect_l81_2 = (io_mst_ar_payload_addr <= 32'h00017fff);
+  assign when_AxiInterconnect_l64_1 = ((32'h20000000 <= io_mst_ar_payload_addr) && (io_mst_ar_payload_addr <= 32'h207fffff));
+  assign when_AxiInterconnect_l66_1 = ((32'h40000000 <= io_mst_ar_payload_addr) && (io_mst_ar_payload_addr <= 32'h7fffffff));
+  assign when_AxiInterconnect_l68_1 = ((32'h80000000 <= io_mst_ar_payload_addr) && (io_mst_ar_payload_addr <= 32'h8fffffff));
+  assign _zz_io_slv0_ar_valid = ((_zz_io_mst_ar_ready && (! _zz_io_mst_ar_ready_1)) && io_mst_ar_valid);
+  assign when_AxiInterconnect_l62_2 = (io_mst_ar_payload_addr <= 32'h00017fff);
   always @(*) begin
-    if(when_AxiInterconnect_l81_2) begin
-      arSelNow = 3'b000;
+    if(when_AxiInterconnect_l62_2) begin
+      _zz_io_slv0_ar_valid_1 = 3'b000;
     end else begin
-      if(when_AxiInterconnect_l83_2) begin
-        arSelNow = 3'b001;
+      if(when_AxiInterconnect_l64_2) begin
+        _zz_io_slv0_ar_valid_1 = 3'b001;
       end else begin
-        if(when_AxiInterconnect_l85_2) begin
-          arSelNow = 3'b010;
+        if(when_AxiInterconnect_l66_2) begin
+          _zz_io_slv0_ar_valid_1 = 3'b010;
         end else begin
-          if(when_AxiInterconnect_l87_2) begin
-            arSelNow = 3'b011;
+          if(when_AxiInterconnect_l68_2) begin
+            _zz_io_slv0_ar_valid_1 = 3'b011;
           end else begin
-            arSelNow = 3'b100;
+            _zz_io_slv0_ar_valid_1 = 3'b100;
           end
         end
       end
     end
   end
 
-  assign when_AxiInterconnect_l83_2 = ((32'h20000000 <= io_mst_ar_payload_addr) && (io_mst_ar_payload_addr <= 32'h207fffff));
-  assign when_AxiInterconnect_l85_2 = ((32'h40000000 <= io_mst_ar_payload_addr) && (io_mst_ar_payload_addr <= 32'h7fffffff));
-  assign when_AxiInterconnect_l87_2 = ((32'h80000000 <= io_mst_ar_payload_addr) && (io_mst_ar_payload_addr <= 32'h8fffffff));
-  assign io_slv0_ar_valid = (arIncoming && (arSelNow == 3'b000));
+  assign when_AxiInterconnect_l64_2 = ((32'h20000000 <= io_mst_ar_payload_addr) && (io_mst_ar_payload_addr <= 32'h207fffff));
+  assign when_AxiInterconnect_l66_2 = ((32'h40000000 <= io_mst_ar_payload_addr) && (io_mst_ar_payload_addr <= 32'h7fffffff));
+  assign when_AxiInterconnect_l68_2 = ((32'h80000000 <= io_mst_ar_payload_addr) && (io_mst_ar_payload_addr <= 32'h8fffffff));
+  assign io_slv0_ar_valid = (_zz_io_slv0_ar_valid && (_zz_io_slv0_ar_valid_1 == 3'b000));
   assign io_slv0_ar_payload_addr = io_mst_ar_payload_addr;
   assign io_slv0_ar_payload_prot = 3'b000;
-  assign io_slv0_r_ready = (((! rIdle) && (rSelReg == 3'b000)) && io_mst_r_ready);
-  assign io_slv1_ar_valid = (arIncoming && (arSelNow == 3'b001));
+  assign io_slv0_r_ready = (((! _zz_io_mst_ar_ready) && (_zz_io_slv0_r_ready == 3'b000)) && io_mst_r_ready);
+  assign io_slv1_ar_valid = (_zz_io_slv0_ar_valid && (_zz_io_slv0_ar_valid_1 == 3'b001));
   assign io_slv1_ar_payload_addr = io_mst_ar_payload_addr;
   assign io_slv1_ar_payload_prot = 3'b000;
-  assign io_slv1_r_ready = (((! rIdle) && (rSelReg == 3'b001)) && io_mst_r_ready);
-  assign io_slv2_ar_valid = (arIncoming && (arSelNow == 3'b010));
+  assign io_slv1_r_ready = (((! _zz_io_mst_ar_ready) && (_zz_io_slv0_r_ready == 3'b001)) && io_mst_r_ready);
+  assign io_slv2_ar_valid = (_zz_io_slv0_ar_valid && (_zz_io_slv0_ar_valid_1 == 3'b010));
   assign io_slv2_ar_payload_addr = io_mst_ar_payload_addr;
   assign io_slv2_ar_payload_prot = 3'b000;
-  assign io_slv2_r_ready = (((! rIdle) && (rSelReg == 3'b010)) && io_mst_r_ready);
-  assign io_slv3_ar_valid = (arIncoming && (arSelNow == 3'b011));
+  assign io_slv2_r_ready = (((! _zz_io_mst_ar_ready) && (_zz_io_slv0_r_ready == 3'b010)) && io_mst_r_ready);
+  assign io_slv3_ar_valid = (_zz_io_slv0_ar_valid && (_zz_io_slv0_ar_valid_1 == 3'b011));
   assign io_slv3_ar_payload_addr = io_mst_ar_payload_addr;
   assign io_slv3_ar_payload_prot = 3'b000;
-  assign io_slv3_r_ready = (((! rIdle) && (rSelReg == 3'b011)) && io_mst_r_ready);
+  assign io_slv3_r_ready = (((! _zz_io_mst_ar_ready) && (_zz_io_slv0_r_ready == 3'b011)) && io_mst_r_ready);
   always @(*) begin
-    slRValid = 1'b0;
-    if(when_AxiInterconnect_l234) begin
-      slRValid = io_slv0_r_valid;
+    _zz_io_mst_r_valid_2 = 1'b0;
+    if(when_AxiLiteCrossbar_l156) begin
+      _zz_io_mst_r_valid_2 = io_slv0_r_valid;
     end
-    if(when_AxiInterconnect_l234_1) begin
-      slRValid = io_slv1_r_valid;
+    if(when_AxiLiteCrossbar_l156_1) begin
+      _zz_io_mst_r_valid_2 = io_slv1_r_valid;
     end
-    if(when_AxiInterconnect_l234_2) begin
-      slRValid = io_slv2_r_valid;
+    if(when_AxiLiteCrossbar_l156_2) begin
+      _zz_io_mst_r_valid_2 = io_slv2_r_valid;
     end
-    if(when_AxiInterconnect_l234_3) begin
-      slRValid = io_slv3_r_valid;
+    if(when_AxiLiteCrossbar_l156_3) begin
+      _zz_io_mst_r_valid_2 = io_slv3_r_valid;
     end
   end
 
   always @(*) begin
-    slRData = 32'h0;
-    if(when_AxiInterconnect_l234) begin
-      slRData = io_slv0_r_payload_data;
+    _zz_io_mst_r_payload_data = 32'h0;
+    if(when_AxiLiteCrossbar_l156) begin
+      _zz_io_mst_r_payload_data = io_slv0_r_payload_data;
     end
-    if(when_AxiInterconnect_l234_1) begin
-      slRData = io_slv1_r_payload_data;
+    if(when_AxiLiteCrossbar_l156_1) begin
+      _zz_io_mst_r_payload_data = io_slv1_r_payload_data;
     end
-    if(when_AxiInterconnect_l234_2) begin
-      slRData = io_slv2_r_payload_data;
+    if(when_AxiLiteCrossbar_l156_2) begin
+      _zz_io_mst_r_payload_data = io_slv2_r_payload_data;
     end
-    if(when_AxiInterconnect_l234_3) begin
-      slRData = io_slv3_r_payload_data;
+    if(when_AxiLiteCrossbar_l156_3) begin
+      _zz_io_mst_r_payload_data = io_slv3_r_payload_data;
     end
   end
 
   always @(*) begin
-    slRResp = 2'b00;
-    if(when_AxiInterconnect_l234) begin
-      slRResp = io_slv0_r_payload_resp;
+    _zz_io_mst_r_payload_resp = 2'b00;
+    if(when_AxiLiteCrossbar_l156) begin
+      _zz_io_mst_r_payload_resp = io_slv0_r_payload_resp;
     end
-    if(when_AxiInterconnect_l234_1) begin
-      slRResp = io_slv1_r_payload_resp;
+    if(when_AxiLiteCrossbar_l156_1) begin
+      _zz_io_mst_r_payload_resp = io_slv1_r_payload_resp;
     end
-    if(when_AxiInterconnect_l234_2) begin
-      slRResp = io_slv2_r_payload_resp;
+    if(when_AxiLiteCrossbar_l156_2) begin
+      _zz_io_mst_r_payload_resp = io_slv2_r_payload_resp;
     end
-    if(when_AxiInterconnect_l234_3) begin
-      slRResp = io_slv3_r_payload_resp;
+    if(when_AxiLiteCrossbar_l156_3) begin
+      _zz_io_mst_r_payload_resp = io_slv3_r_payload_resp;
     end
   end
 
-  assign when_AxiInterconnect_l234 = (rSelReg == 3'b000);
-  assign when_AxiInterconnect_l234_1 = (rSelReg == 3'b001);
-  assign when_AxiInterconnect_l234_2 = (rSelReg == 3'b010);
-  assign when_AxiInterconnect_l234_3 = (rSelReg == 3'b011);
-  assign io_mst_r_valid = ((! rIdle) && (rDecerr || slRValid));
-  assign io_mst_r_payload_data = (rDecerr ? 32'h0 : slRData);
-  assign io_mst_r_payload_resp = (rDecerr ? 2'b11 : slRResp);
-  assign when_AxiInterconnect_l246 = (((! rIdle) && io_mst_r_ready) && (rDecerr || slRValid));
+  assign when_AxiLiteCrossbar_l156 = (_zz_io_slv0_r_ready == 3'b000);
+  assign when_AxiLiteCrossbar_l156_1 = (_zz_io_slv0_r_ready == 3'b001);
+  assign when_AxiLiteCrossbar_l156_2 = (_zz_io_slv0_r_ready == 3'b010);
+  assign when_AxiLiteCrossbar_l156_3 = (_zz_io_slv0_r_ready == 3'b011);
+  assign io_mst_r_valid = ((! _zz_io_mst_ar_ready) && (_zz_io_mst_r_valid || _zz_io_mst_r_valid_2));
+  assign io_mst_r_payload_data = (_zz_io_mst_r_valid ? 32'h0 : _zz_io_mst_r_payload_data);
+  assign io_mst_r_payload_resp = (_zz_io_mst_r_valid ? 2'b11 : _zz_io_mst_r_payload_resp);
+  assign when_AxiLiteCrossbar_l167 = (((! _zz_io_mst_ar_ready) && io_mst_r_ready) && (_zz_io_mst_r_valid || _zz_io_mst_r_valid_2));
   always @(posedge clk or posedge reset) begin
     if(reset) begin
-      wIdle <= 1'b1;
-      wWaitB <= 1'b0;
-      wSelReg <= 3'b000;
-      wDecerr <= 1'b0;
-      awAddrReg <= 32'h0;
-      wDataReg <= 32'h0;
-      wStrbReg <= 4'b0000;
-      awGot <= 1'b0;
-      wGot <= 1'b0;
-      rIdle <= 1'b1;
-      rSelReg <= 3'b000;
-      rDecerr <= 1'b0;
-      arAddrReg <= 32'h0;
-      arSent <= 1'b0;
+      when_AxiLiteCrossbar_l53 <= 1'b1;
+      _zz_io_mst_b_valid <= 1'b0;
+      _zz_io_slv0_b_ready <= 3'b000;
+      _zz_io_mst_b_valid_1 <= 1'b0;
+      _zz_io_slv0_aw_payload_addr <= 32'h0;
+      _zz_io_slv0_w_payload_data <= 32'h0;
+      _zz_io_slv0_w_payload_strb <= 4'b0000;
+      _zz_when_AxiLiteCrossbar_l74 <= 1'b0;
+      _zz_when_AxiLiteCrossbar_l74_1 <= 1'b0;
+      _zz_io_mst_ar_ready <= 1'b1;
+      _zz_io_slv0_r_ready <= 3'b000;
+      _zz_io_mst_r_valid <= 1'b0;
+      _zz_io_mst_ar_ready_1 <= 1'b0;
     end else begin
-      if(wIdle) begin
+      if(when_AxiLiteCrossbar_l53) begin
         if(io_mst_aw_valid) begin
-          awAddrReg <= io_mst_aw_payload_addr;
-          awGot <= 1'b1;
+          _zz_io_slv0_aw_payload_addr <= io_mst_aw_payload_addr;
+          _zz_when_AxiLiteCrossbar_l74 <= 1'b1;
         end
         if(io_mst_w_valid) begin
-          wDataReg <= io_mst_w_payload_data;
-          wStrbReg <= io_mst_w_payload_strb;
-          wGot <= 1'b1;
+          _zz_io_slv0_w_payload_data <= io_mst_w_payload_data;
+          _zz_io_slv0_w_payload_strb <= io_mst_w_payload_strb;
+          _zz_when_AxiLiteCrossbar_l74_1 <= 1'b1;
         end
       end
-      if(doWrite) begin
-        wSelReg <= wSel;
-        wDecerr <= (wSel == 3'b100);
-        wIdle <= 1'b0;
-        wWaitB <= 1'b1;
-        awGot <= 1'b0;
-        wGot <= 1'b0;
+      if(when_AxiLiteCrossbar_l74) begin
+        _zz_io_slv0_b_ready <= _zz_io_slv0_aw_valid;
+        _zz_io_mst_b_valid_1 <= (_zz_io_slv0_aw_valid == 3'b100);
+        when_AxiLiteCrossbar_l53 <= 1'b0;
+        _zz_io_mst_b_valid <= 1'b1;
+        _zz_when_AxiLiteCrossbar_l74 <= 1'b0;
+        _zz_when_AxiLiteCrossbar_l74_1 <= 1'b0;
       end
-      if(when_AxiInterconnect_l184) begin
-        wWaitB <= 1'b0;
-        wIdle <= 1'b1;
+      if(when_AxiLiteCrossbar_l111) begin
+        _zz_io_mst_b_valid <= 1'b0;
+        when_AxiLiteCrossbar_l53 <= 1'b1;
       end
-      if(when_AxiInterconnect_l204) begin
-        rSelReg <= _zz_rSelReg;
-        rDecerr <= (_zz_rSelReg == 3'b100);
-        arAddrReg <= io_mst_ar_payload_addr;
-        arSent <= 1'b1;
-        rIdle <= 1'b0;
+      if(when_AxiLiteCrossbar_l128) begin
+        _zz_io_slv0_r_ready <= _zz_io_mst_r_valid_1;
+        _zz_io_mst_r_valid <= (_zz_io_mst_r_valid_1 == 3'b100);
+        _zz_io_mst_ar_ready_1 <= 1'b1;
+        _zz_io_mst_ar_ready <= 1'b0;
       end
-      if(when_AxiInterconnect_l246) begin
-        rIdle <= 1'b1;
-        arSent <= 1'b0;
+      if(when_AxiLiteCrossbar_l167) begin
+        _zz_io_mst_ar_ready <= 1'b1;
+        _zz_io_mst_ar_ready_1 <= 1'b0;
       end
     end
   end
@@ -5352,30 +5338,9 @@ module DmaRequestArbiter (
   input  wire          reset
 );
 
-  wire       [2:0]    _zz__zz_selId;
-  wire       [2:0]    _zz__zz_selId_1;
-  wire       [3:0]    _zz__zz_selId_2;
-  wire       [3:0]    _zz__zz_selId_3;
-  wire       [2:0]    _zz__zz_selId_4;
-  reg                 _zz_when_DmaRequestArbiter_l61;
-  wire       [2:0]    _zz__zz_selId_1_1;
-  wire       [2:0]    _zz__zz_selId_1_2;
-  wire       [3:0]    _zz__zz_selId_1_3;
-  wire       [3:0]    _zz__zz_selId_1_4;
-  wire       [2:0]    _zz__zz_selId_1_5;
-  reg                 _zz_when_DmaRequestArbiter_l61_1;
-  wire       [2:0]    _zz__zz_selId_2_1;
-  wire       [2:0]    _zz__zz_selId_2_2;
-  wire       [3:0]    _zz__zz_selId_2_3;
-  wire       [3:0]    _zz__zz_selId_2_4;
-  wire       [2:0]    _zz__zz_selId_2_5;
-  reg                 _zz_when_DmaRequestArbiter_l61_2;
-  wire       [2:0]    _zz__zz_selId_3_1;
-  wire       [2:0]    _zz__zz_selId_3_2;
-  wire       [3:0]    _zz__zz_selId_3_3;
-  wire       [3:0]    _zz__zz_selId_3_4;
-  wire       [2:0]    _zz__zz_selId_3_5;
-  reg                 _zz_when_DmaRequestArbiter_l61_3;
+  wire       [1:0]    arb_io_selId;
+  wire       [1:0]    arb_io_winId;
+  wire                arb_io_anyReq;
   reg                 _zz_io_outReq2d;
   reg        [15:0]   _zz_io_outSrcOfs;
   reg        [15:0]   _zz_io_outDstAddr;
@@ -5384,84 +5349,21 @@ module DmaRequestArbiter (
   reg        [1:0]    _zz_io_outDir;
   reg        [15:0]   _zz_io_outDst2d;
   reg        [13:0]   _zz_io_outImm2d;
-  wire       [2:0]    _zz__zz_rrPtr;
-  reg        [1:0]    rrPtr;
-  reg        [1:0]    selId;
-  wire       [1:0]    _zz_selId;
-  wire                when_DmaRequestArbiter_l61;
-  wire       [1:0]    _zz_selId_1;
-  wire                when_DmaRequestArbiter_l61_1;
-  wire       [1:0]    _zz_selId_2;
-  wire                when_DmaRequestArbiter_l61_2;
-  wire       [1:0]    _zz_selId_3;
-  wire                when_DmaRequestArbiter_l61_3;
-  wire                anyReq;
-  reg        [1:0]    winId;
-  reg                 outDonePrev;
-  wire                outDoneRise;
-  wire                when_DmaRequestArbiter_l94;
-  wire       [2:0]    _zz_rrPtr;
-  wire                when_DmaRequestArbiter_l110;
 
-  assign _zz__zz_selId = (_zz__zz_selId_1 % 3'b100);
-  assign _zz__zz_selId_2 = (_zz__zz_selId_3 + {1'b0,3'b011});
-  assign _zz__zz_selId_1 = _zz__zz_selId_2[2:0];
-  assign _zz__zz_selId_4 = {1'b0,rrPtr};
-  assign _zz__zz_selId_3 = {1'd0, _zz__zz_selId_4};
-  assign _zz__zz_selId_1_1 = (_zz__zz_selId_1_2 % 3'b100);
-  assign _zz__zz_selId_1_3 = (_zz__zz_selId_1_4 + {1'b0,3'b010});
-  assign _zz__zz_selId_1_2 = _zz__zz_selId_1_3[2:0];
-  assign _zz__zz_selId_1_5 = {1'b0,rrPtr};
-  assign _zz__zz_selId_1_4 = {1'd0, _zz__zz_selId_1_5};
-  assign _zz__zz_selId_2_1 = (_zz__zz_selId_2_2 % 3'b100);
-  assign _zz__zz_selId_2_3 = (_zz__zz_selId_2_4 + {1'b0,3'b001});
-  assign _zz__zz_selId_2_2 = _zz__zz_selId_2_3[2:0];
-  assign _zz__zz_selId_2_5 = {1'b0,rrPtr};
-  assign _zz__zz_selId_2_4 = {1'd0, _zz__zz_selId_2_5};
-  assign _zz__zz_selId_3_1 = (_zz__zz_selId_3_2 % 3'b100);
-  assign _zz__zz_selId_3_3 = (_zz__zz_selId_3_4 + {1'b0,3'b000});
-  assign _zz__zz_selId_3_2 = _zz__zz_selId_3_3[2:0];
-  assign _zz__zz_selId_3_5 = {1'b0,rrPtr};
-  assign _zz__zz_selId_3_4 = {1'd0, _zz__zz_selId_3_5};
-  assign _zz__zz_rrPtr = {1'd0, winId};
+  RoundRobinArbiter arb (
+    .io_req_0  (io_plluReq_0     ), //i
+    .io_req_1  (io_plluReq_1     ), //i
+    .io_req_2  (io_plluReq_2     ), //i
+    .io_req_3  (io_plluReq_3     ), //i
+    .io_done   (io_outDone       ), //i
+    .io_selId  (arb_io_selId[1:0]), //o
+    .io_winId  (arb_io_winId[1:0]), //o
+    .io_anyReq (arb_io_anyReq    ), //o
+    .clk       (clk              ), //i
+    .reset     (reset            )  //i
+  );
   always @(*) begin
-    case(_zz_selId)
-      2'b00 : _zz_when_DmaRequestArbiter_l61 = io_plluReq_0;
-      2'b01 : _zz_when_DmaRequestArbiter_l61 = io_plluReq_1;
-      2'b10 : _zz_when_DmaRequestArbiter_l61 = io_plluReq_2;
-      default : _zz_when_DmaRequestArbiter_l61 = io_plluReq_3;
-    endcase
-  end
-
-  always @(*) begin
-    case(_zz_selId_1)
-      2'b00 : _zz_when_DmaRequestArbiter_l61_1 = io_plluReq_0;
-      2'b01 : _zz_when_DmaRequestArbiter_l61_1 = io_plluReq_1;
-      2'b10 : _zz_when_DmaRequestArbiter_l61_1 = io_plluReq_2;
-      default : _zz_when_DmaRequestArbiter_l61_1 = io_plluReq_3;
-    endcase
-  end
-
-  always @(*) begin
-    case(_zz_selId_2)
-      2'b00 : _zz_when_DmaRequestArbiter_l61_2 = io_plluReq_0;
-      2'b01 : _zz_when_DmaRequestArbiter_l61_2 = io_plluReq_1;
-      2'b10 : _zz_when_DmaRequestArbiter_l61_2 = io_plluReq_2;
-      default : _zz_when_DmaRequestArbiter_l61_2 = io_plluReq_3;
-    endcase
-  end
-
-  always @(*) begin
-    case(_zz_selId_3)
-      2'b00 : _zz_when_DmaRequestArbiter_l61_3 = io_plluReq_0;
-      2'b01 : _zz_when_DmaRequestArbiter_l61_3 = io_plluReq_1;
-      2'b10 : _zz_when_DmaRequestArbiter_l61_3 = io_plluReq_2;
-      default : _zz_when_DmaRequestArbiter_l61_3 = io_plluReq_3;
-    endcase
-  end
-
-  always @(*) begin
-    case(selId)
+    case(arb_io_selId)
       2'b00 : begin
         _zz_io_outReq2d = io_plluReq2d_0;
         _zz_io_outSrcOfs = io_plluSrcOfs_0;
@@ -5505,32 +5407,7 @@ module DmaRequestArbiter (
     endcase
   end
 
-  always @(*) begin
-    selId = 2'b00;
-    if(when_DmaRequestArbiter_l61) begin
-      selId = _zz_selId;
-    end
-    if(when_DmaRequestArbiter_l61_1) begin
-      selId = _zz_selId_1;
-    end
-    if(when_DmaRequestArbiter_l61_2) begin
-      selId = _zz_selId_2;
-    end
-    if(when_DmaRequestArbiter_l61_3) begin
-      selId = _zz_selId_3;
-    end
-  end
-
-  assign _zz_selId = _zz__zz_selId[1:0];
-  assign when_DmaRequestArbiter_l61 = _zz_when_DmaRequestArbiter_l61;
-  assign _zz_selId_1 = _zz__zz_selId_1_1[1:0];
-  assign when_DmaRequestArbiter_l61_1 = _zz_when_DmaRequestArbiter_l61_1;
-  assign _zz_selId_2 = _zz__zz_selId_2_1[1:0];
-  assign when_DmaRequestArbiter_l61_2 = _zz_when_DmaRequestArbiter_l61_2;
-  assign _zz_selId_3 = _zz__zz_selId_3_1[1:0];
-  assign when_DmaRequestArbiter_l61_3 = _zz_when_DmaRequestArbiter_l61_3;
-  assign anyReq = (((io_plluReq_0 || io_plluReq_1) || io_plluReq_2) || io_plluReq_3);
-  assign io_outReq = anyReq;
+  assign io_outReq = arb_io_anyReq;
   assign io_outReq2d = _zz_io_outReq2d;
   assign io_outSrcOfs = _zz_io_outSrcOfs;
   assign io_outDstAddr = _zz_io_outDstAddr;
@@ -5539,35 +5416,11 @@ module DmaRequestArbiter (
   assign io_outDir = _zz_io_outDir;
   assign io_outDst2d = _zz_io_outDst2d;
   assign io_outImm2d = _zz_io_outImm2d;
-  assign io_outPlluId = selId;
-  assign outDoneRise = (io_outDone && (! outDonePrev));
-  assign when_DmaRequestArbiter_l94 = (anyReq && (! io_outDone));
-  assign io_plluDone_0 = (io_outDone && (winId == 2'b00));
-  assign io_plluDone_1 = (io_outDone && (winId == 2'b01));
-  assign io_plluDone_2 = (io_outDone && (winId == 2'b10));
-  assign io_plluDone_3 = (io_outDone && (winId == 2'b11));
-  assign _zz_rrPtr = (_zz__zz_rrPtr + 3'b001);
-  assign when_DmaRequestArbiter_l110 = (3'b100 <= _zz_rrPtr);
-  always @(posedge clk or posedge reset) begin
-    if(reset) begin
-      rrPtr <= 2'b00;
-      winId <= 2'b00;
-      outDonePrev <= 1'b0;
-    end else begin
-      outDonePrev <= io_outDone;
-      if(when_DmaRequestArbiter_l94) begin
-        winId <= selId;
-      end
-      if(outDoneRise) begin
-        if(when_DmaRequestArbiter_l110) begin
-          rrPtr <= 2'b00;
-        end else begin
-          rrPtr <= _zz_rrPtr[1:0];
-        end
-      end
-    end
-  end
-
+  assign io_outPlluId = arb_io_selId;
+  assign io_plluDone_0 = (io_outDone && (arb_io_winId == 2'b00));
+  assign io_plluDone_1 = (io_outDone && (arb_io_winId == 2'b01));
+  assign io_plluDone_2 = (io_outDone && (arb_io_winId == 2'b10));
+  assign io_plluDone_3 = (io_outDone && (arb_io_winId == 2'b11));
 
 endmodule
 
@@ -12055,6 +11908,174 @@ module VexRiscv (
 
 endmodule
 
+module RoundRobinArbiter (
+  input  wire          io_req_0,
+  input  wire          io_req_1,
+  input  wire          io_req_2,
+  input  wire          io_req_3,
+  input  wire          io_done,
+  output wire [1:0]    io_selId,
+  output wire [1:0]    io_winId,
+  output wire          io_anyReq,
+  input  wire          clk,
+  input  wire          reset
+);
+
+  wire       [2:0]    _zz__zz_selId;
+  wire       [2:0]    _zz__zz_selId_1;
+  wire       [3:0]    _zz__zz_selId_2;
+  wire       [3:0]    _zz__zz_selId_3;
+  wire       [2:0]    _zz__zz_selId_4;
+  reg                 _zz_when_RoundRobinArbiter_l36;
+  wire       [2:0]    _zz__zz_selId_1_1;
+  wire       [2:0]    _zz__zz_selId_1_2;
+  wire       [3:0]    _zz__zz_selId_1_3;
+  wire       [3:0]    _zz__zz_selId_1_4;
+  wire       [2:0]    _zz__zz_selId_1_5;
+  reg                 _zz_when_RoundRobinArbiter_l36_1;
+  wire       [2:0]    _zz__zz_selId_2_1;
+  wire       [2:0]    _zz__zz_selId_2_2;
+  wire       [3:0]    _zz__zz_selId_2_3;
+  wire       [3:0]    _zz__zz_selId_2_4;
+  wire       [2:0]    _zz__zz_selId_2_5;
+  reg                 _zz_when_RoundRobinArbiter_l36_2;
+  wire       [2:0]    _zz__zz_selId_3_1;
+  wire       [2:0]    _zz__zz_selId_3_2;
+  wire       [3:0]    _zz__zz_selId_3_3;
+  wire       [3:0]    _zz__zz_selId_3_4;
+  wire       [2:0]    _zz__zz_selId_3_5;
+  reg                 _zz_when_RoundRobinArbiter_l36_3;
+  wire       [2:0]    _zz__zz_rrPtr;
+  reg        [1:0]    rrPtr;
+  reg        [1:0]    selId;
+  wire       [1:0]    _zz_selId;
+  wire                when_RoundRobinArbiter_l36;
+  wire       [1:0]    _zz_selId_1;
+  wire                when_RoundRobinArbiter_l36_1;
+  wire       [1:0]    _zz_selId_2;
+  wire                when_RoundRobinArbiter_l36_2;
+  wire       [1:0]    _zz_selId_3;
+  wire                when_RoundRobinArbiter_l36_3;
+  wire                anyReq;
+  reg        [1:0]    winId;
+  wire                when_RoundRobinArbiter_l45;
+  reg                 donePrev;
+  wire                doneRise;
+  wire       [2:0]    _zz_rrPtr;
+  wire                when_RoundRobinArbiter_l54;
+
+  assign _zz__zz_selId = (_zz__zz_selId_1 % 3'b100);
+  assign _zz__zz_selId_2 = (_zz__zz_selId_3 + {1'b0,3'b011});
+  assign _zz__zz_selId_1 = _zz__zz_selId_2[2:0];
+  assign _zz__zz_selId_4 = {1'b0,rrPtr};
+  assign _zz__zz_selId_3 = {1'd0, _zz__zz_selId_4};
+  assign _zz__zz_selId_1_1 = (_zz__zz_selId_1_2 % 3'b100);
+  assign _zz__zz_selId_1_3 = (_zz__zz_selId_1_4 + {1'b0,3'b010});
+  assign _zz__zz_selId_1_2 = _zz__zz_selId_1_3[2:0];
+  assign _zz__zz_selId_1_5 = {1'b0,rrPtr};
+  assign _zz__zz_selId_1_4 = {1'd0, _zz__zz_selId_1_5};
+  assign _zz__zz_selId_2_1 = (_zz__zz_selId_2_2 % 3'b100);
+  assign _zz__zz_selId_2_3 = (_zz__zz_selId_2_4 + {1'b0,3'b001});
+  assign _zz__zz_selId_2_2 = _zz__zz_selId_2_3[2:0];
+  assign _zz__zz_selId_2_5 = {1'b0,rrPtr};
+  assign _zz__zz_selId_2_4 = {1'd0, _zz__zz_selId_2_5};
+  assign _zz__zz_selId_3_1 = (_zz__zz_selId_3_2 % 3'b100);
+  assign _zz__zz_selId_3_3 = (_zz__zz_selId_3_4 + {1'b0,3'b000});
+  assign _zz__zz_selId_3_2 = _zz__zz_selId_3_3[2:0];
+  assign _zz__zz_selId_3_5 = {1'b0,rrPtr};
+  assign _zz__zz_selId_3_4 = {1'd0, _zz__zz_selId_3_5};
+  assign _zz__zz_rrPtr = {1'd0, winId};
+  always @(*) begin
+    case(_zz_selId)
+      2'b00 : _zz_when_RoundRobinArbiter_l36 = io_req_0;
+      2'b01 : _zz_when_RoundRobinArbiter_l36 = io_req_1;
+      2'b10 : _zz_when_RoundRobinArbiter_l36 = io_req_2;
+      default : _zz_when_RoundRobinArbiter_l36 = io_req_3;
+    endcase
+  end
+
+  always @(*) begin
+    case(_zz_selId_1)
+      2'b00 : _zz_when_RoundRobinArbiter_l36_1 = io_req_0;
+      2'b01 : _zz_when_RoundRobinArbiter_l36_1 = io_req_1;
+      2'b10 : _zz_when_RoundRobinArbiter_l36_1 = io_req_2;
+      default : _zz_when_RoundRobinArbiter_l36_1 = io_req_3;
+    endcase
+  end
+
+  always @(*) begin
+    case(_zz_selId_2)
+      2'b00 : _zz_when_RoundRobinArbiter_l36_2 = io_req_0;
+      2'b01 : _zz_when_RoundRobinArbiter_l36_2 = io_req_1;
+      2'b10 : _zz_when_RoundRobinArbiter_l36_2 = io_req_2;
+      default : _zz_when_RoundRobinArbiter_l36_2 = io_req_3;
+    endcase
+  end
+
+  always @(*) begin
+    case(_zz_selId_3)
+      2'b00 : _zz_when_RoundRobinArbiter_l36_3 = io_req_0;
+      2'b01 : _zz_when_RoundRobinArbiter_l36_3 = io_req_1;
+      2'b10 : _zz_when_RoundRobinArbiter_l36_3 = io_req_2;
+      default : _zz_when_RoundRobinArbiter_l36_3 = io_req_3;
+    endcase
+  end
+
+  always @(*) begin
+    selId = 2'b00;
+    if(when_RoundRobinArbiter_l36) begin
+      selId = _zz_selId;
+    end
+    if(when_RoundRobinArbiter_l36_1) begin
+      selId = _zz_selId_1;
+    end
+    if(when_RoundRobinArbiter_l36_2) begin
+      selId = _zz_selId_2;
+    end
+    if(when_RoundRobinArbiter_l36_3) begin
+      selId = _zz_selId_3;
+    end
+  end
+
+  assign _zz_selId = _zz__zz_selId[1:0];
+  assign when_RoundRobinArbiter_l36 = _zz_when_RoundRobinArbiter_l36;
+  assign _zz_selId_1 = _zz__zz_selId_1_1[1:0];
+  assign when_RoundRobinArbiter_l36_1 = _zz_when_RoundRobinArbiter_l36_1;
+  assign _zz_selId_2 = _zz__zz_selId_2_1[1:0];
+  assign when_RoundRobinArbiter_l36_2 = _zz_when_RoundRobinArbiter_l36_2;
+  assign _zz_selId_3 = _zz__zz_selId_3_1[1:0];
+  assign when_RoundRobinArbiter_l36_3 = _zz_when_RoundRobinArbiter_l36_3;
+  assign anyReq = (((io_req_0 || io_req_1) || io_req_2) || io_req_3);
+  assign when_RoundRobinArbiter_l45 = (anyReq && (! io_done));
+  assign doneRise = (io_done && (! donePrev));
+  assign _zz_rrPtr = (_zz__zz_rrPtr + 3'b001);
+  assign when_RoundRobinArbiter_l54 = (3'b100 <= _zz_rrPtr);
+  assign io_selId = selId;
+  assign io_winId = winId;
+  assign io_anyReq = anyReq;
+  always @(posedge clk or posedge reset) begin
+    if(reset) begin
+      rrPtr <= 2'b00;
+      winId <= 2'b00;
+      donePrev <= 1'b0;
+    end else begin
+      if(when_RoundRobinArbiter_l45) begin
+        winId <= selId;
+      end
+      donePrev <= io_done;
+      if(doneRise) begin
+        if(when_RoundRobinArbiter_l54) begin
+          rrPtr <= 2'b00;
+        end else begin
+          rrPtr <= _zz_rrPtr[1:0];
+        end
+      end
+    end
+  end
+
+
+endmodule
+
 module BarrierTree (
   input  wire [3:0]    io_arrive,
   input  wire [3:0]    io_barrierMask,
@@ -12374,6 +12395,7 @@ module PlluUnit_3 (
   reg        [15:0]   msgInterface_4_io_route_config;
   wire                seq_io_halted;
   wire                seq_io_stalled;
+  wire       [2:0]    seq_io_stallType;
   wire                seq_io_errorIllegalInst;
   wire       [7:0]    seq_io_debugPc;
   wire       [15:0]   seq_io_debugRegs_0;
@@ -12545,8 +12567,8 @@ module PlluUnit_3 (
   reg        [31:0]   ctrCycles;
   reg        [31:0]   ctrMac;
   reg        [31:0]   ctrStallDma;
-  wire       [31:0]   ctrStallMsg;
-  wire       [31:0]   ctrStallBar;
+  reg        [31:0]   ctrStallMsg;
+  reg        [31:0]   ctrStallBar;
   reg        [31:0]   ctrAlive;
   reg        [7:0]    errorReg;
   reg                 debugHalt;
@@ -12567,32 +12589,35 @@ module PlluUnit_3 (
   reg        [7:0]    feedbackConfig;
   reg        [3:0]    computeDoneBits;
   wire                when_PlluUnit_l399;
-  wire                when_PlluUnit_l410;
+  wire                when_PlluUnit_l409;
+  wire                when_PlluUnit_l412;
+  wire                when_PlluUnit_l415;
+  wire                when_PlluUnit_l418;
   reg        [31:0]   dbgRdData;
-  wire                when_PlluUnit_l495;
-  wire                when_PlluUnit_l495_1;
-  wire                when_PlluUnit_l495_2;
-  wire                when_PlluUnit_l495_3;
-  wire                when_PlluUnit_l495_4;
-  wire                when_PlluUnit_l495_5;
-  wire                when_PlluUnit_l495_6;
-  wire                when_PlluUnit_l495_7;
-  wire                when_PlluUnit_l495_8;
-  wire                when_PlluUnit_l495_9;
-  wire                when_PlluUnit_l495_10;
-  wire                when_PlluUnit_l495_11;
-  wire                when_PlluUnit_l495_12;
-  wire                when_PlluUnit_l495_13;
-  wire                when_PlluUnit_l495_14;
-  wire                when_PlluUnit_l495_15;
-  wire                when_PlluUnit_l540;
-  wire                when_PlluUnit_l540_1;
-  wire                when_PlluUnit_l540_2;
-  wire                when_PlluUnit_l540_3;
-  wire                when_PlluUnit_l540_4;
-  wire                when_PlluUnit_l540_5;
-  wire                when_PlluUnit_l540_6;
-  wire                when_PlluUnit_l540_7;
+  wire                when_PlluUnit_l503;
+  wire                when_PlluUnit_l503_1;
+  wire                when_PlluUnit_l503_2;
+  wire                when_PlluUnit_l503_3;
+  wire                when_PlluUnit_l503_4;
+  wire                when_PlluUnit_l503_5;
+  wire                when_PlluUnit_l503_6;
+  wire                when_PlluUnit_l503_7;
+  wire                when_PlluUnit_l503_8;
+  wire                when_PlluUnit_l503_9;
+  wire                when_PlluUnit_l503_10;
+  wire                when_PlluUnit_l503_11;
+  wire                when_PlluUnit_l503_12;
+  wire                when_PlluUnit_l503_13;
+  wire                when_PlluUnit_l503_14;
+  wire                when_PlluUnit_l503_15;
+  wire                when_PlluUnit_l548;
+  wire                when_PlluUnit_l548_1;
+  wire                when_PlluUnit_l548_2;
+  wire                when_PlluUnit_l548_3;
+  wire                when_PlluUnit_l548_4;
+  wire                when_PlluUnit_l548_5;
+  wire                when_PlluUnit_l548_6;
+  wire                when_PlluUnit_l548_7;
 
   assign _zz_macAddrMux = (seq_io_mac_weightAddr + 16'h0010);
   assign _zz_dbgRdData = seq_io_debugPc;
@@ -12618,6 +12643,7 @@ module PlluUnit_3 (
     .io_start                (seq_io_start                      ), //i
     .io_halted               (seq_io_halted                     ), //o
     .io_stalled              (seq_io_stalled                    ), //o
+    .io_stallType            (seq_io_stallType[2:0]             ), //o
     .io_errorIllegalInst     (seq_io_errorIllegalInst           ), //o
     .io_iramWr               (seq_io_iramWr                     ), //i
     .io_iramWrAddr           (seq_io_iramWrAddr[7:0]            ), //i
@@ -12882,8 +12908,6 @@ module PlluUnit_3 (
     .clk                 (clk                                    ), //i
     .reset               (reset                                  )  //i
   );
-  assign ctrStallMsg = 32'h0;
-  assign ctrStallBar = 32'h0;
   assign seq_io_start = (io_start || debugRun);
   always @(*) begin
     seq_io_iramWr = 1'b0;
@@ -12985,28 +13009,28 @@ module PlluUnit_3 (
   always @(*) begin
     msgInterface_4_io_route_wr = seq_io_config_configMsg;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l540) begin
+      if(when_PlluUnit_l548) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l540_1) begin
+      if(when_PlluUnit_l548_1) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l540_2) begin
+      if(when_PlluUnit_l548_2) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l540_3) begin
+      if(when_PlluUnit_l548_3) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l540_4) begin
+      if(when_PlluUnit_l548_4) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l540_5) begin
+      if(when_PlluUnit_l548_5) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l540_6) begin
+      if(when_PlluUnit_l548_6) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l540_7) begin
+      if(when_PlluUnit_l548_7) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
     end
@@ -13015,28 +13039,28 @@ module PlluUnit_3 (
   always @(*) begin
     msgInterface_4_io_route_entry = seq_io_config_msgEntry;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l540) begin
+      if(when_PlluUnit_l548) begin
         msgInterface_4_io_route_entry = 3'b000;
       end
-      if(when_PlluUnit_l540_1) begin
+      if(when_PlluUnit_l548_1) begin
         msgInterface_4_io_route_entry = 3'b001;
       end
-      if(when_PlluUnit_l540_2) begin
+      if(when_PlluUnit_l548_2) begin
         msgInterface_4_io_route_entry = 3'b010;
       end
-      if(when_PlluUnit_l540_3) begin
+      if(when_PlluUnit_l548_3) begin
         msgInterface_4_io_route_entry = 3'b011;
       end
-      if(when_PlluUnit_l540_4) begin
+      if(when_PlluUnit_l548_4) begin
         msgInterface_4_io_route_entry = 3'b100;
       end
-      if(when_PlluUnit_l540_5) begin
+      if(when_PlluUnit_l548_5) begin
         msgInterface_4_io_route_entry = 3'b101;
       end
-      if(when_PlluUnit_l540_6) begin
+      if(when_PlluUnit_l548_6) begin
         msgInterface_4_io_route_entry = 3'b110;
       end
-      if(when_PlluUnit_l540_7) begin
+      if(when_PlluUnit_l548_7) begin
         msgInterface_4_io_route_entry = 3'b111;
       end
     end
@@ -13045,28 +13069,28 @@ module PlluUnit_3 (
   always @(*) begin
     msgInterface_4_io_route_config = seq_io_config_msgConfig;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l540) begin
+      if(when_PlluUnit_l548) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l540_1) begin
+      if(when_PlluUnit_l548_1) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l540_2) begin
+      if(when_PlluUnit_l548_2) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l540_3) begin
+      if(when_PlluUnit_l548_3) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l540_4) begin
+      if(when_PlluUnit_l548_4) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l540_5) begin
+      if(when_PlluUnit_l548_5) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l540_6) begin
+      if(when_PlluUnit_l548_6) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l540_7) begin
+      if(when_PlluUnit_l548_7) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
     end
@@ -13081,7 +13105,10 @@ module PlluUnit_3 (
   end
 
   assign when_PlluUnit_l399 = (! seq_io_halted);
-  assign when_PlluUnit_l410 = (! seq_io_halted);
+  assign when_PlluUnit_l409 = (((seq_io_stallType == 3'b001) || (seq_io_stallType == 3'b010)) || (seq_io_stallType == 3'b101));
+  assign when_PlluUnit_l412 = (seq_io_stallType == 3'b011);
+  assign when_PlluUnit_l415 = (seq_io_stallType == 3'b100);
+  assign when_PlluUnit_l418 = (! seq_io_halted);
   always @(*) begin
     dbgRdData = 32'h0;
     case(io_debugAddr)
@@ -13134,81 +13161,81 @@ module PlluUnit_3 (
       default : begin
       end
     endcase
-    if(when_PlluUnit_l495) begin
+    if(when_PlluUnit_l503) begin
       dbgRdData = {16'd0, _zz_dbgRdData_2};
     end
-    if(when_PlluUnit_l495_1) begin
+    if(when_PlluUnit_l503_1) begin
       dbgRdData = {16'd0, _zz_dbgRdData_3};
     end
-    if(when_PlluUnit_l495_2) begin
+    if(when_PlluUnit_l503_2) begin
       dbgRdData = {16'd0, _zz_dbgRdData_4};
     end
-    if(when_PlluUnit_l495_3) begin
+    if(when_PlluUnit_l503_3) begin
       dbgRdData = {16'd0, _zz_dbgRdData_5};
     end
-    if(when_PlluUnit_l495_4) begin
+    if(when_PlluUnit_l503_4) begin
       dbgRdData = {16'd0, _zz_dbgRdData_6};
     end
-    if(when_PlluUnit_l495_5) begin
+    if(when_PlluUnit_l503_5) begin
       dbgRdData = {16'd0, _zz_dbgRdData_7};
     end
-    if(when_PlluUnit_l495_6) begin
+    if(when_PlluUnit_l503_6) begin
       dbgRdData = {16'd0, _zz_dbgRdData_8};
     end
-    if(when_PlluUnit_l495_7) begin
+    if(when_PlluUnit_l503_7) begin
       dbgRdData = {16'd0, _zz_dbgRdData_9};
     end
-    if(when_PlluUnit_l495_8) begin
+    if(when_PlluUnit_l503_8) begin
       dbgRdData = {16'd0, _zz_dbgRdData_10};
     end
-    if(when_PlluUnit_l495_9) begin
+    if(when_PlluUnit_l503_9) begin
       dbgRdData = {16'd0, _zz_dbgRdData_11};
     end
-    if(when_PlluUnit_l495_10) begin
+    if(when_PlluUnit_l503_10) begin
       dbgRdData = {16'd0, _zz_dbgRdData_12};
     end
-    if(when_PlluUnit_l495_11) begin
+    if(when_PlluUnit_l503_11) begin
       dbgRdData = {16'd0, _zz_dbgRdData_13};
     end
-    if(when_PlluUnit_l495_12) begin
+    if(when_PlluUnit_l503_12) begin
       dbgRdData = {16'd0, _zz_dbgRdData_14};
     end
-    if(when_PlluUnit_l495_13) begin
+    if(when_PlluUnit_l503_13) begin
       dbgRdData = {16'd0, _zz_dbgRdData_15};
     end
-    if(when_PlluUnit_l495_14) begin
+    if(when_PlluUnit_l503_14) begin
       dbgRdData = {16'd0, _zz_dbgRdData_16};
     end
-    if(when_PlluUnit_l495_15) begin
+    if(when_PlluUnit_l503_15) begin
       dbgRdData = {16'd0, _zz_dbgRdData_17};
     end
   end
 
-  assign when_PlluUnit_l495 = (io_debugAddr == 8'h10);
-  assign when_PlluUnit_l495_1 = (io_debugAddr == 8'h12);
-  assign when_PlluUnit_l495_2 = (io_debugAddr == 8'h14);
-  assign when_PlluUnit_l495_3 = (io_debugAddr == 8'h16);
-  assign when_PlluUnit_l495_4 = (io_debugAddr == 8'h18);
-  assign when_PlluUnit_l495_5 = (io_debugAddr == 8'h1a);
-  assign when_PlluUnit_l495_6 = (io_debugAddr == 8'h1c);
-  assign when_PlluUnit_l495_7 = (io_debugAddr == 8'h1e);
-  assign when_PlluUnit_l495_8 = (io_debugAddr == 8'h20);
-  assign when_PlluUnit_l495_9 = (io_debugAddr == 8'h22);
-  assign when_PlluUnit_l495_10 = (io_debugAddr == 8'h24);
-  assign when_PlluUnit_l495_11 = (io_debugAddr == 8'h26);
-  assign when_PlluUnit_l495_12 = (io_debugAddr == 8'h28);
-  assign when_PlluUnit_l495_13 = (io_debugAddr == 8'h2a);
-  assign when_PlluUnit_l495_14 = (io_debugAddr == 8'h2c);
-  assign when_PlluUnit_l495_15 = (io_debugAddr == 8'h2e);
+  assign when_PlluUnit_l503 = (io_debugAddr == 8'h10);
+  assign when_PlluUnit_l503_1 = (io_debugAddr == 8'h12);
+  assign when_PlluUnit_l503_2 = (io_debugAddr == 8'h14);
+  assign when_PlluUnit_l503_3 = (io_debugAddr == 8'h16);
+  assign when_PlluUnit_l503_4 = (io_debugAddr == 8'h18);
+  assign when_PlluUnit_l503_5 = (io_debugAddr == 8'h1a);
+  assign when_PlluUnit_l503_6 = (io_debugAddr == 8'h1c);
+  assign when_PlluUnit_l503_7 = (io_debugAddr == 8'h1e);
+  assign when_PlluUnit_l503_8 = (io_debugAddr == 8'h20);
+  assign when_PlluUnit_l503_9 = (io_debugAddr == 8'h22);
+  assign when_PlluUnit_l503_10 = (io_debugAddr == 8'h24);
+  assign when_PlluUnit_l503_11 = (io_debugAddr == 8'h26);
+  assign when_PlluUnit_l503_12 = (io_debugAddr == 8'h28);
+  assign when_PlluUnit_l503_13 = (io_debugAddr == 8'h2a);
+  assign when_PlluUnit_l503_14 = (io_debugAddr == 8'h2c);
+  assign when_PlluUnit_l503_15 = (io_debugAddr == 8'h2e);
   assign io_debugRdData = dbgRdData;
-  assign when_PlluUnit_l540 = (io_debugAddr == 8'h90);
-  assign when_PlluUnit_l540_1 = (io_debugAddr == 8'h92);
-  assign when_PlluUnit_l540_2 = (io_debugAddr == 8'h94);
-  assign when_PlluUnit_l540_3 = (io_debugAddr == 8'h96);
-  assign when_PlluUnit_l540_4 = (io_debugAddr == 8'h98);
-  assign when_PlluUnit_l540_5 = (io_debugAddr == 8'h9a);
-  assign when_PlluUnit_l540_6 = (io_debugAddr == 8'h9c);
-  assign when_PlluUnit_l540_7 = (io_debugAddr == 8'h9e);
+  assign when_PlluUnit_l548 = (io_debugAddr == 8'h90);
+  assign when_PlluUnit_l548_1 = (io_debugAddr == 8'h92);
+  assign when_PlluUnit_l548_2 = (io_debugAddr == 8'h94);
+  assign when_PlluUnit_l548_3 = (io_debugAddr == 8'h96);
+  assign when_PlluUnit_l548_4 = (io_debugAddr == 8'h98);
+  assign when_PlluUnit_l548_5 = (io_debugAddr == 8'h9a);
+  assign when_PlluUnit_l548_6 = (io_debugAddr == 8'h9c);
+  assign when_PlluUnit_l548_7 = (io_debugAddr == 8'h9e);
   assign io_busy = (! seq_io_halted);
   assign io_halted = seq_io_halted;
   assign io_error = errorReg;
@@ -13222,6 +13249,8 @@ module PlluUnit_3 (
       ctrCycles <= 32'h0;
       ctrMac <= 32'h0;
       ctrStallDma <= 32'h0;
+      ctrStallMsg <= 32'h0;
+      ctrStallBar <= 32'h0;
       ctrAlive <= 32'h0;
       errorReg <= 8'h0;
       debugHalt <= 1'b0;
@@ -13262,10 +13291,16 @@ module PlluUnit_3 (
       if(macArray_4_io_busy) begin
         ctrMac <= (ctrMac + 32'h00000001);
       end
-      if(seq_io_stalled) begin
+      if(when_PlluUnit_l409) begin
         ctrStallDma <= (ctrStallDma + 32'h00000001);
       end
-      if(when_PlluUnit_l410) begin
+      if(when_PlluUnit_l412) begin
+        ctrStallMsg <= (ctrStallMsg + 32'h00000001);
+      end
+      if(when_PlluUnit_l415) begin
+        ctrStallBar <= (ctrStallBar + 32'h00000001);
+      end
+      if(when_PlluUnit_l418) begin
         ctrAlive <= (ctrAlive + 32'h00000001);
       end
       if(seq_io_errorIllegalInst) begin
@@ -13391,6 +13426,7 @@ module PlluUnit_2 (
   reg        [15:0]   msgInterface_4_io_route_config;
   wire                seq_io_halted;
   wire                seq_io_stalled;
+  wire       [2:0]    seq_io_stallType;
   wire                seq_io_errorIllegalInst;
   wire       [7:0]    seq_io_debugPc;
   wire       [15:0]   seq_io_debugRegs_0;
@@ -13562,8 +13598,8 @@ module PlluUnit_2 (
   reg        [31:0]   ctrCycles;
   reg        [31:0]   ctrMac;
   reg        [31:0]   ctrStallDma;
-  wire       [31:0]   ctrStallMsg;
-  wire       [31:0]   ctrStallBar;
+  reg        [31:0]   ctrStallMsg;
+  reg        [31:0]   ctrStallBar;
   reg        [31:0]   ctrAlive;
   reg        [7:0]    errorReg;
   reg                 debugHalt;
@@ -13584,32 +13620,35 @@ module PlluUnit_2 (
   reg        [7:0]    feedbackConfig;
   reg        [3:0]    computeDoneBits;
   wire                when_PlluUnit_l399;
-  wire                when_PlluUnit_l410;
+  wire                when_PlluUnit_l409;
+  wire                when_PlluUnit_l412;
+  wire                when_PlluUnit_l415;
+  wire                when_PlluUnit_l418;
   reg        [31:0]   dbgRdData;
-  wire                when_PlluUnit_l495;
-  wire                when_PlluUnit_l495_1;
-  wire                when_PlluUnit_l495_2;
-  wire                when_PlluUnit_l495_3;
-  wire                when_PlluUnit_l495_4;
-  wire                when_PlluUnit_l495_5;
-  wire                when_PlluUnit_l495_6;
-  wire                when_PlluUnit_l495_7;
-  wire                when_PlluUnit_l495_8;
-  wire                when_PlluUnit_l495_9;
-  wire                when_PlluUnit_l495_10;
-  wire                when_PlluUnit_l495_11;
-  wire                when_PlluUnit_l495_12;
-  wire                when_PlluUnit_l495_13;
-  wire                when_PlluUnit_l495_14;
-  wire                when_PlluUnit_l495_15;
-  wire                when_PlluUnit_l540;
-  wire                when_PlluUnit_l540_1;
-  wire                when_PlluUnit_l540_2;
-  wire                when_PlluUnit_l540_3;
-  wire                when_PlluUnit_l540_4;
-  wire                when_PlluUnit_l540_5;
-  wire                when_PlluUnit_l540_6;
-  wire                when_PlluUnit_l540_7;
+  wire                when_PlluUnit_l503;
+  wire                when_PlluUnit_l503_1;
+  wire                when_PlluUnit_l503_2;
+  wire                when_PlluUnit_l503_3;
+  wire                when_PlluUnit_l503_4;
+  wire                when_PlluUnit_l503_5;
+  wire                when_PlluUnit_l503_6;
+  wire                when_PlluUnit_l503_7;
+  wire                when_PlluUnit_l503_8;
+  wire                when_PlluUnit_l503_9;
+  wire                when_PlluUnit_l503_10;
+  wire                when_PlluUnit_l503_11;
+  wire                when_PlluUnit_l503_12;
+  wire                when_PlluUnit_l503_13;
+  wire                when_PlluUnit_l503_14;
+  wire                when_PlluUnit_l503_15;
+  wire                when_PlluUnit_l548;
+  wire                when_PlluUnit_l548_1;
+  wire                when_PlluUnit_l548_2;
+  wire                when_PlluUnit_l548_3;
+  wire                when_PlluUnit_l548_4;
+  wire                when_PlluUnit_l548_5;
+  wire                when_PlluUnit_l548_6;
+  wire                when_PlluUnit_l548_7;
 
   assign _zz_macAddrMux = (seq_io_mac_weightAddr + 16'h0010);
   assign _zz_dbgRdData = seq_io_debugPc;
@@ -13635,6 +13674,7 @@ module PlluUnit_2 (
     .io_start                (seq_io_start                      ), //i
     .io_halted               (seq_io_halted                     ), //o
     .io_stalled              (seq_io_stalled                    ), //o
+    .io_stallType            (seq_io_stallType[2:0]             ), //o
     .io_errorIllegalInst     (seq_io_errorIllegalInst           ), //o
     .io_iramWr               (seq_io_iramWr                     ), //i
     .io_iramWrAddr           (seq_io_iramWrAddr[7:0]            ), //i
@@ -13899,8 +13939,6 @@ module PlluUnit_2 (
     .clk                 (clk                                    ), //i
     .reset               (reset                                  )  //i
   );
-  assign ctrStallMsg = 32'h0;
-  assign ctrStallBar = 32'h0;
   assign seq_io_start = (io_start || debugRun);
   always @(*) begin
     seq_io_iramWr = 1'b0;
@@ -14002,28 +14040,28 @@ module PlluUnit_2 (
   always @(*) begin
     msgInterface_4_io_route_wr = seq_io_config_configMsg;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l540) begin
+      if(when_PlluUnit_l548) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l540_1) begin
+      if(when_PlluUnit_l548_1) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l540_2) begin
+      if(when_PlluUnit_l548_2) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l540_3) begin
+      if(when_PlluUnit_l548_3) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l540_4) begin
+      if(when_PlluUnit_l548_4) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l540_5) begin
+      if(when_PlluUnit_l548_5) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l540_6) begin
+      if(when_PlluUnit_l548_6) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l540_7) begin
+      if(when_PlluUnit_l548_7) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
     end
@@ -14032,28 +14070,28 @@ module PlluUnit_2 (
   always @(*) begin
     msgInterface_4_io_route_entry = seq_io_config_msgEntry;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l540) begin
+      if(when_PlluUnit_l548) begin
         msgInterface_4_io_route_entry = 3'b000;
       end
-      if(when_PlluUnit_l540_1) begin
+      if(when_PlluUnit_l548_1) begin
         msgInterface_4_io_route_entry = 3'b001;
       end
-      if(when_PlluUnit_l540_2) begin
+      if(when_PlluUnit_l548_2) begin
         msgInterface_4_io_route_entry = 3'b010;
       end
-      if(when_PlluUnit_l540_3) begin
+      if(when_PlluUnit_l548_3) begin
         msgInterface_4_io_route_entry = 3'b011;
       end
-      if(when_PlluUnit_l540_4) begin
+      if(when_PlluUnit_l548_4) begin
         msgInterface_4_io_route_entry = 3'b100;
       end
-      if(when_PlluUnit_l540_5) begin
+      if(when_PlluUnit_l548_5) begin
         msgInterface_4_io_route_entry = 3'b101;
       end
-      if(when_PlluUnit_l540_6) begin
+      if(when_PlluUnit_l548_6) begin
         msgInterface_4_io_route_entry = 3'b110;
       end
-      if(when_PlluUnit_l540_7) begin
+      if(when_PlluUnit_l548_7) begin
         msgInterface_4_io_route_entry = 3'b111;
       end
     end
@@ -14062,28 +14100,28 @@ module PlluUnit_2 (
   always @(*) begin
     msgInterface_4_io_route_config = seq_io_config_msgConfig;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l540) begin
+      if(when_PlluUnit_l548) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l540_1) begin
+      if(when_PlluUnit_l548_1) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l540_2) begin
+      if(when_PlluUnit_l548_2) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l540_3) begin
+      if(when_PlluUnit_l548_3) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l540_4) begin
+      if(when_PlluUnit_l548_4) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l540_5) begin
+      if(when_PlluUnit_l548_5) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l540_6) begin
+      if(when_PlluUnit_l548_6) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l540_7) begin
+      if(when_PlluUnit_l548_7) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
     end
@@ -14098,7 +14136,10 @@ module PlluUnit_2 (
   end
 
   assign when_PlluUnit_l399 = (! seq_io_halted);
-  assign when_PlluUnit_l410 = (! seq_io_halted);
+  assign when_PlluUnit_l409 = (((seq_io_stallType == 3'b001) || (seq_io_stallType == 3'b010)) || (seq_io_stallType == 3'b101));
+  assign when_PlluUnit_l412 = (seq_io_stallType == 3'b011);
+  assign when_PlluUnit_l415 = (seq_io_stallType == 3'b100);
+  assign when_PlluUnit_l418 = (! seq_io_halted);
   always @(*) begin
     dbgRdData = 32'h0;
     case(io_debugAddr)
@@ -14151,81 +14192,81 @@ module PlluUnit_2 (
       default : begin
       end
     endcase
-    if(when_PlluUnit_l495) begin
+    if(when_PlluUnit_l503) begin
       dbgRdData = {16'd0, _zz_dbgRdData_2};
     end
-    if(when_PlluUnit_l495_1) begin
+    if(when_PlluUnit_l503_1) begin
       dbgRdData = {16'd0, _zz_dbgRdData_3};
     end
-    if(when_PlluUnit_l495_2) begin
+    if(when_PlluUnit_l503_2) begin
       dbgRdData = {16'd0, _zz_dbgRdData_4};
     end
-    if(when_PlluUnit_l495_3) begin
+    if(when_PlluUnit_l503_3) begin
       dbgRdData = {16'd0, _zz_dbgRdData_5};
     end
-    if(when_PlluUnit_l495_4) begin
+    if(when_PlluUnit_l503_4) begin
       dbgRdData = {16'd0, _zz_dbgRdData_6};
     end
-    if(when_PlluUnit_l495_5) begin
+    if(when_PlluUnit_l503_5) begin
       dbgRdData = {16'd0, _zz_dbgRdData_7};
     end
-    if(when_PlluUnit_l495_6) begin
+    if(when_PlluUnit_l503_6) begin
       dbgRdData = {16'd0, _zz_dbgRdData_8};
     end
-    if(when_PlluUnit_l495_7) begin
+    if(when_PlluUnit_l503_7) begin
       dbgRdData = {16'd0, _zz_dbgRdData_9};
     end
-    if(when_PlluUnit_l495_8) begin
+    if(when_PlluUnit_l503_8) begin
       dbgRdData = {16'd0, _zz_dbgRdData_10};
     end
-    if(when_PlluUnit_l495_9) begin
+    if(when_PlluUnit_l503_9) begin
       dbgRdData = {16'd0, _zz_dbgRdData_11};
     end
-    if(when_PlluUnit_l495_10) begin
+    if(when_PlluUnit_l503_10) begin
       dbgRdData = {16'd0, _zz_dbgRdData_12};
     end
-    if(when_PlluUnit_l495_11) begin
+    if(when_PlluUnit_l503_11) begin
       dbgRdData = {16'd0, _zz_dbgRdData_13};
     end
-    if(when_PlluUnit_l495_12) begin
+    if(when_PlluUnit_l503_12) begin
       dbgRdData = {16'd0, _zz_dbgRdData_14};
     end
-    if(when_PlluUnit_l495_13) begin
+    if(when_PlluUnit_l503_13) begin
       dbgRdData = {16'd0, _zz_dbgRdData_15};
     end
-    if(when_PlluUnit_l495_14) begin
+    if(when_PlluUnit_l503_14) begin
       dbgRdData = {16'd0, _zz_dbgRdData_16};
     end
-    if(when_PlluUnit_l495_15) begin
+    if(when_PlluUnit_l503_15) begin
       dbgRdData = {16'd0, _zz_dbgRdData_17};
     end
   end
 
-  assign when_PlluUnit_l495 = (io_debugAddr == 8'h10);
-  assign when_PlluUnit_l495_1 = (io_debugAddr == 8'h12);
-  assign when_PlluUnit_l495_2 = (io_debugAddr == 8'h14);
-  assign when_PlluUnit_l495_3 = (io_debugAddr == 8'h16);
-  assign when_PlluUnit_l495_4 = (io_debugAddr == 8'h18);
-  assign when_PlluUnit_l495_5 = (io_debugAddr == 8'h1a);
-  assign when_PlluUnit_l495_6 = (io_debugAddr == 8'h1c);
-  assign when_PlluUnit_l495_7 = (io_debugAddr == 8'h1e);
-  assign when_PlluUnit_l495_8 = (io_debugAddr == 8'h20);
-  assign when_PlluUnit_l495_9 = (io_debugAddr == 8'h22);
-  assign when_PlluUnit_l495_10 = (io_debugAddr == 8'h24);
-  assign when_PlluUnit_l495_11 = (io_debugAddr == 8'h26);
-  assign when_PlluUnit_l495_12 = (io_debugAddr == 8'h28);
-  assign when_PlluUnit_l495_13 = (io_debugAddr == 8'h2a);
-  assign when_PlluUnit_l495_14 = (io_debugAddr == 8'h2c);
-  assign when_PlluUnit_l495_15 = (io_debugAddr == 8'h2e);
+  assign when_PlluUnit_l503 = (io_debugAddr == 8'h10);
+  assign when_PlluUnit_l503_1 = (io_debugAddr == 8'h12);
+  assign when_PlluUnit_l503_2 = (io_debugAddr == 8'h14);
+  assign when_PlluUnit_l503_3 = (io_debugAddr == 8'h16);
+  assign when_PlluUnit_l503_4 = (io_debugAddr == 8'h18);
+  assign when_PlluUnit_l503_5 = (io_debugAddr == 8'h1a);
+  assign when_PlluUnit_l503_6 = (io_debugAddr == 8'h1c);
+  assign when_PlluUnit_l503_7 = (io_debugAddr == 8'h1e);
+  assign when_PlluUnit_l503_8 = (io_debugAddr == 8'h20);
+  assign when_PlluUnit_l503_9 = (io_debugAddr == 8'h22);
+  assign when_PlluUnit_l503_10 = (io_debugAddr == 8'h24);
+  assign when_PlluUnit_l503_11 = (io_debugAddr == 8'h26);
+  assign when_PlluUnit_l503_12 = (io_debugAddr == 8'h28);
+  assign when_PlluUnit_l503_13 = (io_debugAddr == 8'h2a);
+  assign when_PlluUnit_l503_14 = (io_debugAddr == 8'h2c);
+  assign when_PlluUnit_l503_15 = (io_debugAddr == 8'h2e);
   assign io_debugRdData = dbgRdData;
-  assign when_PlluUnit_l540 = (io_debugAddr == 8'h90);
-  assign when_PlluUnit_l540_1 = (io_debugAddr == 8'h92);
-  assign when_PlluUnit_l540_2 = (io_debugAddr == 8'h94);
-  assign when_PlluUnit_l540_3 = (io_debugAddr == 8'h96);
-  assign when_PlluUnit_l540_4 = (io_debugAddr == 8'h98);
-  assign when_PlluUnit_l540_5 = (io_debugAddr == 8'h9a);
-  assign when_PlluUnit_l540_6 = (io_debugAddr == 8'h9c);
-  assign when_PlluUnit_l540_7 = (io_debugAddr == 8'h9e);
+  assign when_PlluUnit_l548 = (io_debugAddr == 8'h90);
+  assign when_PlluUnit_l548_1 = (io_debugAddr == 8'h92);
+  assign when_PlluUnit_l548_2 = (io_debugAddr == 8'h94);
+  assign when_PlluUnit_l548_3 = (io_debugAddr == 8'h96);
+  assign when_PlluUnit_l548_4 = (io_debugAddr == 8'h98);
+  assign when_PlluUnit_l548_5 = (io_debugAddr == 8'h9a);
+  assign when_PlluUnit_l548_6 = (io_debugAddr == 8'h9c);
+  assign when_PlluUnit_l548_7 = (io_debugAddr == 8'h9e);
   assign io_busy = (! seq_io_halted);
   assign io_halted = seq_io_halted;
   assign io_error = errorReg;
@@ -14239,6 +14280,8 @@ module PlluUnit_2 (
       ctrCycles <= 32'h0;
       ctrMac <= 32'h0;
       ctrStallDma <= 32'h0;
+      ctrStallMsg <= 32'h0;
+      ctrStallBar <= 32'h0;
       ctrAlive <= 32'h0;
       errorReg <= 8'h0;
       debugHalt <= 1'b0;
@@ -14279,10 +14322,16 @@ module PlluUnit_2 (
       if(macArray_4_io_busy) begin
         ctrMac <= (ctrMac + 32'h00000001);
       end
-      if(seq_io_stalled) begin
+      if(when_PlluUnit_l409) begin
         ctrStallDma <= (ctrStallDma + 32'h00000001);
       end
-      if(when_PlluUnit_l410) begin
+      if(when_PlluUnit_l412) begin
+        ctrStallMsg <= (ctrStallMsg + 32'h00000001);
+      end
+      if(when_PlluUnit_l415) begin
+        ctrStallBar <= (ctrStallBar + 32'h00000001);
+      end
+      if(when_PlluUnit_l418) begin
         ctrAlive <= (ctrAlive + 32'h00000001);
       end
       if(seq_io_errorIllegalInst) begin
@@ -14408,6 +14457,7 @@ module PlluUnit_1 (
   reg        [15:0]   msgInterface_4_io_route_config;
   wire                seq_io_halted;
   wire                seq_io_stalled;
+  wire       [2:0]    seq_io_stallType;
   wire                seq_io_errorIllegalInst;
   wire       [7:0]    seq_io_debugPc;
   wire       [15:0]   seq_io_debugRegs_0;
@@ -14579,8 +14629,8 @@ module PlluUnit_1 (
   reg        [31:0]   ctrCycles;
   reg        [31:0]   ctrMac;
   reg        [31:0]   ctrStallDma;
-  wire       [31:0]   ctrStallMsg;
-  wire       [31:0]   ctrStallBar;
+  reg        [31:0]   ctrStallMsg;
+  reg        [31:0]   ctrStallBar;
   reg        [31:0]   ctrAlive;
   reg        [7:0]    errorReg;
   reg                 debugHalt;
@@ -14601,32 +14651,35 @@ module PlluUnit_1 (
   reg        [7:0]    feedbackConfig;
   reg        [3:0]    computeDoneBits;
   wire                when_PlluUnit_l399;
-  wire                when_PlluUnit_l410;
+  wire                when_PlluUnit_l409;
+  wire                when_PlluUnit_l412;
+  wire                when_PlluUnit_l415;
+  wire                when_PlluUnit_l418;
   reg        [31:0]   dbgRdData;
-  wire                when_PlluUnit_l495;
-  wire                when_PlluUnit_l495_1;
-  wire                when_PlluUnit_l495_2;
-  wire                when_PlluUnit_l495_3;
-  wire                when_PlluUnit_l495_4;
-  wire                when_PlluUnit_l495_5;
-  wire                when_PlluUnit_l495_6;
-  wire                when_PlluUnit_l495_7;
-  wire                when_PlluUnit_l495_8;
-  wire                when_PlluUnit_l495_9;
-  wire                when_PlluUnit_l495_10;
-  wire                when_PlluUnit_l495_11;
-  wire                when_PlluUnit_l495_12;
-  wire                when_PlluUnit_l495_13;
-  wire                when_PlluUnit_l495_14;
-  wire                when_PlluUnit_l495_15;
-  wire                when_PlluUnit_l540;
-  wire                when_PlluUnit_l540_1;
-  wire                when_PlluUnit_l540_2;
-  wire                when_PlluUnit_l540_3;
-  wire                when_PlluUnit_l540_4;
-  wire                when_PlluUnit_l540_5;
-  wire                when_PlluUnit_l540_6;
-  wire                when_PlluUnit_l540_7;
+  wire                when_PlluUnit_l503;
+  wire                when_PlluUnit_l503_1;
+  wire                when_PlluUnit_l503_2;
+  wire                when_PlluUnit_l503_3;
+  wire                when_PlluUnit_l503_4;
+  wire                when_PlluUnit_l503_5;
+  wire                when_PlluUnit_l503_6;
+  wire                when_PlluUnit_l503_7;
+  wire                when_PlluUnit_l503_8;
+  wire                when_PlluUnit_l503_9;
+  wire                when_PlluUnit_l503_10;
+  wire                when_PlluUnit_l503_11;
+  wire                when_PlluUnit_l503_12;
+  wire                when_PlluUnit_l503_13;
+  wire                when_PlluUnit_l503_14;
+  wire                when_PlluUnit_l503_15;
+  wire                when_PlluUnit_l548;
+  wire                when_PlluUnit_l548_1;
+  wire                when_PlluUnit_l548_2;
+  wire                when_PlluUnit_l548_3;
+  wire                when_PlluUnit_l548_4;
+  wire                when_PlluUnit_l548_5;
+  wire                when_PlluUnit_l548_6;
+  wire                when_PlluUnit_l548_7;
 
   assign _zz_macAddrMux = (seq_io_mac_weightAddr + 16'h0010);
   assign _zz_dbgRdData = seq_io_debugPc;
@@ -14652,6 +14705,7 @@ module PlluUnit_1 (
     .io_start                (seq_io_start                      ), //i
     .io_halted               (seq_io_halted                     ), //o
     .io_stalled              (seq_io_stalled                    ), //o
+    .io_stallType            (seq_io_stallType[2:0]             ), //o
     .io_errorIllegalInst     (seq_io_errorIllegalInst           ), //o
     .io_iramWr               (seq_io_iramWr                     ), //i
     .io_iramWrAddr           (seq_io_iramWrAddr[7:0]            ), //i
@@ -14916,8 +14970,6 @@ module PlluUnit_1 (
     .clk                 (clk                                    ), //i
     .reset               (reset                                  )  //i
   );
-  assign ctrStallMsg = 32'h0;
-  assign ctrStallBar = 32'h0;
   assign seq_io_start = (io_start || debugRun);
   always @(*) begin
     seq_io_iramWr = 1'b0;
@@ -15019,28 +15071,28 @@ module PlluUnit_1 (
   always @(*) begin
     msgInterface_4_io_route_wr = seq_io_config_configMsg;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l540) begin
+      if(when_PlluUnit_l548) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l540_1) begin
+      if(when_PlluUnit_l548_1) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l540_2) begin
+      if(when_PlluUnit_l548_2) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l540_3) begin
+      if(when_PlluUnit_l548_3) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l540_4) begin
+      if(when_PlluUnit_l548_4) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l540_5) begin
+      if(when_PlluUnit_l548_5) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l540_6) begin
+      if(when_PlluUnit_l548_6) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l540_7) begin
+      if(when_PlluUnit_l548_7) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
     end
@@ -15049,28 +15101,28 @@ module PlluUnit_1 (
   always @(*) begin
     msgInterface_4_io_route_entry = seq_io_config_msgEntry;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l540) begin
+      if(when_PlluUnit_l548) begin
         msgInterface_4_io_route_entry = 3'b000;
       end
-      if(when_PlluUnit_l540_1) begin
+      if(when_PlluUnit_l548_1) begin
         msgInterface_4_io_route_entry = 3'b001;
       end
-      if(when_PlluUnit_l540_2) begin
+      if(when_PlluUnit_l548_2) begin
         msgInterface_4_io_route_entry = 3'b010;
       end
-      if(when_PlluUnit_l540_3) begin
+      if(when_PlluUnit_l548_3) begin
         msgInterface_4_io_route_entry = 3'b011;
       end
-      if(when_PlluUnit_l540_4) begin
+      if(when_PlluUnit_l548_4) begin
         msgInterface_4_io_route_entry = 3'b100;
       end
-      if(when_PlluUnit_l540_5) begin
+      if(when_PlluUnit_l548_5) begin
         msgInterface_4_io_route_entry = 3'b101;
       end
-      if(when_PlluUnit_l540_6) begin
+      if(when_PlluUnit_l548_6) begin
         msgInterface_4_io_route_entry = 3'b110;
       end
-      if(when_PlluUnit_l540_7) begin
+      if(when_PlluUnit_l548_7) begin
         msgInterface_4_io_route_entry = 3'b111;
       end
     end
@@ -15079,28 +15131,28 @@ module PlluUnit_1 (
   always @(*) begin
     msgInterface_4_io_route_config = seq_io_config_msgConfig;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l540) begin
+      if(when_PlluUnit_l548) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l540_1) begin
+      if(when_PlluUnit_l548_1) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l540_2) begin
+      if(when_PlluUnit_l548_2) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l540_3) begin
+      if(when_PlluUnit_l548_3) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l540_4) begin
+      if(when_PlluUnit_l548_4) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l540_5) begin
+      if(when_PlluUnit_l548_5) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l540_6) begin
+      if(when_PlluUnit_l548_6) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l540_7) begin
+      if(when_PlluUnit_l548_7) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
     end
@@ -15115,7 +15167,10 @@ module PlluUnit_1 (
   end
 
   assign when_PlluUnit_l399 = (! seq_io_halted);
-  assign when_PlluUnit_l410 = (! seq_io_halted);
+  assign when_PlluUnit_l409 = (((seq_io_stallType == 3'b001) || (seq_io_stallType == 3'b010)) || (seq_io_stallType == 3'b101));
+  assign when_PlluUnit_l412 = (seq_io_stallType == 3'b011);
+  assign when_PlluUnit_l415 = (seq_io_stallType == 3'b100);
+  assign when_PlluUnit_l418 = (! seq_io_halted);
   always @(*) begin
     dbgRdData = 32'h0;
     case(io_debugAddr)
@@ -15168,81 +15223,81 @@ module PlluUnit_1 (
       default : begin
       end
     endcase
-    if(when_PlluUnit_l495) begin
+    if(when_PlluUnit_l503) begin
       dbgRdData = {16'd0, _zz_dbgRdData_2};
     end
-    if(when_PlluUnit_l495_1) begin
+    if(when_PlluUnit_l503_1) begin
       dbgRdData = {16'd0, _zz_dbgRdData_3};
     end
-    if(when_PlluUnit_l495_2) begin
+    if(when_PlluUnit_l503_2) begin
       dbgRdData = {16'd0, _zz_dbgRdData_4};
     end
-    if(when_PlluUnit_l495_3) begin
+    if(when_PlluUnit_l503_3) begin
       dbgRdData = {16'd0, _zz_dbgRdData_5};
     end
-    if(when_PlluUnit_l495_4) begin
+    if(when_PlluUnit_l503_4) begin
       dbgRdData = {16'd0, _zz_dbgRdData_6};
     end
-    if(when_PlluUnit_l495_5) begin
+    if(when_PlluUnit_l503_5) begin
       dbgRdData = {16'd0, _zz_dbgRdData_7};
     end
-    if(when_PlluUnit_l495_6) begin
+    if(when_PlluUnit_l503_6) begin
       dbgRdData = {16'd0, _zz_dbgRdData_8};
     end
-    if(when_PlluUnit_l495_7) begin
+    if(when_PlluUnit_l503_7) begin
       dbgRdData = {16'd0, _zz_dbgRdData_9};
     end
-    if(when_PlluUnit_l495_8) begin
+    if(when_PlluUnit_l503_8) begin
       dbgRdData = {16'd0, _zz_dbgRdData_10};
     end
-    if(when_PlluUnit_l495_9) begin
+    if(when_PlluUnit_l503_9) begin
       dbgRdData = {16'd0, _zz_dbgRdData_11};
     end
-    if(when_PlluUnit_l495_10) begin
+    if(when_PlluUnit_l503_10) begin
       dbgRdData = {16'd0, _zz_dbgRdData_12};
     end
-    if(when_PlluUnit_l495_11) begin
+    if(when_PlluUnit_l503_11) begin
       dbgRdData = {16'd0, _zz_dbgRdData_13};
     end
-    if(when_PlluUnit_l495_12) begin
+    if(when_PlluUnit_l503_12) begin
       dbgRdData = {16'd0, _zz_dbgRdData_14};
     end
-    if(when_PlluUnit_l495_13) begin
+    if(when_PlluUnit_l503_13) begin
       dbgRdData = {16'd0, _zz_dbgRdData_15};
     end
-    if(when_PlluUnit_l495_14) begin
+    if(when_PlluUnit_l503_14) begin
       dbgRdData = {16'd0, _zz_dbgRdData_16};
     end
-    if(when_PlluUnit_l495_15) begin
+    if(when_PlluUnit_l503_15) begin
       dbgRdData = {16'd0, _zz_dbgRdData_17};
     end
   end
 
-  assign when_PlluUnit_l495 = (io_debugAddr == 8'h10);
-  assign when_PlluUnit_l495_1 = (io_debugAddr == 8'h12);
-  assign when_PlluUnit_l495_2 = (io_debugAddr == 8'h14);
-  assign when_PlluUnit_l495_3 = (io_debugAddr == 8'h16);
-  assign when_PlluUnit_l495_4 = (io_debugAddr == 8'h18);
-  assign when_PlluUnit_l495_5 = (io_debugAddr == 8'h1a);
-  assign when_PlluUnit_l495_6 = (io_debugAddr == 8'h1c);
-  assign when_PlluUnit_l495_7 = (io_debugAddr == 8'h1e);
-  assign when_PlluUnit_l495_8 = (io_debugAddr == 8'h20);
-  assign when_PlluUnit_l495_9 = (io_debugAddr == 8'h22);
-  assign when_PlluUnit_l495_10 = (io_debugAddr == 8'h24);
-  assign when_PlluUnit_l495_11 = (io_debugAddr == 8'h26);
-  assign when_PlluUnit_l495_12 = (io_debugAddr == 8'h28);
-  assign when_PlluUnit_l495_13 = (io_debugAddr == 8'h2a);
-  assign when_PlluUnit_l495_14 = (io_debugAddr == 8'h2c);
-  assign when_PlluUnit_l495_15 = (io_debugAddr == 8'h2e);
+  assign when_PlluUnit_l503 = (io_debugAddr == 8'h10);
+  assign when_PlluUnit_l503_1 = (io_debugAddr == 8'h12);
+  assign when_PlluUnit_l503_2 = (io_debugAddr == 8'h14);
+  assign when_PlluUnit_l503_3 = (io_debugAddr == 8'h16);
+  assign when_PlluUnit_l503_4 = (io_debugAddr == 8'h18);
+  assign when_PlluUnit_l503_5 = (io_debugAddr == 8'h1a);
+  assign when_PlluUnit_l503_6 = (io_debugAddr == 8'h1c);
+  assign when_PlluUnit_l503_7 = (io_debugAddr == 8'h1e);
+  assign when_PlluUnit_l503_8 = (io_debugAddr == 8'h20);
+  assign when_PlluUnit_l503_9 = (io_debugAddr == 8'h22);
+  assign when_PlluUnit_l503_10 = (io_debugAddr == 8'h24);
+  assign when_PlluUnit_l503_11 = (io_debugAddr == 8'h26);
+  assign when_PlluUnit_l503_12 = (io_debugAddr == 8'h28);
+  assign when_PlluUnit_l503_13 = (io_debugAddr == 8'h2a);
+  assign when_PlluUnit_l503_14 = (io_debugAddr == 8'h2c);
+  assign when_PlluUnit_l503_15 = (io_debugAddr == 8'h2e);
   assign io_debugRdData = dbgRdData;
-  assign when_PlluUnit_l540 = (io_debugAddr == 8'h90);
-  assign when_PlluUnit_l540_1 = (io_debugAddr == 8'h92);
-  assign when_PlluUnit_l540_2 = (io_debugAddr == 8'h94);
-  assign when_PlluUnit_l540_3 = (io_debugAddr == 8'h96);
-  assign when_PlluUnit_l540_4 = (io_debugAddr == 8'h98);
-  assign when_PlluUnit_l540_5 = (io_debugAddr == 8'h9a);
-  assign when_PlluUnit_l540_6 = (io_debugAddr == 8'h9c);
-  assign when_PlluUnit_l540_7 = (io_debugAddr == 8'h9e);
+  assign when_PlluUnit_l548 = (io_debugAddr == 8'h90);
+  assign when_PlluUnit_l548_1 = (io_debugAddr == 8'h92);
+  assign when_PlluUnit_l548_2 = (io_debugAddr == 8'h94);
+  assign when_PlluUnit_l548_3 = (io_debugAddr == 8'h96);
+  assign when_PlluUnit_l548_4 = (io_debugAddr == 8'h98);
+  assign when_PlluUnit_l548_5 = (io_debugAddr == 8'h9a);
+  assign when_PlluUnit_l548_6 = (io_debugAddr == 8'h9c);
+  assign when_PlluUnit_l548_7 = (io_debugAddr == 8'h9e);
   assign io_busy = (! seq_io_halted);
   assign io_halted = seq_io_halted;
   assign io_error = errorReg;
@@ -15256,6 +15311,8 @@ module PlluUnit_1 (
       ctrCycles <= 32'h0;
       ctrMac <= 32'h0;
       ctrStallDma <= 32'h0;
+      ctrStallMsg <= 32'h0;
+      ctrStallBar <= 32'h0;
       ctrAlive <= 32'h0;
       errorReg <= 8'h0;
       debugHalt <= 1'b0;
@@ -15296,10 +15353,16 @@ module PlluUnit_1 (
       if(macArray_4_io_busy) begin
         ctrMac <= (ctrMac + 32'h00000001);
       end
-      if(seq_io_stalled) begin
+      if(when_PlluUnit_l409) begin
         ctrStallDma <= (ctrStallDma + 32'h00000001);
       end
-      if(when_PlluUnit_l410) begin
+      if(when_PlluUnit_l412) begin
+        ctrStallMsg <= (ctrStallMsg + 32'h00000001);
+      end
+      if(when_PlluUnit_l415) begin
+        ctrStallBar <= (ctrStallBar + 32'h00000001);
+      end
+      if(when_PlluUnit_l418) begin
         ctrAlive <= (ctrAlive + 32'h00000001);
       end
       if(seq_io_errorIllegalInst) begin
@@ -15425,6 +15488,7 @@ module PlluUnit (
   reg        [15:0]   msgInterface_4_io_route_config;
   wire                seq_io_halted;
   wire                seq_io_stalled;
+  wire       [2:0]    seq_io_stallType;
   wire                seq_io_errorIllegalInst;
   wire       [7:0]    seq_io_debugPc;
   wire       [15:0]   seq_io_debugRegs_0;
@@ -15596,8 +15660,8 @@ module PlluUnit (
   reg        [31:0]   ctrCycles;
   reg        [31:0]   ctrMac;
   reg        [31:0]   ctrStallDma;
-  wire       [31:0]   ctrStallMsg;
-  wire       [31:0]   ctrStallBar;
+  reg        [31:0]   ctrStallMsg;
+  reg        [31:0]   ctrStallBar;
   reg        [31:0]   ctrAlive;
   reg        [7:0]    errorReg;
   reg                 debugHalt;
@@ -15618,32 +15682,35 @@ module PlluUnit (
   reg        [7:0]    feedbackConfig;
   reg        [3:0]    computeDoneBits;
   wire                when_PlluUnit_l399;
-  wire                when_PlluUnit_l410;
+  wire                when_PlluUnit_l409;
+  wire                when_PlluUnit_l412;
+  wire                when_PlluUnit_l415;
+  wire                when_PlluUnit_l418;
   reg        [31:0]   dbgRdData;
-  wire                when_PlluUnit_l495;
-  wire                when_PlluUnit_l495_1;
-  wire                when_PlluUnit_l495_2;
-  wire                when_PlluUnit_l495_3;
-  wire                when_PlluUnit_l495_4;
-  wire                when_PlluUnit_l495_5;
-  wire                when_PlluUnit_l495_6;
-  wire                when_PlluUnit_l495_7;
-  wire                when_PlluUnit_l495_8;
-  wire                when_PlluUnit_l495_9;
-  wire                when_PlluUnit_l495_10;
-  wire                when_PlluUnit_l495_11;
-  wire                when_PlluUnit_l495_12;
-  wire                when_PlluUnit_l495_13;
-  wire                when_PlluUnit_l495_14;
-  wire                when_PlluUnit_l495_15;
-  wire                when_PlluUnit_l540;
-  wire                when_PlluUnit_l540_1;
-  wire                when_PlluUnit_l540_2;
-  wire                when_PlluUnit_l540_3;
-  wire                when_PlluUnit_l540_4;
-  wire                when_PlluUnit_l540_5;
-  wire                when_PlluUnit_l540_6;
-  wire                when_PlluUnit_l540_7;
+  wire                when_PlluUnit_l503;
+  wire                when_PlluUnit_l503_1;
+  wire                when_PlluUnit_l503_2;
+  wire                when_PlluUnit_l503_3;
+  wire                when_PlluUnit_l503_4;
+  wire                when_PlluUnit_l503_5;
+  wire                when_PlluUnit_l503_6;
+  wire                when_PlluUnit_l503_7;
+  wire                when_PlluUnit_l503_8;
+  wire                when_PlluUnit_l503_9;
+  wire                when_PlluUnit_l503_10;
+  wire                when_PlluUnit_l503_11;
+  wire                when_PlluUnit_l503_12;
+  wire                when_PlluUnit_l503_13;
+  wire                when_PlluUnit_l503_14;
+  wire                when_PlluUnit_l503_15;
+  wire                when_PlluUnit_l548;
+  wire                when_PlluUnit_l548_1;
+  wire                when_PlluUnit_l548_2;
+  wire                when_PlluUnit_l548_3;
+  wire                when_PlluUnit_l548_4;
+  wire                when_PlluUnit_l548_5;
+  wire                when_PlluUnit_l548_6;
+  wire                when_PlluUnit_l548_7;
 
   assign _zz_macAddrMux = (seq_io_mac_weightAddr + 16'h0010);
   assign _zz_dbgRdData = seq_io_debugPc;
@@ -15669,6 +15736,7 @@ module PlluUnit (
     .io_start                (seq_io_start                      ), //i
     .io_halted               (seq_io_halted                     ), //o
     .io_stalled              (seq_io_stalled                    ), //o
+    .io_stallType            (seq_io_stallType[2:0]             ), //o
     .io_errorIllegalInst     (seq_io_errorIllegalInst           ), //o
     .io_iramWr               (seq_io_iramWr                     ), //i
     .io_iramWrAddr           (seq_io_iramWrAddr[7:0]            ), //i
@@ -15933,8 +16001,6 @@ module PlluUnit (
     .clk                 (clk                                    ), //i
     .reset               (reset                                  )  //i
   );
-  assign ctrStallMsg = 32'h0;
-  assign ctrStallBar = 32'h0;
   assign seq_io_start = (io_start || debugRun);
   always @(*) begin
     seq_io_iramWr = 1'b0;
@@ -16036,28 +16102,28 @@ module PlluUnit (
   always @(*) begin
     msgInterface_4_io_route_wr = seq_io_config_configMsg;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l540) begin
+      if(when_PlluUnit_l548) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l540_1) begin
+      if(when_PlluUnit_l548_1) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l540_2) begin
+      if(when_PlluUnit_l548_2) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l540_3) begin
+      if(when_PlluUnit_l548_3) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l540_4) begin
+      if(when_PlluUnit_l548_4) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l540_5) begin
+      if(when_PlluUnit_l548_5) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l540_6) begin
+      if(when_PlluUnit_l548_6) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l540_7) begin
+      if(when_PlluUnit_l548_7) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
     end
@@ -16066,28 +16132,28 @@ module PlluUnit (
   always @(*) begin
     msgInterface_4_io_route_entry = seq_io_config_msgEntry;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l540) begin
+      if(when_PlluUnit_l548) begin
         msgInterface_4_io_route_entry = 3'b000;
       end
-      if(when_PlluUnit_l540_1) begin
+      if(when_PlluUnit_l548_1) begin
         msgInterface_4_io_route_entry = 3'b001;
       end
-      if(when_PlluUnit_l540_2) begin
+      if(when_PlluUnit_l548_2) begin
         msgInterface_4_io_route_entry = 3'b010;
       end
-      if(when_PlluUnit_l540_3) begin
+      if(when_PlluUnit_l548_3) begin
         msgInterface_4_io_route_entry = 3'b011;
       end
-      if(when_PlluUnit_l540_4) begin
+      if(when_PlluUnit_l548_4) begin
         msgInterface_4_io_route_entry = 3'b100;
       end
-      if(when_PlluUnit_l540_5) begin
+      if(when_PlluUnit_l548_5) begin
         msgInterface_4_io_route_entry = 3'b101;
       end
-      if(when_PlluUnit_l540_6) begin
+      if(when_PlluUnit_l548_6) begin
         msgInterface_4_io_route_entry = 3'b110;
       end
-      if(when_PlluUnit_l540_7) begin
+      if(when_PlluUnit_l548_7) begin
         msgInterface_4_io_route_entry = 3'b111;
       end
     end
@@ -16096,28 +16162,28 @@ module PlluUnit (
   always @(*) begin
     msgInterface_4_io_route_config = seq_io_config_msgConfig;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l540) begin
+      if(when_PlluUnit_l548) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l540_1) begin
+      if(when_PlluUnit_l548_1) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l540_2) begin
+      if(when_PlluUnit_l548_2) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l540_3) begin
+      if(when_PlluUnit_l548_3) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l540_4) begin
+      if(when_PlluUnit_l548_4) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l540_5) begin
+      if(when_PlluUnit_l548_5) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l540_6) begin
+      if(when_PlluUnit_l548_6) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l540_7) begin
+      if(when_PlluUnit_l548_7) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
     end
@@ -16132,7 +16198,10 @@ module PlluUnit (
   end
 
   assign when_PlluUnit_l399 = (! seq_io_halted);
-  assign when_PlluUnit_l410 = (! seq_io_halted);
+  assign when_PlluUnit_l409 = (((seq_io_stallType == 3'b001) || (seq_io_stallType == 3'b010)) || (seq_io_stallType == 3'b101));
+  assign when_PlluUnit_l412 = (seq_io_stallType == 3'b011);
+  assign when_PlluUnit_l415 = (seq_io_stallType == 3'b100);
+  assign when_PlluUnit_l418 = (! seq_io_halted);
   always @(*) begin
     dbgRdData = 32'h0;
     case(io_debugAddr)
@@ -16185,81 +16254,81 @@ module PlluUnit (
       default : begin
       end
     endcase
-    if(when_PlluUnit_l495) begin
+    if(when_PlluUnit_l503) begin
       dbgRdData = {16'd0, _zz_dbgRdData_2};
     end
-    if(when_PlluUnit_l495_1) begin
+    if(when_PlluUnit_l503_1) begin
       dbgRdData = {16'd0, _zz_dbgRdData_3};
     end
-    if(when_PlluUnit_l495_2) begin
+    if(when_PlluUnit_l503_2) begin
       dbgRdData = {16'd0, _zz_dbgRdData_4};
     end
-    if(when_PlluUnit_l495_3) begin
+    if(when_PlluUnit_l503_3) begin
       dbgRdData = {16'd0, _zz_dbgRdData_5};
     end
-    if(when_PlluUnit_l495_4) begin
+    if(when_PlluUnit_l503_4) begin
       dbgRdData = {16'd0, _zz_dbgRdData_6};
     end
-    if(when_PlluUnit_l495_5) begin
+    if(when_PlluUnit_l503_5) begin
       dbgRdData = {16'd0, _zz_dbgRdData_7};
     end
-    if(when_PlluUnit_l495_6) begin
+    if(when_PlluUnit_l503_6) begin
       dbgRdData = {16'd0, _zz_dbgRdData_8};
     end
-    if(when_PlluUnit_l495_7) begin
+    if(when_PlluUnit_l503_7) begin
       dbgRdData = {16'd0, _zz_dbgRdData_9};
     end
-    if(when_PlluUnit_l495_8) begin
+    if(when_PlluUnit_l503_8) begin
       dbgRdData = {16'd0, _zz_dbgRdData_10};
     end
-    if(when_PlluUnit_l495_9) begin
+    if(when_PlluUnit_l503_9) begin
       dbgRdData = {16'd0, _zz_dbgRdData_11};
     end
-    if(when_PlluUnit_l495_10) begin
+    if(when_PlluUnit_l503_10) begin
       dbgRdData = {16'd0, _zz_dbgRdData_12};
     end
-    if(when_PlluUnit_l495_11) begin
+    if(when_PlluUnit_l503_11) begin
       dbgRdData = {16'd0, _zz_dbgRdData_13};
     end
-    if(when_PlluUnit_l495_12) begin
+    if(when_PlluUnit_l503_12) begin
       dbgRdData = {16'd0, _zz_dbgRdData_14};
     end
-    if(when_PlluUnit_l495_13) begin
+    if(when_PlluUnit_l503_13) begin
       dbgRdData = {16'd0, _zz_dbgRdData_15};
     end
-    if(when_PlluUnit_l495_14) begin
+    if(when_PlluUnit_l503_14) begin
       dbgRdData = {16'd0, _zz_dbgRdData_16};
     end
-    if(when_PlluUnit_l495_15) begin
+    if(when_PlluUnit_l503_15) begin
       dbgRdData = {16'd0, _zz_dbgRdData_17};
     end
   end
 
-  assign when_PlluUnit_l495 = (io_debugAddr == 8'h10);
-  assign when_PlluUnit_l495_1 = (io_debugAddr == 8'h12);
-  assign when_PlluUnit_l495_2 = (io_debugAddr == 8'h14);
-  assign when_PlluUnit_l495_3 = (io_debugAddr == 8'h16);
-  assign when_PlluUnit_l495_4 = (io_debugAddr == 8'h18);
-  assign when_PlluUnit_l495_5 = (io_debugAddr == 8'h1a);
-  assign when_PlluUnit_l495_6 = (io_debugAddr == 8'h1c);
-  assign when_PlluUnit_l495_7 = (io_debugAddr == 8'h1e);
-  assign when_PlluUnit_l495_8 = (io_debugAddr == 8'h20);
-  assign when_PlluUnit_l495_9 = (io_debugAddr == 8'h22);
-  assign when_PlluUnit_l495_10 = (io_debugAddr == 8'h24);
-  assign when_PlluUnit_l495_11 = (io_debugAddr == 8'h26);
-  assign when_PlluUnit_l495_12 = (io_debugAddr == 8'h28);
-  assign when_PlluUnit_l495_13 = (io_debugAddr == 8'h2a);
-  assign when_PlluUnit_l495_14 = (io_debugAddr == 8'h2c);
-  assign when_PlluUnit_l495_15 = (io_debugAddr == 8'h2e);
+  assign when_PlluUnit_l503 = (io_debugAddr == 8'h10);
+  assign when_PlluUnit_l503_1 = (io_debugAddr == 8'h12);
+  assign when_PlluUnit_l503_2 = (io_debugAddr == 8'h14);
+  assign when_PlluUnit_l503_3 = (io_debugAddr == 8'h16);
+  assign when_PlluUnit_l503_4 = (io_debugAddr == 8'h18);
+  assign when_PlluUnit_l503_5 = (io_debugAddr == 8'h1a);
+  assign when_PlluUnit_l503_6 = (io_debugAddr == 8'h1c);
+  assign when_PlluUnit_l503_7 = (io_debugAddr == 8'h1e);
+  assign when_PlluUnit_l503_8 = (io_debugAddr == 8'h20);
+  assign when_PlluUnit_l503_9 = (io_debugAddr == 8'h22);
+  assign when_PlluUnit_l503_10 = (io_debugAddr == 8'h24);
+  assign when_PlluUnit_l503_11 = (io_debugAddr == 8'h26);
+  assign when_PlluUnit_l503_12 = (io_debugAddr == 8'h28);
+  assign when_PlluUnit_l503_13 = (io_debugAddr == 8'h2a);
+  assign when_PlluUnit_l503_14 = (io_debugAddr == 8'h2c);
+  assign when_PlluUnit_l503_15 = (io_debugAddr == 8'h2e);
   assign io_debugRdData = dbgRdData;
-  assign when_PlluUnit_l540 = (io_debugAddr == 8'h90);
-  assign when_PlluUnit_l540_1 = (io_debugAddr == 8'h92);
-  assign when_PlluUnit_l540_2 = (io_debugAddr == 8'h94);
-  assign when_PlluUnit_l540_3 = (io_debugAddr == 8'h96);
-  assign when_PlluUnit_l540_4 = (io_debugAddr == 8'h98);
-  assign when_PlluUnit_l540_5 = (io_debugAddr == 8'h9a);
-  assign when_PlluUnit_l540_6 = (io_debugAddr == 8'h9c);
-  assign when_PlluUnit_l540_7 = (io_debugAddr == 8'h9e);
+  assign when_PlluUnit_l548 = (io_debugAddr == 8'h90);
+  assign when_PlluUnit_l548_1 = (io_debugAddr == 8'h92);
+  assign when_PlluUnit_l548_2 = (io_debugAddr == 8'h94);
+  assign when_PlluUnit_l548_3 = (io_debugAddr == 8'h96);
+  assign when_PlluUnit_l548_4 = (io_debugAddr == 8'h98);
+  assign when_PlluUnit_l548_5 = (io_debugAddr == 8'h9a);
+  assign when_PlluUnit_l548_6 = (io_debugAddr == 8'h9c);
+  assign when_PlluUnit_l548_7 = (io_debugAddr == 8'h9e);
   assign io_busy = (! seq_io_halted);
   assign io_halted = seq_io_halted;
   assign io_error = errorReg;
@@ -16273,6 +16342,8 @@ module PlluUnit (
       ctrCycles <= 32'h0;
       ctrMac <= 32'h0;
       ctrStallDma <= 32'h0;
+      ctrStallMsg <= 32'h0;
+      ctrStallBar <= 32'h0;
       ctrAlive <= 32'h0;
       errorReg <= 8'h0;
       debugHalt <= 1'b0;
@@ -16313,10 +16384,16 @@ module PlluUnit (
       if(macArray_4_io_busy) begin
         ctrMac <= (ctrMac + 32'h00000001);
       end
-      if(seq_io_stalled) begin
+      if(when_PlluUnit_l409) begin
         ctrStallDma <= (ctrStallDma + 32'h00000001);
       end
-      if(when_PlluUnit_l410) begin
+      if(when_PlluUnit_l412) begin
+        ctrStallMsg <= (ctrStallMsg + 32'h00000001);
+      end
+      if(when_PlluUnit_l415) begin
+        ctrStallBar <= (ctrStallBar + 32'h00000001);
+      end
+      if(when_PlluUnit_l418) begin
         ctrAlive <= (ctrAlive + 32'h00000001);
       end
       if(seq_io_errorIllegalInst) begin
@@ -42676,6 +42753,7 @@ module Sequencer (
   input  wire          io_start,
   output wire          io_halted,
   output wire          io_stalled,
+  output wire [2:0]    io_stallType,
   output wire          io_errorIllegalInst,
   input  wire          io_iramWr,
   input  wire [7:0]    io_iramWrAddr,
@@ -42889,7 +42967,7 @@ module Sequencer (
   wire       [13:0]   _zz_immSext;
   wire       [31:0]   _zz_aluResult;
   wire       [15:0]   _zz_aluResult_1;
-  wire       [15:0]   _zz_when_Sequencer_l412;
+  wire       [15:0]   _zz_when_Sequencer_l414;
   wire       [15:0]   _zz_io_l1_addr;
   wire       [15:0]   _zz_io_l1_addr_1;
   wire       [15:0]   _zz_io_l1_addr_2;
@@ -42931,37 +43009,37 @@ module Sequencer (
   reg        [15:0]   l2L1AddrReg;
   reg                 l2PendingL1Write;
   reg        [7:0]    nextPc;
-  wire                when_Sequencer_l213;
+  wire                when_Sequencer_l215;
   wire                _zz_fetchedInst;
-  wire                when_Sequencer_l223;
+  wire                when_Sequencer_l225;
   reg        [15:0]   immSext;
-  wire                when_Sequencer_l242;
+  wire                when_Sequencer_l244;
   reg        [15:0]   aluResult;
-  wire       [1:0]    switch_Sequencer_l284;
+  wire       [1:0]    switch_Sequencer_l286;
   reg        [15:0]   regWriteData;
   wire       [8:0]    branchOffset;
   reg                 branchTaken;
   reg                 loopJumpBack;
-  wire                when_Sequencer_l348;
-  wire                when_Sequencer_l351;
-  wire                when_Sequencer_l374;
-  wire                when_Sequencer_l392;
-  wire                when_Sequencer_l410;
+  wire                when_Sequencer_l350;
+  wire                when_Sequencer_l353;
+  wire                when_Sequencer_l376;
+  wire                when_Sequencer_l394;
   wire                when_Sequencer_l412;
-  wire                when_Sequencer_l431;
-  wire                when_Sequencer_l438;
+  wire                when_Sequencer_l414;
+  wire                when_Sequencer_l433;
+  wire                when_Sequencer_l440;
   wire       [22:0]   _zz_io_l2_addr;
   wire       [22:0]   _zz_io_l2_addr_1;
-  wire                when_Sequencer_l662;
-  wire                when_Sequencer_l663;
-  wire                when_Sequencer_l697;
-  wire                when_Sequencer_l700;
+  wire                when_Sequencer_l664;
+  wire                when_Sequencer_l665;
+  wire                when_Sequencer_l699;
+  wire                when_Sequencer_l702;
   reg [31:0] iram [0:255];
 
   assign _zz_immSext = decoder_io_decoded_imm;
   assign _zz_aluResult = ($signed(regFile_io_rdata1) * $signed(regFile_io_rdata2));
   assign _zz_aluResult_1 = (regFile_io_rdata1 >>> decoder_io_decoded_imm[3 : 0]);
-  assign _zz_when_Sequencer_l412 = ($signed(regFile_io_rdata2) - $signed(16'h0001));
+  assign _zz_when_Sequencer_l414 = ($signed(regFile_io_rdata2) - $signed(16'h0001));
   assign _zz_io_l1_addr = (regFile_io_rdata1 + _zz_io_l1_addr_1);
   assign _zz_io_l1_addr_1 = {2'd0, decoder_io_decoded_imm};
   assign _zz_io_l1_addr_2 = (regFile_io_rdata1 + _zz_io_l1_addr_3);
@@ -43110,7 +43188,7 @@ module Sequencer (
   assign isStalled = (stallWait != 3'b000);
   always @(*) begin
     io_mac_start = 1'b0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isMacStart) begin
         io_mac_start = 1'b1;
       end
@@ -43119,7 +43197,7 @@ module Sequencer (
 
   always @(*) begin
     io_mac_mode = 2'b00;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isMacConfig) begin
         io_mac_mode = decoder_io_decoded_imm[1 : 0];
       end
@@ -43128,7 +43206,7 @@ module Sequencer (
 
   always @(*) begin
     io_mac_accum = 1'b0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isMacConfig) begin
         io_mac_accum = (|decoder_io_decoded_imm[3 : 2]);
       end
@@ -43137,7 +43215,7 @@ module Sequencer (
 
   always @(*) begin
     io_mac_outputMode = 1'b0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isMacConfig) begin
         io_mac_outputMode = decoder_io_decoded_imm[4];
       end
@@ -43146,7 +43224,7 @@ module Sequencer (
 
   always @(*) begin
     io_mac_weightAddr = 16'h0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isMacStart) begin
         io_mac_weightAddr = (regFile_io_rdata1 <<< 4);
       end
@@ -43155,7 +43233,7 @@ module Sequencer (
 
   always @(*) begin
     io_mac_inputAddr = 16'h0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isMacStart) begin
         io_mac_inputAddr = (regFile_io_rdata2 <<< 4);
       end
@@ -43164,7 +43242,7 @@ module Sequencer (
 
   always @(*) begin
     io_mac_kCount = 14'h0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isMacStart) begin
         io_mac_kCount = decoder_io_decoded_imm;
       end
@@ -43175,7 +43253,7 @@ module Sequencer (
   assign io_mac_scaleAddr = 16'h0;
   always @(*) begin
     io_vec_start = 1'b0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isVecOp) begin
         io_vec_start = 1'b1;
       end
@@ -43184,7 +43262,7 @@ module Sequencer (
 
   always @(*) begin
     io_vec_opcode = 4'b0000;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isVecOp) begin
         io_vec_opcode = decoder_io_decoded_imm[3 : 0];
       end
@@ -43193,7 +43271,7 @@ module Sequencer (
 
   always @(*) begin
     io_vec_laneMask = 8'h0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isVecOp) begin
         io_vec_laneMask = {4'd0, _zz_io_vec_laneMask};
       end
@@ -43202,7 +43280,7 @@ module Sequencer (
 
   always @(*) begin
     io_vec_outAddr = 16'h0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isVecOp) begin
         io_vec_outAddr = (regFile_io_rdata3 <<< 4);
       end
@@ -43211,7 +43289,7 @@ module Sequencer (
 
   always @(*) begin
     io_vec_aAddr = 16'h0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isVecOp) begin
         io_vec_aAddr = (regFile_io_rdata1 <<< 4);
       end
@@ -43220,7 +43298,7 @@ module Sequencer (
 
   always @(*) begin
     io_vec_bAddr = 16'h0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isVecOp) begin
         io_vec_bAddr = (regFile_io_rdata2 <<< 4);
       end
@@ -43229,7 +43307,7 @@ module Sequencer (
 
   always @(*) begin
     io_lut_exec = 1'b0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isLutExec) begin
         io_lut_exec = 1'b1;
       end
@@ -43239,7 +43317,7 @@ module Sequencer (
   assign io_lut_load = 1'b0;
   always @(*) begin
     io_lut_inAddr = 16'h0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isLutExec) begin
         io_lut_inAddr = (regFile_io_rdata1 <<< 4);
       end
@@ -43248,7 +43326,7 @@ module Sequencer (
 
   always @(*) begin
     io_lut_outAddr = 16'h0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isLutExec) begin
         io_lut_outAddr = (regFile_io_rdata3 <<< 4);
       end
@@ -43257,7 +43335,7 @@ module Sequencer (
 
   always @(*) begin
     io_lut_count = 8'h0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isLutExec) begin
         io_lut_count = decoder_io_decoded_imm[7 : 0];
       end
@@ -43268,7 +43346,7 @@ module Sequencer (
   assign io_lut_loadCount = 8'h0;
   always @(*) begin
     io_reduce_start = 1'b0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isReduceOp) begin
         io_reduce_start = 1'b1;
       end
@@ -43277,7 +43355,7 @@ module Sequencer (
 
   always @(*) begin
     io_reduce_op = 3'b000;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isReduceOp) begin
         io_reduce_op = decoder_io_decoded_imm[2 : 0];
       end
@@ -43286,7 +43364,7 @@ module Sequencer (
 
   always @(*) begin
     io_reduce_length = 4'b0000;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isReduceOp) begin
         io_reduce_length = decoder_io_decoded_imm[6 : 3];
       end
@@ -43295,7 +43373,7 @@ module Sequencer (
 
   always @(*) begin
     io_reduce_srcAddr = 16'h0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isReduceOp) begin
         io_reduce_srcAddr = (regFile_io_rdata1 <<< 4);
       end
@@ -43304,7 +43382,7 @@ module Sequencer (
 
   always @(*) begin
     io_reduce_dstReg = 4'b0000;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isReduceOp) begin
         io_reduce_dstReg = decoder_io_decoded_dst;
       end
@@ -43313,7 +43391,7 @@ module Sequencer (
 
   always @(*) begin
     io_pq_push = 1'b0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isPqPush) begin
         io_pq_push = 1'b1;
       end
@@ -43322,7 +43400,7 @@ module Sequencer (
 
   always @(*) begin
     io_pq_pop = 1'b0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isPqPop) begin
         io_pq_pop = 1'b1;
       end
@@ -43331,7 +43409,7 @@ module Sequencer (
 
   always @(*) begin
     io_pq_reset = 1'b0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isPqReset) begin
         io_pq_reset = 1'b1;
       end
@@ -43340,7 +43418,7 @@ module Sequencer (
 
   always @(*) begin
     io_pq_pushAddr = 16'h0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isPqPush) begin
         io_pq_pushAddr = (regFile_io_rdata1 <<< 4);
       end
@@ -43349,7 +43427,7 @@ module Sequencer (
 
   always @(*) begin
     io_pq_pushIndex = 16'h0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isPqPush) begin
         io_pq_pushIndex = regFile_io_rdata1;
       end
@@ -43358,7 +43436,7 @@ module Sequencer (
 
   always @(*) begin
     io_pq_resetK = 3'b000;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isPqReset) begin
         io_pq_resetK = decoder_io_decoded_imm[2 : 0];
       end
@@ -43367,7 +43445,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_req = 1'b0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isDmaReq) begin
         io_dma_req = 1'b1;
       end
@@ -43376,7 +43454,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_req2d = 1'b0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isDmaReq2d) begin
         io_dma_req2d = 1'b1;
       end
@@ -43385,7 +43463,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_waitDma = 1'b0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isDmaWait) begin
         io_dma_waitDma = 1'b1;
       end
@@ -43394,7 +43472,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_swap = 1'b0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isSwapBuffer) begin
         io_dma_swap = 1'b1;
       end
@@ -43403,7 +43481,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_srcOffset = 16'h0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isDmaReq) begin
         io_dma_srcOffset = (regFile_io_rdata1 <<< 4);
       end
@@ -43415,7 +43493,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_dstAddr = 16'h0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isDmaReq) begin
         io_dma_dstAddr = (regFile_io_rdata2 <<< 4);
       end
@@ -43427,7 +43505,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_length = 10'h0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isDmaReq) begin
         io_dma_length = decoder_io_decoded_imm[9 : 0];
       end
@@ -43436,7 +43514,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_baseSel = 2'b00;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isDmaReq) begin
         io_dma_baseSel = decoder_io_decoded_imm[11 : 10];
       end
@@ -43445,7 +43523,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_direction = 2'b00;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isDmaReq) begin
         io_dma_direction = decoder_io_decoded_imm[13 : 12];
       end
@@ -43454,7 +43532,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_dst2dVal = 16'h0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isDmaReq2d) begin
         io_dma_dst2dVal = regFile_io_rdata3;
       end
@@ -43463,7 +43541,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_imm2d = 14'h0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isDmaReq2d) begin
         io_dma_imm2d = decoder_io_decoded_imm;
       end
@@ -43472,7 +43550,7 @@ module Sequencer (
 
   always @(*) begin
     io_l1_readWord = 1'b0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isLoadL1) begin
         io_l1_readWord = 1'b1;
       end
@@ -43481,7 +43559,7 @@ module Sequencer (
 
   always @(*) begin
     io_l1_writeWord = 1'b0;
-    if(when_Sequencer_l348) begin
+    if(when_Sequencer_l350) begin
       case(stallWait)
         3'b101 : begin
           if(io_l2_done) begin
@@ -43494,7 +43572,7 @@ module Sequencer (
         end
       endcase
     end
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isStoreL1) begin
         io_l1_writeWord = 1'b1;
       end
@@ -43503,7 +43581,7 @@ module Sequencer (
 
   always @(*) begin
     io_l1_readVec = 1'b0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isLoadL1V) begin
         io_l1_readVec = 1'b1;
       end
@@ -43515,7 +43593,7 @@ module Sequencer (
 
   always @(*) begin
     io_l1_addr = 16'h0;
-    if(when_Sequencer_l348) begin
+    if(when_Sequencer_l350) begin
       case(stallWait)
         3'b101 : begin
           if(io_l2_done) begin
@@ -43528,7 +43606,7 @@ module Sequencer (
         end
       endcase
     end
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isLoadL1) begin
         io_l1_addr = (_zz_io_l1_addr <<< 1);
       end
@@ -43546,7 +43624,7 @@ module Sequencer (
 
   always @(*) begin
     io_l1_wdata = 16'h0;
-    if(when_Sequencer_l348) begin
+    if(when_Sequencer_l350) begin
       case(stallWait)
         3'b101 : begin
           if(io_l2_done) begin
@@ -43559,7 +43637,7 @@ module Sequencer (
         end
       endcase
     end
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isStoreL1) begin
         io_l1_wdata = regFile_io_rdata2;
       end
@@ -43568,7 +43646,7 @@ module Sequencer (
 
   always @(*) begin
     io_sync_waitDone = 1'b0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isWaitDone) begin
         io_sync_waitDone = 1'b1;
       end
@@ -43577,7 +43655,7 @@ module Sequencer (
 
   always @(*) begin
     io_sync_waitDoneMask = 4'b0000;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isWaitDone) begin
         io_sync_waitDoneMask = decoder_io_decoded_imm[3 : 0];
       end
@@ -43586,7 +43664,7 @@ module Sequencer (
 
   always @(*) begin
     io_sync_waitMsg = 1'b0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isWaitMsg) begin
         io_sync_waitMsg = 1'b1;
       end
@@ -43595,7 +43673,7 @@ module Sequencer (
 
   always @(*) begin
     io_sync_waitMsgType = 3'b000;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isWaitMsg) begin
         io_sync_waitMsgType = decoder_io_decoded_imm[2 : 0];
       end
@@ -43604,7 +43682,7 @@ module Sequencer (
 
   always @(*) begin
     io_sync_barrier = 1'b0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isBarrier) begin
         io_sync_barrier = 1'b1;
       end
@@ -43613,7 +43691,7 @@ module Sequencer (
 
   always @(*) begin
     io_sync_barrierImm = 14'h0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isBarrier) begin
         io_sync_barrierImm = decoder_io_decoded_imm;
       end
@@ -43622,7 +43700,7 @@ module Sequencer (
 
   always @(*) begin
     io_msgSend_send = 1'b0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isSendMsg) begin
         io_msgSend_send = 1'b1;
       end
@@ -43631,7 +43709,7 @@ module Sequencer (
 
   always @(*) begin
     io_msgSend_srcAddr = 16'h0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isSendMsg) begin
         io_msgSend_srcAddr = (regFile_io_rdata1 <<< 4);
       end
@@ -43640,7 +43718,7 @@ module Sequencer (
 
   always @(*) begin
     io_msgSend_length = 16'h0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isSendMsg) begin
         io_msgSend_length = (regFile_io_rdata2 <<< 4);
       end
@@ -43649,7 +43727,7 @@ module Sequencer (
 
   always @(*) begin
     io_msgSend_target = 6'h0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isSendMsg) begin
         io_msgSend_target = decoder_io_decoded_imm[5 : 0];
       end
@@ -43658,7 +43736,7 @@ module Sequencer (
 
   always @(*) begin
     io_msgSend_msgType = 3'b000;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isSendMsg) begin
         io_msgSend_msgType = decoder_io_decoded_imm[8 : 6];
       end
@@ -43667,7 +43745,7 @@ module Sequencer (
 
   always @(*) begin
     io_l2_req = 1'b0;
-    if(when_Sequencer_l348) begin
+    if(when_Sequencer_l350) begin
       case(stallWait)
         3'b101 : begin
           io_l2_req = l2ReqReg;
@@ -43676,7 +43754,7 @@ module Sequencer (
         end
       endcase
     end
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isL2LoadV) begin
         io_l2_req = 1'b1;
       end
@@ -43688,7 +43766,7 @@ module Sequencer (
 
   always @(*) begin
     io_l2_wr = 1'b0;
-    if(when_Sequencer_l348) begin
+    if(when_Sequencer_l350) begin
       case(stallWait)
         3'b101 : begin
           io_l2_wr = l2WrReg;
@@ -43697,7 +43775,7 @@ module Sequencer (
         end
       endcase
     end
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isL2LoadV) begin
         io_l2_wr = 1'b0;
       end
@@ -43709,7 +43787,7 @@ module Sequencer (
 
   always @(*) begin
     io_l2_addr = 23'h0;
-    if(when_Sequencer_l348) begin
+    if(when_Sequencer_l350) begin
       case(stallWait)
         3'b101 : begin
           io_l2_addr = l2AddrReg;
@@ -43718,7 +43796,7 @@ module Sequencer (
         end
       endcase
     end
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isL2LoadV) begin
         io_l2_addr = _zz_io_l2_addr;
       end
@@ -43731,7 +43809,7 @@ module Sequencer (
   assign io_l2_wrData = 128'h0;
   always @(*) begin
     io_config_setRoute = 1'b0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isSetRoute) begin
         io_config_setRoute = 1'b1;
       end
@@ -43740,7 +43818,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_setLut = 1'b0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isSetLut) begin
         io_config_setLut = 1'b1;
       end
@@ -43749,7 +43827,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_setPrec = 1'b0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isSetPrec) begin
         io_config_setPrec = 1'b1;
       end
@@ -43758,7 +43836,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_configMsg = 1'b0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isConfigMsg) begin
         io_config_configMsg = 1'b1;
       end
@@ -43767,7 +43845,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_macSetScale = 1'b0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isMacSetScale) begin
         io_config_macSetScale = 1'b1;
       end
@@ -43776,7 +43854,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_routeVal = 8'h0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isSetRoute) begin
         io_config_routeVal = _zz_io_config_routeVal[7:0];
       end
@@ -43785,7 +43863,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_lutAddr = 16'h0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isSetLut) begin
         io_config_lutAddr = (regFile_io_rdata1 <<< 4);
       end
@@ -43794,7 +43872,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_lutCount = 14'h0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isSetLut) begin
         io_config_lutCount = decoder_io_decoded_imm;
       end
@@ -43803,7 +43881,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_precVal = 2'b00;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isSetPrec) begin
         io_config_precVal = decoder_io_decoded_imm[1 : 0];
       end
@@ -43812,7 +43890,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_msgConfig = 16'h0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isConfigMsg) begin
         io_config_msgConfig = regFile_io_rdata1;
       end
@@ -43821,7 +43899,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_msgEntry = 3'b000;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isConfigMsg) begin
         io_config_msgEntry = decoder_io_decoded_imm[2 : 0];
       end
@@ -43830,7 +43908,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_scaleAddr = 16'h0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isMacSetScale) begin
         io_config_scaleAddr = (regFile_io_rdata1 <<< 4);
       end
@@ -43839,7 +43917,7 @@ module Sequencer (
 
   always @(*) begin
     loopStack_io_push = 1'b0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isLoopStart) begin
         loopStack_io_push = 1'b1;
       end
@@ -43848,9 +43926,9 @@ module Sequencer (
 
   always @(*) begin
     loopStack_io_pop = 1'b0;
-    if(when_Sequencer_l374) begin
-      if(when_Sequencer_l410) begin
-        if(!when_Sequencer_l412) begin
+    if(when_Sequencer_l376) begin
+      if(when_Sequencer_l412) begin
+        if(!when_Sequencer_l414) begin
           loopStack_io_pop = 1'b1;
         end
       end
@@ -43859,9 +43937,9 @@ module Sequencer (
 
   always @(*) begin
     loopStack_io_decr = 1'b0;
-    if(when_Sequencer_l374) begin
-      if(when_Sequencer_l410) begin
-        if(when_Sequencer_l412) begin
+    if(when_Sequencer_l376) begin
+      if(when_Sequencer_l412) begin
+        if(when_Sequencer_l414) begin
           loopStack_io_decr = 1'b1;
         end
       end
@@ -43870,7 +43948,7 @@ module Sequencer (
 
   always @(*) begin
     loopStack_io_pushPc = 8'h0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isLoopStart) begin
         loopStack_io_pushPc = (pc + 8'h01);
       end
@@ -43879,7 +43957,7 @@ module Sequencer (
 
   always @(*) begin
     loopStack_io_pushCount = 14'h0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isLoopStart) begin
         loopStack_io_pushCount = decoder_io_decoded_imm;
       end
@@ -43888,18 +43966,18 @@ module Sequencer (
 
   always @(*) begin
     regFile_io_wen = 1'b0;
-    if(when_Sequencer_l374) begin
-      if(when_Sequencer_l410) begin
-        if(when_Sequencer_l412) begin
+    if(when_Sequencer_l376) begin
+      if(when_Sequencer_l412) begin
+        if(when_Sequencer_l414) begin
           regFile_io_wen = 1'b1;
         end else begin
           regFile_io_wen = 1'b1;
         end
       end
-      if(when_Sequencer_l431) begin
+      if(when_Sequencer_l433) begin
         regFile_io_wen = 1'b1;
       end
-      if(when_Sequencer_l438) begin
+      if(when_Sequencer_l440) begin
         regFile_io_wen = 1'b1;
       end
     end
@@ -43907,18 +43985,18 @@ module Sequencer (
 
   always @(*) begin
     regFile_io_waddr = 4'b0000;
-    if(when_Sequencer_l374) begin
-      if(when_Sequencer_l410) begin
-        if(when_Sequencer_l412) begin
+    if(when_Sequencer_l376) begin
+      if(when_Sequencer_l412) begin
+        if(when_Sequencer_l414) begin
           regFile_io_waddr = loopStack_io_topReg;
         end else begin
           regFile_io_waddr = loopStack_io_topReg;
         end
       end
-      if(when_Sequencer_l431) begin
+      if(when_Sequencer_l433) begin
         regFile_io_waddr = decoder_io_decoded_dst;
       end
-      if(when_Sequencer_l438) begin
+      if(when_Sequencer_l440) begin
         regFile_io_waddr = loopStack_io_regAddr;
       end
     end
@@ -43926,18 +44004,18 @@ module Sequencer (
 
   always @(*) begin
     regFile_io_wdata = 16'h0;
-    if(when_Sequencer_l374) begin
-      if(when_Sequencer_l410) begin
-        if(when_Sequencer_l412) begin
+    if(when_Sequencer_l376) begin
+      if(when_Sequencer_l412) begin
+        if(when_Sequencer_l414) begin
           regFile_io_wdata = ($signed(regFile_io_rdata2) - $signed(16'h0001));
         end else begin
           regFile_io_wdata = 16'h0;
         end
       end
-      if(when_Sequencer_l431) begin
+      if(when_Sequencer_l433) begin
         regFile_io_wdata = regWriteData;
       end
-      if(when_Sequencer_l438) begin
+      if(when_Sequencer_l440) begin
         regFile_io_wdata = loopStack_io_regData;
       end
     end
@@ -43961,29 +44039,30 @@ module Sequencer (
   assign io_debugRegs_15 = regFile_io_debugRegs_15;
   assign io_halted = haltedReg;
   assign io_stalled = isStalled;
+  assign io_stallType = stallWait;
   assign io_errorIllegalInst = errorReg;
   assign io_debugPc = pc;
   always @(*) begin
     nextPc = pc;
-    if(when_Sequencer_l213) begin
+    if(when_Sequencer_l215) begin
       nextPc = (pc + 8'h01);
     end
-    if(when_Sequencer_l697) begin
+    if(when_Sequencer_l699) begin
       nextPc = _zz_nextPc[7:0];
     end else begin
-      if(when_Sequencer_l700) begin
+      if(when_Sequencer_l702) begin
         nextPc = loopStack_io_topPc;
       end
     end
   end
 
-  assign when_Sequencer_l213 = (deValid && (! flushNext));
+  assign when_Sequencer_l215 = (deValid && (! flushNext));
   assign _zz_fetchedInst = ((running && (! haltedReg)) && (! isStalled));
   assign fetchedInst = iram_spinal_port1;
-  assign when_Sequencer_l223 = (io_start && (! running));
-  assign when_Sequencer_l242 = decoder_io_decoded_imm[13];
+  assign when_Sequencer_l225 = (io_start && (! running));
+  assign when_Sequencer_l244 = decoder_io_decoded_imm[13];
   always @(*) begin
-    if(when_Sequencer_l242) begin
+    if(when_Sequencer_l244) begin
       immSext = {2'b11,decoder_io_decoded_imm};
     end else begin
       immSext = {{2{_zz_immSext[13]}}, _zz_immSext};
@@ -44021,7 +44100,7 @@ module Sequencer (
                   aluResult = (regFile_io_rdata1 | regFile_io_rdata2);
                 end else begin
                   if(decoder_io_decoded_isCmpR) begin
-                    case(switch_Sequencer_l284)
+                    case(switch_Sequencer_l286)
                       2'b00 : begin
                         aluResult = (($signed(regFile_io_rdata1) < $signed(regFile_io_rdata2)) ? 16'h0001 : 16'h0);
                       end
@@ -44045,7 +44124,7 @@ module Sequencer (
     end
   end
 
-  assign switch_Sequencer_l284 = decoder_io_decoded_imm[1 : 0];
+  assign switch_Sequencer_l286 = decoder_io_decoded_imm[1 : 0];
   always @(*) begin
     regWriteData = 16'h0;
     case(decoder_io_decoded_regWriteSrc)
@@ -44078,12 +44157,12 @@ module Sequencer (
   assign branchOffset = immSext[8:0];
   always @(*) begin
     branchTaken = 1'b0;
-    if(when_Sequencer_l374) begin
+    if(when_Sequencer_l376) begin
       if(decoder_io_decoded_isBranch) begin
         branchTaken = 1'b1;
       end
       if(decoder_io_decoded_isBranchIf) begin
-        if(when_Sequencer_l392) begin
+        if(when_Sequencer_l394) begin
           branchTaken = 1'b1;
         end
       end
@@ -44092,29 +44171,29 @@ module Sequencer (
 
   always @(*) begin
     loopJumpBack = 1'b0;
-    if(when_Sequencer_l374) begin
-      if(when_Sequencer_l410) begin
-        if(when_Sequencer_l412) begin
+    if(when_Sequencer_l376) begin
+      if(when_Sequencer_l412) begin
+        if(when_Sequencer_l414) begin
           loopJumpBack = 1'b1;
         end
       end
     end
   end
 
-  assign when_Sequencer_l348 = ((running && (! haltedReg)) && isStalled);
-  assign when_Sequencer_l351 = ((io_sync_computeDone & stallWaitMask) == stallWaitMask);
-  assign when_Sequencer_l374 = ((((running && (! haltedReg)) && deValid) && (! flushNext)) && (! isStalled));
-  assign when_Sequencer_l392 = ($signed(regFile_io_rdata1) != $signed(16'h0));
-  assign when_Sequencer_l410 = (decoder_io_decoded_isLoopEnd && (! loopStack_io_empty));
-  assign when_Sequencer_l412 = ($signed(16'h0) < $signed(_zz_when_Sequencer_l412));
-  assign when_Sequencer_l431 = (decoder_io_decoded_regWriteEn && (! decoder_io_decoded_isLoopEnd));
-  assign when_Sequencer_l438 = (loopStack_io_regWen && decoder_io_decoded_isLoopStart);
+  assign when_Sequencer_l350 = ((running && (! haltedReg)) && isStalled);
+  assign when_Sequencer_l353 = ((io_sync_computeDone & stallWaitMask) == stallWaitMask);
+  assign when_Sequencer_l376 = ((((running && (! haltedReg)) && deValid) && (! flushNext)) && (! isStalled));
+  assign when_Sequencer_l394 = ($signed(regFile_io_rdata1) != $signed(16'h0));
+  assign when_Sequencer_l412 = (decoder_io_decoded_isLoopEnd && (! loopStack_io_empty));
+  assign when_Sequencer_l414 = ($signed(16'h0) < $signed(_zz_when_Sequencer_l414));
+  assign when_Sequencer_l433 = (decoder_io_decoded_regWriteEn && (! decoder_io_decoded_isLoopEnd));
+  assign when_Sequencer_l440 = (loopStack_io_regWen && decoder_io_decoded_isLoopStart);
   assign _zz_io_l2_addr = (_zz__zz_io_l2_addr <<< 4);
   assign _zz_io_l2_addr_1 = (_zz__zz_io_l2_addr_1_1 <<< 4);
-  assign when_Sequencer_l662 = ((running && (! haltedReg)) && (! isStalled));
-  assign when_Sequencer_l663 = (deValid && (! flushNext));
-  assign when_Sequencer_l697 = (((((running && (! haltedReg)) && deValid) && (! flushNext)) && (! isStalled)) && branchTaken);
-  assign when_Sequencer_l700 = ((((running && (! haltedReg)) && deValid) && (! flushNext)) && loopJumpBack);
+  assign when_Sequencer_l664 = ((running && (! haltedReg)) && (! isStalled));
+  assign when_Sequencer_l665 = (deValid && (! flushNext));
+  assign when_Sequencer_l699 = (((((running && (! haltedReg)) && deValid) && (! flushNext)) && (! isStalled)) && branchTaken);
+  assign when_Sequencer_l702 = ((((running && (! haltedReg)) && deValid) && (! flushNext)) && loopJumpBack);
   always @(posedge clk or posedge reset) begin
     if(reset) begin
       running <= 1'b0;
@@ -44131,7 +44210,7 @@ module Sequencer (
       l2L1AddrReg <= 16'h0;
       l2PendingL1Write <= 1'b0;
     end else begin
-      if(when_Sequencer_l223) begin
+      if(when_Sequencer_l225) begin
         running <= 1'b1;
         haltedReg <= 1'b0;
         errorReg <= 1'b0;
@@ -44143,7 +44222,7 @@ module Sequencer (
         l2ReqReg <= 1'b0;
         l2PendingL1Write <= 1'b0;
       end
-      if(when_Sequencer_l348) begin
+      if(when_Sequencer_l350) begin
         case(stallWait)
           3'b001 : begin
             if(io_dma_done) begin
@@ -44151,7 +44230,7 @@ module Sequencer (
             end
           end
           3'b010 : begin
-            if(when_Sequencer_l351) begin
+            if(when_Sequencer_l353) begin
               stallWait <= 3'b000;
             end
           end
@@ -44178,7 +44257,7 @@ module Sequencer (
           end
         endcase
       end
-      if(when_Sequencer_l374) begin
+      if(when_Sequencer_l376) begin
         if(decoder_io_decoded_isHalt) begin
           haltedReg <= 1'b1;
           if(decoder_io_decoded_isReserved) begin
@@ -44219,8 +44298,8 @@ module Sequencer (
           stallWait <= 3'b101;
         end
       end
-      if(when_Sequencer_l662) begin
-        if(when_Sequencer_l663) begin
+      if(when_Sequencer_l664) begin
+        if(when_Sequencer_l665) begin
           pc <= (pc + 8'h01);
           if(branchTaken) begin
             pc <= _zz_pc[7:0];

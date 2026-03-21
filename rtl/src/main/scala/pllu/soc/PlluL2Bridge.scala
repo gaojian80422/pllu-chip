@@ -4,13 +4,8 @@ import spinal.core._
 
 /** PLLU-L2桥接器：Round-robin仲裁N个PLLU的L2直接访问请求到单个L2 plluPort
   *
-  * 接收N个PLLU各自的L2请求信号（req/wr/addr/wrData），
-  * 通过round-robin策略仲裁后输出单路请求到L2 SRAM的plluPort；
-  * 同时将L2返回的grant信号和rdData路由给正确的PLLU。
-  *
-  * Round-robin逻辑（last-writer-wins，与DmaRequestArbiter一致）：
-  *   从后往前遍历，让最接近rrPtr的请求者最后赋值获胜。
-  *   grant上升沿时rrPtr前进到下一个PLLU。
+  * 使用 RoundRobinArbiter 实现公平仲裁，
+  * 本模块只负责数据信号的多路选择和 grant/rdData 路由。
   */
 case class PlluL2Bridge(numPllus: Int = 4) extends Component {
   require(numPllus >= 2, "numPllus must be >= 2")
@@ -35,68 +30,24 @@ case class PlluL2Bridge(numPllus: Int = 4) extends Component {
     val l2Grant  = in  Bool()
   }
 
-  // ===========================================================================
-  // Round-Robin指针
-  // ===========================================================================
-  val rrPtr = Reg(UInt(arbBits bits)) init(0)
+  // 仲裁核心
+  val arb = RoundRobinArbiter(numPllus)
+  arb.io.req  := io.plluReq
+  arb.io.done := io.l2Grant
 
-  // 当前选中的PLLU ID（组合逻辑）
-  val selId = UInt(arbBits bits)
-  selId := U(0, arbBits bits)  // 默认值
-
-  // last-writer-wins：从后往前遍历，最接近rrPtr的请求者最后赋值获胜
-  for (i <- (numPllus - 1) to 0 by -1) {
-    val idx = ((rrPtr +^ U(i, arbBits + 1 bits)).resize(arbBits + 1) % U(numPllus, arbBits + 1 bits)).resize(arbBits)
-    when(io.plluReq(idx)) {
-      selId := idx
-    }
-  }
-
-  // 是否有任何请求
-  val anyReq = io.plluReq.reduce(_ || _)
-
-  // ===========================================================================
   // 输出信号（组合逻辑多路选择）
-  // ===========================================================================
-  io.l2Req    := anyReq
-  io.l2Wr     := io.plluWr(selId)
-  io.l2Addr   := io.plluAddr(selId)
-  io.l2WrData := io.plluWrData(selId)
-
-  // ===========================================================================
-  // grant和rdData路由：根据winId将grant和rdData路由给对应PLLU
-  // 使用锁存的winId（防止grant期间selId发生变化）
-  // ===========================================================================
-  val winId = Reg(UInt(arbBits bits)) init(0)
-
-  // 检测grant上升沿
-  val grantPrev = RegNext(io.l2Grant) init(False)
-  val grantRise = io.l2Grant && !grantPrev
-
-  // 当有请求时锁存当前仲裁获胜者
-  when(anyReq && !io.l2Grant) {
-    winId := selId
-  }
+  io.l2Req    := arb.io.anyReq
+  io.l2Wr     := io.plluWr(arb.io.selId)
+  io.l2Addr   := io.plluAddr(arb.io.selId)
+  io.l2WrData := io.plluWrData(arb.io.selId)
 
   // grant路由
   for (i <- 0 until numPllus) {
-    io.plluGrant(i) := io.l2Grant && (winId === U(i, arbBits bits))
+    io.plluGrant(i) := io.l2Grant && (arb.io.winId === U(i, arbBits bits))
   }
 
   // rdData广播给所有PLLU（只有获得grant的PLLU会使用）
   for (i <- 0 until numPllus) {
     io.plluRdData(i) := io.l2RdData
-  }
-
-  // ===========================================================================
-  // Round-Robin指针更新：grant上升沿时前进到下一个PLLU
-  // ===========================================================================
-  when(grantRise) {
-    val nextPtrWide = (winId.resize(arbBits + 1) + U(1, arbBits + 1 bits))
-    when(nextPtrWide >= U(numPllus, arbBits + 1 bits)) {
-      rrPtr := U(0, arbBits bits)
-    } otherwise {
-      rrPtr := nextPtrWide.resize(arbBits)
-    }
   }
 }
