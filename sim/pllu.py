@@ -6,7 +6,7 @@
 import numpy as np
 from sim.sequencer import Sequencer
 from sim.mac import MacArray, MacMode
-from sim.vec import vec_execute
+from sim.vec import vec_execute, VecOp
 from sim.lut import LutUnit
 from sim.reduce import reduce_execute
 from sim.priority_queue import PriorityQueue
@@ -142,7 +142,10 @@ class Pllu:
         b = np.frombuffer(self.l1.read_block(b_addr, 16), dtype=np.float16)
         effective_mask = lane_mask if lane_mask != 0 else 0xFF
         result = vec_execute(opcode, a, b, lane_mask=effective_mask)
-        self.l1.write_block(out_addr, np.asarray(result, dtype=np.float16).tobytes())
+        if opcode == VecOp.CAST_F16_I4:
+            self.l1.write_block(out_addr, np.asarray(result, dtype=np.int8).tobytes())
+        else:
+            self.l1.write_block(out_addr, np.asarray(result, dtype=np.float16).tobytes())
 
     def _on_lut_exec(self, out_addr: int, in_addr: int, count: int):
         """LUT_EXEC: L1读输入 → lookup → 结果写回L1"""
@@ -162,7 +165,7 @@ class Pllu:
 
     def _on_reduce_op(self, dst_reg: int, src_addr: int, op: int, length: int):
         """REDUCE_OP: L1读数据 → reduce_execute → 返回tuple"""
-        count = max(1, length) if length > 0 else 8
+        count = min(max(1, length), 8) if length > 0 else 8
         data = self.l1.read_block(src_addr, count * 2)
         values = np.frombuffer(data, dtype=np.float16)[:count]
         return reduce_execute(op, values)
@@ -182,10 +185,10 @@ class Pllu:
             self.error_status |= 0x01
 
     def _on_dma_req_2d(self, dst_val, src_addr, dst_addr, imm):
-        """DMA_REQ_2D 回调"""
+        """DMA_REQ_2D 回调 — direction/base_sel 从最近一次 DMA_REQ 继承"""
         num_rows = imm & 0x7F
-        base_sel = (imm >> 10) & 0x3
-        direction = (imm >> 12) & 0x3
+        direction = self.dma.last_direction
+        base_sel = self.dma.last_base_sel
         error = self.dma.transfer_2d(dst_val, src_addr, dst_addr,
                                      num_rows, base_sel, direction)
         if error == "dma_bounds":
