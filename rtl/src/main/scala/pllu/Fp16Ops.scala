@@ -28,6 +28,12 @@ object Fp16Ops {
   /** 是否为 NaN */
   def isNaN(a: Bits): Bool       = (exp(a) === 31) && (man(a) =/= 0)
 
+  /** Flush denormalized FP16 to signed zero (preserve sign bit) */
+  def fp16_flush_denorm(x: Bits): Bits = {
+    val isDenorm = x(14 downto 10) === 0 && x(9 downto 0) =/= 0
+    Mux(isDenorm, x(15) ## B(0, 15 bits), x)
+  }
+
   /** FP16 比较: a > b (与 ReduceUnit 一致) */
   def fp16_gt(a: Bits, b: Bits): Bool = {
     val sa = sign(a)
@@ -48,22 +54,24 @@ object Fp16Ops {
   // FP16 乘法 (纯组合逻辑)
   // =========================================================================
   def fp16_mul(a: Bits, b: Bits): Bits = {
+    val a_f = fp16_flush_denorm(a)
+    val b_f = fp16_flush_denorm(b)
     val result = Bits(16 bits)
 
-    val a_sign = sign(a)
-    val b_sign = sign(b)
-    val a_exp  = exp(a)
-    val b_exp  = exp(b)
-    val a_man  = man(a)
-    val b_man  = man(b)
+    val a_sign = sign(a_f)
+    val b_sign = sign(b_f)
+    val a_exp  = exp(a_f)
+    val b_exp  = exp(b_f)
+    val a_man  = man(a_f)
+    val b_man  = man(b_f)
     val res_sign = a_sign ^ b_sign
 
-    val a_is_zero = isZero(a)
-    val b_is_zero = isZero(b)
-    val a_is_inf  = isInf(a)
-    val b_is_inf  = isInf(b)
-    val a_is_nan  = isNaN(a)
-    val b_is_nan  = isNaN(b)
+    val a_is_zero = isZero(a_f)
+    val b_is_zero = isZero(b_f)
+    val a_is_inf  = isInf(a_f)
+    val b_is_inf  = isInf(b_f)
+    val a_is_nan  = isNaN(a_f)
+    val b_is_nan  = isNaN(b_f)
 
     when (a_is_nan || b_is_nan) {
       result := B"16'h7E00"
@@ -141,21 +149,23 @@ object Fp16Ops {
   //   7. 溢出/下溢检查
   // =========================================================================
   def fp16_add(a: Bits, b: Bits): Bits = {
+    val a_f = fp16_flush_denorm(a)
+    val b_f = fp16_flush_denorm(b)
     val result = Bits(16 bits)
 
-    val a_sign = sign(a)
-    val b_sign = sign(b)
-    val a_exp  = exp(a)
-    val b_exp  = exp(b)
-    val a_man  = man(a)
-    val b_man  = man(b)
+    val a_sign = sign(a_f)
+    val b_sign = sign(b_f)
+    val a_exp  = exp(a_f)
+    val b_exp  = exp(b_f)
+    val a_man  = man(a_f)
+    val b_man  = man(b_f)
 
-    val a_is_zero = isZero(a)
-    val b_is_zero = isZero(b)
-    val a_is_inf  = isInf(a)
-    val b_is_inf  = isInf(b)
-    val a_is_nan  = isNaN(a)
-    val b_is_nan  = isNaN(b)
+    val a_is_zero = isZero(a_f)
+    val b_is_zero = isZero(b_f)
+    val a_is_inf  = isInf(a_f)
+    val b_is_inf  = isInf(b_f)
+    val a_is_nan  = isNaN(a_f)
+    val b_is_nan  = isNaN(b_f)
 
     when (a_is_nan || b_is_nan) {
       result := B"16'h7E00"
@@ -163,18 +173,18 @@ object Fp16Ops {
       when (a_sign =/= b_sign) {
         result := B"16'h7E00"
       } .otherwise {
-        result := a
+        result := a_f
       }
     } .elsewhen (a_is_inf) {
-      result := a
+      result := a_f
     } .elsewhen (b_is_inf) {
-      result := b
+      result := b_f
     } .elsewhen (a_is_zero && b_is_zero) {
       result := B(0, 16 bits)
     } .elsewhen (a_is_zero) {
-      result := b
+      result := b_f
     } .elsewhen (b_is_zero) {
-      result := a
+      result := a_f
     } .otherwise {
       // 带隐含位的尾数 (11 bits: 1.xxxxxxxxxx)
       val a_full = (U(1, 1 bits) @@ a_man)  // 11 bits
