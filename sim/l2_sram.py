@@ -18,10 +18,12 @@ class L2Sram:
     def read_block(self, addr: int, size: int) -> np.ndarray:
         """读取连续字节块"""
         addr = addr % self.SIZE
+        assert addr + size <= self.SIZE, f"L2 read_block OOB: {addr}+{size} > {self.SIZE}"
         return self.data[addr:addr + size].copy()
 
     def write_block(self, addr: int, data: bytes | np.ndarray) -> None:
         """写入连续字节块"""
         addr = addr % self.SIZE
         d = np.frombuffer(data, dtype=np.uint8) if isinstance(data, bytes) else data
+        assert addr + len(d) <= self.SIZE, f"L2 write_block OOB: {addr}+{len(d)} > {self.SIZE}"
         self.data[addr:addr + len(d)] = d
