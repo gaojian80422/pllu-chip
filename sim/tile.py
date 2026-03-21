@@ -88,6 +88,8 @@ class Tile:
             self.barrier.tick()
             for pllu in self.pllus:
                 pllu.check_wakeup()
+            for pllu in self.pllus:
+                pllu.sync_error_status()
             # barrier 自动 reset (含超时保护)
             if self.barrier.is_released():
                 if self._barrier_release_cycle is None:
