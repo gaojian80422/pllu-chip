@@ -318,4 +318,96 @@ object Fp16Ops {
     val b_neg = (~b(15)) ## b(14 downto 0)
     fp16_add(a, b_neg)
   }
+
+  // =========================================================================
+  // CLZ (Count Leading Zeros) 分治法
+  // =========================================================================
+  def clz4(x: UInt): UInt = {
+    val result = UInt(3 bits)
+    when (x(3)) {
+      result := U(0, 3 bits)
+    } .elsewhen (x(2)) {
+      result := U(1, 3 bits)
+    } .elsewhen (x(1)) {
+      result := U(2, 3 bits)
+    } .elsewhen (x(0)) {
+      result := U(3, 3 bits)
+    } .otherwise {
+      result := U(4, 3 bits)
+    }
+    result
+  }
+
+  def clz8(x: UInt): UInt = {
+    val upper = x(7 downto 4)
+    val lower = x(3 downto 0)
+    val upperZero = (upper === 0)
+    val half = Mux(upperZero, lower, upper)
+    val clz4val = clz4(half)
+    Mux(upperZero, U(4, 4 bits) + clz4val.resize(4), clz4val.resize(4))
+  }
+
+  def clz16(x: UInt): UInt = {
+    val upper = x(15 downto 8)
+    val lower = x(7 downto 0)
+    val upperZero = (upper === 0)
+    val half = Mux(upperZero, lower, upper)
+    val clz8val = clz8(half)
+    Mux(upperZero, U(8, 5 bits) + clz8val.resize(5), clz8val.resize(5))
+  }
+
+  def clz32(x: UInt): UInt = {
+    val upper = x(31 downto 16)
+    val lower = x(15 downto 0)
+    val upperZero = (upper === 0)
+    val half = Mux(upperZero, lower, upper)
+    val clz16val = clz16(half)
+    Mux(upperZero, U(16, 6 bits) + clz16val.resize(6), clz16val.resize(6))
+  }
+
+  // =========================================================================
+  // INT32 -> FP16 转换 (CLZ 分治法优化)
+  // =========================================================================
+  def int32ToFp16(x: SInt): Bits = {
+    val result = Bits(16 bits)
+    val is_neg  = x.msb
+    val abs_val = Mux(is_neg, (-x).asUInt, x.asUInt)
+
+    when (x === 0) {
+      result := B(0, 16 bits)
+    } .otherwise {
+      val lz = clz32(abs_val)
+
+      // FP16 指数 = (31 - lz) + 15 (bias) = 46 - lz
+      val raw_exp = (U(46, 7 bits) - lz.resize(7))
+
+      // 归一化: 将 abs_val 左移 lz 位, 隐含位在 bit[31]
+      val shifted = (abs_val |<< lz)  // 32 bits, MSB = 1 (隐含位)
+      // 尾数: bit[30:21] (去掉隐含位[31], 取高10位)
+      val raw_man   = shifted(30 downto 21)
+      // 舍入位: bit[20]
+      val round_bit = shifted(20)
+
+      // 舍入
+      val man_plus  = (raw_man.resize(11) + round_bit.asUInt.resize(11))
+      val man_carry = man_plus(10)
+      val final_exp = (raw_exp + man_carry.asUInt.resize(7))
+      val final_man = UInt(10 bits)
+      when (man_carry) {
+        final_man := 0
+      } .otherwise {
+        final_man := man_plus(9 downto 0)
+      }
+
+      when (final_exp >= 31) {
+        // 溢出: +/- Inf
+        result := is_neg ## B"5'b11111" ## B"10'b0000000000"
+      } .elsewhen (final_exp === 0) {
+        result := is_neg ## B(0, 15 bits)
+      } .otherwise {
+        result := is_neg ## final_exp(4 downto 0).asBits ## final_man.asBits
+      }
+    }
+    result
+  }
 }

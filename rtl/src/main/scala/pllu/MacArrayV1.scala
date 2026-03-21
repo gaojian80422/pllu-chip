@@ -182,93 +182,10 @@ case class MacArrayV1(cfg: PlluConfig) extends Component {
   // FP16 行索引
   val fp_row_idx = lat_weights(130 downto 128).asUInt
 
-  // =========================================================================
-  // INT32 -> FP16 转换 (用于 dequant)
-  // =========================================================================
-  def int32ToFp16(v: SInt): Bits = {
-    val result = Bits(16 bits)
-    val is_neg  = v(31)
-    val abs_val = UInt(32 bits)
-    abs_val := Mux(is_neg, (-v).asUInt, v.asUInt)
-
-    when (v === 0) {
-      result := B(0, 16 bits)
-    } .otherwise {
-      // 找最高位 1 的位置 (优先级编码器)
-      val msb_pos = UInt(5 bits)
-      msb_pos := 0
-      for (b <- 1 to 31) {
-        when (abs_val(b)) { msb_pos := U(b, 5 bits) }
-      }
-
-      // FP16 指数 = msb_pos + 15 (bias)
-      val raw_exp = (msb_pos.resize(7) + U(15, 7 bits))
-
-      // 尾数: 从 abs_val 中提取 msb 之后的 10 位 + 舍入位
-      // 用 msb_pos 索引直接提取, 不用 switch-shift 模式
-      val raw_man   = UInt(10 bits)
-      val round_bit = Bool()
-      raw_man   := 0
-      round_bit := False
-      when      (msb_pos === 0)  { raw_man := 0;                                           round_bit := False }
-      .elsewhen (msb_pos === 1)  { raw_man := (abs_val(0) ## B(0, 9 bits)).asUInt;         round_bit := False }
-      .elsewhen (msb_pos === 2)  { raw_man := (abs_val(1 downto 0) ## B(0, 8 bits)).asUInt; round_bit := False }
-      .elsewhen (msb_pos === 3)  { raw_man := (abs_val(2 downto 0) ## B(0, 7 bits)).asUInt; round_bit := False }
-      .elsewhen (msb_pos === 4)  { raw_man := (abs_val(3 downto 0) ## B(0, 6 bits)).asUInt; round_bit := False }
-      .elsewhen (msb_pos === 5)  { raw_man := (abs_val(4 downto 0) ## B(0, 5 bits)).asUInt; round_bit := False }
-      .elsewhen (msb_pos === 6)  { raw_man := (abs_val(5 downto 0) ## B(0, 4 bits)).asUInt; round_bit := False }
-      .elsewhen (msb_pos === 7)  { raw_man := (abs_val(6 downto 0) ## B(0, 3 bits)).asUInt; round_bit := False }
-      .elsewhen (msb_pos === 8)  { raw_man := (abs_val(7 downto 0) ## B(0, 2 bits)).asUInt; round_bit := False }
-      .elsewhen (msb_pos === 9)  { raw_man := (abs_val(8 downto 0) ## B(0, 1 bits)).asUInt; round_bit := False }
-      .elsewhen (msb_pos === 10) { raw_man := abs_val(9 downto 0);                          round_bit := False }
-      .elsewhen (msb_pos === 11) { raw_man := abs_val(10 downto 1);                         round_bit := abs_val(0) }
-      .elsewhen (msb_pos === 12) { raw_man := abs_val(11 downto 2);                         round_bit := abs_val(1) }
-      .elsewhen (msb_pos === 13) { raw_man := abs_val(12 downto 3);                         round_bit := abs_val(2) }
-      .elsewhen (msb_pos === 14) { raw_man := abs_val(13 downto 4);                         round_bit := abs_val(3) }
-      .elsewhen (msb_pos === 15) { raw_man := abs_val(14 downto 5);                         round_bit := abs_val(4) }
-      .elsewhen (msb_pos === 16) { raw_man := abs_val(15 downto 6);                         round_bit := abs_val(5) }
-      .elsewhen (msb_pos === 17) { raw_man := abs_val(16 downto 7);                         round_bit := abs_val(6) }
-      .elsewhen (msb_pos === 18) { raw_man := abs_val(17 downto 8);                         round_bit := abs_val(7) }
-      .elsewhen (msb_pos === 19) { raw_man := abs_val(18 downto 9);                         round_bit := abs_val(8) }
-      .elsewhen (msb_pos === 20) { raw_man := abs_val(19 downto 10);                        round_bit := abs_val(9) }
-      .elsewhen (msb_pos === 21) { raw_man := abs_val(20 downto 11);                        round_bit := abs_val(10) }
-      .elsewhen (msb_pos === 22) { raw_man := abs_val(21 downto 12);                        round_bit := abs_val(11) }
-      .elsewhen (msb_pos === 23) { raw_man := abs_val(22 downto 13);                        round_bit := abs_val(12) }
-      .elsewhen (msb_pos === 24) { raw_man := abs_val(23 downto 14);                        round_bit := abs_val(13) }
-      .elsewhen (msb_pos === 25) { raw_man := abs_val(24 downto 15);                        round_bit := abs_val(14) }
-      .elsewhen (msb_pos === 26) { raw_man := abs_val(25 downto 16);                        round_bit := abs_val(15) }
-      .elsewhen (msb_pos === 27) { raw_man := abs_val(26 downto 17);                        round_bit := abs_val(16) }
-      .elsewhen (msb_pos === 28) { raw_man := abs_val(27 downto 18);                        round_bit := abs_val(17) }
-      .elsewhen (msb_pos === 29) { raw_man := abs_val(28 downto 19);                        round_bit := abs_val(18) }
-      .elsewhen (msb_pos === 30) { raw_man := abs_val(29 downto 20);                        round_bit := abs_val(19) }
-      .otherwise                 { raw_man := abs_val(30 downto 21);                        round_bit := abs_val(20) }
-
-      // 舍入
-      val man_plus  = (raw_man.resize(11) + round_bit.asUInt.resize(11))
-      val man_carry = man_plus(10)
-      val final_exp = (raw_exp + man_carry.asUInt.resize(7))
-      val final_man = UInt(10 bits)
-      when (man_carry) {
-        final_man := 0
-      } .otherwise {
-        final_man := man_plus(9 downto 0)
-      }
-
-      when (final_exp >= 31) {
-        result := is_neg ## B"5'b11111" ## B"10'b0000000000"
-      } .elsewhen (final_exp === 0) {
-        result := is_neg ## B(0, 15 bits)
-      } .otherwise {
-        result := is_neg ## final_exp(4 downto 0).asBits ## final_man.asBits
-      }
-    }
-    result
-  }
-
   // Dequant 结果: int32_to_fp16(accum[i]) * scale[i]
   val dequant_fp16 = Vec(Bits(16 bits), 8)
   for (i <- 0 until 8) {
-    val converted = int32ToFp16(accum_int(i))
+    val converted = Fp16Ops.int32ToFp16(accum_int(i))
     dequant_fp16(i) := Fp16Ops.fp16_mul(converted, scale_regs(i))
   }
 
