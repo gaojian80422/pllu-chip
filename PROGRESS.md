@@ -2,11 +2,17 @@
 
 ## 当前状态
 
-**Phase 1.5 RTL加固+L2直接访问+代码清理 — 完成** (Python 301 tests + cocotb 290 tests + 11 BMC PASS)
+**Phase 2 准备: SoC 平台分层解耦 — 完成** (Python 301 tests + cocotb 9 tile tests PASS)
+
+- PlluTileTop → PlluSocCore + PlluSimTop 三层分离
+- 新增 PhysicalPorts（DramPort/SdPort/SpiPort）
+- SdController/SpiFlashCtrl 连接到 MMIO + 物理端口暴露
+- GbE 改为 AxiLite 预留接口
+- PlluFpgaTop/PlluAsicTop 骨架就绪
 
 ## 下一步
 
-Phase 2: FPGA验证 (8 PLLU配置上FPGA, Alinx AXU15EG)
+Phase 2: FPGA验证 (8 PLLU配置上FPGA, 实现 PlluFpgaTop)
 
 ## 待解决问题
 
@@ -15,6 +21,7 @@ Phase 2: FPGA验证 (8 PLLU配置上FPGA, Alinx AXU15EG)
 
 ## 已完成
 
+- SoC平台分层解耦: PlluTileTop→PlluSocCore+PlluSimTop(三层分离)+PhysicalPorts(DramPort/SdPort/SpiPort)+SD/SPI真实连接+GbE AxiLite预留+FpgaTop/AsicTop骨架, 全量测试PASS
 - 全仓库审查修复(26项): P0×4修复(L2数据路径128-bit+PlluTileTop L2仲裁用PlluL2Bridge+rx_msg_ack连接+消息payload 128-bit) + P1×7修复(sim L2 stall+VecAlu NaN处理+调试L1读+L2 RV饥饿防护+Watchdog中断+Barrier复位+FIFO深度) + P2×8修复 + 文档修正6处
 - RTL去重重构: 死计数器修复+RoundRobinArbiter提取+AxiLiteCrossbar提取 — Sequencer暴露stallType(3种stall分别计数)+DmaRequestArbiter/PlluL2Bridge共享仲裁核心+AxiInterconnect/MmioDecoder共享crossbar基类, 全量cocotb+3 BMC PASS
 - 代码清理: sim层simplify(净减53行) — Python sim补齐L2_LOAD_V/L2_STORE_V+共享test_utils(消除~20重复函数)+热路径优化(寄存器list化/L1纯字节操作)+INT4解包合并+Tile默认DRAM降至1MB
