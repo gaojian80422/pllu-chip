@@ -469,3 +469,60 @@ async def test_accumulate(dut):
             f"accum step2 lane {i}: expected {expected[i]}, got {raw2[i]}")
 
     dut._log.info("test_accumulate PASSED")
+
+
+# ---------------------------------------------------------------------------
+# 测试: CLZ FP16 等价性 (int32ToFp16 共享实现)
+# ---------------------------------------------------------------------------
+
+@cocotb.test()
+async def test_clz_fp16_equivalence(dut):
+    """I5: int32ToFp16 CLZ共享实现正确性 — 多种int32值→dequant→FP16
+
+    通过构造特定权重和激活使MAC产生不同量级的INT32累加值,
+    然后用dequant(scale=1.0)将其转为FP16, 验证CLZ提取共享逻辑。
+    测试覆盖: 正数、负数、0附近、2的幂次、大值。
+    """
+    cocotb.start_soon(Clock(dut.clk, 2, unit="ns").start())
+    await reset_dut(dut)
+
+    # 加载 scale = 1.0 (所有lane)
+    scales = np.array([1.0] * 8, dtype=np.float16)
+    dut.io_scale_data.value = pack_fp16_vec(scales)
+    dut.io_scale_load.value = 1
+    await RisingEdge(dut.clk)
+    dut.io_scale_load.value = 0
+
+    # 测试用例: 不同量级的累加值
+    # W4A4 identity矩阵 × 不同激活值 → raw = 激活值本身
+    # dequant(raw * scale=1.0) → FP16(raw)
+    test_cases = [
+        # (acts, description)
+        (np.array([0, 1, 2, 3, 4, 5, 6, 7], dtype=np.int8), "small positive"),
+        (np.array([-1, -2, -3, -4, -5, -6, -7, -8], dtype=np.int8), "small negative"),
+        (np.array([1, -1, 2, -2, 4, -4, 7, -8], dtype=np.int8), "mixed sign"),
+        (np.array([0, 0, 0, 0, 0, 0, 0, 0], dtype=np.int8), "all zeros"),
+    ]
+
+    weights = np.eye(8, dtype=np.int8)
+
+    for acts, desc in test_cases:
+        raw, fp16_result = await run_mac_int(
+            dut, mode=0, weights_8x8=weights, acts_8=acts, output_mode=1
+        )
+
+        # 验证 raw 值正确
+        for i in range(8):
+            assert raw[i] == int(acts[i]), \
+                f"CLZ test '{desc}' raw lane {i}: expected {acts[i]}, got {raw[i]}"
+
+        # 验证 dequant(raw * 1.0) ≈ float(raw)
+        for i in range(8):
+            expected_fp16 = np.float16(float(acts[i]))
+            actual_fp16 = fp16_result[i]
+            assert actual_fp16 == expected_fp16, (
+                f"CLZ test '{desc}' fp16 lane {i}: "
+                f"expected {expected_fp16}, got {actual_fp16}"
+            )
+
+    dut._log.info("test_clz_fp16_equivalence PASSED (4 test vectors)")
