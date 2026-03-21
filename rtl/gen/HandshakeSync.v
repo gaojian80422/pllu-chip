@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : HandshakeSync
-// Git hash  : 4798128b6388edb4b7ef59a22719ea8f5d356668
+// Git hash  : 379b308fce8054166c1c9d70a8a238cf180e5c5f
 
 `timescale 1ns/1ps
 

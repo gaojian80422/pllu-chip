@@ -1,0 +1,27 @@
+# SymbiYosys 形式验证配置: PlluUnit
+# 验证: L1 grant互斥 + 双缓冲不变式 + halted/busy状态一致性
+#
+# PlluUnit含L1 SRAM(1KB, 极小配置)和Sequencer(256条IRAM),
+# Verilog约1.3MB, 使用较小depth
+#
+# 运行: sby -f test/formal/pllu_unit.sby  (从项目根目录)
+
+[tasks]
+bmc
+
+[options]
+bmc: mode bmc
+bmc: depth 10
+
+[engines]
+smtbmc boolector
+
+[script]
+read -formal PlluUnitFormal.v
+prep -top PlluUnitFormal
+memory_map
+setundef -anyseq -undriven
+opt -full
+
+[files]
+rtl/gen/formal/PlluUnitFormal.v

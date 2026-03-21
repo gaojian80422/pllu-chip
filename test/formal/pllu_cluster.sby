@@ -1,0 +1,27 @@
+# SymbiYosys 形式验证配置: PlluCluster
+# 验证: debug地址解码互斥 — debugWrEn时恰好1个PLLU被选中
+#
+# PlluCluster含4个PlluUnit + MeshInterconnect + BarrierTree,
+# Verilog约1.5MB, 使用极小depth
+#
+# 运行: sby -f test/formal/pllu_cluster.sby  (从项目根目录)
+
+[tasks]
+bmc
+
+[options]
+bmc: mode bmc
+bmc: depth 10
+
+[engines]
+smtbmc boolector
+
+[script]
+read -formal PlluClusterFormal.v
+prep -top PlluClusterFormal
+memory_map
+setundef -anyseq -undriven
+opt -full
+
+[files]
+rtl/gen/formal/PlluClusterFormal.v

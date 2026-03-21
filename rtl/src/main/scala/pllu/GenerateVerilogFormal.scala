@@ -56,4 +56,14 @@ object GenerateVerilogFormal extends App {
   // AxiInterconnect (FSM状态互斥 + 写/读状态一致性)
   // simMode=true: 3个从机，小地址空间，加速求解
   formalConfig.generate(AxiInterconnect(simMode = true).setDefinitionName("AxiInterconnectFormal"))
+
+  // PlluUnit (L1 grant互斥 + 双缓冲不变式 + PC不越界)
+  // 使用极小配置加速: L1=1KB, IRAM=256
+  val formalPlluCfg = PlluConfig(numPllus = 4, meshRows = 2, meshCols = 2,
+    l1SizeKB = 1, l2SizeKB = 256, l2Banks = 8, dmaQueueDepth = 8)
+  formalConfig.generate(PlluUnit(formalPlluCfg, 0).setDefinitionName("PlluUnitFormal"))
+
+  // PlluCluster (debug地址解码互斥: wrEn时恰好1个PLLU被选中)
+  // 使用极小配置: 4个PLLU, L1=1KB
+  formalConfig.generate(PlluCluster(formalPlluCfg).setDefinitionName("PlluClusterFormal"))
 }
