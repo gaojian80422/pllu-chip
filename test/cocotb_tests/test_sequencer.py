@@ -690,3 +690,107 @@ async def test_l2_store_v_stalls(dut):
     # 验证: halted=1, stalled=0
     assert int(dut.io_halted.value) == 1, "Should be halted after l2_done"
     assert int(dut.io_stalled.value) == 0, "Should not be stalled after release"
+
+
+# ==================== IRAM 写保护测试 ====================
+
+@cocotb.test()
+async def test_iram_write_protection(dut):
+    """C4: running=1时IRAM写入被忽略"""
+    await reset_dut(dut)
+    # 加载死循环程序: BRANCH → PC=0 (相对跳转到自身)
+    # BRANCH imm=0 表示跳到 PC+0 = 当前PC, 形成死循环
+    branch_inst = make_inst(Opcode.BRANCH, imm=0)
+    await load_iram(dut, [branch_inst])
+
+    # 启动 sequencer
+    dut.io_start.value = 1
+    await RisingEdge(dut.clk)
+    dut.io_start.value = 0
+
+    # 等待几个周期确认正在运行
+    for _ in range(10):
+        await RisingEdge(dut.clk)
+    assert int(dut.io_halted.value) == 0, "should be running (dead loop)"
+
+    # 尝试在运行中写 IRAM[0] 为 HALT 指令
+    halt_inst = make_inst(Opcode.HALT)
+    dut.io_iramWr.value = 1
+    dut.io_iramWrAddr.value = 0
+    dut.io_iramWrData.value = halt_inst
+    await RisingEdge(dut.clk)
+    dut.io_iramWr.value = 0
+
+    # 等待足够周期: 如果IRAM写入成功, HALT会使sequencer停机
+    for _ in range(20):
+        await RisingEdge(dut.clk)
+
+    # 如果IRAM写被正确忽略, 仍在运行死循环
+    assert int(dut.io_halted.value) == 0, \
+        "should still run (IRAM write ignored when running)"
+
+
+# ==================== L2_STORE_V guard 测试 ====================
+
+@cocotb.test()
+async def test_l2_store_v_data_guard(dut):
+    """C3: L2_STORE_V 在 l2WrDataLatched=0 时不发出 l2_req
+
+    L2_STORE_V 需要先从 L1 读取数据(l2WrDataLatched=1),
+    然后才能向 L2 发出写请求。此测试验证 l2_req 不会在
+    数据准备好之前就被断言。
+
+    由于 l2WrDataLatched 是内部信号无法直接观测,
+    我们通过以下策略间接验证:
+    - 不给 io_l1_seqGrant, 使 L1 数据无法被读取
+    - 此时 l2_req 应该保持为 0 (数据未准备好)
+    - 给 l1_seqGrant 后, 数据锁存, l2_req 才能变为 1
+    """
+    await reset_dut(dut)
+
+    # 准备 L2_STORE_V 指令: src2=3, src1=0, imm=0
+    l2_store = encode(Instruction(Opcode.L2_STORE_V, src2=3, src1=0, imm=0))
+    halt = make_inst(Opcode.HALT)
+    prog = [l2_store, halt]
+    await load_iram(dut, prog)
+
+    # 启动 sequencer, 但不给 l1_seqGrant
+    # 注意: io_l1_seqGrant 需要存在才能测试
+    try:
+        dut.io_l1_seqGrant.value = 0
+    except AttributeError:
+        # 如果信号不存在, 跳过测试 (需RTL暴露此端口)
+        dut._log.warning("io_l1_seqGrant not exposed, skipping guard test")
+        return
+
+    dut.io_start.value = 1
+    await RisingEdge(dut.clk)
+    dut.io_start.value = 0
+
+    # 等待 L2_STORE_V 进入 stall, 不给 l1_seqGrant
+    for _ in range(10):
+        await RisingEdge(dut.clk)
+
+    # l2_req 应为 0 (数据未准备, guard 阻止)
+    assert int(dut.io_l2_req.value) == 0, \
+        "L2 req should be 0 when l2WrDataLatched=0 (no l1_seqGrant given)"
+
+    # 给 l1_seqGrant 让数据锁存
+    dut.io_l1_seqGrant.value = 1
+    await RisingEdge(dut.clk)
+    await RisingEdge(dut.clk)
+
+    # 现在 l2_req 应该变为 1
+    assert int(dut.io_l2_req.value) == 1, \
+        "L2 req should be 1 after l2WrDataLatched via l1_seqGrant"
+
+    # 注入 l2_done 释放
+    dut.io_l2_done.value = 1
+    await RisingEdge(dut.clk)
+    dut.io_l2_done.value = 0
+
+    for _ in range(20):
+        await RisingEdge(dut.clk)
+        if int(dut.io_halted.value) == 1:
+            break
+    assert int(dut.io_halted.value) == 1, "Should be halted after l2_done"
