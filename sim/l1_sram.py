@@ -42,12 +42,14 @@ class L1Sram:
     def read_word(self, addr: int, is_dma: bool = False) -> int:
         """读16-bit word, addr是字节地址"""
         phys = self._map_addr(addr, is_dma) % self.SIZE
-        return int(np.frombuffer(self.data[phys:phys+2], dtype=np.uint16)[0])
+        return int(self.data[phys]) | (int(self.data[phys + 1]) << 8)
 
     def write_word(self, addr: int, value: int, is_dma: bool = False):
         """写16-bit word"""
         phys = self._map_addr(addr, is_dma) % self.SIZE
-        self.data[phys:phys+2] = np.array([value], dtype=np.uint16).view(np.uint8)
+        value = value & 0xFFFF
+        self.data[phys] = value & 0xFF
+        self.data[phys + 1] = (value >> 8) & 0xFF
 
     def read_block(self, addr: int, size: int, is_dma: bool = False) -> np.ndarray:
         """读取连续字节块"""

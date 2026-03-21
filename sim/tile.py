@@ -14,7 +14,7 @@ class Tile:
     """完整 Tile: 64 PLLU + 8×8 Mesh + 8MB L2 + DRAM"""
 
     def __init__(self, rows: int = 8, cols: int = 8,
-                 dram_size: int = 256 * 1024 * 1024):
+                 dram_size: int = 1 * 1024 * 1024):
         self.rows = rows
         self.cols = cols
         self.num_pllus = rows * cols

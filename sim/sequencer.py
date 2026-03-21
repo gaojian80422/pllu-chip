@@ -40,6 +40,8 @@ class Sequencer:
       "l1_read_word": (addr) -> int  # 16-bit word读取
       "l1_write_word": (addr, value) -> None  # 16-bit word写入
       "wait_done": (mask) -> None  # 等待计算完成
+      "l2_load_v": (l1_addr, l2_addr) -> None  # L2→L1 128-bit传输
+      "l2_store_v": (l1_addr, l2_addr) -> None  # L1→L2 128-bit传输
     """
 
     IRAM_SIZE = 256
@@ -47,8 +49,8 @@ class Sequencer:
     LOOP_REGS = (13, 14, 15)  # R13=LC0, R14=LC1, R15=LC2
 
     def __init__(self, callbacks: dict = None):
-        self.iram = np.zeros(self.IRAM_SIZE, dtype=np.uint32)
-        self.regs = np.zeros(self.NUM_REGS, dtype=np.int16)
+        self.iram = [0] * self.IRAM_SIZE
+        self.regs = [0] * self.NUM_REGS
         self.pc = 0
         self.halted = False
         self.callbacks = callbacks or {}
@@ -70,7 +72,7 @@ class Sequencer:
             self.iram[base + i] = w
 
     def reset(self):
-        self.regs[:] = 0
+        self.regs = [0] * self.NUM_REGS
         self.pc = 0
         self.halted = False
         self._loop_stack.clear()
@@ -87,7 +89,7 @@ class Sequencer:
     def _read_reg(self, idx: int) -> int:
         if idx == 0:
             return 0  # R0 = 零寄存器
-        return int(self.regs[idx])
+        return self.regs[idx]
 
     def _write_reg(self, idx: int, val):
         if idx == 0:
@@ -95,9 +97,11 @@ class Sequencer:
         # float16 → 位模式 (PQ_POP 返回 np.float16)
         if isinstance(val, (np.floating, float)):
             val = int(np.float16(val).view(np.uint16))
-        # 截断为16-bit有符号: 先用numpy数组视图确保正确二进制补码转换
-        tmp = np.array([val & 0xFFFF], dtype=np.uint16).view(np.int16)
-        self.regs[idx] = tmp[0]
+        # 截断为16-bit有符号 (纯Python整数运算, 避免numpy分配开销)
+        val = val & 0xFFFF
+        if val >= 0x8000:
+            val -= 0x10000
+        self.regs[idx] = val
 
     def step(self) -> bool:
         """执行一条指令, 返回True表示还在运行"""
@@ -107,7 +111,7 @@ class Sequencer:
             self.cycle_count += 1
             return True  # 还在运行, 但不执行
 
-        word = int(self.iram[self.pc])
+        word = self.iram[self.pc]
         inst = decode(word)
         self.pc += 1
         self.cycle_count += 1
@@ -154,6 +158,20 @@ class Sequencer:
 
         elif op == Opcode.MOVE:
             self._write_reg(dst, self._read_reg(src1))
+
+        elif op == Opcode.L2_LOAD_V:
+            cb = self.callbacks.get("l2_load_v")
+            if cb:
+                l1_addr = self._read_reg(dst) * 16
+                l2_addr = (self._read_reg(src1) + sign_extend_14(imm)) * 16
+                cb(l1_addr, l2_addr)
+
+        elif op == Opcode.L2_STORE_V:
+            cb = self.callbacks.get("l2_store_v")
+            if cb:
+                l1_addr = self._read_reg(src2) * 16
+                l2_addr = (self._read_reg(src1) + sign_extend_14(imm)) * 16
+                cb(l1_addr, l2_addr)
 
         # --- 计算触发 ---
         elif op == Opcode.MAC_START:

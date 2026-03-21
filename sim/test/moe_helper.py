@@ -13,20 +13,13 @@ from sim.tile import Tile
 
 # ---------- numpy 参考工具函数 ----------
 
-def cosine_similarity(a: np.ndarray, b: np.ndarray) -> float:
-    a, b = a.flatten().astype(float), b.flatten().astype(float)
-    return float(np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b) + 1e-10))
-
-
-def _numpy_silu(x: np.ndarray) -> np.ndarray:
-    x32 = x.astype(np.float32)
-    return (x32 / (1.0 + np.exp(-x32))).astype(np.float16)
+from sim.test.test_utils import cosine_similarity
+from sim.test.test_utils import numpy_silu as _numpy_silu
+from sim.test.test_utils import softmax_fp32 as _softmax_fp32
 
 
 def _numpy_softmax(x: np.ndarray) -> np.ndarray:
-    x32 = x.astype(np.float32)
-    e = np.exp(x32 - np.max(x32))
-    return (e / np.sum(e)).astype(np.float16)
+    return _softmax_fp32(x).astype(np.float16)
 
 
 # ---------- 配置 ----------

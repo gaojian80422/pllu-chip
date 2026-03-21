@@ -13,17 +13,7 @@ from sim.isa import Opcode, Instruction, encode
 from sim.tile import Tile
 
 
-def cosine_similarity(a, b):
-    a, b = a.flatten().astype(float), b.flatten().astype(float)
-    return np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b) + 1e-10)
-
-
-def softmax_fp32(x):
-    """数值稳定 softmax (FP32 精度)"""
-    x = x.astype(np.float32)
-    x -= np.max(x)
-    e = np.exp(x)
-    return e / np.sum(e)
+from sim.test.test_utils import cosine_similarity, softmax_fp32
 
 
 class TestAttention:

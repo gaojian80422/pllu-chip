@@ -17,17 +17,7 @@ from sim.isa import Opcode, Instruction, encode
 
 # ── 工具函数 ──────────────────────────────────────────
 
-def cosine_similarity(a, b):
-    a, b = a.flatten().astype(float), b.flatten().astype(float)
-    return np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b) + 1e-10)
-
-
-def numpy_layernorm(x, gamma, beta, eps=1e-5):
-    """NumPy 参考 LayerNorm"""
-    mean = np.mean(x.astype(np.float32))
-    var = np.var(x.astype(np.float32))
-    normed = (x.astype(np.float32) - mean) / np.sqrt(var + eps)
-    return (normed * gamma.astype(np.float32) + beta.astype(np.float32)).astype(np.float16)
+from sim.test.test_utils import cosine_similarity, numpy_layernorm
 
 
 # ── L1 内存布局 (逻辑地址, 16B-slot 单位) ────────────

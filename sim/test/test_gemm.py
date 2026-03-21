@@ -5,10 +5,7 @@ from sim.tile import Tile
 from sim.isa import Opcode, Instruction, encode
 
 
-def cosine_similarity(a, b):
-    """余弦相似度"""
-    a, b = a.flatten().astype(float), b.flatten().astype(float)
-    return np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b) + 1e-10)
+from sim.test.test_utils import cosine_similarity
 
 
 class TestGemmBasic:

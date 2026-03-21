@@ -456,7 +456,7 @@ class TestSequencerStall:
 def test_illegal_instruction_reserved_opcode():
     """保留 opcode 触发 illegal_inst 错误，Sequencer HALT"""
     from sim.isa import Opcode, encode, Instruction
-    reserved_word = 0x06 << 26  # opcode 0x06 是保留区间
+    reserved_word = 0x3E << 26  # opcode 0x3E 是保留区间 (0x06/0x07已分配给L2_LOAD_V/L2_STORE_V)
     seq = Sequencer()
     seq.load_program([reserved_word])
     seq.run(max_cycles=10)
@@ -468,7 +468,7 @@ def test_pllu_error_status_illegal_inst():
     """Pllu 集成: 非法指令置 error_status[1]"""
     from sim.pllu import Pllu
     pllu = Pllu(pllu_id=0)
-    reserved_word = 0x06 << 26
+    reserved_word = 0x3E << 26  # 0x3E 是保留区间
     pllu.sequencer.load_program([reserved_word])
     pllu.sequencer.run(max_cycles=10)
     pllu.sync_error_status()

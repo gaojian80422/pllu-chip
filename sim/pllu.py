@@ -80,6 +80,9 @@ class Pllu:
             "l1_read_word": lambda addr: self.l1.read_word(addr),
             "l1_write_word": lambda addr, val: self.l1.write_word(addr, val),
             "wait_done": lambda mask: None,  # 功能仿真同步完成
+            # L2 直接访问
+            "l2_load_v": self._on_l2_load_v,
+            "l2_store_v": self._on_l2_store_v,
         })
 
     # --- 计算回调 ---
@@ -95,12 +98,12 @@ class Pllu:
         elif self.mac.mode == MacMode.W4A4:
             # W4A4: 权重(k,8,8) INT4=k×32B, 激活(k,8) INT4=k×4B
             w_bytes = self.l1.read_block(weight_addr, k_count * 32)
-            weights = self._unpack_int4_weights(w_bytes, k_count)
+            weights = self._unpack_int4(w_bytes, (k_count, 8, 8))
             a_bytes = self.l1.read_block(input_addr, k_count * 4)
-            activations = self._unpack_int4_activations(a_bytes, k_count)
+            activations = self._unpack_int4(a_bytes, (k_count, 8))
         else:  # W4A8
             w_bytes = self.l1.read_block(weight_addr, k_count * 32)
-            weights = self._unpack_int4_weights(w_bytes, k_count)
+            weights = self._unpack_int4(w_bytes, (k_count, 8, 8))
             a_bytes = self.l1.read_block(input_addr, k_count * 8)
             activations = np.frombuffer(a_bytes, dtype=np.int8).reshape(k_count, 8)
 
@@ -110,31 +113,19 @@ class Pllu:
         out = np.asarray(result, dtype=np.float16)
         self.l1.write_block(input_addr, out.tobytes())
 
-    def _unpack_int4_weights(self, data: np.ndarray, k_count: int) -> np.ndarray:
-        """解包INT4权重: 每字节含2个INT4值"""
+    @staticmethod
+    def _unpack_int4(data: np.ndarray, shape: tuple) -> np.ndarray:
+        """解包INT4数据: 每字节含2个INT4值, reshape到目标shape"""
         raw = np.frombuffer(data, dtype=np.uint8)
         lo = (raw & 0x0F).astype(np.int8)
         hi = ((raw >> 4) & 0x0F).astype(np.int8)
         # 符号扩展: 4-bit有符号 (-8~7)
         lo[lo > 7] -= 16
         hi[hi > 7] -= 16
-        # 交织: 每32B = 64 INT4 = 8×8矩阵
         interleaved = np.empty(len(raw) * 2, dtype=np.int8)
         interleaved[0::2] = lo
         interleaved[1::2] = hi
-        return interleaved.reshape(k_count, 8, 8)
-
-    def _unpack_int4_activations(self, data: np.ndarray, k_count: int) -> np.ndarray:
-        """解包INT4激活: 每字节含2个INT4值"""
-        raw = np.frombuffer(data, dtype=np.uint8)
-        lo = (raw & 0x0F).astype(np.int8)
-        hi = ((raw >> 4) & 0x0F).astype(np.int8)
-        lo[lo > 7] -= 16
-        hi[hi > 7] -= 16
-        interleaved = np.empty(len(raw) * 2, dtype=np.int8)
-        interleaved[0::2] = lo
-        interleaved[1::2] = hi
-        return interleaved.reshape(k_count, 8)
+        return interleaved.reshape(shape)
 
     def _on_mac_set_scale(self, addr: int):
         """MAC_SET_SCALE: L1读8×FP16 scale"""
@@ -213,6 +204,20 @@ class Pllu:
     def _on_load_l1_v(self, addr: int):
         """LOAD_L1_V: 从L1读128-bit向量(功能仿真中返回第一个FP16值)"""
         return self.l1.read_word(addr)
+
+    # --- L2 直接访问回调 ---
+
+    def _on_l2_load_v(self, l1_addr: int, l2_addr: int):
+        """L2_LOAD_V: L2[l2_addr] → L1[l1_addr], 128-bit (16B)"""
+        if self.l2 is not None:
+            data = self.l2.read_block(l2_addr, 16)
+            self.l1.write_block(l1_addr, data)
+
+    def _on_l2_store_v(self, l1_addr: int, l2_addr: int):
+        """L2_STORE_V: L1[l1_addr] → L2[l2_addr], 128-bit (16B)"""
+        if self.l2 is not None:
+            data = self.l1.read_block(l1_addr, 16)
+            self.l2.write_block(l2_addr, data)
 
     # --- 消息/同步回调 ---
 

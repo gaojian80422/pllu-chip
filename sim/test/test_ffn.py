@@ -21,15 +21,7 @@ from sim.lut import make_silu_table
 
 # ── 工具函数 ──────────────────────────────────────────
 
-def cosine_similarity(a, b):
-    a, b = a.flatten().astype(float), b.flatten().astype(float)
-    return np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b) + 1e-10)
-
-
-def numpy_silu(x):
-    """SiLU 参考实现"""
-    x32 = x.astype(np.float32)
-    return (x32 / (1.0 + np.exp(-x32))).astype(np.float16)
+from sim.test.test_utils import cosine_similarity, numpy_silu
 
 
 def numpy_ffn(x, w_gate, w_up, w_down):

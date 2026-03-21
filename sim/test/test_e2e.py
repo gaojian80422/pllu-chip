@@ -18,22 +18,7 @@ L2_BASE = L2_BASE_SLOT * 16
 EPS = np.float32(1e-5)
 
 
-def cosine_similarity(a, b):
-    a, b = a.flatten().astype(float), b.flatten().astype(float)
-    return np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b) + 1e-10)
-
-
-def numpy_layernorm(x, gamma, beta, eps=1e-5):
-    x32 = x.astype(np.float32)
-    mean = np.mean(x32)
-    var = np.var(x32)
-    return ((x32 - mean) / np.sqrt(var + eps) * gamma.astype(np.float32)
-            + beta.astype(np.float32)).astype(np.float16)
-
-
-def numpy_silu(x):
-    x32 = x.astype(np.float32)
-    return (x32 / (1.0 + np.exp(-x32))).astype(np.float16)
+from sim.test.test_utils import cosine_similarity, numpy_layernorm, numpy_silu
 
 
 class TestEndToEnd:

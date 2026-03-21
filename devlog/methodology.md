@@ -84,6 +84,18 @@ SpinalHDL的默认值+when覆盖模式下，Sequencer的config类输出（如rou
 
 在RTL模块实现+测试后，dispatch代码评审子代理可以发现编译和cocotb无法捕获的问题：ISA编码位偏移（C3）、寄存器未清零（C1）、数据路径语义错误（I1/I2）。建议在每个Sub完成后做一轮评审，而非等到最后。评审的ROI很高——本次评审9个修复中有3个是Critical级别。
 
+## 全工程Simplify的Agent三路并行审查
+
+三个Agent分别负责代码复用/代码质量/效率审查，对同一代码库并行扫描。优势：(1)各Agent聚焦自己的维度不遗漏，效率审查不会被质量问题分散注意力；(2)交叉验证——round-robin重复同时被复用和质量Agent发现；(3)总耗时约7分钟（最慢Agent决定），而非20分钟串行。经验：审查Agent应只做research，修复交给主线程统一做——避免三个Agent同时改文件冲突。
+
+## 功能仿真与RTL的ISA同步纪律
+
+L2_LOAD_V/L2_STORE_V在isa.py和RTL都已实现，但Python sequencer漏了。根因：新增ISA时只更新了isa.py的枚举和RTL的SeqDecode，忘了sequencer.py的_execute()。checklist应包括：isa.py枚举 → sequencer.py分支 → pllu.py回调 → RTL SeqDecode → cocotb测试。5个触点缺一不可。
+
+## 热路径中避免numpy标量操作
+
+numpy的array/frombuffer/view对批量数据有优势，但对单标量操作（寄存器读写、L1单词读写）开销反而比纯Python大：每次创建临时数组+类型转换。判断标准：操作的数据量 < 16字节时，纯Python int/bytes操作更快。批量操作（read_block/write_block）保留numpy。
+
 ## L1多端口数据路径的时隙利用
 
 PlluUnit集成中，多个计算单元需要通过L1 SRAM读取不同数据。L1是单端口+8周期时隙调度，不同slot分配给不同请求者。关键技巧：

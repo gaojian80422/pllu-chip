@@ -2,7 +2,7 @@
 
 ## 当前状态
 
-**Phase 1.5 RTL加固+L2直接访问 — 完成** (Python 301 tests + cocotb 290 tests + 11 BMC PASS)
+**Phase 1.5 RTL加固+L2直接访问+代码清理 — 完成** (Python 301 tests + cocotb 290 tests + 11 BMC PASS)
 
 ## 下一步
 
@@ -10,10 +10,13 @@ Phase 2: FPGA验证 (8 PLLU配置上FPGA, Alinx AXU15EG)
 
 ## 待解决问题
 
-无
+- P2: RTL ctrStallMsg/ctrStallBar死计数器(PlluUnit.scala) — 从未被写入，始终为0
+- P2: DmaRequestArbiter与PlluL2Bridge round-robin仲裁逻辑~100行Scala重复 — 可提取通用RoundRobinArbiter
+- P2: AxiInterconnect与MmioDecoder AXI-Lite crossbar状态机~160行重复 — 可提取AxiLiteCrossbar基类
 
 ## 已完成
 
+- 代码清理: sim层simplify(净减53行) — Python sim补齐L2_LOAD_V/L2_STORE_V+共享test_utils(消除~20重复函数)+热路径优化(寄存器list化/L1纯字节操作)+INT4解包合并+Tile默认DRAM降至1MB
 - Phase 1.5: RTL加固+L2直接访问(ISA 42条+PlluL2Bridge+评审9项修复+3数据路径修复) — L2_LOAD_V/L2_STORE_V新ISA指令+PlluL2Bridge(round-robin仲裁)+Sequencer stall机制(5种WAIT指令真正阻塞PC)+评审修复+数据路径修复+全量回归PASS
 - Phase 1 Sub5: 顶层集成(6新模块+42 cocotb tests+2 BMC) — PlluUnit+MeshInterconnect+PlluCluster+DmaRequestArbiter+MmioDecoder+PlluTileTop, 全量sim配置Verilog编译通过+BMC(PlluUnit+PlluCluster PASS)
 - Phase 1 Sub4: SoC集成(18模块+~88 cocotb tests+3 BMC+C固件) — VexRiscv RV32IMC+Axi4ToAxiLite4+AxiLite4SimpleArbiter+AxiInterconnect(手写解码器)+AxiCdcBridge(5通道toggle CDC)+全外设(InterruptCtrl/Watchdog/RiscvSram/GlobalCtrl/GPIO/UART/Timer/SPI/SD)+PlluDebugBridge+LiteDRAM/LiteEth BlackBox+C固件工具链(riscv64-linux-gnu-gcc)
