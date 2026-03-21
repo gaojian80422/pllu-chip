@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : GlobalCtrl
-// Git hash  : 9cfbc518144097384f803537f5ececbd9011be0c
+// Git hash  : 079a02fd045ce0182b7fa6d590bd09b259b17342
 
 `timescale 1ns/1ps
 
@@ -32,11 +32,13 @@ module GlobalCtrl (
   output wire [63:0]   io_barrierMask,
   input  wire [15:0]   io_temperature,
   output wire          io_wdtReload,
+  output wire [15:0]   io_tempThreshold,
   input  wire          clk,
   input  wire          reset
 );
 
   wire       [15:0]   _zz_factory_readRsp_data;
+  wire       [15:0]   _zz_factory_readRsp_data_1;
   wire                factory_readErrorFlag;
   wire                factory_writeErrorFlag;
   wire                factory_readHaltRequest;
@@ -82,16 +84,19 @@ module GlobalCtrl (
   wire                factory_readOccur;
   reg        [63:0]   enableReg;
   reg        [63:0]   startReg;
-  wire                when_GlobalCtrl_l95;
-  wire                when_GlobalCtrl_l98;
+  wire                when_GlobalCtrl_l96;
+  wire                when_GlobalCtrl_l99;
   reg        [63:0]   stopReg;
-  wire                when_GlobalCtrl_l115;
-  wire                when_GlobalCtrl_l118;
+  wire                when_GlobalCtrl_l116;
+  wire                when_GlobalCtrl_l119;
   reg        [63:0]   barrierReg;
   reg                 wdtReg;
-  wire                when_GlobalCtrl_l158;
+  wire                when_GlobalCtrl_l159;
+  reg        [15:0]   tempThresholdReg;
+  wire                when_GlobalCtrl_l169;
 
   assign _zz_factory_readRsp_data = io_temperature;
+  assign _zz_factory_readRsp_data_1 = tempThresholdReg;
   assign factory_readErrorFlag = 1'b0;
   assign factory_writeErrorFlag = 1'b0;
   assign factory_readHaltRequest = 1'b0;
@@ -178,6 +183,9 @@ module GlobalCtrl (
       8'h30 : begin
         factory_readRsp_data[31 : 0] = {16'd0, _zz_factory_readRsp_data};
       end
+      8'h38 : begin
+        factory_readRsp_data[31 : 0] = {16'd0, _zz_factory_readRsp_data_1};
+      end
       default : begin
       end
     endcase
@@ -187,15 +195,17 @@ module GlobalCtrl (
   assign factory_writeAddressMasked = (io_axi_aw_payload_addr & (~ 8'h03));
   assign factory_readOccur = (io_axi_r_valid && io_axi_r_ready);
   assign io_plluEnable = enableReg;
-  assign when_GlobalCtrl_l95 = ((((io_axi_w_valid && io_axi_w_ready) && io_axi_aw_valid) && io_axi_aw_ready) && (io_axi_aw_payload_addr[7 : 2] == 6'h04));
-  assign when_GlobalCtrl_l98 = ((((io_axi_w_valid && io_axi_w_ready) && io_axi_aw_valid) && io_axi_aw_ready) && (io_axi_aw_payload_addr[7 : 2] == 6'h05));
+  assign when_GlobalCtrl_l96 = ((((io_axi_w_valid && io_axi_w_ready) && io_axi_aw_valid) && io_axi_aw_ready) && (io_axi_aw_payload_addr[7 : 2] == 6'h04));
+  assign when_GlobalCtrl_l99 = ((((io_axi_w_valid && io_axi_w_ready) && io_axi_aw_valid) && io_axi_aw_ready) && (io_axi_aw_payload_addr[7 : 2] == 6'h05));
   assign io_plluStart = startReg;
-  assign when_GlobalCtrl_l115 = ((((io_axi_w_valid && io_axi_w_ready) && io_axi_aw_valid) && io_axi_aw_ready) && (io_axi_aw_payload_addr[7 : 2] == 6'h06));
-  assign when_GlobalCtrl_l118 = ((((io_axi_w_valid && io_axi_w_ready) && io_axi_aw_valid) && io_axi_aw_ready) && (io_axi_aw_payload_addr[7 : 2] == 6'h07));
+  assign when_GlobalCtrl_l116 = ((((io_axi_w_valid && io_axi_w_ready) && io_axi_aw_valid) && io_axi_aw_ready) && (io_axi_aw_payload_addr[7 : 2] == 6'h06));
+  assign when_GlobalCtrl_l119 = ((((io_axi_w_valid && io_axi_w_ready) && io_axi_aw_valid) && io_axi_aw_ready) && (io_axi_aw_payload_addr[7 : 2] == 6'h07));
   assign io_plluStop = stopReg;
   assign io_barrierMask = barrierReg;
-  assign when_GlobalCtrl_l158 = ((((io_axi_w_valid && io_axi_w_ready) && io_axi_aw_valid) && io_axi_aw_ready) && (io_axi_aw_payload_addr[7 : 2] == 6'h0d));
+  assign when_GlobalCtrl_l159 = ((((io_axi_w_valid && io_axi_w_ready) && io_axi_aw_valid) && io_axi_aw_ready) && (io_axi_aw_payload_addr[7 : 2] == 6'h0d));
   assign io_wdtReload = wdtReg;
+  assign when_GlobalCtrl_l169 = ((((io_axi_w_valid && io_axi_w_ready) && io_axi_aw_valid) && io_axi_aw_ready) && (io_axi_aw_payload_addr[7 : 2] == 6'h0e));
+  assign io_tempThreshold = tempThresholdReg;
   always @(posedge clk or posedge reset) begin
     if(reset) begin
       factory_writeJoinEvent_translated_haltWhen_rValid <= 1'b0;
@@ -205,6 +215,7 @@ module GlobalCtrl (
       stopReg <= 64'h0;
       barrierReg <= 64'h0;
       wdtReg <= 1'b0;
+      tempThresholdReg <= 16'hffff;
     end else begin
       if(factory_writeJoinEvent_translated_haltWhen_valid) begin
         factory_writeJoinEvent_translated_haltWhen_rValid <= 1'b1;
@@ -219,22 +230,25 @@ module GlobalCtrl (
         io_axi_ar_rValid <= 1'b0;
       end
       startReg <= 64'h0;
-      if(when_GlobalCtrl_l95) begin
+      if(when_GlobalCtrl_l96) begin
         startReg[31 : 0] <= io_axi_w_payload_data;
       end
-      if(when_GlobalCtrl_l98) begin
+      if(when_GlobalCtrl_l99) begin
         startReg[63 : 32] <= io_axi_w_payload_data[31 : 0];
       end
       stopReg <= 64'h0;
-      if(when_GlobalCtrl_l115) begin
+      if(when_GlobalCtrl_l116) begin
         stopReg[31 : 0] <= io_axi_w_payload_data;
       end
-      if(when_GlobalCtrl_l118) begin
+      if(when_GlobalCtrl_l119) begin
         stopReg[63 : 32] <= io_axi_w_payload_data[31 : 0];
       end
       wdtReg <= 1'b0;
-      if(when_GlobalCtrl_l158) begin
+      if(when_GlobalCtrl_l159) begin
         wdtReg <= 1'b1;
+      end
+      if(when_GlobalCtrl_l169) begin
+        tempThresholdReg <= io_axi_w_payload_data[15 : 0];
       end
       case(factory_writeAddressMasked)
         8'h08 : begin

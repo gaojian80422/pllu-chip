@@ -553,7 +553,7 @@ error_status[7:0]: [0]=dma_bounds, [1]=illegal_inst, [2]=route_fail,
 +0x004 INT_ENABLE       RW    8
 +0x008 INT_CLEAR        W     8
 中断源: 0=DMA完成, 1=GbE接收, 2=GbE发送, 3=SD完成,
-       4=温度告警, 5=保留, 6=定时器(1ms tick), 7=PLLU异常
+       4=温度告警, 5=Watchdog超时, 6=定时器(1ms tick), 7=PLLU异常
 
 === 定时器 (0x8000_C000) ===
 +0x000 TIMER_COUNT      R    32  自由运行@500MHz

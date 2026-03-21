@@ -21,6 +21,11 @@
 #define REG_BARRIER_MASK_HI  (*(volatile uint32_t*)0x8000002C)
 #define REG_TEMPERATURE      (*(volatile uint16_t*)0x80000030)
 #define REG_WDT_RELOAD       (*(volatile uint32_t*)0x80000034)
+#define REG_TEMP_THRESHOLD   (*(volatile uint32_t*)0x80000038)
+
+/* Interrupt sources:
+ * bit0=DMA, bit1=GbE_rx, bit2=GbE_tx, bit3=SD,
+ * bit4=TempAlert, bit5=Watchdog, bit6=Timer, bit7=PLLU_error */
 
 /* PLLU Debug (base + n*0x100, n=0..63) */
 #define PLLU_BASE(n)             (0x80001000 + (n)*0x100)

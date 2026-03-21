@@ -23,8 +23,8 @@ import pllu._
   *   DmaController.dram端口 → 外部IO
   *
   * 中断映射 (hardware_spec):
-  *   0=DMA完成, 1=GbE_rx(0), 2=GbE_tx(0), 3=SD(0),
-  *   4=温度告警(0), 5=保留(0), 6=Timer, 7=PLLU异常
+  *   0=DMA完成, 1=GbE_rx, 2=GbE_tx, 3=SD,
+  *   4=温度告警, 5=Watchdog超时, 6=Timer, 7=PLLU异常
   */
 case class PlluSocCore(cfg: PlluConfig) extends Component {
 
@@ -80,6 +80,7 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
   val timerCtrl       = TimerCtrl()
   val sdController    = SdController()
   val spiFlashCtrl    = SpiFlashCtrl()
+  val tempAlert       = TempAlert()
 
   // ==========================================================================
   // 1. RiscvSubsystem → AxiInterconnect (主端口)
@@ -412,16 +413,16 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
 
   // ==========================================================================
   // 16. 中断控制器连接
-  //     sources: 0=DMA完成, 1=GbE_rx(0), 2=GbE_tx(0), 3=SD(0),
-  //              4=温度告警(0), 5=保留(0), 6=Timer, 7=PLLU异常
+  //     sources: 0=DMA完成, 1=GbE_rx, 2=GbE_tx, 3=SD,
+  //              4=温度告警, 5=Watchdog超时, 6=Timer, 7=PLLU异常
   // ==========================================================================
   val plluAnyError = plluCluster.io.plluError.map(_.orR).reduce(_ || _)
 
   interruptCtrl.io.sources := Cat(
     plluAnyError,            // bit 7: PLLU异常
     timerCtrl.io.irq,        // bit 6: Timer
-    False,                   // bit 5: 保留
-    watchdog.io.timeout,     // bit 4: Watchdog超时告警
+    watchdog.io.timeout,     // bit 5: Watchdog超时
+    tempAlert.io.alert,      // bit 4: 温度告警（对齐 Spec）
     sdController.io.irq,     // bit 3: SD
     io.gbe_irq_tx,           // bit 2: GbE_tx
     io.gbe_irq_rx,           // bit 1: GbE_rx
@@ -452,6 +453,10 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
 
   // temperature: 从GpioCtrl透传
   globalCtrl.io.temperature := gpioCtrl.io.temp_out
+
+  // TempAlert: GpioCtrl.temp_out → TempAlert → 中断 bit4
+  tempAlert.io.temp_adc  := gpioCtrl.io.temp_out
+  tempAlert.io.threshold := globalCtrl.io.tempThreshold
 
   // ==========================================================================
   // 18. Watchdog ↔ GlobalCtrl

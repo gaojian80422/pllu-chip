@@ -33,8 +33,9 @@ case class GlobalCtrl(numPllus: Int = 64) extends Component {
     val plluStop    = out Bits(numPllus bits)
     val errorMap    = in  Bits(numPllus bits)
     val barrierMask = out Bits(numPllus bits)
-    val temperature = in  UInt(16 bits)
-    val wdtReload   = out Bool()
+    val temperature   = in  UInt(16 bits)
+    val wdtReload     = out Bool()
+    val tempThreshold = out UInt(16 bits)
   }
 
   // AXI Lite寄存器工厂
@@ -159,4 +160,16 @@ case class GlobalCtrl(numPllus: Int = 64) extends Component {
     wdtReg := True
   }
   io.wdtReload := wdtReg
+
+  // ---------------------------------------------------------------------------
+  // TEMP_THRESHOLD (RW) — 温度告警阈值, 16-bit
+  // ---------------------------------------------------------------------------
+  val tempThresholdReg = Reg(UInt(16 bits)) init(0xFFFF)  // 默认不触发
+
+  when(writeFireAt(0x38)) {
+    tempThresholdReg := io.axi.w.payload.data(15 downto 0).asUInt
+  }
+  factory.read(tempThresholdReg.asBits.resize(32), 0x38)
+
+  io.tempThreshold := tempThresholdReg
 }
