@@ -166,7 +166,7 @@ CI:          GitHub Actions (pytest + Verilator regression)
 
 ```
 Step 1: isa.py + assembler.py + test_isa.py
-  验收: 40条指令编码/解码往返一致, 汇编"LOAD_IMM R1, 42"→编码→反汇编回原文
+  验收: 42条指令编码/解码往返一致, 汇编"LOAD_IMM R1, 42"→编码→反汇编回原文
 
 Step 2: sequencer.py + test_sequencer.py
   验收: NOP/LOAD_IMM/MOVE/ADD_R/BRANCH_IF/LOOP正确执行

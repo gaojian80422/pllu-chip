@@ -86,18 +86,22 @@ pllu_tile_top
   R15 = 循环计数器2 (LC2)
 ```
 
-### 3.2 指令编码表 (40条)
+### 3.2 指令编码表 (42条)
 
 ```
 opcode  助记符              语义
 ──────────────────────────────────────────────────────────────────
-=== 数据移动 (0x00-0x05) ===
+=== 数据移动 (0x00-0x07) ===
 000000  NOP                 空操作
 000001  LOAD_IMM  dst,imm   R[dst] = sign_extend(imm[13:0])
 000010  LOAD_L1   dst,src1,imm   R[dst] = L1[(R[src1]+imm)×2] (读16-bit word, 地址单位2B)
 000011  STORE_L1  src2,src1,imm  L1[(R[src1]+imm)×2] = R[src2] (写16-bit word)
 000100  LOAD_L1_V dst,src1  从L1[R[src1]×16]读128-bit到VEC输入寄存器, R[dst]=状态
 000101  MOVE      dst,src1  R[dst] = R[src1]
+000110  L2_LOAD_V  dst,src1,imm  L1[R[dst]×16] ← L2[(R[src1]+sext(imm))×16]
+                                 从L2读128-bit写入L1, Sequencer stall等完成
+000111  L2_STORE_V src2,src1,imm L2[(R[src1]+sext(imm))×16] ← L1[R[src2]×16]
+                                 从L1读128-bit写入L2, Sequencer stall等完成
 
 === 计算触发 (0x08-0x0F) ===
 001000  MAC_START  src1,src2,imm  启动MAC: 权重L1起始=R[src1]×16, 激活L1起始=R[src2]×16, K迭代数=imm
@@ -166,7 +170,7 @@ opcode  助记符              语义
                               imm[1:0]=10: R[dst] = max(R[src1], R[src2])
                               imm[1:0]=11: R[dst] = min(R[src1], R[src2])
 
-指令总数: 40条 (opcode空间63%)
+指令总数: 42条 (opcode空间66%)
 保留: 0x06-0x07, 0x15-0x17, 0x25-0x27, 0x30-0x3F
 ```
 
