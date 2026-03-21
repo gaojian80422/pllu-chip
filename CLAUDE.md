@@ -100,3 +100,8 @@ source venv/bin/activate
 pip install -e ".[dev]"
 pytest sim/test/ -v
 ```
+
+## 入库相关
+- 使用 git mv 可跟踪，该文件确实要删除除外
+- 永远不要使用 git push -f
+- 入库时候 commit 代码然后 push

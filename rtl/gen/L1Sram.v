@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : L1Sram
-// Git hash  : 9cfbc518144097384f803537f5ececbd9011be0c
+// Git hash  : 53f3b02d0f103632b2b3296619308d791186d1d4
 
 `timescale 1ns/1ps
 
@@ -42,6 +42,7 @@ module L1Sram (
   reg                 _zz_1;
   reg        [2:0]    slotCounter;
   reg                 activeBuf;
+  reg                 seqRmwPending;
   wire                macSlot;
   wire                dmaWrSlot;
   wire                sharedSlot;
@@ -59,14 +60,13 @@ module L1Sram (
   reg        [15:0]   _zz_sramAddr_1;
   reg        [15:0]   _zz_sramAddr_2;
   reg        [15:0]   _zz_sramAddr_3;
-  reg                 seqRmwPending;
   reg        [11:0]   seqRmwAddr;
   reg        [2:0]    seqRmwSlice;
   reg        [15:0]   seqRmwData;
-  wire                when_L1Sram_l200;
+  wire                when_L1Sram_l204;
   reg        [15:0]   _zz_seqRmwAddr;
   reg        [127:0]  _zz_sramWrData;
-  wire                when_L1Sram_l226;
+  wire                when_L1Sram_l230;
   reg        [15:0]   _zz_sramAddr_4;
   reg        [2:0]    seqSliceIdx;
   reg [127:0] mem [0:4095];
@@ -114,7 +114,7 @@ module L1Sram (
   assign dmaInSharedSlot = (sharedSlot && io_dmaReq);
   assign dmaGrantReg = (((dmaWrSlot && io_dmaReq) && io_dmaWr) || dmaInSharedSlot);
   assign seqGrantReg = ((sharedSlot && (! io_dmaReq)) && (io_seqRdReq || io_seqWrReq));
-  assign dbgGrantReg = (dbgSlot && io_dbgRdReq);
+  assign dbgGrantReg = ((dbgSlot && io_dbgRdReq) && (! seqRmwPending));
   assign io_macGrant = macGrantReg;
   assign io_dmaGrant = dmaGrantReg;
   assign io_seqGrant = seqGrantReg;
@@ -139,7 +139,7 @@ module L1Sram (
     if(seqRmwPending) begin
       sramAddr = seqRmwAddr;
     end
-    if(when_L1Sram_l226) begin
+    if(when_L1Sram_l230) begin
       sramAddr = _zz_sramAddr_4[15 : 4];
     end
   end
@@ -162,7 +162,7 @@ module L1Sram (
     if(seqRmwPending) begin
       sramWrEn = 1'b1;
     end
-    if(when_L1Sram_l226) begin
+    if(when_L1Sram_l230) begin
       sramWrEn = 1'b1;
     end
   end
@@ -179,7 +179,7 @@ module L1Sram (
     if(seqRmwPending) begin
       sramWrData = _zz_sramWrData;
     end
-    if(when_L1Sram_l226) begin
+    if(when_L1Sram_l230) begin
       sramWrData = io_seqWrVecData;
     end
   end
@@ -205,7 +205,7 @@ module L1Sram (
   end
 
   assign sramRdData = mem_spinal_port0;
-  assign when_L1Sram_l200 = (seqGrantReg && io_seqWrReq);
+  assign when_L1Sram_l204 = (seqGrantReg && io_seqWrReq);
   always @(*) begin
     _zz_seqRmwAddr = io_seqAddr;
     _zz_seqRmwAddr[15] = (io_seqAddr[15] ^ activeBuf);
@@ -241,7 +241,7 @@ module L1Sram (
     endcase
   end
 
-  assign when_L1Sram_l226 = (io_seqWrVec && seqGrantReg);
+  assign when_L1Sram_l230 = (io_seqWrVec && seqGrantReg);
   always @(*) begin
     _zz_sramAddr_4 = io_seqAddr;
     _zz_sramAddr_4[15] = (io_seqAddr[15] ^ activeBuf);
@@ -262,7 +262,7 @@ module L1Sram (
       if(io_swap) begin
         activeBuf <= (! activeBuf);
       end
-      if(when_L1Sram_l200) begin
+      if(when_L1Sram_l204) begin
         seqRmwPending <= 1'b1;
       end
       if(seqRmwPending) begin
@@ -272,7 +272,7 @@ module L1Sram (
   end
 
   always @(posedge clk) begin
-    if(when_L1Sram_l200) begin
+    if(when_L1Sram_l204) begin
       seqRmwAddr <= _zz_seqRmwAddr[15 : 4];
       seqRmwSlice <= io_seqAddr[3 : 1];
       seqRmwData <= io_seqWrData;

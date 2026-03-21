@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : PlluL2Bridge
-// Git hash  : 9cfbc518144097384f803537f5ececbd9011be0c
+// Git hash  : 53f3b02d0f103632b2b3296619308d791186d1d4
 
 `timescale 1ns/1ps
 
@@ -39,19 +39,25 @@ module PlluL2Bridge (
   input  wire          reset
 );
 
+  wire                arb_io_done;
   wire       [1:0]    arb_io_selId;
   wire       [1:0]    arb_io_winId;
   wire                arb_io_anyReq;
-  reg                 _zz_io_l2Wr;
+  reg                 _zz_isWriteReq;
   reg        [22:0]   _zz_io_l2Addr;
   reg        [127:0]  _zz_io_l2WrData;
+  wire                isWriteReq;
+  reg                 readGrantPending;
+  reg        [1:0]    readWinIdReg;
+  wire                when_PlluL2Bridge_l50;
+  wire                isWriteGrant;
 
   RoundRobinArbiter arb (
     .io_req_0  (io_plluReq_0     ), //i
     .io_req_1  (io_plluReq_1     ), //i
     .io_req_2  (io_plluReq_2     ), //i
     .io_req_3  (io_plluReq_3     ), //i
-    .io_done   (io_l2Grant       ), //i
+    .io_done   (arb_io_done      ), //i
     .io_selId  (arb_io_selId[1:0]), //o
     .io_winId  (arb_io_winId[1:0]), //o
     .io_anyReq (arb_io_anyReq    ), //o
@@ -61,22 +67,22 @@ module PlluL2Bridge (
   always @(*) begin
     case(arb_io_selId)
       2'b00 : begin
-        _zz_io_l2Wr = io_plluWr_0;
+        _zz_isWriteReq = io_plluWr_0;
         _zz_io_l2Addr = io_plluAddr_0;
         _zz_io_l2WrData = io_plluWrData_0;
       end
       2'b01 : begin
-        _zz_io_l2Wr = io_plluWr_1;
+        _zz_isWriteReq = io_plluWr_1;
         _zz_io_l2Addr = io_plluAddr_1;
         _zz_io_l2WrData = io_plluWrData_1;
       end
       2'b10 : begin
-        _zz_io_l2Wr = io_plluWr_2;
+        _zz_isWriteReq = io_plluWr_2;
         _zz_io_l2Addr = io_plluAddr_2;
         _zz_io_l2WrData = io_plluWrData_2;
       end
       default : begin
-        _zz_io_l2Wr = io_plluWr_3;
+        _zz_isWriteReq = io_plluWr_3;
         _zz_io_l2Addr = io_plluAddr_3;
         _zz_io_l2WrData = io_plluWrData_3;
       end
@@ -84,17 +90,40 @@ module PlluL2Bridge (
   end
 
   assign io_l2Req = arb_io_anyReq;
-  assign io_l2Wr = _zz_io_l2Wr;
+  assign isWriteReq = _zz_isWriteReq;
+  assign io_l2Wr = isWriteReq;
   assign io_l2Addr = _zz_io_l2Addr;
   assign io_l2WrData = _zz_io_l2WrData;
-  assign io_plluGrant_0 = (io_l2Grant && (arb_io_winId == 2'b00));
-  assign io_plluGrant_1 = (io_l2Grant && (arb_io_winId == 2'b01));
-  assign io_plluGrant_2 = (io_l2Grant && (arb_io_winId == 2'b10));
-  assign io_plluGrant_3 = (io_l2Grant && (arb_io_winId == 2'b11));
+  assign when_PlluL2Bridge_l50 = (io_l2Grant && (! isWriteReq));
+  assign isWriteGrant = (io_l2Grant && isWriteReq);
+  assign arb_io_done = (isWriteGrant || readGrantPending);
+  assign io_plluGrant_0 = ((readGrantPending && (readWinIdReg == 2'b00)) || (isWriteGrant && (arb_io_winId == 2'b00)));
+  assign io_plluGrant_1 = ((readGrantPending && (readWinIdReg == 2'b01)) || (isWriteGrant && (arb_io_winId == 2'b01)));
+  assign io_plluGrant_2 = ((readGrantPending && (readWinIdReg == 2'b10)) || (isWriteGrant && (arb_io_winId == 2'b10)));
+  assign io_plluGrant_3 = ((readGrantPending && (readWinIdReg == 2'b11)) || (isWriteGrant && (arb_io_winId == 2'b11)));
   assign io_plluRdData_0 = io_l2RdData;
   assign io_plluRdData_1 = io_l2RdData;
   assign io_plluRdData_2 = io_l2RdData;
   assign io_plluRdData_3 = io_l2RdData;
+  always @(posedge clk or posedge reset) begin
+    if(reset) begin
+      readGrantPending <= 1'b0;
+    end else begin
+      if(when_PlluL2Bridge_l50) begin
+        readGrantPending <= 1'b1;
+      end
+      if(readGrantPending) begin
+        readGrantPending <= 1'b0;
+      end
+    end
+  end
+
+  always @(posedge clk) begin
+    if(when_PlluL2Bridge_l50) begin
+      readWinIdReg <= arb_io_winId;
+    end
+  end
+
 
 endmodule
 

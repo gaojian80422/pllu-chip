@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : AxiLite4SimpleArbiter
-// Git hash  : 9cfbc518144097384f803537f5ececbd9011be0c
+// Git hash  : 53f3b02d0f103632b2b3296619308d791186d1d4
 
 `timescale 1ns/1ps
 
@@ -74,9 +74,13 @@ module AxiLite4SimpleArbiter (
   reg        [2:0]    fairCnt;
   wire                dbusWantRead;
   wire                forceFair;
-  wire                when_AxiLite4SimpleArbiter_l180;
-  wire                when_AxiLite4SimpleArbiter_l193;
-  wire                when_AxiLite4SimpleArbiter_l206;
+  wire                when_AxiLite4SimpleArbiter_l115;
+  wire                when_AxiLite4SimpleArbiter_l125;
+  wire                when_AxiLite4SimpleArbiter_l135;
+  wire                when_AxiLite4SimpleArbiter_l145;
+  wire                when_AxiLite4SimpleArbiter_l171;
+  wire                when_AxiLite4SimpleArbiter_l184;
+  wire                when_AxiLite4SimpleArbiter_l197;
   `ifndef SYNTHESIS
   reg [55:0] state_1_string;
   `endif
@@ -99,12 +103,16 @@ module AxiLite4SimpleArbiter (
     case(state_1)
       State_IDLE : begin
         if(forceFair) begin
-          io_ibus_ar_ready = 1'b1;
+          if(when_AxiLite4SimpleArbiter_l115) begin
+            io_ibus_ar_ready = 1'b1;
+          end
         end else begin
           if(!io_dbus_aw_valid) begin
             if(!dbusWantRead) begin
               if(io_ibus_ar_valid) begin
-                io_ibus_ar_ready = 1'b1;
+                if(when_AxiLite4SimpleArbiter_l145) begin
+                  io_ibus_ar_ready = 1'b1;
+                end
               end
             end
           end
@@ -174,7 +182,9 @@ module AxiLite4SimpleArbiter (
       State_IDLE : begin
         if(!forceFair) begin
           if(io_dbus_aw_valid) begin
-            io_dbus_aw_ready = 1'b1;
+            if(when_AxiLite4SimpleArbiter_l125) begin
+              io_dbus_aw_ready = 1'b1;
+            end
           end
         end
       end
@@ -239,7 +249,9 @@ module AxiLite4SimpleArbiter (
         if(!forceFair) begin
           if(!io_dbus_aw_valid) begin
             if(dbusWantRead) begin
-              io_dbus_ar_ready = 1'b1;
+              if(when_AxiLite4SimpleArbiter_l135) begin
+                io_dbus_ar_ready = 1'b1;
+              end
             end
           end
         end
@@ -304,7 +316,7 @@ module AxiLite4SimpleArbiter (
       State_IDLE : begin
         if(!forceFair) begin
           if(io_dbus_aw_valid) begin
-            if(io_dbus_aw_valid) begin
+            if(when_AxiLite4SimpleArbiter_l125) begin
               io_out_aw_valid = 1'b1;
             end
           end
@@ -325,7 +337,7 @@ module AxiLite4SimpleArbiter (
       State_IDLE : begin
         if(!forceFair) begin
           if(io_dbus_aw_valid) begin
-            if(io_dbus_aw_valid) begin
+            if(when_AxiLite4SimpleArbiter_l125) begin
               io_out_aw_payload_addr = io_dbus_aw_payload_addr;
             end
           end
@@ -346,7 +358,7 @@ module AxiLite4SimpleArbiter (
       State_IDLE : begin
         if(!forceFair) begin
           if(io_dbus_aw_valid) begin
-            if(io_dbus_aw_valid) begin
+            if(when_AxiLite4SimpleArbiter_l125) begin
               io_out_aw_payload_prot = io_dbus_aw_payload_prot;
             end
           end
@@ -426,18 +438,18 @@ module AxiLite4SimpleArbiter (
     case(state_1)
       State_IDLE : begin
         if(forceFair) begin
-          if(io_ibus_ar_valid) begin
+          if(when_AxiLite4SimpleArbiter_l115) begin
             io_out_ar_valid = 1'b1;
           end
         end else begin
           if(!io_dbus_aw_valid) begin
             if(dbusWantRead) begin
-              if(io_dbus_ar_valid) begin
+              if(when_AxiLite4SimpleArbiter_l135) begin
                 io_out_ar_valid = 1'b1;
               end
             end else begin
               if(io_ibus_ar_valid) begin
-                if(io_ibus_ar_valid) begin
+                if(when_AxiLite4SimpleArbiter_l145) begin
                   io_out_ar_valid = 1'b1;
                 end
               end
@@ -459,18 +471,18 @@ module AxiLite4SimpleArbiter (
     case(state_1)
       State_IDLE : begin
         if(forceFair) begin
-          if(io_ibus_ar_valid) begin
+          if(when_AxiLite4SimpleArbiter_l115) begin
             io_out_ar_payload_addr = io_ibus_ar_payload_addr;
           end
         end else begin
           if(!io_dbus_aw_valid) begin
             if(dbusWantRead) begin
-              if(io_dbus_ar_valid) begin
+              if(when_AxiLite4SimpleArbiter_l135) begin
                 io_out_ar_payload_addr = io_dbus_ar_payload_addr;
               end
             end else begin
               if(io_ibus_ar_valid) begin
-                if(io_ibus_ar_valid) begin
+                if(when_AxiLite4SimpleArbiter_l145) begin
                   io_out_ar_payload_addr = io_ibus_ar_payload_addr;
                 end
               end
@@ -492,18 +504,18 @@ module AxiLite4SimpleArbiter (
     case(state_1)
       State_IDLE : begin
         if(forceFair) begin
-          if(io_ibus_ar_valid) begin
+          if(when_AxiLite4SimpleArbiter_l115) begin
             io_out_ar_payload_prot = io_ibus_ar_payload_prot;
           end
         end else begin
           if(!io_dbus_aw_valid) begin
             if(dbusWantRead) begin
-              if(io_dbus_ar_valid) begin
+              if(when_AxiLite4SimpleArbiter_l135) begin
                 io_out_ar_payload_prot = io_dbus_ar_payload_prot;
               end
             end else begin
               if(io_ibus_ar_valid) begin
-                if(io_ibus_ar_valid) begin
+                if(when_AxiLite4SimpleArbiter_l145) begin
                   io_out_ar_payload_prot = io_ibus_ar_payload_prot;
                 end
               end
@@ -538,9 +550,13 @@ module AxiLite4SimpleArbiter (
 
   assign dbusWantRead = (io_dbus_ar_valid && (! io_dbus_aw_valid));
   assign forceFair = ((3'b100 <= fairCnt) && io_ibus_ar_valid);
-  assign when_AxiLite4SimpleArbiter_l180 = (io_out_b_valid && io_dbus_b_ready);
-  assign when_AxiLite4SimpleArbiter_l193 = (io_out_r_valid && io_dbus_r_ready);
-  assign when_AxiLite4SimpleArbiter_l206 = (io_out_r_valid && io_ibus_r_ready);
+  assign when_AxiLite4SimpleArbiter_l115 = (io_ibus_ar_valid && io_out_ar_ready);
+  assign when_AxiLite4SimpleArbiter_l125 = (io_dbus_aw_valid && io_out_aw_ready);
+  assign when_AxiLite4SimpleArbiter_l135 = (io_dbus_ar_valid && io_out_ar_ready);
+  assign when_AxiLite4SimpleArbiter_l145 = (io_ibus_ar_valid && io_out_ar_ready);
+  assign when_AxiLite4SimpleArbiter_l171 = (io_out_b_valid && io_dbus_b_ready);
+  assign when_AxiLite4SimpleArbiter_l184 = (io_out_r_valid && io_dbus_r_ready);
+  assign when_AxiLite4SimpleArbiter_l197 = (io_out_r_valid && io_ibus_r_ready);
   always @(posedge clk or posedge reset) begin
     if(reset) begin
       state_1 <= State_IDLE;
@@ -549,35 +565,27 @@ module AxiLite4SimpleArbiter (
       case(state_1)
         State_IDLE : begin
           if(forceFair) begin
-            if(io_ibus_ar_valid) begin
-              if(io_out_ar_ready) begin
-                state_1 <= State_IBUS_RD;
-                fairCnt <= 3'b000;
-              end
+            if(when_AxiLite4SimpleArbiter_l115) begin
+              state_1 <= State_IBUS_RD;
+              fairCnt <= 3'b000;
             end
           end else begin
             if(io_dbus_aw_valid) begin
-              if(io_dbus_aw_valid) begin
-                if(io_out_aw_ready) begin
-                  state_1 <= State_DBUS_WR;
-                  fairCnt <= (fairCnt + 3'b001);
-                end
+              if(when_AxiLite4SimpleArbiter_l125) begin
+                state_1 <= State_DBUS_WR;
+                fairCnt <= (fairCnt + 3'b001);
               end
             end else begin
               if(dbusWantRead) begin
-                if(io_dbus_ar_valid) begin
-                  if(io_out_ar_ready) begin
-                    state_1 <= State_DBUS_RD;
-                    fairCnt <= (fairCnt + 3'b001);
-                  end
+                if(when_AxiLite4SimpleArbiter_l135) begin
+                  state_1 <= State_DBUS_RD;
+                  fairCnt <= (fairCnt + 3'b001);
                 end
               end else begin
                 if(io_ibus_ar_valid) begin
-                  if(io_ibus_ar_valid) begin
-                    if(io_out_ar_ready) begin
-                      state_1 <= State_IBUS_RD;
-                      fairCnt <= 3'b000;
-                    end
+                  if(when_AxiLite4SimpleArbiter_l145) begin
+                    state_1 <= State_IBUS_RD;
+                    fairCnt <= 3'b000;
                   end
                 end
               end
@@ -585,17 +593,17 @@ module AxiLite4SimpleArbiter (
           end
         end
         State_DBUS_WR : begin
-          if(when_AxiLite4SimpleArbiter_l180) begin
+          if(when_AxiLite4SimpleArbiter_l171) begin
             state_1 <= State_IDLE;
           end
         end
         State_DBUS_RD : begin
-          if(when_AxiLite4SimpleArbiter_l193) begin
+          if(when_AxiLite4SimpleArbiter_l184) begin
             state_1 <= State_IDLE;
           end
         end
         default : begin
-          if(when_AxiLite4SimpleArbiter_l206) begin
+          if(when_AxiLite4SimpleArbiter_l197) begin
             state_1 <= State_IDLE;
           end
         end

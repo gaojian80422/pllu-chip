@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : UartCtrl
-// Git hash  : 9cfbc518144097384f803537f5ececbd9011be0c
+// Git hash  : 53f3b02d0f103632b2b3296619308d791186d1d4
 
 `timescale 1ns/1ps
 
@@ -48,19 +48,22 @@ module UartCtrl (
   wire                txReady;
   reg                 txFifoPush;
   reg        [7:0]    txFifoData;
-  wire                when_UartCtrl_l61;
+  reg                 txPop;
+  wire                when_UartCtrl_l65;
   reg        [3:0]    txState;
   reg        [7:0]    txShift;
   reg        [3:0]    txBitCount;
   reg                 txPinVal;
-  wire                when_UartCtrl_l79;
   wire                when_UartCtrl_l82;
-  wire                when_UartCtrl_l91;
-  wire                when_UartCtrl_l92;
+  wire                when_UartCtrl_l85;
+  wire                when_UartCtrl_l94;
+  wire                when_UartCtrl_l95;
+  wire                when_UartCtrl_l110;
+  wire                when_UartCtrl_l102;
   wire                when_UartCtrl_l107;
-  wire                when_UartCtrl_l99;
-  wire                when_UartCtrl_l104;
-  wire                when_UartCtrl_l114;
+  wire                when_UartCtrl_l117;
+  wire                when_UartCtrl_l126;
+  wire                when_UartCtrl_l128;
   reg        [2:0]    rxWPtr;
   reg        [2:0]    rxRPtr;
   reg        [3:0]    rxCount;
@@ -69,10 +72,13 @@ module UartCtrl (
   wire                rxValid;
   reg                 rxFifoPush;
   reg        [7:0]    rxFifoData;
-  wire                when_UartCtrl_l137;
+  wire                when_UartCtrl_l151;
   reg                 rxFifoPop;
   wire       [7:0]    rxFifoRdata;
-  wire                when_UartCtrl_l149;
+  wire                when_UartCtrl_l162;
+  wire                when_UartCtrl_l169;
+  wire                when_UartCtrl_l171;
+  wire                when_UartCtrl_l173;
   reg                 rxSync1;
   reg                 rxSync2;
   reg                 rxPrev;
@@ -83,10 +89,10 @@ module UartCtrl (
   wire                rxHalfTick;
   reg        [15:0]   rxBaudCnt;
   wire                rxBaudTick;
-  wire                when_UartCtrl_l181;
-  wire                when_UartCtrl_l191;
-  wire                when_UartCtrl_l193;
-  wire                when_UartCtrl_l209;
+  wire                when_UartCtrl_l204;
+  wire                when_UartCtrl_l214;
+  wire                when_UartCtrl_l216;
+  wire                when_UartCtrl_l232;
   wire                factory_readErrorFlag;
   wire                factory_writeErrorFlag;
   wire                factory_readHaltRequest;
@@ -131,7 +137,7 @@ module UartCtrl (
   wire       [7:0]    factory_writeAddressMasked;
   wire                factory_readOccur;
   wire       [31:0]   statusReg;
-  wire                when_UartCtrl_l262;
+  wire                when_UartCtrl_l285;
   reg        [7:0]    rxDataReg;
   wire                readFireRxData;
   (* ram_style = "distributed" *) reg [7:0] txMem [0:7];
@@ -154,14 +160,14 @@ module UartCtrl (
   assign rxMem_spinal_port1 = rxMem[rxRPtr];
   always @(*) begin
     _zz_1 = 1'b0;
-    if(when_UartCtrl_l137) begin
+    if(when_UartCtrl_l151) begin
       _zz_1 = 1'b1;
     end
   end
 
   always @(*) begin
     _zz_2 = 1'b0;
-    if(when_UartCtrl_l61) begin
+    if(when_UartCtrl_l65) begin
       _zz_2 = 1'b1;
     end
   end
@@ -173,39 +179,50 @@ module UartCtrl (
   assign txReady = (! txFull);
   always @(*) begin
     txFifoPush = 1'b0;
-    if(when_UartCtrl_l262) begin
+    if(when_UartCtrl_l285) begin
       txFifoPush = 1'b1;
     end
   end
 
   always @(*) begin
     txFifoData = 8'h0;
-    if(when_UartCtrl_l262) begin
+    if(when_UartCtrl_l285) begin
       txFifoData = io_axi_w_payload_data[7 : 0];
     end
   end
 
-  assign when_UartCtrl_l61 = (txFifoPush && (! txFull));
+  always @(*) begin
+    txPop = 1'b0;
+    if(when_UartCtrl_l94) begin
+      if(when_UartCtrl_l95) begin
+        txPop = 1'b1;
+      end
+    end
+  end
+
+  assign when_UartCtrl_l65 = (txFifoPush && (! txFull));
   always @(*) begin
     txPinVal = 1'b1;
-    if(when_UartCtrl_l79) begin
+    if(when_UartCtrl_l82) begin
       txPinVal = 1'b0;
     end else begin
-      if(when_UartCtrl_l82) begin
+      if(when_UartCtrl_l85) begin
         txPinVal = txShift[0];
       end
     end
   end
 
-  assign when_UartCtrl_l79 = (txState == 4'b0001);
-  assign when_UartCtrl_l82 = ((4'b0010 <= txState) && (txState <= 4'b1001));
+  assign when_UartCtrl_l82 = (txState == 4'b0001);
+  assign when_UartCtrl_l85 = ((4'b0010 <= txState) && (txState <= 4'b1001));
   assign io_uart_tx = txPinVal;
-  assign when_UartCtrl_l91 = (txState == 4'b0000);
-  assign when_UartCtrl_l92 = ((! txEmpty) && baudTick);
-  assign when_UartCtrl_l107 = (txBitCount == 4'b0111);
-  assign when_UartCtrl_l99 = (txState == 4'b0001);
-  assign when_UartCtrl_l104 = ((4'b0010 <= txState) && (txState <= 4'b1001));
-  assign when_UartCtrl_l114 = (txState == 4'b1010);
+  assign when_UartCtrl_l94 = (txState == 4'b0000);
+  assign when_UartCtrl_l95 = ((! txEmpty) && baudTick);
+  assign when_UartCtrl_l110 = (txBitCount == 4'b0111);
+  assign when_UartCtrl_l102 = (txState == 4'b0001);
+  assign when_UartCtrl_l107 = ((4'b0010 <= txState) && (txState <= 4'b1001));
+  assign when_UartCtrl_l117 = (txState == 4'b1010);
+  assign when_UartCtrl_l126 = ((txFifoPush && (! txFull)) && txPop);
+  assign when_UartCtrl_l128 = (txFifoPush && (! txFull));
   assign rxFull = (rxCount == 4'b1000);
   assign rxEmpty = (rxCount == 4'b0000);
   assign rxValid = (! rxEmpty);
@@ -247,7 +264,7 @@ module UartCtrl (
     endcase
   end
 
-  assign when_UartCtrl_l137 = (rxFifoPush && (! rxFull));
+  assign when_UartCtrl_l151 = (rxFifoPush && (! rxFull));
   always @(*) begin
     rxFifoPop = 1'b0;
     if(readFireRxData) begin
@@ -256,13 +273,16 @@ module UartCtrl (
   end
 
   assign rxFifoRdata = rxMem_spinal_port1;
-  assign when_UartCtrl_l149 = (rxFifoPop && (! rxEmpty));
+  assign when_UartCtrl_l162 = (rxFifoPop && (! rxEmpty));
+  assign when_UartCtrl_l169 = (((rxFifoPush && (! rxFull)) && rxFifoPop) && (! rxEmpty));
+  assign when_UartCtrl_l171 = (rxFifoPush && (! rxFull));
+  assign when_UartCtrl_l173 = (rxFifoPop && (! rxEmpty));
   assign rxHalfTick = (rxHalfCnt == 16'h0);
   assign rxBaudTick = (rxBaudCnt == 16'h0);
-  assign when_UartCtrl_l181 = (rxPrev && (! rxSync2));
-  assign when_UartCtrl_l191 = (rxHalfCnt == 16'h0);
-  assign when_UartCtrl_l193 = (! rxSync2);
-  assign when_UartCtrl_l209 = (rxBitCount == 4'b0111);
+  assign when_UartCtrl_l204 = (rxPrev && (! rxSync2));
+  assign when_UartCtrl_l214 = (rxHalfCnt == 16'h0);
+  assign when_UartCtrl_l216 = (! rxSync2);
+  assign when_UartCtrl_l232 = (rxBitCount == 4'b0111);
   assign factory_readErrorFlag = 1'b0;
   assign factory_writeErrorFlag = 1'b0;
   assign factory_readHaltRequest = 1'b0;
@@ -340,7 +360,7 @@ module UartCtrl (
   assign factory_writeAddressMasked = (io_axi_aw_payload_addr & (~ 8'h03));
   assign factory_readOccur = (io_axi_r_valid && io_axi_r_ready);
   assign statusReg = {{30'h0,rxValid},txReady};
-  assign when_UartCtrl_l262 = ((((io_axi_w_valid && io_axi_w_ready) && io_axi_aw_valid) && io_axi_aw_ready) && (io_axi_aw_payload_addr[7 : 2] == 6'h0));
+  assign when_UartCtrl_l285 = ((((io_axi_w_valid && io_axi_w_ready) && io_axi_aw_valid) && io_axi_aw_ready) && (io_axi_aw_payload_addr[7 : 2] == 6'h0));
   assign readFireRxData = ((io_axi_ar_valid && io_axi_ar_ready) && (io_axi_ar_payload_addr[7 : 2] == 6'h01));
   assign io_irq = rxValid;
   always @(posedge clk or posedge reset) begin
@@ -373,29 +393,27 @@ module UartCtrl (
       end else begin
         baudCnt <= (baudCnt - 16'h0001);
       end
-      if(when_UartCtrl_l61) begin
+      if(when_UartCtrl_l65) begin
         txWPtr <= (txWPtr + 3'b001);
-        txCount <= (txCount + 4'b0001);
       end
-      if(when_UartCtrl_l91) begin
-        if(when_UartCtrl_l92) begin
+      if(when_UartCtrl_l94) begin
+        if(when_UartCtrl_l95) begin
           txShift <= txMem_spinal_port1;
           txRPtr <= (txRPtr + 3'b001);
-          txCount <= (txCount - 4'b0001);
           txState <= 4'b0001;
           txBitCount <= 4'b0000;
         end
       end else begin
-        if(when_UartCtrl_l99) begin
+        if(when_UartCtrl_l102) begin
           if(baudTick) begin
             txState <= 4'b0010;
             txBitCount <= 4'b0000;
           end
         end else begin
-          if(when_UartCtrl_l104) begin
+          if(when_UartCtrl_l107) begin
             if(baudTick) begin
               txShift <= {1'b0,txShift[7 : 1]};
-              if(when_UartCtrl_l107) begin
+              if(when_UartCtrl_l110) begin
                 txState <= 4'b1010;
               end else begin
                 txBitCount <= (txBitCount + 4'b0001);
@@ -403,7 +421,7 @@ module UartCtrl (
               end
             end
           end else begin
-            if(when_UartCtrl_l114) begin
+            if(when_UartCtrl_l117) begin
               if(baudTick) begin
                 txState <= 4'b0000;
               end
@@ -411,20 +429,36 @@ module UartCtrl (
           end
         end
       end
-      if(when_UartCtrl_l137) begin
-        rxWPtr <= (rxWPtr + 3'b001);
-        rxCount <= (rxCount + 4'b0001);
+      if(!when_UartCtrl_l126) begin
+        if(when_UartCtrl_l128) begin
+          txCount <= (txCount + 4'b0001);
+        end else begin
+          if(txPop) begin
+            txCount <= (txCount - 4'b0001);
+          end
+        end
       end
-      if(when_UartCtrl_l149) begin
+      if(when_UartCtrl_l151) begin
+        rxWPtr <= (rxWPtr + 3'b001);
+      end
+      if(when_UartCtrl_l162) begin
         rxRPtr <= (rxRPtr + 3'b001);
-        rxCount <= (rxCount - 4'b0001);
+      end
+      if(!when_UartCtrl_l169) begin
+        if(when_UartCtrl_l171) begin
+          rxCount <= (rxCount + 4'b0001);
+        end else begin
+          if(when_UartCtrl_l173) begin
+            rxCount <= (rxCount - 4'b0001);
+          end
+        end
       end
       rxSync1 <= io_uart_rx;
       rxSync2 <= rxSync1;
       rxPrev <= rxSync2;
       case(rxState)
         4'b0000 : begin
-          if(when_UartCtrl_l181) begin
+          if(when_UartCtrl_l204) begin
             rxHalfCnt <= {1'd0, _zz_rxHalfCnt};
             rxBaudCnt <= baudDiv;
             rxBitCount <= 4'b0000;
@@ -432,8 +466,8 @@ module UartCtrl (
           end
         end
         4'b0001 : begin
-          if(when_UartCtrl_l191) begin
-            if(when_UartCtrl_l193) begin
+          if(when_UartCtrl_l214) begin
+            if(when_UartCtrl_l216) begin
               rxState <= 4'b0010;
             end else begin
               rxState <= 4'b0000;
@@ -454,7 +488,7 @@ module UartCtrl (
             rxShift <= {rxSync2,rxShift[7 : 1]};
             rxBitCount <= (rxBitCount + 4'b0001);
             rxBaudCnt <= baudDiv;
-            if(when_UartCtrl_l209) begin
+            if(when_UartCtrl_l232) begin
               rxState <= 4'b1010;
             end
           end else begin
