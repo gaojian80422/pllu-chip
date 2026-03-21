@@ -111,53 +111,44 @@ case class AxiLite4SimpleArbiter() extends Component {
     is(State.IDLE) {
       // 公平强制：如果 IBus 被饥饿（fairCnt>=4），优先给 IBus
       when(forceFair) {
-        // 授权 IBus 读
-        io.ibus.ar.ready  := True
-        when(io.ibus.ar.valid) {
-          // ar handshake 完成，进入 IBUS_RD
+        // 授权 IBus 读 — input ready gated by output ready
+        when(io.ibus.ar.valid && io.out.ar.ready) {
+          io.ibus.ar.ready        := True
           io.out.ar.valid         := True
           io.out.ar.payload.addr  := io.ibus.ar.payload.addr
           io.out.ar.payload.prot  := io.ibus.ar.payload.prot
-          when(io.out.ar.ready) {
-            state    := State.IBUS_RD
-            fairCnt  := 0
-          }
+          state    := State.IBUS_RD
+          fairCnt  := 0
         }
       }.elsewhen(dbusWantWrite) {
-        // DBus 写请求优先
-        io.dbus.aw.ready          := True
-        when(io.dbus.aw.valid) {
+        // DBus 写请求优先 — input ready gated by output ready
+        when(io.dbus.aw.valid && io.out.aw.ready) {
+          io.dbus.aw.ready        := True
           io.out.aw.valid         := True
           io.out.aw.payload.addr  := io.dbus.aw.payload.addr
           io.out.aw.payload.prot  := io.dbus.aw.payload.prot
-          when(io.out.aw.ready) {
-            state    := State.DBUS_WR
-            fairCnt  := fairCnt + 1
-          }
+          state    := State.DBUS_WR
+          fairCnt  := fairCnt + 1
         }
       }.elsewhen(dbusWantRead) {
-        // DBus 读请求
-        io.dbus.ar.ready          := True
-        when(io.dbus.ar.valid) {
+        // DBus 读请求 — input ready gated by output ready
+        when(io.dbus.ar.valid && io.out.ar.ready) {
+          io.dbus.ar.ready        := True
           io.out.ar.valid         := True
           io.out.ar.payload.addr  := io.dbus.ar.payload.addr
           io.out.ar.payload.prot  := io.dbus.ar.payload.prot
-          when(io.out.ar.ready) {
-            state    := State.DBUS_RD
-            fairCnt  := fairCnt + 1
-          }
+          state    := State.DBUS_RD
+          fairCnt  := fairCnt + 1
         }
       }.elsewhen(ibusWantRead) {
-        // IBus 读请求（DBus 空闲时）
-        io.ibus.ar.ready          := True
-        when(io.ibus.ar.valid) {
+        // IBus 读请求（DBus 空闲时）— input ready gated by output ready
+        when(io.ibus.ar.valid && io.out.ar.ready) {
+          io.ibus.ar.ready        := True
           io.out.ar.valid         := True
           io.out.ar.payload.addr  := io.ibus.ar.payload.addr
           io.out.ar.payload.prot  := io.ibus.ar.payload.prot
-          when(io.out.ar.ready) {
-            state    := State.IBUS_RD
-            fairCnt  := 0
-          }
+          state    := State.IBUS_RD
+          fairCnt  := 0
         }
       }
     }

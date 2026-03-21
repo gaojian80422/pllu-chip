@@ -71,24 +71,50 @@ abstract class AxiLiteCrossbar extends Component {
     val wEffStrb = Mux(wGot,  wStrbReg,  mst.w.payload.strb)
     val wSel     = decodeAddr(wEffAddr)
 
-    when(doWrite) {
-      wSelReg := wSel
-      wDecerr := (wSel === U(numSlaves, selBits bits))
-      wIdle   := False
-      wWaitB  := True
-      awGot   := False
-      wGot    := False
+    // 写请求 pending 寄存器: 当 doWrite 触发但从机尚未 ready 时持有请求
+    val wPendingSlave = Reg(Bool()) init False
+    val wPendingSel   = Reg(UInt(selBits bits))
+    val wPendingAddr  = Reg(cloneOf(mst.aw.payload.addr))
+    val wPendingData  = Reg(Bits(32 bits))
+    val wPendingStrb  = Reg(Bits(4 bits))
+
+    // 当前写目标从机的 aw.ready && w.ready
+    val wTargetReady = Bool()
+    wTargetReady := False
+    for ((sl, idx) <- slaveList.zipWithIndex) {
+      when(wPendingSlave && (wPendingSel === U(idx, selBits bits))) {
+        wTargetReady := sl.aw.ready && sl.w.ready
+      }
     }
 
-    // 从机写通道路由
+    when(doWrite && !wPendingSlave) {
+      wPendingSlave := True
+      wPendingSel   := wSel
+      wPendingAddr  := wEffAddr
+      wPendingData  := wEffData
+      wPendingStrb  := wEffStrb
+      wSelReg       := wSel
+      wDecerr       := (wSel === U(numSlaves, selBits bits))
+      awGot         := False
+      wGot          := False
+    }
+
+    // 从机接受写请求后转入 wWaitB
+    when(wPendingSlave && (wDecerr || wTargetReady)) {
+      wPendingSlave := False
+      wIdle         := False
+      wWaitB        := True
+    }
+
+    // 从机写通道路由: 从 pending 寄存器驱动, 持续到被接受
     for ((sl, idx) <- slaveList.zipWithIndex) {
-      sl.aw.valid        := doWrite && (wSel === U(idx, selBits bits))
-      sl.aw.payload.addr := wEffAddr
+      sl.aw.valid        := wPendingSlave && (wPendingSel === U(idx, selBits bits))
+      sl.aw.payload.addr := wPendingAddr
       sl.aw.payload.prot := 0
 
-      sl.w.valid        := doWrite && (wSel === U(idx, selBits bits))
-      sl.w.payload.data := wEffData
-      sl.w.payload.strb := wEffStrb
+      sl.w.valid        := wPendingSlave && (wPendingSel === U(idx, selBits bits))
+      sl.w.payload.data := wPendingData
+      sl.w.payload.strb := wPendingStrb
 
       sl.b.ready := wWaitB && (wSelReg === U(idx, selBits bits))
     }
@@ -123,23 +149,43 @@ abstract class AxiLiteCrossbar extends Component {
     val arAddrReg = Reg(UInt(32 bits)) init(0)
     val arSent    = Reg(Bool()) init(False)
 
-    mst.ar.ready := rIdle && !arSent
+    // 读请求 pending 寄存器: 持有 AR 直到从机 ready
+    val arPendingSlave = Reg(Bool()) init False
+    val arPendingSel   = Reg(UInt(selBits bits))
+    val arPendingAddr  = Reg(UInt(32 bits))
 
-    when(rIdle && !arSent && mst.ar.valid) {
+    mst.ar.ready := rIdle && !arSent && !arPendingSlave
+
+    when(rIdle && !arSent && !arPendingSlave && mst.ar.valid) {
       val rSel = decodeAddr(mst.ar.payload.addr)
-      rSelReg   := rSel
-      rDecerr   := (rSel === U(numSlaves, selBits bits))
-      arAddrReg := mst.ar.payload.addr
-      arSent    := True
-      rIdle     := False
+      rSelReg        := rSel
+      rDecerr        := (rSel === U(numSlaves, selBits bits))
+      arAddrReg      := mst.ar.payload.addr
+      arPendingSlave := True
+      arPendingSel   := rSel
+      arPendingAddr  := mst.ar.payload.addr
     }
 
-    val arIncoming = rIdle && !arSent && mst.ar.valid
-    val arSelNow   = decodeAddr(mst.ar.payload.addr)
-
+    // 当前读目标从机的 ar.ready
+    val arTargetReady = Bool()
+    arTargetReady := False
     for ((sl, idx) <- slaveList.zipWithIndex) {
-      sl.ar.valid        := arIncoming && (arSelNow === U(idx, selBits bits))
-      sl.ar.payload.addr := mst.ar.payload.addr
+      when(arPendingSlave && (arPendingSel === U(idx, selBits bits))) {
+        arTargetReady := sl.ar.ready
+      }
+    }
+
+    // 从机接受读请求后转入等待 R 响应
+    when(arPendingSlave && (rDecerr || arTargetReady)) {
+      arPendingSlave := False
+      arSent         := True
+      rIdle          := False
+    }
+
+    // 从机读通道路由: 从 pending 寄存器驱动, 持续到被接受
+    for ((sl, idx) <- slaveList.zipWithIndex) {
+      sl.ar.valid        := arPendingSlave && (arPendingSel === U(idx, selBits bits))
+      sl.ar.payload.addr := arPendingAddr
       sl.ar.payload.prot := 0
 
       sl.r.ready := !rIdle && (rSelReg === U(idx, selBits bits)) && mst.r.ready
@@ -176,8 +222,8 @@ abstract class AxiLiteCrossbar extends Component {
       import spinal.core.formal._
       assumeInitial(clockDomain.isResetActive)
 
-      // 写通道状态互斥: wIdle 和 wWaitB 不能同时为 True
-      assert(!(wIdle && wWaitB))
+      // 写通道状态互斥: wPendingSlave, wWaitB 不能同时为 True
+      assert(!(wPendingSlave && wWaitB))
 
       // WAIT_B 状态: 最多一个从机 B.ready 被置位
       when(wWaitB) {
@@ -187,18 +233,16 @@ abstract class AxiLiteCrossbar extends Component {
         assert(bReadyCount <= 1)
       }
 
-      // 读通道: rIdle 时 !arSent
-      when(rIdle) {
+      // 读通道: rIdle 且非 pending 时 !arSent
+      when(rIdle && !arPendingSlave) {
         assert(!arSent)
       }
 
-      // 写通道状态一致性: 非 IDLE 非 WAIT_B 不可能
-      assert(wIdle || wWaitB)
+      // 写通道状态一致性: 必须在 idle/pending/waitB 之一
+      assert(wIdle || wPendingSlave || wWaitB)
 
-      // 读通道状态一致性
-      when(!rIdle) {
-        assert(arSent)
-      }
+      // 读通道: arPendingSlave 和 !rIdle 互斥 (pending 完成后才进入 !rIdle)
+      assert(!(arPendingSlave && !rIdle))
     }
   }
 }
