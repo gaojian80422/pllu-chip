@@ -143,8 +143,25 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
   macArray.io.output_mode := seq.io.mac.outputMode
   macArray.io.scale_load  := seq.io.mac.scaleLoad
   macArray.io.kCount      := seq.io.mac.kCount
-  macArray.io.weightWr    := False  // 外部权重写使能 (由L1 SRAM时隙调度控制)
-  macArray.io.weightWrToShadow := False  // TODO: PlluUnit时隙调度预加载shadow组权重
+  // MAC 权重预加载: COMPUTE期间通过L1 slot 1-2数据直接灌入shadow组
+  // 预加载行计数器: 每个8周期时隙周期递增, 0-7覆盖全部8行权重
+  val preloadRowCnt = Reg(UInt(3 bits)) init(0)
+  val macInCompute = macArray.io.busy && !macArray.io.done  // MAC正在计算
+
+  // 当slot 1数据就绪(slotPrev==1, macGrantPrev有效)且MAC在COMPUTE时, 预加载shadow组
+  val preloadValid = macGrantPrev && macInCompute && (slotPrev === 1 || slotPrev === 2)
+  macArray.io.weightWr    := preloadValid
+  macArray.io.weightWrToShadow := preloadValid
+  macArray.io.weightWrRow := preloadRowCnt
+
+  // 预加载行计数: 每次有效预加载写入递增, slot 2数据写完后+=1(一次完整128+128=256-bit=1行)
+  when(preloadValid && slotPrev === 2) {
+    preloadRowCnt := preloadRowCnt + 1  // 3-bit自动wrap
+  }
+  // MAC启动新块时重置行计数器
+  when(macArray.io.start) {
+    preloadRowCnt := 0
+  }
 
   // MAC done/busy → Sequencer
   seq.io.mac.done := macArray.io.done

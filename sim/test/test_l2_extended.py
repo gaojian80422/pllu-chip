@@ -14,7 +14,8 @@ Step 2.4: L2 容量边界
 - test_fpga_vs_asic_size: 256KB 和 8MB 两种配置的边界差异
 
 Step 2.5: L2 ECC 机制验证
-- test_ecc_not_in_sim: sim 模型无 ECC 实现，标注需 RTL 验证
+- test_single_bit_correction: 单bit纠错(SEC-DED ECC)
+- test_double_bit_detection: 双bit错误检测(SEC-DED ECC)
 - test_ecc_error_status_bit: error_status[4]=l2_ecc_double 在 sim 层的覆盖
 """
 import numpy as np
@@ -613,6 +614,10 @@ class TestL2FpgaVsAsicSize:
                 # 不调用 super().__init__()，直接用 FPGA SIZE
                 import numpy as np
                 self.data = np.zeros(self.SIZE, dtype=np.uint8)
+                num_ecc = self.SIZE // self.ECC_BLOCK_SIZE
+                self.ecc_store = np.zeros(num_ecc, dtype=np.uint16)
+                self.ecc_double_error = False
+                self.ecc_corrected_count = 0
 
         fpga_l2 = FpgaL2Sram()
         assert fpga_l2.SIZE == self.FPGA_SIZE
@@ -648,6 +653,10 @@ class TestL2FpgaVsAsicSize:
             def __init__(self):
                 import numpy as np
                 self.data = np.zeros(self.SIZE, dtype=np.uint8)
+                num_ecc = self.SIZE // self.ECC_BLOCK_SIZE
+                self.ecc_store = np.zeros(num_ecc, dtype=np.uint16)
+                self.ecc_double_error = False
+                self.ecc_corrected_count = 0
 
         fpga_l2 = FpgaL2Sram()
 
@@ -689,23 +698,51 @@ class TestL2Ecc:
     hardware_spec.md §7:
       error_status[4] = l2_ecc_double (双bit错误检测)
 
-    当前 sim 模型 (L2Sram) 是简单的 numpy 数组，不包含 ECC 实现。
-    ECC 是硬件特性，需要在 RTL 验证阶段通过注入 bitflip 来测试。
+    L2Sram sim模型实现了简化的SEC-DED ECC:
+    - 每16B(128-bit)数据块计算9-bit校验(8-bit Hamming syndrome + 1-bit overall parity)
+    - 写入时自动计算并存储ECC, 读取时自动校验
+    - 单bit错误: 自动纠正(SEC), 双bit错误: 检测并置位ecc_double_error(DED)
     """
 
     def test_single_bit_correction(self):
-        """单 bit 纠错 — sim 模型无 ECC 实现"""
-        pytest.skip(
-            "L2 ECC 单bit纠错未在 sim 模型中实现，需 RTL 验证。"
-            "RTL 中 L2Sram 模块应包含 SECDED 编码器/解码器。"
-        )
+        """单 bit 纠错: 写入数据→注入1-bit翻转→读回时ECC自动纠正"""
+        l2 = L2Sram()
+        addr = 0x1000  # 16B对齐地址
+        data = bytes([0xA5] * 16)
+
+        # 写入(自动计算ECC)
+        l2.write_block(addr, data)
+
+        # 注入单bit翻转(绕过ECC更新)
+        l2.inject_bitflip(addr + 3, 5)  # 翻转第3字节的bit5
+
+        # 读取: ECC应自动纠正
+        readback = l2.read_block(addr, 16)
+        assert bytes(readback) == data, \
+            f"ECC单bit纠正失败: 期望{data.hex()}, 实际{bytes(readback).hex()}"
+        assert l2.ecc_corrected_count >= 1, \
+            "ECC应记录至少一次纠正"
+        assert not l2.ecc_double_error, \
+            "单bit错误不应触发双bit错误标志"
 
     def test_double_bit_detection(self):
-        """双 bit 错误检测 — sim 模型无 ECC 实现"""
-        pytest.skip(
-            "L2 ECC 双bit检测未在 sim 模型中实现，需 RTL 验证。"
-            "RTL 应在检测到双bit错误时置位 error_status[4]=l2_ecc_double。"
-        )
+        """双 bit 错误检测: 写入数据→注入2-bit翻转→读取时ecc_double_error置位"""
+        l2 = L2Sram()
+        addr = 0x2000  # 16B对齐地址
+        data = bytes([0x3C] * 16)
+
+        # 写入(自动计算ECC)
+        l2.write_block(addr, data)
+        assert not l2.ecc_double_error, "写入后不应有错误"
+
+        # 注入两个bit翻转(同一ECC块内, 绕过ECC更新)
+        l2.inject_bitflip(addr + 1, 2)  # 翻转第1字节的bit2
+        l2.inject_bitflip(addr + 5, 7)  # 翻转第5字节的bit7
+
+        # 读取: 应检测到双bit错误
+        l2.read_block(addr, 16)
+        assert l2.ecc_double_error, \
+            "双bit错误应触发 ecc_double_error 标志"
 
     def test_ecc_error_status_bit(self):
         """验证 error_status[4]=l2_ecc_double 在 PlluUnit 层的定义

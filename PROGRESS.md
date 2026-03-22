@@ -2,7 +2,7 @@
 
 ## 当前状态
 
-**深度验证计划全部完成** — 1357 sim tests PASS + 42 skipped, 从504增长至1357(+853)
+**深度验证计划全部完成 + P2修复** — 1359 sim tests PASS + 40 skipped, 从504增长至1359(+855)
 
 Phase 0.5-12 全链路: Spec一致性→数据通路→存储→互联/DMA→AXI/外设→端到端→固件→压力→形式→Debug→基础设施→DFT
 
@@ -16,12 +16,11 @@ Phase 0.5-12 全链路: Spec一致性→数据通路→存储→互联/DMA→AXI
 
 | 问题 | 严重度 | 后续处理 |
 |------|--------|---------|
-| MAC双缓冲PlluUnit预加载时序 | P2 | 基础设施已就绪，需改PlluUnit MAC驱动时隙 |
 | Verilator lint 11模块FAIL | P3 | SpinalHDL跨模块引用导致，可waiver |
-| L2 ECC sim模型缺失 | P3 | sim层无ECC实现，需RTL验证(已加pytest.skip标注) |
 
 ## 已完成
 
+- P2修复: MAC双缓冲预加载(RTL MacArrayV2+PlluUnit) + L2 ECC sim模型(SEC-DED), 1357→1359P, 42→40S
 - Phase 10-12: 基础设施+物理预估+DFT, +94 tests(覆盖率模型38+突变测试17+物理预估10+DFT/编译器29), 13 skip(Vivado/BIST/MLIR), 42条opcode全覆盖元测试+MAC三模式+DMA 4×4交叉+VEC 14操作+Reduce 7操作+Mesh全对56对+8中断源+5 error位+突变检测(MAC/VEC/LUT/Reduce/Sequencer/DMA)+10次确定性+CDC边界4原语+3配置可实例化+.pllu加载执行+汇编器42条往返+CI回归脚本
 - Phase 8 Step 8.1-8.8 + Phase 9 Step 9.1-9.5: 形式属性+安全+Debug+可靠性, +102 tests(形式属性35+安全故障注入32+Debug可靠性35), DMA有界活性/Sequencer无永久stall/Barrier 6周期释放/数据写读完整性/复位传播+MMIO越界安全/DMA bounds error/L1隔离/Debug读全状态/Debug写不破坏+error_status 5位逐个触发/error clear恢复/损坏指令halt+Debug单步/断点/trace/FSM全状态可达/reset恢复+1000 token连续推理稳定性
 - Phase 6 Step 6.1-6.3 + Phase 7 Step 7.1-7.4: 固件协同+压力测试, +38 tests(固件协同17+压力测试21), boot-config-infer全路径+MMIO寄存器读写一致/只读约束/运行时更新+barrier广播同步+参数表高地址寄存器算术+FIFO满反压stall+DMA洪水100次+全模块同时负载+10000+周期长运行+反压链路MAC→VEC→LUT→Reduce+数据模式全0/全1/Walking-one/Checkerboard/负值/FP16max+反馈mux全16路由+L1双缓冲MAC-DMA隔离

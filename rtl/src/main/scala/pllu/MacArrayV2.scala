@@ -28,6 +28,7 @@ case class MacArrayV2(cfg: PlluConfig) extends Component {
     val kCount      = in  UInt(14 bits)   // k 迭代次数 (0=1次, N=N+1次)
     val weightWr    = in  Bool()          // 权重写使能 (外部控制)
     val weightWrToShadow = in Bool()     // 写shadow组 (COMPUTE期间预加载)
+    val weightWrRow = in  UInt(3 bits)   // 外部预加载行号 (0-7)
     val done        = out Bool()          // 计算完成
     val busy        = out Bool()          // 正在计算
     val result_raw  = out Bits(256 bits)  // 8xINT32 原始累加结果
@@ -234,6 +235,29 @@ case class MacArrayV2(cfg: PlluConfig) extends Component {
 
     is (State.COMPUTE) {
       busy_reg := True
+
+      // 外部预加载: COMPUTE期间通过weightWr+weightWrToShadow写入shadow组
+      // 这允许PlluUnit在L1 slot 1-2读出权重时直接灌入shadow组
+      when (io.weightWr && io.weightWrToShadow) {
+        for (col <- 0 until 8) {
+          when (lat_mode === MODE_FP16) {
+            val fpVal = io.weights((col * 16 + 15) downto (col * 16))
+            when (!activeBuf) {
+              shadow_weight_fp(io.weightWrRow)(col) := fpVal
+            } .otherwise {
+              pe_weight_fp(io.weightWrRow)(col) := fpVal
+            }
+          } .otherwise {
+            val intVal = extractInt4FromRow(io.weights, col)
+            when (!activeBuf) {
+              shadow_weight_int(io.weightWrRow)(col) := intVal
+            } .otherwise {
+              pe_weight_int(io.weightWrRow)(col) := intVal
+            }
+          }
+        }
+      }
+
       // 每周期: 1 个激活元素 × 所有行的对应列权重 -> 累加
       // 从active组读取权重 (activeBuf=False → pe组, activeBuf=True → shadow组)
       for (row <- 0 until 8) {
