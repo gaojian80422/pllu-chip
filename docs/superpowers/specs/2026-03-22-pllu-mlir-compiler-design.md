@@ -96,7 +96,10 @@ pllu_high.softmax         多步Softmax
 pllu_high.activation      通用激活（gelu/silu/sigmoid/tanh/exp，attr区分）
 
 === 逐元素 ===
-pllu_high.elementwise     通用逐元素（add/sub/mul/neg/abs/clamp，attr区分）
+pllu_high.elementwise     通用逐元素（覆盖全部14种VEC ALU操作，attr区分）
+                          算术: add/sub/mul  比较: max/min  一元: abs/neg
+                          数据: select/gather/scatter/clamp/scale
+                          转换: cast_i4_f16/cast_f16_i4
 pllu_high.rope            RoPE旋转位置编码
 
 === 归约 ===
@@ -273,6 +276,45 @@ pllu_high.layer_norm → 展开为:
   3. DMA L2→L1 (读回全部数据)
   4. Hierarchical REDUCE SUM (多轮, 每轮≤8)
   5. VEC SUB + MUL + ADD
+
+pllu_high.moe_ffn → 展开为:
+  1. Router: GEMM(hidden → expert_scores), 所有PLLU参与
+  2. Top-K: PQ_RESET(k=2) + LOOP PQ_PUSH(expert_scores) + PQ_POP×2 → R[expert_0], R[expert_1]
+  3. Dispatch条件分支:
+     AND_R(R_tmp, R1, expert_mask) + CMP_R + BRANCH_IF
+     选中expert对应的PLLU执行FFN, 其他HALT
+  4. Expert FFN: DMA专家权重(基于R[expert_id]×weight_size动态计算偏移) → gate+up+down MAC + LUT(silu)
+  5. DMA expert输出 → L2
+  6. BARRIER
+  7. Combine: DMA L2→L1(所有expert输出) + VEC MUL(score) + VEC ADD(加权求和)
+
+pllu_high.rope → 展开为:
+  1. 计算L2偏移: MUL_R(R_off, R2, rope_dim_reg) // R2=position × rope_dim
+  2. DMA L2→L1: cos值(128B) 从 L2[0x700000 + R_off×16]
+  3. DMA L2→L1: sin值(128B) 从 L2[0x700000 + rope_table_size/2 + R_off×16]
+  4. SWAP_BUFFER
+  5. 拆分Q向量: 前半q0, 后半q1
+  6. VEC MUL(q0, cos) + VEC MUL(q1, sin) → 旋转前半
+  7. VEC MUL(q1, cos) - VEC MUL(q0, sin) → 旋转后半
+  8. 合并结果
+
+pllu_high.topk → 展开为:
+  1. PQ_RESET(k-1)           // 初始化, imm = k-1
+  2. LOOP(N):                // 遍历所有候选
+     LOAD_L1_V(score)
+     PQ_PUSH(score, index)
+  3. LOOP(k):
+     PQ_POP → R[dst](value), R[dst+1](index)
+     STORE_L1(result)
+
+pllu_high.quantize → 展开为:
+  1. VEC SCALE(input, inv_scale)  // 乘以1/scale
+  2. VEC CLAMP(-8, 7)             // INT4范围
+  3. VEC CAST_F16_I4              // 类型转换
+
+pllu_high.dequantize → 展开为:
+  方式1 (MAC内置): MAC_CONFIG(dequant=1) + MAC_SET_SCALE(scales)
+  方式2 (VEC显式): VEC CAST_I4_F16 + VEC SCALE(scale_value)
 ```
 
 ## 5. 优化 Pass 管线
@@ -294,7 +336,7 @@ pllu_high.layer_norm → 展开为:
 阶段 3: PlluHigh → PlluLow (核心lowering)
   3.1 TilingPass               8×8 MAC分块
   3.2 DmaSchedulingPass        DMA序列 + 双缓冲交织
-  3.3 InstructionSelectionPass 算子→ISA指令
+  3.3 InstructionSelectionPass 算子→ISA指令序列（含完整映射表）
 
 阶段 4: PlluLow → PlluLow (指令级优化)
   4.1 RegisterAllocationPass   10寄存器线性扫描
@@ -376,6 +418,56 @@ MAC 8×8 weight-stationary:
 
 约束检查: MAC 权重不跨 0x8000 边界、DMA_REQ_2D 紧跟 DMA_REQ、参数表在 active_buf=0 访问、DMA ≤ 32KB。
 
+### 5.7b Pass 3.3: InstructionSelectionPass
+
+PlluHigh 残留 op → PlluLow ISA 指令序列映射表:
+
+```
+PlluHigh op                → PlluLow 指令序列
+─────────────────────────────────────────────────────
+elementwise{add}           → LOAD_L1_V + LOAD_L1_V + VEC_OP(op=0000, lane_mask=0xFF)
+elementwise{sub}           → LOAD_L1_V + LOAD_L1_V + VEC_OP(op=0001)
+elementwise{mul}           → LOAD_L1_V + LOAD_L1_V + VEC_OP(op=0010)
+elementwise{max}           → LOAD_L1_V + LOAD_L1_V + VEC_OP(op=0100)
+elementwise{min}           → LOAD_L1_V + LOAD_L1_V + VEC_OP(op=0101)
+elementwise{abs}           → LOAD_L1_V + VEC_OP(op=0110)
+elementwise{neg}           → LOAD_L1_V + VEC_OP(op=0111)
+elementwise{select}        → LOAD_L1_V×3 + VEC_OP(op=1000)
+elementwise{gather}        → LOAD_L1_V×2 + VEC_OP(op=1001)  // 索引必须[0,7]
+elementwise{scatter}       → LOAD_L1_V×2 + VEC_OP(op=1010)  // 索引无重复
+elementwise{clamp}         → LOAD_L1_V×2 + VEC_OP(op=1011)
+elementwise{scale}         → LOAD_L1_V×2 + VEC_OP(op=1110)  // 标量广播乘
+elementwise{cast_i4_f16}   → LOAD_L1_V + VEC_OP(op=1100)
+elementwise{cast_f16_i4}   → LOAD_L1_V + VEC_OP(op=1101)
+
+activation{gelu}           → SET_LUT(gelu_table) + LUT_EXEC
+activation{silu}           → SET_LUT(silu_table) + LUT_EXEC
+activation{sigmoid}        → SET_LUT(sigmoid_table) + LUT_EXEC
+activation{exp}            → SET_LUT(exp_table) + LUT_EXEC
+activation{tanh}           → SET_LUT(tanh_table) + LUT_EXEC
+activation{reciprocal}     → SET_LUT(recip_table) + LUT_EXEC  // 用于除法分解
+
+reduce{sum, n≤8}           → REDUCE_OP(op=SUM, len=n)
+reduce{sum, n>8}           → 分组 REDUCE_OP(SUM,8)×ceil(n/8) + REDUCE_OP(SUM, 组数)
+reduce{max, n≤8}           → REDUCE_OP(op=MAX, len=n)
+reduce{argmax}             → REDUCE_OP(op=ARGMAX) // 写R[dst]=index, R[dst+1]=value
+
+softmax (展开为原子序列):
+  → REDUCE_OP(MAX) + SET_LUT(exp) + VEC SUB(x,max) + LUT_EXEC(exp)
+    + REDUCE_OP(SUM) + SET_LUT(recip) + LUT_EXEC(recip) + VEC MUL
+
+barrier                    → BARRIER(imm=0)  // 全局mask
+all_gather                 → DMA_REQ(L1→L2) + BARRIER + DMA_REQ(L2→L1)
+layer_loop                 → LOOP_START(31) + ... + LOOP_END
+cond_branch{pllu_mod_N}    → AND_R + CMP_R(EQ) + BRANCH_IF + ... + BRANCH
+swap_buffer                → SWAP_BUFFER
+
+反馈总线配置:
+  MAC→VEC   → SET_ROUTE(routes=[0,1,2,3])  // 默认直通
+  VEC→LUT   → SET_ROUTE(routes=[0,1,2,3])
+  自定义路由 → SET_ROUTE(imm=编码值)        // 4个源同时配置
+```
+
 ### 5.8 Pass 4.1: RegisterAllocationPass
 
 线性扫描算法, 10 个通用寄存器 (R3-R12):
@@ -436,6 +528,7 @@ Header (256B):
 
 Microprogram Section:
   prog_type: 0=Dense Decode, 1=MoE, 2=Embedding, 3=LM Head, 4=Dense Prefill
+  注: prog_type=4 是本设计对 dev_guide.md §8 的正式扩展，实现时需同步更新上游文档
   instructions: 32-bit编码 = opcode[5:0]<<26 | dst[3:0]<<22 | src1[3:0]<<18 | src2[3:0]<<14 | imm[13:0]
   第0条: LOAD_IMM R1, 0x0000 (RISC-V运行时替换为pllu_id)
 
@@ -525,9 +618,11 @@ pllu-compile --input model.pt --output output/ --frontend torch --num-tiles 4
 pllu-compile --input model.onnx --output output/ --target fpga --dump-mlir high,low --verify-against-sim
 ```
 
+`--target` 默认值为 `asic`（64 PLLU, IRAM=256, L1=64KB, L2=8MB）。`--target fpga` 切换为 FPGA 配置（8 PLLU, IRAM=128, L1=32KB, L2=256KB）。MemoryPlanningPass 根据 target 自动调整 L2 空间布局。
+
 ## 7. 硬件约束汇总
 
-编译器必须遵守的 61 项硬件约束，按类别汇总:
+编译器必须遵守的关键硬件约束，按类别汇总（详细分析见头脑风暴记录）:
 
 ### 7.1 ISA 与寄存器
 
@@ -536,7 +631,7 @@ pllu-compile --input model.onnx --output output/ --target fpga --dump-mlir high,
 - IRAM 256 条（FPGA 128），单层 Transformer ~236 条
 - 循环嵌套最多 3 级, LOOP_START 计数必须为正
 - SHR_R 是逻辑右移（非算术）
-- REDUCE_OP length 编码为 actual-1, PQ_RESET k 编码为 actual-1
+- REDUCE_OP length 直接编码 1-8（imm[6:3]值即为处理元素数）, PQ_RESET k 编码为 actual-1（imm[2:0]+1=k）
 - BRANCH 偏移范围 ±128 条
 - ARGMAX/ARGMIN 双寄存器写 R[dst] 和 R[dst+1], dst ≤ R11
 
