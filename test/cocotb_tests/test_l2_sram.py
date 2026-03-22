@@ -48,6 +48,7 @@ async def reset_dut(dut):
     dut.io_rvWr.value = 0
     dut.io_rvAddr.value = 0
     dut.io_rvWrData.value = 0
+    dut.io_rvWrMask.value = 0xFFFF  # 初始化写掩码(Icarus需要,避免X传播)
     await RisingEdge(dut.clk)
     await RisingEdge(dut.clk)
     dut.reset.value = 0
@@ -106,6 +107,7 @@ async def rv_write(dut, byte_addr, data_128):
     dut.io_rvWr.value = 1
     dut.io_rvAddr.value = byte_addr
     dut.io_rvWrData.value = data_128
+    dut.io_rvWrMask.value = 0xFFFF  # 全字节写入
     await RisingEdge(dut.clk)
     dut.io_rvReq.value = 0
     dut.io_rvWr.value = 0
@@ -322,26 +324,33 @@ async def test_dma_priority_unconditional(dut):
     dut.io_plluWr.value = 0
     dut.io_plluAddr.value = 0
 
-    # 等待超过200周期让forceRvGrant激活 (阈值=0xC8=200)
-    for _ in range(210):
+    # 等待forceRvGrant激活 (阈值=0xC8=200)
+    # forceRvGrant是一次性脉冲: 激活1周期后计数器被rvGrant复位
+    # 所以我们在循环中检测rvGrant脉冲
+    rv_grant_seen = False
+    for cycle in range(250):
         await RisingEdge(dut.clk)
+        await FallingEdge(dut.clk)
+        try:
+            rv_grant = int(dut.io_rvGrant.value)
+        except ValueError:
+            continue
+        if rv_grant == 1:
+            rv_grant_seen = True
+            # 在forceRvGrant活跃时同时发起DMA请求
+            dut.io_dmaReq.value = 1
+            dut.io_dmaWr.value = 0
+            dut.io_dmaAddr.value = 0
+            await RisingEdge(dut.clk)
+            await FallingEdge(dut.clk)
 
-    # 此时forceRvGrant应已激活, RV应获得grant
-    await FallingEdge(dut.clk)
-    rv_grant = int(dut.io_rvGrant.value)
-    assert rv_grant == 1, f"forceRvGrant应已激活, rvGrant应为1, 实际={rv_grant}"
+            # DMA应仍然获得grant (无条件最高优先级)
+            dma_grant = int(dut.io_dmaGrant.value)
+            assert dma_grant == 1, \
+                f"DMA should get grant even when forceRvGrant active, got dmaGrant={dma_grant}"
+            break
 
-    # 同时发起DMA请求
-    dut.io_dmaReq.value = 1
-    dut.io_dmaWr.value = 0
-    dut.io_dmaAddr.value = 0
-    await RisingEdge(dut.clk)
-    await FallingEdge(dut.clk)
-
-    # DMA应仍然获得grant (无条件最高优先级)
-    dma_grant = int(dut.io_dmaGrant.value)
-    assert dma_grant == 1, \
-        f"DMA should get grant even when forceRvGrant active, got dmaGrant={dma_grant}"
+    assert rv_grant_seen, "forceRvGrant应在250周期内激活(阈值=200)"
 
     # 清除请求
     dut.io_dmaReq.value = 0

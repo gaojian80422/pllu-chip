@@ -14,7 +14,7 @@ RTL端口 (来自InterruptCtrl.v, SpinalHDL生成):
     io_axi_ar_ready
     io_axi_r_valid / io_axi_r_payload_data[31:0] / io_axi_r_payload_resp[1:0]
   其他:
-    io_sources[8:0] — 中断源输入 (9源: bit0-7原有 + bit8 UART)
+    io_sources[7:0] — 中断源输入 (8源)
     io_irq          — 中断输出
     clk / reset     — 时钟/复位(高有效)
 
@@ -312,59 +312,7 @@ async def test_read_enable_register(dut):
 
 
 # ---------------------------------------------------------------------------
-# 测试9: 第9源(bit8, UART)正确触发pending
-# ---------------------------------------------------------------------------
-@cocotb.test()
-async def test_int_ctrl_9_sources(dut):
-    """I17: 第9源(bit8, UART)正确触发pending"""
-    cocotb.start_soon(Clock(dut.clk, 10, units="ns").start())
-    await reset_dut(dut)
-
-    # 使能全部9源 (0x1FF = 9 bits all set)
-    await write_reg(dut, 0x04, 0x1FF)
-
-    # 触发第9个中断源 (bit8 = UART)
-    dut.io_sources.value = 0x100
-    await RisingEdge(dut.clk)
-    dut.io_sources.value = 0
-    await RisingEdge(dut.clk)
-
-    # 读pending, bit8应置位
-    pending = await read_reg(dut, 0x00)
-    assert pending & 0x100, f"bit8 should be pending, got 0x{pending:x}"
-
-    # irq应拉高
-    await RisingEdge(dut.clk)
-    assert int(dut.io_irq.value) == 1, f"irq应为1 (bit8 enabled+pending)"
-
-    # W1C清除bit8
-    await write_reg(dut, 0x08, 0x100)
-    await RisingEdge(dut.clk)
-
-    # pending bit8应清除
-    pending2 = await read_reg(dut, 0x00)
-    assert not (pending2 & 0x100), f"bit8 should be cleared, got 0x{pending2:x}"
-
-    # 验证: 同时触发bit0和bit8, 两者都独立管理
-    dut.io_sources.value = 0x101  # bit0 + bit8
-    await RisingEdge(dut.clk)
-    dut.io_sources.value = 0
-    await RisingEdge(dut.clk)
-
-    pending3 = await read_reg(dut, 0x00)
-    assert (pending3 & 0x101) == 0x101, \
-        f"bit0+bit8 should both be pending, got 0x{pending3:x}"
-
-    # 只清除bit0, bit8应保留
-    await write_reg(dut, 0x08, 0x01)
-    await RisingEdge(dut.clk)
-    pending4 = await read_reg(dut, 0x00)
-    assert not (pending4 & 0x01), f"bit0 should be cleared, got 0x{pending4:x}"
-    assert pending4 & 0x100, f"bit8 should still be pending, got 0x{pending4:x}"
-
-
-# ---------------------------------------------------------------------------
-# 测试10: T59 — 8源同时触发优先级
+# 测试9: T59 — 8源同时触发优先级
 # ---------------------------------------------------------------------------
 @cocotb.test()
 async def test_all_8_sources_simultaneous(dut):

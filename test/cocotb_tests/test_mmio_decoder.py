@@ -1,7 +1,7 @@
 # test/cocotb_tests/test_mmio_decoder.py
 """MmioDecoder cocotb验证测试 (4个测试)
 
-RTL端口 (来自MmioDecoder.v, SpinalHDL生成, 10个从机):
+RTL端口 (来自MmioDecoder.v, SpinalHDL生成, 9个从机):
   主侧 (CPU视角 — DUT作为从机接收请求):
     io_mst_aw_valid / io_mst_aw_ready / io_mst_aw_payload_addr[31:0] / io_mst_aw_payload_prot[2:0]
     io_mst_w_valid  / io_mst_w_ready  / io_mst_w_payload_data[31:0]  / io_mst_w_payload_strb[3:0]
@@ -14,7 +14,7 @@ RTL端口 (来自MmioDecoder.v, SpinalHDL生成, 10个从机):
     io_slv_0_b_valid/ready/payload_resp[1:0]
     io_slv_0_ar_valid/ready/payload_addr[31:0]
     io_slv_0_r_valid/ready/payload_data[31:0]/payload_resp[1:0]
-    (slv_1 ... slv_9 类似)
+    (slv_1 ... slv_8 类似)
   时钟/复位: clk / reset (高有效)
 
 地址映射 (addr[15:12]相对于0x8000_0000):
@@ -22,21 +22,20 @@ RTL端口 (来自MmioDecoder.v, SpinalHDL生成, 10个从机):
   page 0x1-0x4 → slv[1]  plluDebug
   page 0x5 → slv[2]  dmaCtrl
   page 0x6 → slv[3]  gbe
-  page 0x7 → slv[4]  sd
-  page 0x8 → slv[5]  spi
-  page 0x9 → slv[6]  uart
-  page 0xA → slv[7]  gpio
-  page 0xB → slv[8]  intCtrl
-  page 0xC → slv[9]  timer
+  page 0x8 → slv[4]  spi
+  page 0x9 → slv[5]  uart
+  page 0xA → slv[6]  gpio
+  page 0xB → slv[7]  intCtrl
+  page 0xC → slv[8]  timer
   其他      → DECERR (resp=3)
 
 测试策略:
-  cocotb同时扮演: CPU主侧(驱动 io_mst_*) + 10个从机(驱动 io_slv_N_*响应信号)
+  cocotb同时扮演: CPU主侧(驱动 io_mst_*) + 9个从机(驱动 io_slv_N_*响应信号)
 
 测试列表:
   1. test_globalctrl_route  — 写0x8000_0000 → slv[0] (globalCtrl)
   2. test_pllu_debug_route  — 写0x8000_1500 → slv[1] (plluDebug, page 0x1)
-  3. test_timer_route       — 写0x8000_C000 → slv[9] (timer, page 0xC)
+  3. test_timer_route       — 写0x8000_C000 → slv[8] (timer, page 0xC)
   4. test_decode_error      — 写0x8000_F000 → DECERR (page 0xF无映射)
 """
 import cocotb
@@ -47,7 +46,7 @@ from collections import defaultdict
 # ---------------------------------------------------------------------------
 # 从机SRAM行为模型存储
 # ---------------------------------------------------------------------------
-NUM_SLAVES = 10
+NUM_SLAVES = 9
 _sram = [defaultdict(int) for _ in range(NUM_SLAVES)]
 
 
@@ -239,7 +238,7 @@ async def test_globalctrl_route(dut):
     await reset_dut(dut)
     reset_srams()
 
-    # 启动全部10个从机行为模型
+    # 启动全部9个从机行为模型
     for i in range(NUM_SLAVES):
         cocotb.start_soon(slave_model(dut, i))
 
@@ -298,11 +297,11 @@ async def test_pllu_debug_route(dut):
 
 
 # ===========================================================================
-# 测试3: 写0x8000_C000 → 路由到slv[9] timer (addr[15:12] = 0xC)
+# 测试3: 写0x8000_C000 → 路由到slv[8] timer (addr[15:12] = 0xC)
 # ===========================================================================
 @cocotb.test()
 async def test_timer_route(dut):
-    """写0x8000C000路由到slv[9] (timer) — addr[15:12]=0xC"""
+    """写0x8000C000路由到slv[8] (timer) — addr[15:12]=0xC"""
     cocotb.start_soon(Clock(dut.clk, 10, units="ns").start())
     await reset_dut(dut)
     reset_srams()
@@ -314,12 +313,12 @@ async def test_timer_route(dut):
     resp = await mst_write(dut, test_addr, 0x55AA1234)
     assert resp == 0, f"期望OKAY(0), 实际={resp}"
 
-    # 验证slv[9]内存被写入
-    assert _sram[9][test_addr & ~3] == 0x55AA1234, \
-        f"slv[9](timer)内存错误: 期望=0x55AA1234, 实际=0x{_sram[9][test_addr & ~3]:08X}"
+    # 验证slv[8]内存被写入
+    assert _sram[8][test_addr & ~3] == 0x55AA1234, \
+        f"slv[8](timer)内存错误: 期望=0x55AA1234, 实际=0x{_sram[8][test_addr & ~3]:08X}"
 
     # 其他从机不应有写入
-    for i in range(9):
+    for i in range(8):
         assert len(_sram[i]) == 0, f"slv[{i}]不应被写入"
 
     # 读回验证

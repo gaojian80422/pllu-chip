@@ -20,16 +20,17 @@
 source venv/bin/activate && pytest sim/test/ -v --tb=short 2>&1 | tail -80
 ```
 
-#### 2B: RTL cocotb 仿真 (Verilator)
-cocotb 测试在 `test/cocotb_tests/` 目录下，每个模块单独运行：
+#### 2B: RTL cocotb 仿真 (Verilator + Icarus 双仿真器)
+cocotb 测试在 `test/cocotb_tests/` 目录下，每个模块需要分别用两种仿真器运行，**两者都必须通过**：
 
 ```bash
 cd test/cocotb_tests && rm -rf sim_build results.xml
 ```
 
-运行方式（每个模块一条命令）：
+运行方式（每个模块两条命令）：
 ```bash
 make TOPLEVEL=<模块名> MODULE=<测试模块> SIM=verilator 2>&1 | tail -20
+make TOPLEVEL=<模块名> MODULE=<测试模块> SIM=icarus   2>&1 | tail -20
 ```
 
 **完整的 TOPLEVEL ↔ MODULE 映射表**（41个测试文件）：
@@ -79,7 +80,7 @@ make TOPLEVEL=<模块名> MODULE=<测试模块> SIM=verilator 2>&1 | tail -20
 **跳过的模块**（无对应 .v 文件）：
 - test_litedram, test_liteeth — 外部IP行为模型，需额外依赖
 
-**批量运行脚本**（逐模块运行，每个之间清理 sim_build）：
+**批量运行脚本**（逐模块运行，每个模块跑两种仿真器，之间清理 sim_build）：
 ```bash
 cd test/cocotb_tests
 RTL_TESTS=(
@@ -121,21 +122,35 @@ RTL_TESTS=(
   "UartCtrl:test_uart_ctrl"
   "TempAlert:test_temp_alert"
   "WatchdogSim:test_watchdog"
-  "BarrierTreeSim:test_barrier_tree"
 )
 
-PASS=0; FAIL=0; SKIP=0
+V_PASS=0; V_FAIL=0; I_PASS=0; I_FAIL=0
+VFAILED=""; IFAILED=""
 for entry in "${RTL_TESTS[@]}"; do
   TOP="${entry%%:*}"; MOD="${entry##*:}"
+  # Verilator
   rm -rf sim_build results.xml
-  if make TOPLEVEL="$TOP" MODULE="$MOD" SIM=verilator 2>&1 | tee /tmp/cocotb_${MOD}.log | tail -3; then
-    ((PASS++))
+  if make TOPLEVEL="$TOP" MODULE="$MOD" SIM=verilator 2>&1 | tee /tmp/cocotb_v_${MOD}.log | tail -3; then
+    ((V_PASS++))
   else
-    echo "FAILED: $MOD ($TOP)"
-    ((FAIL++))
+    VFAILED="$VFAILED $MOD"
+    ((V_FAIL++))
+  fi
+  # Icarus
+  rm -rf sim_build results.xml
+  if make TOPLEVEL="$TOP" MODULE="$MOD" SIM=icarus 2>&1 | tee /tmp/cocotb_i_${MOD}.log | tail -3; then
+    ((I_PASS++))
+  else
+    IFAILED="$IFAILED $MOD"
+    ((I_FAIL++))
   fi
 done
-echo "=== RTL cocotb 汇总: PASS=$PASS FAIL=$FAIL ==="
+echo ""
+echo "=== RTL cocotb 汇总 ==="
+echo "Verilator: PASS=$V_PASS FAIL=$V_FAIL"
+echo "Icarus:    PASS=$I_PASS FAIL=$I_FAIL"
+[ -n "$VFAILED" ] && echo "Verilator失败: $VFAILED"
+[ -n "$IFAILED" ] && echo "Icarus失败:    $IFAILED"
 ```
 
 - 记录：每个模块的通过/失败数
@@ -180,13 +195,14 @@ echo "=== RTL cocotb 汇总: PASS=$PASS FAIL=$FAIL ==="
 
 ### Phase 6: 完成检查
 - 如果本轮修复了 bug 或添加了新测试 → 继续下一轮
-- 如果连续 3 轮 Python + RTL 全部通过且无新测试可加 → 输出 `<promise>VERIFICATION COMPLETE</promise>`
+- 如果连续 3 轮 Python + RTL(Verilator+Icarus) 全部通过且无新测试可加 → 输出 `<promise>VERIFICATION COMPLETE</promise>`
 
 ## 决策原则
 
 - **不提问** — 遇到模糊情况自行判断，选择最安全的方案
 - **规格优先** — `docs/hardware_spec.md` 是唯一真理来源
 - **双层验证** — Python sim 和 RTL cocotb 都要跑，两者结果必须一致
+- **双仿真器** — RTL cocotb 必须同时通过 Verilator 和 Icarus，两者都 PASS 才算通过
 - **最小改动** — 不做不相关的重构或美化
 - **先验证后声明** — 所有"已修复"必须有测试通过的证据
 - **独立 commit** — 每个修复、每批新测试分别 commit，便于 bisect
@@ -197,4 +213,5 @@ echo "=== RTL cocotb 汇总: PASS=$PASS FAIL=$FAIL ==="
 - RTL Verilog 在 `rtl/gen/` 目录
 - cocotb 测试在 `test/cocotb_tests/` 目录
 - Python sim 测试在 `sim/test/` 目录
-- 使用 `SIM=verilator` 跑 cocotb（速度约 5× Icarus）
+- RTL cocotb 必须用两种仿真器跑：`SIM=verilator`（速度快，约 5× Icarus）和 `SIM=icarus`（兼容性好，捕获不同类型问题）
+- 两种仿真器行为差异常见于：初始值处理（Verilator 默认 0，Icarus 为 x）、时序敏感逻辑、多驱动信号

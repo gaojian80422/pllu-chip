@@ -129,6 +129,8 @@ async def test_grant_routing(dut):
     dut.io_l2Grant.value = 1
     dut.io_l2RdData.value = 0xDEADBEEF_CAFEBABE_12345678_AABBCCDD
 
+    # 等待grant传播(Icarus需要额外周期)
+    await RisingEdge(dut.clk)
     await RisingEdge(dut.clk)
 
     # 验证: 只有PLLU 2获得grant

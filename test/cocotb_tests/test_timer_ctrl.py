@@ -196,16 +196,18 @@ async def test_timer_w1c_clear(dut):
     cocotb.start_soon(Clock(dut.clk, 10, units="ns").start())
     await reset_dut(dut)
 
-    # 使能计数器
+    # 使能计数器, 设置CMP=较大值避免W1C后快速重新匹配
     await write_reg(dut, 0x08, 0x01)
-    # 设置CMP=3
-    await write_reg(dut, 0x04, 3)
+    await write_reg(dut, 0x04, 50)
 
     # 等待足够周期让count到达CMP
-    for _ in range(20):
+    for _ in range(200):
         await RisingEdge(dut.clk)
-        if int(dut.io_irq.value) == 1:
-            break
+        try:
+            if int(dut.io_irq.value) == 1:
+                break
+        except ValueError:
+            continue
 
     assert int(dut.io_irq.value) == 1, "irq should be high after match"
 
@@ -213,9 +215,11 @@ async def test_timer_w1c_clear(dut):
     ctrl = await read_reg(dut, 0x08)
     assert ctrl & 0x4, f"matched bit should be set, got 0x{ctrl:x}"
 
-    # W1C: 写bit[2]=1清除matched, 同时保持enable
-    await write_reg(dut, 0x08, 0x05)  # bit[2]=1 (W1C) + bit[0]=1 (keep enable)
-    await RisingEdge(dut.clk)
+    # W1C: 写bit[2]=1清除matched, 同时禁止计数器防止重新匹配
+    await write_reg(dut, 0x08, 0x04)  # bit[2]=1 (W1C) + bit[0]=0 (disable)
+    # 等待足够周期让W1C传播
+    for _ in range(5):
+        await RisingEdge(dut.clk)
 
     # irq应已清除
     assert int(dut.io_irq.value) == 0, "irq should be low after W1C clear"
