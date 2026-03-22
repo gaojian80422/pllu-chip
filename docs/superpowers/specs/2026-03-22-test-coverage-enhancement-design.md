@@ -193,7 +193,7 @@
 | T45 | pllu_id % 4 == 0 的 PLLU 可执行 KV 写入 | sim+rtl | F |
 | T46 | pllu_id % 4 != 0 的 PLLU KV 写入被正确拒绝/跳过 | sim+rtl | E |
 
-### P1 — 应该补（27 个）
+### P1 — 应该补（24 个）
 
 #### 8. 计算单元 Sequencer 驱动集成（8 个，RTL）
 
