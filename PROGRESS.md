@@ -2,12 +2,12 @@
 
 ## 当前状态
 
-**3项RTL bug修复完成 + 测试覆盖增强** (Python 369 tests PASS, RTL cocotb全量通过)
+**自主验证循环迭代1** (Python 406 tests PASS, cocotb import修复)
 
-本轮修复:
-- Fp16Ops NaN守卫: fp16_gt/fp16_ge对NaN返回False(IEEE 754), VecAlu/LutUnit X位问题消除
-- AXI Arbiter FSM重构: 分离仲裁与握手，修复反压悬空(5/5 PASS)
-- 2D DMA test单位修正: rowLength word→bytes + 前置1D请求 + 规格文档澄清
+本轮:
+- DMA L1 bounds check修复: 用HALF(32KB)替代SIZE(64KB), 防止跨半区溢出
+- cocotb conftest修复: 添加test/cocotb_tests/到sys.path, 消除8个import错误
+- 新增37个测试: DMA压力(随机1D/2D/全方向/边界) + L1扩展(满载/bank/映射/swap) + MAC扩展(dequant边界/累加溢出/模式切换)
 
 ## 下一步
 
