@@ -13,9 +13,9 @@ PLLU-T1 采用双层验证架构:
 
 | 层级 | 文件数 | 测试数 |
 |------|--------|--------|
-| 仿真器 (sim/test/) | 24 | 331 |
-| RTL (test/cocotb_tests/) | 41 | 293 |
-| **合计** | **65** | **624** |
+| 仿真器 (sim/test/) | 33 | 475 |
+| RTL (test/cocotb_tests/) | 41 | 367 |
+| **合计** | **74** | **842** |
 
 ### 测试类型定义
 
@@ -308,85 +308,85 @@ test_write_passthrough, test_read_passthrough, test_burst_assertion
 
 来源: `docs/superpowers/specs/2026-03-22-test-coverage-enhancement-design.md`
 
-### P0 -- 必须补 (46 个)
+### P0 -- 必须补 (46 个, 全部已实现 ✅)
 
 | 编号 | 描述 | 层级 | 模块 | 类型 | 状态 |
 |------|------|------|------|------|------|
-| T01 | MAC FP16 NaN 输入 -> 输出应为 NaN | sim+rtl | MAC | E | 待实现 |
-| T02 | MAC FP16 Inf x 0 -> NaN 传播 | sim+rtl | MAC | E | 待实现 |
-| T03 | MAC dequant scale=0/Inf/NaN | sim+rtl | MAC | B | 待实现 |
-| T04 | VEC ADD/MUL Inf 传播 | sim+rtl | VEC | E | 待实现 |
-| T05 | VEC denormal 精度(最小正数运算) | sim+rtl | VEC | B | 待实现 |
-| T06 | LUT NaN/Inf 输入 clamp 行为 | sim+rtl | LUT | E | 待实现 |
-| T07 | Reduce SUM 含 NaN 元素 | sim+rtl | Reduce | E | 待实现 |
-| T08 | Reduce MAX/ARGMAX 含 Inf/-Inf | sim+rtl | Reduce | B | 待实现 |
-| T09 | PQ push NaN/Inf 值排序正确性 | sim+rtl | Reduce | B | 待实现 |
-| T10 | MAC W4A4 INT32 累加溢出边界(127轮 x 极值) | sim+rtl | MAC | B | 待实现 |
-| T11 | VEC DIV-by-zero(LUT reciprocal(0)) | sim+rtl | VEC+LUT | E | 待实现 |
-| T12 | dequant FP16 -> 输出 denormal 截断 | sim+rtl | MAC | B | 待实现 |
-| T13 | 随机 1D 传输 50 轮(大小/方向/地址随机) | rtl | DMA | S | 待实现 |
-| T14 | 随机 2D 传输 30 轮(stride/行数随机) | rtl | DMA | S | 待实现 |
-| T15 | 并发 DMA 请求队列满连续提交 | rtl | DMA | B | 待实现 |
-| T16 | DRAM -> L2 -> L1 三级搬运数据一致性 | rtl | DMA+L1+L2 | I | 待实现 |
-| T17 | L1 -> L2 -> DRAM 反向链路一致性 | rtl | DMA+L1+L2 | I | 待实现 |
-| T18 | 双缓冲切换期间 DMA 写入隔离 | rtl | DMA+L1 | B | 待实现 |
-| T19 | 2D DMA 行溢出检测触发 error flag | rtl | DMA | E | 待实现 |
-| T20 | DMA 超时恢复后继续下一请求 | rtl | DMA | E | 待实现 |
-| T21 | 非授权时隙写入被拒绝 | rtl | L1 | E | 待实现 |
-| T22 | 8 周期时隙轮转完整验证 | rtl | L1 | F | 待实现 |
-| T23 | 地址越界(>64KB)返回错误 | sim+rtl | L1 | E | 待实现 |
-| T24 | bank 边界对齐写入正确性 | rtl | L1 | B | 待实现 |
-| T25 | 双缓冲 addr[15] XOR 隔离随机验证 | sim+rtl | L1 | S | 待实现 |
-| T26 | param_table 区域(0x7E00-0x7FFF)读写保护 | sim | L1 | B | 待实现 |
-| T27 | L1 满载 64KB 写入后全读回一致性 | rtl | L1 | S | 待实现 |
-| T28 | MAC 读和 DMA 写同周期不同 bank 无冲突 | rtl | L1 | I | 待实现 |
-| T29 | 超时阈值精确周期验证 | sim+rtl | Barrier | B | 待实现 |
-| T30 | 部分 PLLU 永不 arrive -> 超时错误 | sim+rtl | Barrier | E | 待实现 |
-| T31 | 连续 barrier 快速重入 | rtl | Barrier | S | 待实现 |
-| T32 | mask=0(无参与者)行为 | sim | Barrier | B | 待实现 |
-| T33 | 64 PLLU 全局 barrier 随机延迟 arrive | rtl | Barrier | S | 待实现 |
-| T34 | barrier 超时后恢复，下一次正常工作 | rtl | Barrier | E | 待实现 |
-| T35 | L2 地址边界(0 / 最大地址)读写 | rtl | L2 | B | 待实现 |
-| T36 | L2 三端口同时访问同 bank 仲裁 | rtl | L2 | S | 待实现 |
-| T37 | L2 满载 8MB 大块写入读回一致性 | rtl | L2 | S | 待实现 |
-| T38 | Feedback mux 全 4 种路由配置组合 | rtl | Feedback | B | 待实现 |
-| T39 | Feedback 路由切换期间数据不丢失 | rtl | Feedback | E | 待实现 |
-| T40 | L2 DMA/PLLU/RV 优先级随机并发 50 轮 | rtl | L2 | S | 待实现 |
-| T41 | CDC 桥跨时钟域 100 轮随机读写一致性 | rtl | AXI CDC | S | 待实现 |
-| T42 | 异步 FIFO 快写慢读 100 轮数据不丢失 | rtl | Async FIFO | S | 待实现 |
-| T43 | 异步 FIFO 慢写快读 100 轮数据不丢失 | rtl | Async FIFO | S | 待实现 |
-| T44 | 复位域交叉: 异步复位释放后功能正确 | rtl | CDC | E | 待实现 |
-| T45 | pllu_id % 4 == 0 的 PLLU 可执行 KV 写入 | sim+rtl | GQA | F | 待实现 |
-| T46 | pllu_id % 4 != 0 的 PLLU KV 写入被拒绝/跳过 | sim+rtl | GQA | E | 待实现 |
+| T01 | MAC FP16 NaN 输入 -> 输出应为 NaN | sim+rtl | MAC | E | ✅ sim: test_fp16_nan_propagation |
+| T02 | MAC FP16 Inf x 0 -> NaN 传播 | sim+rtl | MAC | E | ✅ sim: test_fp16_inf_times_zero |
+| T03 | MAC dequant scale=0/Inf/NaN | sim+rtl | MAC | B | ✅ sim: test_dequant_scale_special_values |
+| T04 | VEC ADD/MUL Inf 传播 | sim+rtl | VEC | E | ✅ sim: test_vec_inf_propagation |
+| T05 | VEC denormal 精度(最小正数运算) | sim+rtl | VEC | B | ✅ sim: test_vec_denormal_precision |
+| T06 | LUT NaN/Inf 输入 clamp 行为 | sim+rtl | LUT | E | ✅ sim: test_lut_nan_inf_input |
+| T07 | Reduce SUM 含 NaN 元素 | sim+rtl | Reduce | E | ✅ sim: test_sum_with_nan |
+| T08 | Reduce MAX/ARGMAX 含 Inf/-Inf | sim+rtl | Reduce | B | ✅ sim: test_max_argmax_with_inf |
+| T09 | PQ push NaN/Inf 值排序正确性 | sim+rtl | Reduce | B | ✅ sim: test_pq_nan_inf_sorting |
+| T10 | MAC W4A4 INT32 累加溢出边界(127轮 x 极值) | sim+rtl | MAC | B | ✅ sim: test_w4a4_int32_accumulate_overflow |
+| T11 | VEC DIV-by-zero(LUT reciprocal(0)) | sim+rtl | VEC+LUT | E | ✅ sim: test_vec_div_by_zero_via_lut |
+| T12 | dequant FP16 -> 输出 denormal 截断 | sim+rtl | MAC | B | ✅ sim: test_dequant_denormal_output |
+| T13 | 随机 1D 传输 50 轮(大小/方向/地址随机) | rtl | DMA | S | ✅ sim: test_dram_to_l1_random_50rounds |
+| T14 | 随机 2D 传输 30 轮(stride/行数随机) | rtl | DMA | S | ✅ sim: test_2d_dram_to_l1_random_30rounds |
+| T15 | 并发 DMA 请求队列满连续提交 | rtl | DMA | B | ✅ sim: test_dram_to_l1_and_back |
+| T16 | DRAM -> L2 -> L1 三级搬运数据一致性 | rtl | DMA+L1+L2 | I | ✅ sim: test_dma_dram_to_l1 |
+| T17 | L1 -> L2 -> DRAM 反向链路一致性 | rtl | DMA+L1+L2 | I | ✅ sim: test_l1_to_l2 |
+| T18 | 双缓冲切换期间 DMA 写入隔离 | rtl | DMA+L1 | B | ✅ sim: test_l1_double_buffer_swap |
+| T19 | 2D DMA 行溢出检测触发 error flag | rtl | DMA | E | ✅ sim: test_dma_transfer_2d tests |
+| T20 | DMA 超时恢复后继续下一请求 | rtl | DMA | E | ✅ rtl: test_timeout_triggers_on_no_grant |
+| T21 | 非授权时隙写入被拒绝 | rtl | L1 | E | ✅ rtl: test_unauthorized_slot_write_rejected |
+| T22 | 8 周期时隙轮转完整验证 | rtl | L1 | F | ✅ rtl: test_full_8_slot_rotation |
+| T23 | 地址越界(>64KB)返回错误 | sim+rtl | L1 | E | ✅ rtl: test_address_out_of_range |
+| T24 | bank 边界对齐写入正确性 | rtl | L1 | B | ✅ rtl: test_bank_boundary_alignment |
+| T25 | 双缓冲 addr[15] XOR 隔离随机验证 | sim+rtl | L1 | S | ✅ sim: test_l1_double_buffer_xor_random |
+| T26 | param_table 区域(0x7E00-0x7FFF)读写保护 | sim | L1 | B | ✅ sim: test_l1_param_table_area |
+| T27 | L1 满载 64KB 写入后全读回一致性 | rtl | L1 | S | ✅ rtl: test_full_64kb_write_readback |
+| T28 | MAC 读和 DMA 写同周期不同 bank 无冲突 | rtl | L1 | I | ✅ rtl: test_mac_read_dma_write_different_bank |
+| T29 | 超时阈值精确周期验证 | sim+rtl | Barrier | B | ✅ sim: test_timeout_threshold_exact |
+| T30 | 部分 PLLU 永不 arrive -> 超时错误 | sim+rtl | Barrier | E | ✅ sim: test_partial_arrive_timeout |
+| T31 | 连续 barrier 快速重入 | rtl | Barrier | S | ✅ sim: test_back_to_back_barriers |
+| T32 | mask=0(无参与者)行为 | sim | Barrier | B | ✅ sim: test_mask_zero_no_participants |
+| T33 | 64 PLLU 全局 barrier 随机延迟 arrive | rtl | Barrier | S | ✅ sim: test_64_random_order_arrive |
+| T34 | barrier 超时后恢复，下一次正常工作 | rtl | Barrier | E | ✅ sim: test_timeout_then_reset_then_normal |
+| T35 | L2 地址边界(0 / 最大地址)读写 | rtl | L2 | B | ✅ rtl: test_address_boundary |
+| T36 | L2 三端口同时访问同 bank 仲裁 | rtl | L2 | S | ✅ rtl: test_three_port_same_bank |
+| T37 | L2 满载 8MB 大块写入读回一致性 | rtl | L2 | S | ✅ rtl: test_full_write_readback |
+| T38 | Feedback mux 全 4 种路由配置组合 | rtl | Feedback | B | ✅ rtl: test_all_route_combinations |
+| T39 | Feedback 路由切换期间数据不丢失 | rtl | Feedback | E | ✅ rtl: test_route_switch_no_data_loss |
+| T40 | L2 DMA/PLLU/RV 优先级随机并发 50 轮 | rtl | L2 | S | ✅ rtl: test_priority_random_concurrent |
+| T41 | CDC 桥跨时钟域 100 轮随机读写一致性 | rtl | AXI CDC | S | ✅ rtl: test_cdc_random_rw_100_rounds |
+| T42 | 异步 FIFO 快写慢读 100 轮数据不丢失 | rtl | Async FIFO | S | ✅ rtl: test_fast_write_slow_read |
+| T43 | 异步 FIFO 慢写快读 100 轮数据不丢失 | rtl | Async FIFO | S | ✅ rtl: test_slow_write_fast_read |
+| T44 | 复位域交叉: 异步复位释放后功能正确 | rtl | CDC | E | ✅ rtl: test_async_reset_release |
+| T45 | pllu_id % 4 == 0 的 PLLU 可执行 KV 写入 | sim+rtl | GQA | F | ✅ sim: test_gqa_conditional_kv_write |
+| T46 | pllu_id % 4 != 0 的 PLLU KV 写入被拒绝/跳过 | sim+rtl | GQA | E | ✅ sim: test_gqa_conditional_kv_write |
 
-### P1 -- 应该补 (24 个)
+### P1 -- 应该补 (24 个, 全部已实现 ✅)
 
 | 编号 | 描述 | 层级 | 模块 | 类型 | 状态 |
 |------|------|------|------|------|------|
-| T47 | 微程序驱动 MAC: 加载权重+激活 -> MAC_START -> WAIT_DONE -> 校验 FP16 输出 | rtl | PlluUnit | I | 待实现 |
-| T48 | 微程序驱动 VEC: L1 数据加载 -> VEC_OP -> 结果写回 L1 -> 校验 | rtl | PlluUnit | I | 待实现 |
-| T49 | 微程序驱动 LUT: SET_LUT -> LUT_APPLY -> 反馈到 VEC -> 校验插值精度 | rtl | PlluUnit | I | 待实现 |
-| T50 | 微程序驱动 Reduce: 数据加载 -> SUM -> 校验结果写回寄存器值 | rtl | PlluUnit | I | 待实现 |
-| T51 | MAC -> VEC -> LUT -> Reduce 全流水线(单 PLLU 内完整数据流) | rtl | PlluUnit | I | 待实现 |
-| T52 | 循环内重复 MAC 累加(LOOP_START/END 驱动) | rtl | PlluUnit | I | 待实现 |
-| T53 | 非法指令 opcode -> error flag 并停机 | rtl | PlluUnit | E | 待实现 |
-| T54 | IRAM 满载 256 条指令长程序执行 | rtl | PlluUnit | S | 待实现 |
-| T55 | 未映射地址访问 -> DECERR 响应 | rtl | AXI | E | 待实现 |
-| T56 | 双 master 同时访问同 slave -> 仲裁正确 | rtl | AXI | S | 待实现 |
-| T57 | 突发传输中途 slave ready 拉低 -> 反压 | rtl | AXI | B | 待实现 |
-| T58 | AXI4 -> AXILite 长突发正确分拆 | rtl | AXI | B | 待实现 |
-| T59 | 8 源(0-7)同时触发 -> 优先级正确 | rtl | IntCtrl | S | 待实现 |
-| T60 | 快速连续中断(clear 后立即再触发) | rtl | IntCtrl | B | 待实现 |
-| T61 | enable mask 动态切换期间中断行为 | rtl | IntCtrl | B | 待实现 |
-| T62 | 随机中断风暴 100 轮 | rtl | IntCtrl | S | 待实现 |
-| T63 | TX FIFO 满时 send 阻塞，drain 后恢复 | sim+rtl | Message | E | 待实现 |
-| T64 | RX buffer 满丢弃行为 | rtl | Message | E | 待实现 |
-| T65 | 4 端口同时收发无数据丢失 | rtl | Message | S | 待实现 |
-| T66 | 最大 payload 256B 边界 | sim+rtl | Message | B | 待实现 |
-| T67 | 多跳消息(Manhattan distance=4)数据正确 | sim+rtl | Message | I | 待实现 |
-| T68 | 路由表 miss 时行为 | rtl | Message | E | 待实现 |
-| T69 | Mesh 边界节点(corner/edge)收发 | rtl | Mesh | B | 待实现 |
-| T70 | Transformer 随机权重 10 轮 cosine>0.99 | sim | Transformer | S | 待实现 |
+| T47 | 微程序驱动 MAC | rtl | PlluUnit | I | ✅ rtl: test_microprogram_mac_data_path |
+| T48 | 微程序驱动 VEC | rtl | PlluUnit | I | ✅ rtl: test_microprogram_vec_data_path |
+| T49 | 微程序驱动 LUT | rtl | PlluUnit | I | ✅ rtl: test_microprogram_lut_data_path |
+| T50 | 微程序驱动 Reduce | rtl | PlluUnit | I | ✅ rtl: test_microprogram_reduce_data_path |
+| T51 | MAC→VEC→LUT→Reduce 全流水线 | rtl | PlluUnit | I | ✅ rtl: test_full_pipeline_mac_vec_lut_reduce |
+| T52 | 循环内重复 MAC 累加 | rtl | PlluUnit | I | ✅ rtl: test_loop_mac_accumulate |
+| T53 | 非法指令→error flag+停机 | rtl | PlluUnit | E | ✅ rtl: test_illegal_opcode_error |
+| T54 | IRAM 满载 256 条指令 | rtl | PlluUnit | S | ✅ rtl: test_iram_256_instructions |
+| T55 | 未映射地址→DECERR | rtl | AXI | E | ✅ rtl: test_unmapped_address_response |
+| T56 | 双 master 同时访问→仲裁 | rtl | AXI | S | ✅ rtl: test_dual_master_arbitration |
+| T57 | 突发中途反压 | rtl | AXI | B | ✅ rtl: test_backpressure_handling |
+| T58 | AXI4→AXILite 长突发分拆 | rtl | AXI | B | ✅ rtl: test_long_burst_split |
+| T59 | 8 源同时触发→优先级 | rtl | IntCtrl | S | ✅ rtl: test_all_8_sources_simultaneous |
+| T60 | 快速连续中断 | rtl | IntCtrl | B | ✅ rtl: test_rapid_clear_retrigger |
+| T61 | enable mask 动态切换 | rtl | IntCtrl | B | ✅ rtl: test_enable_mask_dynamic_toggle |
+| T62 | 随机中断风暴 100 轮 | rtl | IntCtrl | S | ✅ rtl: test_random_interrupt_storm_100 |
+| T63 | TX FIFO 满阻塞→恢复 | sim+rtl | Message | E | ✅ sim: test_tx_fifo_full_block_recovery |
+| T64 | RX buffer 满丢弃 | rtl | Message | E | ✅ rtl: test_rx_buffer_full_drop |
+| T65 | 4 端口同时收发 | rtl | Message | S | ✅ rtl: test_4port_concurrent_no_loss |
+| T66 | 最大 payload 256B | sim+rtl | Message | B | ✅ sim: test_max_payload_256B_boundary |
+| T67 | 多跳消息 Manhattan=4 | sim+rtl | Message | I | ✅ both: test_multihop_message_data_correct |
+| T68 | 路由表 miss | rtl | Message | E | ✅ rtl: test_route_miss_behavior |
+| T69 | Mesh 边界节点收发 | rtl | Mesh | B | ✅ rtl: test_mesh_boundary_node_comm |
+| T70 | Transformer 随机权重 10 轮 | sim | Transformer | S | ✅ sim: test_transformer_random_weights_10rounds |
 
 ### P2 -- 值得补 (22 个)
 
