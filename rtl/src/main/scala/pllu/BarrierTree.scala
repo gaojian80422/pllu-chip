@@ -94,5 +94,15 @@ case class BarrierTree(cfg: PlluConfig) extends Component {
     when(!io.barrierReset && !past(io.barrierReset)) {
       assert((past(arrivedReg) & arrivedReg) === past(arrivedReg))
     }
+
+    // P2: 未参与掩码的 PLLU 不影响释放判定
+    // allArrived 只取决于掩码内的位: (arrivedReg & mask) === mask
+    // 等价验证: 将掩码外的 arrivedReg 位清零后, allArrived 结果不变
+    val maskedOnly = arrivedReg & io.barrierMask
+    val allArrivedCheck = maskedOnly === io.barrierMask
+    assert(allArrived === allArrivedCheck)
+
+    // P2: 超时计数器不超过阈值
+    assert(timeoutCnt <= U(timeoutThreshold, timeoutCnt.getWidth bits))
   }
 }

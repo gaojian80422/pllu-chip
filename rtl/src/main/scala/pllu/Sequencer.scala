@@ -773,5 +773,9 @@ case class Sequencer(cfg: PlluConfig) extends Component {
   GenerationFlags.formal {
     import spinal.core.formal._
     assumeInitial(clockDomain.isResetActive)
+
+    // P2: PC 必须在 IRAM 地址空间内
+    // 使用扩展位宽比较, 避免 iramDepth == 2^addrWidth 时字面量溢出
+    assert(pc.resize(pc.getWidth + 1) < U(cfg.iramDepth, pc.getWidth + 1 bits))
   }
 }

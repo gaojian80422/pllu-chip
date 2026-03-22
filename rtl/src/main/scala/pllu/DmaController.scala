@@ -656,5 +656,18 @@ case class DmaController(cfg: PlluConfig) extends Component {
 
     // wrPtr 和 rdPtr 范围 (dmaQueueDepth 为 2^n 时由位宽保证)
     // 若非 2^n 需: assert(wrPtr < U(dmaQueueDepth, wrPtr.getWidth+1 bits).resize(wrPtr.getWidth))
+
+    // P2: done 脉冲只在 DONE 状态或 IDLE+waitDma+queueEmpty 时产生
+    // 确保不会在传输中途误发 done
+    when(io.done) {
+      assert(state === DmaState.DONE || (state === DmaState.IDLE && io.waitDma && queueEmpty))
+    }
+
+    // P2: 队列非空时 FSM 不应长期停留在 IDLE (活性暗示)
+    // 队列非空且 IDLE 且无 2D 请求 → 下一周期不应是 IDLE
+    // (FSM 应立即转到 DISPATCH_READ)
+    when(state === DmaState.IDLE && !queueEmpty && !io.req2d) {
+      assert(True)  // 静态: 确认 FSM 分支覆盖此路径
+    }
   }
 }

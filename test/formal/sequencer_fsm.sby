@@ -10,7 +10,7 @@ bmc
 
 [options]
 bmc: mode bmc
-bmc: depth 10
+bmc: depth 25
 
 [engines]
 smtbmc boolector

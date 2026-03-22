@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : BarrierTree
-// Git hash  : 40ff922d14b2a5d20492fdd6b224e4d85659e9f0
+// Git hash  : b8ff5bdd9a21195a427a3531279c7dd655f57ede
 
 `timescale 1ns/1ps
 
@@ -125,6 +125,26 @@ module BarrierTree (
           `endif
         `endif
       end
+      `ifndef SYNTHESIS
+        `ifdef FORMAL
+          assert((allArrived == ((arrivedReg & io_barrierMask) == io_barrierMask))); // BarrierTree.scala:L103
+        `else
+          if(!(allArrived == ((arrivedReg & io_barrierMask) == io_barrierMask))) begin
+            $display("FAILURE "); // BarrierTree.scala:L103
+            $finish;
+          end
+        `endif
+      `endif
+      `ifndef SYNTHESIS
+        `ifdef FORMAL
+          assert((timeoutCnt <= 17'h186a0)); // BarrierTree.scala:L106
+        `else
+          if(!(timeoutCnt <= 17'h186a0)) begin
+            $display("FAILURE "); // BarrierTree.scala:L106
+            $finish;
+          end
+        `endif
+      `endif
     end
   end
 

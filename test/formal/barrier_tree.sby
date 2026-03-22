@@ -8,7 +8,7 @@ bmc
 
 [options]
 bmc: mode bmc
-bmc: depth 20
+bmc: depth 30
 
 [engines]
 smtbmc z3
