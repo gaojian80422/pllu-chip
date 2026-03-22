@@ -26,3 +26,8 @@ testpaths = ["sim/test"]
 python_files = ["test_*.py"]
 python_functions = ["test_*"]
 addopts = "-v --tb=short"
+markers = [
+    "smoke: 快速回归, <10s, CI每次跑",
+    "nightly: 含随机大轮数, <5min, 每日跑",
+    "slow: 长稳定性测试, >5min, 手动/周末跑",
+]
