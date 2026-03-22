@@ -2,14 +2,15 @@
 
 ## 当前状态
 
-**深度验证计划全部完成 + P2修复** — 1359 sim tests PASS + 40 skipped, 从504增长至1359(+855)
+**MLIR编译器 Phase 1 Chunk 1 完成** — 编译器基础框架 53 tests PASS + sim 1359 tests 未受影响
 
-Phase 0.5-12 全链路: Spec一致性→数据通路→存储→互联/DMA→AXI/外设→端到端→固件→压力→形式→Debug→基础设施→DFT
+编译器: GGUF快速路径 + 共享后端(.pllu生成/RoPE/LUT/权重打包/deploy) + CLI
 
 ## 下一步
 
-- Phase 0: 编译器(MLIR，独立头脑风暴)
-- 42 个 skipped 测试需 RTL(cocotb)/Vivado/SymbiYosys 环境补充
+- 编译器 Phase 1 Chunk 2: PlluLow/PlluHigh MLIR Dialect (C++/TableGen + Python bindings)
+- 编译器 Phase 2: ONNX/PyTorch前端 + 核心lowering Passes
+- 40 个 skipped 测试需 RTL(cocotb)/Vivado/SymbiYosys 环境
 - FPGA 验证准备(待板子到手)
 
 ## 待解决问题
@@ -18,6 +19,7 @@ Phase 0.5-12 全链路: Spec一致性→数据通路→存储→互联/DMA→AXI
 
 ## 已完成
 
+- MLIR编译器Phase 1 Chunk 1: 基础框架, 53 tests, CompilerModel+PlluWriter(.pllu往返)+RoPE表+LUT 6函数+权重打包(FP16/INT4)+GGUF导入骨架+deploy.json+CLI入口+端到端集成验证
 - P2修复: MAC双缓冲预加载(RTL MacArrayV2+PlluUnit) + L2 ECC sim模型(SEC-DED), 1357→1359P, 42→40S
 - Phase 10-12: 基础设施+物理预估+DFT, +94 tests(覆盖率模型38+突变测试17+物理预估10+DFT/编译器29), 13 skip(Vivado/BIST/MLIR), 42条opcode全覆盖元测试+MAC三模式+DMA 4×4交叉+VEC 14操作+Reduce 7操作+Mesh全对56对+8中断源+5 error位+突变检测(MAC/VEC/LUT/Reduce/Sequencer/DMA)+10次确定性+CDC边界4原语+3配置可实例化+.pllu加载执行+汇编器42条往返+CI回归脚本
 - Phase 8 Step 8.1-8.8 + Phase 9 Step 9.1-9.5: 形式属性+安全+Debug+可靠性, +102 tests(形式属性35+安全故障注入32+Debug可靠性35), DMA有界活性/Sequencer无永久stall/Barrier 6周期释放/数据写读完整性/复位传播+MMIO越界安全/DMA bounds error/L1隔离/Debug读全状态/Debug写不破坏+error_status 5位逐个触发/error clear恢复/损坏指令halt+Debug单步/断点/trace/FSM全状态可达/reset恢复+1000 token连续推理稳定性
