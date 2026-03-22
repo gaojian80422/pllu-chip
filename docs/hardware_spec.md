@@ -549,6 +549,22 @@ error_status[7:0]: [0]=dma_bounds, [1]=illegal_inst, [2]=route_fail,
 +0x008 INT_CLEAR        W     8
 中断源: 0=DMA完成, 1=GbE接收, 2=GbE发送, 3=温度告警,
        4=Watchdog超时, 5=定时器(1ms tick), 6=PLLU异常, 7=UART接收
+```
+
+### 中断源映射表 (InterruptCtrl)
+
+| Bit | 源 | 触发条件 | 清除方式 |
+|-----|-----|---------|---------|
+| 0 | DMA完成 | DMA传输完成脉冲 | W1C |
+| 1 | GbE_rx | 接收帧就绪 | W1C |
+| 2 | GbE_tx | 发送完成 | W1C |
+| 3 | 温度告警 | 温度超阈值 | W1C |
+| 4 | Watchdog超时 | 看门狗计数器归零 | W1C |
+| 5 | Timer | 定时器比较匹配 | W1C |
+| 6 | PLLU异常 | 任一PLLU error_status非零 | W1C |
+| 7 | UART RX | UART接收FIFO非空 | W1C |
+
+```
 
 === 定时器 (0x8000_C000) ===
 +0x000 TIMER_COUNT      R    32  自由运行@500MHz

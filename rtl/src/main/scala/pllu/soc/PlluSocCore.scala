@@ -479,7 +479,7 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
   // temperature: 从GpioCtrl透传
   globalCtrl.io.temperature := gpioCtrl.io.temp_out
 
-  // TempAlert: GpioCtrl.temp_out → TempAlert → 中断 bit4
+  // TempAlert: GpioCtrl.temp_out → TempAlert → 中断 bit3
   tempAlert.io.temp_adc  := gpioCtrl.io.temp_out
   tempAlert.io.threshold := globalCtrl.io.tempThreshold
 
