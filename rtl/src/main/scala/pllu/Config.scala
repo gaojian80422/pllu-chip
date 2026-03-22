@@ -20,7 +20,7 @@ case class PlluConfig(
   hasDebug:      Boolean = true,
   hasPerfCtr:    Boolean = true,
   riscvSramKB:   Int = 96,        // RISC-V固件SRAM
-  numIntSources: Int = 9,         // 中断源数量 (含UART IRQ)
+  numIntSources: Int = 8,         // 中断源数量 (含UART IRQ)
   wdtWidth:      Int = 29,        // 看门狗计数器宽度（2^29/500MHz≈1s）
   rxFifoDepth:   Int = 8,         // MsgInterface RX FIFO 深度
   macVersion:    Int = 2,         // MAC阵列版本: 1=V1单周期, 2=V2脉动阵列

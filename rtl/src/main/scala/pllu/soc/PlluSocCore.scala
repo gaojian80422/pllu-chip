@@ -14,7 +14,7 @@ import pllu._
   *     slave0 (0x0000_0000-0x0001_7FFF) → RiscvSram (96KB)
   *     slave1 (0x2000_0000-0x207F_FFFF) → L2Sram (RISC-V端口, AXI→L2适配)
   *     slave2 (0x4000_0000-0x7FFF_FFFF) → DRAM外部IO
-  *     slave3 (0x8000_0000-0x8FFF_FFFF) → MmioDecoder → 10个外设
+  *     slave3 (0x8000_0000-0x8FFF_FFFF) → MmioDecoder → 9个外设
   *
   * DMA数据路径:
   *   PlluCluster.dmaXxx → DmaRequestArbiter → DmaController
@@ -23,14 +23,14 @@ import pllu._
   *   DmaController.dram端口 → 外部IO
   *
   * 中断映射 (hardware_spec):
-  *   0=DMA完成, 1=GbE_rx, 2=GbE_tx, 3=SD,
-  *   4=温度告警, 5=Watchdog超时, 6=Timer, 7=PLLU异常
+  *   0=DMA完成, 1=GbE_rx, 2=GbE_tx, 3=温度告警,
+  *   4=Watchdog超时, 5=Timer, 6=PLLU异常, 7=UART
   */
 case class PlluSocCore(cfg: PlluConfig) extends Component {
 
   val io = new Bundle {
     // 时钟/复位（wrapper 提供 clk_io 域）
-    val clk_io    = in Bool()     // 125MHz，给 UART/SPI/SD/GbE
+    val clk_io    = in Bool()     // 125MHz，给 UART/SPI/GbE
     val rst_io_n  = in Bool()     // clk_io 域同步复位（低有效）
 
     // DRAM — 简单 req/grant 协议（DmaController 驱动）
@@ -43,9 +43,6 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
 
     // RISC-V DRAM 访问 — AxiLite4 主端口（平台层连接 LiteDRAM / DDR 控制器）
     val rvDramAxi = master(AxiLite4(AxiLite4Config(addressWidth = 32, dataWidth = 32)))
-
-    // SD 4-bit — SdController 物理端口
-    val sd        = master(SdPort())
 
     // SPI Flash — SpiFlashCtrl 物理端口
     val spi       = master(SpiPort())
@@ -81,7 +78,6 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
   val uartCtrl        = UartCtrl()
   val gpioCtrl        = GpioCtrl()
   val timerCtrl       = TimerCtrl()
-  val sdController    = SdController()
   val spiFlashCtrl    = SpiFlashCtrl()
   val tempAlert       = TempAlert()
 
@@ -350,8 +346,9 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
 
     val readOffset = axi.ar.payload.addr(5 downto 0)
 
-    // 读 DMA_ERROR 时清除 timeoutError (read-to-clear)
-    dmaController.io.clearTimeoutError := False  // 默认
+    // 读 DMA_ERROR 时清除 timeoutError/overflowError (read-to-clear)
+    dmaController.io.clearTimeoutError  := False  // 默认
+    dmaController.io.clearOverflowError := False  // 默认
     axi.ar.ready := rIdle
     when(rIdle && axi.ar.valid) {
       rIdle  := False
@@ -361,9 +358,10 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
         is(U"6'h00") {  // +0x000: DMA_STATUS
           rData := B(0, 15 bits) ## dmaController.io.busy.asBits ## dmaController.io.queueCnt.asBits.resize(16)
         }
-        is(U"6'h04") {  // +0x004: DMA_ERROR (bit0=timeout, read-to-clear)
-          rData := B(0, 31 bits) ## dmaController.io.timeoutError.asBits
-          dmaController.io.clearTimeoutError := True
+        is(U"6'h04") {  // +0x004: DMA_ERROR (bit0=timeout, bit1=addrOverflow, read-to-clear)
+          rData := B(0, 30 bits) ## dmaController.io.addrOverflowError.asBits ## dmaController.io.timeoutError.asBits
+          dmaController.io.clearTimeoutError  := True
+          dmaController.io.clearOverflowError := True
         }
         is(U"6'h2C") {  // +0x02C: DMA_TIMEOUT (读回当前配置)
           rData := timeoutCfgReg.asBits.resize(32)
@@ -390,21 +388,16 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
   io.gbe_axi <> mmioDecoder.io.slv(3)
 
   // ==========================================================================
-  // 10. MmioDecoder slv[4] → SdController（地址裁剪 32→8）
+  // 10. MmioDecoder slv[4] → SpiFlashCtrl（地址裁剪 32→8）
   // ==========================================================================
-  connectAxiWithAddrResize(mmioDecoder.io.slv(4), sdController.io.axi, 8)
+  connectAxiWithAddrResize(mmioDecoder.io.slv(4), spiFlashCtrl.io.axi, 8)
 
   // ==========================================================================
-  // 11. MmioDecoder slv[5] → SpiFlashCtrl（地址裁剪 32→8）
-  // ==========================================================================
-  connectAxiWithAddrResize(mmioDecoder.io.slv(5), spiFlashCtrl.io.axi, 8)
-
-  // ==========================================================================
-  // 12. MmioDecoder slv[6] → UartCtrl (地址裁剪 32→8)
+  // 11. MmioDecoder slv[5] → UartCtrl (地址裁剪 32→8)
   //     Phase 1简化: UART运行在core时钟域, 不经过CDC桥
   //     AxiCdcBridge已例化但暂不使用, 后续Sub5接入真正IO时钟域
   // ==========================================================================
-  connectAxiWithAddrResize(mmioDecoder.io.slv(6), uartCtrl.io.axi, 8)
+  connectAxiWithAddrResize(mmioDecoder.io.slv(5), uartCtrl.io.axi, 8)
   // AxiCdcBridge tie-off (暂不使用)
   axiCdcBridge.io.clk_io := io.clk_io
   axiCdcBridge.io.rst_io := !io.rst_io_n  // rst_io 高有效，rst_io_n 低有效
@@ -429,34 +422,33 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
   axiCdcBridge.io.axiOut.r.payload.resp := 0
 
   // ==========================================================================
-  // 13. MmioDecoder slv[7] → GpioCtrl (地址裁剪 32→8)
+  // 12. MmioDecoder slv[6] → GpioCtrl (地址裁剪 32→8)
   // ==========================================================================
-  connectAxiWithAddrResize(mmioDecoder.io.slv(7), gpioCtrl.io.axi, 8)
+  connectAxiWithAddrResize(mmioDecoder.io.slv(6), gpioCtrl.io.axi, 8)
 
   // ==========================================================================
-  // 14. MmioDecoder slv[8] → InterruptCtrl (地址裁剪 32→8)
+  // 13. MmioDecoder slv[7] → InterruptCtrl (地址裁剪 32→8)
   // ==========================================================================
-  connectAxiWithAddrResize(mmioDecoder.io.slv(8), interruptCtrl.io.axi, 8)
+  connectAxiWithAddrResize(mmioDecoder.io.slv(7), interruptCtrl.io.axi, 8)
 
   // ==========================================================================
-  // 15. MmioDecoder slv[9] → TimerCtrl (地址裁剪 32→8)
+  // 14. MmioDecoder slv[8] → TimerCtrl (地址裁剪 32→8)
   // ==========================================================================
-  connectAxiWithAddrResize(mmioDecoder.io.slv(9), timerCtrl.io.axi, 8)
+  connectAxiWithAddrResize(mmioDecoder.io.slv(8), timerCtrl.io.axi, 8)
 
   // ==========================================================================
-  // 16. 中断控制器连接
-  //     sources: 0=DMA完成, 1=GbE_rx, 2=GbE_tx, 3=SD,
-  //              4=温度告警, 5=Watchdog超时, 6=Timer, 7=PLLU异常
+  // 15. 中断控制器连接
+  //     sources: 0=DMA完成, 1=GbE_rx, 2=GbE_tx, 3=温度告警,
+  //              4=Watchdog超时, 5=Timer, 6=PLLU异常, 7=UART
   // ==========================================================================
   val plluAnyError = plluCluster.io.plluError.map(_.orR).reduce(_ || _)
 
   interruptCtrl.io.sources := Cat(
-    uartCtrl.io.irq,           // bit 8: UART RX
-    plluAnyError,              // bit 7: PLLU异常
-    timerCtrl.io.irq,          // bit 6: Timer
-    watchdog.io.timeout,       // bit 5: Watchdog超时
-    tempAlert.io.alert,        // bit 4: 温度告警（对齐 Spec）
-    sdController.io.irq,       // bit 3: SD
+    uartCtrl.io.irq,           // bit 7: UART RX
+    plluAnyError,              // bit 6: PLLU异常
+    timerCtrl.io.irq,          // bit 5: Timer
+    watchdog.io.timeout,       // bit 4: Watchdog超时
+    tempAlert.io.alert,        // bit 3: 温度告警
     io.gbe_irq_tx,             // bit 2: GbE_tx
     io.gbe_irq_rx,             // bit 1: GbE_rx
     dmaController.io.done      // bit 0: DMA完成
@@ -619,16 +611,6 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
 
   // GpioCtrl温度ADC: 暂固定为0(无外部温度传感器)
   gpioCtrl.io.temp_adc := U(0, 16 bits)
-
-  // SD 物理端口
-  io.sd.clk    := sdController.io.sd_clk
-  io.sd.cmdOut := sdController.io.sd_cmd_out
-  io.sd.cmdOe  := sdController.io.sd_cmd_oe
-  io.sd.datOut := sdController.io.sd_dat_out
-  io.sd.datOe  := sdController.io.sd_dat_oe
-  sdController.io.sd_cmd_in      := io.sd.cmdIn
-  sdController.io.sd_dat_in      := io.sd.datIn
-  sdController.io.sd_card_detect := io.sd.cardDet
 
   // SPI 物理端口
   io.spi.clk  := spiFlashCtrl.io.spi_clk

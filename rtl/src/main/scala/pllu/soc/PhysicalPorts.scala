@@ -22,23 +22,6 @@ case class DramPort() extends Bundle with IMasterSlave {
   }
 }
 
-/** SD 4-bit — 对应 SdController 外部端口 */
-case class SdPort() extends Bundle with IMasterSlave {
-  val clk     = Bool()
-  val cmdOut  = Bool()
-  val cmdIn   = Bool()
-  val cmdOe   = Bool()
-  val datOut  = Bits(4 bits)
-  val datIn   = Bits(4 bits)
-  val datOe   = Bool()
-  val cardDet = Bool()
-
-  override def asMaster(): Unit = {
-    out(clk, cmdOut, cmdOe, datOut, datOe)
-    in(cmdIn, datIn, cardDet)
-  }
-}
-
 /** SPI — 对应 SpiFlashCtrl 外部端口 */
 case class SpiPort() extends Bundle with IMasterSlave {
   val clk  = Bool()

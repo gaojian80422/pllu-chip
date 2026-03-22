@@ -92,11 +92,6 @@ case class PlluSimTop(cfg: PlluConfig) extends Component {
   socCore.io.gbe_irq_rx := False
   socCore.io.gbe_irq_tx := False
 
-  // === SD stub: 物理端口 tie-off ===
-  socCore.io.sd.cmdIn   := False
-  socCore.io.sd.datIn   := B"4'0"
-  socCore.io.sd.cardDet := False
-
   // === SPI stub: 物理端口 tie-off ===
   socCore.io.spi.miso := False
 
