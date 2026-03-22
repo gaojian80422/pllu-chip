@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : PriorityQueue
-// Git hash  : bedfae7549fc6939b4891f5c382f73aa3d3c8402
+// Git hash  : 6764b6c0cfdde32d2ee12cdf7d0a255187965f2c
 
 `timescale 1ns/1ps
 
@@ -130,28 +130,28 @@ module PriorityQueue (
   assign _zz_32 = io_push_value[14 : 0];
   always @(*) begin
     _zz_when_PriorityQueue_l91 = count;
-    if(((4'b0111 < count) && (((((! _zz_29) && _zz_30) && (! ((entryValues_7[14 : 0] == 15'h0) && (io_push_value[14 : 0] == 15'h0)))) || (((! _zz_29) && (! _zz_30)) && (_zz_32 < _zz_31))) || ((_zz_29 && _zz_30) && (_zz_31 < _zz_32))))) begin
+    if(((4'b0111 < count) && ((((entryValues_7[14 : 10] == 5'h1f) && (entryValues_7[9 : 0] != 10'h0)) || ((io_push_value[14 : 10] == 5'h1f) && (io_push_value[9 : 0] != 10'h0))) ? 1'b0 : (((((! _zz_29) && _zz_30) && (! ((entryValues_7[14 : 0] == 15'h0) && (io_push_value[14 : 0] == 15'h0)))) || (((! _zz_29) && (! _zz_30)) && (_zz_32 < _zz_31))) || ((_zz_29 && _zz_30) && (_zz_31 < _zz_32)))))) begin
       _zz_when_PriorityQueue_l91 = 4'b0111;
     end
-    if(((4'b0110 < count) && (((((! _zz_25) && _zz_26) && (! ((entryValues_6[14 : 0] == 15'h0) && (io_push_value[14 : 0] == 15'h0)))) || (((! _zz_25) && (! _zz_26)) && (_zz_28 < _zz_27))) || ((_zz_25 && _zz_26) && (_zz_27 < _zz_28))))) begin
+    if(((4'b0110 < count) && ((((entryValues_6[14 : 10] == 5'h1f) && (entryValues_6[9 : 0] != 10'h0)) || ((io_push_value[14 : 10] == 5'h1f) && (io_push_value[9 : 0] != 10'h0))) ? 1'b0 : (((((! _zz_25) && _zz_26) && (! ((entryValues_6[14 : 0] == 15'h0) && (io_push_value[14 : 0] == 15'h0)))) || (((! _zz_25) && (! _zz_26)) && (_zz_28 < _zz_27))) || ((_zz_25 && _zz_26) && (_zz_27 < _zz_28)))))) begin
       _zz_when_PriorityQueue_l91 = 4'b0110;
     end
-    if(((4'b0101 < count) && (((((! _zz_21) && _zz_22) && (! ((entryValues_5[14 : 0] == 15'h0) && (io_push_value[14 : 0] == 15'h0)))) || (((! _zz_21) && (! _zz_22)) && (_zz_24 < _zz_23))) || ((_zz_21 && _zz_22) && (_zz_23 < _zz_24))))) begin
+    if(((4'b0101 < count) && ((((entryValues_5[14 : 10] == 5'h1f) && (entryValues_5[9 : 0] != 10'h0)) || ((io_push_value[14 : 10] == 5'h1f) && (io_push_value[9 : 0] != 10'h0))) ? 1'b0 : (((((! _zz_21) && _zz_22) && (! ((entryValues_5[14 : 0] == 15'h0) && (io_push_value[14 : 0] == 15'h0)))) || (((! _zz_21) && (! _zz_22)) && (_zz_24 < _zz_23))) || ((_zz_21 && _zz_22) && (_zz_23 < _zz_24)))))) begin
       _zz_when_PriorityQueue_l91 = 4'b0101;
     end
-    if(((4'b0100 < count) && (((((! _zz_17) && _zz_18) && (! ((entryValues_4[14 : 0] == 15'h0) && (io_push_value[14 : 0] == 15'h0)))) || (((! _zz_17) && (! _zz_18)) && (_zz_20 < _zz_19))) || ((_zz_17 && _zz_18) && (_zz_19 < _zz_20))))) begin
+    if(((4'b0100 < count) && ((((entryValues_4[14 : 10] == 5'h1f) && (entryValues_4[9 : 0] != 10'h0)) || ((io_push_value[14 : 10] == 5'h1f) && (io_push_value[9 : 0] != 10'h0))) ? 1'b0 : (((((! _zz_17) && _zz_18) && (! ((entryValues_4[14 : 0] == 15'h0) && (io_push_value[14 : 0] == 15'h0)))) || (((! _zz_17) && (! _zz_18)) && (_zz_20 < _zz_19))) || ((_zz_17 && _zz_18) && (_zz_19 < _zz_20)))))) begin
       _zz_when_PriorityQueue_l91 = 4'b0100;
     end
-    if(((4'b0011 < count) && (((((! _zz_13) && _zz_14) && (! ((entryValues_3[14 : 0] == 15'h0) && (io_push_value[14 : 0] == 15'h0)))) || (((! _zz_13) && (! _zz_14)) && (_zz_16 < _zz_15))) || ((_zz_13 && _zz_14) && (_zz_15 < _zz_16))))) begin
+    if(((4'b0011 < count) && ((((entryValues_3[14 : 10] == 5'h1f) && (entryValues_3[9 : 0] != 10'h0)) || ((io_push_value[14 : 10] == 5'h1f) && (io_push_value[9 : 0] != 10'h0))) ? 1'b0 : (((((! _zz_13) && _zz_14) && (! ((entryValues_3[14 : 0] == 15'h0) && (io_push_value[14 : 0] == 15'h0)))) || (((! _zz_13) && (! _zz_14)) && (_zz_16 < _zz_15))) || ((_zz_13 && _zz_14) && (_zz_15 < _zz_16)))))) begin
       _zz_when_PriorityQueue_l91 = 4'b0011;
     end
-    if(((4'b0010 < count) && (((((! _zz_9) && _zz_10) && (! ((entryValues_2[14 : 0] == 15'h0) && (io_push_value[14 : 0] == 15'h0)))) || (((! _zz_9) && (! _zz_10)) && (_zz_12 < _zz_11))) || ((_zz_9 && _zz_10) && (_zz_11 < _zz_12))))) begin
+    if(((4'b0010 < count) && ((((entryValues_2[14 : 10] == 5'h1f) && (entryValues_2[9 : 0] != 10'h0)) || ((io_push_value[14 : 10] == 5'h1f) && (io_push_value[9 : 0] != 10'h0))) ? 1'b0 : (((((! _zz_9) && _zz_10) && (! ((entryValues_2[14 : 0] == 15'h0) && (io_push_value[14 : 0] == 15'h0)))) || (((! _zz_9) && (! _zz_10)) && (_zz_12 < _zz_11))) || ((_zz_9 && _zz_10) && (_zz_11 < _zz_12)))))) begin
       _zz_when_PriorityQueue_l91 = 4'b0010;
     end
-    if(((4'b0001 < count) && (((((! _zz_5) && _zz_6) && (! ((entryValues_1[14 : 0] == 15'h0) && (io_push_value[14 : 0] == 15'h0)))) || (((! _zz_5) && (! _zz_6)) && (_zz_8 < _zz_7))) || ((_zz_5 && _zz_6) && (_zz_7 < _zz_8))))) begin
+    if(((4'b0001 < count) && ((((entryValues_1[14 : 10] == 5'h1f) && (entryValues_1[9 : 0] != 10'h0)) || ((io_push_value[14 : 10] == 5'h1f) && (io_push_value[9 : 0] != 10'h0))) ? 1'b0 : (((((! _zz_5) && _zz_6) && (! ((entryValues_1[14 : 0] == 15'h0) && (io_push_value[14 : 0] == 15'h0)))) || (((! _zz_5) && (! _zz_6)) && (_zz_8 < _zz_7))) || ((_zz_5 && _zz_6) && (_zz_7 < _zz_8)))))) begin
       _zz_when_PriorityQueue_l91 = 4'b0001;
     end
-    if(((4'b0000 < count) && (((((! _zz_1) && _zz_2) && (! ((entryValues_0[14 : 0] == 15'h0) && (io_push_value[14 : 0] == 15'h0)))) || (((! _zz_1) && (! _zz_2)) && (_zz_4 < _zz_3))) || ((_zz_1 && _zz_2) && (_zz_3 < _zz_4))))) begin
+    if(((4'b0000 < count) && ((((entryValues_0[14 : 10] == 5'h1f) && (entryValues_0[9 : 0] != 10'h0)) || ((io_push_value[14 : 10] == 5'h1f) && (io_push_value[9 : 0] != 10'h0))) ? 1'b0 : (((((! _zz_1) && _zz_2) && (! ((entryValues_0[14 : 0] == 15'h0) && (io_push_value[14 : 0] == 15'h0)))) || (((! _zz_1) && (! _zz_2)) && (_zz_4 < _zz_3))) || ((_zz_1 && _zz_2) && (_zz_3 < _zz_4)))))) begin
       _zz_when_PriorityQueue_l91 = 4'b0000;
     end
   end

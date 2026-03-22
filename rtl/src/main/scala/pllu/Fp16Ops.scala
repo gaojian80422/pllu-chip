@@ -36,20 +36,22 @@ object Fp16Ops {
     Mux(isDenorm, x(15) ## B(0, 15 bits), x)
   }
 
-  /** FP16 比较: a > b (与 ReduceUnit 一致) */
+  /** FP16 比较: a > b — NaN 守卫: IEEE 754 规定 NaN 参与比较结果为 False */
   def fp16_gt(a: Bits, b: Bits): Bool = {
-    val sa = sign(a)
-    val sb = sign(b)
-    val ma = a(14 downto 0).asUInt
-    val mb = b(14 downto 0).asUInt
-    ((!sa) && sb && !(isZero(a) && isZero(b))) ||
-    ((!sa) && (!sb) && (ma > mb)) ||
-    (sa && sb && (ma < mb))
+    Mux(isNaN(a) || isNaN(b), False, {
+      val sa = sign(a)
+      val sb = sign(b)
+      val ma = a(14 downto 0).asUInt
+      val mb = b(14 downto 0).asUInt
+      ((!sa) && sb && !(isZero(a) && isZero(b))) ||
+      ((!sa) && (!sb) && (ma > mb)) ||
+      (sa && sb && (ma < mb))
+    })
   }
 
-  /** FP16 比较: a >= b */
+  /** FP16 比较: a >= b — NaN 守卫 */
   def fp16_ge(a: Bits, b: Bits): Bool = {
-    !fp16_gt(b, a)
+    Mux(isNaN(a) || isNaN(b), False, !fp16_gt(b, a))
   }
 
   // =========================================================================
