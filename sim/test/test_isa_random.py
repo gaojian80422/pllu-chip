@@ -75,7 +75,7 @@ def test_random_roundtrip_all_opcodes(rng, rounds, cov):
             cov.hit("isa_opcode", op.name)
 
     # 验证所有 opcode 都被覆盖
-    covered = cov.hits("isa_opcode")
+    covered = cov._hits.get("isa_opcode", set())
     expected = {op.name for op in VALID_OPCODES}
     assert covered == expected, (
         f"未覆盖 opcode: {expected - covered}"
