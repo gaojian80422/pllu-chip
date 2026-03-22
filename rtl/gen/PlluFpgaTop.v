@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : PlluFpgaTop
-// Git hash  : e9324379ed7995591df209689e3c463231fba93b
+// Git hash  : 9fc12ebb9825a41796d46ae8f0b59b80398afb2d
 
 `timescale 1ns/1ps
 
@@ -45,11 +45,6 @@ module PlluFpgaTop (
   wire       [31:0]   coreArea_socCore_io_rvDramAxi_ar_payload_addr;
   wire       [2:0]    coreArea_socCore_io_rvDramAxi_ar_payload_prot;
   wire                coreArea_socCore_io_rvDramAxi_r_ready;
-  wire                coreArea_socCore_io_sd_clk;
-  wire                coreArea_socCore_io_sd_cmdOut;
-  wire                coreArea_socCore_io_sd_cmdOe;
-  wire       [3:0]    coreArea_socCore_io_sd_datOut;
-  wire                coreArea_socCore_io_sd_datOe;
   wire                coreArea_socCore_io_spi_clk;
   wire                coreArea_socCore_io_spi_mosi;
   wire                coreArea_socCore_io_spi_csN;
@@ -63,8 +58,8 @@ module PlluFpgaTop (
   wire                coreArea_litedram_axi_rvalid;
   wire       [31:0]   coreArea_litedram_axi_rdata;
   wire                resetRaw;
-  reg                 coreArea_syncReset_0;
-  reg                 coreArea_syncReset_1;
+  reg                 syncResetArea_syncReset_0;
+  reg                 syncResetArea_syncReset_1;
   reg                 when_AxiStubs_l25;
   reg                 _zz_when_AxiStubs_l35;
   reg                 _zz_when_AxiStubs_l35_1;
@@ -133,14 +128,6 @@ module PlluFpgaTop (
     .io_rvDramAxi_r_ready         (coreArea_socCore_io_rvDramAxi_r_ready              ), //o
     .io_rvDramAxi_r_payload_data  (coreArea_litedram_axi_rdata[31:0]                  ), //i
     .io_rvDramAxi_r_payload_resp  (2'b00                                              ), //i
-    .io_sd_clk                    (coreArea_socCore_io_sd_clk                         ), //o
-    .io_sd_cmdOut                 (coreArea_socCore_io_sd_cmdOut                      ), //o
-    .io_sd_cmdIn                  (1'b0                                               ), //i
-    .io_sd_cmdOe                  (coreArea_socCore_io_sd_cmdOe                       ), //o
-    .io_sd_datOut                 (coreArea_socCore_io_sd_datOut[3:0]                 ), //o
-    .io_sd_datIn                  (4'b0000                                            ), //i
-    .io_sd_datOe                  (coreArea_socCore_io_sd_datOe                       ), //o
-    .io_sd_cardDet                (1'b0                                               ), //i
     .io_spi_clk                   (coreArea_socCore_io_spi_clk                        ), //o
     .io_spi_mosi                  (coreArea_socCore_io_spi_mosi                       ), //o
     .io_spi_miso                  (1'b0                                               ), //i
@@ -151,11 +138,11 @@ module PlluFpgaTop (
     .io_gpioIn                    (8'h0                                               ), //i
     .io_gpioOut                   (coreArea_socCore_io_gpioOut[7:0]                   ), //o
     .clk_core                     (fpgaPll_1_clk_core                                 ), //i
-    .resetRaw                     (resetRaw                                           )  //i
+    .syncResetArea_syncReset_1    (syncResetArea_syncReset_1                          )  //i
   );
   LiteDramBlackBox coreArea_litedram (
     .clk         (fpgaPll_1_clk_core                                ), //i
-    .rst         (resetRaw                                          ), //i
+    .rst         (syncResetArea_syncReset_1                         ), //i
     .axi_awvalid (coreArea_socCore_io_rvDramAxi_aw_valid            ), //i
     .axi_awready (coreArea_litedram_axi_awready                     ), //o
     .axi_awaddr  (coreArea_litedram_axi_awaddr[31:0]                ), //i
@@ -173,7 +160,7 @@ module PlluFpgaTop (
     .axi_rdata   (coreArea_litedram_axi_rdata[31:0]                 )  //o
   );
   assign resetRaw = ((! io_rst_n) || (! fpgaPll_1_locked));
-  assign coreArea_socCore_io_rst_io_n = (! coreArea_syncReset_1);
+  assign coreArea_socCore_io_rst_io_n = (! syncResetArea_syncReset_1);
   assign coreArea_litedram_axi_awaddr = coreArea_socCore_io_rvDramAxi_aw_payload_addr;
   assign coreArea_litedram_axi_araddr = coreArea_socCore_io_rvDramAxi_ar_payload_addr;
   assign io_uart_tx = coreArea_socCore_io_uartTx;
@@ -184,8 +171,16 @@ module PlluFpgaTop (
   assign when_AxiStubs_l62 = (_zz_when_AxiStubs_l62 && coreArea_socCore_io_gbe_axi_r_ready);
   always @(posedge fpgaPll_1_clk_core or posedge resetRaw) begin
     if(resetRaw) begin
-      coreArea_syncReset_0 <= 1'b1;
-      coreArea_syncReset_1 <= 1'b1;
+      syncResetArea_syncReset_0 <= 1'b1;
+      syncResetArea_syncReset_1 <= 1'b1;
+    end else begin
+      syncResetArea_syncReset_0 <= 1'b0;
+      syncResetArea_syncReset_1 <= syncResetArea_syncReset_0;
+    end
+  end
+
+  always @(posedge fpgaPll_1_clk_core) begin
+    if(syncResetArea_syncReset_1) begin
       when_AxiStubs_l25 <= 1'b1;
       _zz_when_AxiStubs_l35 <= 1'b0;
       _zz_when_AxiStubs_l35_1 <= 1'b0;
@@ -193,8 +188,6 @@ module PlluFpgaTop (
       _zz_when_AxiStubs_l53 <= 1'b1;
       _zz_when_AxiStubs_l62 <= 1'b0;
     end else begin
-      coreArea_syncReset_0 <= 1'b0;
-      coreArea_syncReset_1 <= coreArea_syncReset_0;
       if(when_AxiStubs_l25) begin
         if(coreArea_socCore_io_gbe_axi_aw_valid) begin
           _zz_when_AxiStubs_l35 <= 1'b1;
@@ -276,14 +269,6 @@ module PlluSocCore (
   output wire          io_rvDramAxi_r_ready,
   input  wire [31:0]   io_rvDramAxi_r_payload_data,
   input  wire [1:0]    io_rvDramAxi_r_payload_resp,
-  output wire          io_sd_clk,
-  output wire          io_sd_cmdOut,
-  input  wire          io_sd_cmdIn,
-  output wire          io_sd_cmdOe,
-  output wire [3:0]    io_sd_datOut,
-  input  wire [3:0]    io_sd_datIn,
-  output wire          io_sd_datOe,
-  input  wire          io_sd_cardDet,
   output wire          io_spi_clk,
   output wire          io_spi_mosi,
   input  wire          io_spi_miso,
@@ -294,7 +279,7 @@ module PlluSocCore (
   input  wire [7:0]    io_gpioIn,
   output wire [7:0]    io_gpioOut,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
 
   wire                plluCluster_1_io_dmaL1Req_0;
@@ -323,6 +308,7 @@ module PlluSocCore (
   reg        [127:0]  dmaController_1_io_l1RdData;
   reg                 dmaController_1_io_l1Grant;
   reg                 dmaController_1_io_clearTimeoutError;
+  reg                 dmaController_1_io_clearOverflowError;
   wire       [5:0]    dmaController_1_io_plluId;
   wire       [16:0]   riscvSram_1_io_axi_aw_payload_addr;
   wire       [16:0]   riscvSram_1_io_axi_ar_payload_addr;
@@ -331,7 +317,7 @@ module PlluSocCore (
   wire       [31:0]   globalCtrl_1_io_chipStatus;
   wire       [7:0]    interruptCtrl_1_io_axi_aw_payload_addr;
   wire       [7:0]    interruptCtrl_1_io_axi_ar_payload_addr;
-  wire       [8:0]    interruptCtrl_1_io_sources;
+  wire       [7:0]    interruptCtrl_1_io_sources;
   wire       [10:0]   plluDebugBridge_1_io_axi_aw_payload_addr;
   wire       [10:0]   plluDebugBridge_1_io_axi_ar_payload_addr;
   wire                axiCdcBridge_1_io_rst_io;
@@ -342,8 +328,6 @@ module PlluSocCore (
   wire       [1:0]    gpioCtrl_1_io_gpio_in;
   wire       [7:0]    timerCtrl_1_io_axi_aw_payload_addr;
   wire       [7:0]    timerCtrl_1_io_axi_ar_payload_addr;
-  wire       [7:0]    sdController_1_io_axi_aw_payload_addr;
-  wire       [7:0]    sdController_1_io_axi_ar_payload_addr;
   wire       [7:0]    spiFlashCtrl_1_io_axi_aw_payload_addr;
   wire       [7:0]    spiFlashCtrl_1_io_axi_ar_payload_addr;
   wire       [31:0]   plluCluster_1_io_debugRdData;
@@ -505,6 +489,7 @@ module PlluSocCore (
   wire       [15:0]   dmaController_1_io_l1Addr;
   wire       [127:0]  dmaController_1_io_l1WrData;
   wire                dmaController_1_io_timeoutError;
+  wire                dmaController_1_io_addrOverflowError;
   wire                dmaController_1_io_busy;
   wire       [3:0]    dmaController_1_io_queueCnt;
   wire                dmaArbiter_io_outReq;
@@ -695,17 +680,6 @@ module PlluSocCore (
   wire       [31:0]   mmioDecoder_1_io_slv_8_ar_payload_addr;
   wire       [2:0]    mmioDecoder_1_io_slv_8_ar_payload_prot;
   wire                mmioDecoder_1_io_slv_8_r_ready;
-  wire                mmioDecoder_1_io_slv_9_aw_valid;
-  wire       [31:0]   mmioDecoder_1_io_slv_9_aw_payload_addr;
-  wire       [2:0]    mmioDecoder_1_io_slv_9_aw_payload_prot;
-  wire                mmioDecoder_1_io_slv_9_w_valid;
-  wire       [31:0]   mmioDecoder_1_io_slv_9_w_payload_data;
-  wire       [3:0]    mmioDecoder_1_io_slv_9_w_payload_strb;
-  wire                mmioDecoder_1_io_slv_9_b_ready;
-  wire                mmioDecoder_1_io_slv_9_ar_valid;
-  wire       [31:0]   mmioDecoder_1_io_slv_9_ar_payload_addr;
-  wire       [2:0]    mmioDecoder_1_io_slv_9_ar_payload_prot;
-  wire                mmioDecoder_1_io_slv_9_r_ready;
   wire                riscvSram_1_io_axi_aw_ready;
   wire                riscvSram_1_io_axi_w_ready;
   wire                riscvSram_1_io_axi_b_valid;
@@ -797,20 +771,6 @@ module PlluSocCore (
   wire       [31:0]   timerCtrl_1_io_axi_r_payload_data;
   wire       [1:0]    timerCtrl_1_io_axi_r_payload_resp;
   wire                timerCtrl_1_io_irq;
-  wire                sdController_1_io_axi_aw_ready;
-  wire                sdController_1_io_axi_w_ready;
-  wire                sdController_1_io_axi_b_valid;
-  wire       [1:0]    sdController_1_io_axi_b_payload_resp;
-  wire                sdController_1_io_axi_ar_ready;
-  wire                sdController_1_io_axi_r_valid;
-  wire       [31:0]   sdController_1_io_axi_r_payload_data;
-  wire       [1:0]    sdController_1_io_axi_r_payload_resp;
-  wire                sdController_1_io_sd_clk;
-  wire                sdController_1_io_sd_cmd_out;
-  wire                sdController_1_io_sd_cmd_oe;
-  wire       [3:0]    sdController_1_io_sd_dat_out;
-  wire                sdController_1_io_sd_dat_oe;
-  wire                sdController_1_io_irq;
   wire                spiFlashCtrl_1_io_axi_aw_ready;
   wire                spiFlashCtrl_1_io_axi_w_ready;
   wire                spiFlashCtrl_1_io_axi_b_valid;
@@ -863,10 +823,10 @@ module PlluSocCore (
   reg        [22:0]   l2AxiAdapter_wrEffAddr;
   reg        [127:0]  l2AxiAdapter_wrEffData128;
   reg        [15:0]   l2AxiAdapter_wrEffMask16;
-  wire                when_PlluSocCore_l148;
-  wire       [1:0]    switch_PlluSocCore_l157;
-  wire                when_PlluSocCore_l181;
-  wire                when_PlluSocCore_l189;
+  wire                when_PlluSocCore_l144;
+  wire       [1:0]    switch_PlluSocCore_l153;
+  wire                when_PlluSocCore_l177;
+  wire                when_PlluSocCore_l185;
   reg                 l2AxiAdapter_rIdle;
   reg        [22:0]   l2AxiAdapter_rAddr;
   reg        [1:0]    l2AxiAdapter_rWordSel;
@@ -874,10 +834,10 @@ module PlluSocCore (
   reg                 l2AxiAdapter_rDataValid;
   reg                 l2AxiAdapter_rReqPending;
   reg                 l2AxiAdapter_rWaitCy;
-  wire                when_PlluSocCore_l205;
-  wire                when_PlluSocCore_l213;
+  wire                when_PlluSocCore_l201;
+  wire                when_PlluSocCore_l209;
   reg        [31:0]   _zz_l2AxiAdapter_rDataReg;
-  wire                when_PlluSocCore_l236;
+  wire                when_PlluSocCore_l232;
   reg                 dmaAxiSlave_wIdle;
   reg        [31:0]   dmaAxiSlave_awAddr;
   reg        [31:0]   dmaAxiSlave_wData;
@@ -891,396 +851,398 @@ module PlluSocCore (
   wire       [5:0]    dmaAxiSlave_writeOffset;
   wire                dmaAxiSlave_isBaseRegWrite;
   reg        [19:0]   dmaAxiSlave_timeoutCfgReg;
-  wire                when_PlluSocCore_l326;
+  wire                when_PlluSocCore_l322;
   reg                 dmaAxiSlave_bPending;
-  wire                when_PlluSocCore_l341;
+  wire                when_PlluSocCore_l337;
   reg                 dmaAxiSlave_rIdle;
   reg                 dmaAxiSlave_rValid;
   reg        [31:0]   dmaAxiSlave_rData;
   wire       [5:0]    dmaAxiSlave_readOffset;
-  wire                when_PlluSocCore_l356;
-  wire                when_PlluSocCore_l381;
+  wire                when_PlluSocCore_l353;
+  wire                when_PlluSocCore_l379;
   wire                plluAnyError;
   reg        [7:0]    errorBits;
-  wire                when_PlluSocCore_l563;
-  wire                when_PlluSocCore_l563_1;
-  wire                when_PlluSocCore_l563_2;
-  wire                when_PlluSocCore_l563_3;
-  wire                when_PlluSocCore_l563_4;
-  wire                when_PlluSocCore_l563_5;
-  wire                when_PlluSocCore_l563_6;
-  wire                when_PlluSocCore_l563_7;
+  wire                when_PlluSocCore_l555;
+  wire                when_PlluSocCore_l555_1;
+  wire                when_PlluSocCore_l555_2;
+  wire                when_PlluSocCore_l555_3;
+  wire                when_PlluSocCore_l555_4;
+  wire                when_PlluSocCore_l555_5;
+  wire                when_PlluSocCore_l555_6;
+  wire                when_PlluSocCore_l555_7;
 
   assign _zz_dmaAxiSlave_rData_1 = dmaController_1_io_queueCnt;
   assign _zz_dmaAxiSlave_rData = {12'd0, _zz_dmaAxiSlave_rData_1};
   assign _zz_dmaAxiSlave_rData_2 = dmaAxiSlave_timeoutCfgReg;
   PlluCluster plluCluster_1 (
-    .io_debugAddr     (plluDebugBridge_1_io_debugAddr[10:0]  ), //i
-    .io_debugWrData   (plluDebugBridge_1_io_debugWrData[31:0]), //i
-    .io_debugWrEn     (plluDebugBridge_1_io_debugWrEn        ), //i
-    .io_debugRdData   (plluCluster_1_io_debugRdData[31:0]    ), //o
-    .io_dmaReq_0      (plluCluster_1_io_dmaReq_0             ), //o
-    .io_dmaReq_1      (plluCluster_1_io_dmaReq_1             ), //o
-    .io_dmaReq_2      (plluCluster_1_io_dmaReq_2             ), //o
-    .io_dmaReq_3      (plluCluster_1_io_dmaReq_3             ), //o
-    .io_dmaReq_4      (plluCluster_1_io_dmaReq_4             ), //o
-    .io_dmaReq_5      (plluCluster_1_io_dmaReq_5             ), //o
-    .io_dmaReq_6      (plluCluster_1_io_dmaReq_6             ), //o
-    .io_dmaReq_7      (plluCluster_1_io_dmaReq_7             ), //o
-    .io_dmaReq2d_0    (plluCluster_1_io_dmaReq2d_0           ), //o
-    .io_dmaReq2d_1    (plluCluster_1_io_dmaReq2d_1           ), //o
-    .io_dmaReq2d_2    (plluCluster_1_io_dmaReq2d_2           ), //o
-    .io_dmaReq2d_3    (plluCluster_1_io_dmaReq2d_3           ), //o
-    .io_dmaReq2d_4    (plluCluster_1_io_dmaReq2d_4           ), //o
-    .io_dmaReq2d_5    (plluCluster_1_io_dmaReq2d_5           ), //o
-    .io_dmaReq2d_6    (plluCluster_1_io_dmaReq2d_6           ), //o
-    .io_dmaReq2d_7    (plluCluster_1_io_dmaReq2d_7           ), //o
-    .io_dmaSrcOfs_0   (plluCluster_1_io_dmaSrcOfs_0[15:0]    ), //o
-    .io_dmaSrcOfs_1   (plluCluster_1_io_dmaSrcOfs_1[15:0]    ), //o
-    .io_dmaSrcOfs_2   (plluCluster_1_io_dmaSrcOfs_2[15:0]    ), //o
-    .io_dmaSrcOfs_3   (plluCluster_1_io_dmaSrcOfs_3[15:0]    ), //o
-    .io_dmaSrcOfs_4   (plluCluster_1_io_dmaSrcOfs_4[15:0]    ), //o
-    .io_dmaSrcOfs_5   (plluCluster_1_io_dmaSrcOfs_5[15:0]    ), //o
-    .io_dmaSrcOfs_6   (plluCluster_1_io_dmaSrcOfs_6[15:0]    ), //o
-    .io_dmaSrcOfs_7   (plluCluster_1_io_dmaSrcOfs_7[15:0]    ), //o
-    .io_dmaDstAddr_0  (plluCluster_1_io_dmaDstAddr_0[15:0]   ), //o
-    .io_dmaDstAddr_1  (plluCluster_1_io_dmaDstAddr_1[15:0]   ), //o
-    .io_dmaDstAddr_2  (plluCluster_1_io_dmaDstAddr_2[15:0]   ), //o
-    .io_dmaDstAddr_3  (plluCluster_1_io_dmaDstAddr_3[15:0]   ), //o
-    .io_dmaDstAddr_4  (plluCluster_1_io_dmaDstAddr_4[15:0]   ), //o
-    .io_dmaDstAddr_5  (plluCluster_1_io_dmaDstAddr_5[15:0]   ), //o
-    .io_dmaDstAddr_6  (plluCluster_1_io_dmaDstAddr_6[15:0]   ), //o
-    .io_dmaDstAddr_7  (plluCluster_1_io_dmaDstAddr_7[15:0]   ), //o
-    .io_dmaLen_0      (plluCluster_1_io_dmaLen_0[9:0]        ), //o
-    .io_dmaLen_1      (plluCluster_1_io_dmaLen_1[9:0]        ), //o
-    .io_dmaLen_2      (plluCluster_1_io_dmaLen_2[9:0]        ), //o
-    .io_dmaLen_3      (plluCluster_1_io_dmaLen_3[9:0]        ), //o
-    .io_dmaLen_4      (plluCluster_1_io_dmaLen_4[9:0]        ), //o
-    .io_dmaLen_5      (plluCluster_1_io_dmaLen_5[9:0]        ), //o
-    .io_dmaLen_6      (plluCluster_1_io_dmaLen_6[9:0]        ), //o
-    .io_dmaLen_7      (plluCluster_1_io_dmaLen_7[9:0]        ), //o
-    .io_dmaBaseSel_0  (plluCluster_1_io_dmaBaseSel_0[1:0]    ), //o
-    .io_dmaBaseSel_1  (plluCluster_1_io_dmaBaseSel_1[1:0]    ), //o
-    .io_dmaBaseSel_2  (plluCluster_1_io_dmaBaseSel_2[1:0]    ), //o
-    .io_dmaBaseSel_3  (plluCluster_1_io_dmaBaseSel_3[1:0]    ), //o
-    .io_dmaBaseSel_4  (plluCluster_1_io_dmaBaseSel_4[1:0]    ), //o
-    .io_dmaBaseSel_5  (plluCluster_1_io_dmaBaseSel_5[1:0]    ), //o
-    .io_dmaBaseSel_6  (plluCluster_1_io_dmaBaseSel_6[1:0]    ), //o
-    .io_dmaBaseSel_7  (plluCluster_1_io_dmaBaseSel_7[1:0]    ), //o
-    .io_dmaDir_0      (plluCluster_1_io_dmaDir_0[1:0]        ), //o
-    .io_dmaDir_1      (plluCluster_1_io_dmaDir_1[1:0]        ), //o
-    .io_dmaDir_2      (plluCluster_1_io_dmaDir_2[1:0]        ), //o
-    .io_dmaDir_3      (plluCluster_1_io_dmaDir_3[1:0]        ), //o
-    .io_dmaDir_4      (plluCluster_1_io_dmaDir_4[1:0]        ), //o
-    .io_dmaDir_5      (plluCluster_1_io_dmaDir_5[1:0]        ), //o
-    .io_dmaDir_6      (plluCluster_1_io_dmaDir_6[1:0]        ), //o
-    .io_dmaDir_7      (plluCluster_1_io_dmaDir_7[1:0]        ), //o
-    .io_dmaDst2d_0    (plluCluster_1_io_dmaDst2d_0[15:0]     ), //o
-    .io_dmaDst2d_1    (plluCluster_1_io_dmaDst2d_1[15:0]     ), //o
-    .io_dmaDst2d_2    (plluCluster_1_io_dmaDst2d_2[15:0]     ), //o
-    .io_dmaDst2d_3    (plluCluster_1_io_dmaDst2d_3[15:0]     ), //o
-    .io_dmaDst2d_4    (plluCluster_1_io_dmaDst2d_4[15:0]     ), //o
-    .io_dmaDst2d_5    (plluCluster_1_io_dmaDst2d_5[15:0]     ), //o
-    .io_dmaDst2d_6    (plluCluster_1_io_dmaDst2d_6[15:0]     ), //o
-    .io_dmaDst2d_7    (plluCluster_1_io_dmaDst2d_7[15:0]     ), //o
-    .io_dmaImm2d_0    (plluCluster_1_io_dmaImm2d_0[13:0]     ), //o
-    .io_dmaImm2d_1    (plluCluster_1_io_dmaImm2d_1[13:0]     ), //o
-    .io_dmaImm2d_2    (plluCluster_1_io_dmaImm2d_2[13:0]     ), //o
-    .io_dmaImm2d_3    (plluCluster_1_io_dmaImm2d_3[13:0]     ), //o
-    .io_dmaImm2d_4    (plluCluster_1_io_dmaImm2d_4[13:0]     ), //o
-    .io_dmaImm2d_5    (plluCluster_1_io_dmaImm2d_5[13:0]     ), //o
-    .io_dmaImm2d_6    (plluCluster_1_io_dmaImm2d_6[13:0]     ), //o
-    .io_dmaImm2d_7    (plluCluster_1_io_dmaImm2d_7[13:0]     ), //o
-    .io_dmaDone_0     (dmaArbiter_io_plluDone_0              ), //i
-    .io_dmaDone_1     (dmaArbiter_io_plluDone_1              ), //i
-    .io_dmaDone_2     (dmaArbiter_io_plluDone_2              ), //i
-    .io_dmaDone_3     (dmaArbiter_io_plluDone_3              ), //i
-    .io_dmaDone_4     (dmaArbiter_io_plluDone_4              ), //i
-    .io_dmaDone_5     (dmaArbiter_io_plluDone_5              ), //i
-    .io_dmaDone_6     (dmaArbiter_io_plluDone_6              ), //i
-    .io_dmaDone_7     (dmaArbiter_io_plluDone_7              ), //i
-    .io_dmaL1Req_0    (plluCluster_1_io_dmaL1Req_0           ), //i
-    .io_dmaL1Req_1    (plluCluster_1_io_dmaL1Req_1           ), //i
-    .io_dmaL1Req_2    (plluCluster_1_io_dmaL1Req_2           ), //i
-    .io_dmaL1Req_3    (plluCluster_1_io_dmaL1Req_3           ), //i
-    .io_dmaL1Req_4    (plluCluster_1_io_dmaL1Req_4           ), //i
-    .io_dmaL1Req_5    (plluCluster_1_io_dmaL1Req_5           ), //i
-    .io_dmaL1Req_6    (plluCluster_1_io_dmaL1Req_6           ), //i
-    .io_dmaL1Req_7    (plluCluster_1_io_dmaL1Req_7           ), //i
-    .io_dmaL1Wr_0     (dmaController_1_io_l1Wr               ), //i
-    .io_dmaL1Wr_1     (dmaController_1_io_l1Wr               ), //i
-    .io_dmaL1Wr_2     (dmaController_1_io_l1Wr               ), //i
-    .io_dmaL1Wr_3     (dmaController_1_io_l1Wr               ), //i
-    .io_dmaL1Wr_4     (dmaController_1_io_l1Wr               ), //i
-    .io_dmaL1Wr_5     (dmaController_1_io_l1Wr               ), //i
-    .io_dmaL1Wr_6     (dmaController_1_io_l1Wr               ), //i
-    .io_dmaL1Wr_7     (dmaController_1_io_l1Wr               ), //i
-    .io_dmaL1Addr_0   (plluCluster_1_io_dmaL1Addr_0[14:0]    ), //i
-    .io_dmaL1Addr_1   (plluCluster_1_io_dmaL1Addr_1[14:0]    ), //i
-    .io_dmaL1Addr_2   (plluCluster_1_io_dmaL1Addr_2[14:0]    ), //i
-    .io_dmaL1Addr_3   (plluCluster_1_io_dmaL1Addr_3[14:0]    ), //i
-    .io_dmaL1Addr_4   (plluCluster_1_io_dmaL1Addr_4[14:0]    ), //i
-    .io_dmaL1Addr_5   (plluCluster_1_io_dmaL1Addr_5[14:0]    ), //i
-    .io_dmaL1Addr_6   (plluCluster_1_io_dmaL1Addr_6[14:0]    ), //i
-    .io_dmaL1Addr_7   (plluCluster_1_io_dmaL1Addr_7[14:0]    ), //i
-    .io_dmaL1WrData_0 (dmaController_1_io_l1WrData[127:0]    ), //i
-    .io_dmaL1WrData_1 (dmaController_1_io_l1WrData[127:0]    ), //i
-    .io_dmaL1WrData_2 (dmaController_1_io_l1WrData[127:0]    ), //i
-    .io_dmaL1WrData_3 (dmaController_1_io_l1WrData[127:0]    ), //i
-    .io_dmaL1WrData_4 (dmaController_1_io_l1WrData[127:0]    ), //i
-    .io_dmaL1WrData_5 (dmaController_1_io_l1WrData[127:0]    ), //i
-    .io_dmaL1WrData_6 (dmaController_1_io_l1WrData[127:0]    ), //i
-    .io_dmaL1WrData_7 (dmaController_1_io_l1WrData[127:0]    ), //i
-    .io_dmaL1RdData_0 (plluCluster_1_io_dmaL1RdData_0[127:0] ), //o
-    .io_dmaL1RdData_1 (plluCluster_1_io_dmaL1RdData_1[127:0] ), //o
-    .io_dmaL1RdData_2 (plluCluster_1_io_dmaL1RdData_2[127:0] ), //o
-    .io_dmaL1RdData_3 (plluCluster_1_io_dmaL1RdData_3[127:0] ), //o
-    .io_dmaL1RdData_4 (plluCluster_1_io_dmaL1RdData_4[127:0] ), //o
-    .io_dmaL1RdData_5 (plluCluster_1_io_dmaL1RdData_5[127:0] ), //o
-    .io_dmaL1RdData_6 (plluCluster_1_io_dmaL1RdData_6[127:0] ), //o
-    .io_dmaL1RdData_7 (plluCluster_1_io_dmaL1RdData_7[127:0] ), //o
-    .io_dmaL1Grant_0  (plluCluster_1_io_dmaL1Grant_0         ), //o
-    .io_dmaL1Grant_1  (plluCluster_1_io_dmaL1Grant_1         ), //o
-    .io_dmaL1Grant_2  (plluCluster_1_io_dmaL1Grant_2         ), //o
-    .io_dmaL1Grant_3  (plluCluster_1_io_dmaL1Grant_3         ), //o
-    .io_dmaL1Grant_4  (plluCluster_1_io_dmaL1Grant_4         ), //o
-    .io_dmaL1Grant_5  (plluCluster_1_io_dmaL1Grant_5         ), //o
-    .io_dmaL1Grant_6  (plluCluster_1_io_dmaL1Grant_6         ), //o
-    .io_dmaL1Grant_7  (plluCluster_1_io_dmaL1Grant_7         ), //o
-    .io_barrierMask   (globalCtrl_1_io_barrierMask[7:0]      ), //i
-    .io_barrierReset  (plluCluster_1_io_barrierReset         ), //i
-    .io_plluStart     (globalCtrl_1_io_plluStart[7:0]        ), //i
-    .io_plluStop      (globalCtrl_1_io_plluStop[7:0]         ), //i
-    .io_l2Req_0       (plluCluster_1_io_l2Req_0              ), //o
-    .io_l2Req_1       (plluCluster_1_io_l2Req_1              ), //o
-    .io_l2Req_2       (plluCluster_1_io_l2Req_2              ), //o
-    .io_l2Req_3       (plluCluster_1_io_l2Req_3              ), //o
-    .io_l2Req_4       (plluCluster_1_io_l2Req_4              ), //o
-    .io_l2Req_5       (plluCluster_1_io_l2Req_5              ), //o
-    .io_l2Req_6       (plluCluster_1_io_l2Req_6              ), //o
-    .io_l2Req_7       (plluCluster_1_io_l2Req_7              ), //o
-    .io_l2Wr_0        (plluCluster_1_io_l2Wr_0               ), //o
-    .io_l2Wr_1        (plluCluster_1_io_l2Wr_1               ), //o
-    .io_l2Wr_2        (plluCluster_1_io_l2Wr_2               ), //o
-    .io_l2Wr_3        (plluCluster_1_io_l2Wr_3               ), //o
-    .io_l2Wr_4        (plluCluster_1_io_l2Wr_4               ), //o
-    .io_l2Wr_5        (plluCluster_1_io_l2Wr_5               ), //o
-    .io_l2Wr_6        (plluCluster_1_io_l2Wr_6               ), //o
-    .io_l2Wr_7        (plluCluster_1_io_l2Wr_7               ), //o
-    .io_l2Addr_0      (plluCluster_1_io_l2Addr_0[22:0]       ), //o
-    .io_l2Addr_1      (plluCluster_1_io_l2Addr_1[22:0]       ), //o
-    .io_l2Addr_2      (plluCluster_1_io_l2Addr_2[22:0]       ), //o
-    .io_l2Addr_3      (plluCluster_1_io_l2Addr_3[22:0]       ), //o
-    .io_l2Addr_4      (plluCluster_1_io_l2Addr_4[22:0]       ), //o
-    .io_l2Addr_5      (plluCluster_1_io_l2Addr_5[22:0]       ), //o
-    .io_l2Addr_6      (plluCluster_1_io_l2Addr_6[22:0]       ), //o
-    .io_l2Addr_7      (plluCluster_1_io_l2Addr_7[22:0]       ), //o
-    .io_l2WrData_0    (plluCluster_1_io_l2WrData_0[127:0]    ), //o
-    .io_l2WrData_1    (plluCluster_1_io_l2WrData_1[127:0]    ), //o
-    .io_l2WrData_2    (plluCluster_1_io_l2WrData_2[127:0]    ), //o
-    .io_l2WrData_3    (plluCluster_1_io_l2WrData_3[127:0]    ), //o
-    .io_l2WrData_4    (plluCluster_1_io_l2WrData_4[127:0]    ), //o
-    .io_l2WrData_5    (plluCluster_1_io_l2WrData_5[127:0]    ), //o
-    .io_l2WrData_6    (plluCluster_1_io_l2WrData_6[127:0]    ), //o
-    .io_l2WrData_7    (plluCluster_1_io_l2WrData_7[127:0]    ), //o
-    .io_l2RdData_0    (l2Bridge_io_plluRdData_0[127:0]       ), //i
-    .io_l2RdData_1    (l2Bridge_io_plluRdData_1[127:0]       ), //i
-    .io_l2RdData_2    (l2Bridge_io_plluRdData_2[127:0]       ), //i
-    .io_l2RdData_3    (l2Bridge_io_plluRdData_3[127:0]       ), //i
-    .io_l2RdData_4    (l2Bridge_io_plluRdData_4[127:0]       ), //i
-    .io_l2RdData_5    (l2Bridge_io_plluRdData_5[127:0]       ), //i
-    .io_l2RdData_6    (l2Bridge_io_plluRdData_6[127:0]       ), //i
-    .io_l2RdData_7    (l2Bridge_io_plluRdData_7[127:0]       ), //i
-    .io_l2Done_0      (l2Bridge_io_plluGrant_0               ), //i
-    .io_l2Done_1      (l2Bridge_io_plluGrant_1               ), //i
-    .io_l2Done_2      (l2Bridge_io_plluGrant_2               ), //i
-    .io_l2Done_3      (l2Bridge_io_plluGrant_3               ), //i
-    .io_l2Done_4      (l2Bridge_io_plluGrant_4               ), //i
-    .io_l2Done_5      (l2Bridge_io_plluGrant_5               ), //i
-    .io_l2Done_6      (l2Bridge_io_plluGrant_6               ), //i
-    .io_l2Done_7      (l2Bridge_io_plluGrant_7               ), //i
-    .io_plluWaitDma_0 (plluCluster_1_io_plluWaitDma_0        ), //o
-    .io_plluWaitDma_1 (plluCluster_1_io_plluWaitDma_1        ), //o
-    .io_plluWaitDma_2 (plluCluster_1_io_plluWaitDma_2        ), //o
-    .io_plluWaitDma_3 (plluCluster_1_io_plluWaitDma_3        ), //o
-    .io_plluWaitDma_4 (plluCluster_1_io_plluWaitDma_4        ), //o
-    .io_plluWaitDma_5 (plluCluster_1_io_plluWaitDma_5        ), //o
-    .io_plluWaitDma_6 (plluCluster_1_io_plluWaitDma_6        ), //o
-    .io_plluWaitDma_7 (plluCluster_1_io_plluWaitDma_7        ), //o
-    .io_plluBusy      (plluCluster_1_io_plluBusy[7:0]        ), //o
-    .io_plluHalted    (plluCluster_1_io_plluHalted[7:0]      ), //o
-    .io_plluError_0   (plluCluster_1_io_plluError_0[7:0]     ), //o
-    .io_plluError_1   (plluCluster_1_io_plluError_1[7:0]     ), //o
-    .io_plluError_2   (plluCluster_1_io_plluError_2[7:0]     ), //o
-    .io_plluError_3   (plluCluster_1_io_plluError_3[7:0]     ), //o
-    .io_plluError_4   (plluCluster_1_io_plluError_4[7:0]     ), //o
-    .io_plluError_5   (plluCluster_1_io_plluError_5[7:0]     ), //o
-    .io_plluError_6   (plluCluster_1_io_plluError_6[7:0]     ), //o
-    .io_plluError_7   (plluCluster_1_io_plluError_7[7:0]     ), //o
-    .clk_core         (clk_core                              ), //i
-    .resetRaw         (resetRaw                              )  //i
+    .io_debugAddr              (plluDebugBridge_1_io_debugAddr[10:0]  ), //i
+    .io_debugWrData            (plluDebugBridge_1_io_debugWrData[31:0]), //i
+    .io_debugWrEn              (plluDebugBridge_1_io_debugWrEn        ), //i
+    .io_debugRdData            (plluCluster_1_io_debugRdData[31:0]    ), //o
+    .io_dmaReq_0               (plluCluster_1_io_dmaReq_0             ), //o
+    .io_dmaReq_1               (plluCluster_1_io_dmaReq_1             ), //o
+    .io_dmaReq_2               (plluCluster_1_io_dmaReq_2             ), //o
+    .io_dmaReq_3               (plluCluster_1_io_dmaReq_3             ), //o
+    .io_dmaReq_4               (plluCluster_1_io_dmaReq_4             ), //o
+    .io_dmaReq_5               (plluCluster_1_io_dmaReq_5             ), //o
+    .io_dmaReq_6               (plluCluster_1_io_dmaReq_6             ), //o
+    .io_dmaReq_7               (plluCluster_1_io_dmaReq_7             ), //o
+    .io_dmaReq2d_0             (plluCluster_1_io_dmaReq2d_0           ), //o
+    .io_dmaReq2d_1             (plluCluster_1_io_dmaReq2d_1           ), //o
+    .io_dmaReq2d_2             (plluCluster_1_io_dmaReq2d_2           ), //o
+    .io_dmaReq2d_3             (plluCluster_1_io_dmaReq2d_3           ), //o
+    .io_dmaReq2d_4             (plluCluster_1_io_dmaReq2d_4           ), //o
+    .io_dmaReq2d_5             (plluCluster_1_io_dmaReq2d_5           ), //o
+    .io_dmaReq2d_6             (plluCluster_1_io_dmaReq2d_6           ), //o
+    .io_dmaReq2d_7             (plluCluster_1_io_dmaReq2d_7           ), //o
+    .io_dmaSrcOfs_0            (plluCluster_1_io_dmaSrcOfs_0[15:0]    ), //o
+    .io_dmaSrcOfs_1            (plluCluster_1_io_dmaSrcOfs_1[15:0]    ), //o
+    .io_dmaSrcOfs_2            (plluCluster_1_io_dmaSrcOfs_2[15:0]    ), //o
+    .io_dmaSrcOfs_3            (plluCluster_1_io_dmaSrcOfs_3[15:0]    ), //o
+    .io_dmaSrcOfs_4            (plluCluster_1_io_dmaSrcOfs_4[15:0]    ), //o
+    .io_dmaSrcOfs_5            (plluCluster_1_io_dmaSrcOfs_5[15:0]    ), //o
+    .io_dmaSrcOfs_6            (plluCluster_1_io_dmaSrcOfs_6[15:0]    ), //o
+    .io_dmaSrcOfs_7            (plluCluster_1_io_dmaSrcOfs_7[15:0]    ), //o
+    .io_dmaDstAddr_0           (plluCluster_1_io_dmaDstAddr_0[15:0]   ), //o
+    .io_dmaDstAddr_1           (plluCluster_1_io_dmaDstAddr_1[15:0]   ), //o
+    .io_dmaDstAddr_2           (plluCluster_1_io_dmaDstAddr_2[15:0]   ), //o
+    .io_dmaDstAddr_3           (plluCluster_1_io_dmaDstAddr_3[15:0]   ), //o
+    .io_dmaDstAddr_4           (plluCluster_1_io_dmaDstAddr_4[15:0]   ), //o
+    .io_dmaDstAddr_5           (plluCluster_1_io_dmaDstAddr_5[15:0]   ), //o
+    .io_dmaDstAddr_6           (plluCluster_1_io_dmaDstAddr_6[15:0]   ), //o
+    .io_dmaDstAddr_7           (plluCluster_1_io_dmaDstAddr_7[15:0]   ), //o
+    .io_dmaLen_0               (plluCluster_1_io_dmaLen_0[9:0]        ), //o
+    .io_dmaLen_1               (plluCluster_1_io_dmaLen_1[9:0]        ), //o
+    .io_dmaLen_2               (plluCluster_1_io_dmaLen_2[9:0]        ), //o
+    .io_dmaLen_3               (plluCluster_1_io_dmaLen_3[9:0]        ), //o
+    .io_dmaLen_4               (plluCluster_1_io_dmaLen_4[9:0]        ), //o
+    .io_dmaLen_5               (plluCluster_1_io_dmaLen_5[9:0]        ), //o
+    .io_dmaLen_6               (plluCluster_1_io_dmaLen_6[9:0]        ), //o
+    .io_dmaLen_7               (plluCluster_1_io_dmaLen_7[9:0]        ), //o
+    .io_dmaBaseSel_0           (plluCluster_1_io_dmaBaseSel_0[1:0]    ), //o
+    .io_dmaBaseSel_1           (plluCluster_1_io_dmaBaseSel_1[1:0]    ), //o
+    .io_dmaBaseSel_2           (plluCluster_1_io_dmaBaseSel_2[1:0]    ), //o
+    .io_dmaBaseSel_3           (plluCluster_1_io_dmaBaseSel_3[1:0]    ), //o
+    .io_dmaBaseSel_4           (plluCluster_1_io_dmaBaseSel_4[1:0]    ), //o
+    .io_dmaBaseSel_5           (plluCluster_1_io_dmaBaseSel_5[1:0]    ), //o
+    .io_dmaBaseSel_6           (plluCluster_1_io_dmaBaseSel_6[1:0]    ), //o
+    .io_dmaBaseSel_7           (plluCluster_1_io_dmaBaseSel_7[1:0]    ), //o
+    .io_dmaDir_0               (plluCluster_1_io_dmaDir_0[1:0]        ), //o
+    .io_dmaDir_1               (plluCluster_1_io_dmaDir_1[1:0]        ), //o
+    .io_dmaDir_2               (plluCluster_1_io_dmaDir_2[1:0]        ), //o
+    .io_dmaDir_3               (plluCluster_1_io_dmaDir_3[1:0]        ), //o
+    .io_dmaDir_4               (plluCluster_1_io_dmaDir_4[1:0]        ), //o
+    .io_dmaDir_5               (plluCluster_1_io_dmaDir_5[1:0]        ), //o
+    .io_dmaDir_6               (plluCluster_1_io_dmaDir_6[1:0]        ), //o
+    .io_dmaDir_7               (plluCluster_1_io_dmaDir_7[1:0]        ), //o
+    .io_dmaDst2d_0             (plluCluster_1_io_dmaDst2d_0[15:0]     ), //o
+    .io_dmaDst2d_1             (plluCluster_1_io_dmaDst2d_1[15:0]     ), //o
+    .io_dmaDst2d_2             (plluCluster_1_io_dmaDst2d_2[15:0]     ), //o
+    .io_dmaDst2d_3             (plluCluster_1_io_dmaDst2d_3[15:0]     ), //o
+    .io_dmaDst2d_4             (plluCluster_1_io_dmaDst2d_4[15:0]     ), //o
+    .io_dmaDst2d_5             (plluCluster_1_io_dmaDst2d_5[15:0]     ), //o
+    .io_dmaDst2d_6             (plluCluster_1_io_dmaDst2d_6[15:0]     ), //o
+    .io_dmaDst2d_7             (plluCluster_1_io_dmaDst2d_7[15:0]     ), //o
+    .io_dmaImm2d_0             (plluCluster_1_io_dmaImm2d_0[13:0]     ), //o
+    .io_dmaImm2d_1             (plluCluster_1_io_dmaImm2d_1[13:0]     ), //o
+    .io_dmaImm2d_2             (plluCluster_1_io_dmaImm2d_2[13:0]     ), //o
+    .io_dmaImm2d_3             (plluCluster_1_io_dmaImm2d_3[13:0]     ), //o
+    .io_dmaImm2d_4             (plluCluster_1_io_dmaImm2d_4[13:0]     ), //o
+    .io_dmaImm2d_5             (plluCluster_1_io_dmaImm2d_5[13:0]     ), //o
+    .io_dmaImm2d_6             (plluCluster_1_io_dmaImm2d_6[13:0]     ), //o
+    .io_dmaImm2d_7             (plluCluster_1_io_dmaImm2d_7[13:0]     ), //o
+    .io_dmaDone_0              (dmaArbiter_io_plluDone_0              ), //i
+    .io_dmaDone_1              (dmaArbiter_io_plluDone_1              ), //i
+    .io_dmaDone_2              (dmaArbiter_io_plluDone_2              ), //i
+    .io_dmaDone_3              (dmaArbiter_io_plluDone_3              ), //i
+    .io_dmaDone_4              (dmaArbiter_io_plluDone_4              ), //i
+    .io_dmaDone_5              (dmaArbiter_io_plluDone_5              ), //i
+    .io_dmaDone_6              (dmaArbiter_io_plluDone_6              ), //i
+    .io_dmaDone_7              (dmaArbiter_io_plluDone_7              ), //i
+    .io_dmaL1Req_0             (plluCluster_1_io_dmaL1Req_0           ), //i
+    .io_dmaL1Req_1             (plluCluster_1_io_dmaL1Req_1           ), //i
+    .io_dmaL1Req_2             (plluCluster_1_io_dmaL1Req_2           ), //i
+    .io_dmaL1Req_3             (plluCluster_1_io_dmaL1Req_3           ), //i
+    .io_dmaL1Req_4             (plluCluster_1_io_dmaL1Req_4           ), //i
+    .io_dmaL1Req_5             (plluCluster_1_io_dmaL1Req_5           ), //i
+    .io_dmaL1Req_6             (plluCluster_1_io_dmaL1Req_6           ), //i
+    .io_dmaL1Req_7             (plluCluster_1_io_dmaL1Req_7           ), //i
+    .io_dmaL1Wr_0              (dmaController_1_io_l1Wr               ), //i
+    .io_dmaL1Wr_1              (dmaController_1_io_l1Wr               ), //i
+    .io_dmaL1Wr_2              (dmaController_1_io_l1Wr               ), //i
+    .io_dmaL1Wr_3              (dmaController_1_io_l1Wr               ), //i
+    .io_dmaL1Wr_4              (dmaController_1_io_l1Wr               ), //i
+    .io_dmaL1Wr_5              (dmaController_1_io_l1Wr               ), //i
+    .io_dmaL1Wr_6              (dmaController_1_io_l1Wr               ), //i
+    .io_dmaL1Wr_7              (dmaController_1_io_l1Wr               ), //i
+    .io_dmaL1Addr_0            (plluCluster_1_io_dmaL1Addr_0[14:0]    ), //i
+    .io_dmaL1Addr_1            (plluCluster_1_io_dmaL1Addr_1[14:0]    ), //i
+    .io_dmaL1Addr_2            (plluCluster_1_io_dmaL1Addr_2[14:0]    ), //i
+    .io_dmaL1Addr_3            (plluCluster_1_io_dmaL1Addr_3[14:0]    ), //i
+    .io_dmaL1Addr_4            (plluCluster_1_io_dmaL1Addr_4[14:0]    ), //i
+    .io_dmaL1Addr_5            (plluCluster_1_io_dmaL1Addr_5[14:0]    ), //i
+    .io_dmaL1Addr_6            (plluCluster_1_io_dmaL1Addr_6[14:0]    ), //i
+    .io_dmaL1Addr_7            (plluCluster_1_io_dmaL1Addr_7[14:0]    ), //i
+    .io_dmaL1WrData_0          (dmaController_1_io_l1WrData[127:0]    ), //i
+    .io_dmaL1WrData_1          (dmaController_1_io_l1WrData[127:0]    ), //i
+    .io_dmaL1WrData_2          (dmaController_1_io_l1WrData[127:0]    ), //i
+    .io_dmaL1WrData_3          (dmaController_1_io_l1WrData[127:0]    ), //i
+    .io_dmaL1WrData_4          (dmaController_1_io_l1WrData[127:0]    ), //i
+    .io_dmaL1WrData_5          (dmaController_1_io_l1WrData[127:0]    ), //i
+    .io_dmaL1WrData_6          (dmaController_1_io_l1WrData[127:0]    ), //i
+    .io_dmaL1WrData_7          (dmaController_1_io_l1WrData[127:0]    ), //i
+    .io_dmaL1RdData_0          (plluCluster_1_io_dmaL1RdData_0[127:0] ), //o
+    .io_dmaL1RdData_1          (plluCluster_1_io_dmaL1RdData_1[127:0] ), //o
+    .io_dmaL1RdData_2          (plluCluster_1_io_dmaL1RdData_2[127:0] ), //o
+    .io_dmaL1RdData_3          (plluCluster_1_io_dmaL1RdData_3[127:0] ), //o
+    .io_dmaL1RdData_4          (plluCluster_1_io_dmaL1RdData_4[127:0] ), //o
+    .io_dmaL1RdData_5          (plluCluster_1_io_dmaL1RdData_5[127:0] ), //o
+    .io_dmaL1RdData_6          (plluCluster_1_io_dmaL1RdData_6[127:0] ), //o
+    .io_dmaL1RdData_7          (plluCluster_1_io_dmaL1RdData_7[127:0] ), //o
+    .io_dmaL1Grant_0           (plluCluster_1_io_dmaL1Grant_0         ), //o
+    .io_dmaL1Grant_1           (plluCluster_1_io_dmaL1Grant_1         ), //o
+    .io_dmaL1Grant_2           (plluCluster_1_io_dmaL1Grant_2         ), //o
+    .io_dmaL1Grant_3           (plluCluster_1_io_dmaL1Grant_3         ), //o
+    .io_dmaL1Grant_4           (plluCluster_1_io_dmaL1Grant_4         ), //o
+    .io_dmaL1Grant_5           (plluCluster_1_io_dmaL1Grant_5         ), //o
+    .io_dmaL1Grant_6           (plluCluster_1_io_dmaL1Grant_6         ), //o
+    .io_dmaL1Grant_7           (plluCluster_1_io_dmaL1Grant_7         ), //o
+    .io_barrierMask            (globalCtrl_1_io_barrierMask[7:0]      ), //i
+    .io_barrierReset           (plluCluster_1_io_barrierReset         ), //i
+    .io_plluStart              (globalCtrl_1_io_plluStart[7:0]        ), //i
+    .io_plluStop               (globalCtrl_1_io_plluStop[7:0]         ), //i
+    .io_l2Req_0                (plluCluster_1_io_l2Req_0              ), //o
+    .io_l2Req_1                (plluCluster_1_io_l2Req_1              ), //o
+    .io_l2Req_2                (plluCluster_1_io_l2Req_2              ), //o
+    .io_l2Req_3                (plluCluster_1_io_l2Req_3              ), //o
+    .io_l2Req_4                (plluCluster_1_io_l2Req_4              ), //o
+    .io_l2Req_5                (plluCluster_1_io_l2Req_5              ), //o
+    .io_l2Req_6                (plluCluster_1_io_l2Req_6              ), //o
+    .io_l2Req_7                (plluCluster_1_io_l2Req_7              ), //o
+    .io_l2Wr_0                 (plluCluster_1_io_l2Wr_0               ), //o
+    .io_l2Wr_1                 (plluCluster_1_io_l2Wr_1               ), //o
+    .io_l2Wr_2                 (plluCluster_1_io_l2Wr_2               ), //o
+    .io_l2Wr_3                 (plluCluster_1_io_l2Wr_3               ), //o
+    .io_l2Wr_4                 (plluCluster_1_io_l2Wr_4               ), //o
+    .io_l2Wr_5                 (plluCluster_1_io_l2Wr_5               ), //o
+    .io_l2Wr_6                 (plluCluster_1_io_l2Wr_6               ), //o
+    .io_l2Wr_7                 (plluCluster_1_io_l2Wr_7               ), //o
+    .io_l2Addr_0               (plluCluster_1_io_l2Addr_0[22:0]       ), //o
+    .io_l2Addr_1               (plluCluster_1_io_l2Addr_1[22:0]       ), //o
+    .io_l2Addr_2               (plluCluster_1_io_l2Addr_2[22:0]       ), //o
+    .io_l2Addr_3               (plluCluster_1_io_l2Addr_3[22:0]       ), //o
+    .io_l2Addr_4               (plluCluster_1_io_l2Addr_4[22:0]       ), //o
+    .io_l2Addr_5               (plluCluster_1_io_l2Addr_5[22:0]       ), //o
+    .io_l2Addr_6               (plluCluster_1_io_l2Addr_6[22:0]       ), //o
+    .io_l2Addr_7               (plluCluster_1_io_l2Addr_7[22:0]       ), //o
+    .io_l2WrData_0             (plluCluster_1_io_l2WrData_0[127:0]    ), //o
+    .io_l2WrData_1             (plluCluster_1_io_l2WrData_1[127:0]    ), //o
+    .io_l2WrData_2             (plluCluster_1_io_l2WrData_2[127:0]    ), //o
+    .io_l2WrData_3             (plluCluster_1_io_l2WrData_3[127:0]    ), //o
+    .io_l2WrData_4             (plluCluster_1_io_l2WrData_4[127:0]    ), //o
+    .io_l2WrData_5             (plluCluster_1_io_l2WrData_5[127:0]    ), //o
+    .io_l2WrData_6             (plluCluster_1_io_l2WrData_6[127:0]    ), //o
+    .io_l2WrData_7             (plluCluster_1_io_l2WrData_7[127:0]    ), //o
+    .io_l2RdData_0             (l2Bridge_io_plluRdData_0[127:0]       ), //i
+    .io_l2RdData_1             (l2Bridge_io_plluRdData_1[127:0]       ), //i
+    .io_l2RdData_2             (l2Bridge_io_plluRdData_2[127:0]       ), //i
+    .io_l2RdData_3             (l2Bridge_io_plluRdData_3[127:0]       ), //i
+    .io_l2RdData_4             (l2Bridge_io_plluRdData_4[127:0]       ), //i
+    .io_l2RdData_5             (l2Bridge_io_plluRdData_5[127:0]       ), //i
+    .io_l2RdData_6             (l2Bridge_io_plluRdData_6[127:0]       ), //i
+    .io_l2RdData_7             (l2Bridge_io_plluRdData_7[127:0]       ), //i
+    .io_l2Done_0               (l2Bridge_io_plluGrant_0               ), //i
+    .io_l2Done_1               (l2Bridge_io_plluGrant_1               ), //i
+    .io_l2Done_2               (l2Bridge_io_plluGrant_2               ), //i
+    .io_l2Done_3               (l2Bridge_io_plluGrant_3               ), //i
+    .io_l2Done_4               (l2Bridge_io_plluGrant_4               ), //i
+    .io_l2Done_5               (l2Bridge_io_plluGrant_5               ), //i
+    .io_l2Done_6               (l2Bridge_io_plluGrant_6               ), //i
+    .io_l2Done_7               (l2Bridge_io_plluGrant_7               ), //i
+    .io_plluWaitDma_0          (plluCluster_1_io_plluWaitDma_0        ), //o
+    .io_plluWaitDma_1          (plluCluster_1_io_plluWaitDma_1        ), //o
+    .io_plluWaitDma_2          (plluCluster_1_io_plluWaitDma_2        ), //o
+    .io_plluWaitDma_3          (plluCluster_1_io_plluWaitDma_3        ), //o
+    .io_plluWaitDma_4          (plluCluster_1_io_plluWaitDma_4        ), //o
+    .io_plluWaitDma_5          (plluCluster_1_io_plluWaitDma_5        ), //o
+    .io_plluWaitDma_6          (plluCluster_1_io_plluWaitDma_6        ), //o
+    .io_plluWaitDma_7          (plluCluster_1_io_plluWaitDma_7        ), //o
+    .io_plluBusy               (plluCluster_1_io_plluBusy[7:0]        ), //o
+    .io_plluHalted             (plluCluster_1_io_plluHalted[7:0]      ), //o
+    .io_plluError_0            (plluCluster_1_io_plluError_0[7:0]     ), //o
+    .io_plluError_1            (plluCluster_1_io_plluError_1[7:0]     ), //o
+    .io_plluError_2            (plluCluster_1_io_plluError_2[7:0]     ), //o
+    .io_plluError_3            (plluCluster_1_io_plluError_3[7:0]     ), //o
+    .io_plluError_4            (plluCluster_1_io_plluError_4[7:0]     ), //o
+    .io_plluError_5            (plluCluster_1_io_plluError_5[7:0]     ), //o
+    .io_plluError_6            (plluCluster_1_io_plluError_6[7:0]     ), //o
+    .io_plluError_7            (plluCluster_1_io_plluError_7[7:0]     ), //o
+    .clk_core                  (clk_core                              ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1             )  //i
   );
   L2Sram l2Sram_1 (
-    .io_dmaReq     (dmaController_1_io_l2Req          ), //i
-    .io_dmaWr      (dmaController_1_io_l2Wr           ), //i
-    .io_dmaAddr    (dmaController_1_io_l2Addr[22:0]   ), //i
-    .io_dmaWrData  (dmaController_1_io_l2WrData[127:0]), //i
-    .io_dmaRdData  (l2Sram_1_io_dmaRdData[127:0]      ), //o
-    .io_dmaGrant   (l2Sram_1_io_dmaGrant              ), //o
-    .io_plluReq    (l2Bridge_io_l2Req                 ), //i
-    .io_plluWr     (l2Bridge_io_l2Wr                  ), //i
-    .io_plluAddr   (l2Bridge_io_l2Addr[22:0]          ), //i
-    .io_plluWrData (l2Bridge_io_l2WrData[127:0]       ), //i
-    .io_plluRdData (l2Sram_1_io_plluRdData[127:0]     ), //o
-    .io_plluGrant  (l2Sram_1_io_plluGrant             ), //o
-    .io_rvReq      (l2Sram_1_io_rvReq                 ), //i
-    .io_rvWr       (l2AxiAdapter_wrReqPending         ), //i
-    .io_rvAddr     (l2Sram_1_io_rvAddr[22:0]          ), //i
-    .io_rvWrData   (l2AxiAdapter_wrEffData128[127:0]  ), //i
-    .io_rvWrMask   (l2AxiAdapter_wrEffMask16[15:0]    ), //i
-    .io_rvRdData   (l2Sram_1_io_rvRdData[127:0]       ), //o
-    .io_rvGrant    (l2Sram_1_io_rvGrant               ), //o
-    .clk_core      (clk_core                          ), //i
-    .resetRaw      (resetRaw                          )  //i
+    .io_dmaReq                 (dmaController_1_io_l2Req          ), //i
+    .io_dmaWr                  (dmaController_1_io_l2Wr           ), //i
+    .io_dmaAddr                (dmaController_1_io_l2Addr[22:0]   ), //i
+    .io_dmaWrData              (dmaController_1_io_l2WrData[127:0]), //i
+    .io_dmaRdData              (l2Sram_1_io_dmaRdData[127:0]      ), //o
+    .io_dmaGrant               (l2Sram_1_io_dmaGrant              ), //o
+    .io_plluReq                (l2Bridge_io_l2Req                 ), //i
+    .io_plluWr                 (l2Bridge_io_l2Wr                  ), //i
+    .io_plluAddr               (l2Bridge_io_l2Addr[22:0]          ), //i
+    .io_plluWrData             (l2Bridge_io_l2WrData[127:0]       ), //i
+    .io_plluRdData             (l2Sram_1_io_plluRdData[127:0]     ), //o
+    .io_plluGrant              (l2Sram_1_io_plluGrant             ), //o
+    .io_rvReq                  (l2Sram_1_io_rvReq                 ), //i
+    .io_rvWr                   (l2AxiAdapter_wrReqPending         ), //i
+    .io_rvAddr                 (l2Sram_1_io_rvAddr[22:0]          ), //i
+    .io_rvWrData               (l2AxiAdapter_wrEffData128[127:0]  ), //i
+    .io_rvWrMask               (l2AxiAdapter_wrEffMask16[15:0]    ), //i
+    .io_rvRdData               (l2Sram_1_io_rvRdData[127:0]       ), //o
+    .io_rvGrant                (l2Sram_1_io_rvGrant               ), //o
+    .clk_core                  (clk_core                          ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1         )  //i
   );
   DmaController dmaController_1 (
-    .io_req               (dmaArbiter_io_outReq                ), //i
-    .io_req2d             (dmaArbiter_io_outReq2d              ), //i
-    .io_waitDma           (dmaController_1_io_waitDma          ), //i
-    .io_srcOffset         (dmaArbiter_io_outSrcOfs[15:0]       ), //i
-    .io_dstAddr           (dmaArbiter_io_outDstAddr[15:0]      ), //i
-    .io_length            (dmaArbiter_io_outLen[9:0]           ), //i
-    .io_baseSel           (dmaArbiter_io_outBaseSel[1:0]       ), //i
-    .io_direction         (dmaArbiter_io_outDir[1:0]           ), //i
-    .io_done              (dmaController_1_io_done             ), //o
-    .io_numRows           (dmaController_1_io_numRows[6:0]     ), //i
-    .io_srcStride         (dmaArbiter_io_outDstAddr[15:0]      ), //i
-    .io_dstStride         (dmaController_1_io_dstStride[15:0]  ), //i
-    .io_rowLength         (dmaArbiter_io_outSrcOfs[15:0]       ), //i
-    .io_baseRegWr         (dmaAxiSlave_isBaseRegWrite          ), //i
-    .io_baseRegSel        (dmaController_1_io_baseRegSel[1:0]  ), //i
-    .io_baseRegData       (dmaAxiSlave_effData[31:0]           ), //i
-    .io_dramReq           (dmaController_1_io_dramReq          ), //o
-    .io_dramWr            (dmaController_1_io_dramWr           ), //o
-    .io_dramAddr          (dmaController_1_io_dramAddr[31:0]   ), //o
-    .io_dramWrData        (dmaController_1_io_dramWrData[127:0]), //o
-    .io_dramRdData        (io_dram_rdData[127:0]               ), //i
-    .io_dramGrant         (io_dram_grant                       ), //i
-    .io_l2Req             (dmaController_1_io_l2Req            ), //o
-    .io_l2Wr              (dmaController_1_io_l2Wr             ), //o
-    .io_l2Addr            (dmaController_1_io_l2Addr[22:0]     ), //o
-    .io_l2WrData          (dmaController_1_io_l2WrData[127:0]  ), //o
-    .io_l2RdData          (l2Sram_1_io_dmaRdData[127:0]        ), //i
-    .io_l2Grant           (l2Sram_1_io_dmaGrant                ), //i
-    .io_l1Req             (dmaController_1_io_l1Req            ), //o
-    .io_l1Wr              (dmaController_1_io_l1Wr             ), //o
-    .io_l1Addr            (dmaController_1_io_l1Addr[15:0]     ), //o
-    .io_l1WrData          (dmaController_1_io_l1WrData[127:0]  ), //o
-    .io_l1RdData          (dmaController_1_io_l1RdData[127:0]  ), //i
-    .io_l1Grant           (dmaController_1_io_l1Grant          ), //i
-    .io_timeoutCfg        (dmaAxiSlave_timeoutCfgReg[19:0]     ), //i
-    .io_timeoutError      (dmaController_1_io_timeoutError     ), //o
-    .io_clearTimeoutError (dmaController_1_io_clearTimeoutError), //i
-    .io_busy              (dmaController_1_io_busy             ), //o
-    .io_queueCnt          (dmaController_1_io_queueCnt[3:0]    ), //o
-    .io_plluId            (dmaController_1_io_plluId[5:0]      ), //i
-    .clk_core             (clk_core                            ), //i
-    .resetRaw             (resetRaw                            )  //i
+    .io_req                    (dmaArbiter_io_outReq                 ), //i
+    .io_req2d                  (dmaArbiter_io_outReq2d               ), //i
+    .io_waitDma                (dmaController_1_io_waitDma           ), //i
+    .io_srcOffset              (dmaArbiter_io_outSrcOfs[15:0]        ), //i
+    .io_dstAddr                (dmaArbiter_io_outDstAddr[15:0]       ), //i
+    .io_length                 (dmaArbiter_io_outLen[9:0]            ), //i
+    .io_baseSel                (dmaArbiter_io_outBaseSel[1:0]        ), //i
+    .io_direction              (dmaArbiter_io_outDir[1:0]            ), //i
+    .io_done                   (dmaController_1_io_done              ), //o
+    .io_numRows                (dmaController_1_io_numRows[6:0]      ), //i
+    .io_srcStride              (dmaArbiter_io_outDstAddr[15:0]       ), //i
+    .io_dstStride              (dmaController_1_io_dstStride[15:0]   ), //i
+    .io_rowLength              (dmaArbiter_io_outSrcOfs[15:0]        ), //i
+    .io_baseRegWr              (dmaAxiSlave_isBaseRegWrite           ), //i
+    .io_baseRegSel             (dmaController_1_io_baseRegSel[1:0]   ), //i
+    .io_baseRegData            (dmaAxiSlave_effData[31:0]            ), //i
+    .io_dramReq                (dmaController_1_io_dramReq           ), //o
+    .io_dramWr                 (dmaController_1_io_dramWr            ), //o
+    .io_dramAddr               (dmaController_1_io_dramAddr[31:0]    ), //o
+    .io_dramWrData             (dmaController_1_io_dramWrData[127:0] ), //o
+    .io_dramRdData             (io_dram_rdData[127:0]                ), //i
+    .io_dramGrant              (io_dram_grant                        ), //i
+    .io_l2Req                  (dmaController_1_io_l2Req             ), //o
+    .io_l2Wr                   (dmaController_1_io_l2Wr              ), //o
+    .io_l2Addr                 (dmaController_1_io_l2Addr[22:0]      ), //o
+    .io_l2WrData               (dmaController_1_io_l2WrData[127:0]   ), //o
+    .io_l2RdData               (l2Sram_1_io_dmaRdData[127:0]         ), //i
+    .io_l2Grant                (l2Sram_1_io_dmaGrant                 ), //i
+    .io_l1Req                  (dmaController_1_io_l1Req             ), //o
+    .io_l1Wr                   (dmaController_1_io_l1Wr              ), //o
+    .io_l1Addr                 (dmaController_1_io_l1Addr[15:0]      ), //o
+    .io_l1WrData               (dmaController_1_io_l1WrData[127:0]   ), //o
+    .io_l1RdData               (dmaController_1_io_l1RdData[127:0]   ), //i
+    .io_l1Grant                (dmaController_1_io_l1Grant           ), //i
+    .io_timeoutCfg             (dmaAxiSlave_timeoutCfgReg[19:0]      ), //i
+    .io_timeoutError           (dmaController_1_io_timeoutError      ), //o
+    .io_clearTimeoutError      (dmaController_1_io_clearTimeoutError ), //i
+    .io_addrOverflowError      (dmaController_1_io_addrOverflowError ), //o
+    .io_clearOverflowError     (dmaController_1_io_clearOverflowError), //i
+    .io_busy                   (dmaController_1_io_busy              ), //o
+    .io_queueCnt               (dmaController_1_io_queueCnt[3:0]     ), //o
+    .io_plluId                 (dmaController_1_io_plluId[5:0]       ), //i
+    .clk_core                  (clk_core                             ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1            )  //i
   );
   DmaRequestArbiter dmaArbiter (
-    .io_plluReq_0     (plluCluster_1_io_dmaReq_0          ), //i
-    .io_plluReq_1     (plluCluster_1_io_dmaReq_1          ), //i
-    .io_plluReq_2     (plluCluster_1_io_dmaReq_2          ), //i
-    .io_plluReq_3     (plluCluster_1_io_dmaReq_3          ), //i
-    .io_plluReq_4     (plluCluster_1_io_dmaReq_4          ), //i
-    .io_plluReq_5     (plluCluster_1_io_dmaReq_5          ), //i
-    .io_plluReq_6     (plluCluster_1_io_dmaReq_6          ), //i
-    .io_plluReq_7     (plluCluster_1_io_dmaReq_7          ), //i
-    .io_plluReq2d_0   (plluCluster_1_io_dmaReq2d_0        ), //i
-    .io_plluReq2d_1   (plluCluster_1_io_dmaReq2d_1        ), //i
-    .io_plluReq2d_2   (plluCluster_1_io_dmaReq2d_2        ), //i
-    .io_plluReq2d_3   (plluCluster_1_io_dmaReq2d_3        ), //i
-    .io_plluReq2d_4   (plluCluster_1_io_dmaReq2d_4        ), //i
-    .io_plluReq2d_5   (plluCluster_1_io_dmaReq2d_5        ), //i
-    .io_plluReq2d_6   (plluCluster_1_io_dmaReq2d_6        ), //i
-    .io_plluReq2d_7   (plluCluster_1_io_dmaReq2d_7        ), //i
-    .io_plluSrcOfs_0  (plluCluster_1_io_dmaSrcOfs_0[15:0] ), //i
-    .io_plluSrcOfs_1  (plluCluster_1_io_dmaSrcOfs_1[15:0] ), //i
-    .io_plluSrcOfs_2  (plluCluster_1_io_dmaSrcOfs_2[15:0] ), //i
-    .io_plluSrcOfs_3  (plluCluster_1_io_dmaSrcOfs_3[15:0] ), //i
-    .io_plluSrcOfs_4  (plluCluster_1_io_dmaSrcOfs_4[15:0] ), //i
-    .io_plluSrcOfs_5  (plluCluster_1_io_dmaSrcOfs_5[15:0] ), //i
-    .io_plluSrcOfs_6  (plluCluster_1_io_dmaSrcOfs_6[15:0] ), //i
-    .io_plluSrcOfs_7  (plluCluster_1_io_dmaSrcOfs_7[15:0] ), //i
-    .io_plluDstAddr_0 (plluCluster_1_io_dmaDstAddr_0[15:0]), //i
-    .io_plluDstAddr_1 (plluCluster_1_io_dmaDstAddr_1[15:0]), //i
-    .io_plluDstAddr_2 (plluCluster_1_io_dmaDstAddr_2[15:0]), //i
-    .io_plluDstAddr_3 (plluCluster_1_io_dmaDstAddr_3[15:0]), //i
-    .io_plluDstAddr_4 (plluCluster_1_io_dmaDstAddr_4[15:0]), //i
-    .io_plluDstAddr_5 (plluCluster_1_io_dmaDstAddr_5[15:0]), //i
-    .io_plluDstAddr_6 (plluCluster_1_io_dmaDstAddr_6[15:0]), //i
-    .io_plluDstAddr_7 (plluCluster_1_io_dmaDstAddr_7[15:0]), //i
-    .io_plluLen_0     (plluCluster_1_io_dmaLen_0[9:0]     ), //i
-    .io_plluLen_1     (plluCluster_1_io_dmaLen_1[9:0]     ), //i
-    .io_plluLen_2     (plluCluster_1_io_dmaLen_2[9:0]     ), //i
-    .io_plluLen_3     (plluCluster_1_io_dmaLen_3[9:0]     ), //i
-    .io_plluLen_4     (plluCluster_1_io_dmaLen_4[9:0]     ), //i
-    .io_plluLen_5     (plluCluster_1_io_dmaLen_5[9:0]     ), //i
-    .io_plluLen_6     (plluCluster_1_io_dmaLen_6[9:0]     ), //i
-    .io_plluLen_7     (plluCluster_1_io_dmaLen_7[9:0]     ), //i
-    .io_plluBaseSel_0 (plluCluster_1_io_dmaBaseSel_0[1:0] ), //i
-    .io_plluBaseSel_1 (plluCluster_1_io_dmaBaseSel_1[1:0] ), //i
-    .io_plluBaseSel_2 (plluCluster_1_io_dmaBaseSel_2[1:0] ), //i
-    .io_plluBaseSel_3 (plluCluster_1_io_dmaBaseSel_3[1:0] ), //i
-    .io_plluBaseSel_4 (plluCluster_1_io_dmaBaseSel_4[1:0] ), //i
-    .io_plluBaseSel_5 (plluCluster_1_io_dmaBaseSel_5[1:0] ), //i
-    .io_plluBaseSel_6 (plluCluster_1_io_dmaBaseSel_6[1:0] ), //i
-    .io_plluBaseSel_7 (plluCluster_1_io_dmaBaseSel_7[1:0] ), //i
-    .io_plluDir_0     (plluCluster_1_io_dmaDir_0[1:0]     ), //i
-    .io_plluDir_1     (plluCluster_1_io_dmaDir_1[1:0]     ), //i
-    .io_plluDir_2     (plluCluster_1_io_dmaDir_2[1:0]     ), //i
-    .io_plluDir_3     (plluCluster_1_io_dmaDir_3[1:0]     ), //i
-    .io_plluDir_4     (plluCluster_1_io_dmaDir_4[1:0]     ), //i
-    .io_plluDir_5     (plluCluster_1_io_dmaDir_5[1:0]     ), //i
-    .io_plluDir_6     (plluCluster_1_io_dmaDir_6[1:0]     ), //i
-    .io_plluDir_7     (plluCluster_1_io_dmaDir_7[1:0]     ), //i
-    .io_plluDst2d_0   (plluCluster_1_io_dmaDst2d_0[15:0]  ), //i
-    .io_plluDst2d_1   (plluCluster_1_io_dmaDst2d_1[15:0]  ), //i
-    .io_plluDst2d_2   (plluCluster_1_io_dmaDst2d_2[15:0]  ), //i
-    .io_plluDst2d_3   (plluCluster_1_io_dmaDst2d_3[15:0]  ), //i
-    .io_plluDst2d_4   (plluCluster_1_io_dmaDst2d_4[15:0]  ), //i
-    .io_plluDst2d_5   (plluCluster_1_io_dmaDst2d_5[15:0]  ), //i
-    .io_plluDst2d_6   (plluCluster_1_io_dmaDst2d_6[15:0]  ), //i
-    .io_plluDst2d_7   (plluCluster_1_io_dmaDst2d_7[15:0]  ), //i
-    .io_plluImm2d_0   (plluCluster_1_io_dmaImm2d_0[13:0]  ), //i
-    .io_plluImm2d_1   (plluCluster_1_io_dmaImm2d_1[13:0]  ), //i
-    .io_plluImm2d_2   (plluCluster_1_io_dmaImm2d_2[13:0]  ), //i
-    .io_plluImm2d_3   (plluCluster_1_io_dmaImm2d_3[13:0]  ), //i
-    .io_plluImm2d_4   (plluCluster_1_io_dmaImm2d_4[13:0]  ), //i
-    .io_plluImm2d_5   (plluCluster_1_io_dmaImm2d_5[13:0]  ), //i
-    .io_plluImm2d_6   (plluCluster_1_io_dmaImm2d_6[13:0]  ), //i
-    .io_plluImm2d_7   (plluCluster_1_io_dmaImm2d_7[13:0]  ), //i
-    .io_outReq        (dmaArbiter_io_outReq               ), //o
-    .io_outReq2d      (dmaArbiter_io_outReq2d             ), //o
-    .io_outSrcOfs     (dmaArbiter_io_outSrcOfs[15:0]      ), //o
-    .io_outDstAddr    (dmaArbiter_io_outDstAddr[15:0]     ), //o
-    .io_outLen        (dmaArbiter_io_outLen[9:0]          ), //o
-    .io_outBaseSel    (dmaArbiter_io_outBaseSel[1:0]      ), //o
-    .io_outDir        (dmaArbiter_io_outDir[1:0]          ), //o
-    .io_outDst2d      (dmaArbiter_io_outDst2d[15:0]       ), //o
-    .io_outImm2d      (dmaArbiter_io_outImm2d[13:0]       ), //o
-    .io_outPlluId     (dmaArbiter_io_outPlluId[2:0]       ), //o
-    .io_outDone       (dmaController_1_io_done            ), //i
-    .io_plluDone_0    (dmaArbiter_io_plluDone_0           ), //o
-    .io_plluDone_1    (dmaArbiter_io_plluDone_1           ), //o
-    .io_plluDone_2    (dmaArbiter_io_plluDone_2           ), //o
-    .io_plluDone_3    (dmaArbiter_io_plluDone_3           ), //o
-    .io_plluDone_4    (dmaArbiter_io_plluDone_4           ), //o
-    .io_plluDone_5    (dmaArbiter_io_plluDone_5           ), //o
-    .io_plluDone_6    (dmaArbiter_io_plluDone_6           ), //o
-    .io_plluDone_7    (dmaArbiter_io_plluDone_7           ), //o
-    .clk_core         (clk_core                           ), //i
-    .resetRaw         (resetRaw                           )  //i
+    .io_plluReq_0              (plluCluster_1_io_dmaReq_0          ), //i
+    .io_plluReq_1              (plluCluster_1_io_dmaReq_1          ), //i
+    .io_plluReq_2              (plluCluster_1_io_dmaReq_2          ), //i
+    .io_plluReq_3              (plluCluster_1_io_dmaReq_3          ), //i
+    .io_plluReq_4              (plluCluster_1_io_dmaReq_4          ), //i
+    .io_plluReq_5              (plluCluster_1_io_dmaReq_5          ), //i
+    .io_plluReq_6              (plluCluster_1_io_dmaReq_6          ), //i
+    .io_plluReq_7              (plluCluster_1_io_dmaReq_7          ), //i
+    .io_plluReq2d_0            (plluCluster_1_io_dmaReq2d_0        ), //i
+    .io_plluReq2d_1            (plluCluster_1_io_dmaReq2d_1        ), //i
+    .io_plluReq2d_2            (plluCluster_1_io_dmaReq2d_2        ), //i
+    .io_plluReq2d_3            (plluCluster_1_io_dmaReq2d_3        ), //i
+    .io_plluReq2d_4            (plluCluster_1_io_dmaReq2d_4        ), //i
+    .io_plluReq2d_5            (plluCluster_1_io_dmaReq2d_5        ), //i
+    .io_plluReq2d_6            (plluCluster_1_io_dmaReq2d_6        ), //i
+    .io_plluReq2d_7            (plluCluster_1_io_dmaReq2d_7        ), //i
+    .io_plluSrcOfs_0           (plluCluster_1_io_dmaSrcOfs_0[15:0] ), //i
+    .io_plluSrcOfs_1           (plluCluster_1_io_dmaSrcOfs_1[15:0] ), //i
+    .io_plluSrcOfs_2           (plluCluster_1_io_dmaSrcOfs_2[15:0] ), //i
+    .io_plluSrcOfs_3           (plluCluster_1_io_dmaSrcOfs_3[15:0] ), //i
+    .io_plluSrcOfs_4           (plluCluster_1_io_dmaSrcOfs_4[15:0] ), //i
+    .io_plluSrcOfs_5           (plluCluster_1_io_dmaSrcOfs_5[15:0] ), //i
+    .io_plluSrcOfs_6           (plluCluster_1_io_dmaSrcOfs_6[15:0] ), //i
+    .io_plluSrcOfs_7           (plluCluster_1_io_dmaSrcOfs_7[15:0] ), //i
+    .io_plluDstAddr_0          (plluCluster_1_io_dmaDstAddr_0[15:0]), //i
+    .io_plluDstAddr_1          (plluCluster_1_io_dmaDstAddr_1[15:0]), //i
+    .io_plluDstAddr_2          (plluCluster_1_io_dmaDstAddr_2[15:0]), //i
+    .io_plluDstAddr_3          (plluCluster_1_io_dmaDstAddr_3[15:0]), //i
+    .io_plluDstAddr_4          (plluCluster_1_io_dmaDstAddr_4[15:0]), //i
+    .io_plluDstAddr_5          (plluCluster_1_io_dmaDstAddr_5[15:0]), //i
+    .io_plluDstAddr_6          (plluCluster_1_io_dmaDstAddr_6[15:0]), //i
+    .io_plluDstAddr_7          (plluCluster_1_io_dmaDstAddr_7[15:0]), //i
+    .io_plluLen_0              (plluCluster_1_io_dmaLen_0[9:0]     ), //i
+    .io_plluLen_1              (plluCluster_1_io_dmaLen_1[9:0]     ), //i
+    .io_plluLen_2              (plluCluster_1_io_dmaLen_2[9:0]     ), //i
+    .io_plluLen_3              (plluCluster_1_io_dmaLen_3[9:0]     ), //i
+    .io_plluLen_4              (plluCluster_1_io_dmaLen_4[9:0]     ), //i
+    .io_plluLen_5              (plluCluster_1_io_dmaLen_5[9:0]     ), //i
+    .io_plluLen_6              (plluCluster_1_io_dmaLen_6[9:0]     ), //i
+    .io_plluLen_7              (plluCluster_1_io_dmaLen_7[9:0]     ), //i
+    .io_plluBaseSel_0          (plluCluster_1_io_dmaBaseSel_0[1:0] ), //i
+    .io_plluBaseSel_1          (plluCluster_1_io_dmaBaseSel_1[1:0] ), //i
+    .io_plluBaseSel_2          (plluCluster_1_io_dmaBaseSel_2[1:0] ), //i
+    .io_plluBaseSel_3          (plluCluster_1_io_dmaBaseSel_3[1:0] ), //i
+    .io_plluBaseSel_4          (plluCluster_1_io_dmaBaseSel_4[1:0] ), //i
+    .io_plluBaseSel_5          (plluCluster_1_io_dmaBaseSel_5[1:0] ), //i
+    .io_plluBaseSel_6          (plluCluster_1_io_dmaBaseSel_6[1:0] ), //i
+    .io_plluBaseSel_7          (plluCluster_1_io_dmaBaseSel_7[1:0] ), //i
+    .io_plluDir_0              (plluCluster_1_io_dmaDir_0[1:0]     ), //i
+    .io_plluDir_1              (plluCluster_1_io_dmaDir_1[1:0]     ), //i
+    .io_plluDir_2              (plluCluster_1_io_dmaDir_2[1:0]     ), //i
+    .io_plluDir_3              (plluCluster_1_io_dmaDir_3[1:0]     ), //i
+    .io_plluDir_4              (plluCluster_1_io_dmaDir_4[1:0]     ), //i
+    .io_plluDir_5              (plluCluster_1_io_dmaDir_5[1:0]     ), //i
+    .io_plluDir_6              (plluCluster_1_io_dmaDir_6[1:0]     ), //i
+    .io_plluDir_7              (plluCluster_1_io_dmaDir_7[1:0]     ), //i
+    .io_plluDst2d_0            (plluCluster_1_io_dmaDst2d_0[15:0]  ), //i
+    .io_plluDst2d_1            (plluCluster_1_io_dmaDst2d_1[15:0]  ), //i
+    .io_plluDst2d_2            (plluCluster_1_io_dmaDst2d_2[15:0]  ), //i
+    .io_plluDst2d_3            (plluCluster_1_io_dmaDst2d_3[15:0]  ), //i
+    .io_plluDst2d_4            (plluCluster_1_io_dmaDst2d_4[15:0]  ), //i
+    .io_plluDst2d_5            (plluCluster_1_io_dmaDst2d_5[15:0]  ), //i
+    .io_plluDst2d_6            (plluCluster_1_io_dmaDst2d_6[15:0]  ), //i
+    .io_plluDst2d_7            (plluCluster_1_io_dmaDst2d_7[15:0]  ), //i
+    .io_plluImm2d_0            (plluCluster_1_io_dmaImm2d_0[13:0]  ), //i
+    .io_plluImm2d_1            (plluCluster_1_io_dmaImm2d_1[13:0]  ), //i
+    .io_plluImm2d_2            (plluCluster_1_io_dmaImm2d_2[13:0]  ), //i
+    .io_plluImm2d_3            (plluCluster_1_io_dmaImm2d_3[13:0]  ), //i
+    .io_plluImm2d_4            (plluCluster_1_io_dmaImm2d_4[13:0]  ), //i
+    .io_plluImm2d_5            (plluCluster_1_io_dmaImm2d_5[13:0]  ), //i
+    .io_plluImm2d_6            (plluCluster_1_io_dmaImm2d_6[13:0]  ), //i
+    .io_plluImm2d_7            (plluCluster_1_io_dmaImm2d_7[13:0]  ), //i
+    .io_outReq                 (dmaArbiter_io_outReq               ), //o
+    .io_outReq2d               (dmaArbiter_io_outReq2d             ), //o
+    .io_outSrcOfs              (dmaArbiter_io_outSrcOfs[15:0]      ), //o
+    .io_outDstAddr             (dmaArbiter_io_outDstAddr[15:0]     ), //o
+    .io_outLen                 (dmaArbiter_io_outLen[9:0]          ), //o
+    .io_outBaseSel             (dmaArbiter_io_outBaseSel[1:0]      ), //o
+    .io_outDir                 (dmaArbiter_io_outDir[1:0]          ), //o
+    .io_outDst2d               (dmaArbiter_io_outDst2d[15:0]       ), //o
+    .io_outImm2d               (dmaArbiter_io_outImm2d[13:0]       ), //o
+    .io_outPlluId              (dmaArbiter_io_outPlluId[2:0]       ), //o
+    .io_outDone                (dmaController_1_io_done            ), //i
+    .io_plluDone_0             (dmaArbiter_io_plluDone_0           ), //o
+    .io_plluDone_1             (dmaArbiter_io_plluDone_1           ), //o
+    .io_plluDone_2             (dmaArbiter_io_plluDone_2           ), //o
+    .io_plluDone_3             (dmaArbiter_io_plluDone_3           ), //o
+    .io_plluDone_4             (dmaArbiter_io_plluDone_4           ), //o
+    .io_plluDone_5             (dmaArbiter_io_plluDone_5           ), //o
+    .io_plluDone_6             (dmaArbiter_io_plluDone_6           ), //o
+    .io_plluDone_7             (dmaArbiter_io_plluDone_7           ), //o
+    .clk_core                  (clk_core                           ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1          )  //i
   );
   RiscvSubsystem riscvSubsystem_1 (
     .io_axiMaster_aw_valid        (riscvSubsystem_1_io_axiMaster_aw_valid             ), //o
@@ -1305,432 +1267,413 @@ module PlluSocCore (
     .io_irq                       (interruptCtrl_1_io_irq                             ), //i
     .io_timerIrq                  (timerCtrl_1_io_irq                                 ), //i
     .clk_core                     (clk_core                                           ), //i
-    .resetRaw                     (resetRaw                                           )  //i
+    .syncResetArea_syncReset_1    (syncResetArea_syncReset_1                          )  //i
   );
   AxiInterconnect axiInterconnect_1 (
-    .io_mst_aw_valid         (riscvSubsystem_1_io_axiMaster_aw_valid             ), //i
-    .io_mst_aw_ready         (axiInterconnect_1_io_mst_aw_ready                  ), //o
-    .io_mst_aw_payload_addr  (riscvSubsystem_1_io_axiMaster_aw_payload_addr[31:0]), //i
-    .io_mst_aw_payload_prot  (riscvSubsystem_1_io_axiMaster_aw_payload_prot[2:0] ), //i
-    .io_mst_w_valid          (riscvSubsystem_1_io_axiMaster_w_valid              ), //i
-    .io_mst_w_ready          (axiInterconnect_1_io_mst_w_ready                   ), //o
-    .io_mst_w_payload_data   (riscvSubsystem_1_io_axiMaster_w_payload_data[31:0] ), //i
-    .io_mst_w_payload_strb   (riscvSubsystem_1_io_axiMaster_w_payload_strb[3:0]  ), //i
-    .io_mst_b_valid          (axiInterconnect_1_io_mst_b_valid                   ), //o
-    .io_mst_b_ready          (riscvSubsystem_1_io_axiMaster_b_ready              ), //i
-    .io_mst_b_payload_resp   (axiInterconnect_1_io_mst_b_payload_resp[1:0]       ), //o
-    .io_mst_ar_valid         (riscvSubsystem_1_io_axiMaster_ar_valid             ), //i
-    .io_mst_ar_ready         (axiInterconnect_1_io_mst_ar_ready                  ), //o
-    .io_mst_ar_payload_addr  (riscvSubsystem_1_io_axiMaster_ar_payload_addr[31:0]), //i
-    .io_mst_ar_payload_prot  (riscvSubsystem_1_io_axiMaster_ar_payload_prot[2:0] ), //i
-    .io_mst_r_valid          (axiInterconnect_1_io_mst_r_valid                   ), //o
-    .io_mst_r_ready          (riscvSubsystem_1_io_axiMaster_r_ready              ), //i
-    .io_mst_r_payload_data   (axiInterconnect_1_io_mst_r_payload_data[31:0]      ), //o
-    .io_mst_r_payload_resp   (axiInterconnect_1_io_mst_r_payload_resp[1:0]       ), //o
-    .io_slv0_aw_valid        (axiInterconnect_1_io_slv0_aw_valid                 ), //o
-    .io_slv0_aw_ready        (riscvSram_1_io_axi_aw_ready                        ), //i
-    .io_slv0_aw_payload_addr (axiInterconnect_1_io_slv0_aw_payload_addr[31:0]    ), //o
-    .io_slv0_aw_payload_prot (axiInterconnect_1_io_slv0_aw_payload_prot[2:0]     ), //o
-    .io_slv0_w_valid         (axiInterconnect_1_io_slv0_w_valid                  ), //o
-    .io_slv0_w_ready         (riscvSram_1_io_axi_w_ready                         ), //i
-    .io_slv0_w_payload_data  (axiInterconnect_1_io_slv0_w_payload_data[31:0]     ), //o
-    .io_slv0_w_payload_strb  (axiInterconnect_1_io_slv0_w_payload_strb[3:0]      ), //o
-    .io_slv0_b_valid         (riscvSram_1_io_axi_b_valid                         ), //i
-    .io_slv0_b_ready         (axiInterconnect_1_io_slv0_b_ready                  ), //o
-    .io_slv0_b_payload_resp  (riscvSram_1_io_axi_b_payload_resp[1:0]             ), //i
-    .io_slv0_ar_valid        (axiInterconnect_1_io_slv0_ar_valid                 ), //o
-    .io_slv0_ar_ready        (riscvSram_1_io_axi_ar_ready                        ), //i
-    .io_slv0_ar_payload_addr (axiInterconnect_1_io_slv0_ar_payload_addr[31:0]    ), //o
-    .io_slv0_ar_payload_prot (axiInterconnect_1_io_slv0_ar_payload_prot[2:0]     ), //o
-    .io_slv0_r_valid         (riscvSram_1_io_axi_r_valid                         ), //i
-    .io_slv0_r_ready         (axiInterconnect_1_io_slv0_r_ready                  ), //o
-    .io_slv0_r_payload_data  (riscvSram_1_io_axi_r_payload_data[31:0]            ), //i
-    .io_slv0_r_payload_resp  (riscvSram_1_io_axi_r_payload_resp[1:0]             ), //i
-    .io_slv1_aw_valid        (axiInterconnect_1_io_slv1_aw_valid                 ), //o
-    .io_slv1_aw_ready        (l2AxiAdapter_wIdle                                 ), //i
-    .io_slv1_aw_payload_addr (axiInterconnect_1_io_slv1_aw_payload_addr[31:0]    ), //o
-    .io_slv1_aw_payload_prot (axiInterconnect_1_io_slv1_aw_payload_prot[2:0]     ), //o
-    .io_slv1_w_valid         (axiInterconnect_1_io_slv1_w_valid                  ), //o
-    .io_slv1_w_ready         (l2AxiAdapter_wIdle                                 ), //i
-    .io_slv1_w_payload_data  (axiInterconnect_1_io_slv1_w_payload_data[31:0]     ), //o
-    .io_slv1_w_payload_strb  (axiInterconnect_1_io_slv1_w_payload_strb[3:0]      ), //o
-    .io_slv1_b_valid         (l2AxiAdapter_wrBPending                            ), //i
-    .io_slv1_b_ready         (axiInterconnect_1_io_slv1_b_ready                  ), //o
-    .io_slv1_b_payload_resp  (2'b00                                              ), //i
-    .io_slv1_ar_valid        (axiInterconnect_1_io_slv1_ar_valid                 ), //o
-    .io_slv1_ar_ready        (l2AxiAdapter_rIdle                                 ), //i
-    .io_slv1_ar_payload_addr (axiInterconnect_1_io_slv1_ar_payload_addr[31:0]    ), //o
-    .io_slv1_ar_payload_prot (axiInterconnect_1_io_slv1_ar_payload_prot[2:0]     ), //o
-    .io_slv1_r_valid         (l2AxiAdapter_rDataValid                            ), //i
-    .io_slv1_r_ready         (axiInterconnect_1_io_slv1_r_ready                  ), //o
-    .io_slv1_r_payload_data  (l2AxiAdapter_rDataReg[31:0]                        ), //i
-    .io_slv1_r_payload_resp  (2'b00                                              ), //i
-    .io_slv2_aw_valid        (axiInterconnect_1_io_slv2_aw_valid                 ), //o
-    .io_slv2_aw_ready        (io_rvDramAxi_aw_ready                              ), //i
-    .io_slv2_aw_payload_addr (axiInterconnect_1_io_slv2_aw_payload_addr[31:0]    ), //o
-    .io_slv2_aw_payload_prot (axiInterconnect_1_io_slv2_aw_payload_prot[2:0]     ), //o
-    .io_slv2_w_valid         (axiInterconnect_1_io_slv2_w_valid                  ), //o
-    .io_slv2_w_ready         (io_rvDramAxi_w_ready                               ), //i
-    .io_slv2_w_payload_data  (axiInterconnect_1_io_slv2_w_payload_data[31:0]     ), //o
-    .io_slv2_w_payload_strb  (axiInterconnect_1_io_slv2_w_payload_strb[3:0]      ), //o
-    .io_slv2_b_valid         (io_rvDramAxi_b_valid                               ), //i
-    .io_slv2_b_ready         (axiInterconnect_1_io_slv2_b_ready                  ), //o
-    .io_slv2_b_payload_resp  (io_rvDramAxi_b_payload_resp[1:0]                   ), //i
-    .io_slv2_ar_valid        (axiInterconnect_1_io_slv2_ar_valid                 ), //o
-    .io_slv2_ar_ready        (io_rvDramAxi_ar_ready                              ), //i
-    .io_slv2_ar_payload_addr (axiInterconnect_1_io_slv2_ar_payload_addr[31:0]    ), //o
-    .io_slv2_ar_payload_prot (axiInterconnect_1_io_slv2_ar_payload_prot[2:0]     ), //o
-    .io_slv2_r_valid         (io_rvDramAxi_r_valid                               ), //i
-    .io_slv2_r_ready         (axiInterconnect_1_io_slv2_r_ready                  ), //o
-    .io_slv2_r_payload_data  (io_rvDramAxi_r_payload_data[31:0]                  ), //i
-    .io_slv2_r_payload_resp  (io_rvDramAxi_r_payload_resp[1:0]                   ), //i
-    .io_slv3_aw_valid        (axiInterconnect_1_io_slv3_aw_valid                 ), //o
-    .io_slv3_aw_ready        (mmioDecoder_1_io_mst_aw_ready                      ), //i
-    .io_slv3_aw_payload_addr (axiInterconnect_1_io_slv3_aw_payload_addr[31:0]    ), //o
-    .io_slv3_aw_payload_prot (axiInterconnect_1_io_slv3_aw_payload_prot[2:0]     ), //o
-    .io_slv3_w_valid         (axiInterconnect_1_io_slv3_w_valid                  ), //o
-    .io_slv3_w_ready         (mmioDecoder_1_io_mst_w_ready                       ), //i
-    .io_slv3_w_payload_data  (axiInterconnect_1_io_slv3_w_payload_data[31:0]     ), //o
-    .io_slv3_w_payload_strb  (axiInterconnect_1_io_slv3_w_payload_strb[3:0]      ), //o
-    .io_slv3_b_valid         (mmioDecoder_1_io_mst_b_valid                       ), //i
-    .io_slv3_b_ready         (axiInterconnect_1_io_slv3_b_ready                  ), //o
-    .io_slv3_b_payload_resp  (mmioDecoder_1_io_mst_b_payload_resp[1:0]           ), //i
-    .io_slv3_ar_valid        (axiInterconnect_1_io_slv3_ar_valid                 ), //o
-    .io_slv3_ar_ready        (mmioDecoder_1_io_mst_ar_ready                      ), //i
-    .io_slv3_ar_payload_addr (axiInterconnect_1_io_slv3_ar_payload_addr[31:0]    ), //o
-    .io_slv3_ar_payload_prot (axiInterconnect_1_io_slv3_ar_payload_prot[2:0]     ), //o
-    .io_slv3_r_valid         (mmioDecoder_1_io_mst_r_valid                       ), //i
-    .io_slv3_r_ready         (axiInterconnect_1_io_slv3_r_ready                  ), //o
-    .io_slv3_r_payload_data  (mmioDecoder_1_io_mst_r_payload_data[31:0]          ), //i
-    .io_slv3_r_payload_resp  (mmioDecoder_1_io_mst_r_payload_resp[1:0]           ), //i
-    .clk_core                (clk_core                                           ), //i
-    .resetRaw                (resetRaw                                           )  //i
+    .io_mst_aw_valid           (riscvSubsystem_1_io_axiMaster_aw_valid             ), //i
+    .io_mst_aw_ready           (axiInterconnect_1_io_mst_aw_ready                  ), //o
+    .io_mst_aw_payload_addr    (riscvSubsystem_1_io_axiMaster_aw_payload_addr[31:0]), //i
+    .io_mst_aw_payload_prot    (riscvSubsystem_1_io_axiMaster_aw_payload_prot[2:0] ), //i
+    .io_mst_w_valid            (riscvSubsystem_1_io_axiMaster_w_valid              ), //i
+    .io_mst_w_ready            (axiInterconnect_1_io_mst_w_ready                   ), //o
+    .io_mst_w_payload_data     (riscvSubsystem_1_io_axiMaster_w_payload_data[31:0] ), //i
+    .io_mst_w_payload_strb     (riscvSubsystem_1_io_axiMaster_w_payload_strb[3:0]  ), //i
+    .io_mst_b_valid            (axiInterconnect_1_io_mst_b_valid                   ), //o
+    .io_mst_b_ready            (riscvSubsystem_1_io_axiMaster_b_ready              ), //i
+    .io_mst_b_payload_resp     (axiInterconnect_1_io_mst_b_payload_resp[1:0]       ), //o
+    .io_mst_ar_valid           (riscvSubsystem_1_io_axiMaster_ar_valid             ), //i
+    .io_mst_ar_ready           (axiInterconnect_1_io_mst_ar_ready                  ), //o
+    .io_mst_ar_payload_addr    (riscvSubsystem_1_io_axiMaster_ar_payload_addr[31:0]), //i
+    .io_mst_ar_payload_prot    (riscvSubsystem_1_io_axiMaster_ar_payload_prot[2:0] ), //i
+    .io_mst_r_valid            (axiInterconnect_1_io_mst_r_valid                   ), //o
+    .io_mst_r_ready            (riscvSubsystem_1_io_axiMaster_r_ready              ), //i
+    .io_mst_r_payload_data     (axiInterconnect_1_io_mst_r_payload_data[31:0]      ), //o
+    .io_mst_r_payload_resp     (axiInterconnect_1_io_mst_r_payload_resp[1:0]       ), //o
+    .io_slv0_aw_valid          (axiInterconnect_1_io_slv0_aw_valid                 ), //o
+    .io_slv0_aw_ready          (riscvSram_1_io_axi_aw_ready                        ), //i
+    .io_slv0_aw_payload_addr   (axiInterconnect_1_io_slv0_aw_payload_addr[31:0]    ), //o
+    .io_slv0_aw_payload_prot   (axiInterconnect_1_io_slv0_aw_payload_prot[2:0]     ), //o
+    .io_slv0_w_valid           (axiInterconnect_1_io_slv0_w_valid                  ), //o
+    .io_slv0_w_ready           (riscvSram_1_io_axi_w_ready                         ), //i
+    .io_slv0_w_payload_data    (axiInterconnect_1_io_slv0_w_payload_data[31:0]     ), //o
+    .io_slv0_w_payload_strb    (axiInterconnect_1_io_slv0_w_payload_strb[3:0]      ), //o
+    .io_slv0_b_valid           (riscvSram_1_io_axi_b_valid                         ), //i
+    .io_slv0_b_ready           (axiInterconnect_1_io_slv0_b_ready                  ), //o
+    .io_slv0_b_payload_resp    (riscvSram_1_io_axi_b_payload_resp[1:0]             ), //i
+    .io_slv0_ar_valid          (axiInterconnect_1_io_slv0_ar_valid                 ), //o
+    .io_slv0_ar_ready          (riscvSram_1_io_axi_ar_ready                        ), //i
+    .io_slv0_ar_payload_addr   (axiInterconnect_1_io_slv0_ar_payload_addr[31:0]    ), //o
+    .io_slv0_ar_payload_prot   (axiInterconnect_1_io_slv0_ar_payload_prot[2:0]     ), //o
+    .io_slv0_r_valid           (riscvSram_1_io_axi_r_valid                         ), //i
+    .io_slv0_r_ready           (axiInterconnect_1_io_slv0_r_ready                  ), //o
+    .io_slv0_r_payload_data    (riscvSram_1_io_axi_r_payload_data[31:0]            ), //i
+    .io_slv0_r_payload_resp    (riscvSram_1_io_axi_r_payload_resp[1:0]             ), //i
+    .io_slv1_aw_valid          (axiInterconnect_1_io_slv1_aw_valid                 ), //o
+    .io_slv1_aw_ready          (l2AxiAdapter_wIdle                                 ), //i
+    .io_slv1_aw_payload_addr   (axiInterconnect_1_io_slv1_aw_payload_addr[31:0]    ), //o
+    .io_slv1_aw_payload_prot   (axiInterconnect_1_io_slv1_aw_payload_prot[2:0]     ), //o
+    .io_slv1_w_valid           (axiInterconnect_1_io_slv1_w_valid                  ), //o
+    .io_slv1_w_ready           (l2AxiAdapter_wIdle                                 ), //i
+    .io_slv1_w_payload_data    (axiInterconnect_1_io_slv1_w_payload_data[31:0]     ), //o
+    .io_slv1_w_payload_strb    (axiInterconnect_1_io_slv1_w_payload_strb[3:0]      ), //o
+    .io_slv1_b_valid           (l2AxiAdapter_wrBPending                            ), //i
+    .io_slv1_b_ready           (axiInterconnect_1_io_slv1_b_ready                  ), //o
+    .io_slv1_b_payload_resp    (2'b00                                              ), //i
+    .io_slv1_ar_valid          (axiInterconnect_1_io_slv1_ar_valid                 ), //o
+    .io_slv1_ar_ready          (l2AxiAdapter_rIdle                                 ), //i
+    .io_slv1_ar_payload_addr   (axiInterconnect_1_io_slv1_ar_payload_addr[31:0]    ), //o
+    .io_slv1_ar_payload_prot   (axiInterconnect_1_io_slv1_ar_payload_prot[2:0]     ), //o
+    .io_slv1_r_valid           (l2AxiAdapter_rDataValid                            ), //i
+    .io_slv1_r_ready           (axiInterconnect_1_io_slv1_r_ready                  ), //o
+    .io_slv1_r_payload_data    (l2AxiAdapter_rDataReg[31:0]                        ), //i
+    .io_slv1_r_payload_resp    (2'b00                                              ), //i
+    .io_slv2_aw_valid          (axiInterconnect_1_io_slv2_aw_valid                 ), //o
+    .io_slv2_aw_ready          (io_rvDramAxi_aw_ready                              ), //i
+    .io_slv2_aw_payload_addr   (axiInterconnect_1_io_slv2_aw_payload_addr[31:0]    ), //o
+    .io_slv2_aw_payload_prot   (axiInterconnect_1_io_slv2_aw_payload_prot[2:0]     ), //o
+    .io_slv2_w_valid           (axiInterconnect_1_io_slv2_w_valid                  ), //o
+    .io_slv2_w_ready           (io_rvDramAxi_w_ready                               ), //i
+    .io_slv2_w_payload_data    (axiInterconnect_1_io_slv2_w_payload_data[31:0]     ), //o
+    .io_slv2_w_payload_strb    (axiInterconnect_1_io_slv2_w_payload_strb[3:0]      ), //o
+    .io_slv2_b_valid           (io_rvDramAxi_b_valid                               ), //i
+    .io_slv2_b_ready           (axiInterconnect_1_io_slv2_b_ready                  ), //o
+    .io_slv2_b_payload_resp    (io_rvDramAxi_b_payload_resp[1:0]                   ), //i
+    .io_slv2_ar_valid          (axiInterconnect_1_io_slv2_ar_valid                 ), //o
+    .io_slv2_ar_ready          (io_rvDramAxi_ar_ready                              ), //i
+    .io_slv2_ar_payload_addr   (axiInterconnect_1_io_slv2_ar_payload_addr[31:0]    ), //o
+    .io_slv2_ar_payload_prot   (axiInterconnect_1_io_slv2_ar_payload_prot[2:0]     ), //o
+    .io_slv2_r_valid           (io_rvDramAxi_r_valid                               ), //i
+    .io_slv2_r_ready           (axiInterconnect_1_io_slv2_r_ready                  ), //o
+    .io_slv2_r_payload_data    (io_rvDramAxi_r_payload_data[31:0]                  ), //i
+    .io_slv2_r_payload_resp    (io_rvDramAxi_r_payload_resp[1:0]                   ), //i
+    .io_slv3_aw_valid          (axiInterconnect_1_io_slv3_aw_valid                 ), //o
+    .io_slv3_aw_ready          (mmioDecoder_1_io_mst_aw_ready                      ), //i
+    .io_slv3_aw_payload_addr   (axiInterconnect_1_io_slv3_aw_payload_addr[31:0]    ), //o
+    .io_slv3_aw_payload_prot   (axiInterconnect_1_io_slv3_aw_payload_prot[2:0]     ), //o
+    .io_slv3_w_valid           (axiInterconnect_1_io_slv3_w_valid                  ), //o
+    .io_slv3_w_ready           (mmioDecoder_1_io_mst_w_ready                       ), //i
+    .io_slv3_w_payload_data    (axiInterconnect_1_io_slv3_w_payload_data[31:0]     ), //o
+    .io_slv3_w_payload_strb    (axiInterconnect_1_io_slv3_w_payload_strb[3:0]      ), //o
+    .io_slv3_b_valid           (mmioDecoder_1_io_mst_b_valid                       ), //i
+    .io_slv3_b_ready           (axiInterconnect_1_io_slv3_b_ready                  ), //o
+    .io_slv3_b_payload_resp    (mmioDecoder_1_io_mst_b_payload_resp[1:0]           ), //i
+    .io_slv3_ar_valid          (axiInterconnect_1_io_slv3_ar_valid                 ), //o
+    .io_slv3_ar_ready          (mmioDecoder_1_io_mst_ar_ready                      ), //i
+    .io_slv3_ar_payload_addr   (axiInterconnect_1_io_slv3_ar_payload_addr[31:0]    ), //o
+    .io_slv3_ar_payload_prot   (axiInterconnect_1_io_slv3_ar_payload_prot[2:0]     ), //o
+    .io_slv3_r_valid           (mmioDecoder_1_io_mst_r_valid                       ), //i
+    .io_slv3_r_ready           (axiInterconnect_1_io_slv3_r_ready                  ), //o
+    .io_slv3_r_payload_data    (mmioDecoder_1_io_mst_r_payload_data[31:0]          ), //i
+    .io_slv3_r_payload_resp    (mmioDecoder_1_io_mst_r_payload_resp[1:0]           ), //i
+    .clk_core                  (clk_core                                           ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1                          )  //i
   );
   MmioDecoder mmioDecoder_1 (
-    .io_mst_aw_valid          (axiInterconnect_1_io_slv3_aw_valid             ), //i
-    .io_mst_aw_ready          (mmioDecoder_1_io_mst_aw_ready                  ), //o
-    .io_mst_aw_payload_addr   (axiInterconnect_1_io_slv3_aw_payload_addr[31:0]), //i
-    .io_mst_aw_payload_prot   (axiInterconnect_1_io_slv3_aw_payload_prot[2:0] ), //i
-    .io_mst_w_valid           (axiInterconnect_1_io_slv3_w_valid              ), //i
-    .io_mst_w_ready           (mmioDecoder_1_io_mst_w_ready                   ), //o
-    .io_mst_w_payload_data    (axiInterconnect_1_io_slv3_w_payload_data[31:0] ), //i
-    .io_mst_w_payload_strb    (axiInterconnect_1_io_slv3_w_payload_strb[3:0]  ), //i
-    .io_mst_b_valid           (mmioDecoder_1_io_mst_b_valid                   ), //o
-    .io_mst_b_ready           (axiInterconnect_1_io_slv3_b_ready              ), //i
-    .io_mst_b_payload_resp    (mmioDecoder_1_io_mst_b_payload_resp[1:0]       ), //o
-    .io_mst_ar_valid          (axiInterconnect_1_io_slv3_ar_valid             ), //i
-    .io_mst_ar_ready          (mmioDecoder_1_io_mst_ar_ready                  ), //o
-    .io_mst_ar_payload_addr   (axiInterconnect_1_io_slv3_ar_payload_addr[31:0]), //i
-    .io_mst_ar_payload_prot   (axiInterconnect_1_io_slv3_ar_payload_prot[2:0] ), //i
-    .io_mst_r_valid           (mmioDecoder_1_io_mst_r_valid                   ), //o
-    .io_mst_r_ready           (axiInterconnect_1_io_slv3_r_ready              ), //i
-    .io_mst_r_payload_data    (mmioDecoder_1_io_mst_r_payload_data[31:0]      ), //o
-    .io_mst_r_payload_resp    (mmioDecoder_1_io_mst_r_payload_resp[1:0]       ), //o
-    .io_slv_0_aw_valid        (mmioDecoder_1_io_slv_0_aw_valid                ), //o
-    .io_slv_0_aw_ready        (globalCtrl_1_io_axi_aw_ready                   ), //i
-    .io_slv_0_aw_payload_addr (mmioDecoder_1_io_slv_0_aw_payload_addr[31:0]   ), //o
-    .io_slv_0_aw_payload_prot (mmioDecoder_1_io_slv_0_aw_payload_prot[2:0]    ), //o
-    .io_slv_0_w_valid         (mmioDecoder_1_io_slv_0_w_valid                 ), //o
-    .io_slv_0_w_ready         (globalCtrl_1_io_axi_w_ready                    ), //i
-    .io_slv_0_w_payload_data  (mmioDecoder_1_io_slv_0_w_payload_data[31:0]    ), //o
-    .io_slv_0_w_payload_strb  (mmioDecoder_1_io_slv_0_w_payload_strb[3:0]     ), //o
-    .io_slv_0_b_valid         (globalCtrl_1_io_axi_b_valid                    ), //i
-    .io_slv_0_b_ready         (mmioDecoder_1_io_slv_0_b_ready                 ), //o
-    .io_slv_0_b_payload_resp  (globalCtrl_1_io_axi_b_payload_resp[1:0]        ), //i
-    .io_slv_0_ar_valid        (mmioDecoder_1_io_slv_0_ar_valid                ), //o
-    .io_slv_0_ar_ready        (globalCtrl_1_io_axi_ar_ready                   ), //i
-    .io_slv_0_ar_payload_addr (mmioDecoder_1_io_slv_0_ar_payload_addr[31:0]   ), //o
-    .io_slv_0_ar_payload_prot (mmioDecoder_1_io_slv_0_ar_payload_prot[2:0]    ), //o
-    .io_slv_0_r_valid         (globalCtrl_1_io_axi_r_valid                    ), //i
-    .io_slv_0_r_ready         (mmioDecoder_1_io_slv_0_r_ready                 ), //o
-    .io_slv_0_r_payload_data  (globalCtrl_1_io_axi_r_payload_data[31:0]       ), //i
-    .io_slv_0_r_payload_resp  (globalCtrl_1_io_axi_r_payload_resp[1:0]        ), //i
-    .io_slv_1_aw_valid        (mmioDecoder_1_io_slv_1_aw_valid                ), //o
-    .io_slv_1_aw_ready        (plluDebugBridge_1_io_axi_aw_ready              ), //i
-    .io_slv_1_aw_payload_addr (mmioDecoder_1_io_slv_1_aw_payload_addr[31:0]   ), //o
-    .io_slv_1_aw_payload_prot (mmioDecoder_1_io_slv_1_aw_payload_prot[2:0]    ), //o
-    .io_slv_1_w_valid         (mmioDecoder_1_io_slv_1_w_valid                 ), //o
-    .io_slv_1_w_ready         (plluDebugBridge_1_io_axi_w_ready               ), //i
-    .io_slv_1_w_payload_data  (mmioDecoder_1_io_slv_1_w_payload_data[31:0]    ), //o
-    .io_slv_1_w_payload_strb  (mmioDecoder_1_io_slv_1_w_payload_strb[3:0]     ), //o
-    .io_slv_1_b_valid         (plluDebugBridge_1_io_axi_b_valid               ), //i
-    .io_slv_1_b_ready         (mmioDecoder_1_io_slv_1_b_ready                 ), //o
-    .io_slv_1_b_payload_resp  (plluDebugBridge_1_io_axi_b_payload_resp[1:0]   ), //i
-    .io_slv_1_ar_valid        (mmioDecoder_1_io_slv_1_ar_valid                ), //o
-    .io_slv_1_ar_ready        (plluDebugBridge_1_io_axi_ar_ready              ), //i
-    .io_slv_1_ar_payload_addr (mmioDecoder_1_io_slv_1_ar_payload_addr[31:0]   ), //o
-    .io_slv_1_ar_payload_prot (mmioDecoder_1_io_slv_1_ar_payload_prot[2:0]    ), //o
-    .io_slv_1_r_valid         (plluDebugBridge_1_io_axi_r_valid               ), //i
-    .io_slv_1_r_ready         (mmioDecoder_1_io_slv_1_r_ready                 ), //o
-    .io_slv_1_r_payload_data  (plluDebugBridge_1_io_axi_r_payload_data[31:0]  ), //i
-    .io_slv_1_r_payload_resp  (plluDebugBridge_1_io_axi_r_payload_resp[1:0]   ), //i
-    .io_slv_2_aw_valid        (mmioDecoder_1_io_slv_2_aw_valid                ), //o
-    .io_slv_2_aw_ready        (dmaAxiSlave_wIdle                              ), //i
-    .io_slv_2_aw_payload_addr (mmioDecoder_1_io_slv_2_aw_payload_addr[31:0]   ), //o
-    .io_slv_2_aw_payload_prot (mmioDecoder_1_io_slv_2_aw_payload_prot[2:0]    ), //o
-    .io_slv_2_w_valid         (mmioDecoder_1_io_slv_2_w_valid                 ), //o
-    .io_slv_2_w_ready         (dmaAxiSlave_wIdle                              ), //i
-    .io_slv_2_w_payload_data  (mmioDecoder_1_io_slv_2_w_payload_data[31:0]    ), //o
-    .io_slv_2_w_payload_strb  (mmioDecoder_1_io_slv_2_w_payload_strb[3:0]     ), //o
-    .io_slv_2_b_valid         (dmaAxiSlave_bPending                           ), //i
-    .io_slv_2_b_ready         (mmioDecoder_1_io_slv_2_b_ready                 ), //o
-    .io_slv_2_b_payload_resp  (2'b00                                          ), //i
-    .io_slv_2_ar_valid        (mmioDecoder_1_io_slv_2_ar_valid                ), //o
-    .io_slv_2_ar_ready        (dmaAxiSlave_rIdle                              ), //i
-    .io_slv_2_ar_payload_addr (mmioDecoder_1_io_slv_2_ar_payload_addr[31:0]   ), //o
-    .io_slv_2_ar_payload_prot (mmioDecoder_1_io_slv_2_ar_payload_prot[2:0]    ), //o
-    .io_slv_2_r_valid         (dmaAxiSlave_rValid                             ), //i
-    .io_slv_2_r_ready         (mmioDecoder_1_io_slv_2_r_ready                 ), //o
-    .io_slv_2_r_payload_data  (dmaAxiSlave_rData[31:0]                        ), //i
-    .io_slv_2_r_payload_resp  (2'b00                                          ), //i
-    .io_slv_3_aw_valid        (mmioDecoder_1_io_slv_3_aw_valid                ), //o
-    .io_slv_3_aw_ready        (io_gbe_axi_aw_ready                            ), //i
-    .io_slv_3_aw_payload_addr (mmioDecoder_1_io_slv_3_aw_payload_addr[31:0]   ), //o
-    .io_slv_3_aw_payload_prot (mmioDecoder_1_io_slv_3_aw_payload_prot[2:0]    ), //o
-    .io_slv_3_w_valid         (mmioDecoder_1_io_slv_3_w_valid                 ), //o
-    .io_slv_3_w_ready         (io_gbe_axi_w_ready                             ), //i
-    .io_slv_3_w_payload_data  (mmioDecoder_1_io_slv_3_w_payload_data[31:0]    ), //o
-    .io_slv_3_w_payload_strb  (mmioDecoder_1_io_slv_3_w_payload_strb[3:0]     ), //o
-    .io_slv_3_b_valid         (io_gbe_axi_b_valid                             ), //i
-    .io_slv_3_b_ready         (mmioDecoder_1_io_slv_3_b_ready                 ), //o
-    .io_slv_3_b_payload_resp  (io_gbe_axi_b_payload_resp[1:0]                 ), //i
-    .io_slv_3_ar_valid        (mmioDecoder_1_io_slv_3_ar_valid                ), //o
-    .io_slv_3_ar_ready        (io_gbe_axi_ar_ready                            ), //i
-    .io_slv_3_ar_payload_addr (mmioDecoder_1_io_slv_3_ar_payload_addr[31:0]   ), //o
-    .io_slv_3_ar_payload_prot (mmioDecoder_1_io_slv_3_ar_payload_prot[2:0]    ), //o
-    .io_slv_3_r_valid         (io_gbe_axi_r_valid                             ), //i
-    .io_slv_3_r_ready         (mmioDecoder_1_io_slv_3_r_ready                 ), //o
-    .io_slv_3_r_payload_data  (io_gbe_axi_r_payload_data[31:0]                ), //i
-    .io_slv_3_r_payload_resp  (io_gbe_axi_r_payload_resp[1:0]                 ), //i
-    .io_slv_4_aw_valid        (mmioDecoder_1_io_slv_4_aw_valid                ), //o
-    .io_slv_4_aw_ready        (sdController_1_io_axi_aw_ready                 ), //i
-    .io_slv_4_aw_payload_addr (mmioDecoder_1_io_slv_4_aw_payload_addr[31:0]   ), //o
-    .io_slv_4_aw_payload_prot (mmioDecoder_1_io_slv_4_aw_payload_prot[2:0]    ), //o
-    .io_slv_4_w_valid         (mmioDecoder_1_io_slv_4_w_valid                 ), //o
-    .io_slv_4_w_ready         (sdController_1_io_axi_w_ready                  ), //i
-    .io_slv_4_w_payload_data  (mmioDecoder_1_io_slv_4_w_payload_data[31:0]    ), //o
-    .io_slv_4_w_payload_strb  (mmioDecoder_1_io_slv_4_w_payload_strb[3:0]     ), //o
-    .io_slv_4_b_valid         (sdController_1_io_axi_b_valid                  ), //i
-    .io_slv_4_b_ready         (mmioDecoder_1_io_slv_4_b_ready                 ), //o
-    .io_slv_4_b_payload_resp  (sdController_1_io_axi_b_payload_resp[1:0]      ), //i
-    .io_slv_4_ar_valid        (mmioDecoder_1_io_slv_4_ar_valid                ), //o
-    .io_slv_4_ar_ready        (sdController_1_io_axi_ar_ready                 ), //i
-    .io_slv_4_ar_payload_addr (mmioDecoder_1_io_slv_4_ar_payload_addr[31:0]   ), //o
-    .io_slv_4_ar_payload_prot (mmioDecoder_1_io_slv_4_ar_payload_prot[2:0]    ), //o
-    .io_slv_4_r_valid         (sdController_1_io_axi_r_valid                  ), //i
-    .io_slv_4_r_ready         (mmioDecoder_1_io_slv_4_r_ready                 ), //o
-    .io_slv_4_r_payload_data  (sdController_1_io_axi_r_payload_data[31:0]     ), //i
-    .io_slv_4_r_payload_resp  (sdController_1_io_axi_r_payload_resp[1:0]      ), //i
-    .io_slv_5_aw_valid        (mmioDecoder_1_io_slv_5_aw_valid                ), //o
-    .io_slv_5_aw_ready        (spiFlashCtrl_1_io_axi_aw_ready                 ), //i
-    .io_slv_5_aw_payload_addr (mmioDecoder_1_io_slv_5_aw_payload_addr[31:0]   ), //o
-    .io_slv_5_aw_payload_prot (mmioDecoder_1_io_slv_5_aw_payload_prot[2:0]    ), //o
-    .io_slv_5_w_valid         (mmioDecoder_1_io_slv_5_w_valid                 ), //o
-    .io_slv_5_w_ready         (spiFlashCtrl_1_io_axi_w_ready                  ), //i
-    .io_slv_5_w_payload_data  (mmioDecoder_1_io_slv_5_w_payload_data[31:0]    ), //o
-    .io_slv_5_w_payload_strb  (mmioDecoder_1_io_slv_5_w_payload_strb[3:0]     ), //o
-    .io_slv_5_b_valid         (spiFlashCtrl_1_io_axi_b_valid                  ), //i
-    .io_slv_5_b_ready         (mmioDecoder_1_io_slv_5_b_ready                 ), //o
-    .io_slv_5_b_payload_resp  (spiFlashCtrl_1_io_axi_b_payload_resp[1:0]      ), //i
-    .io_slv_5_ar_valid        (mmioDecoder_1_io_slv_5_ar_valid                ), //o
-    .io_slv_5_ar_ready        (spiFlashCtrl_1_io_axi_ar_ready                 ), //i
-    .io_slv_5_ar_payload_addr (mmioDecoder_1_io_slv_5_ar_payload_addr[31:0]   ), //o
-    .io_slv_5_ar_payload_prot (mmioDecoder_1_io_slv_5_ar_payload_prot[2:0]    ), //o
-    .io_slv_5_r_valid         (spiFlashCtrl_1_io_axi_r_valid                  ), //i
-    .io_slv_5_r_ready         (mmioDecoder_1_io_slv_5_r_ready                 ), //o
-    .io_slv_5_r_payload_data  (spiFlashCtrl_1_io_axi_r_payload_data[31:0]     ), //i
-    .io_slv_5_r_payload_resp  (spiFlashCtrl_1_io_axi_r_payload_resp[1:0]      ), //i
-    .io_slv_6_aw_valid        (mmioDecoder_1_io_slv_6_aw_valid                ), //o
-    .io_slv_6_aw_ready        (uartCtrl_1_io_axi_aw_ready                     ), //i
-    .io_slv_6_aw_payload_addr (mmioDecoder_1_io_slv_6_aw_payload_addr[31:0]   ), //o
-    .io_slv_6_aw_payload_prot (mmioDecoder_1_io_slv_6_aw_payload_prot[2:0]    ), //o
-    .io_slv_6_w_valid         (mmioDecoder_1_io_slv_6_w_valid                 ), //o
-    .io_slv_6_w_ready         (uartCtrl_1_io_axi_w_ready                      ), //i
-    .io_slv_6_w_payload_data  (mmioDecoder_1_io_slv_6_w_payload_data[31:0]    ), //o
-    .io_slv_6_w_payload_strb  (mmioDecoder_1_io_slv_6_w_payload_strb[3:0]     ), //o
-    .io_slv_6_b_valid         (uartCtrl_1_io_axi_b_valid                      ), //i
-    .io_slv_6_b_ready         (mmioDecoder_1_io_slv_6_b_ready                 ), //o
-    .io_slv_6_b_payload_resp  (uartCtrl_1_io_axi_b_payload_resp[1:0]          ), //i
-    .io_slv_6_ar_valid        (mmioDecoder_1_io_slv_6_ar_valid                ), //o
-    .io_slv_6_ar_ready        (uartCtrl_1_io_axi_ar_ready                     ), //i
-    .io_slv_6_ar_payload_addr (mmioDecoder_1_io_slv_6_ar_payload_addr[31:0]   ), //o
-    .io_slv_6_ar_payload_prot (mmioDecoder_1_io_slv_6_ar_payload_prot[2:0]    ), //o
-    .io_slv_6_r_valid         (uartCtrl_1_io_axi_r_valid                      ), //i
-    .io_slv_6_r_ready         (mmioDecoder_1_io_slv_6_r_ready                 ), //o
-    .io_slv_6_r_payload_data  (uartCtrl_1_io_axi_r_payload_data[31:0]         ), //i
-    .io_slv_6_r_payload_resp  (uartCtrl_1_io_axi_r_payload_resp[1:0]          ), //i
-    .io_slv_7_aw_valid        (mmioDecoder_1_io_slv_7_aw_valid                ), //o
-    .io_slv_7_aw_ready        (gpioCtrl_1_io_axi_aw_ready                     ), //i
-    .io_slv_7_aw_payload_addr (mmioDecoder_1_io_slv_7_aw_payload_addr[31:0]   ), //o
-    .io_slv_7_aw_payload_prot (mmioDecoder_1_io_slv_7_aw_payload_prot[2:0]    ), //o
-    .io_slv_7_w_valid         (mmioDecoder_1_io_slv_7_w_valid                 ), //o
-    .io_slv_7_w_ready         (gpioCtrl_1_io_axi_w_ready                      ), //i
-    .io_slv_7_w_payload_data  (mmioDecoder_1_io_slv_7_w_payload_data[31:0]    ), //o
-    .io_slv_7_w_payload_strb  (mmioDecoder_1_io_slv_7_w_payload_strb[3:0]     ), //o
-    .io_slv_7_b_valid         (gpioCtrl_1_io_axi_b_valid                      ), //i
-    .io_slv_7_b_ready         (mmioDecoder_1_io_slv_7_b_ready                 ), //o
-    .io_slv_7_b_payload_resp  (gpioCtrl_1_io_axi_b_payload_resp[1:0]          ), //i
-    .io_slv_7_ar_valid        (mmioDecoder_1_io_slv_7_ar_valid                ), //o
-    .io_slv_7_ar_ready        (gpioCtrl_1_io_axi_ar_ready                     ), //i
-    .io_slv_7_ar_payload_addr (mmioDecoder_1_io_slv_7_ar_payload_addr[31:0]   ), //o
-    .io_slv_7_ar_payload_prot (mmioDecoder_1_io_slv_7_ar_payload_prot[2:0]    ), //o
-    .io_slv_7_r_valid         (gpioCtrl_1_io_axi_r_valid                      ), //i
-    .io_slv_7_r_ready         (mmioDecoder_1_io_slv_7_r_ready                 ), //o
-    .io_slv_7_r_payload_data  (gpioCtrl_1_io_axi_r_payload_data[31:0]         ), //i
-    .io_slv_7_r_payload_resp  (gpioCtrl_1_io_axi_r_payload_resp[1:0]          ), //i
-    .io_slv_8_aw_valid        (mmioDecoder_1_io_slv_8_aw_valid                ), //o
-    .io_slv_8_aw_ready        (interruptCtrl_1_io_axi_aw_ready                ), //i
-    .io_slv_8_aw_payload_addr (mmioDecoder_1_io_slv_8_aw_payload_addr[31:0]   ), //o
-    .io_slv_8_aw_payload_prot (mmioDecoder_1_io_slv_8_aw_payload_prot[2:0]    ), //o
-    .io_slv_8_w_valid         (mmioDecoder_1_io_slv_8_w_valid                 ), //o
-    .io_slv_8_w_ready         (interruptCtrl_1_io_axi_w_ready                 ), //i
-    .io_slv_8_w_payload_data  (mmioDecoder_1_io_slv_8_w_payload_data[31:0]    ), //o
-    .io_slv_8_w_payload_strb  (mmioDecoder_1_io_slv_8_w_payload_strb[3:0]     ), //o
-    .io_slv_8_b_valid         (interruptCtrl_1_io_axi_b_valid                 ), //i
-    .io_slv_8_b_ready         (mmioDecoder_1_io_slv_8_b_ready                 ), //o
-    .io_slv_8_b_payload_resp  (interruptCtrl_1_io_axi_b_payload_resp[1:0]     ), //i
-    .io_slv_8_ar_valid        (mmioDecoder_1_io_slv_8_ar_valid                ), //o
-    .io_slv_8_ar_ready        (interruptCtrl_1_io_axi_ar_ready                ), //i
-    .io_slv_8_ar_payload_addr (mmioDecoder_1_io_slv_8_ar_payload_addr[31:0]   ), //o
-    .io_slv_8_ar_payload_prot (mmioDecoder_1_io_slv_8_ar_payload_prot[2:0]    ), //o
-    .io_slv_8_r_valid         (interruptCtrl_1_io_axi_r_valid                 ), //i
-    .io_slv_8_r_ready         (mmioDecoder_1_io_slv_8_r_ready                 ), //o
-    .io_slv_8_r_payload_data  (interruptCtrl_1_io_axi_r_payload_data[31:0]    ), //i
-    .io_slv_8_r_payload_resp  (interruptCtrl_1_io_axi_r_payload_resp[1:0]     ), //i
-    .io_slv_9_aw_valid        (mmioDecoder_1_io_slv_9_aw_valid                ), //o
-    .io_slv_9_aw_ready        (timerCtrl_1_io_axi_aw_ready                    ), //i
-    .io_slv_9_aw_payload_addr (mmioDecoder_1_io_slv_9_aw_payload_addr[31:0]   ), //o
-    .io_slv_9_aw_payload_prot (mmioDecoder_1_io_slv_9_aw_payload_prot[2:0]    ), //o
-    .io_slv_9_w_valid         (mmioDecoder_1_io_slv_9_w_valid                 ), //o
-    .io_slv_9_w_ready         (timerCtrl_1_io_axi_w_ready                     ), //i
-    .io_slv_9_w_payload_data  (mmioDecoder_1_io_slv_9_w_payload_data[31:0]    ), //o
-    .io_slv_9_w_payload_strb  (mmioDecoder_1_io_slv_9_w_payload_strb[3:0]     ), //o
-    .io_slv_9_b_valid         (timerCtrl_1_io_axi_b_valid                     ), //i
-    .io_slv_9_b_ready         (mmioDecoder_1_io_slv_9_b_ready                 ), //o
-    .io_slv_9_b_payload_resp  (timerCtrl_1_io_axi_b_payload_resp[1:0]         ), //i
-    .io_slv_9_ar_valid        (mmioDecoder_1_io_slv_9_ar_valid                ), //o
-    .io_slv_9_ar_ready        (timerCtrl_1_io_axi_ar_ready                    ), //i
-    .io_slv_9_ar_payload_addr (mmioDecoder_1_io_slv_9_ar_payload_addr[31:0]   ), //o
-    .io_slv_9_ar_payload_prot (mmioDecoder_1_io_slv_9_ar_payload_prot[2:0]    ), //o
-    .io_slv_9_r_valid         (timerCtrl_1_io_axi_r_valid                     ), //i
-    .io_slv_9_r_ready         (mmioDecoder_1_io_slv_9_r_ready                 ), //o
-    .io_slv_9_r_payload_data  (timerCtrl_1_io_axi_r_payload_data[31:0]        ), //i
-    .io_slv_9_r_payload_resp  (timerCtrl_1_io_axi_r_payload_resp[1:0]         ), //i
-    .clk_core                 (clk_core                                       ), //i
-    .resetRaw                 (resetRaw                                       )  //i
+    .io_mst_aw_valid           (axiInterconnect_1_io_slv3_aw_valid             ), //i
+    .io_mst_aw_ready           (mmioDecoder_1_io_mst_aw_ready                  ), //o
+    .io_mst_aw_payload_addr    (axiInterconnect_1_io_slv3_aw_payload_addr[31:0]), //i
+    .io_mst_aw_payload_prot    (axiInterconnect_1_io_slv3_aw_payload_prot[2:0] ), //i
+    .io_mst_w_valid            (axiInterconnect_1_io_slv3_w_valid              ), //i
+    .io_mst_w_ready            (mmioDecoder_1_io_mst_w_ready                   ), //o
+    .io_mst_w_payload_data     (axiInterconnect_1_io_slv3_w_payload_data[31:0] ), //i
+    .io_mst_w_payload_strb     (axiInterconnect_1_io_slv3_w_payload_strb[3:0]  ), //i
+    .io_mst_b_valid            (mmioDecoder_1_io_mst_b_valid                   ), //o
+    .io_mst_b_ready            (axiInterconnect_1_io_slv3_b_ready              ), //i
+    .io_mst_b_payload_resp     (mmioDecoder_1_io_mst_b_payload_resp[1:0]       ), //o
+    .io_mst_ar_valid           (axiInterconnect_1_io_slv3_ar_valid             ), //i
+    .io_mst_ar_ready           (mmioDecoder_1_io_mst_ar_ready                  ), //o
+    .io_mst_ar_payload_addr    (axiInterconnect_1_io_slv3_ar_payload_addr[31:0]), //i
+    .io_mst_ar_payload_prot    (axiInterconnect_1_io_slv3_ar_payload_prot[2:0] ), //i
+    .io_mst_r_valid            (mmioDecoder_1_io_mst_r_valid                   ), //o
+    .io_mst_r_ready            (axiInterconnect_1_io_slv3_r_ready              ), //i
+    .io_mst_r_payload_data     (mmioDecoder_1_io_mst_r_payload_data[31:0]      ), //o
+    .io_mst_r_payload_resp     (mmioDecoder_1_io_mst_r_payload_resp[1:0]       ), //o
+    .io_slv_0_aw_valid         (mmioDecoder_1_io_slv_0_aw_valid                ), //o
+    .io_slv_0_aw_ready         (globalCtrl_1_io_axi_aw_ready                   ), //i
+    .io_slv_0_aw_payload_addr  (mmioDecoder_1_io_slv_0_aw_payload_addr[31:0]   ), //o
+    .io_slv_0_aw_payload_prot  (mmioDecoder_1_io_slv_0_aw_payload_prot[2:0]    ), //o
+    .io_slv_0_w_valid          (mmioDecoder_1_io_slv_0_w_valid                 ), //o
+    .io_slv_0_w_ready          (globalCtrl_1_io_axi_w_ready                    ), //i
+    .io_slv_0_w_payload_data   (mmioDecoder_1_io_slv_0_w_payload_data[31:0]    ), //o
+    .io_slv_0_w_payload_strb   (mmioDecoder_1_io_slv_0_w_payload_strb[3:0]     ), //o
+    .io_slv_0_b_valid          (globalCtrl_1_io_axi_b_valid                    ), //i
+    .io_slv_0_b_ready          (mmioDecoder_1_io_slv_0_b_ready                 ), //o
+    .io_slv_0_b_payload_resp   (globalCtrl_1_io_axi_b_payload_resp[1:0]        ), //i
+    .io_slv_0_ar_valid         (mmioDecoder_1_io_slv_0_ar_valid                ), //o
+    .io_slv_0_ar_ready         (globalCtrl_1_io_axi_ar_ready                   ), //i
+    .io_slv_0_ar_payload_addr  (mmioDecoder_1_io_slv_0_ar_payload_addr[31:0]   ), //o
+    .io_slv_0_ar_payload_prot  (mmioDecoder_1_io_slv_0_ar_payload_prot[2:0]    ), //o
+    .io_slv_0_r_valid          (globalCtrl_1_io_axi_r_valid                    ), //i
+    .io_slv_0_r_ready          (mmioDecoder_1_io_slv_0_r_ready                 ), //o
+    .io_slv_0_r_payload_data   (globalCtrl_1_io_axi_r_payload_data[31:0]       ), //i
+    .io_slv_0_r_payload_resp   (globalCtrl_1_io_axi_r_payload_resp[1:0]        ), //i
+    .io_slv_1_aw_valid         (mmioDecoder_1_io_slv_1_aw_valid                ), //o
+    .io_slv_1_aw_ready         (plluDebugBridge_1_io_axi_aw_ready              ), //i
+    .io_slv_1_aw_payload_addr  (mmioDecoder_1_io_slv_1_aw_payload_addr[31:0]   ), //o
+    .io_slv_1_aw_payload_prot  (mmioDecoder_1_io_slv_1_aw_payload_prot[2:0]    ), //o
+    .io_slv_1_w_valid          (mmioDecoder_1_io_slv_1_w_valid                 ), //o
+    .io_slv_1_w_ready          (plluDebugBridge_1_io_axi_w_ready               ), //i
+    .io_slv_1_w_payload_data   (mmioDecoder_1_io_slv_1_w_payload_data[31:0]    ), //o
+    .io_slv_1_w_payload_strb   (mmioDecoder_1_io_slv_1_w_payload_strb[3:0]     ), //o
+    .io_slv_1_b_valid          (plluDebugBridge_1_io_axi_b_valid               ), //i
+    .io_slv_1_b_ready          (mmioDecoder_1_io_slv_1_b_ready                 ), //o
+    .io_slv_1_b_payload_resp   (plluDebugBridge_1_io_axi_b_payload_resp[1:0]   ), //i
+    .io_slv_1_ar_valid         (mmioDecoder_1_io_slv_1_ar_valid                ), //o
+    .io_slv_1_ar_ready         (plluDebugBridge_1_io_axi_ar_ready              ), //i
+    .io_slv_1_ar_payload_addr  (mmioDecoder_1_io_slv_1_ar_payload_addr[31:0]   ), //o
+    .io_slv_1_ar_payload_prot  (mmioDecoder_1_io_slv_1_ar_payload_prot[2:0]    ), //o
+    .io_slv_1_r_valid          (plluDebugBridge_1_io_axi_r_valid               ), //i
+    .io_slv_1_r_ready          (mmioDecoder_1_io_slv_1_r_ready                 ), //o
+    .io_slv_1_r_payload_data   (plluDebugBridge_1_io_axi_r_payload_data[31:0]  ), //i
+    .io_slv_1_r_payload_resp   (plluDebugBridge_1_io_axi_r_payload_resp[1:0]   ), //i
+    .io_slv_2_aw_valid         (mmioDecoder_1_io_slv_2_aw_valid                ), //o
+    .io_slv_2_aw_ready         (dmaAxiSlave_wIdle                              ), //i
+    .io_slv_2_aw_payload_addr  (mmioDecoder_1_io_slv_2_aw_payload_addr[31:0]   ), //o
+    .io_slv_2_aw_payload_prot  (mmioDecoder_1_io_slv_2_aw_payload_prot[2:0]    ), //o
+    .io_slv_2_w_valid          (mmioDecoder_1_io_slv_2_w_valid                 ), //o
+    .io_slv_2_w_ready          (dmaAxiSlave_wIdle                              ), //i
+    .io_slv_2_w_payload_data   (mmioDecoder_1_io_slv_2_w_payload_data[31:0]    ), //o
+    .io_slv_2_w_payload_strb   (mmioDecoder_1_io_slv_2_w_payload_strb[3:0]     ), //o
+    .io_slv_2_b_valid          (dmaAxiSlave_bPending                           ), //i
+    .io_slv_2_b_ready          (mmioDecoder_1_io_slv_2_b_ready                 ), //o
+    .io_slv_2_b_payload_resp   (2'b00                                          ), //i
+    .io_slv_2_ar_valid         (mmioDecoder_1_io_slv_2_ar_valid                ), //o
+    .io_slv_2_ar_ready         (dmaAxiSlave_rIdle                              ), //i
+    .io_slv_2_ar_payload_addr  (mmioDecoder_1_io_slv_2_ar_payload_addr[31:0]   ), //o
+    .io_slv_2_ar_payload_prot  (mmioDecoder_1_io_slv_2_ar_payload_prot[2:0]    ), //o
+    .io_slv_2_r_valid          (dmaAxiSlave_rValid                             ), //i
+    .io_slv_2_r_ready          (mmioDecoder_1_io_slv_2_r_ready                 ), //o
+    .io_slv_2_r_payload_data   (dmaAxiSlave_rData[31:0]                        ), //i
+    .io_slv_2_r_payload_resp   (2'b00                                          ), //i
+    .io_slv_3_aw_valid         (mmioDecoder_1_io_slv_3_aw_valid                ), //o
+    .io_slv_3_aw_ready         (io_gbe_axi_aw_ready                            ), //i
+    .io_slv_3_aw_payload_addr  (mmioDecoder_1_io_slv_3_aw_payload_addr[31:0]   ), //o
+    .io_slv_3_aw_payload_prot  (mmioDecoder_1_io_slv_3_aw_payload_prot[2:0]    ), //o
+    .io_slv_3_w_valid          (mmioDecoder_1_io_slv_3_w_valid                 ), //o
+    .io_slv_3_w_ready          (io_gbe_axi_w_ready                             ), //i
+    .io_slv_3_w_payload_data   (mmioDecoder_1_io_slv_3_w_payload_data[31:0]    ), //o
+    .io_slv_3_w_payload_strb   (mmioDecoder_1_io_slv_3_w_payload_strb[3:0]     ), //o
+    .io_slv_3_b_valid          (io_gbe_axi_b_valid                             ), //i
+    .io_slv_3_b_ready          (mmioDecoder_1_io_slv_3_b_ready                 ), //o
+    .io_slv_3_b_payload_resp   (io_gbe_axi_b_payload_resp[1:0]                 ), //i
+    .io_slv_3_ar_valid         (mmioDecoder_1_io_slv_3_ar_valid                ), //o
+    .io_slv_3_ar_ready         (io_gbe_axi_ar_ready                            ), //i
+    .io_slv_3_ar_payload_addr  (mmioDecoder_1_io_slv_3_ar_payload_addr[31:0]   ), //o
+    .io_slv_3_ar_payload_prot  (mmioDecoder_1_io_slv_3_ar_payload_prot[2:0]    ), //o
+    .io_slv_3_r_valid          (io_gbe_axi_r_valid                             ), //i
+    .io_slv_3_r_ready          (mmioDecoder_1_io_slv_3_r_ready                 ), //o
+    .io_slv_3_r_payload_data   (io_gbe_axi_r_payload_data[31:0]                ), //i
+    .io_slv_3_r_payload_resp   (io_gbe_axi_r_payload_resp[1:0]                 ), //i
+    .io_slv_4_aw_valid         (mmioDecoder_1_io_slv_4_aw_valid                ), //o
+    .io_slv_4_aw_ready         (spiFlashCtrl_1_io_axi_aw_ready                 ), //i
+    .io_slv_4_aw_payload_addr  (mmioDecoder_1_io_slv_4_aw_payload_addr[31:0]   ), //o
+    .io_slv_4_aw_payload_prot  (mmioDecoder_1_io_slv_4_aw_payload_prot[2:0]    ), //o
+    .io_slv_4_w_valid          (mmioDecoder_1_io_slv_4_w_valid                 ), //o
+    .io_slv_4_w_ready          (spiFlashCtrl_1_io_axi_w_ready                  ), //i
+    .io_slv_4_w_payload_data   (mmioDecoder_1_io_slv_4_w_payload_data[31:0]    ), //o
+    .io_slv_4_w_payload_strb   (mmioDecoder_1_io_slv_4_w_payload_strb[3:0]     ), //o
+    .io_slv_4_b_valid          (spiFlashCtrl_1_io_axi_b_valid                  ), //i
+    .io_slv_4_b_ready          (mmioDecoder_1_io_slv_4_b_ready                 ), //o
+    .io_slv_4_b_payload_resp   (spiFlashCtrl_1_io_axi_b_payload_resp[1:0]      ), //i
+    .io_slv_4_ar_valid         (mmioDecoder_1_io_slv_4_ar_valid                ), //o
+    .io_slv_4_ar_ready         (spiFlashCtrl_1_io_axi_ar_ready                 ), //i
+    .io_slv_4_ar_payload_addr  (mmioDecoder_1_io_slv_4_ar_payload_addr[31:0]   ), //o
+    .io_slv_4_ar_payload_prot  (mmioDecoder_1_io_slv_4_ar_payload_prot[2:0]    ), //o
+    .io_slv_4_r_valid          (spiFlashCtrl_1_io_axi_r_valid                  ), //i
+    .io_slv_4_r_ready          (mmioDecoder_1_io_slv_4_r_ready                 ), //o
+    .io_slv_4_r_payload_data   (spiFlashCtrl_1_io_axi_r_payload_data[31:0]     ), //i
+    .io_slv_4_r_payload_resp   (spiFlashCtrl_1_io_axi_r_payload_resp[1:0]      ), //i
+    .io_slv_5_aw_valid         (mmioDecoder_1_io_slv_5_aw_valid                ), //o
+    .io_slv_5_aw_ready         (uartCtrl_1_io_axi_aw_ready                     ), //i
+    .io_slv_5_aw_payload_addr  (mmioDecoder_1_io_slv_5_aw_payload_addr[31:0]   ), //o
+    .io_slv_5_aw_payload_prot  (mmioDecoder_1_io_slv_5_aw_payload_prot[2:0]    ), //o
+    .io_slv_5_w_valid          (mmioDecoder_1_io_slv_5_w_valid                 ), //o
+    .io_slv_5_w_ready          (uartCtrl_1_io_axi_w_ready                      ), //i
+    .io_slv_5_w_payload_data   (mmioDecoder_1_io_slv_5_w_payload_data[31:0]    ), //o
+    .io_slv_5_w_payload_strb   (mmioDecoder_1_io_slv_5_w_payload_strb[3:0]     ), //o
+    .io_slv_5_b_valid          (uartCtrl_1_io_axi_b_valid                      ), //i
+    .io_slv_5_b_ready          (mmioDecoder_1_io_slv_5_b_ready                 ), //o
+    .io_slv_5_b_payload_resp   (uartCtrl_1_io_axi_b_payload_resp[1:0]          ), //i
+    .io_slv_5_ar_valid         (mmioDecoder_1_io_slv_5_ar_valid                ), //o
+    .io_slv_5_ar_ready         (uartCtrl_1_io_axi_ar_ready                     ), //i
+    .io_slv_5_ar_payload_addr  (mmioDecoder_1_io_slv_5_ar_payload_addr[31:0]   ), //o
+    .io_slv_5_ar_payload_prot  (mmioDecoder_1_io_slv_5_ar_payload_prot[2:0]    ), //o
+    .io_slv_5_r_valid          (uartCtrl_1_io_axi_r_valid                      ), //i
+    .io_slv_5_r_ready          (mmioDecoder_1_io_slv_5_r_ready                 ), //o
+    .io_slv_5_r_payload_data   (uartCtrl_1_io_axi_r_payload_data[31:0]         ), //i
+    .io_slv_5_r_payload_resp   (uartCtrl_1_io_axi_r_payload_resp[1:0]          ), //i
+    .io_slv_6_aw_valid         (mmioDecoder_1_io_slv_6_aw_valid                ), //o
+    .io_slv_6_aw_ready         (gpioCtrl_1_io_axi_aw_ready                     ), //i
+    .io_slv_6_aw_payload_addr  (mmioDecoder_1_io_slv_6_aw_payload_addr[31:0]   ), //o
+    .io_slv_6_aw_payload_prot  (mmioDecoder_1_io_slv_6_aw_payload_prot[2:0]    ), //o
+    .io_slv_6_w_valid          (mmioDecoder_1_io_slv_6_w_valid                 ), //o
+    .io_slv_6_w_ready          (gpioCtrl_1_io_axi_w_ready                      ), //i
+    .io_slv_6_w_payload_data   (mmioDecoder_1_io_slv_6_w_payload_data[31:0]    ), //o
+    .io_slv_6_w_payload_strb   (mmioDecoder_1_io_slv_6_w_payload_strb[3:0]     ), //o
+    .io_slv_6_b_valid          (gpioCtrl_1_io_axi_b_valid                      ), //i
+    .io_slv_6_b_ready          (mmioDecoder_1_io_slv_6_b_ready                 ), //o
+    .io_slv_6_b_payload_resp   (gpioCtrl_1_io_axi_b_payload_resp[1:0]          ), //i
+    .io_slv_6_ar_valid         (mmioDecoder_1_io_slv_6_ar_valid                ), //o
+    .io_slv_6_ar_ready         (gpioCtrl_1_io_axi_ar_ready                     ), //i
+    .io_slv_6_ar_payload_addr  (mmioDecoder_1_io_slv_6_ar_payload_addr[31:0]   ), //o
+    .io_slv_6_ar_payload_prot  (mmioDecoder_1_io_slv_6_ar_payload_prot[2:0]    ), //o
+    .io_slv_6_r_valid          (gpioCtrl_1_io_axi_r_valid                      ), //i
+    .io_slv_6_r_ready          (mmioDecoder_1_io_slv_6_r_ready                 ), //o
+    .io_slv_6_r_payload_data   (gpioCtrl_1_io_axi_r_payload_data[31:0]         ), //i
+    .io_slv_6_r_payload_resp   (gpioCtrl_1_io_axi_r_payload_resp[1:0]          ), //i
+    .io_slv_7_aw_valid         (mmioDecoder_1_io_slv_7_aw_valid                ), //o
+    .io_slv_7_aw_ready         (interruptCtrl_1_io_axi_aw_ready                ), //i
+    .io_slv_7_aw_payload_addr  (mmioDecoder_1_io_slv_7_aw_payload_addr[31:0]   ), //o
+    .io_slv_7_aw_payload_prot  (mmioDecoder_1_io_slv_7_aw_payload_prot[2:0]    ), //o
+    .io_slv_7_w_valid          (mmioDecoder_1_io_slv_7_w_valid                 ), //o
+    .io_slv_7_w_ready          (interruptCtrl_1_io_axi_w_ready                 ), //i
+    .io_slv_7_w_payload_data   (mmioDecoder_1_io_slv_7_w_payload_data[31:0]    ), //o
+    .io_slv_7_w_payload_strb   (mmioDecoder_1_io_slv_7_w_payload_strb[3:0]     ), //o
+    .io_slv_7_b_valid          (interruptCtrl_1_io_axi_b_valid                 ), //i
+    .io_slv_7_b_ready          (mmioDecoder_1_io_slv_7_b_ready                 ), //o
+    .io_slv_7_b_payload_resp   (interruptCtrl_1_io_axi_b_payload_resp[1:0]     ), //i
+    .io_slv_7_ar_valid         (mmioDecoder_1_io_slv_7_ar_valid                ), //o
+    .io_slv_7_ar_ready         (interruptCtrl_1_io_axi_ar_ready                ), //i
+    .io_slv_7_ar_payload_addr  (mmioDecoder_1_io_slv_7_ar_payload_addr[31:0]   ), //o
+    .io_slv_7_ar_payload_prot  (mmioDecoder_1_io_slv_7_ar_payload_prot[2:0]    ), //o
+    .io_slv_7_r_valid          (interruptCtrl_1_io_axi_r_valid                 ), //i
+    .io_slv_7_r_ready          (mmioDecoder_1_io_slv_7_r_ready                 ), //o
+    .io_slv_7_r_payload_data   (interruptCtrl_1_io_axi_r_payload_data[31:0]    ), //i
+    .io_slv_7_r_payload_resp   (interruptCtrl_1_io_axi_r_payload_resp[1:0]     ), //i
+    .io_slv_8_aw_valid         (mmioDecoder_1_io_slv_8_aw_valid                ), //o
+    .io_slv_8_aw_ready         (timerCtrl_1_io_axi_aw_ready                    ), //i
+    .io_slv_8_aw_payload_addr  (mmioDecoder_1_io_slv_8_aw_payload_addr[31:0]   ), //o
+    .io_slv_8_aw_payload_prot  (mmioDecoder_1_io_slv_8_aw_payload_prot[2:0]    ), //o
+    .io_slv_8_w_valid          (mmioDecoder_1_io_slv_8_w_valid                 ), //o
+    .io_slv_8_w_ready          (timerCtrl_1_io_axi_w_ready                     ), //i
+    .io_slv_8_w_payload_data   (mmioDecoder_1_io_slv_8_w_payload_data[31:0]    ), //o
+    .io_slv_8_w_payload_strb   (mmioDecoder_1_io_slv_8_w_payload_strb[3:0]     ), //o
+    .io_slv_8_b_valid          (timerCtrl_1_io_axi_b_valid                     ), //i
+    .io_slv_8_b_ready          (mmioDecoder_1_io_slv_8_b_ready                 ), //o
+    .io_slv_8_b_payload_resp   (timerCtrl_1_io_axi_b_payload_resp[1:0]         ), //i
+    .io_slv_8_ar_valid         (mmioDecoder_1_io_slv_8_ar_valid                ), //o
+    .io_slv_8_ar_ready         (timerCtrl_1_io_axi_ar_ready                    ), //i
+    .io_slv_8_ar_payload_addr  (mmioDecoder_1_io_slv_8_ar_payload_addr[31:0]   ), //o
+    .io_slv_8_ar_payload_prot  (mmioDecoder_1_io_slv_8_ar_payload_prot[2:0]    ), //o
+    .io_slv_8_r_valid          (timerCtrl_1_io_axi_r_valid                     ), //i
+    .io_slv_8_r_ready          (mmioDecoder_1_io_slv_8_r_ready                 ), //o
+    .io_slv_8_r_payload_data   (timerCtrl_1_io_axi_r_payload_data[31:0]        ), //i
+    .io_slv_8_r_payload_resp   (timerCtrl_1_io_axi_r_payload_resp[1:0]         ), //i
+    .clk_core                  (clk_core                                       ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1                      )  //i
   );
   RiscvSram riscvSram_1 (
-    .io_axi_aw_valid        (axiInterconnect_1_io_slv0_aw_valid            ), //i
-    .io_axi_aw_ready        (riscvSram_1_io_axi_aw_ready                   ), //o
-    .io_axi_aw_payload_addr (riscvSram_1_io_axi_aw_payload_addr[16:0]      ), //i
-    .io_axi_aw_payload_prot (axiInterconnect_1_io_slv0_aw_payload_prot[2:0]), //i
-    .io_axi_w_valid         (axiInterconnect_1_io_slv0_w_valid             ), //i
-    .io_axi_w_ready         (riscvSram_1_io_axi_w_ready                    ), //o
-    .io_axi_w_payload_data  (axiInterconnect_1_io_slv0_w_payload_data[31:0]), //i
-    .io_axi_w_payload_strb  (axiInterconnect_1_io_slv0_w_payload_strb[3:0] ), //i
-    .io_axi_b_valid         (riscvSram_1_io_axi_b_valid                    ), //o
-    .io_axi_b_ready         (axiInterconnect_1_io_slv0_b_ready             ), //i
-    .io_axi_b_payload_resp  (riscvSram_1_io_axi_b_payload_resp[1:0]        ), //o
-    .io_axi_ar_valid        (axiInterconnect_1_io_slv0_ar_valid            ), //i
-    .io_axi_ar_ready        (riscvSram_1_io_axi_ar_ready                   ), //o
-    .io_axi_ar_payload_addr (riscvSram_1_io_axi_ar_payload_addr[16:0]      ), //i
-    .io_axi_ar_payload_prot (axiInterconnect_1_io_slv0_ar_payload_prot[2:0]), //i
-    .io_axi_r_valid         (riscvSram_1_io_axi_r_valid                    ), //o
-    .io_axi_r_ready         (axiInterconnect_1_io_slv0_r_ready             ), //i
-    .io_axi_r_payload_data  (riscvSram_1_io_axi_r_payload_data[31:0]       ), //o
-    .io_axi_r_payload_resp  (riscvSram_1_io_axi_r_payload_resp[1:0]        ), //o
-    .clk_core               (clk_core                                      ), //i
-    .resetRaw               (resetRaw                                      )  //i
+    .io_axi_aw_valid           (axiInterconnect_1_io_slv0_aw_valid            ), //i
+    .io_axi_aw_ready           (riscvSram_1_io_axi_aw_ready                   ), //o
+    .io_axi_aw_payload_addr    (riscvSram_1_io_axi_aw_payload_addr[16:0]      ), //i
+    .io_axi_aw_payload_prot    (axiInterconnect_1_io_slv0_aw_payload_prot[2:0]), //i
+    .io_axi_w_valid            (axiInterconnect_1_io_slv0_w_valid             ), //i
+    .io_axi_w_ready            (riscvSram_1_io_axi_w_ready                    ), //o
+    .io_axi_w_payload_data     (axiInterconnect_1_io_slv0_w_payload_data[31:0]), //i
+    .io_axi_w_payload_strb     (axiInterconnect_1_io_slv0_w_payload_strb[3:0] ), //i
+    .io_axi_b_valid            (riscvSram_1_io_axi_b_valid                    ), //o
+    .io_axi_b_ready            (axiInterconnect_1_io_slv0_b_ready             ), //i
+    .io_axi_b_payload_resp     (riscvSram_1_io_axi_b_payload_resp[1:0]        ), //o
+    .io_axi_ar_valid           (axiInterconnect_1_io_slv0_ar_valid            ), //i
+    .io_axi_ar_ready           (riscvSram_1_io_axi_ar_ready                   ), //o
+    .io_axi_ar_payload_addr    (riscvSram_1_io_axi_ar_payload_addr[16:0]      ), //i
+    .io_axi_ar_payload_prot    (axiInterconnect_1_io_slv0_ar_payload_prot[2:0]), //i
+    .io_axi_r_valid            (riscvSram_1_io_axi_r_valid                    ), //o
+    .io_axi_r_ready            (axiInterconnect_1_io_slv0_r_ready             ), //i
+    .io_axi_r_payload_data     (riscvSram_1_io_axi_r_payload_data[31:0]       ), //o
+    .io_axi_r_payload_resp     (riscvSram_1_io_axi_r_payload_resp[1:0]        ), //o
+    .clk_core                  (clk_core                                      ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1                     )  //i
   );
   GlobalCtrl globalCtrl_1 (
-    .io_axi_aw_valid        (mmioDecoder_1_io_slv_0_aw_valid            ), //i
-    .io_axi_aw_ready        (globalCtrl_1_io_axi_aw_ready               ), //o
-    .io_axi_aw_payload_addr (globalCtrl_1_io_axi_aw_payload_addr[7:0]   ), //i
-    .io_axi_aw_payload_prot (mmioDecoder_1_io_slv_0_aw_payload_prot[2:0]), //i
-    .io_axi_w_valid         (mmioDecoder_1_io_slv_0_w_valid             ), //i
-    .io_axi_w_ready         (globalCtrl_1_io_axi_w_ready                ), //o
-    .io_axi_w_payload_data  (mmioDecoder_1_io_slv_0_w_payload_data[31:0]), //i
-    .io_axi_w_payload_strb  (mmioDecoder_1_io_slv_0_w_payload_strb[3:0] ), //i
-    .io_axi_b_valid         (globalCtrl_1_io_axi_b_valid                ), //o
-    .io_axi_b_ready         (mmioDecoder_1_io_slv_0_b_ready             ), //i
-    .io_axi_b_payload_resp  (globalCtrl_1_io_axi_b_payload_resp[1:0]    ), //o
-    .io_axi_ar_valid        (mmioDecoder_1_io_slv_0_ar_valid            ), //i
-    .io_axi_ar_ready        (globalCtrl_1_io_axi_ar_ready               ), //o
-    .io_axi_ar_payload_addr (globalCtrl_1_io_axi_ar_payload_addr[7:0]   ), //i
-    .io_axi_ar_payload_prot (mmioDecoder_1_io_slv_0_ar_payload_prot[2:0]), //i
-    .io_axi_r_valid         (globalCtrl_1_io_axi_r_valid                ), //o
-    .io_axi_r_ready         (mmioDecoder_1_io_slv_0_r_ready             ), //i
-    .io_axi_r_payload_data  (globalCtrl_1_io_axi_r_payload_data[31:0]   ), //o
-    .io_axi_r_payload_resp  (globalCtrl_1_io_axi_r_payload_resp[1:0]    ), //o
-    .io_chipStatus          (globalCtrl_1_io_chipStatus[31:0]           ), //i
-    .io_plluEnable          (globalCtrl_1_io_plluEnable[7:0]            ), //o
-    .io_plluStart           (globalCtrl_1_io_plluStart[7:0]             ), //o
-    .io_plluStop            (globalCtrl_1_io_plluStop[7:0]              ), //o
-    .io_errorMap            (errorBits[7:0]                             ), //i
-    .io_barrierMask         (globalCtrl_1_io_barrierMask[7:0]           ), //o
-    .io_temperature         (gpioCtrl_1_io_temp_out[15:0]               ), //i
-    .io_wdtReload           (globalCtrl_1_io_wdtReload                  ), //o
-    .io_tempThreshold       (globalCtrl_1_io_tempThreshold[15:0]        ), //o
-    .clk_core               (clk_core                                   ), //i
-    .resetRaw               (resetRaw                                   )  //i
+    .io_axi_aw_valid           (mmioDecoder_1_io_slv_0_aw_valid            ), //i
+    .io_axi_aw_ready           (globalCtrl_1_io_axi_aw_ready               ), //o
+    .io_axi_aw_payload_addr    (globalCtrl_1_io_axi_aw_payload_addr[7:0]   ), //i
+    .io_axi_aw_payload_prot    (mmioDecoder_1_io_slv_0_aw_payload_prot[2:0]), //i
+    .io_axi_w_valid            (mmioDecoder_1_io_slv_0_w_valid             ), //i
+    .io_axi_w_ready            (globalCtrl_1_io_axi_w_ready                ), //o
+    .io_axi_w_payload_data     (mmioDecoder_1_io_slv_0_w_payload_data[31:0]), //i
+    .io_axi_w_payload_strb     (mmioDecoder_1_io_slv_0_w_payload_strb[3:0] ), //i
+    .io_axi_b_valid            (globalCtrl_1_io_axi_b_valid                ), //o
+    .io_axi_b_ready            (mmioDecoder_1_io_slv_0_b_ready             ), //i
+    .io_axi_b_payload_resp     (globalCtrl_1_io_axi_b_payload_resp[1:0]    ), //o
+    .io_axi_ar_valid           (mmioDecoder_1_io_slv_0_ar_valid            ), //i
+    .io_axi_ar_ready           (globalCtrl_1_io_axi_ar_ready               ), //o
+    .io_axi_ar_payload_addr    (globalCtrl_1_io_axi_ar_payload_addr[7:0]   ), //i
+    .io_axi_ar_payload_prot    (mmioDecoder_1_io_slv_0_ar_payload_prot[2:0]), //i
+    .io_axi_r_valid            (globalCtrl_1_io_axi_r_valid                ), //o
+    .io_axi_r_ready            (mmioDecoder_1_io_slv_0_r_ready             ), //i
+    .io_axi_r_payload_data     (globalCtrl_1_io_axi_r_payload_data[31:0]   ), //o
+    .io_axi_r_payload_resp     (globalCtrl_1_io_axi_r_payload_resp[1:0]    ), //o
+    .io_chipStatus             (globalCtrl_1_io_chipStatus[31:0]           ), //i
+    .io_plluEnable             (globalCtrl_1_io_plluEnable[7:0]            ), //o
+    .io_plluStart              (globalCtrl_1_io_plluStart[7:0]             ), //o
+    .io_plluStop               (globalCtrl_1_io_plluStop[7:0]              ), //o
+    .io_errorMap               (errorBits[7:0]                             ), //i
+    .io_barrierMask            (globalCtrl_1_io_barrierMask[7:0]           ), //o
+    .io_temperature            (gpioCtrl_1_io_temp_out[15:0]               ), //i
+    .io_wdtReload              (globalCtrl_1_io_wdtReload                  ), //o
+    .io_tempThreshold          (globalCtrl_1_io_tempThreshold[15:0]        ), //o
+    .clk_core                  (clk_core                                   ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1                  )  //i
   );
   InterruptCtrl interruptCtrl_1 (
-    .io_axi_aw_valid        (mmioDecoder_1_io_slv_8_aw_valid            ), //i
-    .io_axi_aw_ready        (interruptCtrl_1_io_axi_aw_ready            ), //o
-    .io_axi_aw_payload_addr (interruptCtrl_1_io_axi_aw_payload_addr[7:0]), //i
-    .io_axi_aw_payload_prot (mmioDecoder_1_io_slv_8_aw_payload_prot[2:0]), //i
-    .io_axi_w_valid         (mmioDecoder_1_io_slv_8_w_valid             ), //i
-    .io_axi_w_ready         (interruptCtrl_1_io_axi_w_ready             ), //o
-    .io_axi_w_payload_data  (mmioDecoder_1_io_slv_8_w_payload_data[31:0]), //i
-    .io_axi_w_payload_strb  (mmioDecoder_1_io_slv_8_w_payload_strb[3:0] ), //i
-    .io_axi_b_valid         (interruptCtrl_1_io_axi_b_valid             ), //o
-    .io_axi_b_ready         (mmioDecoder_1_io_slv_8_b_ready             ), //i
-    .io_axi_b_payload_resp  (interruptCtrl_1_io_axi_b_payload_resp[1:0] ), //o
-    .io_axi_ar_valid        (mmioDecoder_1_io_slv_8_ar_valid            ), //i
-    .io_axi_ar_ready        (interruptCtrl_1_io_axi_ar_ready            ), //o
-    .io_axi_ar_payload_addr (interruptCtrl_1_io_axi_ar_payload_addr[7:0]), //i
-    .io_axi_ar_payload_prot (mmioDecoder_1_io_slv_8_ar_payload_prot[2:0]), //i
-    .io_axi_r_valid         (interruptCtrl_1_io_axi_r_valid             ), //o
-    .io_axi_r_ready         (mmioDecoder_1_io_slv_8_r_ready             ), //i
-    .io_axi_r_payload_data  (interruptCtrl_1_io_axi_r_payload_data[31:0]), //o
-    .io_axi_r_payload_resp  (interruptCtrl_1_io_axi_r_payload_resp[1:0] ), //o
-    .io_sources             (interruptCtrl_1_io_sources[8:0]            ), //i
-    .io_irq                 (interruptCtrl_1_io_irq                     ), //o
-    .clk_core               (clk_core                                   ), //i
-    .resetRaw               (resetRaw                                   )  //i
+    .io_axi_aw_valid           (mmioDecoder_1_io_slv_7_aw_valid            ), //i
+    .io_axi_aw_ready           (interruptCtrl_1_io_axi_aw_ready            ), //o
+    .io_axi_aw_payload_addr    (interruptCtrl_1_io_axi_aw_payload_addr[7:0]), //i
+    .io_axi_aw_payload_prot    (mmioDecoder_1_io_slv_7_aw_payload_prot[2:0]), //i
+    .io_axi_w_valid            (mmioDecoder_1_io_slv_7_w_valid             ), //i
+    .io_axi_w_ready            (interruptCtrl_1_io_axi_w_ready             ), //o
+    .io_axi_w_payload_data     (mmioDecoder_1_io_slv_7_w_payload_data[31:0]), //i
+    .io_axi_w_payload_strb     (mmioDecoder_1_io_slv_7_w_payload_strb[3:0] ), //i
+    .io_axi_b_valid            (interruptCtrl_1_io_axi_b_valid             ), //o
+    .io_axi_b_ready            (mmioDecoder_1_io_slv_7_b_ready             ), //i
+    .io_axi_b_payload_resp     (interruptCtrl_1_io_axi_b_payload_resp[1:0] ), //o
+    .io_axi_ar_valid           (mmioDecoder_1_io_slv_7_ar_valid            ), //i
+    .io_axi_ar_ready           (interruptCtrl_1_io_axi_ar_ready            ), //o
+    .io_axi_ar_payload_addr    (interruptCtrl_1_io_axi_ar_payload_addr[7:0]), //i
+    .io_axi_ar_payload_prot    (mmioDecoder_1_io_slv_7_ar_payload_prot[2:0]), //i
+    .io_axi_r_valid            (interruptCtrl_1_io_axi_r_valid             ), //o
+    .io_axi_r_ready            (mmioDecoder_1_io_slv_7_r_ready             ), //i
+    .io_axi_r_payload_data     (interruptCtrl_1_io_axi_r_payload_data[31:0]), //o
+    .io_axi_r_payload_resp     (interruptCtrl_1_io_axi_r_payload_resp[1:0] ), //o
+    .io_sources                (interruptCtrl_1_io_sources[7:0]            ), //i
+    .io_irq                    (interruptCtrl_1_io_irq                     ), //o
+    .clk_core                  (clk_core                                   ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1                  )  //i
   );
   Watchdog watchdog_1 (
-    .io_reload  (globalCtrl_1_io_wdtReload), //i
-    .io_timeout (watchdog_1_io_timeout    ), //o
-    .clk_core   (clk_core                 ), //i
-    .resetRaw   (resetRaw                 )  //i
+    .io_reload                 (globalCtrl_1_io_wdtReload), //i
+    .io_timeout                (watchdog_1_io_timeout    ), //o
+    .clk_core                  (clk_core                 ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1)  //i
   );
   PlluDebugBridge plluDebugBridge_1 (
-    .io_axi_aw_valid        (mmioDecoder_1_io_slv_1_aw_valid               ), //i
-    .io_axi_aw_ready        (plluDebugBridge_1_io_axi_aw_ready             ), //o
-    .io_axi_aw_payload_addr (plluDebugBridge_1_io_axi_aw_payload_addr[10:0]), //i
-    .io_axi_aw_payload_prot (mmioDecoder_1_io_slv_1_aw_payload_prot[2:0]   ), //i
-    .io_axi_w_valid         (mmioDecoder_1_io_slv_1_w_valid                ), //i
-    .io_axi_w_ready         (plluDebugBridge_1_io_axi_w_ready              ), //o
-    .io_axi_w_payload_data  (mmioDecoder_1_io_slv_1_w_payload_data[31:0]   ), //i
-    .io_axi_w_payload_strb  (mmioDecoder_1_io_slv_1_w_payload_strb[3:0]    ), //i
-    .io_axi_b_valid         (plluDebugBridge_1_io_axi_b_valid              ), //o
-    .io_axi_b_ready         (mmioDecoder_1_io_slv_1_b_ready                ), //i
-    .io_axi_b_payload_resp  (plluDebugBridge_1_io_axi_b_payload_resp[1:0]  ), //o
-    .io_axi_ar_valid        (mmioDecoder_1_io_slv_1_ar_valid               ), //i
-    .io_axi_ar_ready        (plluDebugBridge_1_io_axi_ar_ready             ), //o
-    .io_axi_ar_payload_addr (plluDebugBridge_1_io_axi_ar_payload_addr[10:0]), //i
-    .io_axi_ar_payload_prot (mmioDecoder_1_io_slv_1_ar_payload_prot[2:0]   ), //i
-    .io_axi_r_valid         (plluDebugBridge_1_io_axi_r_valid              ), //o
-    .io_axi_r_ready         (mmioDecoder_1_io_slv_1_r_ready                ), //i
-    .io_axi_r_payload_data  (plluDebugBridge_1_io_axi_r_payload_data[31:0] ), //o
-    .io_axi_r_payload_resp  (plluDebugBridge_1_io_axi_r_payload_resp[1:0]  ), //o
-    .io_debugAddr           (plluDebugBridge_1_io_debugAddr[10:0]          ), //o
-    .io_debugWrData         (plluDebugBridge_1_io_debugWrData[31:0]        ), //o
-    .io_debugWrEn           (plluDebugBridge_1_io_debugWrEn                ), //o
-    .io_debugRdData         (plluCluster_1_io_debugRdData[31:0]            ), //i
-    .clk_core               (clk_core                                      ), //i
-    .resetRaw               (resetRaw                                      )  //i
+    .io_axi_aw_valid           (mmioDecoder_1_io_slv_1_aw_valid               ), //i
+    .io_axi_aw_ready           (plluDebugBridge_1_io_axi_aw_ready             ), //o
+    .io_axi_aw_payload_addr    (plluDebugBridge_1_io_axi_aw_payload_addr[10:0]), //i
+    .io_axi_aw_payload_prot    (mmioDecoder_1_io_slv_1_aw_payload_prot[2:0]   ), //i
+    .io_axi_w_valid            (mmioDecoder_1_io_slv_1_w_valid                ), //i
+    .io_axi_w_ready            (plluDebugBridge_1_io_axi_w_ready              ), //o
+    .io_axi_w_payload_data     (mmioDecoder_1_io_slv_1_w_payload_data[31:0]   ), //i
+    .io_axi_w_payload_strb     (mmioDecoder_1_io_slv_1_w_payload_strb[3:0]    ), //i
+    .io_axi_b_valid            (plluDebugBridge_1_io_axi_b_valid              ), //o
+    .io_axi_b_ready            (mmioDecoder_1_io_slv_1_b_ready                ), //i
+    .io_axi_b_payload_resp     (plluDebugBridge_1_io_axi_b_payload_resp[1:0]  ), //o
+    .io_axi_ar_valid           (mmioDecoder_1_io_slv_1_ar_valid               ), //i
+    .io_axi_ar_ready           (plluDebugBridge_1_io_axi_ar_ready             ), //o
+    .io_axi_ar_payload_addr    (plluDebugBridge_1_io_axi_ar_payload_addr[10:0]), //i
+    .io_axi_ar_payload_prot    (mmioDecoder_1_io_slv_1_ar_payload_prot[2:0]   ), //i
+    .io_axi_r_valid            (plluDebugBridge_1_io_axi_r_valid              ), //o
+    .io_axi_r_ready            (mmioDecoder_1_io_slv_1_r_ready                ), //i
+    .io_axi_r_payload_data     (plluDebugBridge_1_io_axi_r_payload_data[31:0] ), //o
+    .io_axi_r_payload_resp     (plluDebugBridge_1_io_axi_r_payload_resp[1:0]  ), //o
+    .io_debugAddr              (plluDebugBridge_1_io_debugAddr[10:0]          ), //o
+    .io_debugWrData            (plluDebugBridge_1_io_debugWrData[31:0]        ), //o
+    .io_debugWrEn              (plluDebugBridge_1_io_debugWrEn                ), //o
+    .io_debugRdData            (plluCluster_1_io_debugRdData[31:0]            ), //i
+    .clk_core                  (clk_core                                      ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1                     )  //i
   );
   AxiCdcBridge axiCdcBridge_1 (
     .io_axiIn_aw_valid         (1'b0                                         ), //i
@@ -1774,143 +1717,111 @@ module PlluSocCore (
     .io_axiOut_r_payload_data  (32'h0                                        ), //i
     .io_axiOut_r_payload_resp  (2'b00                                        ), //i
     .clk_core                  (clk_core                                     ), //i
-    .resetRaw                  (resetRaw                                     )  //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1                    )  //i
   );
   UartCtrl uartCtrl_1 (
-    .io_axi_aw_valid        (mmioDecoder_1_io_slv_6_aw_valid            ), //i
-    .io_axi_aw_ready        (uartCtrl_1_io_axi_aw_ready                 ), //o
-    .io_axi_aw_payload_addr (uartCtrl_1_io_axi_aw_payload_addr[7:0]     ), //i
-    .io_axi_aw_payload_prot (mmioDecoder_1_io_slv_6_aw_payload_prot[2:0]), //i
-    .io_axi_w_valid         (mmioDecoder_1_io_slv_6_w_valid             ), //i
-    .io_axi_w_ready         (uartCtrl_1_io_axi_w_ready                  ), //o
-    .io_axi_w_payload_data  (mmioDecoder_1_io_slv_6_w_payload_data[31:0]), //i
-    .io_axi_w_payload_strb  (mmioDecoder_1_io_slv_6_w_payload_strb[3:0] ), //i
-    .io_axi_b_valid         (uartCtrl_1_io_axi_b_valid                  ), //o
-    .io_axi_b_ready         (mmioDecoder_1_io_slv_6_b_ready             ), //i
-    .io_axi_b_payload_resp  (uartCtrl_1_io_axi_b_payload_resp[1:0]      ), //o
-    .io_axi_ar_valid        (mmioDecoder_1_io_slv_6_ar_valid            ), //i
-    .io_axi_ar_ready        (uartCtrl_1_io_axi_ar_ready                 ), //o
-    .io_axi_ar_payload_addr (uartCtrl_1_io_axi_ar_payload_addr[7:0]     ), //i
-    .io_axi_ar_payload_prot (mmioDecoder_1_io_slv_6_ar_payload_prot[2:0]), //i
-    .io_axi_r_valid         (uartCtrl_1_io_axi_r_valid                  ), //o
-    .io_axi_r_ready         (mmioDecoder_1_io_slv_6_r_ready             ), //i
-    .io_axi_r_payload_data  (uartCtrl_1_io_axi_r_payload_data[31:0]     ), //o
-    .io_axi_r_payload_resp  (uartCtrl_1_io_axi_r_payload_resp[1:0]      ), //o
-    .io_uart_tx             (uartCtrl_1_io_uart_tx                      ), //o
-    .io_uart_rx             (io_uartRx                                  ), //i
-    .io_irq                 (uartCtrl_1_io_irq                          ), //o
-    .clk_core               (clk_core                                   ), //i
-    .resetRaw               (resetRaw                                   )  //i
+    .io_axi_aw_valid           (mmioDecoder_1_io_slv_5_aw_valid            ), //i
+    .io_axi_aw_ready           (uartCtrl_1_io_axi_aw_ready                 ), //o
+    .io_axi_aw_payload_addr    (uartCtrl_1_io_axi_aw_payload_addr[7:0]     ), //i
+    .io_axi_aw_payload_prot    (mmioDecoder_1_io_slv_5_aw_payload_prot[2:0]), //i
+    .io_axi_w_valid            (mmioDecoder_1_io_slv_5_w_valid             ), //i
+    .io_axi_w_ready            (uartCtrl_1_io_axi_w_ready                  ), //o
+    .io_axi_w_payload_data     (mmioDecoder_1_io_slv_5_w_payload_data[31:0]), //i
+    .io_axi_w_payload_strb     (mmioDecoder_1_io_slv_5_w_payload_strb[3:0] ), //i
+    .io_axi_b_valid            (uartCtrl_1_io_axi_b_valid                  ), //o
+    .io_axi_b_ready            (mmioDecoder_1_io_slv_5_b_ready             ), //i
+    .io_axi_b_payload_resp     (uartCtrl_1_io_axi_b_payload_resp[1:0]      ), //o
+    .io_axi_ar_valid           (mmioDecoder_1_io_slv_5_ar_valid            ), //i
+    .io_axi_ar_ready           (uartCtrl_1_io_axi_ar_ready                 ), //o
+    .io_axi_ar_payload_addr    (uartCtrl_1_io_axi_ar_payload_addr[7:0]     ), //i
+    .io_axi_ar_payload_prot    (mmioDecoder_1_io_slv_5_ar_payload_prot[2:0]), //i
+    .io_axi_r_valid            (uartCtrl_1_io_axi_r_valid                  ), //o
+    .io_axi_r_ready            (mmioDecoder_1_io_slv_5_r_ready             ), //i
+    .io_axi_r_payload_data     (uartCtrl_1_io_axi_r_payload_data[31:0]     ), //o
+    .io_axi_r_payload_resp     (uartCtrl_1_io_axi_r_payload_resp[1:0]      ), //o
+    .io_uart_tx                (uartCtrl_1_io_uart_tx                      ), //o
+    .io_uart_rx                (io_uartRx                                  ), //i
+    .io_irq                    (uartCtrl_1_io_irq                          ), //o
+    .clk_core                  (clk_core                                   ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1                  )  //i
   );
   GpioCtrl gpioCtrl_1 (
-    .io_axi_aw_valid        (mmioDecoder_1_io_slv_7_aw_valid            ), //i
-    .io_axi_aw_ready        (gpioCtrl_1_io_axi_aw_ready                 ), //o
-    .io_axi_aw_payload_addr (gpioCtrl_1_io_axi_aw_payload_addr[7:0]     ), //i
-    .io_axi_aw_payload_prot (mmioDecoder_1_io_slv_7_aw_payload_prot[2:0]), //i
-    .io_axi_w_valid         (mmioDecoder_1_io_slv_7_w_valid             ), //i
-    .io_axi_w_ready         (gpioCtrl_1_io_axi_w_ready                  ), //o
-    .io_axi_w_payload_data  (mmioDecoder_1_io_slv_7_w_payload_data[31:0]), //i
-    .io_axi_w_payload_strb  (mmioDecoder_1_io_slv_7_w_payload_strb[3:0] ), //i
-    .io_axi_b_valid         (gpioCtrl_1_io_axi_b_valid                  ), //o
-    .io_axi_b_ready         (mmioDecoder_1_io_slv_7_b_ready             ), //i
-    .io_axi_b_payload_resp  (gpioCtrl_1_io_axi_b_payload_resp[1:0]      ), //o
-    .io_axi_ar_valid        (mmioDecoder_1_io_slv_7_ar_valid            ), //i
-    .io_axi_ar_ready        (gpioCtrl_1_io_axi_ar_ready                 ), //o
-    .io_axi_ar_payload_addr (gpioCtrl_1_io_axi_ar_payload_addr[7:0]     ), //i
-    .io_axi_ar_payload_prot (mmioDecoder_1_io_slv_7_ar_payload_prot[2:0]), //i
-    .io_axi_r_valid         (gpioCtrl_1_io_axi_r_valid                  ), //o
-    .io_axi_r_ready         (mmioDecoder_1_io_slv_7_r_ready             ), //i
-    .io_axi_r_payload_data  (gpioCtrl_1_io_axi_r_payload_data[31:0]     ), //o
-    .io_axi_r_payload_resp  (gpioCtrl_1_io_axi_r_payload_resp[1:0]      ), //o
-    .io_gpio_out            (gpioCtrl_1_io_gpio_out[2:0]                ), //o
-    .io_gpio_in             (gpioCtrl_1_io_gpio_in[1:0]                 ), //i
-    .io_temp_adc            (16'h0                                      ), //i
-    .io_temp_out            (gpioCtrl_1_io_temp_out[15:0]               ), //o
-    .clk_core               (clk_core                                   ), //i
-    .resetRaw               (resetRaw                                   )  //i
+    .io_axi_aw_valid           (mmioDecoder_1_io_slv_6_aw_valid            ), //i
+    .io_axi_aw_ready           (gpioCtrl_1_io_axi_aw_ready                 ), //o
+    .io_axi_aw_payload_addr    (gpioCtrl_1_io_axi_aw_payload_addr[7:0]     ), //i
+    .io_axi_aw_payload_prot    (mmioDecoder_1_io_slv_6_aw_payload_prot[2:0]), //i
+    .io_axi_w_valid            (mmioDecoder_1_io_slv_6_w_valid             ), //i
+    .io_axi_w_ready            (gpioCtrl_1_io_axi_w_ready                  ), //o
+    .io_axi_w_payload_data     (mmioDecoder_1_io_slv_6_w_payload_data[31:0]), //i
+    .io_axi_w_payload_strb     (mmioDecoder_1_io_slv_6_w_payload_strb[3:0] ), //i
+    .io_axi_b_valid            (gpioCtrl_1_io_axi_b_valid                  ), //o
+    .io_axi_b_ready            (mmioDecoder_1_io_slv_6_b_ready             ), //i
+    .io_axi_b_payload_resp     (gpioCtrl_1_io_axi_b_payload_resp[1:0]      ), //o
+    .io_axi_ar_valid           (mmioDecoder_1_io_slv_6_ar_valid            ), //i
+    .io_axi_ar_ready           (gpioCtrl_1_io_axi_ar_ready                 ), //o
+    .io_axi_ar_payload_addr    (gpioCtrl_1_io_axi_ar_payload_addr[7:0]     ), //i
+    .io_axi_ar_payload_prot    (mmioDecoder_1_io_slv_6_ar_payload_prot[2:0]), //i
+    .io_axi_r_valid            (gpioCtrl_1_io_axi_r_valid                  ), //o
+    .io_axi_r_ready            (mmioDecoder_1_io_slv_6_r_ready             ), //i
+    .io_axi_r_payload_data     (gpioCtrl_1_io_axi_r_payload_data[31:0]     ), //o
+    .io_axi_r_payload_resp     (gpioCtrl_1_io_axi_r_payload_resp[1:0]      ), //o
+    .io_gpio_out               (gpioCtrl_1_io_gpio_out[2:0]                ), //o
+    .io_gpio_in                (gpioCtrl_1_io_gpio_in[1:0]                 ), //i
+    .io_temp_adc               (16'h0                                      ), //i
+    .io_temp_out               (gpioCtrl_1_io_temp_out[15:0]               ), //o
+    .clk_core                  (clk_core                                   ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1                  )  //i
   );
   TimerCtrl timerCtrl_1 (
-    .io_axi_aw_valid        (mmioDecoder_1_io_slv_9_aw_valid            ), //i
-    .io_axi_aw_ready        (timerCtrl_1_io_axi_aw_ready                ), //o
-    .io_axi_aw_payload_addr (timerCtrl_1_io_axi_aw_payload_addr[7:0]    ), //i
-    .io_axi_aw_payload_prot (mmioDecoder_1_io_slv_9_aw_payload_prot[2:0]), //i
-    .io_axi_w_valid         (mmioDecoder_1_io_slv_9_w_valid             ), //i
-    .io_axi_w_ready         (timerCtrl_1_io_axi_w_ready                 ), //o
-    .io_axi_w_payload_data  (mmioDecoder_1_io_slv_9_w_payload_data[31:0]), //i
-    .io_axi_w_payload_strb  (mmioDecoder_1_io_slv_9_w_payload_strb[3:0] ), //i
-    .io_axi_b_valid         (timerCtrl_1_io_axi_b_valid                 ), //o
-    .io_axi_b_ready         (mmioDecoder_1_io_slv_9_b_ready             ), //i
-    .io_axi_b_payload_resp  (timerCtrl_1_io_axi_b_payload_resp[1:0]     ), //o
-    .io_axi_ar_valid        (mmioDecoder_1_io_slv_9_ar_valid            ), //i
-    .io_axi_ar_ready        (timerCtrl_1_io_axi_ar_ready                ), //o
-    .io_axi_ar_payload_addr (timerCtrl_1_io_axi_ar_payload_addr[7:0]    ), //i
-    .io_axi_ar_payload_prot (mmioDecoder_1_io_slv_9_ar_payload_prot[2:0]), //i
-    .io_axi_r_valid         (timerCtrl_1_io_axi_r_valid                 ), //o
-    .io_axi_r_ready         (mmioDecoder_1_io_slv_9_r_ready             ), //i
-    .io_axi_r_payload_data  (timerCtrl_1_io_axi_r_payload_data[31:0]    ), //o
-    .io_axi_r_payload_resp  (timerCtrl_1_io_axi_r_payload_resp[1:0]     ), //o
-    .io_irq                 (timerCtrl_1_io_irq                         ), //o
-    .clk_core               (clk_core                                   ), //i
-    .resetRaw               (resetRaw                                   )  //i
-  );
-  SdController sdController_1 (
-    .io_axi_aw_valid        (mmioDecoder_1_io_slv_4_aw_valid            ), //i
-    .io_axi_aw_ready        (sdController_1_io_axi_aw_ready             ), //o
-    .io_axi_aw_payload_addr (sdController_1_io_axi_aw_payload_addr[7:0] ), //i
-    .io_axi_aw_payload_prot (mmioDecoder_1_io_slv_4_aw_payload_prot[2:0]), //i
-    .io_axi_w_valid         (mmioDecoder_1_io_slv_4_w_valid             ), //i
-    .io_axi_w_ready         (sdController_1_io_axi_w_ready              ), //o
-    .io_axi_w_payload_data  (mmioDecoder_1_io_slv_4_w_payload_data[31:0]), //i
-    .io_axi_w_payload_strb  (mmioDecoder_1_io_slv_4_w_payload_strb[3:0] ), //i
-    .io_axi_b_valid         (sdController_1_io_axi_b_valid              ), //o
-    .io_axi_b_ready         (mmioDecoder_1_io_slv_4_b_ready             ), //i
-    .io_axi_b_payload_resp  (sdController_1_io_axi_b_payload_resp[1:0]  ), //o
-    .io_axi_ar_valid        (mmioDecoder_1_io_slv_4_ar_valid            ), //i
-    .io_axi_ar_ready        (sdController_1_io_axi_ar_ready             ), //o
-    .io_axi_ar_payload_addr (sdController_1_io_axi_ar_payload_addr[7:0] ), //i
-    .io_axi_ar_payload_prot (mmioDecoder_1_io_slv_4_ar_payload_prot[2:0]), //i
-    .io_axi_r_valid         (sdController_1_io_axi_r_valid              ), //o
-    .io_axi_r_ready         (mmioDecoder_1_io_slv_4_r_ready             ), //i
-    .io_axi_r_payload_data  (sdController_1_io_axi_r_payload_data[31:0] ), //o
-    .io_axi_r_payload_resp  (sdController_1_io_axi_r_payload_resp[1:0]  ), //o
-    .io_sd_clk              (sdController_1_io_sd_clk                   ), //o
-    .io_sd_cmd_out          (sdController_1_io_sd_cmd_out               ), //o
-    .io_sd_cmd_in           (io_sd_cmdIn                                ), //i
-    .io_sd_cmd_oe           (sdController_1_io_sd_cmd_oe                ), //o
-    .io_sd_dat_out          (sdController_1_io_sd_dat_out[3:0]          ), //o
-    .io_sd_dat_in           (io_sd_datIn[3:0]                           ), //i
-    .io_sd_dat_oe           (sdController_1_io_sd_dat_oe                ), //o
-    .io_sd_card_detect      (io_sd_cardDet                              ), //i
-    .io_irq                 (sdController_1_io_irq                      ), //o
-    .clk_core               (clk_core                                   ), //i
-    .resetRaw               (resetRaw                                   )  //i
+    .io_axi_aw_valid           (mmioDecoder_1_io_slv_8_aw_valid            ), //i
+    .io_axi_aw_ready           (timerCtrl_1_io_axi_aw_ready                ), //o
+    .io_axi_aw_payload_addr    (timerCtrl_1_io_axi_aw_payload_addr[7:0]    ), //i
+    .io_axi_aw_payload_prot    (mmioDecoder_1_io_slv_8_aw_payload_prot[2:0]), //i
+    .io_axi_w_valid            (mmioDecoder_1_io_slv_8_w_valid             ), //i
+    .io_axi_w_ready            (timerCtrl_1_io_axi_w_ready                 ), //o
+    .io_axi_w_payload_data     (mmioDecoder_1_io_slv_8_w_payload_data[31:0]), //i
+    .io_axi_w_payload_strb     (mmioDecoder_1_io_slv_8_w_payload_strb[3:0] ), //i
+    .io_axi_b_valid            (timerCtrl_1_io_axi_b_valid                 ), //o
+    .io_axi_b_ready            (mmioDecoder_1_io_slv_8_b_ready             ), //i
+    .io_axi_b_payload_resp     (timerCtrl_1_io_axi_b_payload_resp[1:0]     ), //o
+    .io_axi_ar_valid           (mmioDecoder_1_io_slv_8_ar_valid            ), //i
+    .io_axi_ar_ready           (timerCtrl_1_io_axi_ar_ready                ), //o
+    .io_axi_ar_payload_addr    (timerCtrl_1_io_axi_ar_payload_addr[7:0]    ), //i
+    .io_axi_ar_payload_prot    (mmioDecoder_1_io_slv_8_ar_payload_prot[2:0]), //i
+    .io_axi_r_valid            (timerCtrl_1_io_axi_r_valid                 ), //o
+    .io_axi_r_ready            (mmioDecoder_1_io_slv_8_r_ready             ), //i
+    .io_axi_r_payload_data     (timerCtrl_1_io_axi_r_payload_data[31:0]    ), //o
+    .io_axi_r_payload_resp     (timerCtrl_1_io_axi_r_payload_resp[1:0]     ), //o
+    .io_irq                    (timerCtrl_1_io_irq                         ), //o
+    .clk_core                  (clk_core                                   ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1                  )  //i
   );
   SpiFlashCtrl spiFlashCtrl_1 (
-    .io_axi_aw_valid        (mmioDecoder_1_io_slv_5_aw_valid            ), //i
-    .io_axi_aw_ready        (spiFlashCtrl_1_io_axi_aw_ready             ), //o
-    .io_axi_aw_payload_addr (spiFlashCtrl_1_io_axi_aw_payload_addr[7:0] ), //i
-    .io_axi_aw_payload_prot (mmioDecoder_1_io_slv_5_aw_payload_prot[2:0]), //i
-    .io_axi_w_valid         (mmioDecoder_1_io_slv_5_w_valid             ), //i
-    .io_axi_w_ready         (spiFlashCtrl_1_io_axi_w_ready              ), //o
-    .io_axi_w_payload_data  (mmioDecoder_1_io_slv_5_w_payload_data[31:0]), //i
-    .io_axi_w_payload_strb  (mmioDecoder_1_io_slv_5_w_payload_strb[3:0] ), //i
-    .io_axi_b_valid         (spiFlashCtrl_1_io_axi_b_valid              ), //o
-    .io_axi_b_ready         (mmioDecoder_1_io_slv_5_b_ready             ), //i
-    .io_axi_b_payload_resp  (spiFlashCtrl_1_io_axi_b_payload_resp[1:0]  ), //o
-    .io_axi_ar_valid        (mmioDecoder_1_io_slv_5_ar_valid            ), //i
-    .io_axi_ar_ready        (spiFlashCtrl_1_io_axi_ar_ready             ), //o
-    .io_axi_ar_payload_addr (spiFlashCtrl_1_io_axi_ar_payload_addr[7:0] ), //i
-    .io_axi_ar_payload_prot (mmioDecoder_1_io_slv_5_ar_payload_prot[2:0]), //i
-    .io_axi_r_valid         (spiFlashCtrl_1_io_axi_r_valid              ), //o
-    .io_axi_r_ready         (mmioDecoder_1_io_slv_5_r_ready             ), //i
-    .io_axi_r_payload_data  (spiFlashCtrl_1_io_axi_r_payload_data[31:0] ), //o
-    .io_axi_r_payload_resp  (spiFlashCtrl_1_io_axi_r_payload_resp[1:0]  ), //o
-    .io_spi_clk             (spiFlashCtrl_1_io_spi_clk                  ), //o
-    .io_spi_mosi            (spiFlashCtrl_1_io_spi_mosi                 ), //o
-    .io_spi_miso            (io_spi_miso                                ), //i
-    .io_spi_cs_n            (spiFlashCtrl_1_io_spi_cs_n                 ), //o
-    .clk_core               (clk_core                                   ), //i
-    .resetRaw               (resetRaw                                   )  //i
+    .io_axi_aw_valid           (mmioDecoder_1_io_slv_4_aw_valid            ), //i
+    .io_axi_aw_ready           (spiFlashCtrl_1_io_axi_aw_ready             ), //o
+    .io_axi_aw_payload_addr    (spiFlashCtrl_1_io_axi_aw_payload_addr[7:0] ), //i
+    .io_axi_aw_payload_prot    (mmioDecoder_1_io_slv_4_aw_payload_prot[2:0]), //i
+    .io_axi_w_valid            (mmioDecoder_1_io_slv_4_w_valid             ), //i
+    .io_axi_w_ready            (spiFlashCtrl_1_io_axi_w_ready              ), //o
+    .io_axi_w_payload_data     (mmioDecoder_1_io_slv_4_w_payload_data[31:0]), //i
+    .io_axi_w_payload_strb     (mmioDecoder_1_io_slv_4_w_payload_strb[3:0] ), //i
+    .io_axi_b_valid            (spiFlashCtrl_1_io_axi_b_valid              ), //o
+    .io_axi_b_ready            (mmioDecoder_1_io_slv_4_b_ready             ), //i
+    .io_axi_b_payload_resp     (spiFlashCtrl_1_io_axi_b_payload_resp[1:0]  ), //o
+    .io_axi_ar_valid           (mmioDecoder_1_io_slv_4_ar_valid            ), //i
+    .io_axi_ar_ready           (spiFlashCtrl_1_io_axi_ar_ready             ), //o
+    .io_axi_ar_payload_addr    (spiFlashCtrl_1_io_axi_ar_payload_addr[7:0] ), //i
+    .io_axi_ar_payload_prot    (mmioDecoder_1_io_slv_4_ar_payload_prot[2:0]), //i
+    .io_axi_r_valid            (spiFlashCtrl_1_io_axi_r_valid              ), //o
+    .io_axi_r_ready            (mmioDecoder_1_io_slv_4_r_ready             ), //i
+    .io_axi_r_payload_data     (spiFlashCtrl_1_io_axi_r_payload_data[31:0] ), //o
+    .io_axi_r_payload_resp     (spiFlashCtrl_1_io_axi_r_payload_resp[1:0]  ), //o
+    .io_spi_clk                (spiFlashCtrl_1_io_spi_clk                  ), //o
+    .io_spi_mosi               (spiFlashCtrl_1_io_spi_mosi                 ), //o
+    .io_spi_miso               (io_spi_miso                                ), //i
+    .io_spi_cs_n               (spiFlashCtrl_1_io_spi_cs_n                 ), //o
+    .clk_core                  (clk_core                                   ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1                  )  //i
   );
   TempAlert tempAlert_1 (
     .io_temp_adc  (gpioCtrl_1_io_temp_out[15:0]       ), //i
@@ -1918,62 +1829,62 @@ module PlluSocCore (
     .io_alert     (tempAlert_1_io_alert               )  //o
   );
   PlluL2Bridge l2Bridge (
-    .io_plluReq_0    (plluCluster_1_io_l2Req_0          ), //i
-    .io_plluReq_1    (plluCluster_1_io_l2Req_1          ), //i
-    .io_plluReq_2    (plluCluster_1_io_l2Req_2          ), //i
-    .io_plluReq_3    (plluCluster_1_io_l2Req_3          ), //i
-    .io_plluReq_4    (plluCluster_1_io_l2Req_4          ), //i
-    .io_plluReq_5    (plluCluster_1_io_l2Req_5          ), //i
-    .io_plluReq_6    (plluCluster_1_io_l2Req_6          ), //i
-    .io_plluReq_7    (plluCluster_1_io_l2Req_7          ), //i
-    .io_plluWr_0     (plluCluster_1_io_l2Wr_0           ), //i
-    .io_plluWr_1     (plluCluster_1_io_l2Wr_1           ), //i
-    .io_plluWr_2     (plluCluster_1_io_l2Wr_2           ), //i
-    .io_plluWr_3     (plluCluster_1_io_l2Wr_3           ), //i
-    .io_plluWr_4     (plluCluster_1_io_l2Wr_4           ), //i
-    .io_plluWr_5     (plluCluster_1_io_l2Wr_5           ), //i
-    .io_plluWr_6     (plluCluster_1_io_l2Wr_6           ), //i
-    .io_plluWr_7     (plluCluster_1_io_l2Wr_7           ), //i
-    .io_plluAddr_0   (plluCluster_1_io_l2Addr_0[22:0]   ), //i
-    .io_plluAddr_1   (plluCluster_1_io_l2Addr_1[22:0]   ), //i
-    .io_plluAddr_2   (plluCluster_1_io_l2Addr_2[22:0]   ), //i
-    .io_plluAddr_3   (plluCluster_1_io_l2Addr_3[22:0]   ), //i
-    .io_plluAddr_4   (plluCluster_1_io_l2Addr_4[22:0]   ), //i
-    .io_plluAddr_5   (plluCluster_1_io_l2Addr_5[22:0]   ), //i
-    .io_plluAddr_6   (plluCluster_1_io_l2Addr_6[22:0]   ), //i
-    .io_plluAddr_7   (plluCluster_1_io_l2Addr_7[22:0]   ), //i
-    .io_plluWrData_0 (plluCluster_1_io_l2WrData_0[127:0]), //i
-    .io_plluWrData_1 (plluCluster_1_io_l2WrData_1[127:0]), //i
-    .io_plluWrData_2 (plluCluster_1_io_l2WrData_2[127:0]), //i
-    .io_plluWrData_3 (plluCluster_1_io_l2WrData_3[127:0]), //i
-    .io_plluWrData_4 (plluCluster_1_io_l2WrData_4[127:0]), //i
-    .io_plluWrData_5 (plluCluster_1_io_l2WrData_5[127:0]), //i
-    .io_plluWrData_6 (plluCluster_1_io_l2WrData_6[127:0]), //i
-    .io_plluWrData_7 (plluCluster_1_io_l2WrData_7[127:0]), //i
-    .io_plluRdData_0 (l2Bridge_io_plluRdData_0[127:0]   ), //o
-    .io_plluRdData_1 (l2Bridge_io_plluRdData_1[127:0]   ), //o
-    .io_plluRdData_2 (l2Bridge_io_plluRdData_2[127:0]   ), //o
-    .io_plluRdData_3 (l2Bridge_io_plluRdData_3[127:0]   ), //o
-    .io_plluRdData_4 (l2Bridge_io_plluRdData_4[127:0]   ), //o
-    .io_plluRdData_5 (l2Bridge_io_plluRdData_5[127:0]   ), //o
-    .io_plluRdData_6 (l2Bridge_io_plluRdData_6[127:0]   ), //o
-    .io_plluRdData_7 (l2Bridge_io_plluRdData_7[127:0]   ), //o
-    .io_plluGrant_0  (l2Bridge_io_plluGrant_0           ), //o
-    .io_plluGrant_1  (l2Bridge_io_plluGrant_1           ), //o
-    .io_plluGrant_2  (l2Bridge_io_plluGrant_2           ), //o
-    .io_plluGrant_3  (l2Bridge_io_plluGrant_3           ), //o
-    .io_plluGrant_4  (l2Bridge_io_plluGrant_4           ), //o
-    .io_plluGrant_5  (l2Bridge_io_plluGrant_5           ), //o
-    .io_plluGrant_6  (l2Bridge_io_plluGrant_6           ), //o
-    .io_plluGrant_7  (l2Bridge_io_plluGrant_7           ), //o
-    .io_l2Req        (l2Bridge_io_l2Req                 ), //o
-    .io_l2Wr         (l2Bridge_io_l2Wr                  ), //o
-    .io_l2Addr       (l2Bridge_io_l2Addr[22:0]          ), //o
-    .io_l2WrData     (l2Bridge_io_l2WrData[127:0]       ), //o
-    .io_l2RdData     (l2Sram_1_io_plluRdData[127:0]     ), //i
-    .io_l2Grant      (l2Sram_1_io_plluGrant             ), //i
-    .clk_core        (clk_core                          ), //i
-    .resetRaw        (resetRaw                          )  //i
+    .io_plluReq_0              (plluCluster_1_io_l2Req_0          ), //i
+    .io_plluReq_1              (plluCluster_1_io_l2Req_1          ), //i
+    .io_plluReq_2              (plluCluster_1_io_l2Req_2          ), //i
+    .io_plluReq_3              (plluCluster_1_io_l2Req_3          ), //i
+    .io_plluReq_4              (plluCluster_1_io_l2Req_4          ), //i
+    .io_plluReq_5              (plluCluster_1_io_l2Req_5          ), //i
+    .io_plluReq_6              (plluCluster_1_io_l2Req_6          ), //i
+    .io_plluReq_7              (plluCluster_1_io_l2Req_7          ), //i
+    .io_plluWr_0               (plluCluster_1_io_l2Wr_0           ), //i
+    .io_plluWr_1               (plluCluster_1_io_l2Wr_1           ), //i
+    .io_plluWr_2               (plluCluster_1_io_l2Wr_2           ), //i
+    .io_plluWr_3               (plluCluster_1_io_l2Wr_3           ), //i
+    .io_plluWr_4               (plluCluster_1_io_l2Wr_4           ), //i
+    .io_plluWr_5               (plluCluster_1_io_l2Wr_5           ), //i
+    .io_plluWr_6               (plluCluster_1_io_l2Wr_6           ), //i
+    .io_plluWr_7               (plluCluster_1_io_l2Wr_7           ), //i
+    .io_plluAddr_0             (plluCluster_1_io_l2Addr_0[22:0]   ), //i
+    .io_plluAddr_1             (plluCluster_1_io_l2Addr_1[22:0]   ), //i
+    .io_plluAddr_2             (plluCluster_1_io_l2Addr_2[22:0]   ), //i
+    .io_plluAddr_3             (plluCluster_1_io_l2Addr_3[22:0]   ), //i
+    .io_plluAddr_4             (plluCluster_1_io_l2Addr_4[22:0]   ), //i
+    .io_plluAddr_5             (plluCluster_1_io_l2Addr_5[22:0]   ), //i
+    .io_plluAddr_6             (plluCluster_1_io_l2Addr_6[22:0]   ), //i
+    .io_plluAddr_7             (plluCluster_1_io_l2Addr_7[22:0]   ), //i
+    .io_plluWrData_0           (plluCluster_1_io_l2WrData_0[127:0]), //i
+    .io_plluWrData_1           (plluCluster_1_io_l2WrData_1[127:0]), //i
+    .io_plluWrData_2           (plluCluster_1_io_l2WrData_2[127:0]), //i
+    .io_plluWrData_3           (plluCluster_1_io_l2WrData_3[127:0]), //i
+    .io_plluWrData_4           (plluCluster_1_io_l2WrData_4[127:0]), //i
+    .io_plluWrData_5           (plluCluster_1_io_l2WrData_5[127:0]), //i
+    .io_plluWrData_6           (plluCluster_1_io_l2WrData_6[127:0]), //i
+    .io_plluWrData_7           (plluCluster_1_io_l2WrData_7[127:0]), //i
+    .io_plluRdData_0           (l2Bridge_io_plluRdData_0[127:0]   ), //o
+    .io_plluRdData_1           (l2Bridge_io_plluRdData_1[127:0]   ), //o
+    .io_plluRdData_2           (l2Bridge_io_plluRdData_2[127:0]   ), //o
+    .io_plluRdData_3           (l2Bridge_io_plluRdData_3[127:0]   ), //o
+    .io_plluRdData_4           (l2Bridge_io_plluRdData_4[127:0]   ), //o
+    .io_plluRdData_5           (l2Bridge_io_plluRdData_5[127:0]   ), //o
+    .io_plluRdData_6           (l2Bridge_io_plluRdData_6[127:0]   ), //o
+    .io_plluRdData_7           (l2Bridge_io_plluRdData_7[127:0]   ), //o
+    .io_plluGrant_0            (l2Bridge_io_plluGrant_0           ), //o
+    .io_plluGrant_1            (l2Bridge_io_plluGrant_1           ), //o
+    .io_plluGrant_2            (l2Bridge_io_plluGrant_2           ), //o
+    .io_plluGrant_3            (l2Bridge_io_plluGrant_3           ), //o
+    .io_plluGrant_4            (l2Bridge_io_plluGrant_4           ), //o
+    .io_plluGrant_5            (l2Bridge_io_plluGrant_5           ), //o
+    .io_plluGrant_6            (l2Bridge_io_plluGrant_6           ), //o
+    .io_plluGrant_7            (l2Bridge_io_plluGrant_7           ), //o
+    .io_l2Req                  (l2Bridge_io_l2Req                 ), //o
+    .io_l2Wr                   (l2Bridge_io_l2Wr                  ), //o
+    .io_l2Addr                 (l2Bridge_io_l2Addr[22:0]          ), //o
+    .io_l2WrData               (l2Bridge_io_l2WrData[127:0]       ), //o
+    .io_l2RdData               (l2Sram_1_io_plluRdData[127:0]     ), //i
+    .io_l2Grant                (l2Sram_1_io_plluGrant             ), //i
+    .clk_core                  (clk_core                          ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1         )  //i
   );
   assign riscvSram_1_io_axi_aw_payload_addr = axiInterconnect_1_io_slv0_aw_payload_addr[16:0];
   assign riscvSram_1_io_axi_ar_payload_addr = axiInterconnect_1_io_slv0_ar_payload_addr[16:0];
@@ -1983,12 +1894,12 @@ module PlluSocCore (
   assign l2AxiAdapter_effAddr = (l2AxiAdapter_awGot ? l2AxiAdapter_awAddr : axiInterconnect_1_io_slv1_aw_payload_addr[22 : 0]);
   assign l2AxiAdapter_effData = (l2AxiAdapter_wGot ? l2AxiAdapter_wData : axiInterconnect_1_io_slv1_w_payload_data);
   assign l2AxiAdapter_effStrb = (l2AxiAdapter_wGot ? l2AxiAdapter_wStrb : axiInterconnect_1_io_slv1_w_payload_strb);
-  assign when_PlluSocCore_l148 = (l2AxiAdapter_doWrite && (! l2AxiAdapter_wrReqPending));
-  assign switch_PlluSocCore_l157 = l2AxiAdapter_effAddr[3 : 2];
-  assign when_PlluSocCore_l181 = (l2AxiAdapter_wrReqPending && l2Sram_1_io_rvGrant);
-  assign when_PlluSocCore_l189 = (l2AxiAdapter_wrBPending && axiInterconnect_1_io_slv1_b_ready);
-  assign when_PlluSocCore_l205 = (l2AxiAdapter_rIdle && axiInterconnect_1_io_slv1_ar_valid);
-  assign when_PlluSocCore_l213 = (l2AxiAdapter_rReqPending && l2Sram_1_io_rvGrant);
+  assign when_PlluSocCore_l144 = (l2AxiAdapter_doWrite && (! l2AxiAdapter_wrReqPending));
+  assign switch_PlluSocCore_l153 = l2AxiAdapter_effAddr[3 : 2];
+  assign when_PlluSocCore_l177 = (l2AxiAdapter_wrReqPending && l2Sram_1_io_rvGrant);
+  assign when_PlluSocCore_l185 = (l2AxiAdapter_wrBPending && axiInterconnect_1_io_slv1_b_ready);
+  assign when_PlluSocCore_l201 = (l2AxiAdapter_rIdle && axiInterconnect_1_io_slv1_ar_valid);
+  assign when_PlluSocCore_l209 = (l2AxiAdapter_rReqPending && l2Sram_1_io_rvGrant);
   always @(*) begin
     case(l2AxiAdapter_rWordSel)
       2'b00 : begin
@@ -2006,7 +1917,7 @@ module PlluSocCore (
     endcase
   end
 
-  assign when_PlluSocCore_l236 = (l2AxiAdapter_rDataValid && axiInterconnect_1_io_slv1_r_ready);
+  assign when_PlluSocCore_l232 = (l2AxiAdapter_rDataValid && axiInterconnect_1_io_slv1_r_ready);
   assign l2Sram_1_io_rvReq = (l2AxiAdapter_wrReqPending || l2AxiAdapter_rReqPending);
   assign l2Sram_1_io_rvAddr = (l2AxiAdapter_wrReqPending ? l2AxiAdapter_wrEffAddr : l2AxiAdapter_rAddr);
   assign io_rvDramAxi_aw_valid = axiInterconnect_1_io_slv2_aw_valid;
@@ -2032,12 +1943,12 @@ module PlluSocCore (
   assign dmaAxiSlave_writeOffset = dmaAxiSlave_effAddr[5 : 0];
   assign dmaAxiSlave_isBaseRegWrite = (dmaAxiSlave_doWrite && (((dmaAxiSlave_writeOffset == 6'h20) || (dmaAxiSlave_writeOffset == 6'h24)) || (dmaAxiSlave_writeOffset == 6'h28)));
   assign dmaController_1_io_baseRegSel = dmaAxiSlave_writeOffset[3 : 2];
-  assign when_PlluSocCore_l326 = (dmaAxiSlave_doWrite && (dmaAxiSlave_writeOffset == 6'h2c));
-  assign when_PlluSocCore_l341 = (dmaAxiSlave_bPending && mmioDecoder_1_io_slv_2_b_ready);
+  assign when_PlluSocCore_l322 = (dmaAxiSlave_doWrite && (dmaAxiSlave_writeOffset == 6'h2c));
+  assign when_PlluSocCore_l337 = (dmaAxiSlave_bPending && mmioDecoder_1_io_slv_2_b_ready);
   assign dmaAxiSlave_readOffset = mmioDecoder_1_io_slv_2_ar_payload_addr[5 : 0];
   always @(*) begin
     dmaController_1_io_clearTimeoutError = 1'b0;
-    if(when_PlluSocCore_l356) begin
+    if(when_PlluSocCore_l353) begin
       case(dmaAxiSlave_readOffset)
         6'h0 : begin
         end
@@ -2052,8 +1963,25 @@ module PlluSocCore (
     end
   end
 
-  assign when_PlluSocCore_l356 = (dmaAxiSlave_rIdle && mmioDecoder_1_io_slv_2_ar_valid);
-  assign when_PlluSocCore_l381 = (dmaAxiSlave_rValid && mmioDecoder_1_io_slv_2_r_ready);
+  always @(*) begin
+    dmaController_1_io_clearOverflowError = 1'b0;
+    if(when_PlluSocCore_l353) begin
+      case(dmaAxiSlave_readOffset)
+        6'h0 : begin
+        end
+        6'h04 : begin
+          dmaController_1_io_clearOverflowError = 1'b1;
+        end
+        6'h2c : begin
+        end
+        default : begin
+        end
+      endcase
+    end
+  end
+
+  assign when_PlluSocCore_l353 = (dmaAxiSlave_rIdle && mmioDecoder_1_io_slv_2_ar_valid);
+  assign when_PlluSocCore_l379 = (dmaAxiSlave_rValid && mmioDecoder_1_io_slv_2_r_ready);
   assign io_gbe_axi_aw_valid = mmioDecoder_1_io_slv_3_aw_valid;
   assign io_gbe_axi_aw_payload_addr = mmioDecoder_1_io_slv_3_aw_payload_addr;
   assign io_gbe_axi_aw_payload_prot = mmioDecoder_1_io_slv_3_aw_payload_prot;
@@ -2065,21 +1993,19 @@ module PlluSocCore (
   assign io_gbe_axi_ar_payload_addr = mmioDecoder_1_io_slv_3_ar_payload_addr;
   assign io_gbe_axi_ar_payload_prot = mmioDecoder_1_io_slv_3_ar_payload_prot;
   assign io_gbe_axi_r_ready = mmioDecoder_1_io_slv_3_r_ready;
-  assign sdController_1_io_axi_aw_payload_addr = mmioDecoder_1_io_slv_4_aw_payload_addr[7:0];
-  assign sdController_1_io_axi_ar_payload_addr = mmioDecoder_1_io_slv_4_ar_payload_addr[7:0];
-  assign spiFlashCtrl_1_io_axi_aw_payload_addr = mmioDecoder_1_io_slv_5_aw_payload_addr[7:0];
-  assign spiFlashCtrl_1_io_axi_ar_payload_addr = mmioDecoder_1_io_slv_5_ar_payload_addr[7:0];
-  assign uartCtrl_1_io_axi_aw_payload_addr = mmioDecoder_1_io_slv_6_aw_payload_addr[7:0];
-  assign uartCtrl_1_io_axi_ar_payload_addr = mmioDecoder_1_io_slv_6_ar_payload_addr[7:0];
+  assign spiFlashCtrl_1_io_axi_aw_payload_addr = mmioDecoder_1_io_slv_4_aw_payload_addr[7:0];
+  assign spiFlashCtrl_1_io_axi_ar_payload_addr = mmioDecoder_1_io_slv_4_ar_payload_addr[7:0];
+  assign uartCtrl_1_io_axi_aw_payload_addr = mmioDecoder_1_io_slv_5_aw_payload_addr[7:0];
+  assign uartCtrl_1_io_axi_ar_payload_addr = mmioDecoder_1_io_slv_5_ar_payload_addr[7:0];
   assign axiCdcBridge_1_io_rst_io = (! io_rst_io_n);
-  assign gpioCtrl_1_io_axi_aw_payload_addr = mmioDecoder_1_io_slv_7_aw_payload_addr[7:0];
-  assign gpioCtrl_1_io_axi_ar_payload_addr = mmioDecoder_1_io_slv_7_ar_payload_addr[7:0];
-  assign interruptCtrl_1_io_axi_aw_payload_addr = mmioDecoder_1_io_slv_8_aw_payload_addr[7:0];
-  assign interruptCtrl_1_io_axi_ar_payload_addr = mmioDecoder_1_io_slv_8_ar_payload_addr[7:0];
-  assign timerCtrl_1_io_axi_aw_payload_addr = mmioDecoder_1_io_slv_9_aw_payload_addr[7:0];
-  assign timerCtrl_1_io_axi_ar_payload_addr = mmioDecoder_1_io_slv_9_ar_payload_addr[7:0];
+  assign gpioCtrl_1_io_axi_aw_payload_addr = mmioDecoder_1_io_slv_6_aw_payload_addr[7:0];
+  assign gpioCtrl_1_io_axi_ar_payload_addr = mmioDecoder_1_io_slv_6_ar_payload_addr[7:0];
+  assign interruptCtrl_1_io_axi_aw_payload_addr = mmioDecoder_1_io_slv_7_aw_payload_addr[7:0];
+  assign interruptCtrl_1_io_axi_ar_payload_addr = mmioDecoder_1_io_slv_7_ar_payload_addr[7:0];
+  assign timerCtrl_1_io_axi_aw_payload_addr = mmioDecoder_1_io_slv_8_aw_payload_addr[7:0];
+  assign timerCtrl_1_io_axi_ar_payload_addr = mmioDecoder_1_io_slv_8_ar_payload_addr[7:0];
   assign plluAnyError = ((((((((|plluCluster_1_io_plluError_0) || (|plluCluster_1_io_plluError_1)) || (|plluCluster_1_io_plluError_2)) || (|plluCluster_1_io_plluError_3)) || (|plluCluster_1_io_plluError_4)) || (|plluCluster_1_io_plluError_5)) || (|plluCluster_1_io_plluError_6)) || (|plluCluster_1_io_plluError_7));
-  assign interruptCtrl_1_io_sources = {uartCtrl_1_io_irq,{plluAnyError,{timerCtrl_1_io_irq,{watchdog_1_io_timeout,{tempAlert_1_io_alert,{sdController_1_io_irq,{io_gbe_irq_tx,{io_gbe_irq_rx,dmaController_1_io_done}}}}}}}};
+  assign interruptCtrl_1_io_sources = {uartCtrl_1_io_irq,{plluAnyError,{timerCtrl_1_io_irq,{watchdog_1_io_timeout,{tempAlert_1_io_alert,{io_gbe_irq_tx,{io_gbe_irq_rx,dmaController_1_io_done}}}}}}};
   assign globalCtrl_1_io_chipStatus = {{30'h0,((((((((|plluCluster_1_io_plluError_0) || (|plluCluster_1_io_plluError_1)) || (|plluCluster_1_io_plluError_2)) || (|plluCluster_1_io_plluError_3)) || (|plluCluster_1_io_plluError_4)) || (|plluCluster_1_io_plluError_5)) || (|plluCluster_1_io_plluError_6)) || (|plluCluster_1_io_plluError_7))},(|plluCluster_1_io_plluBusy)};
   assign plluCluster_1_io_barrierReset = (|globalCtrl_1_io_plluStop);
   always @(*) begin
@@ -2115,68 +2041,68 @@ module PlluSocCore (
   assign plluCluster_1_io_dmaL1Addr_7 = dmaController_1_io_l1Addr[14:0];
   always @(*) begin
     dmaController_1_io_l1Grant = 1'b0;
-    if(when_PlluSocCore_l563) begin
+    if(when_PlluSocCore_l555) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_0;
     end
-    if(when_PlluSocCore_l563_1) begin
+    if(when_PlluSocCore_l555_1) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_1;
     end
-    if(when_PlluSocCore_l563_2) begin
+    if(when_PlluSocCore_l555_2) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_2;
     end
-    if(when_PlluSocCore_l563_3) begin
+    if(when_PlluSocCore_l555_3) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_3;
     end
-    if(when_PlluSocCore_l563_4) begin
+    if(when_PlluSocCore_l555_4) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_4;
     end
-    if(when_PlluSocCore_l563_5) begin
+    if(when_PlluSocCore_l555_5) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_5;
     end
-    if(when_PlluSocCore_l563_6) begin
+    if(when_PlluSocCore_l555_6) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_6;
     end
-    if(when_PlluSocCore_l563_7) begin
+    if(when_PlluSocCore_l555_7) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_7;
     end
   end
 
   always @(*) begin
     dmaController_1_io_l1RdData = 128'h0;
-    if(when_PlluSocCore_l563) begin
+    if(when_PlluSocCore_l555) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_0;
     end
-    if(when_PlluSocCore_l563_1) begin
+    if(when_PlluSocCore_l555_1) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_1;
     end
-    if(when_PlluSocCore_l563_2) begin
+    if(when_PlluSocCore_l555_2) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_2;
     end
-    if(when_PlluSocCore_l563_3) begin
+    if(when_PlluSocCore_l555_3) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_3;
     end
-    if(when_PlluSocCore_l563_4) begin
+    if(when_PlluSocCore_l555_4) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_4;
     end
-    if(when_PlluSocCore_l563_5) begin
+    if(when_PlluSocCore_l555_5) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_5;
     end
-    if(when_PlluSocCore_l563_6) begin
+    if(when_PlluSocCore_l555_6) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_6;
     end
-    if(when_PlluSocCore_l563_7) begin
+    if(when_PlluSocCore_l555_7) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_7;
     end
   end
 
-  assign when_PlluSocCore_l563 = (dmaController_1_io_plluId == 6'h0);
-  assign when_PlluSocCore_l563_1 = (dmaController_1_io_plluId == 6'h01);
-  assign when_PlluSocCore_l563_2 = (dmaController_1_io_plluId == 6'h02);
-  assign when_PlluSocCore_l563_3 = (dmaController_1_io_plluId == 6'h03);
-  assign when_PlluSocCore_l563_4 = (dmaController_1_io_plluId == 6'h04);
-  assign when_PlluSocCore_l563_5 = (dmaController_1_io_plluId == 6'h05);
-  assign when_PlluSocCore_l563_6 = (dmaController_1_io_plluId == 6'h06);
-  assign when_PlluSocCore_l563_7 = (dmaController_1_io_plluId == 6'h07);
+  assign when_PlluSocCore_l555 = (dmaController_1_io_plluId == 6'h0);
+  assign when_PlluSocCore_l555_1 = (dmaController_1_io_plluId == 6'h01);
+  assign when_PlluSocCore_l555_2 = (dmaController_1_io_plluId == 6'h02);
+  assign when_PlluSocCore_l555_3 = (dmaController_1_io_plluId == 6'h03);
+  assign when_PlluSocCore_l555_4 = (dmaController_1_io_plluId == 6'h04);
+  assign when_PlluSocCore_l555_5 = (dmaController_1_io_plluId == 6'h05);
+  assign when_PlluSocCore_l555_6 = (dmaController_1_io_plluId == 6'h06);
+  assign when_PlluSocCore_l555_7 = (dmaController_1_io_plluId == 6'h07);
   assign io_dram_req = dmaController_1_io_dramReq;
   assign io_dram_wr = dmaController_1_io_dramWr;
   assign io_dram_addr = dmaController_1_io_dramAddr;
@@ -2185,16 +2111,11 @@ module PlluSocCore (
   assign io_led = gpioCtrl_1_io_gpio_out;
   assign gpioCtrl_1_io_gpio_in = io_gpioIn[1 : 0];
   assign io_gpioOut = {5'd0, gpioCtrl_1_io_gpio_out};
-  assign io_sd_clk = sdController_1_io_sd_clk;
-  assign io_sd_cmdOut = sdController_1_io_sd_cmd_out;
-  assign io_sd_cmdOe = sdController_1_io_sd_cmd_oe;
-  assign io_sd_datOut = sdController_1_io_sd_dat_out;
-  assign io_sd_datOe = sdController_1_io_sd_dat_oe;
   assign io_spi_clk = spiFlashCtrl_1_io_spi_clk;
   assign io_spi_mosi = spiFlashCtrl_1_io_spi_mosi;
   assign io_spi_csN = spiFlashCtrl_1_io_spi_cs_n;
-  always @(posedge clk_core or posedge resetRaw) begin
-    if(resetRaw) begin
+  always @(posedge clk_core) begin
+    if(syncResetArea_syncReset_1) begin
       l2AxiAdapter_wIdle <= 1'b1;
       l2AxiAdapter_awAddr <= 23'h0;
       l2AxiAdapter_wData <= 32'h0;
@@ -2235,13 +2156,13 @@ module PlluSocCore (
           l2AxiAdapter_wGot <= 1'b1;
         end
       end
-      if(when_PlluSocCore_l148) begin
+      if(when_PlluSocCore_l144) begin
         l2AxiAdapter_wIdle <= 1'b0;
         l2AxiAdapter_wrReqPending <= 1'b1;
         l2AxiAdapter_wrEffAddr <= l2AxiAdapter_effAddr;
         l2AxiAdapter_wrEffData128 <= 128'h0;
         l2AxiAdapter_wrEffMask16 <= 16'h0;
-        case(switch_PlluSocCore_l157)
+        case(switch_PlluSocCore_l153)
           2'b00 : begin
             l2AxiAdapter_wrEffData128[31 : 0] <= l2AxiAdapter_effData;
             l2AxiAdapter_wrEffMask16[3 : 0] <= l2AxiAdapter_effStrb;
@@ -2262,21 +2183,21 @@ module PlluSocCore (
         l2AxiAdapter_awGot <= 1'b0;
         l2AxiAdapter_wGot <= 1'b0;
       end
-      if(when_PlluSocCore_l181) begin
+      if(when_PlluSocCore_l177) begin
         l2AxiAdapter_wrReqPending <= 1'b0;
         l2AxiAdapter_wrBPending <= 1'b1;
       end
-      if(when_PlluSocCore_l189) begin
+      if(when_PlluSocCore_l185) begin
         l2AxiAdapter_wrBPending <= 1'b0;
         l2AxiAdapter_wIdle <= 1'b1;
       end
-      if(when_PlluSocCore_l205) begin
+      if(when_PlluSocCore_l201) begin
         l2AxiAdapter_rAddr <= axiInterconnect_1_io_slv1_ar_payload_addr[22 : 0];
         l2AxiAdapter_rWordSel <= axiInterconnect_1_io_slv1_ar_payload_addr[3 : 2];
         l2AxiAdapter_rIdle <= 1'b0;
         l2AxiAdapter_rReqPending <= 1'b1;
       end
-      if(when_PlluSocCore_l213) begin
+      if(when_PlluSocCore_l209) begin
         l2AxiAdapter_rReqPending <= 1'b0;
         l2AxiAdapter_rWaitCy <= 1'b1;
       end
@@ -2285,7 +2206,7 @@ module PlluSocCore (
         l2AxiAdapter_rDataReg <= _zz_l2AxiAdapter_rDataReg;
         l2AxiAdapter_rDataValid <= 1'b1;
       end
-      if(when_PlluSocCore_l236) begin
+      if(when_PlluSocCore_l232) begin
         l2AxiAdapter_rDataValid <= 1'b0;
         l2AxiAdapter_rIdle <= 1'b1;
       end
@@ -2299,7 +2220,7 @@ module PlluSocCore (
           dmaAxiSlave_wGot <= 1'b1;
         end
       end
-      if(when_PlluSocCore_l326) begin
+      if(when_PlluSocCore_l322) begin
         dmaAxiSlave_timeoutCfgReg <= dmaAxiSlave_effData[19 : 0];
       end
       if(dmaAxiSlave_doWrite) begin
@@ -2308,11 +2229,11 @@ module PlluSocCore (
         dmaAxiSlave_awGot <= 1'b0;
         dmaAxiSlave_wGot <= 1'b0;
       end
-      if(when_PlluSocCore_l341) begin
+      if(when_PlluSocCore_l337) begin
         dmaAxiSlave_bPending <= 1'b0;
         dmaAxiSlave_wIdle <= 1'b1;
       end
-      if(when_PlluSocCore_l356) begin
+      if(when_PlluSocCore_l353) begin
         dmaAxiSlave_rIdle <= 1'b0;
         dmaAxiSlave_rValid <= 1'b1;
         case(dmaAxiSlave_readOffset)
@@ -2320,7 +2241,7 @@ module PlluSocCore (
             dmaAxiSlave_rData <= {{15'h0,dmaController_1_io_busy},_zz_dmaAxiSlave_rData};
           end
           6'h04 : begin
-            dmaAxiSlave_rData <= {31'h0,dmaController_1_io_timeoutError};
+            dmaAxiSlave_rData <= {{30'h0,dmaController_1_io_addrOverflowError},dmaController_1_io_timeoutError};
           end
           6'h2c : begin
             dmaAxiSlave_rData <= {12'd0, _zz_dmaAxiSlave_rData_2};
@@ -2330,7 +2251,7 @@ module PlluSocCore (
           end
         endcase
       end
-      if(when_PlluSocCore_l381) begin
+      if(when_PlluSocCore_l379) begin
         dmaAxiSlave_rValid <= 1'b0;
         dmaAxiSlave_rIdle <= 1'b1;
       end
@@ -2396,7 +2317,7 @@ module PlluL2Bridge (
   input  wire [127:0]  io_l2RdData,
   input  wire          io_l2Grant,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
 
   wire                arb_io_done;
@@ -2413,20 +2334,20 @@ module PlluL2Bridge (
   wire                isWriteGrant;
 
   RoundRobinArbiter arb (
-    .io_req_0  (io_plluReq_0     ), //i
-    .io_req_1  (io_plluReq_1     ), //i
-    .io_req_2  (io_plluReq_2     ), //i
-    .io_req_3  (io_plluReq_3     ), //i
-    .io_req_4  (io_plluReq_4     ), //i
-    .io_req_5  (io_plluReq_5     ), //i
-    .io_req_6  (io_plluReq_6     ), //i
-    .io_req_7  (io_plluReq_7     ), //i
-    .io_done   (arb_io_done      ), //i
-    .io_selId  (arb_io_selId[2:0]), //o
-    .io_winId  (arb_io_winId[2:0]), //o
-    .io_anyReq (arb_io_anyReq    ), //o
-    .clk_core  (clk_core         ), //i
-    .resetRaw  (resetRaw         )  //i
+    .io_req_0                  (io_plluReq_0             ), //i
+    .io_req_1                  (io_plluReq_1             ), //i
+    .io_req_2                  (io_plluReq_2             ), //i
+    .io_req_3                  (io_plluReq_3             ), //i
+    .io_req_4                  (io_plluReq_4             ), //i
+    .io_req_5                  (io_plluReq_5             ), //i
+    .io_req_6                  (io_plluReq_6             ), //i
+    .io_req_7                  (io_plluReq_7             ), //i
+    .io_done                   (arb_io_done              ), //i
+    .io_selId                  (arb_io_selId[2:0]        ), //o
+    .io_winId                  (arb_io_winId[2:0]        ), //o
+    .io_anyReq                 (arb_io_anyReq            ), //o
+    .clk_core                  (clk_core                 ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1)  //i
   );
   always @(*) begin
     case(arb_io_selId)
@@ -2497,8 +2418,8 @@ module PlluL2Bridge (
   assign io_plluRdData_5 = io_l2RdData;
   assign io_plluRdData_6 = io_l2RdData;
   assign io_plluRdData_7 = io_l2RdData;
-  always @(posedge clk_core or posedge resetRaw) begin
-    if(resetRaw) begin
+  always @(posedge clk_core) begin
+    if(syncResetArea_syncReset_1) begin
       readGrantPending <= 1'b0;
     end else begin
       if(when_PlluL2Bridge_l50) begin
@@ -2555,7 +2476,7 @@ module SpiFlashCtrl (
   input  wire          io_spi_miso,
   output wire          io_spi_cs_n,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
 
   reg        [15:0]   clkDiv;
@@ -2721,8 +2642,8 @@ module SpiFlashCtrl (
   assign when_SpiFlashCtrl_l179 = (((((io_axi_w_valid && io_axi_w_ready) && io_axi_aw_valid) && io_axi_aw_ready) && (io_axi_aw_payload_addr[7 : 2] == 6'h0)) && (! busy));
   assign when_SpiFlashCtrl_l188 = ((((io_axi_w_valid && io_axi_w_ready) && io_axi_aw_valid) && io_axi_aw_ready) && (io_axi_aw_payload_addr[7 : 2] == 6'h02));
   assign ctrlBits = {{{29'h0,cphaReg},cpolReg},csReg};
-  always @(posedge clk_core or posedge resetRaw) begin
-    if(resetRaw) begin
+  always @(posedge clk_core) begin
+    if(syncResetArea_syncReset_1) begin
       clkDiv <= 16'h000a;
       csReg <= 1'b1;
       cpolReg <= 1'b0;
@@ -2821,829 +2742,6 @@ module SpiFlashCtrl (
 
 endmodule
 
-module SdController (
-  input  wire          io_axi_aw_valid,
-  output wire          io_axi_aw_ready,
-  input  wire [7:0]    io_axi_aw_payload_addr,
-  input  wire [2:0]    io_axi_aw_payload_prot,
-  input  wire          io_axi_w_valid,
-  output wire          io_axi_w_ready,
-  input  wire [31:0]   io_axi_w_payload_data,
-  input  wire [3:0]    io_axi_w_payload_strb,
-  output wire          io_axi_b_valid,
-  input  wire          io_axi_b_ready,
-  output wire [1:0]    io_axi_b_payload_resp,
-  input  wire          io_axi_ar_valid,
-  output wire          io_axi_ar_ready,
-  input  wire [7:0]    io_axi_ar_payload_addr,
-  input  wire [2:0]    io_axi_ar_payload_prot,
-  output wire          io_axi_r_valid,
-  input  wire          io_axi_r_ready,
-  output wire [31:0]   io_axi_r_payload_data,
-  output wire [1:0]    io_axi_r_payload_resp,
-  output wire          io_sd_clk,
-  output wire          io_sd_cmd_out,
-  input  wire          io_sd_cmd_in,
-  output wire          io_sd_cmd_oe,
-  output wire [3:0]    io_sd_dat_out,
-  input  wire [3:0]    io_sd_dat_in,
-  output wire          io_sd_dat_oe,
-  input  wire          io_sd_card_detect,
-  output wire          io_irq,
-  input  wire          clk_core,
-  input  wire          resetRaw
-);
-
-  wire       [7:0]    clkDiv;
-  reg        [7:0]    clkCnt;
-  reg                 sdClkReg;
-  wire                when_SdController_l52;
-  reg        [5:0]    cmdReg;
-  reg        [31:0]   argReg;
-  wire       [31:0]   respReg;
-  reg        [31:0]   dataAddr;
-  reg        [15:0]   dataLen;
-  reg        [1:0]    dataCtrl;
-  reg                 busy;
-  reg                 complete;
-  reg                 errorReg;
-  reg        [47:0]   cmdShift;
-  reg        [5:0]    cmdBitCnt;
-  wire                cmdSending;
-  reg                 sdClkPrev;
-  wire                sdClkRise;
-  wire                when_SdController_l108;
-  wire                when_SdController_l111;
-  wire                factory_readErrorFlag;
-  wire                factory_writeErrorFlag;
-  wire                factory_readHaltRequest;
-  wire                factory_writeHaltRequest;
-  wire                factory_writeJoinEvent_valid;
-  wire                factory_writeJoinEvent_ready;
-  wire                factory_writeOccur;
-  reg        [1:0]    factory_writeRsp_resp;
-  wire                factory_writeJoinEvent_translated_valid;
-  wire                factory_writeJoinEvent_translated_ready;
-  wire       [1:0]    factory_writeJoinEvent_translated_payload_resp;
-  wire                _zz_factory_writeJoinEvent_translated_ready;
-  wire                factory_writeJoinEvent_translated_haltWhen_valid;
-  wire                factory_writeJoinEvent_translated_haltWhen_ready;
-  wire       [1:0]    factory_writeJoinEvent_translated_haltWhen_payload_resp;
-  wire                factory_writeJoinEvent_translated_haltWhen_halfPipe_valid;
-  wire                factory_writeJoinEvent_translated_haltWhen_halfPipe_ready;
-  wire       [1:0]    factory_writeJoinEvent_translated_haltWhen_halfPipe_payload_resp;
-  reg                 factory_writeJoinEvent_translated_haltWhen_rValid;
-  wire                factory_writeJoinEvent_translated_haltWhen_halfPipe_fire;
-  reg        [1:0]    factory_writeJoinEvent_translated_haltWhen_rData_resp;
-  wire                factory_readDataStage_valid;
-  wire                factory_readDataStage_ready;
-  wire       [7:0]    factory_readDataStage_payload_addr;
-  wire       [2:0]    factory_readDataStage_payload_prot;
-  reg                 io_axi_ar_rValid;
-  wire                factory_readDataStage_fire;
-  reg        [7:0]    io_axi_ar_rData_addr;
-  reg        [2:0]    io_axi_ar_rData_prot;
-  reg        [31:0]   factory_readRsp_data;
-  reg        [1:0]    factory_readRsp_resp;
-  wire                _zz_factory_readDataStage_ready;
-  wire                factory_readDataStage_haltWhen_valid;
-  wire                factory_readDataStage_haltWhen_ready;
-  wire       [7:0]    factory_readDataStage_haltWhen_payload_addr;
-  wire       [2:0]    factory_readDataStage_haltWhen_payload_prot;
-  wire                factory_readDataStage_haltWhen_translated_valid;
-  wire                factory_readDataStage_haltWhen_translated_ready;
-  wire       [31:0]   factory_readDataStage_haltWhen_translated_payload_data;
-  wire       [1:0]    factory_readDataStage_haltWhen_translated_payload_resp;
-  wire       [7:0]    factory_readAddressMasked;
-  wire       [7:0]    factory_writeAddressMasked;
-  wire                factory_readOccur;
-  wire       [31:0]   statusBits;
-  wire                when_SdController_l159;
-  wire       [39:0]   _zz_cmdShift;
-  wire       [6:0]    _zz_cmdShift_1;
-  wire                _zz_cmdShift_2;
-  reg        [6:0]    _zz_cmdShift_3;
-  wire                _zz_cmdShift_4;
-  reg        [6:0]    _zz_cmdShift_5;
-  wire                _zz_cmdShift_6;
-  reg        [6:0]    _zz_cmdShift_7;
-  wire                _zz_cmdShift_8;
-  reg        [6:0]    _zz_cmdShift_9;
-  wire                _zz_cmdShift_10;
-  reg        [6:0]    _zz_cmdShift_11;
-  wire                _zz_cmdShift_12;
-  reg        [6:0]    _zz_cmdShift_13;
-  wire                _zz_cmdShift_14;
-  reg        [6:0]    _zz_cmdShift_15;
-  wire                _zz_cmdShift_16;
-  reg        [6:0]    _zz_cmdShift_17;
-  wire                _zz_cmdShift_18;
-  reg        [6:0]    _zz_cmdShift_19;
-  wire                _zz_cmdShift_20;
-  reg        [6:0]    _zz_cmdShift_21;
-  wire                _zz_cmdShift_22;
-  reg        [6:0]    _zz_cmdShift_23;
-  wire                _zz_cmdShift_24;
-  reg        [6:0]    _zz_cmdShift_25;
-  wire                _zz_cmdShift_26;
-  reg        [6:0]    _zz_cmdShift_27;
-  wire                _zz_cmdShift_28;
-  reg        [6:0]    _zz_cmdShift_29;
-  wire                _zz_cmdShift_30;
-  reg        [6:0]    _zz_cmdShift_31;
-  wire                _zz_cmdShift_32;
-  reg        [6:0]    _zz_cmdShift_33;
-  wire                _zz_cmdShift_34;
-  reg        [6:0]    _zz_cmdShift_35;
-  wire                _zz_cmdShift_36;
-  reg        [6:0]    _zz_cmdShift_37;
-  wire                _zz_cmdShift_38;
-  reg        [6:0]    _zz_cmdShift_39;
-  wire                _zz_cmdShift_40;
-  reg        [6:0]    _zz_cmdShift_41;
-  wire                _zz_cmdShift_42;
-  reg        [6:0]    _zz_cmdShift_43;
-  wire                _zz_cmdShift_44;
-  reg        [6:0]    _zz_cmdShift_45;
-  wire                _zz_cmdShift_46;
-  reg        [6:0]    _zz_cmdShift_47;
-  wire                _zz_cmdShift_48;
-  reg        [6:0]    _zz_cmdShift_49;
-  wire                _zz_cmdShift_50;
-  reg        [6:0]    _zz_cmdShift_51;
-  wire                _zz_cmdShift_52;
-  reg        [6:0]    _zz_cmdShift_53;
-  wire                _zz_cmdShift_54;
-  reg        [6:0]    _zz_cmdShift_55;
-  wire                _zz_cmdShift_56;
-  reg        [6:0]    _zz_cmdShift_57;
-  wire                _zz_cmdShift_58;
-  reg        [6:0]    _zz_cmdShift_59;
-  wire                _zz_cmdShift_60;
-  reg        [6:0]    _zz_cmdShift_61;
-  wire                _zz_cmdShift_62;
-  reg        [6:0]    _zz_cmdShift_63;
-  wire                _zz_cmdShift_64;
-  reg        [6:0]    _zz_cmdShift_65;
-  wire                _zz_cmdShift_66;
-  reg        [6:0]    _zz_cmdShift_67;
-  wire                _zz_cmdShift_68;
-  reg        [6:0]    _zz_cmdShift_69;
-  wire                _zz_cmdShift_70;
-  reg        [6:0]    _zz_cmdShift_71;
-  wire                _zz_cmdShift_72;
-  reg        [6:0]    _zz_cmdShift_73;
-  wire                _zz_cmdShift_74;
-  reg        [6:0]    _zz_cmdShift_75;
-  wire                _zz_cmdShift_76;
-  reg        [6:0]    _zz_cmdShift_77;
-  wire                _zz_cmdShift_78;
-  reg        [6:0]    _zz_cmdShift_79;
-  wire                _zz_cmdShift_80;
-  reg        [6:0]    _zz_cmdShift_81;
-  wire       [31:0]   cmdReadBits;
-  wire                when_SdController_l183;
-  wire       [31:0]   dataCtrlBits;
-
-  assign clkDiv = 8'h9b;
-  assign when_SdController_l52 = (clkCnt == 8'h0);
-  assign io_sd_clk = sdClkReg;
-  assign respReg = 32'h0;
-  assign cmdSending = (cmdBitCnt != 6'h0);
-  assign sdClkRise = (sdClkReg && (! sdClkPrev));
-  assign when_SdController_l108 = (cmdSending && sdClkRise);
-  assign when_SdController_l111 = (cmdBitCnt == 6'h01);
-  assign io_sd_cmd_out = (cmdSending ? cmdShift[47] : 1'b1);
-  assign io_sd_cmd_oe = cmdSending;
-  assign io_sd_dat_out = 4'b0000;
-  assign io_sd_dat_oe = 1'b0;
-  assign factory_readErrorFlag = 1'b0;
-  assign factory_writeErrorFlag = 1'b0;
-  assign factory_readHaltRequest = 1'b0;
-  assign factory_writeHaltRequest = 1'b0;
-  assign factory_writeOccur = (factory_writeJoinEvent_valid && factory_writeJoinEvent_ready);
-  assign factory_writeJoinEvent_valid = (io_axi_aw_valid && io_axi_w_valid);
-  assign io_axi_aw_ready = factory_writeOccur;
-  assign io_axi_w_ready = factory_writeOccur;
-  assign factory_writeJoinEvent_translated_valid = factory_writeJoinEvent_valid;
-  assign factory_writeJoinEvent_ready = factory_writeJoinEvent_translated_ready;
-  assign factory_writeJoinEvent_translated_payload_resp = factory_writeRsp_resp;
-  assign _zz_factory_writeJoinEvent_translated_ready = (! factory_writeHaltRequest);
-  assign factory_writeJoinEvent_translated_haltWhen_valid = (factory_writeJoinEvent_translated_valid && _zz_factory_writeJoinEvent_translated_ready);
-  assign factory_writeJoinEvent_translated_ready = (factory_writeJoinEvent_translated_haltWhen_ready && _zz_factory_writeJoinEvent_translated_ready);
-  assign factory_writeJoinEvent_translated_haltWhen_payload_resp = factory_writeJoinEvent_translated_payload_resp;
-  assign factory_writeJoinEvent_translated_haltWhen_halfPipe_fire = (factory_writeJoinEvent_translated_haltWhen_halfPipe_valid && factory_writeJoinEvent_translated_haltWhen_halfPipe_ready);
-  assign factory_writeJoinEvent_translated_haltWhen_ready = (! factory_writeJoinEvent_translated_haltWhen_rValid);
-  assign factory_writeJoinEvent_translated_haltWhen_halfPipe_valid = factory_writeJoinEvent_translated_haltWhen_rValid;
-  assign factory_writeJoinEvent_translated_haltWhen_halfPipe_payload_resp = factory_writeJoinEvent_translated_haltWhen_rData_resp;
-  assign io_axi_b_valid = factory_writeJoinEvent_translated_haltWhen_halfPipe_valid;
-  assign factory_writeJoinEvent_translated_haltWhen_halfPipe_ready = io_axi_b_ready;
-  assign io_axi_b_payload_resp = factory_writeJoinEvent_translated_haltWhen_halfPipe_payload_resp;
-  assign factory_readDataStage_fire = (factory_readDataStage_valid && factory_readDataStage_ready);
-  assign io_axi_ar_ready = (! io_axi_ar_rValid);
-  assign factory_readDataStage_valid = io_axi_ar_rValid;
-  assign factory_readDataStage_payload_addr = io_axi_ar_rData_addr;
-  assign factory_readDataStage_payload_prot = io_axi_ar_rData_prot;
-  assign _zz_factory_readDataStage_ready = (! factory_readHaltRequest);
-  assign factory_readDataStage_haltWhen_valid = (factory_readDataStage_valid && _zz_factory_readDataStage_ready);
-  assign factory_readDataStage_ready = (factory_readDataStage_haltWhen_ready && _zz_factory_readDataStage_ready);
-  assign factory_readDataStage_haltWhen_payload_addr = factory_readDataStage_payload_addr;
-  assign factory_readDataStage_haltWhen_payload_prot = factory_readDataStage_payload_prot;
-  assign factory_readDataStage_haltWhen_translated_valid = factory_readDataStage_haltWhen_valid;
-  assign factory_readDataStage_haltWhen_ready = factory_readDataStage_haltWhen_translated_ready;
-  assign factory_readDataStage_haltWhen_translated_payload_data = factory_readRsp_data;
-  assign factory_readDataStage_haltWhen_translated_payload_resp = factory_readRsp_resp;
-  assign io_axi_r_valid = factory_readDataStage_haltWhen_translated_valid;
-  assign factory_readDataStage_haltWhen_translated_ready = io_axi_r_ready;
-  assign io_axi_r_payload_data = factory_readDataStage_haltWhen_translated_payload_data;
-  assign io_axi_r_payload_resp = factory_readDataStage_haltWhen_translated_payload_resp;
-  always @(*) begin
-    if(factory_writeErrorFlag) begin
-      factory_writeRsp_resp = 2'b10;
-    end else begin
-      factory_writeRsp_resp = 2'b00;
-    end
-  end
-
-  always @(*) begin
-    if(factory_readErrorFlag) begin
-      factory_readRsp_resp = 2'b10;
-    end else begin
-      factory_readRsp_resp = 2'b00;
-    end
-  end
-
-  always @(*) begin
-    factory_readRsp_data = 32'h0;
-    case(factory_readAddressMasked)
-      8'h0 : begin
-        factory_readRsp_data[31 : 0] = statusBits;
-      end
-      8'h08 : begin
-        factory_readRsp_data[31 : 0] = argReg;
-      end
-      8'h0c : begin
-        factory_readRsp_data[31 : 0] = respReg;
-      end
-      8'h10 : begin
-        factory_readRsp_data[31 : 0] = dataAddr;
-      end
-      8'h14 : begin
-        factory_readRsp_data[15 : 0] = dataLen;
-      end
-      8'h04 : begin
-        factory_readRsp_data[31 : 0] = cmdReadBits;
-      end
-      8'h18 : begin
-        factory_readRsp_data[31 : 0] = dataCtrlBits;
-      end
-      default : begin
-      end
-    endcase
-  end
-
-  assign factory_readAddressMasked = (factory_readDataStage_payload_addr & (~ 8'h03));
-  assign factory_writeAddressMasked = (io_axi_aw_payload_addr & (~ 8'h03));
-  assign factory_readOccur = (io_axi_r_valid && io_axi_r_ready);
-  assign statusBits = {{{29'h0,errorReg},busy},io_sd_card_detect};
-  assign when_SdController_l159 = (((((io_axi_w_valid && io_axi_w_ready) && io_axi_aw_valid) && io_axi_aw_ready) && (io_axi_aw_payload_addr[7 : 2] == 6'h01)) && (! busy));
-  assign _zz_cmdShift = {{2'b01,io_axi_w_payload_data[5 : 0]},argReg};
-  assign _zz_cmdShift_1 = 7'h0;
-  assign _zz_cmdShift_2 = (_zz_cmdShift[39] ^ _zz_cmdShift_1[6]);
-  always @(*) begin
-    _zz_cmdShift_3[6] = _zz_cmdShift_1[5];
-    _zz_cmdShift_3[5] = _zz_cmdShift_1[4];
-    _zz_cmdShift_3[4] = _zz_cmdShift_1[3];
-    _zz_cmdShift_3[3] = (_zz_cmdShift_1[2] ^ _zz_cmdShift_2);
-    _zz_cmdShift_3[2] = _zz_cmdShift_1[1];
-    _zz_cmdShift_3[1] = _zz_cmdShift_1[0];
-    _zz_cmdShift_3[0] = _zz_cmdShift_2;
-  end
-
-  assign _zz_cmdShift_4 = (_zz_cmdShift[38] ^ _zz_cmdShift_3[6]);
-  always @(*) begin
-    _zz_cmdShift_5[6] = _zz_cmdShift_3[5];
-    _zz_cmdShift_5[5] = _zz_cmdShift_3[4];
-    _zz_cmdShift_5[4] = _zz_cmdShift_3[3];
-    _zz_cmdShift_5[3] = (_zz_cmdShift_3[2] ^ _zz_cmdShift_4);
-    _zz_cmdShift_5[2] = _zz_cmdShift_3[1];
-    _zz_cmdShift_5[1] = _zz_cmdShift_3[0];
-    _zz_cmdShift_5[0] = _zz_cmdShift_4;
-  end
-
-  assign _zz_cmdShift_6 = (_zz_cmdShift[37] ^ _zz_cmdShift_5[6]);
-  always @(*) begin
-    _zz_cmdShift_7[6] = _zz_cmdShift_5[5];
-    _zz_cmdShift_7[5] = _zz_cmdShift_5[4];
-    _zz_cmdShift_7[4] = _zz_cmdShift_5[3];
-    _zz_cmdShift_7[3] = (_zz_cmdShift_5[2] ^ _zz_cmdShift_6);
-    _zz_cmdShift_7[2] = _zz_cmdShift_5[1];
-    _zz_cmdShift_7[1] = _zz_cmdShift_5[0];
-    _zz_cmdShift_7[0] = _zz_cmdShift_6;
-  end
-
-  assign _zz_cmdShift_8 = (_zz_cmdShift[36] ^ _zz_cmdShift_7[6]);
-  always @(*) begin
-    _zz_cmdShift_9[6] = _zz_cmdShift_7[5];
-    _zz_cmdShift_9[5] = _zz_cmdShift_7[4];
-    _zz_cmdShift_9[4] = _zz_cmdShift_7[3];
-    _zz_cmdShift_9[3] = (_zz_cmdShift_7[2] ^ _zz_cmdShift_8);
-    _zz_cmdShift_9[2] = _zz_cmdShift_7[1];
-    _zz_cmdShift_9[1] = _zz_cmdShift_7[0];
-    _zz_cmdShift_9[0] = _zz_cmdShift_8;
-  end
-
-  assign _zz_cmdShift_10 = (_zz_cmdShift[35] ^ _zz_cmdShift_9[6]);
-  always @(*) begin
-    _zz_cmdShift_11[6] = _zz_cmdShift_9[5];
-    _zz_cmdShift_11[5] = _zz_cmdShift_9[4];
-    _zz_cmdShift_11[4] = _zz_cmdShift_9[3];
-    _zz_cmdShift_11[3] = (_zz_cmdShift_9[2] ^ _zz_cmdShift_10);
-    _zz_cmdShift_11[2] = _zz_cmdShift_9[1];
-    _zz_cmdShift_11[1] = _zz_cmdShift_9[0];
-    _zz_cmdShift_11[0] = _zz_cmdShift_10;
-  end
-
-  assign _zz_cmdShift_12 = (_zz_cmdShift[34] ^ _zz_cmdShift_11[6]);
-  always @(*) begin
-    _zz_cmdShift_13[6] = _zz_cmdShift_11[5];
-    _zz_cmdShift_13[5] = _zz_cmdShift_11[4];
-    _zz_cmdShift_13[4] = _zz_cmdShift_11[3];
-    _zz_cmdShift_13[3] = (_zz_cmdShift_11[2] ^ _zz_cmdShift_12);
-    _zz_cmdShift_13[2] = _zz_cmdShift_11[1];
-    _zz_cmdShift_13[1] = _zz_cmdShift_11[0];
-    _zz_cmdShift_13[0] = _zz_cmdShift_12;
-  end
-
-  assign _zz_cmdShift_14 = (_zz_cmdShift[33] ^ _zz_cmdShift_13[6]);
-  always @(*) begin
-    _zz_cmdShift_15[6] = _zz_cmdShift_13[5];
-    _zz_cmdShift_15[5] = _zz_cmdShift_13[4];
-    _zz_cmdShift_15[4] = _zz_cmdShift_13[3];
-    _zz_cmdShift_15[3] = (_zz_cmdShift_13[2] ^ _zz_cmdShift_14);
-    _zz_cmdShift_15[2] = _zz_cmdShift_13[1];
-    _zz_cmdShift_15[1] = _zz_cmdShift_13[0];
-    _zz_cmdShift_15[0] = _zz_cmdShift_14;
-  end
-
-  assign _zz_cmdShift_16 = (_zz_cmdShift[32] ^ _zz_cmdShift_15[6]);
-  always @(*) begin
-    _zz_cmdShift_17[6] = _zz_cmdShift_15[5];
-    _zz_cmdShift_17[5] = _zz_cmdShift_15[4];
-    _zz_cmdShift_17[4] = _zz_cmdShift_15[3];
-    _zz_cmdShift_17[3] = (_zz_cmdShift_15[2] ^ _zz_cmdShift_16);
-    _zz_cmdShift_17[2] = _zz_cmdShift_15[1];
-    _zz_cmdShift_17[1] = _zz_cmdShift_15[0];
-    _zz_cmdShift_17[0] = _zz_cmdShift_16;
-  end
-
-  assign _zz_cmdShift_18 = (_zz_cmdShift[31] ^ _zz_cmdShift_17[6]);
-  always @(*) begin
-    _zz_cmdShift_19[6] = _zz_cmdShift_17[5];
-    _zz_cmdShift_19[5] = _zz_cmdShift_17[4];
-    _zz_cmdShift_19[4] = _zz_cmdShift_17[3];
-    _zz_cmdShift_19[3] = (_zz_cmdShift_17[2] ^ _zz_cmdShift_18);
-    _zz_cmdShift_19[2] = _zz_cmdShift_17[1];
-    _zz_cmdShift_19[1] = _zz_cmdShift_17[0];
-    _zz_cmdShift_19[0] = _zz_cmdShift_18;
-  end
-
-  assign _zz_cmdShift_20 = (_zz_cmdShift[30] ^ _zz_cmdShift_19[6]);
-  always @(*) begin
-    _zz_cmdShift_21[6] = _zz_cmdShift_19[5];
-    _zz_cmdShift_21[5] = _zz_cmdShift_19[4];
-    _zz_cmdShift_21[4] = _zz_cmdShift_19[3];
-    _zz_cmdShift_21[3] = (_zz_cmdShift_19[2] ^ _zz_cmdShift_20);
-    _zz_cmdShift_21[2] = _zz_cmdShift_19[1];
-    _zz_cmdShift_21[1] = _zz_cmdShift_19[0];
-    _zz_cmdShift_21[0] = _zz_cmdShift_20;
-  end
-
-  assign _zz_cmdShift_22 = (_zz_cmdShift[29] ^ _zz_cmdShift_21[6]);
-  always @(*) begin
-    _zz_cmdShift_23[6] = _zz_cmdShift_21[5];
-    _zz_cmdShift_23[5] = _zz_cmdShift_21[4];
-    _zz_cmdShift_23[4] = _zz_cmdShift_21[3];
-    _zz_cmdShift_23[3] = (_zz_cmdShift_21[2] ^ _zz_cmdShift_22);
-    _zz_cmdShift_23[2] = _zz_cmdShift_21[1];
-    _zz_cmdShift_23[1] = _zz_cmdShift_21[0];
-    _zz_cmdShift_23[0] = _zz_cmdShift_22;
-  end
-
-  assign _zz_cmdShift_24 = (_zz_cmdShift[28] ^ _zz_cmdShift_23[6]);
-  always @(*) begin
-    _zz_cmdShift_25[6] = _zz_cmdShift_23[5];
-    _zz_cmdShift_25[5] = _zz_cmdShift_23[4];
-    _zz_cmdShift_25[4] = _zz_cmdShift_23[3];
-    _zz_cmdShift_25[3] = (_zz_cmdShift_23[2] ^ _zz_cmdShift_24);
-    _zz_cmdShift_25[2] = _zz_cmdShift_23[1];
-    _zz_cmdShift_25[1] = _zz_cmdShift_23[0];
-    _zz_cmdShift_25[0] = _zz_cmdShift_24;
-  end
-
-  assign _zz_cmdShift_26 = (_zz_cmdShift[27] ^ _zz_cmdShift_25[6]);
-  always @(*) begin
-    _zz_cmdShift_27[6] = _zz_cmdShift_25[5];
-    _zz_cmdShift_27[5] = _zz_cmdShift_25[4];
-    _zz_cmdShift_27[4] = _zz_cmdShift_25[3];
-    _zz_cmdShift_27[3] = (_zz_cmdShift_25[2] ^ _zz_cmdShift_26);
-    _zz_cmdShift_27[2] = _zz_cmdShift_25[1];
-    _zz_cmdShift_27[1] = _zz_cmdShift_25[0];
-    _zz_cmdShift_27[0] = _zz_cmdShift_26;
-  end
-
-  assign _zz_cmdShift_28 = (_zz_cmdShift[26] ^ _zz_cmdShift_27[6]);
-  always @(*) begin
-    _zz_cmdShift_29[6] = _zz_cmdShift_27[5];
-    _zz_cmdShift_29[5] = _zz_cmdShift_27[4];
-    _zz_cmdShift_29[4] = _zz_cmdShift_27[3];
-    _zz_cmdShift_29[3] = (_zz_cmdShift_27[2] ^ _zz_cmdShift_28);
-    _zz_cmdShift_29[2] = _zz_cmdShift_27[1];
-    _zz_cmdShift_29[1] = _zz_cmdShift_27[0];
-    _zz_cmdShift_29[0] = _zz_cmdShift_28;
-  end
-
-  assign _zz_cmdShift_30 = (_zz_cmdShift[25] ^ _zz_cmdShift_29[6]);
-  always @(*) begin
-    _zz_cmdShift_31[6] = _zz_cmdShift_29[5];
-    _zz_cmdShift_31[5] = _zz_cmdShift_29[4];
-    _zz_cmdShift_31[4] = _zz_cmdShift_29[3];
-    _zz_cmdShift_31[3] = (_zz_cmdShift_29[2] ^ _zz_cmdShift_30);
-    _zz_cmdShift_31[2] = _zz_cmdShift_29[1];
-    _zz_cmdShift_31[1] = _zz_cmdShift_29[0];
-    _zz_cmdShift_31[0] = _zz_cmdShift_30;
-  end
-
-  assign _zz_cmdShift_32 = (_zz_cmdShift[24] ^ _zz_cmdShift_31[6]);
-  always @(*) begin
-    _zz_cmdShift_33[6] = _zz_cmdShift_31[5];
-    _zz_cmdShift_33[5] = _zz_cmdShift_31[4];
-    _zz_cmdShift_33[4] = _zz_cmdShift_31[3];
-    _zz_cmdShift_33[3] = (_zz_cmdShift_31[2] ^ _zz_cmdShift_32);
-    _zz_cmdShift_33[2] = _zz_cmdShift_31[1];
-    _zz_cmdShift_33[1] = _zz_cmdShift_31[0];
-    _zz_cmdShift_33[0] = _zz_cmdShift_32;
-  end
-
-  assign _zz_cmdShift_34 = (_zz_cmdShift[23] ^ _zz_cmdShift_33[6]);
-  always @(*) begin
-    _zz_cmdShift_35[6] = _zz_cmdShift_33[5];
-    _zz_cmdShift_35[5] = _zz_cmdShift_33[4];
-    _zz_cmdShift_35[4] = _zz_cmdShift_33[3];
-    _zz_cmdShift_35[3] = (_zz_cmdShift_33[2] ^ _zz_cmdShift_34);
-    _zz_cmdShift_35[2] = _zz_cmdShift_33[1];
-    _zz_cmdShift_35[1] = _zz_cmdShift_33[0];
-    _zz_cmdShift_35[0] = _zz_cmdShift_34;
-  end
-
-  assign _zz_cmdShift_36 = (_zz_cmdShift[22] ^ _zz_cmdShift_35[6]);
-  always @(*) begin
-    _zz_cmdShift_37[6] = _zz_cmdShift_35[5];
-    _zz_cmdShift_37[5] = _zz_cmdShift_35[4];
-    _zz_cmdShift_37[4] = _zz_cmdShift_35[3];
-    _zz_cmdShift_37[3] = (_zz_cmdShift_35[2] ^ _zz_cmdShift_36);
-    _zz_cmdShift_37[2] = _zz_cmdShift_35[1];
-    _zz_cmdShift_37[1] = _zz_cmdShift_35[0];
-    _zz_cmdShift_37[0] = _zz_cmdShift_36;
-  end
-
-  assign _zz_cmdShift_38 = (_zz_cmdShift[21] ^ _zz_cmdShift_37[6]);
-  always @(*) begin
-    _zz_cmdShift_39[6] = _zz_cmdShift_37[5];
-    _zz_cmdShift_39[5] = _zz_cmdShift_37[4];
-    _zz_cmdShift_39[4] = _zz_cmdShift_37[3];
-    _zz_cmdShift_39[3] = (_zz_cmdShift_37[2] ^ _zz_cmdShift_38);
-    _zz_cmdShift_39[2] = _zz_cmdShift_37[1];
-    _zz_cmdShift_39[1] = _zz_cmdShift_37[0];
-    _zz_cmdShift_39[0] = _zz_cmdShift_38;
-  end
-
-  assign _zz_cmdShift_40 = (_zz_cmdShift[20] ^ _zz_cmdShift_39[6]);
-  always @(*) begin
-    _zz_cmdShift_41[6] = _zz_cmdShift_39[5];
-    _zz_cmdShift_41[5] = _zz_cmdShift_39[4];
-    _zz_cmdShift_41[4] = _zz_cmdShift_39[3];
-    _zz_cmdShift_41[3] = (_zz_cmdShift_39[2] ^ _zz_cmdShift_40);
-    _zz_cmdShift_41[2] = _zz_cmdShift_39[1];
-    _zz_cmdShift_41[1] = _zz_cmdShift_39[0];
-    _zz_cmdShift_41[0] = _zz_cmdShift_40;
-  end
-
-  assign _zz_cmdShift_42 = (_zz_cmdShift[19] ^ _zz_cmdShift_41[6]);
-  always @(*) begin
-    _zz_cmdShift_43[6] = _zz_cmdShift_41[5];
-    _zz_cmdShift_43[5] = _zz_cmdShift_41[4];
-    _zz_cmdShift_43[4] = _zz_cmdShift_41[3];
-    _zz_cmdShift_43[3] = (_zz_cmdShift_41[2] ^ _zz_cmdShift_42);
-    _zz_cmdShift_43[2] = _zz_cmdShift_41[1];
-    _zz_cmdShift_43[1] = _zz_cmdShift_41[0];
-    _zz_cmdShift_43[0] = _zz_cmdShift_42;
-  end
-
-  assign _zz_cmdShift_44 = (_zz_cmdShift[18] ^ _zz_cmdShift_43[6]);
-  always @(*) begin
-    _zz_cmdShift_45[6] = _zz_cmdShift_43[5];
-    _zz_cmdShift_45[5] = _zz_cmdShift_43[4];
-    _zz_cmdShift_45[4] = _zz_cmdShift_43[3];
-    _zz_cmdShift_45[3] = (_zz_cmdShift_43[2] ^ _zz_cmdShift_44);
-    _zz_cmdShift_45[2] = _zz_cmdShift_43[1];
-    _zz_cmdShift_45[1] = _zz_cmdShift_43[0];
-    _zz_cmdShift_45[0] = _zz_cmdShift_44;
-  end
-
-  assign _zz_cmdShift_46 = (_zz_cmdShift[17] ^ _zz_cmdShift_45[6]);
-  always @(*) begin
-    _zz_cmdShift_47[6] = _zz_cmdShift_45[5];
-    _zz_cmdShift_47[5] = _zz_cmdShift_45[4];
-    _zz_cmdShift_47[4] = _zz_cmdShift_45[3];
-    _zz_cmdShift_47[3] = (_zz_cmdShift_45[2] ^ _zz_cmdShift_46);
-    _zz_cmdShift_47[2] = _zz_cmdShift_45[1];
-    _zz_cmdShift_47[1] = _zz_cmdShift_45[0];
-    _zz_cmdShift_47[0] = _zz_cmdShift_46;
-  end
-
-  assign _zz_cmdShift_48 = (_zz_cmdShift[16] ^ _zz_cmdShift_47[6]);
-  always @(*) begin
-    _zz_cmdShift_49[6] = _zz_cmdShift_47[5];
-    _zz_cmdShift_49[5] = _zz_cmdShift_47[4];
-    _zz_cmdShift_49[4] = _zz_cmdShift_47[3];
-    _zz_cmdShift_49[3] = (_zz_cmdShift_47[2] ^ _zz_cmdShift_48);
-    _zz_cmdShift_49[2] = _zz_cmdShift_47[1];
-    _zz_cmdShift_49[1] = _zz_cmdShift_47[0];
-    _zz_cmdShift_49[0] = _zz_cmdShift_48;
-  end
-
-  assign _zz_cmdShift_50 = (_zz_cmdShift[15] ^ _zz_cmdShift_49[6]);
-  always @(*) begin
-    _zz_cmdShift_51[6] = _zz_cmdShift_49[5];
-    _zz_cmdShift_51[5] = _zz_cmdShift_49[4];
-    _zz_cmdShift_51[4] = _zz_cmdShift_49[3];
-    _zz_cmdShift_51[3] = (_zz_cmdShift_49[2] ^ _zz_cmdShift_50);
-    _zz_cmdShift_51[2] = _zz_cmdShift_49[1];
-    _zz_cmdShift_51[1] = _zz_cmdShift_49[0];
-    _zz_cmdShift_51[0] = _zz_cmdShift_50;
-  end
-
-  assign _zz_cmdShift_52 = (_zz_cmdShift[14] ^ _zz_cmdShift_51[6]);
-  always @(*) begin
-    _zz_cmdShift_53[6] = _zz_cmdShift_51[5];
-    _zz_cmdShift_53[5] = _zz_cmdShift_51[4];
-    _zz_cmdShift_53[4] = _zz_cmdShift_51[3];
-    _zz_cmdShift_53[3] = (_zz_cmdShift_51[2] ^ _zz_cmdShift_52);
-    _zz_cmdShift_53[2] = _zz_cmdShift_51[1];
-    _zz_cmdShift_53[1] = _zz_cmdShift_51[0];
-    _zz_cmdShift_53[0] = _zz_cmdShift_52;
-  end
-
-  assign _zz_cmdShift_54 = (_zz_cmdShift[13] ^ _zz_cmdShift_53[6]);
-  always @(*) begin
-    _zz_cmdShift_55[6] = _zz_cmdShift_53[5];
-    _zz_cmdShift_55[5] = _zz_cmdShift_53[4];
-    _zz_cmdShift_55[4] = _zz_cmdShift_53[3];
-    _zz_cmdShift_55[3] = (_zz_cmdShift_53[2] ^ _zz_cmdShift_54);
-    _zz_cmdShift_55[2] = _zz_cmdShift_53[1];
-    _zz_cmdShift_55[1] = _zz_cmdShift_53[0];
-    _zz_cmdShift_55[0] = _zz_cmdShift_54;
-  end
-
-  assign _zz_cmdShift_56 = (_zz_cmdShift[12] ^ _zz_cmdShift_55[6]);
-  always @(*) begin
-    _zz_cmdShift_57[6] = _zz_cmdShift_55[5];
-    _zz_cmdShift_57[5] = _zz_cmdShift_55[4];
-    _zz_cmdShift_57[4] = _zz_cmdShift_55[3];
-    _zz_cmdShift_57[3] = (_zz_cmdShift_55[2] ^ _zz_cmdShift_56);
-    _zz_cmdShift_57[2] = _zz_cmdShift_55[1];
-    _zz_cmdShift_57[1] = _zz_cmdShift_55[0];
-    _zz_cmdShift_57[0] = _zz_cmdShift_56;
-  end
-
-  assign _zz_cmdShift_58 = (_zz_cmdShift[11] ^ _zz_cmdShift_57[6]);
-  always @(*) begin
-    _zz_cmdShift_59[6] = _zz_cmdShift_57[5];
-    _zz_cmdShift_59[5] = _zz_cmdShift_57[4];
-    _zz_cmdShift_59[4] = _zz_cmdShift_57[3];
-    _zz_cmdShift_59[3] = (_zz_cmdShift_57[2] ^ _zz_cmdShift_58);
-    _zz_cmdShift_59[2] = _zz_cmdShift_57[1];
-    _zz_cmdShift_59[1] = _zz_cmdShift_57[0];
-    _zz_cmdShift_59[0] = _zz_cmdShift_58;
-  end
-
-  assign _zz_cmdShift_60 = (_zz_cmdShift[10] ^ _zz_cmdShift_59[6]);
-  always @(*) begin
-    _zz_cmdShift_61[6] = _zz_cmdShift_59[5];
-    _zz_cmdShift_61[5] = _zz_cmdShift_59[4];
-    _zz_cmdShift_61[4] = _zz_cmdShift_59[3];
-    _zz_cmdShift_61[3] = (_zz_cmdShift_59[2] ^ _zz_cmdShift_60);
-    _zz_cmdShift_61[2] = _zz_cmdShift_59[1];
-    _zz_cmdShift_61[1] = _zz_cmdShift_59[0];
-    _zz_cmdShift_61[0] = _zz_cmdShift_60;
-  end
-
-  assign _zz_cmdShift_62 = (_zz_cmdShift[9] ^ _zz_cmdShift_61[6]);
-  always @(*) begin
-    _zz_cmdShift_63[6] = _zz_cmdShift_61[5];
-    _zz_cmdShift_63[5] = _zz_cmdShift_61[4];
-    _zz_cmdShift_63[4] = _zz_cmdShift_61[3];
-    _zz_cmdShift_63[3] = (_zz_cmdShift_61[2] ^ _zz_cmdShift_62);
-    _zz_cmdShift_63[2] = _zz_cmdShift_61[1];
-    _zz_cmdShift_63[1] = _zz_cmdShift_61[0];
-    _zz_cmdShift_63[0] = _zz_cmdShift_62;
-  end
-
-  assign _zz_cmdShift_64 = (_zz_cmdShift[8] ^ _zz_cmdShift_63[6]);
-  always @(*) begin
-    _zz_cmdShift_65[6] = _zz_cmdShift_63[5];
-    _zz_cmdShift_65[5] = _zz_cmdShift_63[4];
-    _zz_cmdShift_65[4] = _zz_cmdShift_63[3];
-    _zz_cmdShift_65[3] = (_zz_cmdShift_63[2] ^ _zz_cmdShift_64);
-    _zz_cmdShift_65[2] = _zz_cmdShift_63[1];
-    _zz_cmdShift_65[1] = _zz_cmdShift_63[0];
-    _zz_cmdShift_65[0] = _zz_cmdShift_64;
-  end
-
-  assign _zz_cmdShift_66 = (_zz_cmdShift[7] ^ _zz_cmdShift_65[6]);
-  always @(*) begin
-    _zz_cmdShift_67[6] = _zz_cmdShift_65[5];
-    _zz_cmdShift_67[5] = _zz_cmdShift_65[4];
-    _zz_cmdShift_67[4] = _zz_cmdShift_65[3];
-    _zz_cmdShift_67[3] = (_zz_cmdShift_65[2] ^ _zz_cmdShift_66);
-    _zz_cmdShift_67[2] = _zz_cmdShift_65[1];
-    _zz_cmdShift_67[1] = _zz_cmdShift_65[0];
-    _zz_cmdShift_67[0] = _zz_cmdShift_66;
-  end
-
-  assign _zz_cmdShift_68 = (_zz_cmdShift[6] ^ _zz_cmdShift_67[6]);
-  always @(*) begin
-    _zz_cmdShift_69[6] = _zz_cmdShift_67[5];
-    _zz_cmdShift_69[5] = _zz_cmdShift_67[4];
-    _zz_cmdShift_69[4] = _zz_cmdShift_67[3];
-    _zz_cmdShift_69[3] = (_zz_cmdShift_67[2] ^ _zz_cmdShift_68);
-    _zz_cmdShift_69[2] = _zz_cmdShift_67[1];
-    _zz_cmdShift_69[1] = _zz_cmdShift_67[0];
-    _zz_cmdShift_69[0] = _zz_cmdShift_68;
-  end
-
-  assign _zz_cmdShift_70 = (_zz_cmdShift[5] ^ _zz_cmdShift_69[6]);
-  always @(*) begin
-    _zz_cmdShift_71[6] = _zz_cmdShift_69[5];
-    _zz_cmdShift_71[5] = _zz_cmdShift_69[4];
-    _zz_cmdShift_71[4] = _zz_cmdShift_69[3];
-    _zz_cmdShift_71[3] = (_zz_cmdShift_69[2] ^ _zz_cmdShift_70);
-    _zz_cmdShift_71[2] = _zz_cmdShift_69[1];
-    _zz_cmdShift_71[1] = _zz_cmdShift_69[0];
-    _zz_cmdShift_71[0] = _zz_cmdShift_70;
-  end
-
-  assign _zz_cmdShift_72 = (_zz_cmdShift[4] ^ _zz_cmdShift_71[6]);
-  always @(*) begin
-    _zz_cmdShift_73[6] = _zz_cmdShift_71[5];
-    _zz_cmdShift_73[5] = _zz_cmdShift_71[4];
-    _zz_cmdShift_73[4] = _zz_cmdShift_71[3];
-    _zz_cmdShift_73[3] = (_zz_cmdShift_71[2] ^ _zz_cmdShift_72);
-    _zz_cmdShift_73[2] = _zz_cmdShift_71[1];
-    _zz_cmdShift_73[1] = _zz_cmdShift_71[0];
-    _zz_cmdShift_73[0] = _zz_cmdShift_72;
-  end
-
-  assign _zz_cmdShift_74 = (_zz_cmdShift[3] ^ _zz_cmdShift_73[6]);
-  always @(*) begin
-    _zz_cmdShift_75[6] = _zz_cmdShift_73[5];
-    _zz_cmdShift_75[5] = _zz_cmdShift_73[4];
-    _zz_cmdShift_75[4] = _zz_cmdShift_73[3];
-    _zz_cmdShift_75[3] = (_zz_cmdShift_73[2] ^ _zz_cmdShift_74);
-    _zz_cmdShift_75[2] = _zz_cmdShift_73[1];
-    _zz_cmdShift_75[1] = _zz_cmdShift_73[0];
-    _zz_cmdShift_75[0] = _zz_cmdShift_74;
-  end
-
-  assign _zz_cmdShift_76 = (_zz_cmdShift[2] ^ _zz_cmdShift_75[6]);
-  always @(*) begin
-    _zz_cmdShift_77[6] = _zz_cmdShift_75[5];
-    _zz_cmdShift_77[5] = _zz_cmdShift_75[4];
-    _zz_cmdShift_77[4] = _zz_cmdShift_75[3];
-    _zz_cmdShift_77[3] = (_zz_cmdShift_75[2] ^ _zz_cmdShift_76);
-    _zz_cmdShift_77[2] = _zz_cmdShift_75[1];
-    _zz_cmdShift_77[1] = _zz_cmdShift_75[0];
-    _zz_cmdShift_77[0] = _zz_cmdShift_76;
-  end
-
-  assign _zz_cmdShift_78 = (_zz_cmdShift[1] ^ _zz_cmdShift_77[6]);
-  always @(*) begin
-    _zz_cmdShift_79[6] = _zz_cmdShift_77[5];
-    _zz_cmdShift_79[5] = _zz_cmdShift_77[4];
-    _zz_cmdShift_79[4] = _zz_cmdShift_77[3];
-    _zz_cmdShift_79[3] = (_zz_cmdShift_77[2] ^ _zz_cmdShift_78);
-    _zz_cmdShift_79[2] = _zz_cmdShift_77[1];
-    _zz_cmdShift_79[1] = _zz_cmdShift_77[0];
-    _zz_cmdShift_79[0] = _zz_cmdShift_78;
-  end
-
-  assign _zz_cmdShift_80 = (_zz_cmdShift[0] ^ _zz_cmdShift_79[6]);
-  always @(*) begin
-    _zz_cmdShift_81[6] = _zz_cmdShift_79[5];
-    _zz_cmdShift_81[5] = _zz_cmdShift_79[4];
-    _zz_cmdShift_81[4] = _zz_cmdShift_79[3];
-    _zz_cmdShift_81[3] = (_zz_cmdShift_79[2] ^ _zz_cmdShift_80);
-    _zz_cmdShift_81[2] = _zz_cmdShift_79[1];
-    _zz_cmdShift_81[1] = _zz_cmdShift_79[0];
-    _zz_cmdShift_81[0] = _zz_cmdShift_80;
-  end
-
-  assign cmdReadBits = {26'h0,cmdReg};
-  assign when_SdController_l183 = ((((io_axi_w_valid && io_axi_w_ready) && io_axi_aw_valid) && io_axi_aw_ready) && (io_axi_aw_payload_addr[7 : 2] == 6'h06));
-  assign dataCtrlBits = {30'h0,dataCtrl};
-  assign io_irq = complete;
-  always @(posedge clk_core or posedge resetRaw) begin
-    if(resetRaw) begin
-      clkCnt <= 8'h0;
-      sdClkReg <= 1'b0;
-      cmdReg <= 6'h0;
-      argReg <= 32'h0;
-      dataAddr <= 32'h0;
-      dataLen <= 16'h0;
-      dataCtrl <= 2'b00;
-      busy <= 1'b0;
-      complete <= 1'b0;
-      errorReg <= 1'b0;
-      cmdShift <= 48'h0;
-      cmdBitCnt <= 6'h0;
-      sdClkPrev <= 1'b0;
-      factory_writeJoinEvent_translated_haltWhen_rValid <= 1'b0;
-      io_axi_ar_rValid <= 1'b0;
-    end else begin
-      if(when_SdController_l52) begin
-        clkCnt <= clkDiv;
-        sdClkReg <= (! sdClkReg);
-      end else begin
-        clkCnt <= (clkCnt - 8'h01);
-      end
-      sdClkPrev <= sdClkReg;
-      if(when_SdController_l108) begin
-        cmdShift <= {cmdShift[46 : 0],1'b1};
-        cmdBitCnt <= (cmdBitCnt - 6'h01);
-        if(when_SdController_l111) begin
-          complete <= 1'b1;
-          busy <= 1'b0;
-        end
-      end
-      if(factory_writeJoinEvent_translated_haltWhen_valid) begin
-        factory_writeJoinEvent_translated_haltWhen_rValid <= 1'b1;
-      end
-      if(factory_writeJoinEvent_translated_haltWhen_halfPipe_fire) begin
-        factory_writeJoinEvent_translated_haltWhen_rValid <= 1'b0;
-      end
-      if(io_axi_ar_valid) begin
-        io_axi_ar_rValid <= 1'b1;
-      end
-      if(factory_readDataStage_fire) begin
-        io_axi_ar_rValid <= 1'b0;
-      end
-      if(when_SdController_l159) begin
-        cmdReg <= io_axi_w_payload_data[5 : 0];
-        complete <= 1'b0;
-        errorReg <= 1'b0;
-        cmdShift <= {{_zz_cmdShift,_zz_cmdShift_81},1'b1};
-        cmdBitCnt <= 6'h30;
-        busy <= 1'b1;
-      end
-      if(when_SdController_l183) begin
-        dataCtrl <= io_axi_w_payload_data[1 : 0];
-      end
-      case(factory_writeAddressMasked)
-        8'h08 : begin
-          if(factory_writeOccur) begin
-            argReg <= io_axi_w_payload_data[31 : 0];
-          end
-        end
-        8'h10 : begin
-          if(factory_writeOccur) begin
-            dataAddr <= io_axi_w_payload_data[31 : 0];
-          end
-        end
-        8'h14 : begin
-          if(factory_writeOccur) begin
-            dataLen <= io_axi_w_payload_data[15 : 0];
-          end
-        end
-        default : begin
-        end
-      endcase
-    end
-  end
-
-  always @(posedge clk_core) begin
-    if(factory_writeJoinEvent_translated_haltWhen_ready) begin
-      factory_writeJoinEvent_translated_haltWhen_rData_resp <= factory_writeJoinEvent_translated_haltWhen_payload_resp;
-    end
-    if(io_axi_ar_ready) begin
-      io_axi_ar_rData_addr <= io_axi_ar_payload_addr;
-      io_axi_ar_rData_prot <= io_axi_ar_payload_prot;
-    end
-  end
-
-
-endmodule
-
 module TimerCtrl (
   input  wire          io_axi_aw_valid,
   output wire          io_axi_aw_ready,
@@ -3666,7 +2764,7 @@ module TimerCtrl (
   output wire [1:0]    io_axi_r_payload_resp,
   output wire          io_irq,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
 
   reg        [31:0]   count;
@@ -3801,8 +2899,8 @@ module TimerCtrl (
   assign writeToCTRL = ((((io_axi_w_valid && io_axi_w_ready) && io_axi_aw_valid) && io_axi_aw_ready) && (io_axi_aw_payload_addr[7 : 2] == 6'h02));
   assign when_TimerCtrl_l73 = io_axi_w_payload_data[2];
   assign io_irq = matched;
-  always @(posedge clk_core or posedge resetRaw) begin
-    if(resetRaw) begin
+  always @(posedge clk_core) begin
+    if(syncResetArea_syncReset_1) begin
       count <= 32'h0;
       cmp <= 32'hffffffff;
       enable <= 1'b0;
@@ -3893,7 +2991,7 @@ module GpioCtrl (
   input  wire [15:0]   io_temp_adc,
   output wire [15:0]   io_temp_out,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
 
   reg        [2:0]    outReg;
@@ -4020,8 +3118,8 @@ module GpioCtrl (
   assign factory_readOccur = (io_axi_r_valid && io_axi_r_ready);
   assign io_gpio_out = outReg;
   assign io_temp_out = io_temp_adc;
-  always @(posedge clk_core or posedge resetRaw) begin
-    if(resetRaw) begin
+  always @(posedge clk_core) begin
+    if(syncResetArea_syncReset_1) begin
       outReg <= 3'b000;
       dirReg <= 3'b000;
       factory_writeJoinEvent_translated_haltWhen_rValid <= 1'b0;
@@ -4093,7 +3191,7 @@ module UartCtrl (
   input  wire          io_uart_rx,
   output wire          io_irq,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
 
   wire       [7:0]    txMem_spinal_port1;
@@ -4428,8 +3526,8 @@ module UartCtrl (
   assign when_UartCtrl_l285 = ((((io_axi_w_valid && io_axi_w_ready) && io_axi_aw_valid) && io_axi_aw_ready) && (io_axi_aw_payload_addr[7 : 2] == 6'h0));
   assign readFireRxData = ((io_axi_ar_valid && io_axi_ar_ready) && (io_axi_ar_payload_addr[7 : 2] == 6'h01));
   assign io_irq = rxValid;
-  always @(posedge clk_core or posedge resetRaw) begin
-    if(resetRaw) begin
+  always @(posedge clk_core) begin
+    if(syncResetArea_syncReset_1) begin
       baudDiv <= 16'h043c;
       baudCnt <= 16'h0;
       txWPtr <= 3'b000;
@@ -4643,7 +3741,7 @@ module AxiCdcBridge (
   input  wire [31:0]   io_axiOut_r_payload_data,
   input  wire [1:0]    io_axiOut_r_payload_resp,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
 
   reg                 awReqToggle;
@@ -4766,8 +3864,8 @@ module AxiCdcBridge (
   assign io_axiIn_r_valid = rValid;
   assign io_axiIn_r_payload_data = rDataCapt[31 : 0];
   assign io_axiIn_r_payload_resp = rDataCapt[33 : 32];
-  always @(posedge clk_core or posedge resetRaw) begin
-    if(resetRaw) begin
+  always @(posedge clk_core) begin
+    if(syncResetArea_syncReset_1) begin
       awReqToggle <= 1'b0;
       awDataHold <= 8'h0;
       awBusy <= 1'b0;
@@ -4976,7 +4074,7 @@ module PlluDebugBridge (
   output wire          io_debugWrEn,
   input  wire [31:0]   io_debugRdData,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
 
   reg                 bPending;
@@ -5029,8 +4127,8 @@ module PlluDebugBridge (
     end
   end
 
-  always @(posedge clk_core or posedge resetRaw) begin
-    if(resetRaw) begin
+  always @(posedge clk_core) begin
+    if(syncResetArea_syncReset_1) begin
       bPending <= 1'b0;
       wrAddrReg <= 11'h0;
       wrDataReg <= 32'h0;
@@ -5072,7 +4170,7 @@ module Watchdog (
   input  wire          io_reload,
   output wire          io_timeout,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
 
   reg        [28:0]   counter;
@@ -5080,8 +4178,8 @@ module Watchdog (
 
   assign when_Watchdog_l29 = (counter != 29'h0);
   assign io_timeout = (counter == 29'h0);
-  always @(posedge clk_core or posedge resetRaw) begin
-    if(resetRaw) begin
+  always @(posedge clk_core) begin
+    if(syncResetArea_syncReset_1) begin
       counter <= 29'h1fffffff;
     end else begin
       if(io_reload) begin
@@ -5117,14 +4215,14 @@ module InterruptCtrl (
   input  wire          io_axi_r_ready,
   output wire [31:0]   io_axi_r_payload_data,
   output wire [1:0]    io_axi_r_payload_resp,
-  input  wire [8:0]    io_sources,
+  input  wire [7:0]    io_sources,
   output wire          io_irq,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
 
-  reg        [8:0]    pending;
-  reg        [8:0]    enable;
+  reg        [7:0]    pending;
+  reg        [7:0]    enable;
   wire                factory_readErrorFlag;
   wire                factory_writeErrorFlag;
   wire                factory_readHaltRequest;
@@ -5168,9 +4266,9 @@ module InterruptCtrl (
   wire       [7:0]    factory_readAddressMasked;
   wire       [7:0]    factory_writeAddressMasked;
   wire                factory_readOccur;
-  reg        [8:0]    clearReg;
+  reg        [7:0]    clearReg;
   wire                writeToClear;
-  wire       [8:0]    clearVal;
+  wire       [7:0]    clearVal;
 
   assign factory_readErrorFlag = 1'b0;
   assign factory_writeErrorFlag = 1'b0;
@@ -5232,10 +4330,10 @@ module InterruptCtrl (
     factory_readRsp_data = 32'h0;
     case(factory_readAddressMasked)
       8'h0 : begin
-        factory_readRsp_data[8 : 0] = pending;
+        factory_readRsp_data[7 : 0] = pending;
       end
       8'h04 : begin
-        factory_readRsp_data[8 : 0] = enable;
+        factory_readRsp_data[7 : 0] = enable;
       end
       default : begin
       end
@@ -5246,15 +4344,15 @@ module InterruptCtrl (
   assign factory_writeAddressMasked = (io_axi_aw_payload_addr & (~ 8'h03));
   assign factory_readOccur = (io_axi_r_valid && io_axi_r_ready);
   assign writeToClear = ((((io_axi_w_valid && io_axi_w_ready) && io_axi_aw_valid) && io_axi_aw_ready) && (io_axi_aw_payload_addr[7 : 2] == 6'h02));
-  assign clearVal = (writeToClear ? io_axi_w_payload_data[8 : 0] : 9'h0);
+  assign clearVal = (writeToClear ? io_axi_w_payload_data[7 : 0] : 8'h0);
   assign io_irq = (|(pending & enable));
-  always @(posedge clk_core or posedge resetRaw) begin
-    if(resetRaw) begin
-      pending <= 9'h0;
-      enable <= 9'h0;
+  always @(posedge clk_core) begin
+    if(syncResetArea_syncReset_1) begin
+      pending <= 8'h0;
+      enable <= 8'h0;
       factory_writeJoinEvent_translated_haltWhen_rValid <= 1'b0;
       io_axi_ar_rValid <= 1'b0;
-      clearReg <= 9'h0;
+      clearReg <= 8'h0;
     end else begin
       if(factory_writeJoinEvent_translated_haltWhen_valid) begin
         factory_writeJoinEvent_translated_haltWhen_rValid <= 1'b1;
@@ -5268,12 +4366,12 @@ module InterruptCtrl (
       if(factory_readDataStage_fire) begin
         io_axi_ar_rValid <= 1'b0;
       end
-      clearReg <= 9'h0;
+      clearReg <= 8'h0;
       pending <= ((pending | io_sources) & (~ clearVal));
       case(factory_writeAddressMasked)
         8'h04 : begin
           if(factory_writeOccur) begin
-            enable <= io_axi_w_payload_data[8 : 0];
+            enable <= io_axi_w_payload_data[7 : 0];
           end
         end
         default : begin
@@ -5325,7 +4423,7 @@ module GlobalCtrl (
   output wire          io_wdtReload,
   output wire [15:0]   io_tempThreshold,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
 
   wire       [15:0]   _zz_factory_readRsp_data;
@@ -5484,8 +4582,8 @@ module GlobalCtrl (
   assign io_wdtReload = wdtReg;
   assign when_GlobalCtrl_l169 = ((((io_axi_w_valid && io_axi_w_ready) && io_axi_aw_valid) && io_axi_aw_ready) && (io_axi_aw_payload_addr[7 : 2] == 6'h0e));
   assign io_tempThreshold = tempThresholdReg;
-  always @(posedge clk_core or posedge resetRaw) begin
-    if(resetRaw) begin
+  always @(posedge clk_core) begin
+    if(syncResetArea_syncReset_1) begin
       factory_writeJoinEvent_translated_haltWhen_rValid <= 1'b0;
       io_axi_ar_rValid <= 1'b0;
       enableReg <= 8'h0;
@@ -5573,7 +4671,7 @@ module RiscvSram (
   output wire [31:0]   io_axi_r_payload_data,
   output wire [1:0]    io_axi_r_payload_resp,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
 
   wire       [7:0]    mem0_spinal_port1;
@@ -5707,8 +4805,8 @@ module RiscvSram (
   assign io_axi_r_payload_data = {{{mem3_spinal_port1,mem2_spinal_port1},mem1_spinal_port1},mem0_spinal_port1};
   assign io_axi_r_payload_resp = 2'b00;
   assign when_RiscvSram_l111 = ((! rIdle) && io_axi_r_ready);
-  always @(posedge clk_core or posedge resetRaw) begin
-    if(resetRaw) begin
+  always @(posedge clk_core) begin
+    if(syncResetArea_syncReset_1) begin
       wIdle <= 1'b1;
       awAddrReg <= 17'h0;
       wDataReg <= 32'h0;
@@ -5941,40 +5039,21 @@ module MmioDecoder (
   output wire          io_slv_8_r_ready,
   input  wire [31:0]   io_slv_8_r_payload_data,
   input  wire [1:0]    io_slv_8_r_payload_resp,
-  output wire          io_slv_9_aw_valid,
-  input  wire          io_slv_9_aw_ready,
-  output wire [31:0]   io_slv_9_aw_payload_addr,
-  output wire [2:0]    io_slv_9_aw_payload_prot,
-  output wire          io_slv_9_w_valid,
-  input  wire          io_slv_9_w_ready,
-  output wire [31:0]   io_slv_9_w_payload_data,
-  output wire [3:0]    io_slv_9_w_payload_strb,
-  input  wire          io_slv_9_b_valid,
-  output wire          io_slv_9_b_ready,
-  input  wire [1:0]    io_slv_9_b_payload_resp,
-  output wire          io_slv_9_ar_valid,
-  input  wire          io_slv_9_ar_ready,
-  output wire [31:0]   io_slv_9_ar_payload_addr,
-  output wire [2:0]    io_slv_9_ar_payload_prot,
-  input  wire          io_slv_9_r_valid,
-  output wire          io_slv_9_r_ready,
-  input  wire [31:0]   io_slv_9_r_payload_data,
-  input  wire [1:0]    io_slv_9_r_payload_resp,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
 
   reg                 when_AxiLiteCrossbar_l53;
   reg                 _zz_io_mst_b_valid;
   reg        [3:0]    _zz_io_slv_0_b_ready;
   reg                 _zz_io_mst_b_valid_1;
-  reg        [31:0]   _zz_switch_MmioDecoder_l54;
+  reg        [31:0]   _zz_switch_MmioDecoder_l53;
   reg        [31:0]   _zz_io_slv_0_w_payload_data;
   reg        [3:0]    _zz_io_slv_0_w_payload_strb;
   reg                 _zz_when_AxiLiteCrossbar_l90;
   reg                 _zz_when_AxiLiteCrossbar_l90_1;
-  wire       [31:0]   _zz_switch_MmioDecoder_l54_1;
-  wire       [3:0]    switch_MmioDecoder_l54;
+  wire       [31:0]   _zz_switch_MmioDecoder_l53_1;
+  wire       [3:0]    switch_MmioDecoder_l53;
   reg        [3:0]    _zz_io_mst_b_valid_2;
   reg                 _zz_io_slv_0_aw_valid;
   reg        [3:0]    _zz_io_slv_0_aw_valid_1;
@@ -5991,7 +5070,6 @@ module MmioDecoder (
   wire                when_AxiLiteCrossbar_l85_6;
   wire                when_AxiLiteCrossbar_l85_7;
   wire                when_AxiLiteCrossbar_l85_8;
-  wire                when_AxiLiteCrossbar_l85_9;
   wire                when_AxiLiteCrossbar_l90;
   wire                when_AxiLiteCrossbar_l103;
   reg                 _zz_io_mst_b_valid_3;
@@ -6005,7 +5083,6 @@ module MmioDecoder (
   wire                when_AxiLiteCrossbar_l128_6;
   wire                when_AxiLiteCrossbar_l128_7;
   wire                when_AxiLiteCrossbar_l128_8;
-  wire                when_AxiLiteCrossbar_l128_9;
   wire                when_AxiLiteCrossbar_l137;
   reg                 _zz_io_mst_ar_ready;
   reg        [3:0]    _zz_io_slv_0_r_ready;
@@ -6015,7 +5092,7 @@ module MmioDecoder (
   reg        [3:0]    _zz_io_slv_0_ar_valid;
   reg        [31:0]   _zz_io_slv_0_ar_payload_addr;
   wire                when_AxiLiteCrossbar_l159;
-  wire       [3:0]    switch_MmioDecoder_l54_1;
+  wire       [3:0]    switch_MmioDecoder_l53_1;
   reg        [3:0]    _zz_io_mst_r_valid_1;
   reg                 _zz_when_AxiLiteCrossbar_l179;
   wire                when_AxiLiteCrossbar_l173;
@@ -6027,7 +5104,6 @@ module MmioDecoder (
   wire                when_AxiLiteCrossbar_l173_6;
   wire                when_AxiLiteCrossbar_l173_7;
   wire                when_AxiLiteCrossbar_l173_8;
-  wire                when_AxiLiteCrossbar_l173_9;
   wire                when_AxiLiteCrossbar_l179;
   reg                 _zz_io_mst_r_valid_2;
   reg        [31:0]   _zz_io_mst_r_payload_data;
@@ -6041,16 +5117,15 @@ module MmioDecoder (
   wire                when_AxiLiteCrossbar_l202_6;
   wire                when_AxiLiteCrossbar_l202_7;
   wire                when_AxiLiteCrossbar_l202_8;
-  wire                when_AxiLiteCrossbar_l202_9;
   wire                when_AxiLiteCrossbar_l213;
 
   assign io_mst_aw_ready = when_AxiLiteCrossbar_l53;
   assign io_mst_w_ready = when_AxiLiteCrossbar_l53;
-  assign _zz_switch_MmioDecoder_l54_1 = (_zz_when_AxiLiteCrossbar_l90 ? _zz_switch_MmioDecoder_l54 : io_mst_aw_payload_addr);
-  assign switch_MmioDecoder_l54 = _zz_switch_MmioDecoder_l54_1[15 : 12];
+  assign _zz_switch_MmioDecoder_l53_1 = (_zz_when_AxiLiteCrossbar_l90 ? _zz_switch_MmioDecoder_l53 : io_mst_aw_payload_addr);
+  assign switch_MmioDecoder_l53 = _zz_switch_MmioDecoder_l53_1[15 : 12];
   always @(*) begin
-    _zz_io_mst_b_valid_2 = 4'b1010;
-    case(switch_MmioDecoder_l54)
+    _zz_io_mst_b_valid_2 = 4'b1001;
+    case(switch_MmioDecoder_l53)
       4'b0000 : begin
         _zz_io_mst_b_valid_2 = 4'b0000;
       end
@@ -6063,23 +5138,20 @@ module MmioDecoder (
       4'b0110 : begin
         _zz_io_mst_b_valid_2 = 4'b0011;
       end
-      4'b0111 : begin
+      4'b1000 : begin
         _zz_io_mst_b_valid_2 = 4'b0100;
       end
-      4'b1000 : begin
+      4'b1001 : begin
         _zz_io_mst_b_valid_2 = 4'b0101;
       end
-      4'b1001 : begin
+      4'b1010 : begin
         _zz_io_mst_b_valid_2 = 4'b0110;
       end
-      4'b1010 : begin
+      4'b1011 : begin
         _zz_io_mst_b_valid_2 = 4'b0111;
       end
-      4'b1011 : begin
-        _zz_io_mst_b_valid_2 = 4'b1000;
-      end
       4'b1100 : begin
-        _zz_io_mst_b_valid_2 = 4'b1001;
+        _zz_io_mst_b_valid_2 = 4'b1000;
       end
       default : begin
       end
@@ -6115,9 +5187,6 @@ module MmioDecoder (
     if(when_AxiLiteCrossbar_l85_8) begin
       _zz_when_AxiLiteCrossbar_l103 = (io_slv_8_aw_ready && io_slv_8_w_ready);
     end
-    if(when_AxiLiteCrossbar_l85_9) begin
-      _zz_when_AxiLiteCrossbar_l103 = (io_slv_9_aw_ready && io_slv_9_w_ready);
-    end
   end
 
   assign when_AxiLiteCrossbar_l85 = (_zz_io_slv_0_aw_valid && (_zz_io_slv_0_aw_valid_1 == 4'b0000));
@@ -6129,7 +5198,6 @@ module MmioDecoder (
   assign when_AxiLiteCrossbar_l85_6 = (_zz_io_slv_0_aw_valid && (_zz_io_slv_0_aw_valid_1 == 4'b0110));
   assign when_AxiLiteCrossbar_l85_7 = (_zz_io_slv_0_aw_valid && (_zz_io_slv_0_aw_valid_1 == 4'b0111));
   assign when_AxiLiteCrossbar_l85_8 = (_zz_io_slv_0_aw_valid && (_zz_io_slv_0_aw_valid_1 == 4'b1000));
-  assign when_AxiLiteCrossbar_l85_9 = (_zz_io_slv_0_aw_valid && (_zz_io_slv_0_aw_valid_1 == 4'b1001));
   assign when_AxiLiteCrossbar_l90 = (((when_AxiLiteCrossbar_l53 && (_zz_when_AxiLiteCrossbar_l90 || (when_AxiLiteCrossbar_l53 && io_mst_aw_valid))) && (_zz_when_AxiLiteCrossbar_l90_1 || (when_AxiLiteCrossbar_l53 && io_mst_w_valid))) && (! _zz_io_slv_0_aw_valid));
   assign when_AxiLiteCrossbar_l103 = (_zz_io_slv_0_aw_valid && (_zz_io_mst_b_valid_1 || _zz_when_AxiLiteCrossbar_l103));
   assign io_slv_0_aw_valid = (_zz_io_slv_0_aw_valid && (_zz_io_slv_0_aw_valid_1 == 4'b0000));
@@ -6195,13 +5263,6 @@ module MmioDecoder (
   assign io_slv_8_w_payload_data = _zz_io_slv_0_w_payload_data_1;
   assign io_slv_8_w_payload_strb = _zz_io_slv_0_w_payload_strb_1;
   assign io_slv_8_b_ready = (_zz_io_mst_b_valid && (_zz_io_slv_0_b_ready == 4'b1000));
-  assign io_slv_9_aw_valid = (_zz_io_slv_0_aw_valid && (_zz_io_slv_0_aw_valid_1 == 4'b1001));
-  assign io_slv_9_aw_payload_addr = _zz_io_slv_0_aw_payload_addr;
-  assign io_slv_9_aw_payload_prot = 3'b000;
-  assign io_slv_9_w_valid = (_zz_io_slv_0_aw_valid && (_zz_io_slv_0_aw_valid_1 == 4'b1001));
-  assign io_slv_9_w_payload_data = _zz_io_slv_0_w_payload_data_1;
-  assign io_slv_9_w_payload_strb = _zz_io_slv_0_w_payload_strb_1;
-  assign io_slv_9_b_ready = (_zz_io_mst_b_valid && (_zz_io_slv_0_b_ready == 4'b1001));
   always @(*) begin
     _zz_io_mst_b_valid_3 = 1'b0;
     if(when_AxiLiteCrossbar_l128) begin
@@ -6230,9 +5291,6 @@ module MmioDecoder (
     end
     if(when_AxiLiteCrossbar_l128_8) begin
       _zz_io_mst_b_valid_3 = io_slv_8_b_valid;
-    end
-    if(when_AxiLiteCrossbar_l128_9) begin
-      _zz_io_mst_b_valid_3 = io_slv_9_b_valid;
     end
   end
 
@@ -6265,9 +5323,6 @@ module MmioDecoder (
     if(when_AxiLiteCrossbar_l128_8) begin
       _zz_io_mst_b_payload_resp = io_slv_8_b_payload_resp;
     end
-    if(when_AxiLiteCrossbar_l128_9) begin
-      _zz_io_mst_b_payload_resp = io_slv_9_b_payload_resp;
-    end
   end
 
   assign when_AxiLiteCrossbar_l128 = (_zz_io_slv_0_b_ready == 4'b0000);
@@ -6279,16 +5334,15 @@ module MmioDecoder (
   assign when_AxiLiteCrossbar_l128_6 = (_zz_io_slv_0_b_ready == 4'b0110);
   assign when_AxiLiteCrossbar_l128_7 = (_zz_io_slv_0_b_ready == 4'b0111);
   assign when_AxiLiteCrossbar_l128_8 = (_zz_io_slv_0_b_ready == 4'b1000);
-  assign when_AxiLiteCrossbar_l128_9 = (_zz_io_slv_0_b_ready == 4'b1001);
   assign io_mst_b_valid = (_zz_io_mst_b_valid && (_zz_io_mst_b_valid_1 || _zz_io_mst_b_valid_3));
   assign io_mst_b_payload_resp = (_zz_io_mst_b_valid_1 ? 2'b11 : _zz_io_mst_b_payload_resp);
   assign when_AxiLiteCrossbar_l137 = ((_zz_io_mst_b_valid && io_mst_b_ready) && (_zz_io_mst_b_valid_1 || _zz_io_mst_b_valid_3));
   assign io_mst_ar_ready = ((_zz_io_mst_ar_ready && (! _zz_io_mst_ar_ready_1)) && (! _zz_io_mst_ar_ready_2));
   assign when_AxiLiteCrossbar_l159 = (((_zz_io_mst_ar_ready && (! _zz_io_mst_ar_ready_1)) && (! _zz_io_mst_ar_ready_2)) && io_mst_ar_valid);
-  assign switch_MmioDecoder_l54_1 = io_mst_ar_payload_addr[15 : 12];
+  assign switch_MmioDecoder_l53_1 = io_mst_ar_payload_addr[15 : 12];
   always @(*) begin
-    _zz_io_mst_r_valid_1 = 4'b1010;
-    case(switch_MmioDecoder_l54_1)
+    _zz_io_mst_r_valid_1 = 4'b1001;
+    case(switch_MmioDecoder_l53_1)
       4'b0000 : begin
         _zz_io_mst_r_valid_1 = 4'b0000;
       end
@@ -6301,23 +5355,20 @@ module MmioDecoder (
       4'b0110 : begin
         _zz_io_mst_r_valid_1 = 4'b0011;
       end
-      4'b0111 : begin
+      4'b1000 : begin
         _zz_io_mst_r_valid_1 = 4'b0100;
       end
-      4'b1000 : begin
+      4'b1001 : begin
         _zz_io_mst_r_valid_1 = 4'b0101;
       end
-      4'b1001 : begin
+      4'b1010 : begin
         _zz_io_mst_r_valid_1 = 4'b0110;
       end
-      4'b1010 : begin
+      4'b1011 : begin
         _zz_io_mst_r_valid_1 = 4'b0111;
       end
-      4'b1011 : begin
-        _zz_io_mst_r_valid_1 = 4'b1000;
-      end
       4'b1100 : begin
-        _zz_io_mst_r_valid_1 = 4'b1001;
+        _zz_io_mst_r_valid_1 = 4'b1000;
       end
       default : begin
       end
@@ -6353,9 +5404,6 @@ module MmioDecoder (
     if(when_AxiLiteCrossbar_l173_8) begin
       _zz_when_AxiLiteCrossbar_l179 = io_slv_8_ar_ready;
     end
-    if(when_AxiLiteCrossbar_l173_9) begin
-      _zz_when_AxiLiteCrossbar_l179 = io_slv_9_ar_ready;
-    end
   end
 
   assign when_AxiLiteCrossbar_l173 = (_zz_io_mst_ar_ready_2 && (_zz_io_slv_0_ar_valid == 4'b0000));
@@ -6367,7 +5415,6 @@ module MmioDecoder (
   assign when_AxiLiteCrossbar_l173_6 = (_zz_io_mst_ar_ready_2 && (_zz_io_slv_0_ar_valid == 4'b0110));
   assign when_AxiLiteCrossbar_l173_7 = (_zz_io_mst_ar_ready_2 && (_zz_io_slv_0_ar_valid == 4'b0111));
   assign when_AxiLiteCrossbar_l173_8 = (_zz_io_mst_ar_ready_2 && (_zz_io_slv_0_ar_valid == 4'b1000));
-  assign when_AxiLiteCrossbar_l173_9 = (_zz_io_mst_ar_ready_2 && (_zz_io_slv_0_ar_valid == 4'b1001));
   assign when_AxiLiteCrossbar_l179 = (_zz_io_mst_ar_ready_2 && (_zz_io_mst_r_valid || _zz_when_AxiLiteCrossbar_l179));
   assign io_slv_0_ar_valid = (_zz_io_mst_ar_ready_2 && (_zz_io_slv_0_ar_valid == 4'b0000));
   assign io_slv_0_ar_payload_addr = _zz_io_slv_0_ar_payload_addr;
@@ -6405,10 +5452,6 @@ module MmioDecoder (
   assign io_slv_8_ar_payload_addr = _zz_io_slv_0_ar_payload_addr;
   assign io_slv_8_ar_payload_prot = 3'b000;
   assign io_slv_8_r_ready = (((! _zz_io_mst_ar_ready) && (_zz_io_slv_0_r_ready == 4'b1000)) && io_mst_r_ready);
-  assign io_slv_9_ar_valid = (_zz_io_mst_ar_ready_2 && (_zz_io_slv_0_ar_valid == 4'b1001));
-  assign io_slv_9_ar_payload_addr = _zz_io_slv_0_ar_payload_addr;
-  assign io_slv_9_ar_payload_prot = 3'b000;
-  assign io_slv_9_r_ready = (((! _zz_io_mst_ar_ready) && (_zz_io_slv_0_r_ready == 4'b1001)) && io_mst_r_ready);
   always @(*) begin
     _zz_io_mst_r_valid_2 = 1'b0;
     if(when_AxiLiteCrossbar_l202) begin
@@ -6437,9 +5480,6 @@ module MmioDecoder (
     end
     if(when_AxiLiteCrossbar_l202_8) begin
       _zz_io_mst_r_valid_2 = io_slv_8_r_valid;
-    end
-    if(when_AxiLiteCrossbar_l202_9) begin
-      _zz_io_mst_r_valid_2 = io_slv_9_r_valid;
     end
   end
 
@@ -6472,9 +5512,6 @@ module MmioDecoder (
     if(when_AxiLiteCrossbar_l202_8) begin
       _zz_io_mst_r_payload_data = io_slv_8_r_payload_data;
     end
-    if(when_AxiLiteCrossbar_l202_9) begin
-      _zz_io_mst_r_payload_data = io_slv_9_r_payload_data;
-    end
   end
 
   always @(*) begin
@@ -6506,9 +5543,6 @@ module MmioDecoder (
     if(when_AxiLiteCrossbar_l202_8) begin
       _zz_io_mst_r_payload_resp = io_slv_8_r_payload_resp;
     end
-    if(when_AxiLiteCrossbar_l202_9) begin
-      _zz_io_mst_r_payload_resp = io_slv_9_r_payload_resp;
-    end
   end
 
   assign when_AxiLiteCrossbar_l202 = (_zz_io_slv_0_r_ready == 4'b0000);
@@ -6520,18 +5554,17 @@ module MmioDecoder (
   assign when_AxiLiteCrossbar_l202_6 = (_zz_io_slv_0_r_ready == 4'b0110);
   assign when_AxiLiteCrossbar_l202_7 = (_zz_io_slv_0_r_ready == 4'b0111);
   assign when_AxiLiteCrossbar_l202_8 = (_zz_io_slv_0_r_ready == 4'b1000);
-  assign when_AxiLiteCrossbar_l202_9 = (_zz_io_slv_0_r_ready == 4'b1001);
   assign io_mst_r_valid = ((! _zz_io_mst_ar_ready) && (_zz_io_mst_r_valid || _zz_io_mst_r_valid_2));
   assign io_mst_r_payload_data = (_zz_io_mst_r_valid ? 32'hdeadbeef : _zz_io_mst_r_payload_data);
   assign io_mst_r_payload_resp = (_zz_io_mst_r_valid ? 2'b11 : _zz_io_mst_r_payload_resp);
   assign when_AxiLiteCrossbar_l213 = (((! _zz_io_mst_ar_ready) && io_mst_r_ready) && (_zz_io_mst_r_valid || _zz_io_mst_r_valid_2));
-  always @(posedge clk_core or posedge resetRaw) begin
-    if(resetRaw) begin
+  always @(posedge clk_core) begin
+    if(syncResetArea_syncReset_1) begin
       when_AxiLiteCrossbar_l53 <= 1'b1;
       _zz_io_mst_b_valid <= 1'b0;
       _zz_io_slv_0_b_ready <= 4'b0000;
       _zz_io_mst_b_valid_1 <= 1'b0;
-      _zz_switch_MmioDecoder_l54 <= 32'h0;
+      _zz_switch_MmioDecoder_l53 <= 32'h0;
       _zz_io_slv_0_w_payload_data <= 32'h0;
       _zz_io_slv_0_w_payload_strb <= 4'b0000;
       _zz_when_AxiLiteCrossbar_l90 <= 1'b0;
@@ -6545,7 +5578,7 @@ module MmioDecoder (
     end else begin
       if(when_AxiLiteCrossbar_l53) begin
         if(io_mst_aw_valid) begin
-          _zz_switch_MmioDecoder_l54 <= io_mst_aw_payload_addr;
+          _zz_switch_MmioDecoder_l53 <= io_mst_aw_payload_addr;
           _zz_when_AxiLiteCrossbar_l90 <= 1'b1;
         end
         if(io_mst_w_valid) begin
@@ -6557,7 +5590,7 @@ module MmioDecoder (
       if(when_AxiLiteCrossbar_l90) begin
         _zz_io_slv_0_aw_valid <= 1'b1;
         _zz_io_slv_0_b_ready <= _zz_io_mst_b_valid_2;
-        _zz_io_mst_b_valid_1 <= (_zz_io_mst_b_valid_2 == 4'b1010);
+        _zz_io_mst_b_valid_1 <= (_zz_io_mst_b_valid_2 == 4'b1001);
         _zz_when_AxiLiteCrossbar_l90 <= 1'b0;
         _zz_when_AxiLiteCrossbar_l90_1 <= 1'b0;
       end
@@ -6572,7 +5605,7 @@ module MmioDecoder (
       end
       if(when_AxiLiteCrossbar_l159) begin
         _zz_io_slv_0_r_ready <= _zz_io_mst_r_valid_1;
-        _zz_io_mst_r_valid <= (_zz_io_mst_r_valid_1 == 4'b1010);
+        _zz_io_mst_r_valid <= (_zz_io_mst_r_valid_1 == 4'b1001);
         _zz_io_mst_ar_ready_2 <= 1'b1;
       end
       if(when_AxiLiteCrossbar_l179) begin
@@ -6590,7 +5623,7 @@ module MmioDecoder (
   always @(posedge clk_core) begin
     if(when_AxiLiteCrossbar_l90) begin
       _zz_io_slv_0_aw_valid_1 <= _zz_io_mst_b_valid_2;
-      _zz_io_slv_0_aw_payload_addr <= _zz_switch_MmioDecoder_l54_1;
+      _zz_io_slv_0_aw_payload_addr <= _zz_switch_MmioDecoder_l53_1;
       _zz_io_slv_0_w_payload_data_1 <= (_zz_when_AxiLiteCrossbar_l90_1 ? _zz_io_slv_0_w_payload_data : io_mst_w_payload_data);
       _zz_io_slv_0_w_payload_strb_1 <= (_zz_when_AxiLiteCrossbar_l90_1 ? _zz_io_slv_0_w_payload_strb : io_mst_w_payload_strb);
     end
@@ -6700,7 +5733,7 @@ module AxiInterconnect (
   input  wire [31:0]   io_slv3_r_payload_data,
   input  wire [1:0]    io_slv3_r_payload_resp,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
 
   reg                 when_AxiLiteCrossbar_l53;
@@ -7000,8 +6033,8 @@ module AxiInterconnect (
   assign io_mst_r_payload_data = (_zz_io_mst_r_valid ? 32'hdeadbeef : _zz_io_mst_r_payload_data);
   assign io_mst_r_payload_resp = (_zz_io_mst_r_valid ? 2'b11 : _zz_io_mst_r_payload_resp);
   assign when_AxiLiteCrossbar_l213 = (((! _zz_io_mst_ar_ready) && io_mst_r_ready) && (_zz_io_mst_r_valid || _zz_io_mst_r_valid_2));
-  always @(posedge clk_core or posedge resetRaw) begin
-    if(resetRaw) begin
+  always @(posedge clk_core) begin
+    if(syncResetArea_syncReset_1) begin
       when_AxiLiteCrossbar_l53 <= 1'b1;
       _zz_io_mst_b_valid <= 1'b0;
       _zz_io_slv0_b_ready <= 3'b000;
@@ -7101,7 +6134,7 @@ module RiscvSubsystem (
   input  wire          io_irq,
   input  wire          io_timerIrq,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
 
   wire       [7:0]    cpu_externalInterruptArray;
@@ -7262,68 +6295,68 @@ module RiscvSubsystem (
     .dBusAxi_r_payload_resp    (arbiter_io_dbus_r_payload_resp[1:0] ), //i
     .dBusAxi_r_payload_last    (1'b1                                ), //i
     .clk_core                  (clk_core                            ), //i
-    .resetRaw                  (resetRaw                            )  //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1           )  //i
   );
   AxiLite4SimpleArbiter arbiter (
-    .io_ibus_aw_valid        (1'b0                                ), //i
-    .io_ibus_aw_ready        (arbiter_io_ibus_aw_ready            ), //o
-    .io_ibus_aw_payload_addr (32'h0                               ), //i
-    .io_ibus_aw_payload_prot (3'b000                              ), //i
-    .io_ibus_w_valid         (1'b0                                ), //i
-    .io_ibus_w_ready         (arbiter_io_ibus_w_ready             ), //o
-    .io_ibus_w_payload_data  (32'h0                               ), //i
-    .io_ibus_w_payload_strb  (4'b0000                             ), //i
-    .io_ibus_b_valid         (arbiter_io_ibus_b_valid             ), //o
-    .io_ibus_b_ready         (1'b0                                ), //i
-    .io_ibus_b_payload_resp  (arbiter_io_ibus_b_payload_resp[1:0] ), //o
-    .io_ibus_ar_valid        (iBusArPiped_valid                   ), //i
-    .io_ibus_ar_ready        (arbiter_io_ibus_ar_ready            ), //o
-    .io_ibus_ar_payload_addr (iBusArPiped_payload_addr[31:0]      ), //i
-    .io_ibus_ar_payload_prot (3'b000                              ), //i
-    .io_ibus_r_valid         (arbiter_io_ibus_r_valid             ), //o
-    .io_ibus_r_ready         (cpu_iBusAxi_r_ready                 ), //i
-    .io_ibus_r_payload_data  (arbiter_io_ibus_r_payload_data[31:0]), //o
-    .io_ibus_r_payload_resp  (arbiter_io_ibus_r_payload_resp[1:0] ), //o
-    .io_dbus_aw_valid        (cpu_dBusAxi_aw_valid                ), //i
-    .io_dbus_aw_ready        (arbiter_io_dbus_aw_ready            ), //o
-    .io_dbus_aw_payload_addr (cpu_dBusAxi_aw_payload_addr[31:0]   ), //i
-    .io_dbus_aw_payload_prot (3'b000                              ), //i
-    .io_dbus_w_valid         (cpu_dBusAxi_w_valid                 ), //i
-    .io_dbus_w_ready         (arbiter_io_dbus_w_ready             ), //o
-    .io_dbus_w_payload_data  (cpu_dBusAxi_w_payload_data[31:0]    ), //i
-    .io_dbus_w_payload_strb  (cpu_dBusAxi_w_payload_strb[3:0]     ), //i
-    .io_dbus_b_valid         (arbiter_io_dbus_b_valid             ), //o
-    .io_dbus_b_ready         (cpu_dBusAxi_b_ready                 ), //i
-    .io_dbus_b_payload_resp  (arbiter_io_dbus_b_payload_resp[1:0] ), //o
-    .io_dbus_ar_valid        (cpu_dBusAxi_ar_valid                ), //i
-    .io_dbus_ar_ready        (arbiter_io_dbus_ar_ready            ), //o
-    .io_dbus_ar_payload_addr (cpu_dBusAxi_ar_payload_addr[31:0]   ), //i
-    .io_dbus_ar_payload_prot (3'b000                              ), //i
-    .io_dbus_r_valid         (arbiter_io_dbus_r_valid             ), //o
-    .io_dbus_r_ready         (cpu_dBusAxi_r_ready                 ), //i
-    .io_dbus_r_payload_data  (arbiter_io_dbus_r_payload_data[31:0]), //o
-    .io_dbus_r_payload_resp  (arbiter_io_dbus_r_payload_resp[1:0] ), //o
-    .io_out_aw_valid         (arbiter_io_out_aw_valid             ), //o
-    .io_out_aw_ready         (io_axiMaster_aw_ready               ), //i
-    .io_out_aw_payload_addr  (arbiter_io_out_aw_payload_addr[31:0]), //o
-    .io_out_aw_payload_prot  (arbiter_io_out_aw_payload_prot[2:0] ), //o
-    .io_out_w_valid          (arbiter_io_out_w_valid              ), //o
-    .io_out_w_ready          (io_axiMaster_w_ready                ), //i
-    .io_out_w_payload_data   (arbiter_io_out_w_payload_data[31:0] ), //o
-    .io_out_w_payload_strb   (arbiter_io_out_w_payload_strb[3:0]  ), //o
-    .io_out_b_valid          (io_axiMaster_b_valid                ), //i
-    .io_out_b_ready          (arbiter_io_out_b_ready              ), //o
-    .io_out_b_payload_resp   (io_axiMaster_b_payload_resp[1:0]    ), //i
-    .io_out_ar_valid         (arbiter_io_out_ar_valid             ), //o
-    .io_out_ar_ready         (io_axiMaster_ar_ready               ), //i
-    .io_out_ar_payload_addr  (arbiter_io_out_ar_payload_addr[31:0]), //o
-    .io_out_ar_payload_prot  (arbiter_io_out_ar_payload_prot[2:0] ), //o
-    .io_out_r_valid          (io_axiMaster_r_valid                ), //i
-    .io_out_r_ready          (arbiter_io_out_r_ready              ), //o
-    .io_out_r_payload_data   (io_axiMaster_r_payload_data[31:0]   ), //i
-    .io_out_r_payload_resp   (io_axiMaster_r_payload_resp[1:0]    ), //i
-    .clk_core                (clk_core                            ), //i
-    .resetRaw                (resetRaw                            )  //i
+    .io_ibus_aw_valid          (1'b0                                ), //i
+    .io_ibus_aw_ready          (arbiter_io_ibus_aw_ready            ), //o
+    .io_ibus_aw_payload_addr   (32'h0                               ), //i
+    .io_ibus_aw_payload_prot   (3'b000                              ), //i
+    .io_ibus_w_valid           (1'b0                                ), //i
+    .io_ibus_w_ready           (arbiter_io_ibus_w_ready             ), //o
+    .io_ibus_w_payload_data    (32'h0                               ), //i
+    .io_ibus_w_payload_strb    (4'b0000                             ), //i
+    .io_ibus_b_valid           (arbiter_io_ibus_b_valid             ), //o
+    .io_ibus_b_ready           (1'b0                                ), //i
+    .io_ibus_b_payload_resp    (arbiter_io_ibus_b_payload_resp[1:0] ), //o
+    .io_ibus_ar_valid          (iBusArPiped_valid                   ), //i
+    .io_ibus_ar_ready          (arbiter_io_ibus_ar_ready            ), //o
+    .io_ibus_ar_payload_addr   (iBusArPiped_payload_addr[31:0]      ), //i
+    .io_ibus_ar_payload_prot   (3'b000                              ), //i
+    .io_ibus_r_valid           (arbiter_io_ibus_r_valid             ), //o
+    .io_ibus_r_ready           (cpu_iBusAxi_r_ready                 ), //i
+    .io_ibus_r_payload_data    (arbiter_io_ibus_r_payload_data[31:0]), //o
+    .io_ibus_r_payload_resp    (arbiter_io_ibus_r_payload_resp[1:0] ), //o
+    .io_dbus_aw_valid          (cpu_dBusAxi_aw_valid                ), //i
+    .io_dbus_aw_ready          (arbiter_io_dbus_aw_ready            ), //o
+    .io_dbus_aw_payload_addr   (cpu_dBusAxi_aw_payload_addr[31:0]   ), //i
+    .io_dbus_aw_payload_prot   (3'b000                              ), //i
+    .io_dbus_w_valid           (cpu_dBusAxi_w_valid                 ), //i
+    .io_dbus_w_ready           (arbiter_io_dbus_w_ready             ), //o
+    .io_dbus_w_payload_data    (cpu_dBusAxi_w_payload_data[31:0]    ), //i
+    .io_dbus_w_payload_strb    (cpu_dBusAxi_w_payload_strb[3:0]     ), //i
+    .io_dbus_b_valid           (arbiter_io_dbus_b_valid             ), //o
+    .io_dbus_b_ready           (cpu_dBusAxi_b_ready                 ), //i
+    .io_dbus_b_payload_resp    (arbiter_io_dbus_b_payload_resp[1:0] ), //o
+    .io_dbus_ar_valid          (cpu_dBusAxi_ar_valid                ), //i
+    .io_dbus_ar_ready          (arbiter_io_dbus_ar_ready            ), //o
+    .io_dbus_ar_payload_addr   (cpu_dBusAxi_ar_payload_addr[31:0]   ), //i
+    .io_dbus_ar_payload_prot   (3'b000                              ), //i
+    .io_dbus_r_valid           (arbiter_io_dbus_r_valid             ), //o
+    .io_dbus_r_ready           (cpu_dBusAxi_r_ready                 ), //i
+    .io_dbus_r_payload_data    (arbiter_io_dbus_r_payload_data[31:0]), //o
+    .io_dbus_r_payload_resp    (arbiter_io_dbus_r_payload_resp[1:0] ), //o
+    .io_out_aw_valid           (arbiter_io_out_aw_valid             ), //o
+    .io_out_aw_ready           (io_axiMaster_aw_ready               ), //i
+    .io_out_aw_payload_addr    (arbiter_io_out_aw_payload_addr[31:0]), //o
+    .io_out_aw_payload_prot    (arbiter_io_out_aw_payload_prot[2:0] ), //o
+    .io_out_w_valid            (arbiter_io_out_w_valid              ), //o
+    .io_out_w_ready            (io_axiMaster_w_ready                ), //i
+    .io_out_w_payload_data     (arbiter_io_out_w_payload_data[31:0] ), //o
+    .io_out_w_payload_strb     (arbiter_io_out_w_payload_strb[3:0]  ), //o
+    .io_out_b_valid            (io_axiMaster_b_valid                ), //i
+    .io_out_b_ready            (arbiter_io_out_b_ready              ), //o
+    .io_out_b_payload_resp     (io_axiMaster_b_payload_resp[1:0]    ), //i
+    .io_out_ar_valid           (arbiter_io_out_ar_valid             ), //o
+    .io_out_ar_ready           (io_axiMaster_ar_ready               ), //i
+    .io_out_ar_payload_addr    (arbiter_io_out_ar_payload_addr[31:0]), //o
+    .io_out_ar_payload_prot    (arbiter_io_out_ar_payload_prot[2:0] ), //o
+    .io_out_r_valid            (io_axiMaster_r_valid                ), //i
+    .io_out_r_ready            (arbiter_io_out_r_ready              ), //o
+    .io_out_r_payload_data     (io_axiMaster_r_payload_data[31:0]   ), //i
+    .io_out_r_payload_resp     (io_axiMaster_r_payload_resp[1:0]    ), //i
+    .clk_core                  (clk_core                            ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1           )  //i
   );
   assign cpu_externalInterruptArray = {7'd0, _zz_externalInterruptArray};
   always @(*) begin
@@ -7357,8 +6390,8 @@ module RiscvSubsystem (
   assign io_axiMaster_ar_payload_addr = arbiter_io_out_ar_payload_addr;
   assign io_axiMaster_ar_payload_prot = arbiter_io_out_ar_payload_prot;
   assign io_axiMaster_r_ready = arbiter_io_out_r_ready;
-  always @(posedge clk_core or posedge resetRaw) begin
-    if(resetRaw) begin
+  always @(posedge clk_core) begin
+    if(syncResetArea_syncReset_1) begin
       cpu_iBusAxi_ar_rValid <= 1'b0;
     end else begin
       if(cpu_iBusAxi_ar_ready) begin
@@ -7478,7 +6511,7 @@ module DmaRequestArbiter (
   output wire          io_plluDone_6,
   output wire          io_plluDone_7,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
 
   wire       [2:0]    arb_io_selId;
@@ -7494,20 +6527,20 @@ module DmaRequestArbiter (
   reg        [13:0]   _zz_io_outImm2d;
 
   RoundRobinArbiter arb (
-    .io_req_0  (io_plluReq_0     ), //i
-    .io_req_1  (io_plluReq_1     ), //i
-    .io_req_2  (io_plluReq_2     ), //i
-    .io_req_3  (io_plluReq_3     ), //i
-    .io_req_4  (io_plluReq_4     ), //i
-    .io_req_5  (io_plluReq_5     ), //i
-    .io_req_6  (io_plluReq_6     ), //i
-    .io_req_7  (io_plluReq_7     ), //i
-    .io_done   (io_outDone       ), //i
-    .io_selId  (arb_io_selId[2:0]), //o
-    .io_winId  (arb_io_winId[2:0]), //o
-    .io_anyReq (arb_io_anyReq    ), //o
-    .clk_core  (clk_core         ), //i
-    .resetRaw  (resetRaw         )  //i
+    .io_req_0                  (io_plluReq_0             ), //i
+    .io_req_1                  (io_plluReq_1             ), //i
+    .io_req_2                  (io_plluReq_2             ), //i
+    .io_req_3                  (io_plluReq_3             ), //i
+    .io_req_4                  (io_plluReq_4             ), //i
+    .io_req_5                  (io_plluReq_5             ), //i
+    .io_req_6                  (io_plluReq_6             ), //i
+    .io_req_7                  (io_plluReq_7             ), //i
+    .io_done                   (io_outDone               ), //i
+    .io_selId                  (arb_io_selId[2:0]        ), //o
+    .io_winId                  (arb_io_winId[2:0]        ), //o
+    .io_anyReq                 (arb_io_anyReq            ), //o
+    .clk_core                  (clk_core                 ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1)  //i
   );
   always @(*) begin
     case(arb_io_selId)
@@ -7653,11 +6686,13 @@ module DmaController (
   input  wire [19:0]   io_timeoutCfg,
   output wire          io_timeoutError,
   input  wire          io_clearTimeoutError,
+  output wire          io_addrOverflowError,
+  input  wire          io_clearOverflowError,
   output wire          io_busy,
   output wire [3:0]    io_queueCnt,
   input  wire [5:0]    io_plluId,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
   localparam DmaState_IDLE = 4'd0;
   localparam DmaState_DISPATCH_READ = 4'd1;
@@ -7692,6 +6727,14 @@ module DmaController (
   reg        [31:0]   _zz_latchedDramAddr_4;
   wire       [19:0]   _zz_latchedL1Addr_1;
   wire       [19:0]   _zz_latchedL2Addr;
+  wire       [15:0]   _zz_when_DmaController_l575;
+  wire       [15:0]   _zz_when_DmaController_l575_1;
+  wire       [15:0]   _zz_when_DmaController_l575_2;
+  wire       [15:0]   _zz_when_DmaController_l575_3;
+  wire       [15:0]   _zz_when_DmaController_l575_4;
+  wire       [15:0]   _zz_when_DmaController_l575_5;
+  wire       [15:0]   _zz_when_DmaController_l575_6;
+  wire       [15:0]   _zz_when_DmaController_l575_7;
   wire       [31:0]   _zz_srcRowBase;
   wire       [31:0]   _zz_dramAddrReg_4;
   wire       [31:0]   _zz_srcRowBase_1;
@@ -7707,7 +6750,7 @@ module DmaController (
   reg        [31:0]   baseRegs_0;
   reg        [31:0]   baseRegs_1;
   reg        [31:0]   baseRegs_2;
-  wire                when_DmaController_l95;
+  wire                when_DmaController_l99;
   wire       [3:0]    _zz_2;
   reg        [2:0]    wrPtr;
   reg        [2:0]    rdPtr;
@@ -7718,6 +6761,7 @@ module DmaController (
   reg        [3:0]    state_3;
   reg        [19:0]   timeoutCounter;
   reg                 timeoutErrorReg;
+  reg                 addrOverflowReg;
   reg        [15:0]   curDesc_srcOffset;
   reg        [15:0]   curDesc_dstAddr;
   reg        [9:0]    curDesc_length;
@@ -7753,29 +6797,30 @@ module DmaController (
   reg        [6:0]    req2dNumRows;
   reg        [15:0]   req2dSrcOffset;
   reg        [15:0]   req2dDstAddr;
-  wire                when_DmaController_l223;
-  wire                when_DmaController_l238;
+  wire                when_DmaController_l354;
+  wire                when_DmaController_l369;
   wire       [31:0]   _zz_dramAddrReg;
   wire       [15:0]   _zz_l1AddrReg;
-  wire                when_DmaController_l263;
+  wire                when_DmaController_l394;
   wire       [31:0]   _zz_dramAddrReg_1;
-  wire                when_DmaController_l274;
+  wire                when_DmaController_l405;
   wire       [31:0]   _zz_latchedDramAddr;
-  wire                when_DmaController_l330;
-  wire                when_DmaController_l445;
-  wire                when_DmaController_l447;
-  wire                when_DmaController_l332;
-  wire                when_DmaController_l456;
-  wire                when_DmaController_l458;
-  wire                when_DmaController_l524;
-  wire                when_DmaController_l620;
-  wire                when_DmaController_l622;
-  wire                when_DmaController_l526;
-  wire                when_DmaController_l630;
-  wire                when_DmaController_l632;
-  wire                when_DmaController_l644;
+  wire                when_DmaController_l236;
+  wire                when_DmaController_l343;
+  wire                when_DmaController_l345;
+  wire                when_DmaController_l238;
+  wire                when_DmaController_l467;
+  wire                when_DmaController_l469;
+  wire                when_DmaController_l236_1;
+  wire                when_DmaController_l343_1;
+  wire                when_DmaController_l345_1;
+  wire                when_DmaController_l238_1;
+  wire                when_DmaController_l537;
+  wire                when_DmaController_l539;
+  wire                when_DmaController_l550;
+  reg                 when_DmaController_l575;
   wire                dequeueNow;
-  wire                when_DmaController_l697;
+  wire                when_DmaController_l630;
   `ifndef SYNTHESIS
   reg [111:0] state_3_string;
   `endif
@@ -7796,6 +6841,14 @@ module DmaController (
   assign _zz_latchedDramAddr_3 = (_zz_latchedDramAddr_4 + _zz_latchedDramAddr);
   assign _zz_latchedL1Addr_1 = ({4'd0,readData_srcOffset} <<< 3'd4);
   assign _zz_latchedL2Addr = ({4'd0,readData_dstAddr} <<< 3'd4);
+  assign _zz_when_DmaController_l575 = (dstRowBase + dstStrideReg);
+  assign _zz_when_DmaController_l575_1 = (_zz_when_DmaController_l575_2 + srcStrideReg);
+  assign _zz_when_DmaController_l575_2 = srcRowBase[15:0];
+  assign _zz_when_DmaController_l575_3 = srcRowBase[15:0];
+  assign _zz_when_DmaController_l575_4 = (dstRowBase + dstStrideReg);
+  assign _zz_when_DmaController_l575_5 = (_zz_when_DmaController_l575_6 + srcStrideReg);
+  assign _zz_when_DmaController_l575_6 = srcRowBase[15:0];
+  assign _zz_when_DmaController_l575_7 = srcRowBase[15:0];
   assign _zz_srcRowBase = {16'd0, srcStrideReg};
   assign _zz_dramAddrReg_4 = {16'd0, srcStrideReg};
   assign _zz_srcRowBase_1 = {16'd0, srcStrideReg};
@@ -7869,13 +6922,14 @@ module DmaController (
     end
   end
 
-  assign when_DmaController_l95 = (io_baseRegWr && (io_baseRegSel < 2'b11));
+  assign when_DmaController_l99 = (io_baseRegWr && (io_baseRegSel < 2'b11));
   assign _zz_2 = ({3'd0,1'b1} <<< io_baseRegSel);
   assign queueFull = (count == 4'b1000);
   assign queueEmpty = (count == 4'b0000);
   assign io_queueCnt = count;
   assign enqueue = (io_req && (! queueFull));
   assign io_timeoutError = timeoutErrorReg;
+  assign io_addrOverflowError = addrOverflowReg;
   assign _zz_readData_srcOffset = queue_spinal_port1;
   assign readData_srcOffset = _zz_readData_srcOffset[15 : 0];
   assign readData_dstAddr = _zz_readData_srcOffset[31 : 16];
@@ -7892,8 +6946,8 @@ module DmaController (
       DmaState_DISPATCH_SETUP : begin
       end
       DmaState_TRANSFER : begin
-        if(!when_DmaController_l330) begin
-          if(!when_DmaController_l332) begin
+        if(!when_DmaController_l236) begin
+          if(!when_DmaController_l238) begin
             case(curDesc_direction)
               2'b00 : begin
                 if(readPhase) begin
@@ -7918,8 +6972,8 @@ module DmaController (
       DmaState_SETUP_2D : begin
       end
       DmaState_ROW_TRANSFER : begin
-        if(!when_DmaController_l524) begin
-          if(!when_DmaController_l526) begin
+        if(!when_DmaController_l236_1) begin
+          if(!when_DmaController_l238_1) begin
             case(curDesc_direction)
               2'b00 : begin
                 if(readPhase) begin
@@ -7958,8 +7012,8 @@ module DmaController (
       DmaState_DISPATCH_SETUP : begin
       end
       DmaState_TRANSFER : begin
-        if(!when_DmaController_l330) begin
-          if(!when_DmaController_l332) begin
+        if(!when_DmaController_l236) begin
+          if(!when_DmaController_l238) begin
             case(curDesc_direction)
               2'b00 : begin
                 if(readPhase) begin
@@ -7984,8 +7038,8 @@ module DmaController (
       DmaState_SETUP_2D : begin
       end
       DmaState_ROW_TRANSFER : begin
-        if(!when_DmaController_l524) begin
-          if(!when_DmaController_l526) begin
+        if(!when_DmaController_l236_1) begin
+          if(!when_DmaController_l238_1) begin
             case(curDesc_direction)
               2'b00 : begin
                 if(readPhase) begin
@@ -8024,8 +7078,8 @@ module DmaController (
       DmaState_DISPATCH_SETUP : begin
       end
       DmaState_TRANSFER : begin
-        if(!when_DmaController_l330) begin
-          if(!when_DmaController_l332) begin
+        if(!when_DmaController_l236) begin
+          if(!when_DmaController_l238) begin
             case(curDesc_direction)
               2'b00 : begin
                 if(readPhase) begin
@@ -8050,8 +7104,8 @@ module DmaController (
       DmaState_SETUP_2D : begin
       end
       DmaState_ROW_TRANSFER : begin
-        if(!when_DmaController_l524) begin
-          if(!when_DmaController_l526) begin
+        if(!when_DmaController_l236_1) begin
+          if(!when_DmaController_l238_1) begin
             case(curDesc_direction)
               2'b00 : begin
                 if(readPhase) begin
@@ -8090,8 +7144,8 @@ module DmaController (
       DmaState_DISPATCH_SETUP : begin
       end
       DmaState_TRANSFER : begin
-        if(!when_DmaController_l330) begin
-          if(!when_DmaController_l332) begin
+        if(!when_DmaController_l236) begin
+          if(!when_DmaController_l238) begin
             case(curDesc_direction)
               2'b00 : begin
               end
@@ -8113,8 +7167,8 @@ module DmaController (
       DmaState_SETUP_2D : begin
       end
       DmaState_ROW_TRANSFER : begin
-        if(!when_DmaController_l524) begin
-          if(!when_DmaController_l526) begin
+        if(!when_DmaController_l236_1) begin
+          if(!when_DmaController_l238_1) begin
             case(curDesc_direction)
               2'b00 : begin
               end
@@ -8150,8 +7204,8 @@ module DmaController (
       DmaState_DISPATCH_SETUP : begin
       end
       DmaState_TRANSFER : begin
-        if(!when_DmaController_l330) begin
-          if(!when_DmaController_l332) begin
+        if(!when_DmaController_l236) begin
+          if(!when_DmaController_l238) begin
             case(curDesc_direction)
               2'b00 : begin
               end
@@ -8176,8 +7230,8 @@ module DmaController (
       DmaState_SETUP_2D : begin
       end
       DmaState_ROW_TRANSFER : begin
-        if(!when_DmaController_l524) begin
-          if(!when_DmaController_l526) begin
+        if(!when_DmaController_l236_1) begin
+          if(!when_DmaController_l238_1) begin
             case(curDesc_direction)
               2'b00 : begin
               end
@@ -8216,8 +7270,8 @@ module DmaController (
       DmaState_DISPATCH_SETUP : begin
       end
       DmaState_TRANSFER : begin
-        if(!when_DmaController_l330) begin
-          if(!when_DmaController_l332) begin
+        if(!when_DmaController_l236) begin
+          if(!when_DmaController_l238) begin
             case(curDesc_direction)
               2'b00 : begin
               end
@@ -8242,8 +7296,8 @@ module DmaController (
       DmaState_SETUP_2D : begin
       end
       DmaState_ROW_TRANSFER : begin
-        if(!when_DmaController_l524) begin
-          if(!when_DmaController_l526) begin
+        if(!when_DmaController_l236_1) begin
+          if(!when_DmaController_l238_1) begin
             case(curDesc_direction)
               2'b00 : begin
               end
@@ -8282,8 +7336,8 @@ module DmaController (
       DmaState_DISPATCH_SETUP : begin
       end
       DmaState_TRANSFER : begin
-        if(!when_DmaController_l330) begin
-          if(!when_DmaController_l332) begin
+        if(!when_DmaController_l236) begin
+          if(!when_DmaController_l238) begin
             case(curDesc_direction)
               2'b00 : begin
               end
@@ -8308,8 +7362,8 @@ module DmaController (
       DmaState_SETUP_2D : begin
       end
       DmaState_ROW_TRANSFER : begin
-        if(!when_DmaController_l524) begin
-          if(!when_DmaController_l526) begin
+        if(!when_DmaController_l236_1) begin
+          if(!when_DmaController_l238_1) begin
             case(curDesc_direction)
               2'b00 : begin
               end
@@ -8348,8 +7402,8 @@ module DmaController (
       DmaState_DISPATCH_SETUP : begin
       end
       DmaState_TRANSFER : begin
-        if(!when_DmaController_l330) begin
-          if(!when_DmaController_l332) begin
+        if(!when_DmaController_l236) begin
+          if(!when_DmaController_l238) begin
             case(curDesc_direction)
               2'b00 : begin
               end
@@ -8371,8 +7425,8 @@ module DmaController (
       DmaState_SETUP_2D : begin
       end
       DmaState_ROW_TRANSFER : begin
-        if(!when_DmaController_l524) begin
-          if(!when_DmaController_l526) begin
+        if(!when_DmaController_l236_1) begin
+          if(!when_DmaController_l238_1) begin
             case(curDesc_direction)
               2'b00 : begin
               end
@@ -8408,8 +7462,8 @@ module DmaController (
       DmaState_DISPATCH_SETUP : begin
       end
       DmaState_TRANSFER : begin
-        if(!when_DmaController_l330) begin
-          if(!when_DmaController_l332) begin
+        if(!when_DmaController_l236) begin
+          if(!when_DmaController_l238) begin
             case(curDesc_direction)
               2'b00 : begin
                 if(!readPhase) begin
@@ -8440,8 +7494,8 @@ module DmaController (
       DmaState_SETUP_2D : begin
       end
       DmaState_ROW_TRANSFER : begin
-        if(!when_DmaController_l524) begin
-          if(!when_DmaController_l526) begin
+        if(!when_DmaController_l236_1) begin
+          if(!when_DmaController_l238_1) begin
             case(curDesc_direction)
               2'b00 : begin
                 if(!readPhase) begin
@@ -8486,8 +7540,8 @@ module DmaController (
       DmaState_DISPATCH_SETUP : begin
       end
       DmaState_TRANSFER : begin
-        if(!when_DmaController_l330) begin
-          if(!when_DmaController_l332) begin
+        if(!when_DmaController_l236) begin
+          if(!when_DmaController_l238) begin
             case(curDesc_direction)
               2'b00 : begin
                 if(!readPhase) begin
@@ -8518,8 +7572,8 @@ module DmaController (
       DmaState_SETUP_2D : begin
       end
       DmaState_ROW_TRANSFER : begin
-        if(!when_DmaController_l524) begin
-          if(!when_DmaController_l526) begin
+        if(!when_DmaController_l236_1) begin
+          if(!when_DmaController_l238_1) begin
             case(curDesc_direction)
               2'b00 : begin
                 if(!readPhase) begin
@@ -8564,8 +7618,8 @@ module DmaController (
       DmaState_DISPATCH_SETUP : begin
       end
       DmaState_TRANSFER : begin
-        if(!when_DmaController_l330) begin
-          if(!when_DmaController_l332) begin
+        if(!when_DmaController_l236) begin
+          if(!when_DmaController_l238) begin
             case(curDesc_direction)
               2'b00 : begin
                 if(!readPhase) begin
@@ -8596,8 +7650,8 @@ module DmaController (
       DmaState_SETUP_2D : begin
       end
       DmaState_ROW_TRANSFER : begin
-        if(!when_DmaController_l524) begin
-          if(!when_DmaController_l526) begin
+        if(!when_DmaController_l236_1) begin
+          if(!when_DmaController_l238_1) begin
             case(curDesc_direction)
               2'b00 : begin
                 if(!readPhase) begin
@@ -8642,8 +7696,8 @@ module DmaController (
       DmaState_DISPATCH_SETUP : begin
       end
       DmaState_TRANSFER : begin
-        if(!when_DmaController_l330) begin
-          if(!when_DmaController_l332) begin
+        if(!when_DmaController_l236) begin
+          if(!when_DmaController_l238) begin
             case(curDesc_direction)
               2'b00 : begin
                 if(!readPhase) begin
@@ -8668,8 +7722,8 @@ module DmaController (
       DmaState_SETUP_2D : begin
       end
       DmaState_ROW_TRANSFER : begin
-        if(!when_DmaController_l524) begin
-          if(!when_DmaController_l526) begin
+        if(!when_DmaController_l236_1) begin
+          if(!when_DmaController_l238_1) begin
             case(curDesc_direction)
               2'b00 : begin
                 if(!readPhase) begin
@@ -8703,7 +7757,7 @@ module DmaController (
     io_done = 1'b0;
     case(state_3)
       DmaState_IDLE : begin
-        if(when_DmaController_l223) begin
+        if(when_DmaController_l354) begin
           io_done = 1'b1;
         end
       end
@@ -8729,31 +7783,48 @@ module DmaController (
     endcase
   end
 
-  assign when_DmaController_l223 = (io_waitDma && queueEmpty);
-  assign when_DmaController_l238 = (! queueEmpty);
+  assign when_DmaController_l354 = (io_waitDma && queueEmpty);
+  assign when_DmaController_l369 = (! queueEmpty);
   assign _zz_dramAddrReg = {12'd0, _zz__zz_dramAddrReg};
   assign _zz_l1AddrReg = _zz__zz_l1AddrReg[15:0];
-  assign when_DmaController_l263 = (readData_baseSel < 2'b11);
+  assign when_DmaController_l394 = (readData_baseSel < 2'b11);
   assign _zz_dramAddrReg_1 = {12'd0, _zz__zz_dramAddrReg_1};
-  assign when_DmaController_l274 = (readData_baseSel < 2'b11);
+  assign when_DmaController_l405 = (readData_baseSel < 2'b11);
   assign _zz_latchedDramAddr = {12'd0, _zz__zz_latchedDramAddr};
-  assign when_DmaController_l330 = (bytesRemaining == 14'h0);
-  assign when_DmaController_l445 = ((io_dramGrant || io_l2Grant) || io_l1Grant);
-  assign when_DmaController_l447 = ((io_timeoutCfg != 20'h0) && (timeoutCounter != 20'h0));
-  assign when_DmaController_l332 = ((io_timeoutCfg != 20'h0) && (timeoutCounter == 20'h0));
-  assign when_DmaController_l456 = (curDesc_direction == 2'b00);
-  assign when_DmaController_l458 = (curDesc_direction == 2'b10);
-  assign when_DmaController_l524 = (rowBytesLeft == 16'h0);
-  assign when_DmaController_l620 = ((io_dramGrant || io_l2Grant) || io_l1Grant);
-  assign when_DmaController_l622 = ((io_timeoutCfg != 20'h0) && (timeoutCounter != 20'h0));
-  assign when_DmaController_l526 = ((io_timeoutCfg != 20'h0) && (timeoutCounter == 20'h0));
-  assign when_DmaController_l630 = (curDesc_direction == 2'b00);
-  assign when_DmaController_l632 = (curDesc_direction == 2'b10);
-  assign when_DmaController_l644 = (rowsRemaining <= 7'h01);
+  assign when_DmaController_l236 = (bytesRemaining == 14'h0);
+  assign when_DmaController_l343 = ((io_dramGrant || io_l2Grant) || io_l1Grant);
+  assign when_DmaController_l345 = ((io_timeoutCfg != 20'h0) && (timeoutCounter != 20'h0));
+  assign when_DmaController_l238 = ((io_timeoutCfg != 20'h0) && (timeoutCounter == 20'h0));
+  assign when_DmaController_l467 = (curDesc_direction == 2'b00);
+  assign when_DmaController_l469 = (curDesc_direction == 2'b10);
+  assign when_DmaController_l236_1 = (rowBytesLeft == 16'h0);
+  assign when_DmaController_l343_1 = ((io_dramGrant || io_l2Grant) || io_l1Grant);
+  assign when_DmaController_l345_1 = ((io_timeoutCfg != 20'h0) && (timeoutCounter != 20'h0));
+  assign when_DmaController_l238_1 = ((io_timeoutCfg != 20'h0) && (timeoutCounter == 20'h0));
+  assign when_DmaController_l537 = (curDesc_direction == 2'b00);
+  assign when_DmaController_l539 = (curDesc_direction == 2'b10);
+  assign when_DmaController_l550 = (rowsRemaining <= 7'h01);
+  always @(*) begin
+    case(curDesc_direction)
+      2'b00 : begin
+        when_DmaController_l575 = (_zz_when_DmaController_l575 < dstRowBase);
+      end
+      2'b01 : begin
+        when_DmaController_l575 = (_zz_when_DmaController_l575_1 < _zz_when_DmaController_l575_3);
+      end
+      2'b10 : begin
+        when_DmaController_l575 = (_zz_when_DmaController_l575_4 < dstRowBase);
+      end
+      default : begin
+        when_DmaController_l575 = (_zz_when_DmaController_l575_5 < _zz_when_DmaController_l575_7);
+      end
+    endcase
+  end
+
   assign dequeueNow = (state_3 == DmaState_DISPATCH_SETUP);
-  assign when_DmaController_l697 = (enqueue && dequeueNow);
-  always @(posedge clk_core or posedge resetRaw) begin
-    if(resetRaw) begin
+  assign when_DmaController_l630 = (enqueue && dequeueNow);
+  always @(posedge clk_core) begin
+    if(syncResetArea_syncReset_1) begin
       baseRegs_0 <= 32'h0;
       baseRegs_1 <= 32'h0;
       baseRegs_2 <= 32'h0;
@@ -8763,6 +7834,7 @@ module DmaController (
       state_3 <= DmaState_IDLE;
       timeoutCounter <= 20'h0;
       timeoutErrorReg <= 1'b0;
+      addrOverflowReg <= 1'b0;
       dramAddrReg <= 32'h0;
       l2AddrReg <= 23'h0;
       l1AddrReg <= 16'h0;
@@ -8788,7 +7860,7 @@ module DmaController (
       req2dSrcOffset <= 16'h0;
       req2dDstAddr <= 16'h0;
     end else begin
-      if(when_DmaController_l95) begin
+      if(when_DmaController_l99) begin
         if(_zz_2[0]) begin
           baseRegs_0 <= io_baseRegData;
         end
@@ -8805,6 +7877,9 @@ module DmaController (
       if(io_clearTimeoutError) begin
         timeoutErrorReg <= 1'b0;
       end
+      if(io_clearOverflowError) begin
+        addrOverflowReg <= 1'b0;
+      end
       if(enqueue) begin
         latchedDir <= io_direction;
         latchedBaseSel <= io_baseSel;
@@ -8820,7 +7895,7 @@ module DmaController (
             req2dDstAddr <= io_dstAddr;
             state_3 <= DmaState_SETUP_2D;
           end else begin
-            if(when_DmaController_l238) begin
+            if(when_DmaController_l369) begin
               state_3 <= DmaState_DISPATCH_READ;
             end
           end
@@ -8832,7 +7907,7 @@ module DmaController (
           rdPtr <= ((rdPtr == 3'b111) ? 3'b000 : _zz_rdPtr);
           case(readData_direction)
             2'b00 : begin
-              if(when_DmaController_l263) begin
+              if(when_DmaController_l394) begin
                 dramAddrReg <= (_zz_dramAddrReg_2 + _zz_dramAddrReg);
               end else begin
                 dramAddrReg <= _zz_dramAddrReg;
@@ -8841,7 +7916,7 @@ module DmaController (
             end
             2'b01 : begin
               l1AddrReg <= _zz_l1AddrReg_1[15:0];
-              if(when_DmaController_l274) begin
+              if(when_DmaController_l405) begin
                 dramAddrReg <= (_zz_dramAddrReg_3 + _zz_dramAddrReg_1);
               end else begin
                 dramAddrReg <= _zz_dramAddrReg_1;
@@ -8884,10 +7959,10 @@ module DmaController (
           state_3 <= DmaState_TRANSFER;
         end
         DmaState_TRANSFER : begin
-          if(when_DmaController_l330) begin
+          if(when_DmaController_l236) begin
             state_3 <= DmaState_DONE;
           end else begin
-            if(when_DmaController_l332) begin
+            if(when_DmaController_l238) begin
               timeoutErrorReg <= 1'b1;
               state_3 <= DmaState_DONE;
             end else begin
@@ -8949,10 +8024,10 @@ module DmaController (
                   end
                 end
               endcase
-              if(when_DmaController_l445) begin
+              if(when_DmaController_l343) begin
                 timeoutCounter <= io_timeoutCfg;
               end else begin
-                if(when_DmaController_l447) begin
+                if(when_DmaController_l345) begin
                   timeoutCounter <= (timeoutCounter - 20'h00001);
                 end
               end
@@ -8960,10 +8035,10 @@ module DmaController (
           end
         end
         DmaState_WAIT_DATA : begin
-          if(when_DmaController_l456) begin
+          if(when_DmaController_l467) begin
             readDataBuf <= io_dramRdData;
           end else begin
-            if(when_DmaController_l458) begin
+            if(when_DmaController_l469) begin
               readDataBuf <= io_l2RdData;
             end else begin
               readDataBuf <= io_l1RdData;
@@ -9009,10 +8084,10 @@ module DmaController (
           state_3 <= DmaState_ROW_TRANSFER;
         end
         DmaState_ROW_TRANSFER : begin
-          if(when_DmaController_l524) begin
+          if(when_DmaController_l236_1) begin
             state_3 <= DmaState_ROW_CHECK;
           end else begin
-            if(when_DmaController_l526) begin
+            if(when_DmaController_l238_1) begin
               timeoutErrorReg <= 1'b1;
               state_3 <= DmaState_DONE;
             end else begin
@@ -9074,10 +8149,10 @@ module DmaController (
                   end
                 end
               endcase
-              if(when_DmaController_l620) begin
+              if(when_DmaController_l343_1) begin
                 timeoutCounter <= io_timeoutCfg;
               end else begin
-                if(when_DmaController_l622) begin
+                if(when_DmaController_l345_1) begin
                   timeoutCounter <= (timeoutCounter - 20'h00001);
                 end
               end
@@ -9085,10 +8160,10 @@ module DmaController (
           end
         end
         DmaState_ROW_WAIT_DATA : begin
-          if(when_DmaController_l630) begin
+          if(when_DmaController_l537) begin
             readDataBuf <= io_dramRdData;
           end else begin
-            if(when_DmaController_l632) begin
+            if(when_DmaController_l539) begin
               readDataBuf <= io_l2RdData;
             end else begin
               readDataBuf <= io_l1RdData;
@@ -9098,46 +8173,51 @@ module DmaController (
           state_3 <= DmaState_ROW_TRANSFER;
         end
         DmaState_ROW_CHECK : begin
-          if(when_DmaController_l644) begin
+          if(when_DmaController_l550) begin
             state_3 <= DmaState_DONE;
           end else begin
-            rowsRemaining <= (rowsRemaining - 7'h01);
-            case(curDesc_direction)
-              2'b00 : begin
-                srcRowBase <= (srcRowBase + _zz_srcRowBase);
-                dstRowBase <= (dstRowBase + dstStrideReg);
-                dramAddrReg <= (srcRowBase + _zz_dramAddrReg_4);
-                l1AddrReg <= (dstRowBase + dstStrideReg);
-              end
-              2'b01 : begin
-                srcRowBase <= (srcRowBase + _zz_srcRowBase_1);
-                dstRowBase <= (dstRowBase + dstStrideReg);
-                l1AddrReg <= (_zz_l1AddrReg_3 + srcStrideReg);
-                dramAddrReg <= {16'd0, _zz_dramAddrReg_5};
-              end
-              2'b10 : begin
-                srcRowBase <= (srcRowBase + _zz_srcRowBase_2);
-                dstRowBase <= (dstRowBase + dstStrideReg);
-                l2AddrReg <= _zz_l2AddrReg_1[22:0];
-                l1AddrReg <= (dstRowBase + dstStrideReg);
-              end
-              default : begin
-                srcRowBase <= (srcRowBase + _zz_srcRowBase_3);
-                dstRowBase <= (dstRowBase + dstStrideReg);
-                l1AddrReg <= (_zz_l1AddrReg_4 + srcStrideReg);
-                l2AddrReg <= {7'd0, _zz_l2AddrReg_3};
-              end
-            endcase
-            rowBytesLeft <= rowLengthReg;
-            readPhase <= 1'b1;
-            state_3 <= DmaState_ROW_TRANSFER;
+            if(when_DmaController_l575) begin
+              addrOverflowReg <= 1'b1;
+              state_3 <= DmaState_DONE;
+            end else begin
+              rowsRemaining <= (rowsRemaining - 7'h01);
+              case(curDesc_direction)
+                2'b00 : begin
+                  srcRowBase <= (srcRowBase + _zz_srcRowBase);
+                  dstRowBase <= (dstRowBase + dstStrideReg);
+                  dramAddrReg <= (srcRowBase + _zz_dramAddrReg_4);
+                  l1AddrReg <= (dstRowBase + dstStrideReg);
+                end
+                2'b01 : begin
+                  srcRowBase <= (srcRowBase + _zz_srcRowBase_1);
+                  dstRowBase <= (dstRowBase + dstStrideReg);
+                  l1AddrReg <= (_zz_l1AddrReg_3 + srcStrideReg);
+                  dramAddrReg <= {16'd0, _zz_dramAddrReg_5};
+                end
+                2'b10 : begin
+                  srcRowBase <= (srcRowBase + _zz_srcRowBase_2);
+                  dstRowBase <= (dstRowBase + dstStrideReg);
+                  l2AddrReg <= _zz_l2AddrReg_1[22:0];
+                  l1AddrReg <= (dstRowBase + dstStrideReg);
+                end
+                default : begin
+                  srcRowBase <= (srcRowBase + _zz_srcRowBase_3);
+                  dstRowBase <= (dstRowBase + dstStrideReg);
+                  l1AddrReg <= (_zz_l1AddrReg_4 + srcStrideReg);
+                  l2AddrReg <= {7'd0, _zz_l2AddrReg_3};
+                end
+              endcase
+              rowBytesLeft <= rowLengthReg;
+              readPhase <= 1'b1;
+              state_3 <= DmaState_ROW_TRANSFER;
+            end
           end
         end
         default : begin
           state_3 <= DmaState_IDLE;
         end
       endcase
-      if(!when_DmaController_l697) begin
+      if(!when_DmaController_l630) begin
         if(enqueue) begin
           count <= (count + 4'b0001);
         end else begin
@@ -9205,7 +8285,7 @@ module L2Sram (
   output reg  [127:0]  io_rvRdData,
   output reg           io_rvGrant,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
 
   reg        [127:0]  banks_0_mem_spinal_port0;
@@ -11778,8 +10858,8 @@ module L2Sram (
   assign when_L2Sram_l210_7 = (_zz_when_L2Sram_l210 == 3'b111);
   assign when_L2Sram_l213_7 = (_zz_when_L2Sram_l213 == 3'b111);
   assign when_L2Sram_l216_7 = (_zz_when_L2Sram_l216 == 3'b111);
-  always @(posedge clk_core or posedge resetRaw) begin
-    if(resetRaw) begin
+  always @(posedge clk_core) begin
+    if(syncResetArea_syncReset_1) begin
       banks_0_rvStarveCtr <= 8'h0;
       banks_1_rvStarveCtr <= 8'h0;
       banks_2_rvStarveCtr <= 8'h0;
@@ -12045,7 +11125,7 @@ module PlluCluster (
   output wire [7:0]    io_plluError_6,
   output wire [7:0]    io_plluError_7,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
 
   reg                 pllus_0_io_debugWrEn;
@@ -12457,500 +11537,500 @@ module PlluCluster (
   reg        [7:0]    haltedBits;
 
   PlluUnit pllus_0 (
-    .io_dmaReq      (pllus_0_io_dmaReq            ), //o
-    .io_dmaReq2d    (pllus_0_io_dmaReq2d          ), //o
-    .io_dmaSrcOfs   (pllus_0_io_dmaSrcOfs[15:0]   ), //o
-    .io_dmaDstAddr  (pllus_0_io_dmaDstAddr[15:0]  ), //o
-    .io_dmaLen      (pllus_0_io_dmaLen[9:0]       ), //o
-    .io_dmaBaseSel  (pllus_0_io_dmaBaseSel[1:0]   ), //o
-    .io_dmaDir      (pllus_0_io_dmaDir[1:0]       ), //o
-    .io_dmaDst2d    (pllus_0_io_dmaDst2d[15:0]    ), //o
-    .io_dmaImm2d    (pllus_0_io_dmaImm2d[13:0]    ), //o
-    .io_dmaDone     (io_dmaDone_0                 ), //i
-    .io_dmaL1Req    (io_dmaL1Req_0                ), //i
-    .io_dmaL1Wr     (io_dmaL1Wr_0                 ), //i
-    .io_dmaL1Addr   (io_dmaL1Addr_0[14:0]         ), //i
-    .io_dmaL1WrData (io_dmaL1WrData_0[127:0]      ), //i
-    .io_dmaL1RdData (pllus_0_io_dmaL1RdData[127:0]), //o
-    .io_dmaL1Grant  (pllus_0_io_dmaL1Grant        ), //o
-    .io_txValid_0   (pllus_0_io_txValid_0         ), //o
-    .io_txValid_1   (pllus_0_io_txValid_1         ), //o
-    .io_txValid_2   (pllus_0_io_txValid_2         ), //o
-    .io_txValid_3   (pllus_0_io_txValid_3         ), //o
-    .io_txData_0    (pllus_0_io_txData_0[143:0]   ), //o
-    .io_txData_1    (pllus_0_io_txData_1[143:0]   ), //o
-    .io_txData_2    (pllus_0_io_txData_2[143:0]   ), //o
-    .io_txData_3    (pllus_0_io_txData_3[143:0]   ), //o
-    .io_txReady_0   (mesh_io_txReady_0_0          ), //i
-    .io_txReady_1   (mesh_io_txReady_0_1          ), //i
-    .io_txReady_2   (mesh_io_txReady_0_2          ), //i
-    .io_txReady_3   (mesh_io_txReady_0_3          ), //i
-    .io_rxValid_0   (mesh_io_rxValid_0_0          ), //i
-    .io_rxValid_1   (mesh_io_rxValid_0_1          ), //i
-    .io_rxValid_2   (mesh_io_rxValid_0_2          ), //i
-    .io_rxValid_3   (mesh_io_rxValid_0_3          ), //i
-    .io_rxData_0    (mesh_io_rxData_0_0[143:0]    ), //i
-    .io_rxData_1    (mesh_io_rxData_0_1[143:0]    ), //i
-    .io_rxData_2    (mesh_io_rxData_0_2[143:0]    ), //i
-    .io_rxData_3    (mesh_io_rxData_0_3[143:0]    ), //i
-    .io_rxReady_0   (pllus_0_io_rxReady_0         ), //o
-    .io_rxReady_1   (pllus_0_io_rxReady_1         ), //o
-    .io_rxReady_2   (pllus_0_io_rxReady_2         ), //o
-    .io_rxReady_3   (pllus_0_io_rxReady_3         ), //o
-    .io_barrierReq  (pllus_0_io_barrierReq        ), //o
-    .io_barrierDone (barrier_io_released          ), //i
-    .io_debugAddr   (plluOffset[7:0]              ), //i
-    .io_debugWrData (io_debugWrData[31:0]         ), //i
-    .io_debugWrEn   (pllus_0_io_debugWrEn         ), //i
-    .io_debugRdData (pllus_0_io_debugRdData[31:0] ), //o
-    .io_l2Req       (pllus_0_io_l2Req             ), //o
-    .io_l2Wr        (pllus_0_io_l2Wr              ), //o
-    .io_l2Addr      (pllus_0_io_l2Addr[22:0]      ), //o
-    .io_l2WrData    (pllus_0_io_l2WrData[127:0]   ), //o
-    .io_l2RdData    (io_l2RdData_0[127:0]         ), //i
-    .io_l2Done      (io_l2Done_0                  ), //i
-    .io_dmaWaitDma  (pllus_0_io_dmaWaitDma        ), //o
-    .io_busy        (pllus_0_io_busy              ), //o
-    .io_halted      (pllus_0_io_halted            ), //o
-    .io_error       (pllus_0_io_error[7:0]        ), //o
-    .io_start       (pllus_0_io_start             ), //i
-    .io_stop        (pllus_0_io_stop              ), //i
-    .clk_core       (clk_core                     ), //i
-    .resetRaw       (resetRaw                     )  //i
+    .io_dmaReq                 (pllus_0_io_dmaReq            ), //o
+    .io_dmaReq2d               (pllus_0_io_dmaReq2d          ), //o
+    .io_dmaSrcOfs              (pllus_0_io_dmaSrcOfs[15:0]   ), //o
+    .io_dmaDstAddr             (pllus_0_io_dmaDstAddr[15:0]  ), //o
+    .io_dmaLen                 (pllus_0_io_dmaLen[9:0]       ), //o
+    .io_dmaBaseSel             (pllus_0_io_dmaBaseSel[1:0]   ), //o
+    .io_dmaDir                 (pllus_0_io_dmaDir[1:0]       ), //o
+    .io_dmaDst2d               (pllus_0_io_dmaDst2d[15:0]    ), //o
+    .io_dmaImm2d               (pllus_0_io_dmaImm2d[13:0]    ), //o
+    .io_dmaDone                (io_dmaDone_0                 ), //i
+    .io_dmaL1Req               (io_dmaL1Req_0                ), //i
+    .io_dmaL1Wr                (io_dmaL1Wr_0                 ), //i
+    .io_dmaL1Addr              (io_dmaL1Addr_0[14:0]         ), //i
+    .io_dmaL1WrData            (io_dmaL1WrData_0[127:0]      ), //i
+    .io_dmaL1RdData            (pllus_0_io_dmaL1RdData[127:0]), //o
+    .io_dmaL1Grant             (pllus_0_io_dmaL1Grant        ), //o
+    .io_txValid_0              (pllus_0_io_txValid_0         ), //o
+    .io_txValid_1              (pllus_0_io_txValid_1         ), //o
+    .io_txValid_2              (pllus_0_io_txValid_2         ), //o
+    .io_txValid_3              (pllus_0_io_txValid_3         ), //o
+    .io_txData_0               (pllus_0_io_txData_0[143:0]   ), //o
+    .io_txData_1               (pllus_0_io_txData_1[143:0]   ), //o
+    .io_txData_2               (pllus_0_io_txData_2[143:0]   ), //o
+    .io_txData_3               (pllus_0_io_txData_3[143:0]   ), //o
+    .io_txReady_0              (mesh_io_txReady_0_0          ), //i
+    .io_txReady_1              (mesh_io_txReady_0_1          ), //i
+    .io_txReady_2              (mesh_io_txReady_0_2          ), //i
+    .io_txReady_3              (mesh_io_txReady_0_3          ), //i
+    .io_rxValid_0              (mesh_io_rxValid_0_0          ), //i
+    .io_rxValid_1              (mesh_io_rxValid_0_1          ), //i
+    .io_rxValid_2              (mesh_io_rxValid_0_2          ), //i
+    .io_rxValid_3              (mesh_io_rxValid_0_3          ), //i
+    .io_rxData_0               (mesh_io_rxData_0_0[143:0]    ), //i
+    .io_rxData_1               (mesh_io_rxData_0_1[143:0]    ), //i
+    .io_rxData_2               (mesh_io_rxData_0_2[143:0]    ), //i
+    .io_rxData_3               (mesh_io_rxData_0_3[143:0]    ), //i
+    .io_rxReady_0              (pllus_0_io_rxReady_0         ), //o
+    .io_rxReady_1              (pllus_0_io_rxReady_1         ), //o
+    .io_rxReady_2              (pllus_0_io_rxReady_2         ), //o
+    .io_rxReady_3              (pllus_0_io_rxReady_3         ), //o
+    .io_barrierReq             (pllus_0_io_barrierReq        ), //o
+    .io_barrierDone            (barrier_io_released          ), //i
+    .io_debugAddr              (plluOffset[7:0]              ), //i
+    .io_debugWrData            (io_debugWrData[31:0]         ), //i
+    .io_debugWrEn              (pllus_0_io_debugWrEn         ), //i
+    .io_debugRdData            (pllus_0_io_debugRdData[31:0] ), //o
+    .io_l2Req                  (pllus_0_io_l2Req             ), //o
+    .io_l2Wr                   (pllus_0_io_l2Wr              ), //o
+    .io_l2Addr                 (pllus_0_io_l2Addr[22:0]      ), //o
+    .io_l2WrData               (pllus_0_io_l2WrData[127:0]   ), //o
+    .io_l2RdData               (io_l2RdData_0[127:0]         ), //i
+    .io_l2Done                 (io_l2Done_0                  ), //i
+    .io_dmaWaitDma             (pllus_0_io_dmaWaitDma        ), //o
+    .io_busy                   (pllus_0_io_busy              ), //o
+    .io_halted                 (pllus_0_io_halted            ), //o
+    .io_error                  (pllus_0_io_error[7:0]        ), //o
+    .io_start                  (pllus_0_io_start             ), //i
+    .io_stop                   (pllus_0_io_stop              ), //i
+    .clk_core                  (clk_core                     ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1    )  //i
   );
   PlluUnit_1 pllus_1 (
-    .io_dmaReq      (pllus_1_io_dmaReq            ), //o
-    .io_dmaReq2d    (pllus_1_io_dmaReq2d          ), //o
-    .io_dmaSrcOfs   (pllus_1_io_dmaSrcOfs[15:0]   ), //o
-    .io_dmaDstAddr  (pllus_1_io_dmaDstAddr[15:0]  ), //o
-    .io_dmaLen      (pllus_1_io_dmaLen[9:0]       ), //o
-    .io_dmaBaseSel  (pllus_1_io_dmaBaseSel[1:0]   ), //o
-    .io_dmaDir      (pllus_1_io_dmaDir[1:0]       ), //o
-    .io_dmaDst2d    (pllus_1_io_dmaDst2d[15:0]    ), //o
-    .io_dmaImm2d    (pllus_1_io_dmaImm2d[13:0]    ), //o
-    .io_dmaDone     (io_dmaDone_1                 ), //i
-    .io_dmaL1Req    (io_dmaL1Req_1                ), //i
-    .io_dmaL1Wr     (io_dmaL1Wr_1                 ), //i
-    .io_dmaL1Addr   (io_dmaL1Addr_1[14:0]         ), //i
-    .io_dmaL1WrData (io_dmaL1WrData_1[127:0]      ), //i
-    .io_dmaL1RdData (pllus_1_io_dmaL1RdData[127:0]), //o
-    .io_dmaL1Grant  (pllus_1_io_dmaL1Grant        ), //o
-    .io_txValid_0   (pllus_1_io_txValid_0         ), //o
-    .io_txValid_1   (pllus_1_io_txValid_1         ), //o
-    .io_txValid_2   (pllus_1_io_txValid_2         ), //o
-    .io_txValid_3   (pllus_1_io_txValid_3         ), //o
-    .io_txData_0    (pllus_1_io_txData_0[143:0]   ), //o
-    .io_txData_1    (pllus_1_io_txData_1[143:0]   ), //o
-    .io_txData_2    (pllus_1_io_txData_2[143:0]   ), //o
-    .io_txData_3    (pllus_1_io_txData_3[143:0]   ), //o
-    .io_txReady_0   (mesh_io_txReady_1_0          ), //i
-    .io_txReady_1   (mesh_io_txReady_1_1          ), //i
-    .io_txReady_2   (mesh_io_txReady_1_2          ), //i
-    .io_txReady_3   (mesh_io_txReady_1_3          ), //i
-    .io_rxValid_0   (mesh_io_rxValid_1_0          ), //i
-    .io_rxValid_1   (mesh_io_rxValid_1_1          ), //i
-    .io_rxValid_2   (mesh_io_rxValid_1_2          ), //i
-    .io_rxValid_3   (mesh_io_rxValid_1_3          ), //i
-    .io_rxData_0    (mesh_io_rxData_1_0[143:0]    ), //i
-    .io_rxData_1    (mesh_io_rxData_1_1[143:0]    ), //i
-    .io_rxData_2    (mesh_io_rxData_1_2[143:0]    ), //i
-    .io_rxData_3    (mesh_io_rxData_1_3[143:0]    ), //i
-    .io_rxReady_0   (pllus_1_io_rxReady_0         ), //o
-    .io_rxReady_1   (pllus_1_io_rxReady_1         ), //o
-    .io_rxReady_2   (pllus_1_io_rxReady_2         ), //o
-    .io_rxReady_3   (pllus_1_io_rxReady_3         ), //o
-    .io_barrierReq  (pllus_1_io_barrierReq        ), //o
-    .io_barrierDone (barrier_io_released          ), //i
-    .io_debugAddr   (plluOffset[7:0]              ), //i
-    .io_debugWrData (io_debugWrData[31:0]         ), //i
-    .io_debugWrEn   (pllus_1_io_debugWrEn         ), //i
-    .io_debugRdData (pllus_1_io_debugRdData[31:0] ), //o
-    .io_l2Req       (pllus_1_io_l2Req             ), //o
-    .io_l2Wr        (pllus_1_io_l2Wr              ), //o
-    .io_l2Addr      (pllus_1_io_l2Addr[22:0]      ), //o
-    .io_l2WrData    (pllus_1_io_l2WrData[127:0]   ), //o
-    .io_l2RdData    (io_l2RdData_1[127:0]         ), //i
-    .io_l2Done      (io_l2Done_1                  ), //i
-    .io_dmaWaitDma  (pllus_1_io_dmaWaitDma        ), //o
-    .io_busy        (pllus_1_io_busy              ), //o
-    .io_halted      (pllus_1_io_halted            ), //o
-    .io_error       (pllus_1_io_error[7:0]        ), //o
-    .io_start       (pllus_1_io_start             ), //i
-    .io_stop        (pllus_1_io_stop              ), //i
-    .clk_core       (clk_core                     ), //i
-    .resetRaw       (resetRaw                     )  //i
+    .io_dmaReq                 (pllus_1_io_dmaReq            ), //o
+    .io_dmaReq2d               (pllus_1_io_dmaReq2d          ), //o
+    .io_dmaSrcOfs              (pllus_1_io_dmaSrcOfs[15:0]   ), //o
+    .io_dmaDstAddr             (pllus_1_io_dmaDstAddr[15:0]  ), //o
+    .io_dmaLen                 (pllus_1_io_dmaLen[9:0]       ), //o
+    .io_dmaBaseSel             (pllus_1_io_dmaBaseSel[1:0]   ), //o
+    .io_dmaDir                 (pllus_1_io_dmaDir[1:0]       ), //o
+    .io_dmaDst2d               (pllus_1_io_dmaDst2d[15:0]    ), //o
+    .io_dmaImm2d               (pllus_1_io_dmaImm2d[13:0]    ), //o
+    .io_dmaDone                (io_dmaDone_1                 ), //i
+    .io_dmaL1Req               (io_dmaL1Req_1                ), //i
+    .io_dmaL1Wr                (io_dmaL1Wr_1                 ), //i
+    .io_dmaL1Addr              (io_dmaL1Addr_1[14:0]         ), //i
+    .io_dmaL1WrData            (io_dmaL1WrData_1[127:0]      ), //i
+    .io_dmaL1RdData            (pllus_1_io_dmaL1RdData[127:0]), //o
+    .io_dmaL1Grant             (pllus_1_io_dmaL1Grant        ), //o
+    .io_txValid_0              (pllus_1_io_txValid_0         ), //o
+    .io_txValid_1              (pllus_1_io_txValid_1         ), //o
+    .io_txValid_2              (pllus_1_io_txValid_2         ), //o
+    .io_txValid_3              (pllus_1_io_txValid_3         ), //o
+    .io_txData_0               (pllus_1_io_txData_0[143:0]   ), //o
+    .io_txData_1               (pllus_1_io_txData_1[143:0]   ), //o
+    .io_txData_2               (pllus_1_io_txData_2[143:0]   ), //o
+    .io_txData_3               (pllus_1_io_txData_3[143:0]   ), //o
+    .io_txReady_0              (mesh_io_txReady_1_0          ), //i
+    .io_txReady_1              (mesh_io_txReady_1_1          ), //i
+    .io_txReady_2              (mesh_io_txReady_1_2          ), //i
+    .io_txReady_3              (mesh_io_txReady_1_3          ), //i
+    .io_rxValid_0              (mesh_io_rxValid_1_0          ), //i
+    .io_rxValid_1              (mesh_io_rxValid_1_1          ), //i
+    .io_rxValid_2              (mesh_io_rxValid_1_2          ), //i
+    .io_rxValid_3              (mesh_io_rxValid_1_3          ), //i
+    .io_rxData_0               (mesh_io_rxData_1_0[143:0]    ), //i
+    .io_rxData_1               (mesh_io_rxData_1_1[143:0]    ), //i
+    .io_rxData_2               (mesh_io_rxData_1_2[143:0]    ), //i
+    .io_rxData_3               (mesh_io_rxData_1_3[143:0]    ), //i
+    .io_rxReady_0              (pllus_1_io_rxReady_0         ), //o
+    .io_rxReady_1              (pllus_1_io_rxReady_1         ), //o
+    .io_rxReady_2              (pllus_1_io_rxReady_2         ), //o
+    .io_rxReady_3              (pllus_1_io_rxReady_3         ), //o
+    .io_barrierReq             (pllus_1_io_barrierReq        ), //o
+    .io_barrierDone            (barrier_io_released          ), //i
+    .io_debugAddr              (plluOffset[7:0]              ), //i
+    .io_debugWrData            (io_debugWrData[31:0]         ), //i
+    .io_debugWrEn              (pllus_1_io_debugWrEn         ), //i
+    .io_debugRdData            (pllus_1_io_debugRdData[31:0] ), //o
+    .io_l2Req                  (pllus_1_io_l2Req             ), //o
+    .io_l2Wr                   (pllus_1_io_l2Wr              ), //o
+    .io_l2Addr                 (pllus_1_io_l2Addr[22:0]      ), //o
+    .io_l2WrData               (pllus_1_io_l2WrData[127:0]   ), //o
+    .io_l2RdData               (io_l2RdData_1[127:0]         ), //i
+    .io_l2Done                 (io_l2Done_1                  ), //i
+    .io_dmaWaitDma             (pllus_1_io_dmaWaitDma        ), //o
+    .io_busy                   (pllus_1_io_busy              ), //o
+    .io_halted                 (pllus_1_io_halted            ), //o
+    .io_error                  (pllus_1_io_error[7:0]        ), //o
+    .io_start                  (pllus_1_io_start             ), //i
+    .io_stop                   (pllus_1_io_stop              ), //i
+    .clk_core                  (clk_core                     ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1    )  //i
   );
   PlluUnit_2 pllus_2 (
-    .io_dmaReq      (pllus_2_io_dmaReq            ), //o
-    .io_dmaReq2d    (pllus_2_io_dmaReq2d          ), //o
-    .io_dmaSrcOfs   (pllus_2_io_dmaSrcOfs[15:0]   ), //o
-    .io_dmaDstAddr  (pllus_2_io_dmaDstAddr[15:0]  ), //o
-    .io_dmaLen      (pllus_2_io_dmaLen[9:0]       ), //o
-    .io_dmaBaseSel  (pllus_2_io_dmaBaseSel[1:0]   ), //o
-    .io_dmaDir      (pllus_2_io_dmaDir[1:0]       ), //o
-    .io_dmaDst2d    (pllus_2_io_dmaDst2d[15:0]    ), //o
-    .io_dmaImm2d    (pllus_2_io_dmaImm2d[13:0]    ), //o
-    .io_dmaDone     (io_dmaDone_2                 ), //i
-    .io_dmaL1Req    (io_dmaL1Req_2                ), //i
-    .io_dmaL1Wr     (io_dmaL1Wr_2                 ), //i
-    .io_dmaL1Addr   (io_dmaL1Addr_2[14:0]         ), //i
-    .io_dmaL1WrData (io_dmaL1WrData_2[127:0]      ), //i
-    .io_dmaL1RdData (pllus_2_io_dmaL1RdData[127:0]), //o
-    .io_dmaL1Grant  (pllus_2_io_dmaL1Grant        ), //o
-    .io_txValid_0   (pllus_2_io_txValid_0         ), //o
-    .io_txValid_1   (pllus_2_io_txValid_1         ), //o
-    .io_txValid_2   (pllus_2_io_txValid_2         ), //o
-    .io_txValid_3   (pllus_2_io_txValid_3         ), //o
-    .io_txData_0    (pllus_2_io_txData_0[143:0]   ), //o
-    .io_txData_1    (pllus_2_io_txData_1[143:0]   ), //o
-    .io_txData_2    (pllus_2_io_txData_2[143:0]   ), //o
-    .io_txData_3    (pllus_2_io_txData_3[143:0]   ), //o
-    .io_txReady_0   (mesh_io_txReady_2_0          ), //i
-    .io_txReady_1   (mesh_io_txReady_2_1          ), //i
-    .io_txReady_2   (mesh_io_txReady_2_2          ), //i
-    .io_txReady_3   (mesh_io_txReady_2_3          ), //i
-    .io_rxValid_0   (mesh_io_rxValid_2_0          ), //i
-    .io_rxValid_1   (mesh_io_rxValid_2_1          ), //i
-    .io_rxValid_2   (mesh_io_rxValid_2_2          ), //i
-    .io_rxValid_3   (mesh_io_rxValid_2_3          ), //i
-    .io_rxData_0    (mesh_io_rxData_2_0[143:0]    ), //i
-    .io_rxData_1    (mesh_io_rxData_2_1[143:0]    ), //i
-    .io_rxData_2    (mesh_io_rxData_2_2[143:0]    ), //i
-    .io_rxData_3    (mesh_io_rxData_2_3[143:0]    ), //i
-    .io_rxReady_0   (pllus_2_io_rxReady_0         ), //o
-    .io_rxReady_1   (pllus_2_io_rxReady_1         ), //o
-    .io_rxReady_2   (pllus_2_io_rxReady_2         ), //o
-    .io_rxReady_3   (pllus_2_io_rxReady_3         ), //o
-    .io_barrierReq  (pllus_2_io_barrierReq        ), //o
-    .io_barrierDone (barrier_io_released          ), //i
-    .io_debugAddr   (plluOffset[7:0]              ), //i
-    .io_debugWrData (io_debugWrData[31:0]         ), //i
-    .io_debugWrEn   (pllus_2_io_debugWrEn         ), //i
-    .io_debugRdData (pllus_2_io_debugRdData[31:0] ), //o
-    .io_l2Req       (pllus_2_io_l2Req             ), //o
-    .io_l2Wr        (pllus_2_io_l2Wr              ), //o
-    .io_l2Addr      (pllus_2_io_l2Addr[22:0]      ), //o
-    .io_l2WrData    (pllus_2_io_l2WrData[127:0]   ), //o
-    .io_l2RdData    (io_l2RdData_2[127:0]         ), //i
-    .io_l2Done      (io_l2Done_2                  ), //i
-    .io_dmaWaitDma  (pllus_2_io_dmaWaitDma        ), //o
-    .io_busy        (pllus_2_io_busy              ), //o
-    .io_halted      (pllus_2_io_halted            ), //o
-    .io_error       (pllus_2_io_error[7:0]        ), //o
-    .io_start       (pllus_2_io_start             ), //i
-    .io_stop        (pllus_2_io_stop              ), //i
-    .clk_core       (clk_core                     ), //i
-    .resetRaw       (resetRaw                     )  //i
+    .io_dmaReq                 (pllus_2_io_dmaReq            ), //o
+    .io_dmaReq2d               (pllus_2_io_dmaReq2d          ), //o
+    .io_dmaSrcOfs              (pllus_2_io_dmaSrcOfs[15:0]   ), //o
+    .io_dmaDstAddr             (pllus_2_io_dmaDstAddr[15:0]  ), //o
+    .io_dmaLen                 (pllus_2_io_dmaLen[9:0]       ), //o
+    .io_dmaBaseSel             (pllus_2_io_dmaBaseSel[1:0]   ), //o
+    .io_dmaDir                 (pllus_2_io_dmaDir[1:0]       ), //o
+    .io_dmaDst2d               (pllus_2_io_dmaDst2d[15:0]    ), //o
+    .io_dmaImm2d               (pllus_2_io_dmaImm2d[13:0]    ), //o
+    .io_dmaDone                (io_dmaDone_2                 ), //i
+    .io_dmaL1Req               (io_dmaL1Req_2                ), //i
+    .io_dmaL1Wr                (io_dmaL1Wr_2                 ), //i
+    .io_dmaL1Addr              (io_dmaL1Addr_2[14:0]         ), //i
+    .io_dmaL1WrData            (io_dmaL1WrData_2[127:0]      ), //i
+    .io_dmaL1RdData            (pllus_2_io_dmaL1RdData[127:0]), //o
+    .io_dmaL1Grant             (pllus_2_io_dmaL1Grant        ), //o
+    .io_txValid_0              (pllus_2_io_txValid_0         ), //o
+    .io_txValid_1              (pllus_2_io_txValid_1         ), //o
+    .io_txValid_2              (pllus_2_io_txValid_2         ), //o
+    .io_txValid_3              (pllus_2_io_txValid_3         ), //o
+    .io_txData_0               (pllus_2_io_txData_0[143:0]   ), //o
+    .io_txData_1               (pllus_2_io_txData_1[143:0]   ), //o
+    .io_txData_2               (pllus_2_io_txData_2[143:0]   ), //o
+    .io_txData_3               (pllus_2_io_txData_3[143:0]   ), //o
+    .io_txReady_0              (mesh_io_txReady_2_0          ), //i
+    .io_txReady_1              (mesh_io_txReady_2_1          ), //i
+    .io_txReady_2              (mesh_io_txReady_2_2          ), //i
+    .io_txReady_3              (mesh_io_txReady_2_3          ), //i
+    .io_rxValid_0              (mesh_io_rxValid_2_0          ), //i
+    .io_rxValid_1              (mesh_io_rxValid_2_1          ), //i
+    .io_rxValid_2              (mesh_io_rxValid_2_2          ), //i
+    .io_rxValid_3              (mesh_io_rxValid_2_3          ), //i
+    .io_rxData_0               (mesh_io_rxData_2_0[143:0]    ), //i
+    .io_rxData_1               (mesh_io_rxData_2_1[143:0]    ), //i
+    .io_rxData_2               (mesh_io_rxData_2_2[143:0]    ), //i
+    .io_rxData_3               (mesh_io_rxData_2_3[143:0]    ), //i
+    .io_rxReady_0              (pllus_2_io_rxReady_0         ), //o
+    .io_rxReady_1              (pllus_2_io_rxReady_1         ), //o
+    .io_rxReady_2              (pllus_2_io_rxReady_2         ), //o
+    .io_rxReady_3              (pllus_2_io_rxReady_3         ), //o
+    .io_barrierReq             (pllus_2_io_barrierReq        ), //o
+    .io_barrierDone            (barrier_io_released          ), //i
+    .io_debugAddr              (plluOffset[7:0]              ), //i
+    .io_debugWrData            (io_debugWrData[31:0]         ), //i
+    .io_debugWrEn              (pllus_2_io_debugWrEn         ), //i
+    .io_debugRdData            (pllus_2_io_debugRdData[31:0] ), //o
+    .io_l2Req                  (pllus_2_io_l2Req             ), //o
+    .io_l2Wr                   (pllus_2_io_l2Wr              ), //o
+    .io_l2Addr                 (pllus_2_io_l2Addr[22:0]      ), //o
+    .io_l2WrData               (pllus_2_io_l2WrData[127:0]   ), //o
+    .io_l2RdData               (io_l2RdData_2[127:0]         ), //i
+    .io_l2Done                 (io_l2Done_2                  ), //i
+    .io_dmaWaitDma             (pllus_2_io_dmaWaitDma        ), //o
+    .io_busy                   (pllus_2_io_busy              ), //o
+    .io_halted                 (pllus_2_io_halted            ), //o
+    .io_error                  (pllus_2_io_error[7:0]        ), //o
+    .io_start                  (pllus_2_io_start             ), //i
+    .io_stop                   (pllus_2_io_stop              ), //i
+    .clk_core                  (clk_core                     ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1    )  //i
   );
   PlluUnit_3 pllus_3 (
-    .io_dmaReq      (pllus_3_io_dmaReq            ), //o
-    .io_dmaReq2d    (pllus_3_io_dmaReq2d          ), //o
-    .io_dmaSrcOfs   (pllus_3_io_dmaSrcOfs[15:0]   ), //o
-    .io_dmaDstAddr  (pllus_3_io_dmaDstAddr[15:0]  ), //o
-    .io_dmaLen      (pllus_3_io_dmaLen[9:0]       ), //o
-    .io_dmaBaseSel  (pllus_3_io_dmaBaseSel[1:0]   ), //o
-    .io_dmaDir      (pllus_3_io_dmaDir[1:0]       ), //o
-    .io_dmaDst2d    (pllus_3_io_dmaDst2d[15:0]    ), //o
-    .io_dmaImm2d    (pllus_3_io_dmaImm2d[13:0]    ), //o
-    .io_dmaDone     (io_dmaDone_3                 ), //i
-    .io_dmaL1Req    (io_dmaL1Req_3                ), //i
-    .io_dmaL1Wr     (io_dmaL1Wr_3                 ), //i
-    .io_dmaL1Addr   (io_dmaL1Addr_3[14:0]         ), //i
-    .io_dmaL1WrData (io_dmaL1WrData_3[127:0]      ), //i
-    .io_dmaL1RdData (pllus_3_io_dmaL1RdData[127:0]), //o
-    .io_dmaL1Grant  (pllus_3_io_dmaL1Grant        ), //o
-    .io_txValid_0   (pllus_3_io_txValid_0         ), //o
-    .io_txValid_1   (pllus_3_io_txValid_1         ), //o
-    .io_txValid_2   (pllus_3_io_txValid_2         ), //o
-    .io_txValid_3   (pllus_3_io_txValid_3         ), //o
-    .io_txData_0    (pllus_3_io_txData_0[143:0]   ), //o
-    .io_txData_1    (pllus_3_io_txData_1[143:0]   ), //o
-    .io_txData_2    (pllus_3_io_txData_2[143:0]   ), //o
-    .io_txData_3    (pllus_3_io_txData_3[143:0]   ), //o
-    .io_txReady_0   (mesh_io_txReady_3_0          ), //i
-    .io_txReady_1   (mesh_io_txReady_3_1          ), //i
-    .io_txReady_2   (mesh_io_txReady_3_2          ), //i
-    .io_txReady_3   (mesh_io_txReady_3_3          ), //i
-    .io_rxValid_0   (mesh_io_rxValid_3_0          ), //i
-    .io_rxValid_1   (mesh_io_rxValid_3_1          ), //i
-    .io_rxValid_2   (mesh_io_rxValid_3_2          ), //i
-    .io_rxValid_3   (mesh_io_rxValid_3_3          ), //i
-    .io_rxData_0    (mesh_io_rxData_3_0[143:0]    ), //i
-    .io_rxData_1    (mesh_io_rxData_3_1[143:0]    ), //i
-    .io_rxData_2    (mesh_io_rxData_3_2[143:0]    ), //i
-    .io_rxData_3    (mesh_io_rxData_3_3[143:0]    ), //i
-    .io_rxReady_0   (pllus_3_io_rxReady_0         ), //o
-    .io_rxReady_1   (pllus_3_io_rxReady_1         ), //o
-    .io_rxReady_2   (pllus_3_io_rxReady_2         ), //o
-    .io_rxReady_3   (pllus_3_io_rxReady_3         ), //o
-    .io_barrierReq  (pllus_3_io_barrierReq        ), //o
-    .io_barrierDone (barrier_io_released          ), //i
-    .io_debugAddr   (plluOffset[7:0]              ), //i
-    .io_debugWrData (io_debugWrData[31:0]         ), //i
-    .io_debugWrEn   (pllus_3_io_debugWrEn         ), //i
-    .io_debugRdData (pllus_3_io_debugRdData[31:0] ), //o
-    .io_l2Req       (pllus_3_io_l2Req             ), //o
-    .io_l2Wr        (pllus_3_io_l2Wr              ), //o
-    .io_l2Addr      (pllus_3_io_l2Addr[22:0]      ), //o
-    .io_l2WrData    (pllus_3_io_l2WrData[127:0]   ), //o
-    .io_l2RdData    (io_l2RdData_3[127:0]         ), //i
-    .io_l2Done      (io_l2Done_3                  ), //i
-    .io_dmaWaitDma  (pllus_3_io_dmaWaitDma        ), //o
-    .io_busy        (pllus_3_io_busy              ), //o
-    .io_halted      (pllus_3_io_halted            ), //o
-    .io_error       (pllus_3_io_error[7:0]        ), //o
-    .io_start       (pllus_3_io_start             ), //i
-    .io_stop        (pllus_3_io_stop              ), //i
-    .clk_core       (clk_core                     ), //i
-    .resetRaw       (resetRaw                     )  //i
+    .io_dmaReq                 (pllus_3_io_dmaReq            ), //o
+    .io_dmaReq2d               (pllus_3_io_dmaReq2d          ), //o
+    .io_dmaSrcOfs              (pllus_3_io_dmaSrcOfs[15:0]   ), //o
+    .io_dmaDstAddr             (pllus_3_io_dmaDstAddr[15:0]  ), //o
+    .io_dmaLen                 (pllus_3_io_dmaLen[9:0]       ), //o
+    .io_dmaBaseSel             (pllus_3_io_dmaBaseSel[1:0]   ), //o
+    .io_dmaDir                 (pllus_3_io_dmaDir[1:0]       ), //o
+    .io_dmaDst2d               (pllus_3_io_dmaDst2d[15:0]    ), //o
+    .io_dmaImm2d               (pllus_3_io_dmaImm2d[13:0]    ), //o
+    .io_dmaDone                (io_dmaDone_3                 ), //i
+    .io_dmaL1Req               (io_dmaL1Req_3                ), //i
+    .io_dmaL1Wr                (io_dmaL1Wr_3                 ), //i
+    .io_dmaL1Addr              (io_dmaL1Addr_3[14:0]         ), //i
+    .io_dmaL1WrData            (io_dmaL1WrData_3[127:0]      ), //i
+    .io_dmaL1RdData            (pllus_3_io_dmaL1RdData[127:0]), //o
+    .io_dmaL1Grant             (pllus_3_io_dmaL1Grant        ), //o
+    .io_txValid_0              (pllus_3_io_txValid_0         ), //o
+    .io_txValid_1              (pllus_3_io_txValid_1         ), //o
+    .io_txValid_2              (pllus_3_io_txValid_2         ), //o
+    .io_txValid_3              (pllus_3_io_txValid_3         ), //o
+    .io_txData_0               (pllus_3_io_txData_0[143:0]   ), //o
+    .io_txData_1               (pllus_3_io_txData_1[143:0]   ), //o
+    .io_txData_2               (pllus_3_io_txData_2[143:0]   ), //o
+    .io_txData_3               (pllus_3_io_txData_3[143:0]   ), //o
+    .io_txReady_0              (mesh_io_txReady_3_0          ), //i
+    .io_txReady_1              (mesh_io_txReady_3_1          ), //i
+    .io_txReady_2              (mesh_io_txReady_3_2          ), //i
+    .io_txReady_3              (mesh_io_txReady_3_3          ), //i
+    .io_rxValid_0              (mesh_io_rxValid_3_0          ), //i
+    .io_rxValid_1              (mesh_io_rxValid_3_1          ), //i
+    .io_rxValid_2              (mesh_io_rxValid_3_2          ), //i
+    .io_rxValid_3              (mesh_io_rxValid_3_3          ), //i
+    .io_rxData_0               (mesh_io_rxData_3_0[143:0]    ), //i
+    .io_rxData_1               (mesh_io_rxData_3_1[143:0]    ), //i
+    .io_rxData_2               (mesh_io_rxData_3_2[143:0]    ), //i
+    .io_rxData_3               (mesh_io_rxData_3_3[143:0]    ), //i
+    .io_rxReady_0              (pllus_3_io_rxReady_0         ), //o
+    .io_rxReady_1              (pllus_3_io_rxReady_1         ), //o
+    .io_rxReady_2              (pllus_3_io_rxReady_2         ), //o
+    .io_rxReady_3              (pllus_3_io_rxReady_3         ), //o
+    .io_barrierReq             (pllus_3_io_barrierReq        ), //o
+    .io_barrierDone            (barrier_io_released          ), //i
+    .io_debugAddr              (plluOffset[7:0]              ), //i
+    .io_debugWrData            (io_debugWrData[31:0]         ), //i
+    .io_debugWrEn              (pllus_3_io_debugWrEn         ), //i
+    .io_debugRdData            (pllus_3_io_debugRdData[31:0] ), //o
+    .io_l2Req                  (pllus_3_io_l2Req             ), //o
+    .io_l2Wr                   (pllus_3_io_l2Wr              ), //o
+    .io_l2Addr                 (pllus_3_io_l2Addr[22:0]      ), //o
+    .io_l2WrData               (pllus_3_io_l2WrData[127:0]   ), //o
+    .io_l2RdData               (io_l2RdData_3[127:0]         ), //i
+    .io_l2Done                 (io_l2Done_3                  ), //i
+    .io_dmaWaitDma             (pllus_3_io_dmaWaitDma        ), //o
+    .io_busy                   (pllus_3_io_busy              ), //o
+    .io_halted                 (pllus_3_io_halted            ), //o
+    .io_error                  (pllus_3_io_error[7:0]        ), //o
+    .io_start                  (pllus_3_io_start             ), //i
+    .io_stop                   (pllus_3_io_stop              ), //i
+    .clk_core                  (clk_core                     ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1    )  //i
   );
   PlluUnit_4 pllus_4 (
-    .io_dmaReq      (pllus_4_io_dmaReq            ), //o
-    .io_dmaReq2d    (pllus_4_io_dmaReq2d          ), //o
-    .io_dmaSrcOfs   (pllus_4_io_dmaSrcOfs[15:0]   ), //o
-    .io_dmaDstAddr  (pllus_4_io_dmaDstAddr[15:0]  ), //o
-    .io_dmaLen      (pllus_4_io_dmaLen[9:0]       ), //o
-    .io_dmaBaseSel  (pllus_4_io_dmaBaseSel[1:0]   ), //o
-    .io_dmaDir      (pllus_4_io_dmaDir[1:0]       ), //o
-    .io_dmaDst2d    (pllus_4_io_dmaDst2d[15:0]    ), //o
-    .io_dmaImm2d    (pllus_4_io_dmaImm2d[13:0]    ), //o
-    .io_dmaDone     (io_dmaDone_4                 ), //i
-    .io_dmaL1Req    (io_dmaL1Req_4                ), //i
-    .io_dmaL1Wr     (io_dmaL1Wr_4                 ), //i
-    .io_dmaL1Addr   (io_dmaL1Addr_4[14:0]         ), //i
-    .io_dmaL1WrData (io_dmaL1WrData_4[127:0]      ), //i
-    .io_dmaL1RdData (pllus_4_io_dmaL1RdData[127:0]), //o
-    .io_dmaL1Grant  (pllus_4_io_dmaL1Grant        ), //o
-    .io_txValid_0   (pllus_4_io_txValid_0         ), //o
-    .io_txValid_1   (pllus_4_io_txValid_1         ), //o
-    .io_txValid_2   (pllus_4_io_txValid_2         ), //o
-    .io_txValid_3   (pllus_4_io_txValid_3         ), //o
-    .io_txData_0    (pllus_4_io_txData_0[143:0]   ), //o
-    .io_txData_1    (pllus_4_io_txData_1[143:0]   ), //o
-    .io_txData_2    (pllus_4_io_txData_2[143:0]   ), //o
-    .io_txData_3    (pllus_4_io_txData_3[143:0]   ), //o
-    .io_txReady_0   (mesh_io_txReady_4_0          ), //i
-    .io_txReady_1   (mesh_io_txReady_4_1          ), //i
-    .io_txReady_2   (mesh_io_txReady_4_2          ), //i
-    .io_txReady_3   (mesh_io_txReady_4_3          ), //i
-    .io_rxValid_0   (mesh_io_rxValid_4_0          ), //i
-    .io_rxValid_1   (mesh_io_rxValid_4_1          ), //i
-    .io_rxValid_2   (mesh_io_rxValid_4_2          ), //i
-    .io_rxValid_3   (mesh_io_rxValid_4_3          ), //i
-    .io_rxData_0    (mesh_io_rxData_4_0[143:0]    ), //i
-    .io_rxData_1    (mesh_io_rxData_4_1[143:0]    ), //i
-    .io_rxData_2    (mesh_io_rxData_4_2[143:0]    ), //i
-    .io_rxData_3    (mesh_io_rxData_4_3[143:0]    ), //i
-    .io_rxReady_0   (pllus_4_io_rxReady_0         ), //o
-    .io_rxReady_1   (pllus_4_io_rxReady_1         ), //o
-    .io_rxReady_2   (pllus_4_io_rxReady_2         ), //o
-    .io_rxReady_3   (pllus_4_io_rxReady_3         ), //o
-    .io_barrierReq  (pllus_4_io_barrierReq        ), //o
-    .io_barrierDone (barrier_io_released          ), //i
-    .io_debugAddr   (plluOffset[7:0]              ), //i
-    .io_debugWrData (io_debugWrData[31:0]         ), //i
-    .io_debugWrEn   (pllus_4_io_debugWrEn         ), //i
-    .io_debugRdData (pllus_4_io_debugRdData[31:0] ), //o
-    .io_l2Req       (pllus_4_io_l2Req             ), //o
-    .io_l2Wr        (pllus_4_io_l2Wr              ), //o
-    .io_l2Addr      (pllus_4_io_l2Addr[22:0]      ), //o
-    .io_l2WrData    (pllus_4_io_l2WrData[127:0]   ), //o
-    .io_l2RdData    (io_l2RdData_4[127:0]         ), //i
-    .io_l2Done      (io_l2Done_4                  ), //i
-    .io_dmaWaitDma  (pllus_4_io_dmaWaitDma        ), //o
-    .io_busy        (pllus_4_io_busy              ), //o
-    .io_halted      (pllus_4_io_halted            ), //o
-    .io_error       (pllus_4_io_error[7:0]        ), //o
-    .io_start       (pllus_4_io_start             ), //i
-    .io_stop        (pllus_4_io_stop              ), //i
-    .clk_core       (clk_core                     ), //i
-    .resetRaw       (resetRaw                     )  //i
+    .io_dmaReq                 (pllus_4_io_dmaReq            ), //o
+    .io_dmaReq2d               (pllus_4_io_dmaReq2d          ), //o
+    .io_dmaSrcOfs              (pllus_4_io_dmaSrcOfs[15:0]   ), //o
+    .io_dmaDstAddr             (pllus_4_io_dmaDstAddr[15:0]  ), //o
+    .io_dmaLen                 (pllus_4_io_dmaLen[9:0]       ), //o
+    .io_dmaBaseSel             (pllus_4_io_dmaBaseSel[1:0]   ), //o
+    .io_dmaDir                 (pllus_4_io_dmaDir[1:0]       ), //o
+    .io_dmaDst2d               (pllus_4_io_dmaDst2d[15:0]    ), //o
+    .io_dmaImm2d               (pllus_4_io_dmaImm2d[13:0]    ), //o
+    .io_dmaDone                (io_dmaDone_4                 ), //i
+    .io_dmaL1Req               (io_dmaL1Req_4                ), //i
+    .io_dmaL1Wr                (io_dmaL1Wr_4                 ), //i
+    .io_dmaL1Addr              (io_dmaL1Addr_4[14:0]         ), //i
+    .io_dmaL1WrData            (io_dmaL1WrData_4[127:0]      ), //i
+    .io_dmaL1RdData            (pllus_4_io_dmaL1RdData[127:0]), //o
+    .io_dmaL1Grant             (pllus_4_io_dmaL1Grant        ), //o
+    .io_txValid_0              (pllus_4_io_txValid_0         ), //o
+    .io_txValid_1              (pllus_4_io_txValid_1         ), //o
+    .io_txValid_2              (pllus_4_io_txValid_2         ), //o
+    .io_txValid_3              (pllus_4_io_txValid_3         ), //o
+    .io_txData_0               (pllus_4_io_txData_0[143:0]   ), //o
+    .io_txData_1               (pllus_4_io_txData_1[143:0]   ), //o
+    .io_txData_2               (pllus_4_io_txData_2[143:0]   ), //o
+    .io_txData_3               (pllus_4_io_txData_3[143:0]   ), //o
+    .io_txReady_0              (mesh_io_txReady_4_0          ), //i
+    .io_txReady_1              (mesh_io_txReady_4_1          ), //i
+    .io_txReady_2              (mesh_io_txReady_4_2          ), //i
+    .io_txReady_3              (mesh_io_txReady_4_3          ), //i
+    .io_rxValid_0              (mesh_io_rxValid_4_0          ), //i
+    .io_rxValid_1              (mesh_io_rxValid_4_1          ), //i
+    .io_rxValid_2              (mesh_io_rxValid_4_2          ), //i
+    .io_rxValid_3              (mesh_io_rxValid_4_3          ), //i
+    .io_rxData_0               (mesh_io_rxData_4_0[143:0]    ), //i
+    .io_rxData_1               (mesh_io_rxData_4_1[143:0]    ), //i
+    .io_rxData_2               (mesh_io_rxData_4_2[143:0]    ), //i
+    .io_rxData_3               (mesh_io_rxData_4_3[143:0]    ), //i
+    .io_rxReady_0              (pllus_4_io_rxReady_0         ), //o
+    .io_rxReady_1              (pllus_4_io_rxReady_1         ), //o
+    .io_rxReady_2              (pllus_4_io_rxReady_2         ), //o
+    .io_rxReady_3              (pllus_4_io_rxReady_3         ), //o
+    .io_barrierReq             (pllus_4_io_barrierReq        ), //o
+    .io_barrierDone            (barrier_io_released          ), //i
+    .io_debugAddr              (plluOffset[7:0]              ), //i
+    .io_debugWrData            (io_debugWrData[31:0]         ), //i
+    .io_debugWrEn              (pllus_4_io_debugWrEn         ), //i
+    .io_debugRdData            (pllus_4_io_debugRdData[31:0] ), //o
+    .io_l2Req                  (pllus_4_io_l2Req             ), //o
+    .io_l2Wr                   (pllus_4_io_l2Wr              ), //o
+    .io_l2Addr                 (pllus_4_io_l2Addr[22:0]      ), //o
+    .io_l2WrData               (pllus_4_io_l2WrData[127:0]   ), //o
+    .io_l2RdData               (io_l2RdData_4[127:0]         ), //i
+    .io_l2Done                 (io_l2Done_4                  ), //i
+    .io_dmaWaitDma             (pllus_4_io_dmaWaitDma        ), //o
+    .io_busy                   (pllus_4_io_busy              ), //o
+    .io_halted                 (pllus_4_io_halted            ), //o
+    .io_error                  (pllus_4_io_error[7:0]        ), //o
+    .io_start                  (pllus_4_io_start             ), //i
+    .io_stop                   (pllus_4_io_stop              ), //i
+    .clk_core                  (clk_core                     ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1    )  //i
   );
   PlluUnit_5 pllus_5 (
-    .io_dmaReq      (pllus_5_io_dmaReq            ), //o
-    .io_dmaReq2d    (pllus_5_io_dmaReq2d          ), //o
-    .io_dmaSrcOfs   (pllus_5_io_dmaSrcOfs[15:0]   ), //o
-    .io_dmaDstAddr  (pllus_5_io_dmaDstAddr[15:0]  ), //o
-    .io_dmaLen      (pllus_5_io_dmaLen[9:0]       ), //o
-    .io_dmaBaseSel  (pllus_5_io_dmaBaseSel[1:0]   ), //o
-    .io_dmaDir      (pllus_5_io_dmaDir[1:0]       ), //o
-    .io_dmaDst2d    (pllus_5_io_dmaDst2d[15:0]    ), //o
-    .io_dmaImm2d    (pllus_5_io_dmaImm2d[13:0]    ), //o
-    .io_dmaDone     (io_dmaDone_5                 ), //i
-    .io_dmaL1Req    (io_dmaL1Req_5                ), //i
-    .io_dmaL1Wr     (io_dmaL1Wr_5                 ), //i
-    .io_dmaL1Addr   (io_dmaL1Addr_5[14:0]         ), //i
-    .io_dmaL1WrData (io_dmaL1WrData_5[127:0]      ), //i
-    .io_dmaL1RdData (pllus_5_io_dmaL1RdData[127:0]), //o
-    .io_dmaL1Grant  (pllus_5_io_dmaL1Grant        ), //o
-    .io_txValid_0   (pllus_5_io_txValid_0         ), //o
-    .io_txValid_1   (pllus_5_io_txValid_1         ), //o
-    .io_txValid_2   (pllus_5_io_txValid_2         ), //o
-    .io_txValid_3   (pllus_5_io_txValid_3         ), //o
-    .io_txData_0    (pllus_5_io_txData_0[143:0]   ), //o
-    .io_txData_1    (pllus_5_io_txData_1[143:0]   ), //o
-    .io_txData_2    (pllus_5_io_txData_2[143:0]   ), //o
-    .io_txData_3    (pllus_5_io_txData_3[143:0]   ), //o
-    .io_txReady_0   (mesh_io_txReady_5_0          ), //i
-    .io_txReady_1   (mesh_io_txReady_5_1          ), //i
-    .io_txReady_2   (mesh_io_txReady_5_2          ), //i
-    .io_txReady_3   (mesh_io_txReady_5_3          ), //i
-    .io_rxValid_0   (mesh_io_rxValid_5_0          ), //i
-    .io_rxValid_1   (mesh_io_rxValid_5_1          ), //i
-    .io_rxValid_2   (mesh_io_rxValid_5_2          ), //i
-    .io_rxValid_3   (mesh_io_rxValid_5_3          ), //i
-    .io_rxData_0    (mesh_io_rxData_5_0[143:0]    ), //i
-    .io_rxData_1    (mesh_io_rxData_5_1[143:0]    ), //i
-    .io_rxData_2    (mesh_io_rxData_5_2[143:0]    ), //i
-    .io_rxData_3    (mesh_io_rxData_5_3[143:0]    ), //i
-    .io_rxReady_0   (pllus_5_io_rxReady_0         ), //o
-    .io_rxReady_1   (pllus_5_io_rxReady_1         ), //o
-    .io_rxReady_2   (pllus_5_io_rxReady_2         ), //o
-    .io_rxReady_3   (pllus_5_io_rxReady_3         ), //o
-    .io_barrierReq  (pllus_5_io_barrierReq        ), //o
-    .io_barrierDone (barrier_io_released          ), //i
-    .io_debugAddr   (plluOffset[7:0]              ), //i
-    .io_debugWrData (io_debugWrData[31:0]         ), //i
-    .io_debugWrEn   (pllus_5_io_debugWrEn         ), //i
-    .io_debugRdData (pllus_5_io_debugRdData[31:0] ), //o
-    .io_l2Req       (pllus_5_io_l2Req             ), //o
-    .io_l2Wr        (pllus_5_io_l2Wr              ), //o
-    .io_l2Addr      (pllus_5_io_l2Addr[22:0]      ), //o
-    .io_l2WrData    (pllus_5_io_l2WrData[127:0]   ), //o
-    .io_l2RdData    (io_l2RdData_5[127:0]         ), //i
-    .io_l2Done      (io_l2Done_5                  ), //i
-    .io_dmaWaitDma  (pllus_5_io_dmaWaitDma        ), //o
-    .io_busy        (pllus_5_io_busy              ), //o
-    .io_halted      (pllus_5_io_halted            ), //o
-    .io_error       (pllus_5_io_error[7:0]        ), //o
-    .io_start       (pllus_5_io_start             ), //i
-    .io_stop        (pllus_5_io_stop              ), //i
-    .clk_core       (clk_core                     ), //i
-    .resetRaw       (resetRaw                     )  //i
+    .io_dmaReq                 (pllus_5_io_dmaReq            ), //o
+    .io_dmaReq2d               (pllus_5_io_dmaReq2d          ), //o
+    .io_dmaSrcOfs              (pllus_5_io_dmaSrcOfs[15:0]   ), //o
+    .io_dmaDstAddr             (pllus_5_io_dmaDstAddr[15:0]  ), //o
+    .io_dmaLen                 (pllus_5_io_dmaLen[9:0]       ), //o
+    .io_dmaBaseSel             (pllus_5_io_dmaBaseSel[1:0]   ), //o
+    .io_dmaDir                 (pllus_5_io_dmaDir[1:0]       ), //o
+    .io_dmaDst2d               (pllus_5_io_dmaDst2d[15:0]    ), //o
+    .io_dmaImm2d               (pllus_5_io_dmaImm2d[13:0]    ), //o
+    .io_dmaDone                (io_dmaDone_5                 ), //i
+    .io_dmaL1Req               (io_dmaL1Req_5                ), //i
+    .io_dmaL1Wr                (io_dmaL1Wr_5                 ), //i
+    .io_dmaL1Addr              (io_dmaL1Addr_5[14:0]         ), //i
+    .io_dmaL1WrData            (io_dmaL1WrData_5[127:0]      ), //i
+    .io_dmaL1RdData            (pllus_5_io_dmaL1RdData[127:0]), //o
+    .io_dmaL1Grant             (pllus_5_io_dmaL1Grant        ), //o
+    .io_txValid_0              (pllus_5_io_txValid_0         ), //o
+    .io_txValid_1              (pllus_5_io_txValid_1         ), //o
+    .io_txValid_2              (pllus_5_io_txValid_2         ), //o
+    .io_txValid_3              (pllus_5_io_txValid_3         ), //o
+    .io_txData_0               (pllus_5_io_txData_0[143:0]   ), //o
+    .io_txData_1               (pllus_5_io_txData_1[143:0]   ), //o
+    .io_txData_2               (pllus_5_io_txData_2[143:0]   ), //o
+    .io_txData_3               (pllus_5_io_txData_3[143:0]   ), //o
+    .io_txReady_0              (mesh_io_txReady_5_0          ), //i
+    .io_txReady_1              (mesh_io_txReady_5_1          ), //i
+    .io_txReady_2              (mesh_io_txReady_5_2          ), //i
+    .io_txReady_3              (mesh_io_txReady_5_3          ), //i
+    .io_rxValid_0              (mesh_io_rxValid_5_0          ), //i
+    .io_rxValid_1              (mesh_io_rxValid_5_1          ), //i
+    .io_rxValid_2              (mesh_io_rxValid_5_2          ), //i
+    .io_rxValid_3              (mesh_io_rxValid_5_3          ), //i
+    .io_rxData_0               (mesh_io_rxData_5_0[143:0]    ), //i
+    .io_rxData_1               (mesh_io_rxData_5_1[143:0]    ), //i
+    .io_rxData_2               (mesh_io_rxData_5_2[143:0]    ), //i
+    .io_rxData_3               (mesh_io_rxData_5_3[143:0]    ), //i
+    .io_rxReady_0              (pllus_5_io_rxReady_0         ), //o
+    .io_rxReady_1              (pllus_5_io_rxReady_1         ), //o
+    .io_rxReady_2              (pllus_5_io_rxReady_2         ), //o
+    .io_rxReady_3              (pllus_5_io_rxReady_3         ), //o
+    .io_barrierReq             (pllus_5_io_barrierReq        ), //o
+    .io_barrierDone            (barrier_io_released          ), //i
+    .io_debugAddr              (plluOffset[7:0]              ), //i
+    .io_debugWrData            (io_debugWrData[31:0]         ), //i
+    .io_debugWrEn              (pllus_5_io_debugWrEn         ), //i
+    .io_debugRdData            (pllus_5_io_debugRdData[31:0] ), //o
+    .io_l2Req                  (pllus_5_io_l2Req             ), //o
+    .io_l2Wr                   (pllus_5_io_l2Wr              ), //o
+    .io_l2Addr                 (pllus_5_io_l2Addr[22:0]      ), //o
+    .io_l2WrData               (pllus_5_io_l2WrData[127:0]   ), //o
+    .io_l2RdData               (io_l2RdData_5[127:0]         ), //i
+    .io_l2Done                 (io_l2Done_5                  ), //i
+    .io_dmaWaitDma             (pllus_5_io_dmaWaitDma        ), //o
+    .io_busy                   (pllus_5_io_busy              ), //o
+    .io_halted                 (pllus_5_io_halted            ), //o
+    .io_error                  (pllus_5_io_error[7:0]        ), //o
+    .io_start                  (pllus_5_io_start             ), //i
+    .io_stop                   (pllus_5_io_stop              ), //i
+    .clk_core                  (clk_core                     ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1    )  //i
   );
   PlluUnit_6 pllus_6 (
-    .io_dmaReq      (pllus_6_io_dmaReq            ), //o
-    .io_dmaReq2d    (pllus_6_io_dmaReq2d          ), //o
-    .io_dmaSrcOfs   (pllus_6_io_dmaSrcOfs[15:0]   ), //o
-    .io_dmaDstAddr  (pllus_6_io_dmaDstAddr[15:0]  ), //o
-    .io_dmaLen      (pllus_6_io_dmaLen[9:0]       ), //o
-    .io_dmaBaseSel  (pllus_6_io_dmaBaseSel[1:0]   ), //o
-    .io_dmaDir      (pllus_6_io_dmaDir[1:0]       ), //o
-    .io_dmaDst2d    (pllus_6_io_dmaDst2d[15:0]    ), //o
-    .io_dmaImm2d    (pllus_6_io_dmaImm2d[13:0]    ), //o
-    .io_dmaDone     (io_dmaDone_6                 ), //i
-    .io_dmaL1Req    (io_dmaL1Req_6                ), //i
-    .io_dmaL1Wr     (io_dmaL1Wr_6                 ), //i
-    .io_dmaL1Addr   (io_dmaL1Addr_6[14:0]         ), //i
-    .io_dmaL1WrData (io_dmaL1WrData_6[127:0]      ), //i
-    .io_dmaL1RdData (pllus_6_io_dmaL1RdData[127:0]), //o
-    .io_dmaL1Grant  (pllus_6_io_dmaL1Grant        ), //o
-    .io_txValid_0   (pllus_6_io_txValid_0         ), //o
-    .io_txValid_1   (pllus_6_io_txValid_1         ), //o
-    .io_txValid_2   (pllus_6_io_txValid_2         ), //o
-    .io_txValid_3   (pllus_6_io_txValid_3         ), //o
-    .io_txData_0    (pllus_6_io_txData_0[143:0]   ), //o
-    .io_txData_1    (pllus_6_io_txData_1[143:0]   ), //o
-    .io_txData_2    (pllus_6_io_txData_2[143:0]   ), //o
-    .io_txData_3    (pllus_6_io_txData_3[143:0]   ), //o
-    .io_txReady_0   (mesh_io_txReady_6_0          ), //i
-    .io_txReady_1   (mesh_io_txReady_6_1          ), //i
-    .io_txReady_2   (mesh_io_txReady_6_2          ), //i
-    .io_txReady_3   (mesh_io_txReady_6_3          ), //i
-    .io_rxValid_0   (mesh_io_rxValid_6_0          ), //i
-    .io_rxValid_1   (mesh_io_rxValid_6_1          ), //i
-    .io_rxValid_2   (mesh_io_rxValid_6_2          ), //i
-    .io_rxValid_3   (mesh_io_rxValid_6_3          ), //i
-    .io_rxData_0    (mesh_io_rxData_6_0[143:0]    ), //i
-    .io_rxData_1    (mesh_io_rxData_6_1[143:0]    ), //i
-    .io_rxData_2    (mesh_io_rxData_6_2[143:0]    ), //i
-    .io_rxData_3    (mesh_io_rxData_6_3[143:0]    ), //i
-    .io_rxReady_0   (pllus_6_io_rxReady_0         ), //o
-    .io_rxReady_1   (pllus_6_io_rxReady_1         ), //o
-    .io_rxReady_2   (pllus_6_io_rxReady_2         ), //o
-    .io_rxReady_3   (pllus_6_io_rxReady_3         ), //o
-    .io_barrierReq  (pllus_6_io_barrierReq        ), //o
-    .io_barrierDone (barrier_io_released          ), //i
-    .io_debugAddr   (plluOffset[7:0]              ), //i
-    .io_debugWrData (io_debugWrData[31:0]         ), //i
-    .io_debugWrEn   (pllus_6_io_debugWrEn         ), //i
-    .io_debugRdData (pllus_6_io_debugRdData[31:0] ), //o
-    .io_l2Req       (pllus_6_io_l2Req             ), //o
-    .io_l2Wr        (pllus_6_io_l2Wr              ), //o
-    .io_l2Addr      (pllus_6_io_l2Addr[22:0]      ), //o
-    .io_l2WrData    (pllus_6_io_l2WrData[127:0]   ), //o
-    .io_l2RdData    (io_l2RdData_6[127:0]         ), //i
-    .io_l2Done      (io_l2Done_6                  ), //i
-    .io_dmaWaitDma  (pllus_6_io_dmaWaitDma        ), //o
-    .io_busy        (pllus_6_io_busy              ), //o
-    .io_halted      (pllus_6_io_halted            ), //o
-    .io_error       (pllus_6_io_error[7:0]        ), //o
-    .io_start       (pllus_6_io_start             ), //i
-    .io_stop        (pllus_6_io_stop              ), //i
-    .clk_core       (clk_core                     ), //i
-    .resetRaw       (resetRaw                     )  //i
+    .io_dmaReq                 (pllus_6_io_dmaReq            ), //o
+    .io_dmaReq2d               (pllus_6_io_dmaReq2d          ), //o
+    .io_dmaSrcOfs              (pllus_6_io_dmaSrcOfs[15:0]   ), //o
+    .io_dmaDstAddr             (pllus_6_io_dmaDstAddr[15:0]  ), //o
+    .io_dmaLen                 (pllus_6_io_dmaLen[9:0]       ), //o
+    .io_dmaBaseSel             (pllus_6_io_dmaBaseSel[1:0]   ), //o
+    .io_dmaDir                 (pllus_6_io_dmaDir[1:0]       ), //o
+    .io_dmaDst2d               (pllus_6_io_dmaDst2d[15:0]    ), //o
+    .io_dmaImm2d               (pllus_6_io_dmaImm2d[13:0]    ), //o
+    .io_dmaDone                (io_dmaDone_6                 ), //i
+    .io_dmaL1Req               (io_dmaL1Req_6                ), //i
+    .io_dmaL1Wr                (io_dmaL1Wr_6                 ), //i
+    .io_dmaL1Addr              (io_dmaL1Addr_6[14:0]         ), //i
+    .io_dmaL1WrData            (io_dmaL1WrData_6[127:0]      ), //i
+    .io_dmaL1RdData            (pllus_6_io_dmaL1RdData[127:0]), //o
+    .io_dmaL1Grant             (pllus_6_io_dmaL1Grant        ), //o
+    .io_txValid_0              (pllus_6_io_txValid_0         ), //o
+    .io_txValid_1              (pllus_6_io_txValid_1         ), //o
+    .io_txValid_2              (pllus_6_io_txValid_2         ), //o
+    .io_txValid_3              (pllus_6_io_txValid_3         ), //o
+    .io_txData_0               (pllus_6_io_txData_0[143:0]   ), //o
+    .io_txData_1               (pllus_6_io_txData_1[143:0]   ), //o
+    .io_txData_2               (pllus_6_io_txData_2[143:0]   ), //o
+    .io_txData_3               (pllus_6_io_txData_3[143:0]   ), //o
+    .io_txReady_0              (mesh_io_txReady_6_0          ), //i
+    .io_txReady_1              (mesh_io_txReady_6_1          ), //i
+    .io_txReady_2              (mesh_io_txReady_6_2          ), //i
+    .io_txReady_3              (mesh_io_txReady_6_3          ), //i
+    .io_rxValid_0              (mesh_io_rxValid_6_0          ), //i
+    .io_rxValid_1              (mesh_io_rxValid_6_1          ), //i
+    .io_rxValid_2              (mesh_io_rxValid_6_2          ), //i
+    .io_rxValid_3              (mesh_io_rxValid_6_3          ), //i
+    .io_rxData_0               (mesh_io_rxData_6_0[143:0]    ), //i
+    .io_rxData_1               (mesh_io_rxData_6_1[143:0]    ), //i
+    .io_rxData_2               (mesh_io_rxData_6_2[143:0]    ), //i
+    .io_rxData_3               (mesh_io_rxData_6_3[143:0]    ), //i
+    .io_rxReady_0              (pllus_6_io_rxReady_0         ), //o
+    .io_rxReady_1              (pllus_6_io_rxReady_1         ), //o
+    .io_rxReady_2              (pllus_6_io_rxReady_2         ), //o
+    .io_rxReady_3              (pllus_6_io_rxReady_3         ), //o
+    .io_barrierReq             (pllus_6_io_barrierReq        ), //o
+    .io_barrierDone            (barrier_io_released          ), //i
+    .io_debugAddr              (plluOffset[7:0]              ), //i
+    .io_debugWrData            (io_debugWrData[31:0]         ), //i
+    .io_debugWrEn              (pllus_6_io_debugWrEn         ), //i
+    .io_debugRdData            (pllus_6_io_debugRdData[31:0] ), //o
+    .io_l2Req                  (pllus_6_io_l2Req             ), //o
+    .io_l2Wr                   (pllus_6_io_l2Wr              ), //o
+    .io_l2Addr                 (pllus_6_io_l2Addr[22:0]      ), //o
+    .io_l2WrData               (pllus_6_io_l2WrData[127:0]   ), //o
+    .io_l2RdData               (io_l2RdData_6[127:0]         ), //i
+    .io_l2Done                 (io_l2Done_6                  ), //i
+    .io_dmaWaitDma             (pllus_6_io_dmaWaitDma        ), //o
+    .io_busy                   (pllus_6_io_busy              ), //o
+    .io_halted                 (pllus_6_io_halted            ), //o
+    .io_error                  (pllus_6_io_error[7:0]        ), //o
+    .io_start                  (pllus_6_io_start             ), //i
+    .io_stop                   (pllus_6_io_stop              ), //i
+    .clk_core                  (clk_core                     ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1    )  //i
   );
   PlluUnit_7 pllus_7 (
-    .io_dmaReq      (pllus_7_io_dmaReq            ), //o
-    .io_dmaReq2d    (pllus_7_io_dmaReq2d          ), //o
-    .io_dmaSrcOfs   (pllus_7_io_dmaSrcOfs[15:0]   ), //o
-    .io_dmaDstAddr  (pllus_7_io_dmaDstAddr[15:0]  ), //o
-    .io_dmaLen      (pllus_7_io_dmaLen[9:0]       ), //o
-    .io_dmaBaseSel  (pllus_7_io_dmaBaseSel[1:0]   ), //o
-    .io_dmaDir      (pllus_7_io_dmaDir[1:0]       ), //o
-    .io_dmaDst2d    (pllus_7_io_dmaDst2d[15:0]    ), //o
-    .io_dmaImm2d    (pllus_7_io_dmaImm2d[13:0]    ), //o
-    .io_dmaDone     (io_dmaDone_7                 ), //i
-    .io_dmaL1Req    (io_dmaL1Req_7                ), //i
-    .io_dmaL1Wr     (io_dmaL1Wr_7                 ), //i
-    .io_dmaL1Addr   (io_dmaL1Addr_7[14:0]         ), //i
-    .io_dmaL1WrData (io_dmaL1WrData_7[127:0]      ), //i
-    .io_dmaL1RdData (pllus_7_io_dmaL1RdData[127:0]), //o
-    .io_dmaL1Grant  (pllus_7_io_dmaL1Grant        ), //o
-    .io_txValid_0   (pllus_7_io_txValid_0         ), //o
-    .io_txValid_1   (pllus_7_io_txValid_1         ), //o
-    .io_txValid_2   (pllus_7_io_txValid_2         ), //o
-    .io_txValid_3   (pllus_7_io_txValid_3         ), //o
-    .io_txData_0    (pllus_7_io_txData_0[143:0]   ), //o
-    .io_txData_1    (pllus_7_io_txData_1[143:0]   ), //o
-    .io_txData_2    (pllus_7_io_txData_2[143:0]   ), //o
-    .io_txData_3    (pllus_7_io_txData_3[143:0]   ), //o
-    .io_txReady_0   (mesh_io_txReady_7_0          ), //i
-    .io_txReady_1   (mesh_io_txReady_7_1          ), //i
-    .io_txReady_2   (mesh_io_txReady_7_2          ), //i
-    .io_txReady_3   (mesh_io_txReady_7_3          ), //i
-    .io_rxValid_0   (mesh_io_rxValid_7_0          ), //i
-    .io_rxValid_1   (mesh_io_rxValid_7_1          ), //i
-    .io_rxValid_2   (mesh_io_rxValid_7_2          ), //i
-    .io_rxValid_3   (mesh_io_rxValid_7_3          ), //i
-    .io_rxData_0    (mesh_io_rxData_7_0[143:0]    ), //i
-    .io_rxData_1    (mesh_io_rxData_7_1[143:0]    ), //i
-    .io_rxData_2    (mesh_io_rxData_7_2[143:0]    ), //i
-    .io_rxData_3    (mesh_io_rxData_7_3[143:0]    ), //i
-    .io_rxReady_0   (pllus_7_io_rxReady_0         ), //o
-    .io_rxReady_1   (pllus_7_io_rxReady_1         ), //o
-    .io_rxReady_2   (pllus_7_io_rxReady_2         ), //o
-    .io_rxReady_3   (pllus_7_io_rxReady_3         ), //o
-    .io_barrierReq  (pllus_7_io_barrierReq        ), //o
-    .io_barrierDone (barrier_io_released          ), //i
-    .io_debugAddr   (plluOffset[7:0]              ), //i
-    .io_debugWrData (io_debugWrData[31:0]         ), //i
-    .io_debugWrEn   (pllus_7_io_debugWrEn         ), //i
-    .io_debugRdData (pllus_7_io_debugRdData[31:0] ), //o
-    .io_l2Req       (pllus_7_io_l2Req             ), //o
-    .io_l2Wr        (pllus_7_io_l2Wr              ), //o
-    .io_l2Addr      (pllus_7_io_l2Addr[22:0]      ), //o
-    .io_l2WrData    (pllus_7_io_l2WrData[127:0]   ), //o
-    .io_l2RdData    (io_l2RdData_7[127:0]         ), //i
-    .io_l2Done      (io_l2Done_7                  ), //i
-    .io_dmaWaitDma  (pllus_7_io_dmaWaitDma        ), //o
-    .io_busy        (pllus_7_io_busy              ), //o
-    .io_halted      (pllus_7_io_halted            ), //o
-    .io_error       (pllus_7_io_error[7:0]        ), //o
-    .io_start       (pllus_7_io_start             ), //i
-    .io_stop        (pllus_7_io_stop              ), //i
-    .clk_core       (clk_core                     ), //i
-    .resetRaw       (resetRaw                     )  //i
+    .io_dmaReq                 (pllus_7_io_dmaReq            ), //o
+    .io_dmaReq2d               (pllus_7_io_dmaReq2d          ), //o
+    .io_dmaSrcOfs              (pllus_7_io_dmaSrcOfs[15:0]   ), //o
+    .io_dmaDstAddr             (pllus_7_io_dmaDstAddr[15:0]  ), //o
+    .io_dmaLen                 (pllus_7_io_dmaLen[9:0]       ), //o
+    .io_dmaBaseSel             (pllus_7_io_dmaBaseSel[1:0]   ), //o
+    .io_dmaDir                 (pllus_7_io_dmaDir[1:0]       ), //o
+    .io_dmaDst2d               (pllus_7_io_dmaDst2d[15:0]    ), //o
+    .io_dmaImm2d               (pllus_7_io_dmaImm2d[13:0]    ), //o
+    .io_dmaDone                (io_dmaDone_7                 ), //i
+    .io_dmaL1Req               (io_dmaL1Req_7                ), //i
+    .io_dmaL1Wr                (io_dmaL1Wr_7                 ), //i
+    .io_dmaL1Addr              (io_dmaL1Addr_7[14:0]         ), //i
+    .io_dmaL1WrData            (io_dmaL1WrData_7[127:0]      ), //i
+    .io_dmaL1RdData            (pllus_7_io_dmaL1RdData[127:0]), //o
+    .io_dmaL1Grant             (pllus_7_io_dmaL1Grant        ), //o
+    .io_txValid_0              (pllus_7_io_txValid_0         ), //o
+    .io_txValid_1              (pllus_7_io_txValid_1         ), //o
+    .io_txValid_2              (pllus_7_io_txValid_2         ), //o
+    .io_txValid_3              (pllus_7_io_txValid_3         ), //o
+    .io_txData_0               (pllus_7_io_txData_0[143:0]   ), //o
+    .io_txData_1               (pllus_7_io_txData_1[143:0]   ), //o
+    .io_txData_2               (pllus_7_io_txData_2[143:0]   ), //o
+    .io_txData_3               (pllus_7_io_txData_3[143:0]   ), //o
+    .io_txReady_0              (mesh_io_txReady_7_0          ), //i
+    .io_txReady_1              (mesh_io_txReady_7_1          ), //i
+    .io_txReady_2              (mesh_io_txReady_7_2          ), //i
+    .io_txReady_3              (mesh_io_txReady_7_3          ), //i
+    .io_rxValid_0              (mesh_io_rxValid_7_0          ), //i
+    .io_rxValid_1              (mesh_io_rxValid_7_1          ), //i
+    .io_rxValid_2              (mesh_io_rxValid_7_2          ), //i
+    .io_rxValid_3              (mesh_io_rxValid_7_3          ), //i
+    .io_rxData_0               (mesh_io_rxData_7_0[143:0]    ), //i
+    .io_rxData_1               (mesh_io_rxData_7_1[143:0]    ), //i
+    .io_rxData_2               (mesh_io_rxData_7_2[143:0]    ), //i
+    .io_rxData_3               (mesh_io_rxData_7_3[143:0]    ), //i
+    .io_rxReady_0              (pllus_7_io_rxReady_0         ), //o
+    .io_rxReady_1              (pllus_7_io_rxReady_1         ), //o
+    .io_rxReady_2              (pllus_7_io_rxReady_2         ), //o
+    .io_rxReady_3              (pllus_7_io_rxReady_3         ), //o
+    .io_barrierReq             (pllus_7_io_barrierReq        ), //o
+    .io_barrierDone            (barrier_io_released          ), //i
+    .io_debugAddr              (plluOffset[7:0]              ), //i
+    .io_debugWrData            (io_debugWrData[31:0]         ), //i
+    .io_debugWrEn              (pllus_7_io_debugWrEn         ), //i
+    .io_debugRdData            (pllus_7_io_debugRdData[31:0] ), //o
+    .io_l2Req                  (pllus_7_io_l2Req             ), //o
+    .io_l2Wr                   (pllus_7_io_l2Wr              ), //o
+    .io_l2Addr                 (pllus_7_io_l2Addr[22:0]      ), //o
+    .io_l2WrData               (pllus_7_io_l2WrData[127:0]   ), //o
+    .io_l2RdData               (io_l2RdData_7[127:0]         ), //i
+    .io_l2Done                 (io_l2Done_7                  ), //i
+    .io_dmaWaitDma             (pllus_7_io_dmaWaitDma        ), //o
+    .io_busy                   (pllus_7_io_busy              ), //o
+    .io_halted                 (pllus_7_io_halted            ), //o
+    .io_error                  (pllus_7_io_error[7:0]        ), //o
+    .io_start                  (pllus_7_io_start             ), //i
+    .io_stop                   (pllus_7_io_stop              ), //i
+    .clk_core                  (clk_core                     ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1    )  //i
   );
   MeshInterconnect mesh (
     .io_txValid_0_0 (pllus_0_io_txValid_0      ), //i
@@ -13147,13 +12227,13 @@ module PlluCluster (
     .io_rxReady_7_3 (pllus_7_io_rxReady_3      )  //i
   );
   BarrierTree barrier (
-    .io_arrive       (arriveVec[7:0]         ), //i
-    .io_barrierMask  (io_barrierMask[7:0]    ), //i
-    .io_released     (barrier_io_released    ), //o
-    .io_errorTimeout (barrier_io_errorTimeout), //o
-    .io_barrierReset (io_barrierReset        ), //i
-    .clk_core        (clk_core               ), //i
-    .resetRaw        (resetRaw               )  //i
+    .io_arrive                 (arriveVec[7:0]           ), //i
+    .io_barrierMask            (io_barrierMask[7:0]      ), //i
+    .io_released               (barrier_io_released      ), //o
+    .io_errorTimeout           (barrier_io_errorTimeout  ), //o
+    .io_barrierReset           (io_barrierReset          ), //i
+    .clk_core                  (clk_core                 ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1)  //i
   );
   always @(*) begin
     arriveVec[0] = pllus_0_io_barrierReq;
@@ -13508,7 +12588,7 @@ module AxiLite4SimpleArbiter (
   input  wire [31:0]   io_out_r_payload_data,
   input  wire [1:0]    io_out_r_payload_resp,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
   localparam State_2_IDLE = 2'd0;
   localparam State_2_DBUS_WR = 2'd1;
@@ -14002,8 +13082,8 @@ module AxiLite4SimpleArbiter (
   assign when_AxiLite4SimpleArbiter_l171 = (io_out_b_valid && io_dbus_b_ready);
   assign when_AxiLite4SimpleArbiter_l184 = (io_out_r_valid && io_dbus_r_ready);
   assign when_AxiLite4SimpleArbiter_l197 = (io_out_r_valid && io_ibus_r_ready);
-  always @(posedge clk_core or posedge resetRaw) begin
-    if(resetRaw) begin
+  always @(posedge clk_core) begin
+    if(syncResetArea_syncReset_1) begin
       state_3 <= State_2_IDLE;
       fairCnt <= 3'b000;
     end else begin
@@ -14121,7 +13201,7 @@ module VexRiscv (
   input  wire [1:0]    dBusAxi_r_payload_resp,
   input  wire          dBusAxi_r_payload_last,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
   localparam ShiftCtrlEnum_DISABLE_1 = 2'd0;
   localparam ShiftCtrlEnum_SLL_1 = 2'd1;
@@ -15392,19 +14472,19 @@ module VexRiscv (
   end
 
   StreamFifoLowLatency IBusSimplePlugin_rspJoin_rspBuffer_c (
-    .io_push_valid         (iBus_rsp_toStream_valid                                       ), //i
-    .io_push_ready         (IBusSimplePlugin_rspJoin_rspBuffer_c_io_push_ready            ), //o
-    .io_push_payload_error (iBus_rsp_toStream_payload_error                               ), //i
-    .io_push_payload_inst  (iBus_rsp_toStream_payload_inst[31:0]                          ), //i
-    .io_pop_valid          (IBusSimplePlugin_rspJoin_rspBuffer_c_io_pop_valid             ), //o
-    .io_pop_ready          (IBusSimplePlugin_rspJoin_rspBuffer_c_io_pop_ready             ), //i
-    .io_pop_payload_error  (IBusSimplePlugin_rspJoin_rspBuffer_c_io_pop_payload_error     ), //o
-    .io_pop_payload_inst   (IBusSimplePlugin_rspJoin_rspBuffer_c_io_pop_payload_inst[31:0]), //o
-    .io_flush              (1'b0                                                          ), //i
-    .io_occupancy          (IBusSimplePlugin_rspJoin_rspBuffer_c_io_occupancy             ), //o
-    .io_availability       (IBusSimplePlugin_rspJoin_rspBuffer_c_io_availability          ), //o
-    .clk_core              (clk_core                                                      ), //i
-    .resetRaw              (resetRaw                                                      )  //i
+    .io_push_valid             (iBus_rsp_toStream_valid                                       ), //i
+    .io_push_ready             (IBusSimplePlugin_rspJoin_rspBuffer_c_io_push_ready            ), //o
+    .io_push_payload_error     (iBus_rsp_toStream_payload_error                               ), //i
+    .io_push_payload_inst      (iBus_rsp_toStream_payload_inst[31:0]                          ), //i
+    .io_pop_valid              (IBusSimplePlugin_rspJoin_rspBuffer_c_io_pop_valid             ), //o
+    .io_pop_ready              (IBusSimplePlugin_rspJoin_rspBuffer_c_io_pop_ready             ), //i
+    .io_pop_payload_error      (IBusSimplePlugin_rspJoin_rspBuffer_c_io_pop_payload_error     ), //o
+    .io_pop_payload_inst       (IBusSimplePlugin_rspJoin_rspBuffer_c_io_pop_payload_inst[31:0]), //o
+    .io_flush                  (1'b0                                                          ), //i
+    .io_occupancy              (IBusSimplePlugin_rspJoin_rspBuffer_c_io_occupancy             ), //o
+    .io_availability           (IBusSimplePlugin_rspJoin_rspBuffer_c_io_availability          ), //o
+    .clk_core                  (clk_core                                                      ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1                                     )  //i
   );
   `ifndef SYNTHESIS
   always @(*) begin
@@ -17676,8 +16756,8 @@ module VexRiscv (
   assign dBusAxi_w_payload_last = 1'b1;
   assign dBusAxi_r_ready = 1'b1;
   assign dBusAxi_b_ready = 1'b1;
-  always @(posedge clk_core or posedge resetRaw) begin
-    if(resetRaw) begin
+  always @(posedge clk_core) begin
+    if(syncResetArea_syncReset_1) begin
       IBusSimplePlugin_fetchPc_pcReg <= 32'h0;
       IBusSimplePlugin_fetchPc_correctionReg <= 1'b0;
       IBusSimplePlugin_fetchPc_booted <= 1'b0;
@@ -18208,7 +17288,7 @@ module RoundRobinArbiter (
   output wire [2:0]    io_winId,
   output wire          io_anyReq,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
 
   wire       [3:0]    _zz__zz_selId;
@@ -18483,8 +17563,8 @@ module RoundRobinArbiter (
   assign io_selId = selId;
   assign io_winId = winId;
   assign io_anyReq = anyReq;
-  always @(posedge clk_core or posedge resetRaw) begin
-    if(resetRaw) begin
+  always @(posedge clk_core) begin
+    if(syncResetArea_syncReset_1) begin
       rrPtr <= 3'b000;
       winId <= 3'b000;
       donePrev <= 1'b0;
@@ -18513,7 +17593,7 @@ module BarrierTree (
   output wire          io_errorTimeout,
   input  wire          io_barrierReset,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
 
   wire       [5:0]    _zz_releasePipe;
@@ -18537,8 +17617,8 @@ module BarrierTree (
   assign when_BarrierTree_l72 = (timeoutCnt == 17'h1869f);
   assign when_BarrierTree_l69 = ((activeReg && (! releasedReg)) && (! allArrived));
   assign io_errorTimeout = errorTimeoutReg;
-  always @(posedge clk_core or posedge resetRaw) begin
-    if(resetRaw) begin
+  always @(posedge clk_core) begin
+    if(syncResetArea_syncReset_1) begin
       arrivedReg <= 8'h0;
       releasePipe <= 5'h0;
       releasedReg <= 1'b0;
@@ -18943,7 +18023,7 @@ module PlluUnit_7 (
   input  wire          io_start,
   input  wire          io_stop,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
 
   wire                seq_io_start;
@@ -19222,189 +18302,189 @@ module PlluUnit_7 (
   assign _zz_dbgRdData_17 = seq_io_debugRegs_15;
   assign _zz_iramAddrReg = io_debugWrData;
   Sequencer seq (
-    .io_start                (seq_io_start                      ), //i
-    .io_stop                 (io_stop                           ), //i
-    .io_halted               (seq_io_halted                     ), //o
-    .io_stalled              (seq_io_stalled                    ), //o
-    .io_stallType            (seq_io_stallType[2:0]             ), //o
-    .io_errorIllegalInst     (seq_io_errorIllegalInst           ), //o
-    .io_iramWr               (seq_io_iramWr                     ), //i
-    .io_iramWrAddr           (seq_io_iramWrAddr[6:0]            ), //i
-    .io_iramWrData           (seq_io_iramWrData[31:0]           ), //i
-    .io_debugPc              (seq_io_debugPc[6:0]               ), //o
-    .io_debugRegs_0          (seq_io_debugRegs_0[15:0]          ), //o
-    .io_debugRegs_1          (seq_io_debugRegs_1[15:0]          ), //o
-    .io_debugRegs_2          (seq_io_debugRegs_2[15:0]          ), //o
-    .io_debugRegs_3          (seq_io_debugRegs_3[15:0]          ), //o
-    .io_debugRegs_4          (seq_io_debugRegs_4[15:0]          ), //o
-    .io_debugRegs_5          (seq_io_debugRegs_5[15:0]          ), //o
-    .io_debugRegs_6          (seq_io_debugRegs_6[15:0]          ), //o
-    .io_debugRegs_7          (seq_io_debugRegs_7[15:0]          ), //o
-    .io_debugRegs_8          (seq_io_debugRegs_8[15:0]          ), //o
-    .io_debugRegs_9          (seq_io_debugRegs_9[15:0]          ), //o
-    .io_debugRegs_10         (seq_io_debugRegs_10[15:0]         ), //o
-    .io_debugRegs_11         (seq_io_debugRegs_11[15:0]         ), //o
-    .io_debugRegs_12         (seq_io_debugRegs_12[15:0]         ), //o
-    .io_debugRegs_13         (seq_io_debugRegs_13[15:0]         ), //o
-    .io_debugRegs_14         (seq_io_debugRegs_14[15:0]         ), //o
-    .io_debugRegs_15         (seq_io_debugRegs_15[15:0]         ), //o
-    .io_mac_start            (seq_io_mac_start                  ), //o
-    .io_mac_mode             (seq_io_mac_mode[1:0]              ), //o
-    .io_mac_accum            (seq_io_mac_accum                  ), //o
-    .io_mac_outputMode       (seq_io_mac_outputMode             ), //o
-    .io_mac_weightAddr       (seq_io_mac_weightAddr[15:0]       ), //o
-    .io_mac_inputAddr        (seq_io_mac_inputAddr[15:0]        ), //o
-    .io_mac_kCount           (seq_io_mac_kCount[13:0]           ), //o
-    .io_mac_scaleLoad        (seq_io_mac_scaleLoad              ), //o
-    .io_mac_scaleAddr        (seq_io_mac_scaleAddr[15:0]        ), //o
-    .io_mac_done             (macArray_io_done                  ), //i
-    .io_mac_busy             (macArray_io_busy                  ), //i
-    .io_vec_start            (seq_io_vec_start                  ), //o
-    .io_vec_opcode           (seq_io_vec_opcode[3:0]            ), //o
-    .io_vec_laneMask         (seq_io_vec_laneMask[7:0]          ), //o
-    .io_vec_outAddr          (seq_io_vec_outAddr[15:0]          ), //o
-    .io_vec_aAddr            (seq_io_vec_aAddr[15:0]            ), //o
-    .io_vec_bAddr            (seq_io_vec_bAddr[15:0]            ), //o
-    .io_vec_done             (vecAlu_8_io_done                  ), //i
-    .io_vec_busy             (vecAlu_8_io_busy                  ), //i
-    .io_lut_exec             (seq_io_lut_exec                   ), //o
-    .io_lut_load             (seq_io_lut_load                   ), //o
-    .io_lut_inAddr           (seq_io_lut_inAddr[15:0]           ), //o
-    .io_lut_outAddr          (seq_io_lut_outAddr[15:0]          ), //o
-    .io_lut_count            (seq_io_lut_count[7:0]             ), //o
-    .io_lut_loadAddr         (seq_io_lut_loadAddr[15:0]         ), //o
-    .io_lut_loadCount        (seq_io_lut_loadCount[7:0]         ), //o
-    .io_lut_done             (lutUnit_8_io_exec_done            ), //i
-    .io_reduce_start         (seq_io_reduce_start               ), //o
-    .io_reduce_op            (seq_io_reduce_op[2:0]             ), //o
-    .io_reduce_length        (seq_io_reduce_length[3:0]         ), //o
-    .io_reduce_srcAddr       (seq_io_reduce_srcAddr[15:0]       ), //o
-    .io_reduce_dstReg        (seq_io_reduce_dstReg[3:0]         ), //o
-    .io_reduce_result        (reduceUnit_8_io_result[31:0]      ), //i
-    .io_reduce_done          (reduceUnit_8_io_done              ), //i
-    .io_pq_push              (seq_io_pq_push                    ), //o
-    .io_pq_pop               (seq_io_pq_pop                     ), //o
-    .io_pq_reset             (seq_io_pq_reset                   ), //o
-    .io_pq_pushAddr          (seq_io_pq_pushAddr[15:0]          ), //o
-    .io_pq_pushIndex         (seq_io_pq_pushIndex[15:0]         ), //o
-    .io_pq_resetK            (seq_io_pq_resetK[2:0]             ), //o
-    .io_pq_popValue          (priorityQueue_8_io_pop_value[15:0]), //i
-    .io_pq_popIndex          (priorityQueue_8_io_pop_index[15:0]), //i
-    .io_pq_done              (priorityQueue_8_io_done           ), //i
-    .io_dma_req              (seq_io_dma_req                    ), //o
-    .io_dma_req2d            (seq_io_dma_req2d                  ), //o
-    .io_dma_waitDma          (seq_io_dma_waitDma                ), //o
-    .io_dma_swap             (seq_io_dma_swap                   ), //o
-    .io_dma_srcOffset        (seq_io_dma_srcOffset[15:0]        ), //o
-    .io_dma_dstAddr          (seq_io_dma_dstAddr[15:0]          ), //o
-    .io_dma_length           (seq_io_dma_length[9:0]            ), //o
-    .io_dma_baseSel          (seq_io_dma_baseSel[1:0]           ), //o
-    .io_dma_direction        (seq_io_dma_direction[1:0]         ), //o
-    .io_dma_dst2dVal         (seq_io_dma_dst2dVal[15:0]         ), //o
-    .io_dma_imm2d            (seq_io_dma_imm2d[13:0]            ), //o
-    .io_dma_done             (io_dmaDone                        ), //i
-    .io_l1_readWord          (seq_io_l1_readWord                ), //o
-    .io_l1_writeWord         (seq_io_l1_writeWord               ), //o
-    .io_l1_readVec           (seq_io_l1_readVec                 ), //o
-    .io_l1_writeVec          (seq_io_l1_writeVec                ), //o
-    .io_l1_addr              (seq_io_l1_addr[15:0]              ), //o
-    .io_l1_wdata             (seq_io_l1_wdata[15:0]             ), //o
-    .io_l1_rdata             (seq_io_l1_rdata[15:0]             ), //i
-    .io_l1_vecData           (seq_io_l1_vecData[15:0]           ), //i
-    .io_l1_vecRd128          (l1Sram_8_io_seqRdVec[127:0]       ), //i
-    .io_l1_vecWr128          (seq_io_l1_vecWr128[127:0]         ), //o
-    .io_l1_seqGrant          (l1Sram_8_io_seqGrant              ), //i
-    .io_sync_waitDone        (seq_io_sync_waitDone              ), //o
-    .io_sync_waitDoneMask    (seq_io_sync_waitDoneMask[3:0]     ), //o
-    .io_sync_waitMsg         (seq_io_sync_waitMsg               ), //o
-    .io_sync_waitMsgType     (seq_io_sync_waitMsgType[2:0]      ), //o
-    .io_sync_barrier         (seq_io_sync_barrier               ), //o
-    .io_sync_barrierImm      (seq_io_sync_barrierImm[13:0]      ), //o
-    .io_sync_msgArrived      (msgInterface_8_io_rx_msg_valid    ), //i
-    .io_sync_barrierReleased (io_barrierDone                    ), //i
-    .io_sync_computeDone     (computeDoneBits[3:0]              ), //i
-    .io_msgSend_send         (seq_io_msgSend_send               ), //o
-    .io_msgSend_srcAddr      (seq_io_msgSend_srcAddr[15:0]      ), //o
-    .io_msgSend_length       (seq_io_msgSend_length[15:0]       ), //o
-    .io_msgSend_target       (seq_io_msgSend_target[5:0]        ), //o
-    .io_msgSend_msgType      (seq_io_msgSend_msgType[2:0]       ), //o
-    .io_msgSend_success      (msgInterface_8_io_send_ack        ), //i
-    .io_msgSend_done         (msgInterface_8_io_send_ack        ), //i
-    .io_config_setRoute      (seq_io_config_setRoute            ), //o
-    .io_config_setLut        (seq_io_config_setLut              ), //o
-    .io_config_setPrec       (seq_io_config_setPrec             ), //o
-    .io_config_configMsg     (seq_io_config_configMsg           ), //o
-    .io_config_macSetScale   (seq_io_config_macSetScale         ), //o
-    .io_config_routeVal      (seq_io_config_routeVal[7:0]       ), //o
-    .io_config_lutAddr       (seq_io_config_lutAddr[15:0]       ), //o
-    .io_config_lutCount      (seq_io_config_lutCount[13:0]      ), //o
-    .io_config_precVal       (seq_io_config_precVal[1:0]        ), //o
-    .io_config_msgConfig     (seq_io_config_msgConfig[15:0]     ), //o
-    .io_config_msgEntry      (seq_io_config_msgEntry[2:0]       ), //o
-    .io_config_scaleAddr     (seq_io_config_scaleAddr[15:0]     ), //o
-    .io_l2_req               (seq_io_l2_req                     ), //o
-    .io_l2_wr                (seq_io_l2_wr                      ), //o
-    .io_l2_addr              (seq_io_l2_addr[22:0]              ), //o
-    .io_l2_wrData            (seq_io_l2_wrData[127:0]           ), //o
-    .io_l2_rdData            (io_l2RdData[127:0]                ), //i
-    .io_l2_done              (io_l2Done                         ), //i
-    .clk_core                (clk_core                          ), //i
-    .resetRaw                (resetRaw                          )  //i
+    .io_start                  (seq_io_start                      ), //i
+    .io_stop                   (io_stop                           ), //i
+    .io_halted                 (seq_io_halted                     ), //o
+    .io_stalled                (seq_io_stalled                    ), //o
+    .io_stallType              (seq_io_stallType[2:0]             ), //o
+    .io_errorIllegalInst       (seq_io_errorIllegalInst           ), //o
+    .io_iramWr                 (seq_io_iramWr                     ), //i
+    .io_iramWrAddr             (seq_io_iramWrAddr[6:0]            ), //i
+    .io_iramWrData             (seq_io_iramWrData[31:0]           ), //i
+    .io_debugPc                (seq_io_debugPc[6:0]               ), //o
+    .io_debugRegs_0            (seq_io_debugRegs_0[15:0]          ), //o
+    .io_debugRegs_1            (seq_io_debugRegs_1[15:0]          ), //o
+    .io_debugRegs_2            (seq_io_debugRegs_2[15:0]          ), //o
+    .io_debugRegs_3            (seq_io_debugRegs_3[15:0]          ), //o
+    .io_debugRegs_4            (seq_io_debugRegs_4[15:0]          ), //o
+    .io_debugRegs_5            (seq_io_debugRegs_5[15:0]          ), //o
+    .io_debugRegs_6            (seq_io_debugRegs_6[15:0]          ), //o
+    .io_debugRegs_7            (seq_io_debugRegs_7[15:0]          ), //o
+    .io_debugRegs_8            (seq_io_debugRegs_8[15:0]          ), //o
+    .io_debugRegs_9            (seq_io_debugRegs_9[15:0]          ), //o
+    .io_debugRegs_10           (seq_io_debugRegs_10[15:0]         ), //o
+    .io_debugRegs_11           (seq_io_debugRegs_11[15:0]         ), //o
+    .io_debugRegs_12           (seq_io_debugRegs_12[15:0]         ), //o
+    .io_debugRegs_13           (seq_io_debugRegs_13[15:0]         ), //o
+    .io_debugRegs_14           (seq_io_debugRegs_14[15:0]         ), //o
+    .io_debugRegs_15           (seq_io_debugRegs_15[15:0]         ), //o
+    .io_mac_start              (seq_io_mac_start                  ), //o
+    .io_mac_mode               (seq_io_mac_mode[1:0]              ), //o
+    .io_mac_accum              (seq_io_mac_accum                  ), //o
+    .io_mac_outputMode         (seq_io_mac_outputMode             ), //o
+    .io_mac_weightAddr         (seq_io_mac_weightAddr[15:0]       ), //o
+    .io_mac_inputAddr          (seq_io_mac_inputAddr[15:0]        ), //o
+    .io_mac_kCount             (seq_io_mac_kCount[13:0]           ), //o
+    .io_mac_scaleLoad          (seq_io_mac_scaleLoad              ), //o
+    .io_mac_scaleAddr          (seq_io_mac_scaleAddr[15:0]        ), //o
+    .io_mac_done               (macArray_io_done                  ), //i
+    .io_mac_busy               (macArray_io_busy                  ), //i
+    .io_vec_start              (seq_io_vec_start                  ), //o
+    .io_vec_opcode             (seq_io_vec_opcode[3:0]            ), //o
+    .io_vec_laneMask           (seq_io_vec_laneMask[7:0]          ), //o
+    .io_vec_outAddr            (seq_io_vec_outAddr[15:0]          ), //o
+    .io_vec_aAddr              (seq_io_vec_aAddr[15:0]            ), //o
+    .io_vec_bAddr              (seq_io_vec_bAddr[15:0]            ), //o
+    .io_vec_done               (vecAlu_8_io_done                  ), //i
+    .io_vec_busy               (vecAlu_8_io_busy                  ), //i
+    .io_lut_exec               (seq_io_lut_exec                   ), //o
+    .io_lut_load               (seq_io_lut_load                   ), //o
+    .io_lut_inAddr             (seq_io_lut_inAddr[15:0]           ), //o
+    .io_lut_outAddr            (seq_io_lut_outAddr[15:0]          ), //o
+    .io_lut_count              (seq_io_lut_count[7:0]             ), //o
+    .io_lut_loadAddr           (seq_io_lut_loadAddr[15:0]         ), //o
+    .io_lut_loadCount          (seq_io_lut_loadCount[7:0]         ), //o
+    .io_lut_done               (lutUnit_8_io_exec_done            ), //i
+    .io_reduce_start           (seq_io_reduce_start               ), //o
+    .io_reduce_op              (seq_io_reduce_op[2:0]             ), //o
+    .io_reduce_length          (seq_io_reduce_length[3:0]         ), //o
+    .io_reduce_srcAddr         (seq_io_reduce_srcAddr[15:0]       ), //o
+    .io_reduce_dstReg          (seq_io_reduce_dstReg[3:0]         ), //o
+    .io_reduce_result          (reduceUnit_8_io_result[31:0]      ), //i
+    .io_reduce_done            (reduceUnit_8_io_done              ), //i
+    .io_pq_push                (seq_io_pq_push                    ), //o
+    .io_pq_pop                 (seq_io_pq_pop                     ), //o
+    .io_pq_reset               (seq_io_pq_reset                   ), //o
+    .io_pq_pushAddr            (seq_io_pq_pushAddr[15:0]          ), //o
+    .io_pq_pushIndex           (seq_io_pq_pushIndex[15:0]         ), //o
+    .io_pq_resetK              (seq_io_pq_resetK[2:0]             ), //o
+    .io_pq_popValue            (priorityQueue_8_io_pop_value[15:0]), //i
+    .io_pq_popIndex            (priorityQueue_8_io_pop_index[15:0]), //i
+    .io_pq_done                (priorityQueue_8_io_done           ), //i
+    .io_dma_req                (seq_io_dma_req                    ), //o
+    .io_dma_req2d              (seq_io_dma_req2d                  ), //o
+    .io_dma_waitDma            (seq_io_dma_waitDma                ), //o
+    .io_dma_swap               (seq_io_dma_swap                   ), //o
+    .io_dma_srcOffset          (seq_io_dma_srcOffset[15:0]        ), //o
+    .io_dma_dstAddr            (seq_io_dma_dstAddr[15:0]          ), //o
+    .io_dma_length             (seq_io_dma_length[9:0]            ), //o
+    .io_dma_baseSel            (seq_io_dma_baseSel[1:0]           ), //o
+    .io_dma_direction          (seq_io_dma_direction[1:0]         ), //o
+    .io_dma_dst2dVal           (seq_io_dma_dst2dVal[15:0]         ), //o
+    .io_dma_imm2d              (seq_io_dma_imm2d[13:0]            ), //o
+    .io_dma_done               (io_dmaDone                        ), //i
+    .io_l1_readWord            (seq_io_l1_readWord                ), //o
+    .io_l1_writeWord           (seq_io_l1_writeWord               ), //o
+    .io_l1_readVec             (seq_io_l1_readVec                 ), //o
+    .io_l1_writeVec            (seq_io_l1_writeVec                ), //o
+    .io_l1_addr                (seq_io_l1_addr[15:0]              ), //o
+    .io_l1_wdata               (seq_io_l1_wdata[15:0]             ), //o
+    .io_l1_rdata               (seq_io_l1_rdata[15:0]             ), //i
+    .io_l1_vecData             (seq_io_l1_vecData[15:0]           ), //i
+    .io_l1_vecRd128            (l1Sram_8_io_seqRdVec[127:0]       ), //i
+    .io_l1_vecWr128            (seq_io_l1_vecWr128[127:0]         ), //o
+    .io_l1_seqGrant            (l1Sram_8_io_seqGrant              ), //i
+    .io_sync_waitDone          (seq_io_sync_waitDone              ), //o
+    .io_sync_waitDoneMask      (seq_io_sync_waitDoneMask[3:0]     ), //o
+    .io_sync_waitMsg           (seq_io_sync_waitMsg               ), //o
+    .io_sync_waitMsgType       (seq_io_sync_waitMsgType[2:0]      ), //o
+    .io_sync_barrier           (seq_io_sync_barrier               ), //o
+    .io_sync_barrierImm        (seq_io_sync_barrierImm[13:0]      ), //o
+    .io_sync_msgArrived        (msgInterface_8_io_rx_msg_valid    ), //i
+    .io_sync_barrierReleased   (io_barrierDone                    ), //i
+    .io_sync_computeDone       (computeDoneBits[3:0]              ), //i
+    .io_msgSend_send           (seq_io_msgSend_send               ), //o
+    .io_msgSend_srcAddr        (seq_io_msgSend_srcAddr[15:0]      ), //o
+    .io_msgSend_length         (seq_io_msgSend_length[15:0]       ), //o
+    .io_msgSend_target         (seq_io_msgSend_target[5:0]        ), //o
+    .io_msgSend_msgType        (seq_io_msgSend_msgType[2:0]       ), //o
+    .io_msgSend_success        (msgInterface_8_io_send_ack        ), //i
+    .io_msgSend_done           (msgInterface_8_io_send_ack        ), //i
+    .io_config_setRoute        (seq_io_config_setRoute            ), //o
+    .io_config_setLut          (seq_io_config_setLut              ), //o
+    .io_config_setPrec         (seq_io_config_setPrec             ), //o
+    .io_config_configMsg       (seq_io_config_configMsg           ), //o
+    .io_config_macSetScale     (seq_io_config_macSetScale         ), //o
+    .io_config_routeVal        (seq_io_config_routeVal[7:0]       ), //o
+    .io_config_lutAddr         (seq_io_config_lutAddr[15:0]       ), //o
+    .io_config_lutCount        (seq_io_config_lutCount[13:0]      ), //o
+    .io_config_precVal         (seq_io_config_precVal[1:0]        ), //o
+    .io_config_msgConfig       (seq_io_config_msgConfig[15:0]     ), //o
+    .io_config_msgEntry        (seq_io_config_msgEntry[2:0]       ), //o
+    .io_config_scaleAddr       (seq_io_config_scaleAddr[15:0]     ), //o
+    .io_l2_req                 (seq_io_l2_req                     ), //o
+    .io_l2_wr                  (seq_io_l2_wr                      ), //o
+    .io_l2_addr                (seq_io_l2_addr[22:0]              ), //o
+    .io_l2_wrData              (seq_io_l2_wrData[127:0]           ), //o
+    .io_l2_rdData              (io_l2RdData[127:0]                ), //i
+    .io_l2_done                (io_l2Done                         ), //i
+    .clk_core                  (clk_core                          ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1         )  //i
   );
   MacArrayWrapper macArray (
-    .io_start       (seq_io_mac_start              ), //i
-    .io_mode        (seq_io_mac_mode[1:0]          ), //i
-    .io_accum       (seq_io_mac_accum              ), //i
-    .io_output_mode (seq_io_mac_outputMode         ), //i
-    .io_weights     (macArray_io_weights[255:0]    ), //i
-    .io_activations (l1Sram_8_io_macRdData[127:0]  ), //i
-    .io_scale_data  (l1Sram_8_io_macRdData[127:0]  ), //i
-    .io_scale_load  (seq_io_mac_scaleLoad          ), //i
-    .io_kCount      (seq_io_mac_kCount[13:0]       ), //i
-    .io_weightWr    (1'b0                          ), //i
-    .io_done        (macArray_io_done              ), //o
-    .io_busy        (macArray_io_busy              ), //o
-    .io_result_raw  (macArray_io_result_raw[255:0] ), //o
-    .io_result_fp16 (macArray_io_result_fp16[127:0]), //o
-    .clk_core       (clk_core                      ), //i
-    .resetRaw       (resetRaw                      )  //i
+    .io_start                  (seq_io_mac_start              ), //i
+    .io_mode                   (seq_io_mac_mode[1:0]          ), //i
+    .io_accum                  (seq_io_mac_accum              ), //i
+    .io_output_mode            (seq_io_mac_outputMode         ), //i
+    .io_weights                (macArray_io_weights[255:0]    ), //i
+    .io_activations            (l1Sram_8_io_macRdData[127:0]  ), //i
+    .io_scale_data             (l1Sram_8_io_macRdData[127:0]  ), //i
+    .io_scale_load             (seq_io_mac_scaleLoad          ), //i
+    .io_kCount                 (seq_io_mac_kCount[13:0]       ), //i
+    .io_weightWr               (1'b0                          ), //i
+    .io_done                   (macArray_io_done              ), //o
+    .io_busy                   (macArray_io_busy              ), //o
+    .io_result_raw             (macArray_io_result_raw[255:0] ), //o
+    .io_result_fp16            (macArray_io_result_fp16[127:0]), //o
+    .clk_core                  (clk_core                      ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1     )  //i
   );
   VecAlu vecAlu_8 (
-    .io_start     (seq_io_vec_start            ), //i
-    .io_opcode    (seq_io_vec_opcode[3:0]      ), //i
-    .io_lane_mask (seq_io_vec_laneMask[7:0]    ), //i
-    .io_a_data    (fbVecIn[127:0]              ), //i
-    .io_b_data    (l1Sram_8_io_macRdData[127:0]), //i
-    .io_done      (vecAlu_8_io_done            ), //o
-    .io_busy      (vecAlu_8_io_busy            ), //o
-    .io_result    (vecAlu_8_io_result[127:0]   ), //o
-    .clk_core     (clk_core                    ), //i
-    .resetRaw     (resetRaw                    )  //i
+    .io_start                  (seq_io_vec_start            ), //i
+    .io_opcode                 (seq_io_vec_opcode[3:0]      ), //i
+    .io_lane_mask              (seq_io_vec_laneMask[7:0]    ), //i
+    .io_a_data                 (fbVecIn[127:0]              ), //i
+    .io_b_data                 (l1Sram_8_io_macRdData[127:0]), //i
+    .io_done                   (vecAlu_8_io_done            ), //o
+    .io_busy                   (vecAlu_8_io_busy            ), //o
+    .io_result                 (vecAlu_8_io_result[127:0]   ), //o
+    .clk_core                  (clk_core                    ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1   )  //i
   );
   LutUnit lutUnit_8 (
-    .io_load_en   (lutUnit_8_io_load_en        ), //i
-    .io_load_addr (lutUnit_8_io_load_addr[7:0] ), //i
-    .io_load_data (lutUnit_8_io_load_data[15:0]), //i
-    .io_range_min (lutRangeMin[15:0]           ), //i
-    .io_range_max (lutRangeMax[15:0]           ), //i
-    .io_range_inv (lutRangeInv[15:0]           ), //i
-    .io_exec_en   (seq_io_lut_exec             ), //i
-    .io_exec_in   (lutUnit_8_io_exec_in[15:0]  ), //i
-    .io_exec_done (lutUnit_8_io_exec_done      ), //o
-    .io_exec_out  (lutUnit_8_io_exec_out[15:0] ), //o
-    .clk_core     (clk_core                    ), //i
-    .resetRaw     (resetRaw                    )  //i
+    .io_load_en                (lutUnit_8_io_load_en        ), //i
+    .io_load_addr              (lutUnit_8_io_load_addr[7:0] ), //i
+    .io_load_data              (lutUnit_8_io_load_data[15:0]), //i
+    .io_range_min              (lutRangeMin[15:0]           ), //i
+    .io_range_max              (lutRangeMax[15:0]           ), //i
+    .io_range_inv              (lutRangeInv[15:0]           ), //i
+    .io_exec_en                (seq_io_lut_exec             ), //i
+    .io_exec_in                (lutUnit_8_io_exec_in[15:0]  ), //i
+    .io_exec_done              (lutUnit_8_io_exec_done      ), //o
+    .io_exec_out               (lutUnit_8_io_exec_out[15:0] ), //o
+    .clk_core                  (clk_core                    ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1   )  //i
   );
   ReduceUnit reduceUnit_8 (
-    .io_start      (seq_io_reduce_start              ), //i
-    .io_op         (seq_io_reduce_op[2:0]            ), //i
-    .io_length     (seq_io_reduce_length[3:0]        ), //i
-    .io_in_data    (fbReduceIn[127:0]                ), //i
-    .io_done       (reduceUnit_8_io_done             ), //o
-    .io_result     (reduceUnit_8_io_result[31:0]     ), //o
-    .io_prefix_out (reduceUnit_8_io_prefix_out[127:0]), //o
-    .clk_core      (clk_core                         ), //i
-    .resetRaw      (resetRaw                         )  //i
+    .io_start                  (seq_io_reduce_start              ), //i
+    .io_op                     (seq_io_reduce_op[2:0]            ), //i
+    .io_length                 (seq_io_reduce_length[3:0]        ), //i
+    .io_in_data                (fbReduceIn[127:0]                ), //i
+    .io_done                   (reduceUnit_8_io_done             ), //o
+    .io_result                 (reduceUnit_8_io_result[31:0]     ), //o
+    .io_prefix_out             (reduceUnit_8_io_prefix_out[127:0]), //o
+    .clk_core                  (clk_core                         ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1        )  //i
   );
   FeedbackMux feedbackMux_8 (
     .io_config     (feedbackConfig[7:0]              ), //i
@@ -19418,94 +18498,94 @@ module PlluUnit_7 (
     .io_reduce_in  (feedbackMux_8_io_reduce_in[127:0])  //o
   );
   PriorityQueue priorityQueue_8 (
-    .io_push       (seq_io_pq_push                     ), //i
-    .io_pop        (seq_io_pq_pop                      ), //i
-    .io_reset_k    (seq_io_pq_reset                    ), //i
-    .io_push_value (priorityQueue_8_io_push_value[15:0]), //i
-    .io_push_index (priorityQueue_8_io_push_index[15:0]), //i
-    .io_k          (seq_io_pq_resetK[2:0]              ), //i
-    .io_pop_value  (priorityQueue_8_io_pop_value[15:0] ), //o
-    .io_pop_index  (priorityQueue_8_io_pop_index[15:0] ), //o
-    .io_empty      (priorityQueue_8_io_empty           ), //o
-    .io_full       (priorityQueue_8_io_full            ), //o
-    .io_done       (priorityQueue_8_io_done            ), //o
-    .clk_core      (clk_core                           ), //i
-    .resetRaw      (resetRaw                           )  //i
+    .io_push                   (seq_io_pq_push                     ), //i
+    .io_pop                    (seq_io_pq_pop                      ), //i
+    .io_reset_k                (seq_io_pq_reset                    ), //i
+    .io_push_value             (priorityQueue_8_io_push_value[15:0]), //i
+    .io_push_index             (priorityQueue_8_io_push_index[15:0]), //i
+    .io_k                      (seq_io_pq_resetK[2:0]              ), //i
+    .io_pop_value              (priorityQueue_8_io_pop_value[15:0] ), //o
+    .io_pop_index              (priorityQueue_8_io_pop_index[15:0] ), //o
+    .io_empty                  (priorityQueue_8_io_empty           ), //o
+    .io_full                   (priorityQueue_8_io_full            ), //o
+    .io_done                   (priorityQueue_8_io_done            ), //o
+    .clk_core                  (clk_core                           ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1          )  //i
   );
   L1Sram l1Sram_8 (
-    .io_slotCounter  (l1Sram_8_io_slotCounter[2:0]), //o
-    .io_swap         (seq_io_dma_swap             ), //i
-    .io_activeBuf    (l1Sram_8_io_activeBuf       ), //o
-    .io_macRdReq     (l1Sram_8_io_macRdReq        ), //i
-    .io_macRdAddr    (macAddrMux[14:0]            ), //i
-    .io_macRdData    (l1Sram_8_io_macRdData[127:0]), //o
-    .io_macGrant     (l1Sram_8_io_macGrant        ), //o
-    .io_dmaReq       (io_dmaL1Req                 ), //i
-    .io_dmaWr        (io_dmaL1Wr                  ), //i
-    .io_dmaAddr      (io_dmaL1Addr[14:0]          ), //i
-    .io_dmaWrData    (io_dmaL1WrData[127:0]       ), //i
-    .io_dmaRdData    (l1Sram_8_io_dmaRdData[127:0]), //o
-    .io_dmaGrant     (l1Sram_8_io_dmaGrant        ), //o
-    .io_seqRdReq     (l1Sram_8_io_seqRdReq        ), //i
-    .io_seqWrReq     (seq_io_l1_writeWord         ), //i
-    .io_seqWrVec     (seq_io_l1_writeVec          ), //i
-    .io_seqAddr      (l1Sram_8_io_seqAddr[14:0]   ), //i
-    .io_seqWrData    (l1Sram_8_io_seqWrData[15:0] ), //i
-    .io_seqWrVecData (seq_io_l1_vecWr128[127:0]   ), //i
-    .io_seqRdData    (l1Sram_8_io_seqRdData[15:0] ), //o
-    .io_seqRdVec     (l1Sram_8_io_seqRdVec[127:0] ), //o
-    .io_seqGrant     (l1Sram_8_io_seqGrant        ), //o
-    .io_dbgRdReq     (l1Sram_8_io_dbgRdReq        ), //i
-    .io_dbgRdAddr    (l1Sram_8_io_dbgRdAddr[14:0] ), //i
-    .io_dbgRdData    (l1Sram_8_io_dbgRdData[127:0]), //o
-    .io_dbgGrant     (l1Sram_8_io_dbgGrant        ), //o
-    .clk_core        (clk_core                    ), //i
-    .resetRaw        (resetRaw                    )  //i
+    .io_slotCounter            (l1Sram_8_io_slotCounter[2:0]), //o
+    .io_swap                   (seq_io_dma_swap             ), //i
+    .io_activeBuf              (l1Sram_8_io_activeBuf       ), //o
+    .io_macRdReq               (l1Sram_8_io_macRdReq        ), //i
+    .io_macRdAddr              (macAddrMux[14:0]            ), //i
+    .io_macRdData              (l1Sram_8_io_macRdData[127:0]), //o
+    .io_macGrant               (l1Sram_8_io_macGrant        ), //o
+    .io_dmaReq                 (io_dmaL1Req                 ), //i
+    .io_dmaWr                  (io_dmaL1Wr                  ), //i
+    .io_dmaAddr                (io_dmaL1Addr[14:0]          ), //i
+    .io_dmaWrData              (io_dmaL1WrData[127:0]       ), //i
+    .io_dmaRdData              (l1Sram_8_io_dmaRdData[127:0]), //o
+    .io_dmaGrant               (l1Sram_8_io_dmaGrant        ), //o
+    .io_seqRdReq               (l1Sram_8_io_seqRdReq        ), //i
+    .io_seqWrReq               (seq_io_l1_writeWord         ), //i
+    .io_seqWrVec               (seq_io_l1_writeVec          ), //i
+    .io_seqAddr                (l1Sram_8_io_seqAddr[14:0]   ), //i
+    .io_seqWrData              (l1Sram_8_io_seqWrData[15:0] ), //i
+    .io_seqWrVecData           (seq_io_l1_vecWr128[127:0]   ), //i
+    .io_seqRdData              (l1Sram_8_io_seqRdData[15:0] ), //o
+    .io_seqRdVec               (l1Sram_8_io_seqRdVec[127:0] ), //o
+    .io_seqGrant               (l1Sram_8_io_seqGrant        ), //o
+    .io_dbgRdReq               (l1Sram_8_io_dbgRdReq        ), //i
+    .io_dbgRdAddr              (l1Sram_8_io_dbgRdAddr[14:0] ), //i
+    .io_dbgRdData              (l1Sram_8_io_dbgRdData[127:0]), //o
+    .io_dbgGrant               (l1Sram_8_io_dbgGrant        ), //o
+    .clk_core                  (clk_core                    ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1   )  //i
   );
   MsgInterface msgInterface_8 (
-    .io_send_req         (seq_io_msgSend_send                    ), //i
-    .io_send_target      (seq_io_msgSend_target[5:0]             ), //i
-    .io_send_type        (seq_io_msgSend_msgType[2:0]            ), //i
-    .io_send_payload     (l1Sram_8_io_seqRdVec[127:0]            ), //i
-    .io_send_ack         (msgInterface_8_io_send_ack             ), //o
-    .io_send_busy        (msgInterface_8_io_send_busy            ), //o
-    .io_pllu_id          (6'h07                                  ), //i
-    .io_tx_valid_0       (msgInterface_8_io_tx_valid_0           ), //o
-    .io_tx_valid_1       (msgInterface_8_io_tx_valid_1           ), //o
-    .io_tx_valid_2       (msgInterface_8_io_tx_valid_2           ), //o
-    .io_tx_valid_3       (msgInterface_8_io_tx_valid_3           ), //o
-    .io_tx_data_0        (msgInterface_8_io_tx_data_0[143:0]     ), //o
-    .io_tx_data_1        (msgInterface_8_io_tx_data_1[143:0]     ), //o
-    .io_tx_data_2        (msgInterface_8_io_tx_data_2[143:0]     ), //o
-    .io_tx_data_3        (msgInterface_8_io_tx_data_3[143:0]     ), //o
-    .io_tx_ready_0       (io_txReady_0                           ), //i
-    .io_tx_ready_1       (io_txReady_1                           ), //i
-    .io_tx_ready_2       (io_txReady_2                           ), //i
-    .io_tx_ready_3       (io_txReady_3                           ), //i
-    .io_rx_valid_0       (io_rxValid_0                           ), //i
-    .io_rx_valid_1       (io_rxValid_1                           ), //i
-    .io_rx_valid_2       (io_rxValid_2                           ), //i
-    .io_rx_valid_3       (io_rxValid_3                           ), //i
-    .io_rx_data_0        (io_rxData_0[143:0]                     ), //i
-    .io_rx_data_1        (io_rxData_1[143:0]                     ), //i
-    .io_rx_data_2        (io_rxData_2[143:0]                     ), //i
-    .io_rx_data_3        (io_rxData_3[143:0]                     ), //i
-    .io_rx_ready_0       (msgInterface_8_io_rx_ready_0           ), //o
-    .io_rx_ready_1       (msgInterface_8_io_rx_ready_1           ), //o
-    .io_rx_ready_2       (msgInterface_8_io_rx_ready_2           ), //o
-    .io_rx_ready_3       (msgInterface_8_io_rx_ready_3           ), //o
-    .io_rx_msg_valid     (msgInterface_8_io_rx_msg_valid         ), //o
-    .io_rx_msg_type      (msgInterface_8_io_rx_msg_type[2:0]     ), //o
-    .io_rx_msg_src       (msgInterface_8_io_rx_msg_src[5:0]      ), //o
-    .io_rx_msg_payload   (msgInterface_8_io_rx_msg_payload[127:0]), //o
-    .io_rx_msg_ack       (msgInterface_8_io_rx_msg_ack           ), //i
-    .io_route_wr         (msgInterface_8_io_route_wr             ), //i
-    .io_route_entry      (msgInterface_8_io_route_entry[2:0]     ), //i
-    .io_route_config     (msgInterface_8_io_route_config[15:0]   ), //i
-    .io_rxFifoAlmostFull (msgInterface_8_io_rxFifoAlmostFull     ), //o
-    .io_error_route_fail (msgInterface_8_io_error_route_fail     ), //o
-    .clk_core            (clk_core                               ), //i
-    .resetRaw            (resetRaw                               )  //i
+    .io_send_req               (seq_io_msgSend_send                    ), //i
+    .io_send_target            (seq_io_msgSend_target[5:0]             ), //i
+    .io_send_type              (seq_io_msgSend_msgType[2:0]            ), //i
+    .io_send_payload           (l1Sram_8_io_seqRdVec[127:0]            ), //i
+    .io_send_ack               (msgInterface_8_io_send_ack             ), //o
+    .io_send_busy              (msgInterface_8_io_send_busy            ), //o
+    .io_pllu_id                (6'h07                                  ), //i
+    .io_tx_valid_0             (msgInterface_8_io_tx_valid_0           ), //o
+    .io_tx_valid_1             (msgInterface_8_io_tx_valid_1           ), //o
+    .io_tx_valid_2             (msgInterface_8_io_tx_valid_2           ), //o
+    .io_tx_valid_3             (msgInterface_8_io_tx_valid_3           ), //o
+    .io_tx_data_0              (msgInterface_8_io_tx_data_0[143:0]     ), //o
+    .io_tx_data_1              (msgInterface_8_io_tx_data_1[143:0]     ), //o
+    .io_tx_data_2              (msgInterface_8_io_tx_data_2[143:0]     ), //o
+    .io_tx_data_3              (msgInterface_8_io_tx_data_3[143:0]     ), //o
+    .io_tx_ready_0             (io_txReady_0                           ), //i
+    .io_tx_ready_1             (io_txReady_1                           ), //i
+    .io_tx_ready_2             (io_txReady_2                           ), //i
+    .io_tx_ready_3             (io_txReady_3                           ), //i
+    .io_rx_valid_0             (io_rxValid_0                           ), //i
+    .io_rx_valid_1             (io_rxValid_1                           ), //i
+    .io_rx_valid_2             (io_rxValid_2                           ), //i
+    .io_rx_valid_3             (io_rxValid_3                           ), //i
+    .io_rx_data_0              (io_rxData_0[143:0]                     ), //i
+    .io_rx_data_1              (io_rxData_1[143:0]                     ), //i
+    .io_rx_data_2              (io_rxData_2[143:0]                     ), //i
+    .io_rx_data_3              (io_rxData_3[143:0]                     ), //i
+    .io_rx_ready_0             (msgInterface_8_io_rx_ready_0           ), //o
+    .io_rx_ready_1             (msgInterface_8_io_rx_ready_1           ), //o
+    .io_rx_ready_2             (msgInterface_8_io_rx_ready_2           ), //o
+    .io_rx_ready_3             (msgInterface_8_io_rx_ready_3           ), //o
+    .io_rx_msg_valid           (msgInterface_8_io_rx_msg_valid         ), //o
+    .io_rx_msg_type            (msgInterface_8_io_rx_msg_type[2:0]     ), //o
+    .io_rx_msg_src             (msgInterface_8_io_rx_msg_src[5:0]      ), //o
+    .io_rx_msg_payload         (msgInterface_8_io_rx_msg_payload[127:0]), //o
+    .io_rx_msg_ack             (msgInterface_8_io_rx_msg_ack           ), //i
+    .io_route_wr               (msgInterface_8_io_route_wr             ), //i
+    .io_route_entry            (msgInterface_8_io_route_entry[2:0]     ), //i
+    .io_route_config           (msgInterface_8_io_route_config[15:0]   ), //i
+    .io_rxFifoAlmostFull       (msgInterface_8_io_rxFifoAlmostFull     ), //o
+    .io_error_route_fail       (msgInterface_8_io_error_route_fail     ), //o
+    .clk_core                  (clk_core                               ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1              )  //i
   );
   assign seq_io_start = (io_start || debugRun);
   always @(*) begin
@@ -19854,8 +18934,8 @@ module PlluUnit_7 (
   assign io_busy = (! seq_io_halted);
   assign io_halted = seq_io_halted;
   assign io_error = errorReg;
-  always @(posedge clk_core or posedge resetRaw) begin
-    if(resetRaw) begin
+  always @(posedge clk_core) begin
+    if(syncResetArea_syncReset_1) begin
       fbMacIn <= 128'h0;
       fbVecIn <= 128'h0;
       fbLutIn <= 128'h0;
@@ -20012,7 +19092,7 @@ module PlluUnit_6 (
   input  wire          io_start,
   input  wire          io_stop,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
 
   wire                seq_io_start;
@@ -20291,189 +19371,189 @@ module PlluUnit_6 (
   assign _zz_dbgRdData_17 = seq_io_debugRegs_15;
   assign _zz_iramAddrReg = io_debugWrData;
   Sequencer seq (
-    .io_start                (seq_io_start                      ), //i
-    .io_stop                 (io_stop                           ), //i
-    .io_halted               (seq_io_halted                     ), //o
-    .io_stalled              (seq_io_stalled                    ), //o
-    .io_stallType            (seq_io_stallType[2:0]             ), //o
-    .io_errorIllegalInst     (seq_io_errorIllegalInst           ), //o
-    .io_iramWr               (seq_io_iramWr                     ), //i
-    .io_iramWrAddr           (seq_io_iramWrAddr[6:0]            ), //i
-    .io_iramWrData           (seq_io_iramWrData[31:0]           ), //i
-    .io_debugPc              (seq_io_debugPc[6:0]               ), //o
-    .io_debugRegs_0          (seq_io_debugRegs_0[15:0]          ), //o
-    .io_debugRegs_1          (seq_io_debugRegs_1[15:0]          ), //o
-    .io_debugRegs_2          (seq_io_debugRegs_2[15:0]          ), //o
-    .io_debugRegs_3          (seq_io_debugRegs_3[15:0]          ), //o
-    .io_debugRegs_4          (seq_io_debugRegs_4[15:0]          ), //o
-    .io_debugRegs_5          (seq_io_debugRegs_5[15:0]          ), //o
-    .io_debugRegs_6          (seq_io_debugRegs_6[15:0]          ), //o
-    .io_debugRegs_7          (seq_io_debugRegs_7[15:0]          ), //o
-    .io_debugRegs_8          (seq_io_debugRegs_8[15:0]          ), //o
-    .io_debugRegs_9          (seq_io_debugRegs_9[15:0]          ), //o
-    .io_debugRegs_10         (seq_io_debugRegs_10[15:0]         ), //o
-    .io_debugRegs_11         (seq_io_debugRegs_11[15:0]         ), //o
-    .io_debugRegs_12         (seq_io_debugRegs_12[15:0]         ), //o
-    .io_debugRegs_13         (seq_io_debugRegs_13[15:0]         ), //o
-    .io_debugRegs_14         (seq_io_debugRegs_14[15:0]         ), //o
-    .io_debugRegs_15         (seq_io_debugRegs_15[15:0]         ), //o
-    .io_mac_start            (seq_io_mac_start                  ), //o
-    .io_mac_mode             (seq_io_mac_mode[1:0]              ), //o
-    .io_mac_accum            (seq_io_mac_accum                  ), //o
-    .io_mac_outputMode       (seq_io_mac_outputMode             ), //o
-    .io_mac_weightAddr       (seq_io_mac_weightAddr[15:0]       ), //o
-    .io_mac_inputAddr        (seq_io_mac_inputAddr[15:0]        ), //o
-    .io_mac_kCount           (seq_io_mac_kCount[13:0]           ), //o
-    .io_mac_scaleLoad        (seq_io_mac_scaleLoad              ), //o
-    .io_mac_scaleAddr        (seq_io_mac_scaleAddr[15:0]        ), //o
-    .io_mac_done             (macArray_io_done                  ), //i
-    .io_mac_busy             (macArray_io_busy                  ), //i
-    .io_vec_start            (seq_io_vec_start                  ), //o
-    .io_vec_opcode           (seq_io_vec_opcode[3:0]            ), //o
-    .io_vec_laneMask         (seq_io_vec_laneMask[7:0]          ), //o
-    .io_vec_outAddr          (seq_io_vec_outAddr[15:0]          ), //o
-    .io_vec_aAddr            (seq_io_vec_aAddr[15:0]            ), //o
-    .io_vec_bAddr            (seq_io_vec_bAddr[15:0]            ), //o
-    .io_vec_done             (vecAlu_8_io_done                  ), //i
-    .io_vec_busy             (vecAlu_8_io_busy                  ), //i
-    .io_lut_exec             (seq_io_lut_exec                   ), //o
-    .io_lut_load             (seq_io_lut_load                   ), //o
-    .io_lut_inAddr           (seq_io_lut_inAddr[15:0]           ), //o
-    .io_lut_outAddr          (seq_io_lut_outAddr[15:0]          ), //o
-    .io_lut_count            (seq_io_lut_count[7:0]             ), //o
-    .io_lut_loadAddr         (seq_io_lut_loadAddr[15:0]         ), //o
-    .io_lut_loadCount        (seq_io_lut_loadCount[7:0]         ), //o
-    .io_lut_done             (lutUnit_8_io_exec_done            ), //i
-    .io_reduce_start         (seq_io_reduce_start               ), //o
-    .io_reduce_op            (seq_io_reduce_op[2:0]             ), //o
-    .io_reduce_length        (seq_io_reduce_length[3:0]         ), //o
-    .io_reduce_srcAddr       (seq_io_reduce_srcAddr[15:0]       ), //o
-    .io_reduce_dstReg        (seq_io_reduce_dstReg[3:0]         ), //o
-    .io_reduce_result        (reduceUnit_8_io_result[31:0]      ), //i
-    .io_reduce_done          (reduceUnit_8_io_done              ), //i
-    .io_pq_push              (seq_io_pq_push                    ), //o
-    .io_pq_pop               (seq_io_pq_pop                     ), //o
-    .io_pq_reset             (seq_io_pq_reset                   ), //o
-    .io_pq_pushAddr          (seq_io_pq_pushAddr[15:0]          ), //o
-    .io_pq_pushIndex         (seq_io_pq_pushIndex[15:0]         ), //o
-    .io_pq_resetK            (seq_io_pq_resetK[2:0]             ), //o
-    .io_pq_popValue          (priorityQueue_8_io_pop_value[15:0]), //i
-    .io_pq_popIndex          (priorityQueue_8_io_pop_index[15:0]), //i
-    .io_pq_done              (priorityQueue_8_io_done           ), //i
-    .io_dma_req              (seq_io_dma_req                    ), //o
-    .io_dma_req2d            (seq_io_dma_req2d                  ), //o
-    .io_dma_waitDma          (seq_io_dma_waitDma                ), //o
-    .io_dma_swap             (seq_io_dma_swap                   ), //o
-    .io_dma_srcOffset        (seq_io_dma_srcOffset[15:0]        ), //o
-    .io_dma_dstAddr          (seq_io_dma_dstAddr[15:0]          ), //o
-    .io_dma_length           (seq_io_dma_length[9:0]            ), //o
-    .io_dma_baseSel          (seq_io_dma_baseSel[1:0]           ), //o
-    .io_dma_direction        (seq_io_dma_direction[1:0]         ), //o
-    .io_dma_dst2dVal         (seq_io_dma_dst2dVal[15:0]         ), //o
-    .io_dma_imm2d            (seq_io_dma_imm2d[13:0]            ), //o
-    .io_dma_done             (io_dmaDone                        ), //i
-    .io_l1_readWord          (seq_io_l1_readWord                ), //o
-    .io_l1_writeWord         (seq_io_l1_writeWord               ), //o
-    .io_l1_readVec           (seq_io_l1_readVec                 ), //o
-    .io_l1_writeVec          (seq_io_l1_writeVec                ), //o
-    .io_l1_addr              (seq_io_l1_addr[15:0]              ), //o
-    .io_l1_wdata             (seq_io_l1_wdata[15:0]             ), //o
-    .io_l1_rdata             (seq_io_l1_rdata[15:0]             ), //i
-    .io_l1_vecData           (seq_io_l1_vecData[15:0]           ), //i
-    .io_l1_vecRd128          (l1Sram_8_io_seqRdVec[127:0]       ), //i
-    .io_l1_vecWr128          (seq_io_l1_vecWr128[127:0]         ), //o
-    .io_l1_seqGrant          (l1Sram_8_io_seqGrant              ), //i
-    .io_sync_waitDone        (seq_io_sync_waitDone              ), //o
-    .io_sync_waitDoneMask    (seq_io_sync_waitDoneMask[3:0]     ), //o
-    .io_sync_waitMsg         (seq_io_sync_waitMsg               ), //o
-    .io_sync_waitMsgType     (seq_io_sync_waitMsgType[2:0]      ), //o
-    .io_sync_barrier         (seq_io_sync_barrier               ), //o
-    .io_sync_barrierImm      (seq_io_sync_barrierImm[13:0]      ), //o
-    .io_sync_msgArrived      (msgInterface_8_io_rx_msg_valid    ), //i
-    .io_sync_barrierReleased (io_barrierDone                    ), //i
-    .io_sync_computeDone     (computeDoneBits[3:0]              ), //i
-    .io_msgSend_send         (seq_io_msgSend_send               ), //o
-    .io_msgSend_srcAddr      (seq_io_msgSend_srcAddr[15:0]      ), //o
-    .io_msgSend_length       (seq_io_msgSend_length[15:0]       ), //o
-    .io_msgSend_target       (seq_io_msgSend_target[5:0]        ), //o
-    .io_msgSend_msgType      (seq_io_msgSend_msgType[2:0]       ), //o
-    .io_msgSend_success      (msgInterface_8_io_send_ack        ), //i
-    .io_msgSend_done         (msgInterface_8_io_send_ack        ), //i
-    .io_config_setRoute      (seq_io_config_setRoute            ), //o
-    .io_config_setLut        (seq_io_config_setLut              ), //o
-    .io_config_setPrec       (seq_io_config_setPrec             ), //o
-    .io_config_configMsg     (seq_io_config_configMsg           ), //o
-    .io_config_macSetScale   (seq_io_config_macSetScale         ), //o
-    .io_config_routeVal      (seq_io_config_routeVal[7:0]       ), //o
-    .io_config_lutAddr       (seq_io_config_lutAddr[15:0]       ), //o
-    .io_config_lutCount      (seq_io_config_lutCount[13:0]      ), //o
-    .io_config_precVal       (seq_io_config_precVal[1:0]        ), //o
-    .io_config_msgConfig     (seq_io_config_msgConfig[15:0]     ), //o
-    .io_config_msgEntry      (seq_io_config_msgEntry[2:0]       ), //o
-    .io_config_scaleAddr     (seq_io_config_scaleAddr[15:0]     ), //o
-    .io_l2_req               (seq_io_l2_req                     ), //o
-    .io_l2_wr                (seq_io_l2_wr                      ), //o
-    .io_l2_addr              (seq_io_l2_addr[22:0]              ), //o
-    .io_l2_wrData            (seq_io_l2_wrData[127:0]           ), //o
-    .io_l2_rdData            (io_l2RdData[127:0]                ), //i
-    .io_l2_done              (io_l2Done                         ), //i
-    .clk_core                (clk_core                          ), //i
-    .resetRaw                (resetRaw                          )  //i
+    .io_start                  (seq_io_start                      ), //i
+    .io_stop                   (io_stop                           ), //i
+    .io_halted                 (seq_io_halted                     ), //o
+    .io_stalled                (seq_io_stalled                    ), //o
+    .io_stallType              (seq_io_stallType[2:0]             ), //o
+    .io_errorIllegalInst       (seq_io_errorIllegalInst           ), //o
+    .io_iramWr                 (seq_io_iramWr                     ), //i
+    .io_iramWrAddr             (seq_io_iramWrAddr[6:0]            ), //i
+    .io_iramWrData             (seq_io_iramWrData[31:0]           ), //i
+    .io_debugPc                (seq_io_debugPc[6:0]               ), //o
+    .io_debugRegs_0            (seq_io_debugRegs_0[15:0]          ), //o
+    .io_debugRegs_1            (seq_io_debugRegs_1[15:0]          ), //o
+    .io_debugRegs_2            (seq_io_debugRegs_2[15:0]          ), //o
+    .io_debugRegs_3            (seq_io_debugRegs_3[15:0]          ), //o
+    .io_debugRegs_4            (seq_io_debugRegs_4[15:0]          ), //o
+    .io_debugRegs_5            (seq_io_debugRegs_5[15:0]          ), //o
+    .io_debugRegs_6            (seq_io_debugRegs_6[15:0]          ), //o
+    .io_debugRegs_7            (seq_io_debugRegs_7[15:0]          ), //o
+    .io_debugRegs_8            (seq_io_debugRegs_8[15:0]          ), //o
+    .io_debugRegs_9            (seq_io_debugRegs_9[15:0]          ), //o
+    .io_debugRegs_10           (seq_io_debugRegs_10[15:0]         ), //o
+    .io_debugRegs_11           (seq_io_debugRegs_11[15:0]         ), //o
+    .io_debugRegs_12           (seq_io_debugRegs_12[15:0]         ), //o
+    .io_debugRegs_13           (seq_io_debugRegs_13[15:0]         ), //o
+    .io_debugRegs_14           (seq_io_debugRegs_14[15:0]         ), //o
+    .io_debugRegs_15           (seq_io_debugRegs_15[15:0]         ), //o
+    .io_mac_start              (seq_io_mac_start                  ), //o
+    .io_mac_mode               (seq_io_mac_mode[1:0]              ), //o
+    .io_mac_accum              (seq_io_mac_accum                  ), //o
+    .io_mac_outputMode         (seq_io_mac_outputMode             ), //o
+    .io_mac_weightAddr         (seq_io_mac_weightAddr[15:0]       ), //o
+    .io_mac_inputAddr          (seq_io_mac_inputAddr[15:0]        ), //o
+    .io_mac_kCount             (seq_io_mac_kCount[13:0]           ), //o
+    .io_mac_scaleLoad          (seq_io_mac_scaleLoad              ), //o
+    .io_mac_scaleAddr          (seq_io_mac_scaleAddr[15:0]        ), //o
+    .io_mac_done               (macArray_io_done                  ), //i
+    .io_mac_busy               (macArray_io_busy                  ), //i
+    .io_vec_start              (seq_io_vec_start                  ), //o
+    .io_vec_opcode             (seq_io_vec_opcode[3:0]            ), //o
+    .io_vec_laneMask           (seq_io_vec_laneMask[7:0]          ), //o
+    .io_vec_outAddr            (seq_io_vec_outAddr[15:0]          ), //o
+    .io_vec_aAddr              (seq_io_vec_aAddr[15:0]            ), //o
+    .io_vec_bAddr              (seq_io_vec_bAddr[15:0]            ), //o
+    .io_vec_done               (vecAlu_8_io_done                  ), //i
+    .io_vec_busy               (vecAlu_8_io_busy                  ), //i
+    .io_lut_exec               (seq_io_lut_exec                   ), //o
+    .io_lut_load               (seq_io_lut_load                   ), //o
+    .io_lut_inAddr             (seq_io_lut_inAddr[15:0]           ), //o
+    .io_lut_outAddr            (seq_io_lut_outAddr[15:0]          ), //o
+    .io_lut_count              (seq_io_lut_count[7:0]             ), //o
+    .io_lut_loadAddr           (seq_io_lut_loadAddr[15:0]         ), //o
+    .io_lut_loadCount          (seq_io_lut_loadCount[7:0]         ), //o
+    .io_lut_done               (lutUnit_8_io_exec_done            ), //i
+    .io_reduce_start           (seq_io_reduce_start               ), //o
+    .io_reduce_op              (seq_io_reduce_op[2:0]             ), //o
+    .io_reduce_length          (seq_io_reduce_length[3:0]         ), //o
+    .io_reduce_srcAddr         (seq_io_reduce_srcAddr[15:0]       ), //o
+    .io_reduce_dstReg          (seq_io_reduce_dstReg[3:0]         ), //o
+    .io_reduce_result          (reduceUnit_8_io_result[31:0]      ), //i
+    .io_reduce_done            (reduceUnit_8_io_done              ), //i
+    .io_pq_push                (seq_io_pq_push                    ), //o
+    .io_pq_pop                 (seq_io_pq_pop                     ), //o
+    .io_pq_reset               (seq_io_pq_reset                   ), //o
+    .io_pq_pushAddr            (seq_io_pq_pushAddr[15:0]          ), //o
+    .io_pq_pushIndex           (seq_io_pq_pushIndex[15:0]         ), //o
+    .io_pq_resetK              (seq_io_pq_resetK[2:0]             ), //o
+    .io_pq_popValue            (priorityQueue_8_io_pop_value[15:0]), //i
+    .io_pq_popIndex            (priorityQueue_8_io_pop_index[15:0]), //i
+    .io_pq_done                (priorityQueue_8_io_done           ), //i
+    .io_dma_req                (seq_io_dma_req                    ), //o
+    .io_dma_req2d              (seq_io_dma_req2d                  ), //o
+    .io_dma_waitDma            (seq_io_dma_waitDma                ), //o
+    .io_dma_swap               (seq_io_dma_swap                   ), //o
+    .io_dma_srcOffset          (seq_io_dma_srcOffset[15:0]        ), //o
+    .io_dma_dstAddr            (seq_io_dma_dstAddr[15:0]          ), //o
+    .io_dma_length             (seq_io_dma_length[9:0]            ), //o
+    .io_dma_baseSel            (seq_io_dma_baseSel[1:0]           ), //o
+    .io_dma_direction          (seq_io_dma_direction[1:0]         ), //o
+    .io_dma_dst2dVal           (seq_io_dma_dst2dVal[15:0]         ), //o
+    .io_dma_imm2d              (seq_io_dma_imm2d[13:0]            ), //o
+    .io_dma_done               (io_dmaDone                        ), //i
+    .io_l1_readWord            (seq_io_l1_readWord                ), //o
+    .io_l1_writeWord           (seq_io_l1_writeWord               ), //o
+    .io_l1_readVec             (seq_io_l1_readVec                 ), //o
+    .io_l1_writeVec            (seq_io_l1_writeVec                ), //o
+    .io_l1_addr                (seq_io_l1_addr[15:0]              ), //o
+    .io_l1_wdata               (seq_io_l1_wdata[15:0]             ), //o
+    .io_l1_rdata               (seq_io_l1_rdata[15:0]             ), //i
+    .io_l1_vecData             (seq_io_l1_vecData[15:0]           ), //i
+    .io_l1_vecRd128            (l1Sram_8_io_seqRdVec[127:0]       ), //i
+    .io_l1_vecWr128            (seq_io_l1_vecWr128[127:0]         ), //o
+    .io_l1_seqGrant            (l1Sram_8_io_seqGrant              ), //i
+    .io_sync_waitDone          (seq_io_sync_waitDone              ), //o
+    .io_sync_waitDoneMask      (seq_io_sync_waitDoneMask[3:0]     ), //o
+    .io_sync_waitMsg           (seq_io_sync_waitMsg               ), //o
+    .io_sync_waitMsgType       (seq_io_sync_waitMsgType[2:0]      ), //o
+    .io_sync_barrier           (seq_io_sync_barrier               ), //o
+    .io_sync_barrierImm        (seq_io_sync_barrierImm[13:0]      ), //o
+    .io_sync_msgArrived        (msgInterface_8_io_rx_msg_valid    ), //i
+    .io_sync_barrierReleased   (io_barrierDone                    ), //i
+    .io_sync_computeDone       (computeDoneBits[3:0]              ), //i
+    .io_msgSend_send           (seq_io_msgSend_send               ), //o
+    .io_msgSend_srcAddr        (seq_io_msgSend_srcAddr[15:0]      ), //o
+    .io_msgSend_length         (seq_io_msgSend_length[15:0]       ), //o
+    .io_msgSend_target         (seq_io_msgSend_target[5:0]        ), //o
+    .io_msgSend_msgType        (seq_io_msgSend_msgType[2:0]       ), //o
+    .io_msgSend_success        (msgInterface_8_io_send_ack        ), //i
+    .io_msgSend_done           (msgInterface_8_io_send_ack        ), //i
+    .io_config_setRoute        (seq_io_config_setRoute            ), //o
+    .io_config_setLut          (seq_io_config_setLut              ), //o
+    .io_config_setPrec         (seq_io_config_setPrec             ), //o
+    .io_config_configMsg       (seq_io_config_configMsg           ), //o
+    .io_config_macSetScale     (seq_io_config_macSetScale         ), //o
+    .io_config_routeVal        (seq_io_config_routeVal[7:0]       ), //o
+    .io_config_lutAddr         (seq_io_config_lutAddr[15:0]       ), //o
+    .io_config_lutCount        (seq_io_config_lutCount[13:0]      ), //o
+    .io_config_precVal         (seq_io_config_precVal[1:0]        ), //o
+    .io_config_msgConfig       (seq_io_config_msgConfig[15:0]     ), //o
+    .io_config_msgEntry        (seq_io_config_msgEntry[2:0]       ), //o
+    .io_config_scaleAddr       (seq_io_config_scaleAddr[15:0]     ), //o
+    .io_l2_req                 (seq_io_l2_req                     ), //o
+    .io_l2_wr                  (seq_io_l2_wr                      ), //o
+    .io_l2_addr                (seq_io_l2_addr[22:0]              ), //o
+    .io_l2_wrData              (seq_io_l2_wrData[127:0]           ), //o
+    .io_l2_rdData              (io_l2RdData[127:0]                ), //i
+    .io_l2_done                (io_l2Done                         ), //i
+    .clk_core                  (clk_core                          ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1         )  //i
   );
   MacArrayWrapper macArray (
-    .io_start       (seq_io_mac_start              ), //i
-    .io_mode        (seq_io_mac_mode[1:0]          ), //i
-    .io_accum       (seq_io_mac_accum              ), //i
-    .io_output_mode (seq_io_mac_outputMode         ), //i
-    .io_weights     (macArray_io_weights[255:0]    ), //i
-    .io_activations (l1Sram_8_io_macRdData[127:0]  ), //i
-    .io_scale_data  (l1Sram_8_io_macRdData[127:0]  ), //i
-    .io_scale_load  (seq_io_mac_scaleLoad          ), //i
-    .io_kCount      (seq_io_mac_kCount[13:0]       ), //i
-    .io_weightWr    (1'b0                          ), //i
-    .io_done        (macArray_io_done              ), //o
-    .io_busy        (macArray_io_busy              ), //o
-    .io_result_raw  (macArray_io_result_raw[255:0] ), //o
-    .io_result_fp16 (macArray_io_result_fp16[127:0]), //o
-    .clk_core       (clk_core                      ), //i
-    .resetRaw       (resetRaw                      )  //i
+    .io_start                  (seq_io_mac_start              ), //i
+    .io_mode                   (seq_io_mac_mode[1:0]          ), //i
+    .io_accum                  (seq_io_mac_accum              ), //i
+    .io_output_mode            (seq_io_mac_outputMode         ), //i
+    .io_weights                (macArray_io_weights[255:0]    ), //i
+    .io_activations            (l1Sram_8_io_macRdData[127:0]  ), //i
+    .io_scale_data             (l1Sram_8_io_macRdData[127:0]  ), //i
+    .io_scale_load             (seq_io_mac_scaleLoad          ), //i
+    .io_kCount                 (seq_io_mac_kCount[13:0]       ), //i
+    .io_weightWr               (1'b0                          ), //i
+    .io_done                   (macArray_io_done              ), //o
+    .io_busy                   (macArray_io_busy              ), //o
+    .io_result_raw             (macArray_io_result_raw[255:0] ), //o
+    .io_result_fp16            (macArray_io_result_fp16[127:0]), //o
+    .clk_core                  (clk_core                      ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1     )  //i
   );
   VecAlu vecAlu_8 (
-    .io_start     (seq_io_vec_start            ), //i
-    .io_opcode    (seq_io_vec_opcode[3:0]      ), //i
-    .io_lane_mask (seq_io_vec_laneMask[7:0]    ), //i
-    .io_a_data    (fbVecIn[127:0]              ), //i
-    .io_b_data    (l1Sram_8_io_macRdData[127:0]), //i
-    .io_done      (vecAlu_8_io_done            ), //o
-    .io_busy      (vecAlu_8_io_busy            ), //o
-    .io_result    (vecAlu_8_io_result[127:0]   ), //o
-    .clk_core     (clk_core                    ), //i
-    .resetRaw     (resetRaw                    )  //i
+    .io_start                  (seq_io_vec_start            ), //i
+    .io_opcode                 (seq_io_vec_opcode[3:0]      ), //i
+    .io_lane_mask              (seq_io_vec_laneMask[7:0]    ), //i
+    .io_a_data                 (fbVecIn[127:0]              ), //i
+    .io_b_data                 (l1Sram_8_io_macRdData[127:0]), //i
+    .io_done                   (vecAlu_8_io_done            ), //o
+    .io_busy                   (vecAlu_8_io_busy            ), //o
+    .io_result                 (vecAlu_8_io_result[127:0]   ), //o
+    .clk_core                  (clk_core                    ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1   )  //i
   );
   LutUnit lutUnit_8 (
-    .io_load_en   (lutUnit_8_io_load_en        ), //i
-    .io_load_addr (lutUnit_8_io_load_addr[7:0] ), //i
-    .io_load_data (lutUnit_8_io_load_data[15:0]), //i
-    .io_range_min (lutRangeMin[15:0]           ), //i
-    .io_range_max (lutRangeMax[15:0]           ), //i
-    .io_range_inv (lutRangeInv[15:0]           ), //i
-    .io_exec_en   (seq_io_lut_exec             ), //i
-    .io_exec_in   (lutUnit_8_io_exec_in[15:0]  ), //i
-    .io_exec_done (lutUnit_8_io_exec_done      ), //o
-    .io_exec_out  (lutUnit_8_io_exec_out[15:0] ), //o
-    .clk_core     (clk_core                    ), //i
-    .resetRaw     (resetRaw                    )  //i
+    .io_load_en                (lutUnit_8_io_load_en        ), //i
+    .io_load_addr              (lutUnit_8_io_load_addr[7:0] ), //i
+    .io_load_data              (lutUnit_8_io_load_data[15:0]), //i
+    .io_range_min              (lutRangeMin[15:0]           ), //i
+    .io_range_max              (lutRangeMax[15:0]           ), //i
+    .io_range_inv              (lutRangeInv[15:0]           ), //i
+    .io_exec_en                (seq_io_lut_exec             ), //i
+    .io_exec_in                (lutUnit_8_io_exec_in[15:0]  ), //i
+    .io_exec_done              (lutUnit_8_io_exec_done      ), //o
+    .io_exec_out               (lutUnit_8_io_exec_out[15:0] ), //o
+    .clk_core                  (clk_core                    ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1   )  //i
   );
   ReduceUnit reduceUnit_8 (
-    .io_start      (seq_io_reduce_start              ), //i
-    .io_op         (seq_io_reduce_op[2:0]            ), //i
-    .io_length     (seq_io_reduce_length[3:0]        ), //i
-    .io_in_data    (fbReduceIn[127:0]                ), //i
-    .io_done       (reduceUnit_8_io_done             ), //o
-    .io_result     (reduceUnit_8_io_result[31:0]     ), //o
-    .io_prefix_out (reduceUnit_8_io_prefix_out[127:0]), //o
-    .clk_core      (clk_core                         ), //i
-    .resetRaw      (resetRaw                         )  //i
+    .io_start                  (seq_io_reduce_start              ), //i
+    .io_op                     (seq_io_reduce_op[2:0]            ), //i
+    .io_length                 (seq_io_reduce_length[3:0]        ), //i
+    .io_in_data                (fbReduceIn[127:0]                ), //i
+    .io_done                   (reduceUnit_8_io_done             ), //o
+    .io_result                 (reduceUnit_8_io_result[31:0]     ), //o
+    .io_prefix_out             (reduceUnit_8_io_prefix_out[127:0]), //o
+    .clk_core                  (clk_core                         ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1        )  //i
   );
   FeedbackMux feedbackMux_8 (
     .io_config     (feedbackConfig[7:0]              ), //i
@@ -20487,94 +19567,94 @@ module PlluUnit_6 (
     .io_reduce_in  (feedbackMux_8_io_reduce_in[127:0])  //o
   );
   PriorityQueue priorityQueue_8 (
-    .io_push       (seq_io_pq_push                     ), //i
-    .io_pop        (seq_io_pq_pop                      ), //i
-    .io_reset_k    (seq_io_pq_reset                    ), //i
-    .io_push_value (priorityQueue_8_io_push_value[15:0]), //i
-    .io_push_index (priorityQueue_8_io_push_index[15:0]), //i
-    .io_k          (seq_io_pq_resetK[2:0]              ), //i
-    .io_pop_value  (priorityQueue_8_io_pop_value[15:0] ), //o
-    .io_pop_index  (priorityQueue_8_io_pop_index[15:0] ), //o
-    .io_empty      (priorityQueue_8_io_empty           ), //o
-    .io_full       (priorityQueue_8_io_full            ), //o
-    .io_done       (priorityQueue_8_io_done            ), //o
-    .clk_core      (clk_core                           ), //i
-    .resetRaw      (resetRaw                           )  //i
+    .io_push                   (seq_io_pq_push                     ), //i
+    .io_pop                    (seq_io_pq_pop                      ), //i
+    .io_reset_k                (seq_io_pq_reset                    ), //i
+    .io_push_value             (priorityQueue_8_io_push_value[15:0]), //i
+    .io_push_index             (priorityQueue_8_io_push_index[15:0]), //i
+    .io_k                      (seq_io_pq_resetK[2:0]              ), //i
+    .io_pop_value              (priorityQueue_8_io_pop_value[15:0] ), //o
+    .io_pop_index              (priorityQueue_8_io_pop_index[15:0] ), //o
+    .io_empty                  (priorityQueue_8_io_empty           ), //o
+    .io_full                   (priorityQueue_8_io_full            ), //o
+    .io_done                   (priorityQueue_8_io_done            ), //o
+    .clk_core                  (clk_core                           ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1          )  //i
   );
   L1Sram l1Sram_8 (
-    .io_slotCounter  (l1Sram_8_io_slotCounter[2:0]), //o
-    .io_swap         (seq_io_dma_swap             ), //i
-    .io_activeBuf    (l1Sram_8_io_activeBuf       ), //o
-    .io_macRdReq     (l1Sram_8_io_macRdReq        ), //i
-    .io_macRdAddr    (macAddrMux[14:0]            ), //i
-    .io_macRdData    (l1Sram_8_io_macRdData[127:0]), //o
-    .io_macGrant     (l1Sram_8_io_macGrant        ), //o
-    .io_dmaReq       (io_dmaL1Req                 ), //i
-    .io_dmaWr        (io_dmaL1Wr                  ), //i
-    .io_dmaAddr      (io_dmaL1Addr[14:0]          ), //i
-    .io_dmaWrData    (io_dmaL1WrData[127:0]       ), //i
-    .io_dmaRdData    (l1Sram_8_io_dmaRdData[127:0]), //o
-    .io_dmaGrant     (l1Sram_8_io_dmaGrant        ), //o
-    .io_seqRdReq     (l1Sram_8_io_seqRdReq        ), //i
-    .io_seqWrReq     (seq_io_l1_writeWord         ), //i
-    .io_seqWrVec     (seq_io_l1_writeVec          ), //i
-    .io_seqAddr      (l1Sram_8_io_seqAddr[14:0]   ), //i
-    .io_seqWrData    (l1Sram_8_io_seqWrData[15:0] ), //i
-    .io_seqWrVecData (seq_io_l1_vecWr128[127:0]   ), //i
-    .io_seqRdData    (l1Sram_8_io_seqRdData[15:0] ), //o
-    .io_seqRdVec     (l1Sram_8_io_seqRdVec[127:0] ), //o
-    .io_seqGrant     (l1Sram_8_io_seqGrant        ), //o
-    .io_dbgRdReq     (l1Sram_8_io_dbgRdReq        ), //i
-    .io_dbgRdAddr    (l1Sram_8_io_dbgRdAddr[14:0] ), //i
-    .io_dbgRdData    (l1Sram_8_io_dbgRdData[127:0]), //o
-    .io_dbgGrant     (l1Sram_8_io_dbgGrant        ), //o
-    .clk_core        (clk_core                    ), //i
-    .resetRaw        (resetRaw                    )  //i
+    .io_slotCounter            (l1Sram_8_io_slotCounter[2:0]), //o
+    .io_swap                   (seq_io_dma_swap             ), //i
+    .io_activeBuf              (l1Sram_8_io_activeBuf       ), //o
+    .io_macRdReq               (l1Sram_8_io_macRdReq        ), //i
+    .io_macRdAddr              (macAddrMux[14:0]            ), //i
+    .io_macRdData              (l1Sram_8_io_macRdData[127:0]), //o
+    .io_macGrant               (l1Sram_8_io_macGrant        ), //o
+    .io_dmaReq                 (io_dmaL1Req                 ), //i
+    .io_dmaWr                  (io_dmaL1Wr                  ), //i
+    .io_dmaAddr                (io_dmaL1Addr[14:0]          ), //i
+    .io_dmaWrData              (io_dmaL1WrData[127:0]       ), //i
+    .io_dmaRdData              (l1Sram_8_io_dmaRdData[127:0]), //o
+    .io_dmaGrant               (l1Sram_8_io_dmaGrant        ), //o
+    .io_seqRdReq               (l1Sram_8_io_seqRdReq        ), //i
+    .io_seqWrReq               (seq_io_l1_writeWord         ), //i
+    .io_seqWrVec               (seq_io_l1_writeVec          ), //i
+    .io_seqAddr                (l1Sram_8_io_seqAddr[14:0]   ), //i
+    .io_seqWrData              (l1Sram_8_io_seqWrData[15:0] ), //i
+    .io_seqWrVecData           (seq_io_l1_vecWr128[127:0]   ), //i
+    .io_seqRdData              (l1Sram_8_io_seqRdData[15:0] ), //o
+    .io_seqRdVec               (l1Sram_8_io_seqRdVec[127:0] ), //o
+    .io_seqGrant               (l1Sram_8_io_seqGrant        ), //o
+    .io_dbgRdReq               (l1Sram_8_io_dbgRdReq        ), //i
+    .io_dbgRdAddr              (l1Sram_8_io_dbgRdAddr[14:0] ), //i
+    .io_dbgRdData              (l1Sram_8_io_dbgRdData[127:0]), //o
+    .io_dbgGrant               (l1Sram_8_io_dbgGrant        ), //o
+    .clk_core                  (clk_core                    ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1   )  //i
   );
   MsgInterface msgInterface_8 (
-    .io_send_req         (seq_io_msgSend_send                    ), //i
-    .io_send_target      (seq_io_msgSend_target[5:0]             ), //i
-    .io_send_type        (seq_io_msgSend_msgType[2:0]            ), //i
-    .io_send_payload     (l1Sram_8_io_seqRdVec[127:0]            ), //i
-    .io_send_ack         (msgInterface_8_io_send_ack             ), //o
-    .io_send_busy        (msgInterface_8_io_send_busy            ), //o
-    .io_pllu_id          (6'h06                                  ), //i
-    .io_tx_valid_0       (msgInterface_8_io_tx_valid_0           ), //o
-    .io_tx_valid_1       (msgInterface_8_io_tx_valid_1           ), //o
-    .io_tx_valid_2       (msgInterface_8_io_tx_valid_2           ), //o
-    .io_tx_valid_3       (msgInterface_8_io_tx_valid_3           ), //o
-    .io_tx_data_0        (msgInterface_8_io_tx_data_0[143:0]     ), //o
-    .io_tx_data_1        (msgInterface_8_io_tx_data_1[143:0]     ), //o
-    .io_tx_data_2        (msgInterface_8_io_tx_data_2[143:0]     ), //o
-    .io_tx_data_3        (msgInterface_8_io_tx_data_3[143:0]     ), //o
-    .io_tx_ready_0       (io_txReady_0                           ), //i
-    .io_tx_ready_1       (io_txReady_1                           ), //i
-    .io_tx_ready_2       (io_txReady_2                           ), //i
-    .io_tx_ready_3       (io_txReady_3                           ), //i
-    .io_rx_valid_0       (io_rxValid_0                           ), //i
-    .io_rx_valid_1       (io_rxValid_1                           ), //i
-    .io_rx_valid_2       (io_rxValid_2                           ), //i
-    .io_rx_valid_3       (io_rxValid_3                           ), //i
-    .io_rx_data_0        (io_rxData_0[143:0]                     ), //i
-    .io_rx_data_1        (io_rxData_1[143:0]                     ), //i
-    .io_rx_data_2        (io_rxData_2[143:0]                     ), //i
-    .io_rx_data_3        (io_rxData_3[143:0]                     ), //i
-    .io_rx_ready_0       (msgInterface_8_io_rx_ready_0           ), //o
-    .io_rx_ready_1       (msgInterface_8_io_rx_ready_1           ), //o
-    .io_rx_ready_2       (msgInterface_8_io_rx_ready_2           ), //o
-    .io_rx_ready_3       (msgInterface_8_io_rx_ready_3           ), //o
-    .io_rx_msg_valid     (msgInterface_8_io_rx_msg_valid         ), //o
-    .io_rx_msg_type      (msgInterface_8_io_rx_msg_type[2:0]     ), //o
-    .io_rx_msg_src       (msgInterface_8_io_rx_msg_src[5:0]      ), //o
-    .io_rx_msg_payload   (msgInterface_8_io_rx_msg_payload[127:0]), //o
-    .io_rx_msg_ack       (msgInterface_8_io_rx_msg_ack           ), //i
-    .io_route_wr         (msgInterface_8_io_route_wr             ), //i
-    .io_route_entry      (msgInterface_8_io_route_entry[2:0]     ), //i
-    .io_route_config     (msgInterface_8_io_route_config[15:0]   ), //i
-    .io_rxFifoAlmostFull (msgInterface_8_io_rxFifoAlmostFull     ), //o
-    .io_error_route_fail (msgInterface_8_io_error_route_fail     ), //o
-    .clk_core            (clk_core                               ), //i
-    .resetRaw            (resetRaw                               )  //i
+    .io_send_req               (seq_io_msgSend_send                    ), //i
+    .io_send_target            (seq_io_msgSend_target[5:0]             ), //i
+    .io_send_type              (seq_io_msgSend_msgType[2:0]            ), //i
+    .io_send_payload           (l1Sram_8_io_seqRdVec[127:0]            ), //i
+    .io_send_ack               (msgInterface_8_io_send_ack             ), //o
+    .io_send_busy              (msgInterface_8_io_send_busy            ), //o
+    .io_pllu_id                (6'h06                                  ), //i
+    .io_tx_valid_0             (msgInterface_8_io_tx_valid_0           ), //o
+    .io_tx_valid_1             (msgInterface_8_io_tx_valid_1           ), //o
+    .io_tx_valid_2             (msgInterface_8_io_tx_valid_2           ), //o
+    .io_tx_valid_3             (msgInterface_8_io_tx_valid_3           ), //o
+    .io_tx_data_0              (msgInterface_8_io_tx_data_0[143:0]     ), //o
+    .io_tx_data_1              (msgInterface_8_io_tx_data_1[143:0]     ), //o
+    .io_tx_data_2              (msgInterface_8_io_tx_data_2[143:0]     ), //o
+    .io_tx_data_3              (msgInterface_8_io_tx_data_3[143:0]     ), //o
+    .io_tx_ready_0             (io_txReady_0                           ), //i
+    .io_tx_ready_1             (io_txReady_1                           ), //i
+    .io_tx_ready_2             (io_txReady_2                           ), //i
+    .io_tx_ready_3             (io_txReady_3                           ), //i
+    .io_rx_valid_0             (io_rxValid_0                           ), //i
+    .io_rx_valid_1             (io_rxValid_1                           ), //i
+    .io_rx_valid_2             (io_rxValid_2                           ), //i
+    .io_rx_valid_3             (io_rxValid_3                           ), //i
+    .io_rx_data_0              (io_rxData_0[143:0]                     ), //i
+    .io_rx_data_1              (io_rxData_1[143:0]                     ), //i
+    .io_rx_data_2              (io_rxData_2[143:0]                     ), //i
+    .io_rx_data_3              (io_rxData_3[143:0]                     ), //i
+    .io_rx_ready_0             (msgInterface_8_io_rx_ready_0           ), //o
+    .io_rx_ready_1             (msgInterface_8_io_rx_ready_1           ), //o
+    .io_rx_ready_2             (msgInterface_8_io_rx_ready_2           ), //o
+    .io_rx_ready_3             (msgInterface_8_io_rx_ready_3           ), //o
+    .io_rx_msg_valid           (msgInterface_8_io_rx_msg_valid         ), //o
+    .io_rx_msg_type            (msgInterface_8_io_rx_msg_type[2:0]     ), //o
+    .io_rx_msg_src             (msgInterface_8_io_rx_msg_src[5:0]      ), //o
+    .io_rx_msg_payload         (msgInterface_8_io_rx_msg_payload[127:0]), //o
+    .io_rx_msg_ack             (msgInterface_8_io_rx_msg_ack           ), //i
+    .io_route_wr               (msgInterface_8_io_route_wr             ), //i
+    .io_route_entry            (msgInterface_8_io_route_entry[2:0]     ), //i
+    .io_route_config           (msgInterface_8_io_route_config[15:0]   ), //i
+    .io_rxFifoAlmostFull       (msgInterface_8_io_rxFifoAlmostFull     ), //o
+    .io_error_route_fail       (msgInterface_8_io_error_route_fail     ), //o
+    .clk_core                  (clk_core                               ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1              )  //i
   );
   assign seq_io_start = (io_start || debugRun);
   always @(*) begin
@@ -20923,8 +20003,8 @@ module PlluUnit_6 (
   assign io_busy = (! seq_io_halted);
   assign io_halted = seq_io_halted;
   assign io_error = errorReg;
-  always @(posedge clk_core or posedge resetRaw) begin
-    if(resetRaw) begin
+  always @(posedge clk_core) begin
+    if(syncResetArea_syncReset_1) begin
       fbMacIn <= 128'h0;
       fbVecIn <= 128'h0;
       fbLutIn <= 128'h0;
@@ -21081,7 +20161,7 @@ module PlluUnit_5 (
   input  wire          io_start,
   input  wire          io_stop,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
 
   wire                seq_io_start;
@@ -21360,189 +20440,189 @@ module PlluUnit_5 (
   assign _zz_dbgRdData_17 = seq_io_debugRegs_15;
   assign _zz_iramAddrReg = io_debugWrData;
   Sequencer seq (
-    .io_start                (seq_io_start                      ), //i
-    .io_stop                 (io_stop                           ), //i
-    .io_halted               (seq_io_halted                     ), //o
-    .io_stalled              (seq_io_stalled                    ), //o
-    .io_stallType            (seq_io_stallType[2:0]             ), //o
-    .io_errorIllegalInst     (seq_io_errorIllegalInst           ), //o
-    .io_iramWr               (seq_io_iramWr                     ), //i
-    .io_iramWrAddr           (seq_io_iramWrAddr[6:0]            ), //i
-    .io_iramWrData           (seq_io_iramWrData[31:0]           ), //i
-    .io_debugPc              (seq_io_debugPc[6:0]               ), //o
-    .io_debugRegs_0          (seq_io_debugRegs_0[15:0]          ), //o
-    .io_debugRegs_1          (seq_io_debugRegs_1[15:0]          ), //o
-    .io_debugRegs_2          (seq_io_debugRegs_2[15:0]          ), //o
-    .io_debugRegs_3          (seq_io_debugRegs_3[15:0]          ), //o
-    .io_debugRegs_4          (seq_io_debugRegs_4[15:0]          ), //o
-    .io_debugRegs_5          (seq_io_debugRegs_5[15:0]          ), //o
-    .io_debugRegs_6          (seq_io_debugRegs_6[15:0]          ), //o
-    .io_debugRegs_7          (seq_io_debugRegs_7[15:0]          ), //o
-    .io_debugRegs_8          (seq_io_debugRegs_8[15:0]          ), //o
-    .io_debugRegs_9          (seq_io_debugRegs_9[15:0]          ), //o
-    .io_debugRegs_10         (seq_io_debugRegs_10[15:0]         ), //o
-    .io_debugRegs_11         (seq_io_debugRegs_11[15:0]         ), //o
-    .io_debugRegs_12         (seq_io_debugRegs_12[15:0]         ), //o
-    .io_debugRegs_13         (seq_io_debugRegs_13[15:0]         ), //o
-    .io_debugRegs_14         (seq_io_debugRegs_14[15:0]         ), //o
-    .io_debugRegs_15         (seq_io_debugRegs_15[15:0]         ), //o
-    .io_mac_start            (seq_io_mac_start                  ), //o
-    .io_mac_mode             (seq_io_mac_mode[1:0]              ), //o
-    .io_mac_accum            (seq_io_mac_accum                  ), //o
-    .io_mac_outputMode       (seq_io_mac_outputMode             ), //o
-    .io_mac_weightAddr       (seq_io_mac_weightAddr[15:0]       ), //o
-    .io_mac_inputAddr        (seq_io_mac_inputAddr[15:0]        ), //o
-    .io_mac_kCount           (seq_io_mac_kCount[13:0]           ), //o
-    .io_mac_scaleLoad        (seq_io_mac_scaleLoad              ), //o
-    .io_mac_scaleAddr        (seq_io_mac_scaleAddr[15:0]        ), //o
-    .io_mac_done             (macArray_io_done                  ), //i
-    .io_mac_busy             (macArray_io_busy                  ), //i
-    .io_vec_start            (seq_io_vec_start                  ), //o
-    .io_vec_opcode           (seq_io_vec_opcode[3:0]            ), //o
-    .io_vec_laneMask         (seq_io_vec_laneMask[7:0]          ), //o
-    .io_vec_outAddr          (seq_io_vec_outAddr[15:0]          ), //o
-    .io_vec_aAddr            (seq_io_vec_aAddr[15:0]            ), //o
-    .io_vec_bAddr            (seq_io_vec_bAddr[15:0]            ), //o
-    .io_vec_done             (vecAlu_8_io_done                  ), //i
-    .io_vec_busy             (vecAlu_8_io_busy                  ), //i
-    .io_lut_exec             (seq_io_lut_exec                   ), //o
-    .io_lut_load             (seq_io_lut_load                   ), //o
-    .io_lut_inAddr           (seq_io_lut_inAddr[15:0]           ), //o
-    .io_lut_outAddr          (seq_io_lut_outAddr[15:0]          ), //o
-    .io_lut_count            (seq_io_lut_count[7:0]             ), //o
-    .io_lut_loadAddr         (seq_io_lut_loadAddr[15:0]         ), //o
-    .io_lut_loadCount        (seq_io_lut_loadCount[7:0]         ), //o
-    .io_lut_done             (lutUnit_8_io_exec_done            ), //i
-    .io_reduce_start         (seq_io_reduce_start               ), //o
-    .io_reduce_op            (seq_io_reduce_op[2:0]             ), //o
-    .io_reduce_length        (seq_io_reduce_length[3:0]         ), //o
-    .io_reduce_srcAddr       (seq_io_reduce_srcAddr[15:0]       ), //o
-    .io_reduce_dstReg        (seq_io_reduce_dstReg[3:0]         ), //o
-    .io_reduce_result        (reduceUnit_8_io_result[31:0]      ), //i
-    .io_reduce_done          (reduceUnit_8_io_done              ), //i
-    .io_pq_push              (seq_io_pq_push                    ), //o
-    .io_pq_pop               (seq_io_pq_pop                     ), //o
-    .io_pq_reset             (seq_io_pq_reset                   ), //o
-    .io_pq_pushAddr          (seq_io_pq_pushAddr[15:0]          ), //o
-    .io_pq_pushIndex         (seq_io_pq_pushIndex[15:0]         ), //o
-    .io_pq_resetK            (seq_io_pq_resetK[2:0]             ), //o
-    .io_pq_popValue          (priorityQueue_8_io_pop_value[15:0]), //i
-    .io_pq_popIndex          (priorityQueue_8_io_pop_index[15:0]), //i
-    .io_pq_done              (priorityQueue_8_io_done           ), //i
-    .io_dma_req              (seq_io_dma_req                    ), //o
-    .io_dma_req2d            (seq_io_dma_req2d                  ), //o
-    .io_dma_waitDma          (seq_io_dma_waitDma                ), //o
-    .io_dma_swap             (seq_io_dma_swap                   ), //o
-    .io_dma_srcOffset        (seq_io_dma_srcOffset[15:0]        ), //o
-    .io_dma_dstAddr          (seq_io_dma_dstAddr[15:0]          ), //o
-    .io_dma_length           (seq_io_dma_length[9:0]            ), //o
-    .io_dma_baseSel          (seq_io_dma_baseSel[1:0]           ), //o
-    .io_dma_direction        (seq_io_dma_direction[1:0]         ), //o
-    .io_dma_dst2dVal         (seq_io_dma_dst2dVal[15:0]         ), //o
-    .io_dma_imm2d            (seq_io_dma_imm2d[13:0]            ), //o
-    .io_dma_done             (io_dmaDone                        ), //i
-    .io_l1_readWord          (seq_io_l1_readWord                ), //o
-    .io_l1_writeWord         (seq_io_l1_writeWord               ), //o
-    .io_l1_readVec           (seq_io_l1_readVec                 ), //o
-    .io_l1_writeVec          (seq_io_l1_writeVec                ), //o
-    .io_l1_addr              (seq_io_l1_addr[15:0]              ), //o
-    .io_l1_wdata             (seq_io_l1_wdata[15:0]             ), //o
-    .io_l1_rdata             (seq_io_l1_rdata[15:0]             ), //i
-    .io_l1_vecData           (seq_io_l1_vecData[15:0]           ), //i
-    .io_l1_vecRd128          (l1Sram_8_io_seqRdVec[127:0]       ), //i
-    .io_l1_vecWr128          (seq_io_l1_vecWr128[127:0]         ), //o
-    .io_l1_seqGrant          (l1Sram_8_io_seqGrant              ), //i
-    .io_sync_waitDone        (seq_io_sync_waitDone              ), //o
-    .io_sync_waitDoneMask    (seq_io_sync_waitDoneMask[3:0]     ), //o
-    .io_sync_waitMsg         (seq_io_sync_waitMsg               ), //o
-    .io_sync_waitMsgType     (seq_io_sync_waitMsgType[2:0]      ), //o
-    .io_sync_barrier         (seq_io_sync_barrier               ), //o
-    .io_sync_barrierImm      (seq_io_sync_barrierImm[13:0]      ), //o
-    .io_sync_msgArrived      (msgInterface_8_io_rx_msg_valid    ), //i
-    .io_sync_barrierReleased (io_barrierDone                    ), //i
-    .io_sync_computeDone     (computeDoneBits[3:0]              ), //i
-    .io_msgSend_send         (seq_io_msgSend_send               ), //o
-    .io_msgSend_srcAddr      (seq_io_msgSend_srcAddr[15:0]      ), //o
-    .io_msgSend_length       (seq_io_msgSend_length[15:0]       ), //o
-    .io_msgSend_target       (seq_io_msgSend_target[5:0]        ), //o
-    .io_msgSend_msgType      (seq_io_msgSend_msgType[2:0]       ), //o
-    .io_msgSend_success      (msgInterface_8_io_send_ack        ), //i
-    .io_msgSend_done         (msgInterface_8_io_send_ack        ), //i
-    .io_config_setRoute      (seq_io_config_setRoute            ), //o
-    .io_config_setLut        (seq_io_config_setLut              ), //o
-    .io_config_setPrec       (seq_io_config_setPrec             ), //o
-    .io_config_configMsg     (seq_io_config_configMsg           ), //o
-    .io_config_macSetScale   (seq_io_config_macSetScale         ), //o
-    .io_config_routeVal      (seq_io_config_routeVal[7:0]       ), //o
-    .io_config_lutAddr       (seq_io_config_lutAddr[15:0]       ), //o
-    .io_config_lutCount      (seq_io_config_lutCount[13:0]      ), //o
-    .io_config_precVal       (seq_io_config_precVal[1:0]        ), //o
-    .io_config_msgConfig     (seq_io_config_msgConfig[15:0]     ), //o
-    .io_config_msgEntry      (seq_io_config_msgEntry[2:0]       ), //o
-    .io_config_scaleAddr     (seq_io_config_scaleAddr[15:0]     ), //o
-    .io_l2_req               (seq_io_l2_req                     ), //o
-    .io_l2_wr                (seq_io_l2_wr                      ), //o
-    .io_l2_addr              (seq_io_l2_addr[22:0]              ), //o
-    .io_l2_wrData            (seq_io_l2_wrData[127:0]           ), //o
-    .io_l2_rdData            (io_l2RdData[127:0]                ), //i
-    .io_l2_done              (io_l2Done                         ), //i
-    .clk_core                (clk_core                          ), //i
-    .resetRaw                (resetRaw                          )  //i
+    .io_start                  (seq_io_start                      ), //i
+    .io_stop                   (io_stop                           ), //i
+    .io_halted                 (seq_io_halted                     ), //o
+    .io_stalled                (seq_io_stalled                    ), //o
+    .io_stallType              (seq_io_stallType[2:0]             ), //o
+    .io_errorIllegalInst       (seq_io_errorIllegalInst           ), //o
+    .io_iramWr                 (seq_io_iramWr                     ), //i
+    .io_iramWrAddr             (seq_io_iramWrAddr[6:0]            ), //i
+    .io_iramWrData             (seq_io_iramWrData[31:0]           ), //i
+    .io_debugPc                (seq_io_debugPc[6:0]               ), //o
+    .io_debugRegs_0            (seq_io_debugRegs_0[15:0]          ), //o
+    .io_debugRegs_1            (seq_io_debugRegs_1[15:0]          ), //o
+    .io_debugRegs_2            (seq_io_debugRegs_2[15:0]          ), //o
+    .io_debugRegs_3            (seq_io_debugRegs_3[15:0]          ), //o
+    .io_debugRegs_4            (seq_io_debugRegs_4[15:0]          ), //o
+    .io_debugRegs_5            (seq_io_debugRegs_5[15:0]          ), //o
+    .io_debugRegs_6            (seq_io_debugRegs_6[15:0]          ), //o
+    .io_debugRegs_7            (seq_io_debugRegs_7[15:0]          ), //o
+    .io_debugRegs_8            (seq_io_debugRegs_8[15:0]          ), //o
+    .io_debugRegs_9            (seq_io_debugRegs_9[15:0]          ), //o
+    .io_debugRegs_10           (seq_io_debugRegs_10[15:0]         ), //o
+    .io_debugRegs_11           (seq_io_debugRegs_11[15:0]         ), //o
+    .io_debugRegs_12           (seq_io_debugRegs_12[15:0]         ), //o
+    .io_debugRegs_13           (seq_io_debugRegs_13[15:0]         ), //o
+    .io_debugRegs_14           (seq_io_debugRegs_14[15:0]         ), //o
+    .io_debugRegs_15           (seq_io_debugRegs_15[15:0]         ), //o
+    .io_mac_start              (seq_io_mac_start                  ), //o
+    .io_mac_mode               (seq_io_mac_mode[1:0]              ), //o
+    .io_mac_accum              (seq_io_mac_accum                  ), //o
+    .io_mac_outputMode         (seq_io_mac_outputMode             ), //o
+    .io_mac_weightAddr         (seq_io_mac_weightAddr[15:0]       ), //o
+    .io_mac_inputAddr          (seq_io_mac_inputAddr[15:0]        ), //o
+    .io_mac_kCount             (seq_io_mac_kCount[13:0]           ), //o
+    .io_mac_scaleLoad          (seq_io_mac_scaleLoad              ), //o
+    .io_mac_scaleAddr          (seq_io_mac_scaleAddr[15:0]        ), //o
+    .io_mac_done               (macArray_io_done                  ), //i
+    .io_mac_busy               (macArray_io_busy                  ), //i
+    .io_vec_start              (seq_io_vec_start                  ), //o
+    .io_vec_opcode             (seq_io_vec_opcode[3:0]            ), //o
+    .io_vec_laneMask           (seq_io_vec_laneMask[7:0]          ), //o
+    .io_vec_outAddr            (seq_io_vec_outAddr[15:0]          ), //o
+    .io_vec_aAddr              (seq_io_vec_aAddr[15:0]            ), //o
+    .io_vec_bAddr              (seq_io_vec_bAddr[15:0]            ), //o
+    .io_vec_done               (vecAlu_8_io_done                  ), //i
+    .io_vec_busy               (vecAlu_8_io_busy                  ), //i
+    .io_lut_exec               (seq_io_lut_exec                   ), //o
+    .io_lut_load               (seq_io_lut_load                   ), //o
+    .io_lut_inAddr             (seq_io_lut_inAddr[15:0]           ), //o
+    .io_lut_outAddr            (seq_io_lut_outAddr[15:0]          ), //o
+    .io_lut_count              (seq_io_lut_count[7:0]             ), //o
+    .io_lut_loadAddr           (seq_io_lut_loadAddr[15:0]         ), //o
+    .io_lut_loadCount          (seq_io_lut_loadCount[7:0]         ), //o
+    .io_lut_done               (lutUnit_8_io_exec_done            ), //i
+    .io_reduce_start           (seq_io_reduce_start               ), //o
+    .io_reduce_op              (seq_io_reduce_op[2:0]             ), //o
+    .io_reduce_length          (seq_io_reduce_length[3:0]         ), //o
+    .io_reduce_srcAddr         (seq_io_reduce_srcAddr[15:0]       ), //o
+    .io_reduce_dstReg          (seq_io_reduce_dstReg[3:0]         ), //o
+    .io_reduce_result          (reduceUnit_8_io_result[31:0]      ), //i
+    .io_reduce_done            (reduceUnit_8_io_done              ), //i
+    .io_pq_push                (seq_io_pq_push                    ), //o
+    .io_pq_pop                 (seq_io_pq_pop                     ), //o
+    .io_pq_reset               (seq_io_pq_reset                   ), //o
+    .io_pq_pushAddr            (seq_io_pq_pushAddr[15:0]          ), //o
+    .io_pq_pushIndex           (seq_io_pq_pushIndex[15:0]         ), //o
+    .io_pq_resetK              (seq_io_pq_resetK[2:0]             ), //o
+    .io_pq_popValue            (priorityQueue_8_io_pop_value[15:0]), //i
+    .io_pq_popIndex            (priorityQueue_8_io_pop_index[15:0]), //i
+    .io_pq_done                (priorityQueue_8_io_done           ), //i
+    .io_dma_req                (seq_io_dma_req                    ), //o
+    .io_dma_req2d              (seq_io_dma_req2d                  ), //o
+    .io_dma_waitDma            (seq_io_dma_waitDma                ), //o
+    .io_dma_swap               (seq_io_dma_swap                   ), //o
+    .io_dma_srcOffset          (seq_io_dma_srcOffset[15:0]        ), //o
+    .io_dma_dstAddr            (seq_io_dma_dstAddr[15:0]          ), //o
+    .io_dma_length             (seq_io_dma_length[9:0]            ), //o
+    .io_dma_baseSel            (seq_io_dma_baseSel[1:0]           ), //o
+    .io_dma_direction          (seq_io_dma_direction[1:0]         ), //o
+    .io_dma_dst2dVal           (seq_io_dma_dst2dVal[15:0]         ), //o
+    .io_dma_imm2d              (seq_io_dma_imm2d[13:0]            ), //o
+    .io_dma_done               (io_dmaDone                        ), //i
+    .io_l1_readWord            (seq_io_l1_readWord                ), //o
+    .io_l1_writeWord           (seq_io_l1_writeWord               ), //o
+    .io_l1_readVec             (seq_io_l1_readVec                 ), //o
+    .io_l1_writeVec            (seq_io_l1_writeVec                ), //o
+    .io_l1_addr                (seq_io_l1_addr[15:0]              ), //o
+    .io_l1_wdata               (seq_io_l1_wdata[15:0]             ), //o
+    .io_l1_rdata               (seq_io_l1_rdata[15:0]             ), //i
+    .io_l1_vecData             (seq_io_l1_vecData[15:0]           ), //i
+    .io_l1_vecRd128            (l1Sram_8_io_seqRdVec[127:0]       ), //i
+    .io_l1_vecWr128            (seq_io_l1_vecWr128[127:0]         ), //o
+    .io_l1_seqGrant            (l1Sram_8_io_seqGrant              ), //i
+    .io_sync_waitDone          (seq_io_sync_waitDone              ), //o
+    .io_sync_waitDoneMask      (seq_io_sync_waitDoneMask[3:0]     ), //o
+    .io_sync_waitMsg           (seq_io_sync_waitMsg               ), //o
+    .io_sync_waitMsgType       (seq_io_sync_waitMsgType[2:0]      ), //o
+    .io_sync_barrier           (seq_io_sync_barrier               ), //o
+    .io_sync_barrierImm        (seq_io_sync_barrierImm[13:0]      ), //o
+    .io_sync_msgArrived        (msgInterface_8_io_rx_msg_valid    ), //i
+    .io_sync_barrierReleased   (io_barrierDone                    ), //i
+    .io_sync_computeDone       (computeDoneBits[3:0]              ), //i
+    .io_msgSend_send           (seq_io_msgSend_send               ), //o
+    .io_msgSend_srcAddr        (seq_io_msgSend_srcAddr[15:0]      ), //o
+    .io_msgSend_length         (seq_io_msgSend_length[15:0]       ), //o
+    .io_msgSend_target         (seq_io_msgSend_target[5:0]        ), //o
+    .io_msgSend_msgType        (seq_io_msgSend_msgType[2:0]       ), //o
+    .io_msgSend_success        (msgInterface_8_io_send_ack        ), //i
+    .io_msgSend_done           (msgInterface_8_io_send_ack        ), //i
+    .io_config_setRoute        (seq_io_config_setRoute            ), //o
+    .io_config_setLut          (seq_io_config_setLut              ), //o
+    .io_config_setPrec         (seq_io_config_setPrec             ), //o
+    .io_config_configMsg       (seq_io_config_configMsg           ), //o
+    .io_config_macSetScale     (seq_io_config_macSetScale         ), //o
+    .io_config_routeVal        (seq_io_config_routeVal[7:0]       ), //o
+    .io_config_lutAddr         (seq_io_config_lutAddr[15:0]       ), //o
+    .io_config_lutCount        (seq_io_config_lutCount[13:0]      ), //o
+    .io_config_precVal         (seq_io_config_precVal[1:0]        ), //o
+    .io_config_msgConfig       (seq_io_config_msgConfig[15:0]     ), //o
+    .io_config_msgEntry        (seq_io_config_msgEntry[2:0]       ), //o
+    .io_config_scaleAddr       (seq_io_config_scaleAddr[15:0]     ), //o
+    .io_l2_req                 (seq_io_l2_req                     ), //o
+    .io_l2_wr                  (seq_io_l2_wr                      ), //o
+    .io_l2_addr                (seq_io_l2_addr[22:0]              ), //o
+    .io_l2_wrData              (seq_io_l2_wrData[127:0]           ), //o
+    .io_l2_rdData              (io_l2RdData[127:0]                ), //i
+    .io_l2_done                (io_l2Done                         ), //i
+    .clk_core                  (clk_core                          ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1         )  //i
   );
   MacArrayWrapper macArray (
-    .io_start       (seq_io_mac_start              ), //i
-    .io_mode        (seq_io_mac_mode[1:0]          ), //i
-    .io_accum       (seq_io_mac_accum              ), //i
-    .io_output_mode (seq_io_mac_outputMode         ), //i
-    .io_weights     (macArray_io_weights[255:0]    ), //i
-    .io_activations (l1Sram_8_io_macRdData[127:0]  ), //i
-    .io_scale_data  (l1Sram_8_io_macRdData[127:0]  ), //i
-    .io_scale_load  (seq_io_mac_scaleLoad          ), //i
-    .io_kCount      (seq_io_mac_kCount[13:0]       ), //i
-    .io_weightWr    (1'b0                          ), //i
-    .io_done        (macArray_io_done              ), //o
-    .io_busy        (macArray_io_busy              ), //o
-    .io_result_raw  (macArray_io_result_raw[255:0] ), //o
-    .io_result_fp16 (macArray_io_result_fp16[127:0]), //o
-    .clk_core       (clk_core                      ), //i
-    .resetRaw       (resetRaw                      )  //i
+    .io_start                  (seq_io_mac_start              ), //i
+    .io_mode                   (seq_io_mac_mode[1:0]          ), //i
+    .io_accum                  (seq_io_mac_accum              ), //i
+    .io_output_mode            (seq_io_mac_outputMode         ), //i
+    .io_weights                (macArray_io_weights[255:0]    ), //i
+    .io_activations            (l1Sram_8_io_macRdData[127:0]  ), //i
+    .io_scale_data             (l1Sram_8_io_macRdData[127:0]  ), //i
+    .io_scale_load             (seq_io_mac_scaleLoad          ), //i
+    .io_kCount                 (seq_io_mac_kCount[13:0]       ), //i
+    .io_weightWr               (1'b0                          ), //i
+    .io_done                   (macArray_io_done              ), //o
+    .io_busy                   (macArray_io_busy              ), //o
+    .io_result_raw             (macArray_io_result_raw[255:0] ), //o
+    .io_result_fp16            (macArray_io_result_fp16[127:0]), //o
+    .clk_core                  (clk_core                      ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1     )  //i
   );
   VecAlu vecAlu_8 (
-    .io_start     (seq_io_vec_start            ), //i
-    .io_opcode    (seq_io_vec_opcode[3:0]      ), //i
-    .io_lane_mask (seq_io_vec_laneMask[7:0]    ), //i
-    .io_a_data    (fbVecIn[127:0]              ), //i
-    .io_b_data    (l1Sram_8_io_macRdData[127:0]), //i
-    .io_done      (vecAlu_8_io_done            ), //o
-    .io_busy      (vecAlu_8_io_busy            ), //o
-    .io_result    (vecAlu_8_io_result[127:0]   ), //o
-    .clk_core     (clk_core                    ), //i
-    .resetRaw     (resetRaw                    )  //i
+    .io_start                  (seq_io_vec_start            ), //i
+    .io_opcode                 (seq_io_vec_opcode[3:0]      ), //i
+    .io_lane_mask              (seq_io_vec_laneMask[7:0]    ), //i
+    .io_a_data                 (fbVecIn[127:0]              ), //i
+    .io_b_data                 (l1Sram_8_io_macRdData[127:0]), //i
+    .io_done                   (vecAlu_8_io_done            ), //o
+    .io_busy                   (vecAlu_8_io_busy            ), //o
+    .io_result                 (vecAlu_8_io_result[127:0]   ), //o
+    .clk_core                  (clk_core                    ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1   )  //i
   );
   LutUnit lutUnit_8 (
-    .io_load_en   (lutUnit_8_io_load_en        ), //i
-    .io_load_addr (lutUnit_8_io_load_addr[7:0] ), //i
-    .io_load_data (lutUnit_8_io_load_data[15:0]), //i
-    .io_range_min (lutRangeMin[15:0]           ), //i
-    .io_range_max (lutRangeMax[15:0]           ), //i
-    .io_range_inv (lutRangeInv[15:0]           ), //i
-    .io_exec_en   (seq_io_lut_exec             ), //i
-    .io_exec_in   (lutUnit_8_io_exec_in[15:0]  ), //i
-    .io_exec_done (lutUnit_8_io_exec_done      ), //o
-    .io_exec_out  (lutUnit_8_io_exec_out[15:0] ), //o
-    .clk_core     (clk_core                    ), //i
-    .resetRaw     (resetRaw                    )  //i
+    .io_load_en                (lutUnit_8_io_load_en        ), //i
+    .io_load_addr              (lutUnit_8_io_load_addr[7:0] ), //i
+    .io_load_data              (lutUnit_8_io_load_data[15:0]), //i
+    .io_range_min              (lutRangeMin[15:0]           ), //i
+    .io_range_max              (lutRangeMax[15:0]           ), //i
+    .io_range_inv              (lutRangeInv[15:0]           ), //i
+    .io_exec_en                (seq_io_lut_exec             ), //i
+    .io_exec_in                (lutUnit_8_io_exec_in[15:0]  ), //i
+    .io_exec_done              (lutUnit_8_io_exec_done      ), //o
+    .io_exec_out               (lutUnit_8_io_exec_out[15:0] ), //o
+    .clk_core                  (clk_core                    ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1   )  //i
   );
   ReduceUnit reduceUnit_8 (
-    .io_start      (seq_io_reduce_start              ), //i
-    .io_op         (seq_io_reduce_op[2:0]            ), //i
-    .io_length     (seq_io_reduce_length[3:0]        ), //i
-    .io_in_data    (fbReduceIn[127:0]                ), //i
-    .io_done       (reduceUnit_8_io_done             ), //o
-    .io_result     (reduceUnit_8_io_result[31:0]     ), //o
-    .io_prefix_out (reduceUnit_8_io_prefix_out[127:0]), //o
-    .clk_core      (clk_core                         ), //i
-    .resetRaw      (resetRaw                         )  //i
+    .io_start                  (seq_io_reduce_start              ), //i
+    .io_op                     (seq_io_reduce_op[2:0]            ), //i
+    .io_length                 (seq_io_reduce_length[3:0]        ), //i
+    .io_in_data                (fbReduceIn[127:0]                ), //i
+    .io_done                   (reduceUnit_8_io_done             ), //o
+    .io_result                 (reduceUnit_8_io_result[31:0]     ), //o
+    .io_prefix_out             (reduceUnit_8_io_prefix_out[127:0]), //o
+    .clk_core                  (clk_core                         ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1        )  //i
   );
   FeedbackMux feedbackMux_8 (
     .io_config     (feedbackConfig[7:0]              ), //i
@@ -21556,94 +20636,94 @@ module PlluUnit_5 (
     .io_reduce_in  (feedbackMux_8_io_reduce_in[127:0])  //o
   );
   PriorityQueue priorityQueue_8 (
-    .io_push       (seq_io_pq_push                     ), //i
-    .io_pop        (seq_io_pq_pop                      ), //i
-    .io_reset_k    (seq_io_pq_reset                    ), //i
-    .io_push_value (priorityQueue_8_io_push_value[15:0]), //i
-    .io_push_index (priorityQueue_8_io_push_index[15:0]), //i
-    .io_k          (seq_io_pq_resetK[2:0]              ), //i
-    .io_pop_value  (priorityQueue_8_io_pop_value[15:0] ), //o
-    .io_pop_index  (priorityQueue_8_io_pop_index[15:0] ), //o
-    .io_empty      (priorityQueue_8_io_empty           ), //o
-    .io_full       (priorityQueue_8_io_full            ), //o
-    .io_done       (priorityQueue_8_io_done            ), //o
-    .clk_core      (clk_core                           ), //i
-    .resetRaw      (resetRaw                           )  //i
+    .io_push                   (seq_io_pq_push                     ), //i
+    .io_pop                    (seq_io_pq_pop                      ), //i
+    .io_reset_k                (seq_io_pq_reset                    ), //i
+    .io_push_value             (priorityQueue_8_io_push_value[15:0]), //i
+    .io_push_index             (priorityQueue_8_io_push_index[15:0]), //i
+    .io_k                      (seq_io_pq_resetK[2:0]              ), //i
+    .io_pop_value              (priorityQueue_8_io_pop_value[15:0] ), //o
+    .io_pop_index              (priorityQueue_8_io_pop_index[15:0] ), //o
+    .io_empty                  (priorityQueue_8_io_empty           ), //o
+    .io_full                   (priorityQueue_8_io_full            ), //o
+    .io_done                   (priorityQueue_8_io_done            ), //o
+    .clk_core                  (clk_core                           ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1          )  //i
   );
   L1Sram l1Sram_8 (
-    .io_slotCounter  (l1Sram_8_io_slotCounter[2:0]), //o
-    .io_swap         (seq_io_dma_swap             ), //i
-    .io_activeBuf    (l1Sram_8_io_activeBuf       ), //o
-    .io_macRdReq     (l1Sram_8_io_macRdReq        ), //i
-    .io_macRdAddr    (macAddrMux[14:0]            ), //i
-    .io_macRdData    (l1Sram_8_io_macRdData[127:0]), //o
-    .io_macGrant     (l1Sram_8_io_macGrant        ), //o
-    .io_dmaReq       (io_dmaL1Req                 ), //i
-    .io_dmaWr        (io_dmaL1Wr                  ), //i
-    .io_dmaAddr      (io_dmaL1Addr[14:0]          ), //i
-    .io_dmaWrData    (io_dmaL1WrData[127:0]       ), //i
-    .io_dmaRdData    (l1Sram_8_io_dmaRdData[127:0]), //o
-    .io_dmaGrant     (l1Sram_8_io_dmaGrant        ), //o
-    .io_seqRdReq     (l1Sram_8_io_seqRdReq        ), //i
-    .io_seqWrReq     (seq_io_l1_writeWord         ), //i
-    .io_seqWrVec     (seq_io_l1_writeVec          ), //i
-    .io_seqAddr      (l1Sram_8_io_seqAddr[14:0]   ), //i
-    .io_seqWrData    (l1Sram_8_io_seqWrData[15:0] ), //i
-    .io_seqWrVecData (seq_io_l1_vecWr128[127:0]   ), //i
-    .io_seqRdData    (l1Sram_8_io_seqRdData[15:0] ), //o
-    .io_seqRdVec     (l1Sram_8_io_seqRdVec[127:0] ), //o
-    .io_seqGrant     (l1Sram_8_io_seqGrant        ), //o
-    .io_dbgRdReq     (l1Sram_8_io_dbgRdReq        ), //i
-    .io_dbgRdAddr    (l1Sram_8_io_dbgRdAddr[14:0] ), //i
-    .io_dbgRdData    (l1Sram_8_io_dbgRdData[127:0]), //o
-    .io_dbgGrant     (l1Sram_8_io_dbgGrant        ), //o
-    .clk_core        (clk_core                    ), //i
-    .resetRaw        (resetRaw                    )  //i
+    .io_slotCounter            (l1Sram_8_io_slotCounter[2:0]), //o
+    .io_swap                   (seq_io_dma_swap             ), //i
+    .io_activeBuf              (l1Sram_8_io_activeBuf       ), //o
+    .io_macRdReq               (l1Sram_8_io_macRdReq        ), //i
+    .io_macRdAddr              (macAddrMux[14:0]            ), //i
+    .io_macRdData              (l1Sram_8_io_macRdData[127:0]), //o
+    .io_macGrant               (l1Sram_8_io_macGrant        ), //o
+    .io_dmaReq                 (io_dmaL1Req                 ), //i
+    .io_dmaWr                  (io_dmaL1Wr                  ), //i
+    .io_dmaAddr                (io_dmaL1Addr[14:0]          ), //i
+    .io_dmaWrData              (io_dmaL1WrData[127:0]       ), //i
+    .io_dmaRdData              (l1Sram_8_io_dmaRdData[127:0]), //o
+    .io_dmaGrant               (l1Sram_8_io_dmaGrant        ), //o
+    .io_seqRdReq               (l1Sram_8_io_seqRdReq        ), //i
+    .io_seqWrReq               (seq_io_l1_writeWord         ), //i
+    .io_seqWrVec               (seq_io_l1_writeVec          ), //i
+    .io_seqAddr                (l1Sram_8_io_seqAddr[14:0]   ), //i
+    .io_seqWrData              (l1Sram_8_io_seqWrData[15:0] ), //i
+    .io_seqWrVecData           (seq_io_l1_vecWr128[127:0]   ), //i
+    .io_seqRdData              (l1Sram_8_io_seqRdData[15:0] ), //o
+    .io_seqRdVec               (l1Sram_8_io_seqRdVec[127:0] ), //o
+    .io_seqGrant               (l1Sram_8_io_seqGrant        ), //o
+    .io_dbgRdReq               (l1Sram_8_io_dbgRdReq        ), //i
+    .io_dbgRdAddr              (l1Sram_8_io_dbgRdAddr[14:0] ), //i
+    .io_dbgRdData              (l1Sram_8_io_dbgRdData[127:0]), //o
+    .io_dbgGrant               (l1Sram_8_io_dbgGrant        ), //o
+    .clk_core                  (clk_core                    ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1   )  //i
   );
   MsgInterface msgInterface_8 (
-    .io_send_req         (seq_io_msgSend_send                    ), //i
-    .io_send_target      (seq_io_msgSend_target[5:0]             ), //i
-    .io_send_type        (seq_io_msgSend_msgType[2:0]            ), //i
-    .io_send_payload     (l1Sram_8_io_seqRdVec[127:0]            ), //i
-    .io_send_ack         (msgInterface_8_io_send_ack             ), //o
-    .io_send_busy        (msgInterface_8_io_send_busy            ), //o
-    .io_pllu_id          (6'h05                                  ), //i
-    .io_tx_valid_0       (msgInterface_8_io_tx_valid_0           ), //o
-    .io_tx_valid_1       (msgInterface_8_io_tx_valid_1           ), //o
-    .io_tx_valid_2       (msgInterface_8_io_tx_valid_2           ), //o
-    .io_tx_valid_3       (msgInterface_8_io_tx_valid_3           ), //o
-    .io_tx_data_0        (msgInterface_8_io_tx_data_0[143:0]     ), //o
-    .io_tx_data_1        (msgInterface_8_io_tx_data_1[143:0]     ), //o
-    .io_tx_data_2        (msgInterface_8_io_tx_data_2[143:0]     ), //o
-    .io_tx_data_3        (msgInterface_8_io_tx_data_3[143:0]     ), //o
-    .io_tx_ready_0       (io_txReady_0                           ), //i
-    .io_tx_ready_1       (io_txReady_1                           ), //i
-    .io_tx_ready_2       (io_txReady_2                           ), //i
-    .io_tx_ready_3       (io_txReady_3                           ), //i
-    .io_rx_valid_0       (io_rxValid_0                           ), //i
-    .io_rx_valid_1       (io_rxValid_1                           ), //i
-    .io_rx_valid_2       (io_rxValid_2                           ), //i
-    .io_rx_valid_3       (io_rxValid_3                           ), //i
-    .io_rx_data_0        (io_rxData_0[143:0]                     ), //i
-    .io_rx_data_1        (io_rxData_1[143:0]                     ), //i
-    .io_rx_data_2        (io_rxData_2[143:0]                     ), //i
-    .io_rx_data_3        (io_rxData_3[143:0]                     ), //i
-    .io_rx_ready_0       (msgInterface_8_io_rx_ready_0           ), //o
-    .io_rx_ready_1       (msgInterface_8_io_rx_ready_1           ), //o
-    .io_rx_ready_2       (msgInterface_8_io_rx_ready_2           ), //o
-    .io_rx_ready_3       (msgInterface_8_io_rx_ready_3           ), //o
-    .io_rx_msg_valid     (msgInterface_8_io_rx_msg_valid         ), //o
-    .io_rx_msg_type      (msgInterface_8_io_rx_msg_type[2:0]     ), //o
-    .io_rx_msg_src       (msgInterface_8_io_rx_msg_src[5:0]      ), //o
-    .io_rx_msg_payload   (msgInterface_8_io_rx_msg_payload[127:0]), //o
-    .io_rx_msg_ack       (msgInterface_8_io_rx_msg_ack           ), //i
-    .io_route_wr         (msgInterface_8_io_route_wr             ), //i
-    .io_route_entry      (msgInterface_8_io_route_entry[2:0]     ), //i
-    .io_route_config     (msgInterface_8_io_route_config[15:0]   ), //i
-    .io_rxFifoAlmostFull (msgInterface_8_io_rxFifoAlmostFull     ), //o
-    .io_error_route_fail (msgInterface_8_io_error_route_fail     ), //o
-    .clk_core            (clk_core                               ), //i
-    .resetRaw            (resetRaw                               )  //i
+    .io_send_req               (seq_io_msgSend_send                    ), //i
+    .io_send_target            (seq_io_msgSend_target[5:0]             ), //i
+    .io_send_type              (seq_io_msgSend_msgType[2:0]            ), //i
+    .io_send_payload           (l1Sram_8_io_seqRdVec[127:0]            ), //i
+    .io_send_ack               (msgInterface_8_io_send_ack             ), //o
+    .io_send_busy              (msgInterface_8_io_send_busy            ), //o
+    .io_pllu_id                (6'h05                                  ), //i
+    .io_tx_valid_0             (msgInterface_8_io_tx_valid_0           ), //o
+    .io_tx_valid_1             (msgInterface_8_io_tx_valid_1           ), //o
+    .io_tx_valid_2             (msgInterface_8_io_tx_valid_2           ), //o
+    .io_tx_valid_3             (msgInterface_8_io_tx_valid_3           ), //o
+    .io_tx_data_0              (msgInterface_8_io_tx_data_0[143:0]     ), //o
+    .io_tx_data_1              (msgInterface_8_io_tx_data_1[143:0]     ), //o
+    .io_tx_data_2              (msgInterface_8_io_tx_data_2[143:0]     ), //o
+    .io_tx_data_3              (msgInterface_8_io_tx_data_3[143:0]     ), //o
+    .io_tx_ready_0             (io_txReady_0                           ), //i
+    .io_tx_ready_1             (io_txReady_1                           ), //i
+    .io_tx_ready_2             (io_txReady_2                           ), //i
+    .io_tx_ready_3             (io_txReady_3                           ), //i
+    .io_rx_valid_0             (io_rxValid_0                           ), //i
+    .io_rx_valid_1             (io_rxValid_1                           ), //i
+    .io_rx_valid_2             (io_rxValid_2                           ), //i
+    .io_rx_valid_3             (io_rxValid_3                           ), //i
+    .io_rx_data_0              (io_rxData_0[143:0]                     ), //i
+    .io_rx_data_1              (io_rxData_1[143:0]                     ), //i
+    .io_rx_data_2              (io_rxData_2[143:0]                     ), //i
+    .io_rx_data_3              (io_rxData_3[143:0]                     ), //i
+    .io_rx_ready_0             (msgInterface_8_io_rx_ready_0           ), //o
+    .io_rx_ready_1             (msgInterface_8_io_rx_ready_1           ), //o
+    .io_rx_ready_2             (msgInterface_8_io_rx_ready_2           ), //o
+    .io_rx_ready_3             (msgInterface_8_io_rx_ready_3           ), //o
+    .io_rx_msg_valid           (msgInterface_8_io_rx_msg_valid         ), //o
+    .io_rx_msg_type            (msgInterface_8_io_rx_msg_type[2:0]     ), //o
+    .io_rx_msg_src             (msgInterface_8_io_rx_msg_src[5:0]      ), //o
+    .io_rx_msg_payload         (msgInterface_8_io_rx_msg_payload[127:0]), //o
+    .io_rx_msg_ack             (msgInterface_8_io_rx_msg_ack           ), //i
+    .io_route_wr               (msgInterface_8_io_route_wr             ), //i
+    .io_route_entry            (msgInterface_8_io_route_entry[2:0]     ), //i
+    .io_route_config           (msgInterface_8_io_route_config[15:0]   ), //i
+    .io_rxFifoAlmostFull       (msgInterface_8_io_rxFifoAlmostFull     ), //o
+    .io_error_route_fail       (msgInterface_8_io_error_route_fail     ), //o
+    .clk_core                  (clk_core                               ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1              )  //i
   );
   assign seq_io_start = (io_start || debugRun);
   always @(*) begin
@@ -21992,8 +21072,8 @@ module PlluUnit_5 (
   assign io_busy = (! seq_io_halted);
   assign io_halted = seq_io_halted;
   assign io_error = errorReg;
-  always @(posedge clk_core or posedge resetRaw) begin
-    if(resetRaw) begin
+  always @(posedge clk_core) begin
+    if(syncResetArea_syncReset_1) begin
       fbMacIn <= 128'h0;
       fbVecIn <= 128'h0;
       fbLutIn <= 128'h0;
@@ -22150,7 +21230,7 @@ module PlluUnit_4 (
   input  wire          io_start,
   input  wire          io_stop,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
 
   wire                seq_io_start;
@@ -22429,189 +21509,189 @@ module PlluUnit_4 (
   assign _zz_dbgRdData_17 = seq_io_debugRegs_15;
   assign _zz_iramAddrReg = io_debugWrData;
   Sequencer seq (
-    .io_start                (seq_io_start                      ), //i
-    .io_stop                 (io_stop                           ), //i
-    .io_halted               (seq_io_halted                     ), //o
-    .io_stalled              (seq_io_stalled                    ), //o
-    .io_stallType            (seq_io_stallType[2:0]             ), //o
-    .io_errorIllegalInst     (seq_io_errorIllegalInst           ), //o
-    .io_iramWr               (seq_io_iramWr                     ), //i
-    .io_iramWrAddr           (seq_io_iramWrAddr[6:0]            ), //i
-    .io_iramWrData           (seq_io_iramWrData[31:0]           ), //i
-    .io_debugPc              (seq_io_debugPc[6:0]               ), //o
-    .io_debugRegs_0          (seq_io_debugRegs_0[15:0]          ), //o
-    .io_debugRegs_1          (seq_io_debugRegs_1[15:0]          ), //o
-    .io_debugRegs_2          (seq_io_debugRegs_2[15:0]          ), //o
-    .io_debugRegs_3          (seq_io_debugRegs_3[15:0]          ), //o
-    .io_debugRegs_4          (seq_io_debugRegs_4[15:0]          ), //o
-    .io_debugRegs_5          (seq_io_debugRegs_5[15:0]          ), //o
-    .io_debugRegs_6          (seq_io_debugRegs_6[15:0]          ), //o
-    .io_debugRegs_7          (seq_io_debugRegs_7[15:0]          ), //o
-    .io_debugRegs_8          (seq_io_debugRegs_8[15:0]          ), //o
-    .io_debugRegs_9          (seq_io_debugRegs_9[15:0]          ), //o
-    .io_debugRegs_10         (seq_io_debugRegs_10[15:0]         ), //o
-    .io_debugRegs_11         (seq_io_debugRegs_11[15:0]         ), //o
-    .io_debugRegs_12         (seq_io_debugRegs_12[15:0]         ), //o
-    .io_debugRegs_13         (seq_io_debugRegs_13[15:0]         ), //o
-    .io_debugRegs_14         (seq_io_debugRegs_14[15:0]         ), //o
-    .io_debugRegs_15         (seq_io_debugRegs_15[15:0]         ), //o
-    .io_mac_start            (seq_io_mac_start                  ), //o
-    .io_mac_mode             (seq_io_mac_mode[1:0]              ), //o
-    .io_mac_accum            (seq_io_mac_accum                  ), //o
-    .io_mac_outputMode       (seq_io_mac_outputMode             ), //o
-    .io_mac_weightAddr       (seq_io_mac_weightAddr[15:0]       ), //o
-    .io_mac_inputAddr        (seq_io_mac_inputAddr[15:0]        ), //o
-    .io_mac_kCount           (seq_io_mac_kCount[13:0]           ), //o
-    .io_mac_scaleLoad        (seq_io_mac_scaleLoad              ), //o
-    .io_mac_scaleAddr        (seq_io_mac_scaleAddr[15:0]        ), //o
-    .io_mac_done             (macArray_io_done                  ), //i
-    .io_mac_busy             (macArray_io_busy                  ), //i
-    .io_vec_start            (seq_io_vec_start                  ), //o
-    .io_vec_opcode           (seq_io_vec_opcode[3:0]            ), //o
-    .io_vec_laneMask         (seq_io_vec_laneMask[7:0]          ), //o
-    .io_vec_outAddr          (seq_io_vec_outAddr[15:0]          ), //o
-    .io_vec_aAddr            (seq_io_vec_aAddr[15:0]            ), //o
-    .io_vec_bAddr            (seq_io_vec_bAddr[15:0]            ), //o
-    .io_vec_done             (vecAlu_8_io_done                  ), //i
-    .io_vec_busy             (vecAlu_8_io_busy                  ), //i
-    .io_lut_exec             (seq_io_lut_exec                   ), //o
-    .io_lut_load             (seq_io_lut_load                   ), //o
-    .io_lut_inAddr           (seq_io_lut_inAddr[15:0]           ), //o
-    .io_lut_outAddr          (seq_io_lut_outAddr[15:0]          ), //o
-    .io_lut_count            (seq_io_lut_count[7:0]             ), //o
-    .io_lut_loadAddr         (seq_io_lut_loadAddr[15:0]         ), //o
-    .io_lut_loadCount        (seq_io_lut_loadCount[7:0]         ), //o
-    .io_lut_done             (lutUnit_8_io_exec_done            ), //i
-    .io_reduce_start         (seq_io_reduce_start               ), //o
-    .io_reduce_op            (seq_io_reduce_op[2:0]             ), //o
-    .io_reduce_length        (seq_io_reduce_length[3:0]         ), //o
-    .io_reduce_srcAddr       (seq_io_reduce_srcAddr[15:0]       ), //o
-    .io_reduce_dstReg        (seq_io_reduce_dstReg[3:0]         ), //o
-    .io_reduce_result        (reduceUnit_8_io_result[31:0]      ), //i
-    .io_reduce_done          (reduceUnit_8_io_done              ), //i
-    .io_pq_push              (seq_io_pq_push                    ), //o
-    .io_pq_pop               (seq_io_pq_pop                     ), //o
-    .io_pq_reset             (seq_io_pq_reset                   ), //o
-    .io_pq_pushAddr          (seq_io_pq_pushAddr[15:0]          ), //o
-    .io_pq_pushIndex         (seq_io_pq_pushIndex[15:0]         ), //o
-    .io_pq_resetK            (seq_io_pq_resetK[2:0]             ), //o
-    .io_pq_popValue          (priorityQueue_8_io_pop_value[15:0]), //i
-    .io_pq_popIndex          (priorityQueue_8_io_pop_index[15:0]), //i
-    .io_pq_done              (priorityQueue_8_io_done           ), //i
-    .io_dma_req              (seq_io_dma_req                    ), //o
-    .io_dma_req2d            (seq_io_dma_req2d                  ), //o
-    .io_dma_waitDma          (seq_io_dma_waitDma                ), //o
-    .io_dma_swap             (seq_io_dma_swap                   ), //o
-    .io_dma_srcOffset        (seq_io_dma_srcOffset[15:0]        ), //o
-    .io_dma_dstAddr          (seq_io_dma_dstAddr[15:0]          ), //o
-    .io_dma_length           (seq_io_dma_length[9:0]            ), //o
-    .io_dma_baseSel          (seq_io_dma_baseSel[1:0]           ), //o
-    .io_dma_direction        (seq_io_dma_direction[1:0]         ), //o
-    .io_dma_dst2dVal         (seq_io_dma_dst2dVal[15:0]         ), //o
-    .io_dma_imm2d            (seq_io_dma_imm2d[13:0]            ), //o
-    .io_dma_done             (io_dmaDone                        ), //i
-    .io_l1_readWord          (seq_io_l1_readWord                ), //o
-    .io_l1_writeWord         (seq_io_l1_writeWord               ), //o
-    .io_l1_readVec           (seq_io_l1_readVec                 ), //o
-    .io_l1_writeVec          (seq_io_l1_writeVec                ), //o
-    .io_l1_addr              (seq_io_l1_addr[15:0]              ), //o
-    .io_l1_wdata             (seq_io_l1_wdata[15:0]             ), //o
-    .io_l1_rdata             (seq_io_l1_rdata[15:0]             ), //i
-    .io_l1_vecData           (seq_io_l1_vecData[15:0]           ), //i
-    .io_l1_vecRd128          (l1Sram_8_io_seqRdVec[127:0]       ), //i
-    .io_l1_vecWr128          (seq_io_l1_vecWr128[127:0]         ), //o
-    .io_l1_seqGrant          (l1Sram_8_io_seqGrant              ), //i
-    .io_sync_waitDone        (seq_io_sync_waitDone              ), //o
-    .io_sync_waitDoneMask    (seq_io_sync_waitDoneMask[3:0]     ), //o
-    .io_sync_waitMsg         (seq_io_sync_waitMsg               ), //o
-    .io_sync_waitMsgType     (seq_io_sync_waitMsgType[2:0]      ), //o
-    .io_sync_barrier         (seq_io_sync_barrier               ), //o
-    .io_sync_barrierImm      (seq_io_sync_barrierImm[13:0]      ), //o
-    .io_sync_msgArrived      (msgInterface_8_io_rx_msg_valid    ), //i
-    .io_sync_barrierReleased (io_barrierDone                    ), //i
-    .io_sync_computeDone     (computeDoneBits[3:0]              ), //i
-    .io_msgSend_send         (seq_io_msgSend_send               ), //o
-    .io_msgSend_srcAddr      (seq_io_msgSend_srcAddr[15:0]      ), //o
-    .io_msgSend_length       (seq_io_msgSend_length[15:0]       ), //o
-    .io_msgSend_target       (seq_io_msgSend_target[5:0]        ), //o
-    .io_msgSend_msgType      (seq_io_msgSend_msgType[2:0]       ), //o
-    .io_msgSend_success      (msgInterface_8_io_send_ack        ), //i
-    .io_msgSend_done         (msgInterface_8_io_send_ack        ), //i
-    .io_config_setRoute      (seq_io_config_setRoute            ), //o
-    .io_config_setLut        (seq_io_config_setLut              ), //o
-    .io_config_setPrec       (seq_io_config_setPrec             ), //o
-    .io_config_configMsg     (seq_io_config_configMsg           ), //o
-    .io_config_macSetScale   (seq_io_config_macSetScale         ), //o
-    .io_config_routeVal      (seq_io_config_routeVal[7:0]       ), //o
-    .io_config_lutAddr       (seq_io_config_lutAddr[15:0]       ), //o
-    .io_config_lutCount      (seq_io_config_lutCount[13:0]      ), //o
-    .io_config_precVal       (seq_io_config_precVal[1:0]        ), //o
-    .io_config_msgConfig     (seq_io_config_msgConfig[15:0]     ), //o
-    .io_config_msgEntry      (seq_io_config_msgEntry[2:0]       ), //o
-    .io_config_scaleAddr     (seq_io_config_scaleAddr[15:0]     ), //o
-    .io_l2_req               (seq_io_l2_req                     ), //o
-    .io_l2_wr                (seq_io_l2_wr                      ), //o
-    .io_l2_addr              (seq_io_l2_addr[22:0]              ), //o
-    .io_l2_wrData            (seq_io_l2_wrData[127:0]           ), //o
-    .io_l2_rdData            (io_l2RdData[127:0]                ), //i
-    .io_l2_done              (io_l2Done                         ), //i
-    .clk_core                (clk_core                          ), //i
-    .resetRaw                (resetRaw                          )  //i
+    .io_start                  (seq_io_start                      ), //i
+    .io_stop                   (io_stop                           ), //i
+    .io_halted                 (seq_io_halted                     ), //o
+    .io_stalled                (seq_io_stalled                    ), //o
+    .io_stallType              (seq_io_stallType[2:0]             ), //o
+    .io_errorIllegalInst       (seq_io_errorIllegalInst           ), //o
+    .io_iramWr                 (seq_io_iramWr                     ), //i
+    .io_iramWrAddr             (seq_io_iramWrAddr[6:0]            ), //i
+    .io_iramWrData             (seq_io_iramWrData[31:0]           ), //i
+    .io_debugPc                (seq_io_debugPc[6:0]               ), //o
+    .io_debugRegs_0            (seq_io_debugRegs_0[15:0]          ), //o
+    .io_debugRegs_1            (seq_io_debugRegs_1[15:0]          ), //o
+    .io_debugRegs_2            (seq_io_debugRegs_2[15:0]          ), //o
+    .io_debugRegs_3            (seq_io_debugRegs_3[15:0]          ), //o
+    .io_debugRegs_4            (seq_io_debugRegs_4[15:0]          ), //o
+    .io_debugRegs_5            (seq_io_debugRegs_5[15:0]          ), //o
+    .io_debugRegs_6            (seq_io_debugRegs_6[15:0]          ), //o
+    .io_debugRegs_7            (seq_io_debugRegs_7[15:0]          ), //o
+    .io_debugRegs_8            (seq_io_debugRegs_8[15:0]          ), //o
+    .io_debugRegs_9            (seq_io_debugRegs_9[15:0]          ), //o
+    .io_debugRegs_10           (seq_io_debugRegs_10[15:0]         ), //o
+    .io_debugRegs_11           (seq_io_debugRegs_11[15:0]         ), //o
+    .io_debugRegs_12           (seq_io_debugRegs_12[15:0]         ), //o
+    .io_debugRegs_13           (seq_io_debugRegs_13[15:0]         ), //o
+    .io_debugRegs_14           (seq_io_debugRegs_14[15:0]         ), //o
+    .io_debugRegs_15           (seq_io_debugRegs_15[15:0]         ), //o
+    .io_mac_start              (seq_io_mac_start                  ), //o
+    .io_mac_mode               (seq_io_mac_mode[1:0]              ), //o
+    .io_mac_accum              (seq_io_mac_accum                  ), //o
+    .io_mac_outputMode         (seq_io_mac_outputMode             ), //o
+    .io_mac_weightAddr         (seq_io_mac_weightAddr[15:0]       ), //o
+    .io_mac_inputAddr          (seq_io_mac_inputAddr[15:0]        ), //o
+    .io_mac_kCount             (seq_io_mac_kCount[13:0]           ), //o
+    .io_mac_scaleLoad          (seq_io_mac_scaleLoad              ), //o
+    .io_mac_scaleAddr          (seq_io_mac_scaleAddr[15:0]        ), //o
+    .io_mac_done               (macArray_io_done                  ), //i
+    .io_mac_busy               (macArray_io_busy                  ), //i
+    .io_vec_start              (seq_io_vec_start                  ), //o
+    .io_vec_opcode             (seq_io_vec_opcode[3:0]            ), //o
+    .io_vec_laneMask           (seq_io_vec_laneMask[7:0]          ), //o
+    .io_vec_outAddr            (seq_io_vec_outAddr[15:0]          ), //o
+    .io_vec_aAddr              (seq_io_vec_aAddr[15:0]            ), //o
+    .io_vec_bAddr              (seq_io_vec_bAddr[15:0]            ), //o
+    .io_vec_done               (vecAlu_8_io_done                  ), //i
+    .io_vec_busy               (vecAlu_8_io_busy                  ), //i
+    .io_lut_exec               (seq_io_lut_exec                   ), //o
+    .io_lut_load               (seq_io_lut_load                   ), //o
+    .io_lut_inAddr             (seq_io_lut_inAddr[15:0]           ), //o
+    .io_lut_outAddr            (seq_io_lut_outAddr[15:0]          ), //o
+    .io_lut_count              (seq_io_lut_count[7:0]             ), //o
+    .io_lut_loadAddr           (seq_io_lut_loadAddr[15:0]         ), //o
+    .io_lut_loadCount          (seq_io_lut_loadCount[7:0]         ), //o
+    .io_lut_done               (lutUnit_8_io_exec_done            ), //i
+    .io_reduce_start           (seq_io_reduce_start               ), //o
+    .io_reduce_op              (seq_io_reduce_op[2:0]             ), //o
+    .io_reduce_length          (seq_io_reduce_length[3:0]         ), //o
+    .io_reduce_srcAddr         (seq_io_reduce_srcAddr[15:0]       ), //o
+    .io_reduce_dstReg          (seq_io_reduce_dstReg[3:0]         ), //o
+    .io_reduce_result          (reduceUnit_8_io_result[31:0]      ), //i
+    .io_reduce_done            (reduceUnit_8_io_done              ), //i
+    .io_pq_push                (seq_io_pq_push                    ), //o
+    .io_pq_pop                 (seq_io_pq_pop                     ), //o
+    .io_pq_reset               (seq_io_pq_reset                   ), //o
+    .io_pq_pushAddr            (seq_io_pq_pushAddr[15:0]          ), //o
+    .io_pq_pushIndex           (seq_io_pq_pushIndex[15:0]         ), //o
+    .io_pq_resetK              (seq_io_pq_resetK[2:0]             ), //o
+    .io_pq_popValue            (priorityQueue_8_io_pop_value[15:0]), //i
+    .io_pq_popIndex            (priorityQueue_8_io_pop_index[15:0]), //i
+    .io_pq_done                (priorityQueue_8_io_done           ), //i
+    .io_dma_req                (seq_io_dma_req                    ), //o
+    .io_dma_req2d              (seq_io_dma_req2d                  ), //o
+    .io_dma_waitDma            (seq_io_dma_waitDma                ), //o
+    .io_dma_swap               (seq_io_dma_swap                   ), //o
+    .io_dma_srcOffset          (seq_io_dma_srcOffset[15:0]        ), //o
+    .io_dma_dstAddr            (seq_io_dma_dstAddr[15:0]          ), //o
+    .io_dma_length             (seq_io_dma_length[9:0]            ), //o
+    .io_dma_baseSel            (seq_io_dma_baseSel[1:0]           ), //o
+    .io_dma_direction          (seq_io_dma_direction[1:0]         ), //o
+    .io_dma_dst2dVal           (seq_io_dma_dst2dVal[15:0]         ), //o
+    .io_dma_imm2d              (seq_io_dma_imm2d[13:0]            ), //o
+    .io_dma_done               (io_dmaDone                        ), //i
+    .io_l1_readWord            (seq_io_l1_readWord                ), //o
+    .io_l1_writeWord           (seq_io_l1_writeWord               ), //o
+    .io_l1_readVec             (seq_io_l1_readVec                 ), //o
+    .io_l1_writeVec            (seq_io_l1_writeVec                ), //o
+    .io_l1_addr                (seq_io_l1_addr[15:0]              ), //o
+    .io_l1_wdata               (seq_io_l1_wdata[15:0]             ), //o
+    .io_l1_rdata               (seq_io_l1_rdata[15:0]             ), //i
+    .io_l1_vecData             (seq_io_l1_vecData[15:0]           ), //i
+    .io_l1_vecRd128            (l1Sram_8_io_seqRdVec[127:0]       ), //i
+    .io_l1_vecWr128            (seq_io_l1_vecWr128[127:0]         ), //o
+    .io_l1_seqGrant            (l1Sram_8_io_seqGrant              ), //i
+    .io_sync_waitDone          (seq_io_sync_waitDone              ), //o
+    .io_sync_waitDoneMask      (seq_io_sync_waitDoneMask[3:0]     ), //o
+    .io_sync_waitMsg           (seq_io_sync_waitMsg               ), //o
+    .io_sync_waitMsgType       (seq_io_sync_waitMsgType[2:0]      ), //o
+    .io_sync_barrier           (seq_io_sync_barrier               ), //o
+    .io_sync_barrierImm        (seq_io_sync_barrierImm[13:0]      ), //o
+    .io_sync_msgArrived        (msgInterface_8_io_rx_msg_valid    ), //i
+    .io_sync_barrierReleased   (io_barrierDone                    ), //i
+    .io_sync_computeDone       (computeDoneBits[3:0]              ), //i
+    .io_msgSend_send           (seq_io_msgSend_send               ), //o
+    .io_msgSend_srcAddr        (seq_io_msgSend_srcAddr[15:0]      ), //o
+    .io_msgSend_length         (seq_io_msgSend_length[15:0]       ), //o
+    .io_msgSend_target         (seq_io_msgSend_target[5:0]        ), //o
+    .io_msgSend_msgType        (seq_io_msgSend_msgType[2:0]       ), //o
+    .io_msgSend_success        (msgInterface_8_io_send_ack        ), //i
+    .io_msgSend_done           (msgInterface_8_io_send_ack        ), //i
+    .io_config_setRoute        (seq_io_config_setRoute            ), //o
+    .io_config_setLut          (seq_io_config_setLut              ), //o
+    .io_config_setPrec         (seq_io_config_setPrec             ), //o
+    .io_config_configMsg       (seq_io_config_configMsg           ), //o
+    .io_config_macSetScale     (seq_io_config_macSetScale         ), //o
+    .io_config_routeVal        (seq_io_config_routeVal[7:0]       ), //o
+    .io_config_lutAddr         (seq_io_config_lutAddr[15:0]       ), //o
+    .io_config_lutCount        (seq_io_config_lutCount[13:0]      ), //o
+    .io_config_precVal         (seq_io_config_precVal[1:0]        ), //o
+    .io_config_msgConfig       (seq_io_config_msgConfig[15:0]     ), //o
+    .io_config_msgEntry        (seq_io_config_msgEntry[2:0]       ), //o
+    .io_config_scaleAddr       (seq_io_config_scaleAddr[15:0]     ), //o
+    .io_l2_req                 (seq_io_l2_req                     ), //o
+    .io_l2_wr                  (seq_io_l2_wr                      ), //o
+    .io_l2_addr                (seq_io_l2_addr[22:0]              ), //o
+    .io_l2_wrData              (seq_io_l2_wrData[127:0]           ), //o
+    .io_l2_rdData              (io_l2RdData[127:0]                ), //i
+    .io_l2_done                (io_l2Done                         ), //i
+    .clk_core                  (clk_core                          ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1         )  //i
   );
   MacArrayWrapper macArray (
-    .io_start       (seq_io_mac_start              ), //i
-    .io_mode        (seq_io_mac_mode[1:0]          ), //i
-    .io_accum       (seq_io_mac_accum              ), //i
-    .io_output_mode (seq_io_mac_outputMode         ), //i
-    .io_weights     (macArray_io_weights[255:0]    ), //i
-    .io_activations (l1Sram_8_io_macRdData[127:0]  ), //i
-    .io_scale_data  (l1Sram_8_io_macRdData[127:0]  ), //i
-    .io_scale_load  (seq_io_mac_scaleLoad          ), //i
-    .io_kCount      (seq_io_mac_kCount[13:0]       ), //i
-    .io_weightWr    (1'b0                          ), //i
-    .io_done        (macArray_io_done              ), //o
-    .io_busy        (macArray_io_busy              ), //o
-    .io_result_raw  (macArray_io_result_raw[255:0] ), //o
-    .io_result_fp16 (macArray_io_result_fp16[127:0]), //o
-    .clk_core       (clk_core                      ), //i
-    .resetRaw       (resetRaw                      )  //i
+    .io_start                  (seq_io_mac_start              ), //i
+    .io_mode                   (seq_io_mac_mode[1:0]          ), //i
+    .io_accum                  (seq_io_mac_accum              ), //i
+    .io_output_mode            (seq_io_mac_outputMode         ), //i
+    .io_weights                (macArray_io_weights[255:0]    ), //i
+    .io_activations            (l1Sram_8_io_macRdData[127:0]  ), //i
+    .io_scale_data             (l1Sram_8_io_macRdData[127:0]  ), //i
+    .io_scale_load             (seq_io_mac_scaleLoad          ), //i
+    .io_kCount                 (seq_io_mac_kCount[13:0]       ), //i
+    .io_weightWr               (1'b0                          ), //i
+    .io_done                   (macArray_io_done              ), //o
+    .io_busy                   (macArray_io_busy              ), //o
+    .io_result_raw             (macArray_io_result_raw[255:0] ), //o
+    .io_result_fp16            (macArray_io_result_fp16[127:0]), //o
+    .clk_core                  (clk_core                      ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1     )  //i
   );
   VecAlu vecAlu_8 (
-    .io_start     (seq_io_vec_start            ), //i
-    .io_opcode    (seq_io_vec_opcode[3:0]      ), //i
-    .io_lane_mask (seq_io_vec_laneMask[7:0]    ), //i
-    .io_a_data    (fbVecIn[127:0]              ), //i
-    .io_b_data    (l1Sram_8_io_macRdData[127:0]), //i
-    .io_done      (vecAlu_8_io_done            ), //o
-    .io_busy      (vecAlu_8_io_busy            ), //o
-    .io_result    (vecAlu_8_io_result[127:0]   ), //o
-    .clk_core     (clk_core                    ), //i
-    .resetRaw     (resetRaw                    )  //i
+    .io_start                  (seq_io_vec_start            ), //i
+    .io_opcode                 (seq_io_vec_opcode[3:0]      ), //i
+    .io_lane_mask              (seq_io_vec_laneMask[7:0]    ), //i
+    .io_a_data                 (fbVecIn[127:0]              ), //i
+    .io_b_data                 (l1Sram_8_io_macRdData[127:0]), //i
+    .io_done                   (vecAlu_8_io_done            ), //o
+    .io_busy                   (vecAlu_8_io_busy            ), //o
+    .io_result                 (vecAlu_8_io_result[127:0]   ), //o
+    .clk_core                  (clk_core                    ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1   )  //i
   );
   LutUnit lutUnit_8 (
-    .io_load_en   (lutUnit_8_io_load_en        ), //i
-    .io_load_addr (lutUnit_8_io_load_addr[7:0] ), //i
-    .io_load_data (lutUnit_8_io_load_data[15:0]), //i
-    .io_range_min (lutRangeMin[15:0]           ), //i
-    .io_range_max (lutRangeMax[15:0]           ), //i
-    .io_range_inv (lutRangeInv[15:0]           ), //i
-    .io_exec_en   (seq_io_lut_exec             ), //i
-    .io_exec_in   (lutUnit_8_io_exec_in[15:0]  ), //i
-    .io_exec_done (lutUnit_8_io_exec_done      ), //o
-    .io_exec_out  (lutUnit_8_io_exec_out[15:0] ), //o
-    .clk_core     (clk_core                    ), //i
-    .resetRaw     (resetRaw                    )  //i
+    .io_load_en                (lutUnit_8_io_load_en        ), //i
+    .io_load_addr              (lutUnit_8_io_load_addr[7:0] ), //i
+    .io_load_data              (lutUnit_8_io_load_data[15:0]), //i
+    .io_range_min              (lutRangeMin[15:0]           ), //i
+    .io_range_max              (lutRangeMax[15:0]           ), //i
+    .io_range_inv              (lutRangeInv[15:0]           ), //i
+    .io_exec_en                (seq_io_lut_exec             ), //i
+    .io_exec_in                (lutUnit_8_io_exec_in[15:0]  ), //i
+    .io_exec_done              (lutUnit_8_io_exec_done      ), //o
+    .io_exec_out               (lutUnit_8_io_exec_out[15:0] ), //o
+    .clk_core                  (clk_core                    ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1   )  //i
   );
   ReduceUnit reduceUnit_8 (
-    .io_start      (seq_io_reduce_start              ), //i
-    .io_op         (seq_io_reduce_op[2:0]            ), //i
-    .io_length     (seq_io_reduce_length[3:0]        ), //i
-    .io_in_data    (fbReduceIn[127:0]                ), //i
-    .io_done       (reduceUnit_8_io_done             ), //o
-    .io_result     (reduceUnit_8_io_result[31:0]     ), //o
-    .io_prefix_out (reduceUnit_8_io_prefix_out[127:0]), //o
-    .clk_core      (clk_core                         ), //i
-    .resetRaw      (resetRaw                         )  //i
+    .io_start                  (seq_io_reduce_start              ), //i
+    .io_op                     (seq_io_reduce_op[2:0]            ), //i
+    .io_length                 (seq_io_reduce_length[3:0]        ), //i
+    .io_in_data                (fbReduceIn[127:0]                ), //i
+    .io_done                   (reduceUnit_8_io_done             ), //o
+    .io_result                 (reduceUnit_8_io_result[31:0]     ), //o
+    .io_prefix_out             (reduceUnit_8_io_prefix_out[127:0]), //o
+    .clk_core                  (clk_core                         ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1        )  //i
   );
   FeedbackMux feedbackMux_8 (
     .io_config     (feedbackConfig[7:0]              ), //i
@@ -22625,94 +21705,94 @@ module PlluUnit_4 (
     .io_reduce_in  (feedbackMux_8_io_reduce_in[127:0])  //o
   );
   PriorityQueue priorityQueue_8 (
-    .io_push       (seq_io_pq_push                     ), //i
-    .io_pop        (seq_io_pq_pop                      ), //i
-    .io_reset_k    (seq_io_pq_reset                    ), //i
-    .io_push_value (priorityQueue_8_io_push_value[15:0]), //i
-    .io_push_index (priorityQueue_8_io_push_index[15:0]), //i
-    .io_k          (seq_io_pq_resetK[2:0]              ), //i
-    .io_pop_value  (priorityQueue_8_io_pop_value[15:0] ), //o
-    .io_pop_index  (priorityQueue_8_io_pop_index[15:0] ), //o
-    .io_empty      (priorityQueue_8_io_empty           ), //o
-    .io_full       (priorityQueue_8_io_full            ), //o
-    .io_done       (priorityQueue_8_io_done            ), //o
-    .clk_core      (clk_core                           ), //i
-    .resetRaw      (resetRaw                           )  //i
+    .io_push                   (seq_io_pq_push                     ), //i
+    .io_pop                    (seq_io_pq_pop                      ), //i
+    .io_reset_k                (seq_io_pq_reset                    ), //i
+    .io_push_value             (priorityQueue_8_io_push_value[15:0]), //i
+    .io_push_index             (priorityQueue_8_io_push_index[15:0]), //i
+    .io_k                      (seq_io_pq_resetK[2:0]              ), //i
+    .io_pop_value              (priorityQueue_8_io_pop_value[15:0] ), //o
+    .io_pop_index              (priorityQueue_8_io_pop_index[15:0] ), //o
+    .io_empty                  (priorityQueue_8_io_empty           ), //o
+    .io_full                   (priorityQueue_8_io_full            ), //o
+    .io_done                   (priorityQueue_8_io_done            ), //o
+    .clk_core                  (clk_core                           ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1          )  //i
   );
   L1Sram l1Sram_8 (
-    .io_slotCounter  (l1Sram_8_io_slotCounter[2:0]), //o
-    .io_swap         (seq_io_dma_swap             ), //i
-    .io_activeBuf    (l1Sram_8_io_activeBuf       ), //o
-    .io_macRdReq     (l1Sram_8_io_macRdReq        ), //i
-    .io_macRdAddr    (macAddrMux[14:0]            ), //i
-    .io_macRdData    (l1Sram_8_io_macRdData[127:0]), //o
-    .io_macGrant     (l1Sram_8_io_macGrant        ), //o
-    .io_dmaReq       (io_dmaL1Req                 ), //i
-    .io_dmaWr        (io_dmaL1Wr                  ), //i
-    .io_dmaAddr      (io_dmaL1Addr[14:0]          ), //i
-    .io_dmaWrData    (io_dmaL1WrData[127:0]       ), //i
-    .io_dmaRdData    (l1Sram_8_io_dmaRdData[127:0]), //o
-    .io_dmaGrant     (l1Sram_8_io_dmaGrant        ), //o
-    .io_seqRdReq     (l1Sram_8_io_seqRdReq        ), //i
-    .io_seqWrReq     (seq_io_l1_writeWord         ), //i
-    .io_seqWrVec     (seq_io_l1_writeVec          ), //i
-    .io_seqAddr      (l1Sram_8_io_seqAddr[14:0]   ), //i
-    .io_seqWrData    (l1Sram_8_io_seqWrData[15:0] ), //i
-    .io_seqWrVecData (seq_io_l1_vecWr128[127:0]   ), //i
-    .io_seqRdData    (l1Sram_8_io_seqRdData[15:0] ), //o
-    .io_seqRdVec     (l1Sram_8_io_seqRdVec[127:0] ), //o
-    .io_seqGrant     (l1Sram_8_io_seqGrant        ), //o
-    .io_dbgRdReq     (l1Sram_8_io_dbgRdReq        ), //i
-    .io_dbgRdAddr    (l1Sram_8_io_dbgRdAddr[14:0] ), //i
-    .io_dbgRdData    (l1Sram_8_io_dbgRdData[127:0]), //o
-    .io_dbgGrant     (l1Sram_8_io_dbgGrant        ), //o
-    .clk_core        (clk_core                    ), //i
-    .resetRaw        (resetRaw                    )  //i
+    .io_slotCounter            (l1Sram_8_io_slotCounter[2:0]), //o
+    .io_swap                   (seq_io_dma_swap             ), //i
+    .io_activeBuf              (l1Sram_8_io_activeBuf       ), //o
+    .io_macRdReq               (l1Sram_8_io_macRdReq        ), //i
+    .io_macRdAddr              (macAddrMux[14:0]            ), //i
+    .io_macRdData              (l1Sram_8_io_macRdData[127:0]), //o
+    .io_macGrant               (l1Sram_8_io_macGrant        ), //o
+    .io_dmaReq                 (io_dmaL1Req                 ), //i
+    .io_dmaWr                  (io_dmaL1Wr                  ), //i
+    .io_dmaAddr                (io_dmaL1Addr[14:0]          ), //i
+    .io_dmaWrData              (io_dmaL1WrData[127:0]       ), //i
+    .io_dmaRdData              (l1Sram_8_io_dmaRdData[127:0]), //o
+    .io_dmaGrant               (l1Sram_8_io_dmaGrant        ), //o
+    .io_seqRdReq               (l1Sram_8_io_seqRdReq        ), //i
+    .io_seqWrReq               (seq_io_l1_writeWord         ), //i
+    .io_seqWrVec               (seq_io_l1_writeVec          ), //i
+    .io_seqAddr                (l1Sram_8_io_seqAddr[14:0]   ), //i
+    .io_seqWrData              (l1Sram_8_io_seqWrData[15:0] ), //i
+    .io_seqWrVecData           (seq_io_l1_vecWr128[127:0]   ), //i
+    .io_seqRdData              (l1Sram_8_io_seqRdData[15:0] ), //o
+    .io_seqRdVec               (l1Sram_8_io_seqRdVec[127:0] ), //o
+    .io_seqGrant               (l1Sram_8_io_seqGrant        ), //o
+    .io_dbgRdReq               (l1Sram_8_io_dbgRdReq        ), //i
+    .io_dbgRdAddr              (l1Sram_8_io_dbgRdAddr[14:0] ), //i
+    .io_dbgRdData              (l1Sram_8_io_dbgRdData[127:0]), //o
+    .io_dbgGrant               (l1Sram_8_io_dbgGrant        ), //o
+    .clk_core                  (clk_core                    ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1   )  //i
   );
   MsgInterface msgInterface_8 (
-    .io_send_req         (seq_io_msgSend_send                    ), //i
-    .io_send_target      (seq_io_msgSend_target[5:0]             ), //i
-    .io_send_type        (seq_io_msgSend_msgType[2:0]            ), //i
-    .io_send_payload     (l1Sram_8_io_seqRdVec[127:0]            ), //i
-    .io_send_ack         (msgInterface_8_io_send_ack             ), //o
-    .io_send_busy        (msgInterface_8_io_send_busy            ), //o
-    .io_pllu_id          (6'h04                                  ), //i
-    .io_tx_valid_0       (msgInterface_8_io_tx_valid_0           ), //o
-    .io_tx_valid_1       (msgInterface_8_io_tx_valid_1           ), //o
-    .io_tx_valid_2       (msgInterface_8_io_tx_valid_2           ), //o
-    .io_tx_valid_3       (msgInterface_8_io_tx_valid_3           ), //o
-    .io_tx_data_0        (msgInterface_8_io_tx_data_0[143:0]     ), //o
-    .io_tx_data_1        (msgInterface_8_io_tx_data_1[143:0]     ), //o
-    .io_tx_data_2        (msgInterface_8_io_tx_data_2[143:0]     ), //o
-    .io_tx_data_3        (msgInterface_8_io_tx_data_3[143:0]     ), //o
-    .io_tx_ready_0       (io_txReady_0                           ), //i
-    .io_tx_ready_1       (io_txReady_1                           ), //i
-    .io_tx_ready_2       (io_txReady_2                           ), //i
-    .io_tx_ready_3       (io_txReady_3                           ), //i
-    .io_rx_valid_0       (io_rxValid_0                           ), //i
-    .io_rx_valid_1       (io_rxValid_1                           ), //i
-    .io_rx_valid_2       (io_rxValid_2                           ), //i
-    .io_rx_valid_3       (io_rxValid_3                           ), //i
-    .io_rx_data_0        (io_rxData_0[143:0]                     ), //i
-    .io_rx_data_1        (io_rxData_1[143:0]                     ), //i
-    .io_rx_data_2        (io_rxData_2[143:0]                     ), //i
-    .io_rx_data_3        (io_rxData_3[143:0]                     ), //i
-    .io_rx_ready_0       (msgInterface_8_io_rx_ready_0           ), //o
-    .io_rx_ready_1       (msgInterface_8_io_rx_ready_1           ), //o
-    .io_rx_ready_2       (msgInterface_8_io_rx_ready_2           ), //o
-    .io_rx_ready_3       (msgInterface_8_io_rx_ready_3           ), //o
-    .io_rx_msg_valid     (msgInterface_8_io_rx_msg_valid         ), //o
-    .io_rx_msg_type      (msgInterface_8_io_rx_msg_type[2:0]     ), //o
-    .io_rx_msg_src       (msgInterface_8_io_rx_msg_src[5:0]      ), //o
-    .io_rx_msg_payload   (msgInterface_8_io_rx_msg_payload[127:0]), //o
-    .io_rx_msg_ack       (msgInterface_8_io_rx_msg_ack           ), //i
-    .io_route_wr         (msgInterface_8_io_route_wr             ), //i
-    .io_route_entry      (msgInterface_8_io_route_entry[2:0]     ), //i
-    .io_route_config     (msgInterface_8_io_route_config[15:0]   ), //i
-    .io_rxFifoAlmostFull (msgInterface_8_io_rxFifoAlmostFull     ), //o
-    .io_error_route_fail (msgInterface_8_io_error_route_fail     ), //o
-    .clk_core            (clk_core                               ), //i
-    .resetRaw            (resetRaw                               )  //i
+    .io_send_req               (seq_io_msgSend_send                    ), //i
+    .io_send_target            (seq_io_msgSend_target[5:0]             ), //i
+    .io_send_type              (seq_io_msgSend_msgType[2:0]            ), //i
+    .io_send_payload           (l1Sram_8_io_seqRdVec[127:0]            ), //i
+    .io_send_ack               (msgInterface_8_io_send_ack             ), //o
+    .io_send_busy              (msgInterface_8_io_send_busy            ), //o
+    .io_pllu_id                (6'h04                                  ), //i
+    .io_tx_valid_0             (msgInterface_8_io_tx_valid_0           ), //o
+    .io_tx_valid_1             (msgInterface_8_io_tx_valid_1           ), //o
+    .io_tx_valid_2             (msgInterface_8_io_tx_valid_2           ), //o
+    .io_tx_valid_3             (msgInterface_8_io_tx_valid_3           ), //o
+    .io_tx_data_0              (msgInterface_8_io_tx_data_0[143:0]     ), //o
+    .io_tx_data_1              (msgInterface_8_io_tx_data_1[143:0]     ), //o
+    .io_tx_data_2              (msgInterface_8_io_tx_data_2[143:0]     ), //o
+    .io_tx_data_3              (msgInterface_8_io_tx_data_3[143:0]     ), //o
+    .io_tx_ready_0             (io_txReady_0                           ), //i
+    .io_tx_ready_1             (io_txReady_1                           ), //i
+    .io_tx_ready_2             (io_txReady_2                           ), //i
+    .io_tx_ready_3             (io_txReady_3                           ), //i
+    .io_rx_valid_0             (io_rxValid_0                           ), //i
+    .io_rx_valid_1             (io_rxValid_1                           ), //i
+    .io_rx_valid_2             (io_rxValid_2                           ), //i
+    .io_rx_valid_3             (io_rxValid_3                           ), //i
+    .io_rx_data_0              (io_rxData_0[143:0]                     ), //i
+    .io_rx_data_1              (io_rxData_1[143:0]                     ), //i
+    .io_rx_data_2              (io_rxData_2[143:0]                     ), //i
+    .io_rx_data_3              (io_rxData_3[143:0]                     ), //i
+    .io_rx_ready_0             (msgInterface_8_io_rx_ready_0           ), //o
+    .io_rx_ready_1             (msgInterface_8_io_rx_ready_1           ), //o
+    .io_rx_ready_2             (msgInterface_8_io_rx_ready_2           ), //o
+    .io_rx_ready_3             (msgInterface_8_io_rx_ready_3           ), //o
+    .io_rx_msg_valid           (msgInterface_8_io_rx_msg_valid         ), //o
+    .io_rx_msg_type            (msgInterface_8_io_rx_msg_type[2:0]     ), //o
+    .io_rx_msg_src             (msgInterface_8_io_rx_msg_src[5:0]      ), //o
+    .io_rx_msg_payload         (msgInterface_8_io_rx_msg_payload[127:0]), //o
+    .io_rx_msg_ack             (msgInterface_8_io_rx_msg_ack           ), //i
+    .io_route_wr               (msgInterface_8_io_route_wr             ), //i
+    .io_route_entry            (msgInterface_8_io_route_entry[2:0]     ), //i
+    .io_route_config           (msgInterface_8_io_route_config[15:0]   ), //i
+    .io_rxFifoAlmostFull       (msgInterface_8_io_rxFifoAlmostFull     ), //o
+    .io_error_route_fail       (msgInterface_8_io_error_route_fail     ), //o
+    .clk_core                  (clk_core                               ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1              )  //i
   );
   assign seq_io_start = (io_start || debugRun);
   always @(*) begin
@@ -23061,8 +22141,8 @@ module PlluUnit_4 (
   assign io_busy = (! seq_io_halted);
   assign io_halted = seq_io_halted;
   assign io_error = errorReg;
-  always @(posedge clk_core or posedge resetRaw) begin
-    if(resetRaw) begin
+  always @(posedge clk_core) begin
+    if(syncResetArea_syncReset_1) begin
       fbMacIn <= 128'h0;
       fbVecIn <= 128'h0;
       fbLutIn <= 128'h0;
@@ -23219,7 +22299,7 @@ module PlluUnit_3 (
   input  wire          io_start,
   input  wire          io_stop,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
 
   wire                seq_io_start;
@@ -23498,189 +22578,189 @@ module PlluUnit_3 (
   assign _zz_dbgRdData_17 = seq_io_debugRegs_15;
   assign _zz_iramAddrReg = io_debugWrData;
   Sequencer seq (
-    .io_start                (seq_io_start                      ), //i
-    .io_stop                 (io_stop                           ), //i
-    .io_halted               (seq_io_halted                     ), //o
-    .io_stalled              (seq_io_stalled                    ), //o
-    .io_stallType            (seq_io_stallType[2:0]             ), //o
-    .io_errorIllegalInst     (seq_io_errorIllegalInst           ), //o
-    .io_iramWr               (seq_io_iramWr                     ), //i
-    .io_iramWrAddr           (seq_io_iramWrAddr[6:0]            ), //i
-    .io_iramWrData           (seq_io_iramWrData[31:0]           ), //i
-    .io_debugPc              (seq_io_debugPc[6:0]               ), //o
-    .io_debugRegs_0          (seq_io_debugRegs_0[15:0]          ), //o
-    .io_debugRegs_1          (seq_io_debugRegs_1[15:0]          ), //o
-    .io_debugRegs_2          (seq_io_debugRegs_2[15:0]          ), //o
-    .io_debugRegs_3          (seq_io_debugRegs_3[15:0]          ), //o
-    .io_debugRegs_4          (seq_io_debugRegs_4[15:0]          ), //o
-    .io_debugRegs_5          (seq_io_debugRegs_5[15:0]          ), //o
-    .io_debugRegs_6          (seq_io_debugRegs_6[15:0]          ), //o
-    .io_debugRegs_7          (seq_io_debugRegs_7[15:0]          ), //o
-    .io_debugRegs_8          (seq_io_debugRegs_8[15:0]          ), //o
-    .io_debugRegs_9          (seq_io_debugRegs_9[15:0]          ), //o
-    .io_debugRegs_10         (seq_io_debugRegs_10[15:0]         ), //o
-    .io_debugRegs_11         (seq_io_debugRegs_11[15:0]         ), //o
-    .io_debugRegs_12         (seq_io_debugRegs_12[15:0]         ), //o
-    .io_debugRegs_13         (seq_io_debugRegs_13[15:0]         ), //o
-    .io_debugRegs_14         (seq_io_debugRegs_14[15:0]         ), //o
-    .io_debugRegs_15         (seq_io_debugRegs_15[15:0]         ), //o
-    .io_mac_start            (seq_io_mac_start                  ), //o
-    .io_mac_mode             (seq_io_mac_mode[1:0]              ), //o
-    .io_mac_accum            (seq_io_mac_accum                  ), //o
-    .io_mac_outputMode       (seq_io_mac_outputMode             ), //o
-    .io_mac_weightAddr       (seq_io_mac_weightAddr[15:0]       ), //o
-    .io_mac_inputAddr        (seq_io_mac_inputAddr[15:0]        ), //o
-    .io_mac_kCount           (seq_io_mac_kCount[13:0]           ), //o
-    .io_mac_scaleLoad        (seq_io_mac_scaleLoad              ), //o
-    .io_mac_scaleAddr        (seq_io_mac_scaleAddr[15:0]        ), //o
-    .io_mac_done             (macArray_io_done                  ), //i
-    .io_mac_busy             (macArray_io_busy                  ), //i
-    .io_vec_start            (seq_io_vec_start                  ), //o
-    .io_vec_opcode           (seq_io_vec_opcode[3:0]            ), //o
-    .io_vec_laneMask         (seq_io_vec_laneMask[7:0]          ), //o
-    .io_vec_outAddr          (seq_io_vec_outAddr[15:0]          ), //o
-    .io_vec_aAddr            (seq_io_vec_aAddr[15:0]            ), //o
-    .io_vec_bAddr            (seq_io_vec_bAddr[15:0]            ), //o
-    .io_vec_done             (vecAlu_8_io_done                  ), //i
-    .io_vec_busy             (vecAlu_8_io_busy                  ), //i
-    .io_lut_exec             (seq_io_lut_exec                   ), //o
-    .io_lut_load             (seq_io_lut_load                   ), //o
-    .io_lut_inAddr           (seq_io_lut_inAddr[15:0]           ), //o
-    .io_lut_outAddr          (seq_io_lut_outAddr[15:0]          ), //o
-    .io_lut_count            (seq_io_lut_count[7:0]             ), //o
-    .io_lut_loadAddr         (seq_io_lut_loadAddr[15:0]         ), //o
-    .io_lut_loadCount        (seq_io_lut_loadCount[7:0]         ), //o
-    .io_lut_done             (lutUnit_8_io_exec_done            ), //i
-    .io_reduce_start         (seq_io_reduce_start               ), //o
-    .io_reduce_op            (seq_io_reduce_op[2:0]             ), //o
-    .io_reduce_length        (seq_io_reduce_length[3:0]         ), //o
-    .io_reduce_srcAddr       (seq_io_reduce_srcAddr[15:0]       ), //o
-    .io_reduce_dstReg        (seq_io_reduce_dstReg[3:0]         ), //o
-    .io_reduce_result        (reduceUnit_8_io_result[31:0]      ), //i
-    .io_reduce_done          (reduceUnit_8_io_done              ), //i
-    .io_pq_push              (seq_io_pq_push                    ), //o
-    .io_pq_pop               (seq_io_pq_pop                     ), //o
-    .io_pq_reset             (seq_io_pq_reset                   ), //o
-    .io_pq_pushAddr          (seq_io_pq_pushAddr[15:0]          ), //o
-    .io_pq_pushIndex         (seq_io_pq_pushIndex[15:0]         ), //o
-    .io_pq_resetK            (seq_io_pq_resetK[2:0]             ), //o
-    .io_pq_popValue          (priorityQueue_8_io_pop_value[15:0]), //i
-    .io_pq_popIndex          (priorityQueue_8_io_pop_index[15:0]), //i
-    .io_pq_done              (priorityQueue_8_io_done           ), //i
-    .io_dma_req              (seq_io_dma_req                    ), //o
-    .io_dma_req2d            (seq_io_dma_req2d                  ), //o
-    .io_dma_waitDma          (seq_io_dma_waitDma                ), //o
-    .io_dma_swap             (seq_io_dma_swap                   ), //o
-    .io_dma_srcOffset        (seq_io_dma_srcOffset[15:0]        ), //o
-    .io_dma_dstAddr          (seq_io_dma_dstAddr[15:0]          ), //o
-    .io_dma_length           (seq_io_dma_length[9:0]            ), //o
-    .io_dma_baseSel          (seq_io_dma_baseSel[1:0]           ), //o
-    .io_dma_direction        (seq_io_dma_direction[1:0]         ), //o
-    .io_dma_dst2dVal         (seq_io_dma_dst2dVal[15:0]         ), //o
-    .io_dma_imm2d            (seq_io_dma_imm2d[13:0]            ), //o
-    .io_dma_done             (io_dmaDone                        ), //i
-    .io_l1_readWord          (seq_io_l1_readWord                ), //o
-    .io_l1_writeWord         (seq_io_l1_writeWord               ), //o
-    .io_l1_readVec           (seq_io_l1_readVec                 ), //o
-    .io_l1_writeVec          (seq_io_l1_writeVec                ), //o
-    .io_l1_addr              (seq_io_l1_addr[15:0]              ), //o
-    .io_l1_wdata             (seq_io_l1_wdata[15:0]             ), //o
-    .io_l1_rdata             (seq_io_l1_rdata[15:0]             ), //i
-    .io_l1_vecData           (seq_io_l1_vecData[15:0]           ), //i
-    .io_l1_vecRd128          (l1Sram_8_io_seqRdVec[127:0]       ), //i
-    .io_l1_vecWr128          (seq_io_l1_vecWr128[127:0]         ), //o
-    .io_l1_seqGrant          (l1Sram_8_io_seqGrant              ), //i
-    .io_sync_waitDone        (seq_io_sync_waitDone              ), //o
-    .io_sync_waitDoneMask    (seq_io_sync_waitDoneMask[3:0]     ), //o
-    .io_sync_waitMsg         (seq_io_sync_waitMsg               ), //o
-    .io_sync_waitMsgType     (seq_io_sync_waitMsgType[2:0]      ), //o
-    .io_sync_barrier         (seq_io_sync_barrier               ), //o
-    .io_sync_barrierImm      (seq_io_sync_barrierImm[13:0]      ), //o
-    .io_sync_msgArrived      (msgInterface_8_io_rx_msg_valid    ), //i
-    .io_sync_barrierReleased (io_barrierDone                    ), //i
-    .io_sync_computeDone     (computeDoneBits[3:0]              ), //i
-    .io_msgSend_send         (seq_io_msgSend_send               ), //o
-    .io_msgSend_srcAddr      (seq_io_msgSend_srcAddr[15:0]      ), //o
-    .io_msgSend_length       (seq_io_msgSend_length[15:0]       ), //o
-    .io_msgSend_target       (seq_io_msgSend_target[5:0]        ), //o
-    .io_msgSend_msgType      (seq_io_msgSend_msgType[2:0]       ), //o
-    .io_msgSend_success      (msgInterface_8_io_send_ack        ), //i
-    .io_msgSend_done         (msgInterface_8_io_send_ack        ), //i
-    .io_config_setRoute      (seq_io_config_setRoute            ), //o
-    .io_config_setLut        (seq_io_config_setLut              ), //o
-    .io_config_setPrec       (seq_io_config_setPrec             ), //o
-    .io_config_configMsg     (seq_io_config_configMsg           ), //o
-    .io_config_macSetScale   (seq_io_config_macSetScale         ), //o
-    .io_config_routeVal      (seq_io_config_routeVal[7:0]       ), //o
-    .io_config_lutAddr       (seq_io_config_lutAddr[15:0]       ), //o
-    .io_config_lutCount      (seq_io_config_lutCount[13:0]      ), //o
-    .io_config_precVal       (seq_io_config_precVal[1:0]        ), //o
-    .io_config_msgConfig     (seq_io_config_msgConfig[15:0]     ), //o
-    .io_config_msgEntry      (seq_io_config_msgEntry[2:0]       ), //o
-    .io_config_scaleAddr     (seq_io_config_scaleAddr[15:0]     ), //o
-    .io_l2_req               (seq_io_l2_req                     ), //o
-    .io_l2_wr                (seq_io_l2_wr                      ), //o
-    .io_l2_addr              (seq_io_l2_addr[22:0]              ), //o
-    .io_l2_wrData            (seq_io_l2_wrData[127:0]           ), //o
-    .io_l2_rdData            (io_l2RdData[127:0]                ), //i
-    .io_l2_done              (io_l2Done                         ), //i
-    .clk_core                (clk_core                          ), //i
-    .resetRaw                (resetRaw                          )  //i
+    .io_start                  (seq_io_start                      ), //i
+    .io_stop                   (io_stop                           ), //i
+    .io_halted                 (seq_io_halted                     ), //o
+    .io_stalled                (seq_io_stalled                    ), //o
+    .io_stallType              (seq_io_stallType[2:0]             ), //o
+    .io_errorIllegalInst       (seq_io_errorIllegalInst           ), //o
+    .io_iramWr                 (seq_io_iramWr                     ), //i
+    .io_iramWrAddr             (seq_io_iramWrAddr[6:0]            ), //i
+    .io_iramWrData             (seq_io_iramWrData[31:0]           ), //i
+    .io_debugPc                (seq_io_debugPc[6:0]               ), //o
+    .io_debugRegs_0            (seq_io_debugRegs_0[15:0]          ), //o
+    .io_debugRegs_1            (seq_io_debugRegs_1[15:0]          ), //o
+    .io_debugRegs_2            (seq_io_debugRegs_2[15:0]          ), //o
+    .io_debugRegs_3            (seq_io_debugRegs_3[15:0]          ), //o
+    .io_debugRegs_4            (seq_io_debugRegs_4[15:0]          ), //o
+    .io_debugRegs_5            (seq_io_debugRegs_5[15:0]          ), //o
+    .io_debugRegs_6            (seq_io_debugRegs_6[15:0]          ), //o
+    .io_debugRegs_7            (seq_io_debugRegs_7[15:0]          ), //o
+    .io_debugRegs_8            (seq_io_debugRegs_8[15:0]          ), //o
+    .io_debugRegs_9            (seq_io_debugRegs_9[15:0]          ), //o
+    .io_debugRegs_10           (seq_io_debugRegs_10[15:0]         ), //o
+    .io_debugRegs_11           (seq_io_debugRegs_11[15:0]         ), //o
+    .io_debugRegs_12           (seq_io_debugRegs_12[15:0]         ), //o
+    .io_debugRegs_13           (seq_io_debugRegs_13[15:0]         ), //o
+    .io_debugRegs_14           (seq_io_debugRegs_14[15:0]         ), //o
+    .io_debugRegs_15           (seq_io_debugRegs_15[15:0]         ), //o
+    .io_mac_start              (seq_io_mac_start                  ), //o
+    .io_mac_mode               (seq_io_mac_mode[1:0]              ), //o
+    .io_mac_accum              (seq_io_mac_accum                  ), //o
+    .io_mac_outputMode         (seq_io_mac_outputMode             ), //o
+    .io_mac_weightAddr         (seq_io_mac_weightAddr[15:0]       ), //o
+    .io_mac_inputAddr          (seq_io_mac_inputAddr[15:0]        ), //o
+    .io_mac_kCount             (seq_io_mac_kCount[13:0]           ), //o
+    .io_mac_scaleLoad          (seq_io_mac_scaleLoad              ), //o
+    .io_mac_scaleAddr          (seq_io_mac_scaleAddr[15:0]        ), //o
+    .io_mac_done               (macArray_io_done                  ), //i
+    .io_mac_busy               (macArray_io_busy                  ), //i
+    .io_vec_start              (seq_io_vec_start                  ), //o
+    .io_vec_opcode             (seq_io_vec_opcode[3:0]            ), //o
+    .io_vec_laneMask           (seq_io_vec_laneMask[7:0]          ), //o
+    .io_vec_outAddr            (seq_io_vec_outAddr[15:0]          ), //o
+    .io_vec_aAddr              (seq_io_vec_aAddr[15:0]            ), //o
+    .io_vec_bAddr              (seq_io_vec_bAddr[15:0]            ), //o
+    .io_vec_done               (vecAlu_8_io_done                  ), //i
+    .io_vec_busy               (vecAlu_8_io_busy                  ), //i
+    .io_lut_exec               (seq_io_lut_exec                   ), //o
+    .io_lut_load               (seq_io_lut_load                   ), //o
+    .io_lut_inAddr             (seq_io_lut_inAddr[15:0]           ), //o
+    .io_lut_outAddr            (seq_io_lut_outAddr[15:0]          ), //o
+    .io_lut_count              (seq_io_lut_count[7:0]             ), //o
+    .io_lut_loadAddr           (seq_io_lut_loadAddr[15:0]         ), //o
+    .io_lut_loadCount          (seq_io_lut_loadCount[7:0]         ), //o
+    .io_lut_done               (lutUnit_8_io_exec_done            ), //i
+    .io_reduce_start           (seq_io_reduce_start               ), //o
+    .io_reduce_op              (seq_io_reduce_op[2:0]             ), //o
+    .io_reduce_length          (seq_io_reduce_length[3:0]         ), //o
+    .io_reduce_srcAddr         (seq_io_reduce_srcAddr[15:0]       ), //o
+    .io_reduce_dstReg          (seq_io_reduce_dstReg[3:0]         ), //o
+    .io_reduce_result          (reduceUnit_8_io_result[31:0]      ), //i
+    .io_reduce_done            (reduceUnit_8_io_done              ), //i
+    .io_pq_push                (seq_io_pq_push                    ), //o
+    .io_pq_pop                 (seq_io_pq_pop                     ), //o
+    .io_pq_reset               (seq_io_pq_reset                   ), //o
+    .io_pq_pushAddr            (seq_io_pq_pushAddr[15:0]          ), //o
+    .io_pq_pushIndex           (seq_io_pq_pushIndex[15:0]         ), //o
+    .io_pq_resetK              (seq_io_pq_resetK[2:0]             ), //o
+    .io_pq_popValue            (priorityQueue_8_io_pop_value[15:0]), //i
+    .io_pq_popIndex            (priorityQueue_8_io_pop_index[15:0]), //i
+    .io_pq_done                (priorityQueue_8_io_done           ), //i
+    .io_dma_req                (seq_io_dma_req                    ), //o
+    .io_dma_req2d              (seq_io_dma_req2d                  ), //o
+    .io_dma_waitDma            (seq_io_dma_waitDma                ), //o
+    .io_dma_swap               (seq_io_dma_swap                   ), //o
+    .io_dma_srcOffset          (seq_io_dma_srcOffset[15:0]        ), //o
+    .io_dma_dstAddr            (seq_io_dma_dstAddr[15:0]          ), //o
+    .io_dma_length             (seq_io_dma_length[9:0]            ), //o
+    .io_dma_baseSel            (seq_io_dma_baseSel[1:0]           ), //o
+    .io_dma_direction          (seq_io_dma_direction[1:0]         ), //o
+    .io_dma_dst2dVal           (seq_io_dma_dst2dVal[15:0]         ), //o
+    .io_dma_imm2d              (seq_io_dma_imm2d[13:0]            ), //o
+    .io_dma_done               (io_dmaDone                        ), //i
+    .io_l1_readWord            (seq_io_l1_readWord                ), //o
+    .io_l1_writeWord           (seq_io_l1_writeWord               ), //o
+    .io_l1_readVec             (seq_io_l1_readVec                 ), //o
+    .io_l1_writeVec            (seq_io_l1_writeVec                ), //o
+    .io_l1_addr                (seq_io_l1_addr[15:0]              ), //o
+    .io_l1_wdata               (seq_io_l1_wdata[15:0]             ), //o
+    .io_l1_rdata               (seq_io_l1_rdata[15:0]             ), //i
+    .io_l1_vecData             (seq_io_l1_vecData[15:0]           ), //i
+    .io_l1_vecRd128            (l1Sram_8_io_seqRdVec[127:0]       ), //i
+    .io_l1_vecWr128            (seq_io_l1_vecWr128[127:0]         ), //o
+    .io_l1_seqGrant            (l1Sram_8_io_seqGrant              ), //i
+    .io_sync_waitDone          (seq_io_sync_waitDone              ), //o
+    .io_sync_waitDoneMask      (seq_io_sync_waitDoneMask[3:0]     ), //o
+    .io_sync_waitMsg           (seq_io_sync_waitMsg               ), //o
+    .io_sync_waitMsgType       (seq_io_sync_waitMsgType[2:0]      ), //o
+    .io_sync_barrier           (seq_io_sync_barrier               ), //o
+    .io_sync_barrierImm        (seq_io_sync_barrierImm[13:0]      ), //o
+    .io_sync_msgArrived        (msgInterface_8_io_rx_msg_valid    ), //i
+    .io_sync_barrierReleased   (io_barrierDone                    ), //i
+    .io_sync_computeDone       (computeDoneBits[3:0]              ), //i
+    .io_msgSend_send           (seq_io_msgSend_send               ), //o
+    .io_msgSend_srcAddr        (seq_io_msgSend_srcAddr[15:0]      ), //o
+    .io_msgSend_length         (seq_io_msgSend_length[15:0]       ), //o
+    .io_msgSend_target         (seq_io_msgSend_target[5:0]        ), //o
+    .io_msgSend_msgType        (seq_io_msgSend_msgType[2:0]       ), //o
+    .io_msgSend_success        (msgInterface_8_io_send_ack        ), //i
+    .io_msgSend_done           (msgInterface_8_io_send_ack        ), //i
+    .io_config_setRoute        (seq_io_config_setRoute            ), //o
+    .io_config_setLut          (seq_io_config_setLut              ), //o
+    .io_config_setPrec         (seq_io_config_setPrec             ), //o
+    .io_config_configMsg       (seq_io_config_configMsg           ), //o
+    .io_config_macSetScale     (seq_io_config_macSetScale         ), //o
+    .io_config_routeVal        (seq_io_config_routeVal[7:0]       ), //o
+    .io_config_lutAddr         (seq_io_config_lutAddr[15:0]       ), //o
+    .io_config_lutCount        (seq_io_config_lutCount[13:0]      ), //o
+    .io_config_precVal         (seq_io_config_precVal[1:0]        ), //o
+    .io_config_msgConfig       (seq_io_config_msgConfig[15:0]     ), //o
+    .io_config_msgEntry        (seq_io_config_msgEntry[2:0]       ), //o
+    .io_config_scaleAddr       (seq_io_config_scaleAddr[15:0]     ), //o
+    .io_l2_req                 (seq_io_l2_req                     ), //o
+    .io_l2_wr                  (seq_io_l2_wr                      ), //o
+    .io_l2_addr                (seq_io_l2_addr[22:0]              ), //o
+    .io_l2_wrData              (seq_io_l2_wrData[127:0]           ), //o
+    .io_l2_rdData              (io_l2RdData[127:0]                ), //i
+    .io_l2_done                (io_l2Done                         ), //i
+    .clk_core                  (clk_core                          ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1         )  //i
   );
   MacArrayWrapper macArray (
-    .io_start       (seq_io_mac_start              ), //i
-    .io_mode        (seq_io_mac_mode[1:0]          ), //i
-    .io_accum       (seq_io_mac_accum              ), //i
-    .io_output_mode (seq_io_mac_outputMode         ), //i
-    .io_weights     (macArray_io_weights[255:0]    ), //i
-    .io_activations (l1Sram_8_io_macRdData[127:0]  ), //i
-    .io_scale_data  (l1Sram_8_io_macRdData[127:0]  ), //i
-    .io_scale_load  (seq_io_mac_scaleLoad          ), //i
-    .io_kCount      (seq_io_mac_kCount[13:0]       ), //i
-    .io_weightWr    (1'b0                          ), //i
-    .io_done        (macArray_io_done              ), //o
-    .io_busy        (macArray_io_busy              ), //o
-    .io_result_raw  (macArray_io_result_raw[255:0] ), //o
-    .io_result_fp16 (macArray_io_result_fp16[127:0]), //o
-    .clk_core       (clk_core                      ), //i
-    .resetRaw       (resetRaw                      )  //i
+    .io_start                  (seq_io_mac_start              ), //i
+    .io_mode                   (seq_io_mac_mode[1:0]          ), //i
+    .io_accum                  (seq_io_mac_accum              ), //i
+    .io_output_mode            (seq_io_mac_outputMode         ), //i
+    .io_weights                (macArray_io_weights[255:0]    ), //i
+    .io_activations            (l1Sram_8_io_macRdData[127:0]  ), //i
+    .io_scale_data             (l1Sram_8_io_macRdData[127:0]  ), //i
+    .io_scale_load             (seq_io_mac_scaleLoad          ), //i
+    .io_kCount                 (seq_io_mac_kCount[13:0]       ), //i
+    .io_weightWr               (1'b0                          ), //i
+    .io_done                   (macArray_io_done              ), //o
+    .io_busy                   (macArray_io_busy              ), //o
+    .io_result_raw             (macArray_io_result_raw[255:0] ), //o
+    .io_result_fp16            (macArray_io_result_fp16[127:0]), //o
+    .clk_core                  (clk_core                      ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1     )  //i
   );
   VecAlu vecAlu_8 (
-    .io_start     (seq_io_vec_start            ), //i
-    .io_opcode    (seq_io_vec_opcode[3:0]      ), //i
-    .io_lane_mask (seq_io_vec_laneMask[7:0]    ), //i
-    .io_a_data    (fbVecIn[127:0]              ), //i
-    .io_b_data    (l1Sram_8_io_macRdData[127:0]), //i
-    .io_done      (vecAlu_8_io_done            ), //o
-    .io_busy      (vecAlu_8_io_busy            ), //o
-    .io_result    (vecAlu_8_io_result[127:0]   ), //o
-    .clk_core     (clk_core                    ), //i
-    .resetRaw     (resetRaw                    )  //i
+    .io_start                  (seq_io_vec_start            ), //i
+    .io_opcode                 (seq_io_vec_opcode[3:0]      ), //i
+    .io_lane_mask              (seq_io_vec_laneMask[7:0]    ), //i
+    .io_a_data                 (fbVecIn[127:0]              ), //i
+    .io_b_data                 (l1Sram_8_io_macRdData[127:0]), //i
+    .io_done                   (vecAlu_8_io_done            ), //o
+    .io_busy                   (vecAlu_8_io_busy            ), //o
+    .io_result                 (vecAlu_8_io_result[127:0]   ), //o
+    .clk_core                  (clk_core                    ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1   )  //i
   );
   LutUnit lutUnit_8 (
-    .io_load_en   (lutUnit_8_io_load_en        ), //i
-    .io_load_addr (lutUnit_8_io_load_addr[7:0] ), //i
-    .io_load_data (lutUnit_8_io_load_data[15:0]), //i
-    .io_range_min (lutRangeMin[15:0]           ), //i
-    .io_range_max (lutRangeMax[15:0]           ), //i
-    .io_range_inv (lutRangeInv[15:0]           ), //i
-    .io_exec_en   (seq_io_lut_exec             ), //i
-    .io_exec_in   (lutUnit_8_io_exec_in[15:0]  ), //i
-    .io_exec_done (lutUnit_8_io_exec_done      ), //o
-    .io_exec_out  (lutUnit_8_io_exec_out[15:0] ), //o
-    .clk_core     (clk_core                    ), //i
-    .resetRaw     (resetRaw                    )  //i
+    .io_load_en                (lutUnit_8_io_load_en        ), //i
+    .io_load_addr              (lutUnit_8_io_load_addr[7:0] ), //i
+    .io_load_data              (lutUnit_8_io_load_data[15:0]), //i
+    .io_range_min              (lutRangeMin[15:0]           ), //i
+    .io_range_max              (lutRangeMax[15:0]           ), //i
+    .io_range_inv              (lutRangeInv[15:0]           ), //i
+    .io_exec_en                (seq_io_lut_exec             ), //i
+    .io_exec_in                (lutUnit_8_io_exec_in[15:0]  ), //i
+    .io_exec_done              (lutUnit_8_io_exec_done      ), //o
+    .io_exec_out               (lutUnit_8_io_exec_out[15:0] ), //o
+    .clk_core                  (clk_core                    ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1   )  //i
   );
   ReduceUnit reduceUnit_8 (
-    .io_start      (seq_io_reduce_start              ), //i
-    .io_op         (seq_io_reduce_op[2:0]            ), //i
-    .io_length     (seq_io_reduce_length[3:0]        ), //i
-    .io_in_data    (fbReduceIn[127:0]                ), //i
-    .io_done       (reduceUnit_8_io_done             ), //o
-    .io_result     (reduceUnit_8_io_result[31:0]     ), //o
-    .io_prefix_out (reduceUnit_8_io_prefix_out[127:0]), //o
-    .clk_core      (clk_core                         ), //i
-    .resetRaw      (resetRaw                         )  //i
+    .io_start                  (seq_io_reduce_start              ), //i
+    .io_op                     (seq_io_reduce_op[2:0]            ), //i
+    .io_length                 (seq_io_reduce_length[3:0]        ), //i
+    .io_in_data                (fbReduceIn[127:0]                ), //i
+    .io_done                   (reduceUnit_8_io_done             ), //o
+    .io_result                 (reduceUnit_8_io_result[31:0]     ), //o
+    .io_prefix_out             (reduceUnit_8_io_prefix_out[127:0]), //o
+    .clk_core                  (clk_core                         ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1        )  //i
   );
   FeedbackMux feedbackMux_8 (
     .io_config     (feedbackConfig[7:0]              ), //i
@@ -23694,94 +22774,94 @@ module PlluUnit_3 (
     .io_reduce_in  (feedbackMux_8_io_reduce_in[127:0])  //o
   );
   PriorityQueue priorityQueue_8 (
-    .io_push       (seq_io_pq_push                     ), //i
-    .io_pop        (seq_io_pq_pop                      ), //i
-    .io_reset_k    (seq_io_pq_reset                    ), //i
-    .io_push_value (priorityQueue_8_io_push_value[15:0]), //i
-    .io_push_index (priorityQueue_8_io_push_index[15:0]), //i
-    .io_k          (seq_io_pq_resetK[2:0]              ), //i
-    .io_pop_value  (priorityQueue_8_io_pop_value[15:0] ), //o
-    .io_pop_index  (priorityQueue_8_io_pop_index[15:0] ), //o
-    .io_empty      (priorityQueue_8_io_empty           ), //o
-    .io_full       (priorityQueue_8_io_full            ), //o
-    .io_done       (priorityQueue_8_io_done            ), //o
-    .clk_core      (clk_core                           ), //i
-    .resetRaw      (resetRaw                           )  //i
+    .io_push                   (seq_io_pq_push                     ), //i
+    .io_pop                    (seq_io_pq_pop                      ), //i
+    .io_reset_k                (seq_io_pq_reset                    ), //i
+    .io_push_value             (priorityQueue_8_io_push_value[15:0]), //i
+    .io_push_index             (priorityQueue_8_io_push_index[15:0]), //i
+    .io_k                      (seq_io_pq_resetK[2:0]              ), //i
+    .io_pop_value              (priorityQueue_8_io_pop_value[15:0] ), //o
+    .io_pop_index              (priorityQueue_8_io_pop_index[15:0] ), //o
+    .io_empty                  (priorityQueue_8_io_empty           ), //o
+    .io_full                   (priorityQueue_8_io_full            ), //o
+    .io_done                   (priorityQueue_8_io_done            ), //o
+    .clk_core                  (clk_core                           ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1          )  //i
   );
   L1Sram l1Sram_8 (
-    .io_slotCounter  (l1Sram_8_io_slotCounter[2:0]), //o
-    .io_swap         (seq_io_dma_swap             ), //i
-    .io_activeBuf    (l1Sram_8_io_activeBuf       ), //o
-    .io_macRdReq     (l1Sram_8_io_macRdReq        ), //i
-    .io_macRdAddr    (macAddrMux[14:0]            ), //i
-    .io_macRdData    (l1Sram_8_io_macRdData[127:0]), //o
-    .io_macGrant     (l1Sram_8_io_macGrant        ), //o
-    .io_dmaReq       (io_dmaL1Req                 ), //i
-    .io_dmaWr        (io_dmaL1Wr                  ), //i
-    .io_dmaAddr      (io_dmaL1Addr[14:0]          ), //i
-    .io_dmaWrData    (io_dmaL1WrData[127:0]       ), //i
-    .io_dmaRdData    (l1Sram_8_io_dmaRdData[127:0]), //o
-    .io_dmaGrant     (l1Sram_8_io_dmaGrant        ), //o
-    .io_seqRdReq     (l1Sram_8_io_seqRdReq        ), //i
-    .io_seqWrReq     (seq_io_l1_writeWord         ), //i
-    .io_seqWrVec     (seq_io_l1_writeVec          ), //i
-    .io_seqAddr      (l1Sram_8_io_seqAddr[14:0]   ), //i
-    .io_seqWrData    (l1Sram_8_io_seqWrData[15:0] ), //i
-    .io_seqWrVecData (seq_io_l1_vecWr128[127:0]   ), //i
-    .io_seqRdData    (l1Sram_8_io_seqRdData[15:0] ), //o
-    .io_seqRdVec     (l1Sram_8_io_seqRdVec[127:0] ), //o
-    .io_seqGrant     (l1Sram_8_io_seqGrant        ), //o
-    .io_dbgRdReq     (l1Sram_8_io_dbgRdReq        ), //i
-    .io_dbgRdAddr    (l1Sram_8_io_dbgRdAddr[14:0] ), //i
-    .io_dbgRdData    (l1Sram_8_io_dbgRdData[127:0]), //o
-    .io_dbgGrant     (l1Sram_8_io_dbgGrant        ), //o
-    .clk_core        (clk_core                    ), //i
-    .resetRaw        (resetRaw                    )  //i
+    .io_slotCounter            (l1Sram_8_io_slotCounter[2:0]), //o
+    .io_swap                   (seq_io_dma_swap             ), //i
+    .io_activeBuf              (l1Sram_8_io_activeBuf       ), //o
+    .io_macRdReq               (l1Sram_8_io_macRdReq        ), //i
+    .io_macRdAddr              (macAddrMux[14:0]            ), //i
+    .io_macRdData              (l1Sram_8_io_macRdData[127:0]), //o
+    .io_macGrant               (l1Sram_8_io_macGrant        ), //o
+    .io_dmaReq                 (io_dmaL1Req                 ), //i
+    .io_dmaWr                  (io_dmaL1Wr                  ), //i
+    .io_dmaAddr                (io_dmaL1Addr[14:0]          ), //i
+    .io_dmaWrData              (io_dmaL1WrData[127:0]       ), //i
+    .io_dmaRdData              (l1Sram_8_io_dmaRdData[127:0]), //o
+    .io_dmaGrant               (l1Sram_8_io_dmaGrant        ), //o
+    .io_seqRdReq               (l1Sram_8_io_seqRdReq        ), //i
+    .io_seqWrReq               (seq_io_l1_writeWord         ), //i
+    .io_seqWrVec               (seq_io_l1_writeVec          ), //i
+    .io_seqAddr                (l1Sram_8_io_seqAddr[14:0]   ), //i
+    .io_seqWrData              (l1Sram_8_io_seqWrData[15:0] ), //i
+    .io_seqWrVecData           (seq_io_l1_vecWr128[127:0]   ), //i
+    .io_seqRdData              (l1Sram_8_io_seqRdData[15:0] ), //o
+    .io_seqRdVec               (l1Sram_8_io_seqRdVec[127:0] ), //o
+    .io_seqGrant               (l1Sram_8_io_seqGrant        ), //o
+    .io_dbgRdReq               (l1Sram_8_io_dbgRdReq        ), //i
+    .io_dbgRdAddr              (l1Sram_8_io_dbgRdAddr[14:0] ), //i
+    .io_dbgRdData              (l1Sram_8_io_dbgRdData[127:0]), //o
+    .io_dbgGrant               (l1Sram_8_io_dbgGrant        ), //o
+    .clk_core                  (clk_core                    ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1   )  //i
   );
   MsgInterface msgInterface_8 (
-    .io_send_req         (seq_io_msgSend_send                    ), //i
-    .io_send_target      (seq_io_msgSend_target[5:0]             ), //i
-    .io_send_type        (seq_io_msgSend_msgType[2:0]            ), //i
-    .io_send_payload     (l1Sram_8_io_seqRdVec[127:0]            ), //i
-    .io_send_ack         (msgInterface_8_io_send_ack             ), //o
-    .io_send_busy        (msgInterface_8_io_send_busy            ), //o
-    .io_pllu_id          (6'h03                                  ), //i
-    .io_tx_valid_0       (msgInterface_8_io_tx_valid_0           ), //o
-    .io_tx_valid_1       (msgInterface_8_io_tx_valid_1           ), //o
-    .io_tx_valid_2       (msgInterface_8_io_tx_valid_2           ), //o
-    .io_tx_valid_3       (msgInterface_8_io_tx_valid_3           ), //o
-    .io_tx_data_0        (msgInterface_8_io_tx_data_0[143:0]     ), //o
-    .io_tx_data_1        (msgInterface_8_io_tx_data_1[143:0]     ), //o
-    .io_tx_data_2        (msgInterface_8_io_tx_data_2[143:0]     ), //o
-    .io_tx_data_3        (msgInterface_8_io_tx_data_3[143:0]     ), //o
-    .io_tx_ready_0       (io_txReady_0                           ), //i
-    .io_tx_ready_1       (io_txReady_1                           ), //i
-    .io_tx_ready_2       (io_txReady_2                           ), //i
-    .io_tx_ready_3       (io_txReady_3                           ), //i
-    .io_rx_valid_0       (io_rxValid_0                           ), //i
-    .io_rx_valid_1       (io_rxValid_1                           ), //i
-    .io_rx_valid_2       (io_rxValid_2                           ), //i
-    .io_rx_valid_3       (io_rxValid_3                           ), //i
-    .io_rx_data_0        (io_rxData_0[143:0]                     ), //i
-    .io_rx_data_1        (io_rxData_1[143:0]                     ), //i
-    .io_rx_data_2        (io_rxData_2[143:0]                     ), //i
-    .io_rx_data_3        (io_rxData_3[143:0]                     ), //i
-    .io_rx_ready_0       (msgInterface_8_io_rx_ready_0           ), //o
-    .io_rx_ready_1       (msgInterface_8_io_rx_ready_1           ), //o
-    .io_rx_ready_2       (msgInterface_8_io_rx_ready_2           ), //o
-    .io_rx_ready_3       (msgInterface_8_io_rx_ready_3           ), //o
-    .io_rx_msg_valid     (msgInterface_8_io_rx_msg_valid         ), //o
-    .io_rx_msg_type      (msgInterface_8_io_rx_msg_type[2:0]     ), //o
-    .io_rx_msg_src       (msgInterface_8_io_rx_msg_src[5:0]      ), //o
-    .io_rx_msg_payload   (msgInterface_8_io_rx_msg_payload[127:0]), //o
-    .io_rx_msg_ack       (msgInterface_8_io_rx_msg_ack           ), //i
-    .io_route_wr         (msgInterface_8_io_route_wr             ), //i
-    .io_route_entry      (msgInterface_8_io_route_entry[2:0]     ), //i
-    .io_route_config     (msgInterface_8_io_route_config[15:0]   ), //i
-    .io_rxFifoAlmostFull (msgInterface_8_io_rxFifoAlmostFull     ), //o
-    .io_error_route_fail (msgInterface_8_io_error_route_fail     ), //o
-    .clk_core            (clk_core                               ), //i
-    .resetRaw            (resetRaw                               )  //i
+    .io_send_req               (seq_io_msgSend_send                    ), //i
+    .io_send_target            (seq_io_msgSend_target[5:0]             ), //i
+    .io_send_type              (seq_io_msgSend_msgType[2:0]            ), //i
+    .io_send_payload           (l1Sram_8_io_seqRdVec[127:0]            ), //i
+    .io_send_ack               (msgInterface_8_io_send_ack             ), //o
+    .io_send_busy              (msgInterface_8_io_send_busy            ), //o
+    .io_pllu_id                (6'h03                                  ), //i
+    .io_tx_valid_0             (msgInterface_8_io_tx_valid_0           ), //o
+    .io_tx_valid_1             (msgInterface_8_io_tx_valid_1           ), //o
+    .io_tx_valid_2             (msgInterface_8_io_tx_valid_2           ), //o
+    .io_tx_valid_3             (msgInterface_8_io_tx_valid_3           ), //o
+    .io_tx_data_0              (msgInterface_8_io_tx_data_0[143:0]     ), //o
+    .io_tx_data_1              (msgInterface_8_io_tx_data_1[143:0]     ), //o
+    .io_tx_data_2              (msgInterface_8_io_tx_data_2[143:0]     ), //o
+    .io_tx_data_3              (msgInterface_8_io_tx_data_3[143:0]     ), //o
+    .io_tx_ready_0             (io_txReady_0                           ), //i
+    .io_tx_ready_1             (io_txReady_1                           ), //i
+    .io_tx_ready_2             (io_txReady_2                           ), //i
+    .io_tx_ready_3             (io_txReady_3                           ), //i
+    .io_rx_valid_0             (io_rxValid_0                           ), //i
+    .io_rx_valid_1             (io_rxValid_1                           ), //i
+    .io_rx_valid_2             (io_rxValid_2                           ), //i
+    .io_rx_valid_3             (io_rxValid_3                           ), //i
+    .io_rx_data_0              (io_rxData_0[143:0]                     ), //i
+    .io_rx_data_1              (io_rxData_1[143:0]                     ), //i
+    .io_rx_data_2              (io_rxData_2[143:0]                     ), //i
+    .io_rx_data_3              (io_rxData_3[143:0]                     ), //i
+    .io_rx_ready_0             (msgInterface_8_io_rx_ready_0           ), //o
+    .io_rx_ready_1             (msgInterface_8_io_rx_ready_1           ), //o
+    .io_rx_ready_2             (msgInterface_8_io_rx_ready_2           ), //o
+    .io_rx_ready_3             (msgInterface_8_io_rx_ready_3           ), //o
+    .io_rx_msg_valid           (msgInterface_8_io_rx_msg_valid         ), //o
+    .io_rx_msg_type            (msgInterface_8_io_rx_msg_type[2:0]     ), //o
+    .io_rx_msg_src             (msgInterface_8_io_rx_msg_src[5:0]      ), //o
+    .io_rx_msg_payload         (msgInterface_8_io_rx_msg_payload[127:0]), //o
+    .io_rx_msg_ack             (msgInterface_8_io_rx_msg_ack           ), //i
+    .io_route_wr               (msgInterface_8_io_route_wr             ), //i
+    .io_route_entry            (msgInterface_8_io_route_entry[2:0]     ), //i
+    .io_route_config           (msgInterface_8_io_route_config[15:0]   ), //i
+    .io_rxFifoAlmostFull       (msgInterface_8_io_rxFifoAlmostFull     ), //o
+    .io_error_route_fail       (msgInterface_8_io_error_route_fail     ), //o
+    .clk_core                  (clk_core                               ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1              )  //i
   );
   assign seq_io_start = (io_start || debugRun);
   always @(*) begin
@@ -24130,8 +23210,8 @@ module PlluUnit_3 (
   assign io_busy = (! seq_io_halted);
   assign io_halted = seq_io_halted;
   assign io_error = errorReg;
-  always @(posedge clk_core or posedge resetRaw) begin
-    if(resetRaw) begin
+  always @(posedge clk_core) begin
+    if(syncResetArea_syncReset_1) begin
       fbMacIn <= 128'h0;
       fbVecIn <= 128'h0;
       fbLutIn <= 128'h0;
@@ -24288,7 +23368,7 @@ module PlluUnit_2 (
   input  wire          io_start,
   input  wire          io_stop,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
 
   wire                seq_io_start;
@@ -24567,189 +23647,189 @@ module PlluUnit_2 (
   assign _zz_dbgRdData_17 = seq_io_debugRegs_15;
   assign _zz_iramAddrReg = io_debugWrData;
   Sequencer seq (
-    .io_start                (seq_io_start                      ), //i
-    .io_stop                 (io_stop                           ), //i
-    .io_halted               (seq_io_halted                     ), //o
-    .io_stalled              (seq_io_stalled                    ), //o
-    .io_stallType            (seq_io_stallType[2:0]             ), //o
-    .io_errorIllegalInst     (seq_io_errorIllegalInst           ), //o
-    .io_iramWr               (seq_io_iramWr                     ), //i
-    .io_iramWrAddr           (seq_io_iramWrAddr[6:0]            ), //i
-    .io_iramWrData           (seq_io_iramWrData[31:0]           ), //i
-    .io_debugPc              (seq_io_debugPc[6:0]               ), //o
-    .io_debugRegs_0          (seq_io_debugRegs_0[15:0]          ), //o
-    .io_debugRegs_1          (seq_io_debugRegs_1[15:0]          ), //o
-    .io_debugRegs_2          (seq_io_debugRegs_2[15:0]          ), //o
-    .io_debugRegs_3          (seq_io_debugRegs_3[15:0]          ), //o
-    .io_debugRegs_4          (seq_io_debugRegs_4[15:0]          ), //o
-    .io_debugRegs_5          (seq_io_debugRegs_5[15:0]          ), //o
-    .io_debugRegs_6          (seq_io_debugRegs_6[15:0]          ), //o
-    .io_debugRegs_7          (seq_io_debugRegs_7[15:0]          ), //o
-    .io_debugRegs_8          (seq_io_debugRegs_8[15:0]          ), //o
-    .io_debugRegs_9          (seq_io_debugRegs_9[15:0]          ), //o
-    .io_debugRegs_10         (seq_io_debugRegs_10[15:0]         ), //o
-    .io_debugRegs_11         (seq_io_debugRegs_11[15:0]         ), //o
-    .io_debugRegs_12         (seq_io_debugRegs_12[15:0]         ), //o
-    .io_debugRegs_13         (seq_io_debugRegs_13[15:0]         ), //o
-    .io_debugRegs_14         (seq_io_debugRegs_14[15:0]         ), //o
-    .io_debugRegs_15         (seq_io_debugRegs_15[15:0]         ), //o
-    .io_mac_start            (seq_io_mac_start                  ), //o
-    .io_mac_mode             (seq_io_mac_mode[1:0]              ), //o
-    .io_mac_accum            (seq_io_mac_accum                  ), //o
-    .io_mac_outputMode       (seq_io_mac_outputMode             ), //o
-    .io_mac_weightAddr       (seq_io_mac_weightAddr[15:0]       ), //o
-    .io_mac_inputAddr        (seq_io_mac_inputAddr[15:0]        ), //o
-    .io_mac_kCount           (seq_io_mac_kCount[13:0]           ), //o
-    .io_mac_scaleLoad        (seq_io_mac_scaleLoad              ), //o
-    .io_mac_scaleAddr        (seq_io_mac_scaleAddr[15:0]        ), //o
-    .io_mac_done             (macArray_io_done                  ), //i
-    .io_mac_busy             (macArray_io_busy                  ), //i
-    .io_vec_start            (seq_io_vec_start                  ), //o
-    .io_vec_opcode           (seq_io_vec_opcode[3:0]            ), //o
-    .io_vec_laneMask         (seq_io_vec_laneMask[7:0]          ), //o
-    .io_vec_outAddr          (seq_io_vec_outAddr[15:0]          ), //o
-    .io_vec_aAddr            (seq_io_vec_aAddr[15:0]            ), //o
-    .io_vec_bAddr            (seq_io_vec_bAddr[15:0]            ), //o
-    .io_vec_done             (vecAlu_8_io_done                  ), //i
-    .io_vec_busy             (vecAlu_8_io_busy                  ), //i
-    .io_lut_exec             (seq_io_lut_exec                   ), //o
-    .io_lut_load             (seq_io_lut_load                   ), //o
-    .io_lut_inAddr           (seq_io_lut_inAddr[15:0]           ), //o
-    .io_lut_outAddr          (seq_io_lut_outAddr[15:0]          ), //o
-    .io_lut_count            (seq_io_lut_count[7:0]             ), //o
-    .io_lut_loadAddr         (seq_io_lut_loadAddr[15:0]         ), //o
-    .io_lut_loadCount        (seq_io_lut_loadCount[7:0]         ), //o
-    .io_lut_done             (lutUnit_8_io_exec_done            ), //i
-    .io_reduce_start         (seq_io_reduce_start               ), //o
-    .io_reduce_op            (seq_io_reduce_op[2:0]             ), //o
-    .io_reduce_length        (seq_io_reduce_length[3:0]         ), //o
-    .io_reduce_srcAddr       (seq_io_reduce_srcAddr[15:0]       ), //o
-    .io_reduce_dstReg        (seq_io_reduce_dstReg[3:0]         ), //o
-    .io_reduce_result        (reduceUnit_8_io_result[31:0]      ), //i
-    .io_reduce_done          (reduceUnit_8_io_done              ), //i
-    .io_pq_push              (seq_io_pq_push                    ), //o
-    .io_pq_pop               (seq_io_pq_pop                     ), //o
-    .io_pq_reset             (seq_io_pq_reset                   ), //o
-    .io_pq_pushAddr          (seq_io_pq_pushAddr[15:0]          ), //o
-    .io_pq_pushIndex         (seq_io_pq_pushIndex[15:0]         ), //o
-    .io_pq_resetK            (seq_io_pq_resetK[2:0]             ), //o
-    .io_pq_popValue          (priorityQueue_8_io_pop_value[15:0]), //i
-    .io_pq_popIndex          (priorityQueue_8_io_pop_index[15:0]), //i
-    .io_pq_done              (priorityQueue_8_io_done           ), //i
-    .io_dma_req              (seq_io_dma_req                    ), //o
-    .io_dma_req2d            (seq_io_dma_req2d                  ), //o
-    .io_dma_waitDma          (seq_io_dma_waitDma                ), //o
-    .io_dma_swap             (seq_io_dma_swap                   ), //o
-    .io_dma_srcOffset        (seq_io_dma_srcOffset[15:0]        ), //o
-    .io_dma_dstAddr          (seq_io_dma_dstAddr[15:0]          ), //o
-    .io_dma_length           (seq_io_dma_length[9:0]            ), //o
-    .io_dma_baseSel          (seq_io_dma_baseSel[1:0]           ), //o
-    .io_dma_direction        (seq_io_dma_direction[1:0]         ), //o
-    .io_dma_dst2dVal         (seq_io_dma_dst2dVal[15:0]         ), //o
-    .io_dma_imm2d            (seq_io_dma_imm2d[13:0]            ), //o
-    .io_dma_done             (io_dmaDone                        ), //i
-    .io_l1_readWord          (seq_io_l1_readWord                ), //o
-    .io_l1_writeWord         (seq_io_l1_writeWord               ), //o
-    .io_l1_readVec           (seq_io_l1_readVec                 ), //o
-    .io_l1_writeVec          (seq_io_l1_writeVec                ), //o
-    .io_l1_addr              (seq_io_l1_addr[15:0]              ), //o
-    .io_l1_wdata             (seq_io_l1_wdata[15:0]             ), //o
-    .io_l1_rdata             (seq_io_l1_rdata[15:0]             ), //i
-    .io_l1_vecData           (seq_io_l1_vecData[15:0]           ), //i
-    .io_l1_vecRd128          (l1Sram_8_io_seqRdVec[127:0]       ), //i
-    .io_l1_vecWr128          (seq_io_l1_vecWr128[127:0]         ), //o
-    .io_l1_seqGrant          (l1Sram_8_io_seqGrant              ), //i
-    .io_sync_waitDone        (seq_io_sync_waitDone              ), //o
-    .io_sync_waitDoneMask    (seq_io_sync_waitDoneMask[3:0]     ), //o
-    .io_sync_waitMsg         (seq_io_sync_waitMsg               ), //o
-    .io_sync_waitMsgType     (seq_io_sync_waitMsgType[2:0]      ), //o
-    .io_sync_barrier         (seq_io_sync_barrier               ), //o
-    .io_sync_barrierImm      (seq_io_sync_barrierImm[13:0]      ), //o
-    .io_sync_msgArrived      (msgInterface_8_io_rx_msg_valid    ), //i
-    .io_sync_barrierReleased (io_barrierDone                    ), //i
-    .io_sync_computeDone     (computeDoneBits[3:0]              ), //i
-    .io_msgSend_send         (seq_io_msgSend_send               ), //o
-    .io_msgSend_srcAddr      (seq_io_msgSend_srcAddr[15:0]      ), //o
-    .io_msgSend_length       (seq_io_msgSend_length[15:0]       ), //o
-    .io_msgSend_target       (seq_io_msgSend_target[5:0]        ), //o
-    .io_msgSend_msgType      (seq_io_msgSend_msgType[2:0]       ), //o
-    .io_msgSend_success      (msgInterface_8_io_send_ack        ), //i
-    .io_msgSend_done         (msgInterface_8_io_send_ack        ), //i
-    .io_config_setRoute      (seq_io_config_setRoute            ), //o
-    .io_config_setLut        (seq_io_config_setLut              ), //o
-    .io_config_setPrec       (seq_io_config_setPrec             ), //o
-    .io_config_configMsg     (seq_io_config_configMsg           ), //o
-    .io_config_macSetScale   (seq_io_config_macSetScale         ), //o
-    .io_config_routeVal      (seq_io_config_routeVal[7:0]       ), //o
-    .io_config_lutAddr       (seq_io_config_lutAddr[15:0]       ), //o
-    .io_config_lutCount      (seq_io_config_lutCount[13:0]      ), //o
-    .io_config_precVal       (seq_io_config_precVal[1:0]        ), //o
-    .io_config_msgConfig     (seq_io_config_msgConfig[15:0]     ), //o
-    .io_config_msgEntry      (seq_io_config_msgEntry[2:0]       ), //o
-    .io_config_scaleAddr     (seq_io_config_scaleAddr[15:0]     ), //o
-    .io_l2_req               (seq_io_l2_req                     ), //o
-    .io_l2_wr                (seq_io_l2_wr                      ), //o
-    .io_l2_addr              (seq_io_l2_addr[22:0]              ), //o
-    .io_l2_wrData            (seq_io_l2_wrData[127:0]           ), //o
-    .io_l2_rdData            (io_l2RdData[127:0]                ), //i
-    .io_l2_done              (io_l2Done                         ), //i
-    .clk_core                (clk_core                          ), //i
-    .resetRaw                (resetRaw                          )  //i
+    .io_start                  (seq_io_start                      ), //i
+    .io_stop                   (io_stop                           ), //i
+    .io_halted                 (seq_io_halted                     ), //o
+    .io_stalled                (seq_io_stalled                    ), //o
+    .io_stallType              (seq_io_stallType[2:0]             ), //o
+    .io_errorIllegalInst       (seq_io_errorIllegalInst           ), //o
+    .io_iramWr                 (seq_io_iramWr                     ), //i
+    .io_iramWrAddr             (seq_io_iramWrAddr[6:0]            ), //i
+    .io_iramWrData             (seq_io_iramWrData[31:0]           ), //i
+    .io_debugPc                (seq_io_debugPc[6:0]               ), //o
+    .io_debugRegs_0            (seq_io_debugRegs_0[15:0]          ), //o
+    .io_debugRegs_1            (seq_io_debugRegs_1[15:0]          ), //o
+    .io_debugRegs_2            (seq_io_debugRegs_2[15:0]          ), //o
+    .io_debugRegs_3            (seq_io_debugRegs_3[15:0]          ), //o
+    .io_debugRegs_4            (seq_io_debugRegs_4[15:0]          ), //o
+    .io_debugRegs_5            (seq_io_debugRegs_5[15:0]          ), //o
+    .io_debugRegs_6            (seq_io_debugRegs_6[15:0]          ), //o
+    .io_debugRegs_7            (seq_io_debugRegs_7[15:0]          ), //o
+    .io_debugRegs_8            (seq_io_debugRegs_8[15:0]          ), //o
+    .io_debugRegs_9            (seq_io_debugRegs_9[15:0]          ), //o
+    .io_debugRegs_10           (seq_io_debugRegs_10[15:0]         ), //o
+    .io_debugRegs_11           (seq_io_debugRegs_11[15:0]         ), //o
+    .io_debugRegs_12           (seq_io_debugRegs_12[15:0]         ), //o
+    .io_debugRegs_13           (seq_io_debugRegs_13[15:0]         ), //o
+    .io_debugRegs_14           (seq_io_debugRegs_14[15:0]         ), //o
+    .io_debugRegs_15           (seq_io_debugRegs_15[15:0]         ), //o
+    .io_mac_start              (seq_io_mac_start                  ), //o
+    .io_mac_mode               (seq_io_mac_mode[1:0]              ), //o
+    .io_mac_accum              (seq_io_mac_accum                  ), //o
+    .io_mac_outputMode         (seq_io_mac_outputMode             ), //o
+    .io_mac_weightAddr         (seq_io_mac_weightAddr[15:0]       ), //o
+    .io_mac_inputAddr          (seq_io_mac_inputAddr[15:0]        ), //o
+    .io_mac_kCount             (seq_io_mac_kCount[13:0]           ), //o
+    .io_mac_scaleLoad          (seq_io_mac_scaleLoad              ), //o
+    .io_mac_scaleAddr          (seq_io_mac_scaleAddr[15:0]        ), //o
+    .io_mac_done               (macArray_io_done                  ), //i
+    .io_mac_busy               (macArray_io_busy                  ), //i
+    .io_vec_start              (seq_io_vec_start                  ), //o
+    .io_vec_opcode             (seq_io_vec_opcode[3:0]            ), //o
+    .io_vec_laneMask           (seq_io_vec_laneMask[7:0]          ), //o
+    .io_vec_outAddr            (seq_io_vec_outAddr[15:0]          ), //o
+    .io_vec_aAddr              (seq_io_vec_aAddr[15:0]            ), //o
+    .io_vec_bAddr              (seq_io_vec_bAddr[15:0]            ), //o
+    .io_vec_done               (vecAlu_8_io_done                  ), //i
+    .io_vec_busy               (vecAlu_8_io_busy                  ), //i
+    .io_lut_exec               (seq_io_lut_exec                   ), //o
+    .io_lut_load               (seq_io_lut_load                   ), //o
+    .io_lut_inAddr             (seq_io_lut_inAddr[15:0]           ), //o
+    .io_lut_outAddr            (seq_io_lut_outAddr[15:0]          ), //o
+    .io_lut_count              (seq_io_lut_count[7:0]             ), //o
+    .io_lut_loadAddr           (seq_io_lut_loadAddr[15:0]         ), //o
+    .io_lut_loadCount          (seq_io_lut_loadCount[7:0]         ), //o
+    .io_lut_done               (lutUnit_8_io_exec_done            ), //i
+    .io_reduce_start           (seq_io_reduce_start               ), //o
+    .io_reduce_op              (seq_io_reduce_op[2:0]             ), //o
+    .io_reduce_length          (seq_io_reduce_length[3:0]         ), //o
+    .io_reduce_srcAddr         (seq_io_reduce_srcAddr[15:0]       ), //o
+    .io_reduce_dstReg          (seq_io_reduce_dstReg[3:0]         ), //o
+    .io_reduce_result          (reduceUnit_8_io_result[31:0]      ), //i
+    .io_reduce_done            (reduceUnit_8_io_done              ), //i
+    .io_pq_push                (seq_io_pq_push                    ), //o
+    .io_pq_pop                 (seq_io_pq_pop                     ), //o
+    .io_pq_reset               (seq_io_pq_reset                   ), //o
+    .io_pq_pushAddr            (seq_io_pq_pushAddr[15:0]          ), //o
+    .io_pq_pushIndex           (seq_io_pq_pushIndex[15:0]         ), //o
+    .io_pq_resetK              (seq_io_pq_resetK[2:0]             ), //o
+    .io_pq_popValue            (priorityQueue_8_io_pop_value[15:0]), //i
+    .io_pq_popIndex            (priorityQueue_8_io_pop_index[15:0]), //i
+    .io_pq_done                (priorityQueue_8_io_done           ), //i
+    .io_dma_req                (seq_io_dma_req                    ), //o
+    .io_dma_req2d              (seq_io_dma_req2d                  ), //o
+    .io_dma_waitDma            (seq_io_dma_waitDma                ), //o
+    .io_dma_swap               (seq_io_dma_swap                   ), //o
+    .io_dma_srcOffset          (seq_io_dma_srcOffset[15:0]        ), //o
+    .io_dma_dstAddr            (seq_io_dma_dstAddr[15:0]          ), //o
+    .io_dma_length             (seq_io_dma_length[9:0]            ), //o
+    .io_dma_baseSel            (seq_io_dma_baseSel[1:0]           ), //o
+    .io_dma_direction          (seq_io_dma_direction[1:0]         ), //o
+    .io_dma_dst2dVal           (seq_io_dma_dst2dVal[15:0]         ), //o
+    .io_dma_imm2d              (seq_io_dma_imm2d[13:0]            ), //o
+    .io_dma_done               (io_dmaDone                        ), //i
+    .io_l1_readWord            (seq_io_l1_readWord                ), //o
+    .io_l1_writeWord           (seq_io_l1_writeWord               ), //o
+    .io_l1_readVec             (seq_io_l1_readVec                 ), //o
+    .io_l1_writeVec            (seq_io_l1_writeVec                ), //o
+    .io_l1_addr                (seq_io_l1_addr[15:0]              ), //o
+    .io_l1_wdata               (seq_io_l1_wdata[15:0]             ), //o
+    .io_l1_rdata               (seq_io_l1_rdata[15:0]             ), //i
+    .io_l1_vecData             (seq_io_l1_vecData[15:0]           ), //i
+    .io_l1_vecRd128            (l1Sram_8_io_seqRdVec[127:0]       ), //i
+    .io_l1_vecWr128            (seq_io_l1_vecWr128[127:0]         ), //o
+    .io_l1_seqGrant            (l1Sram_8_io_seqGrant              ), //i
+    .io_sync_waitDone          (seq_io_sync_waitDone              ), //o
+    .io_sync_waitDoneMask      (seq_io_sync_waitDoneMask[3:0]     ), //o
+    .io_sync_waitMsg           (seq_io_sync_waitMsg               ), //o
+    .io_sync_waitMsgType       (seq_io_sync_waitMsgType[2:0]      ), //o
+    .io_sync_barrier           (seq_io_sync_barrier               ), //o
+    .io_sync_barrierImm        (seq_io_sync_barrierImm[13:0]      ), //o
+    .io_sync_msgArrived        (msgInterface_8_io_rx_msg_valid    ), //i
+    .io_sync_barrierReleased   (io_barrierDone                    ), //i
+    .io_sync_computeDone       (computeDoneBits[3:0]              ), //i
+    .io_msgSend_send           (seq_io_msgSend_send               ), //o
+    .io_msgSend_srcAddr        (seq_io_msgSend_srcAddr[15:0]      ), //o
+    .io_msgSend_length         (seq_io_msgSend_length[15:0]       ), //o
+    .io_msgSend_target         (seq_io_msgSend_target[5:0]        ), //o
+    .io_msgSend_msgType        (seq_io_msgSend_msgType[2:0]       ), //o
+    .io_msgSend_success        (msgInterface_8_io_send_ack        ), //i
+    .io_msgSend_done           (msgInterface_8_io_send_ack        ), //i
+    .io_config_setRoute        (seq_io_config_setRoute            ), //o
+    .io_config_setLut          (seq_io_config_setLut              ), //o
+    .io_config_setPrec         (seq_io_config_setPrec             ), //o
+    .io_config_configMsg       (seq_io_config_configMsg           ), //o
+    .io_config_macSetScale     (seq_io_config_macSetScale         ), //o
+    .io_config_routeVal        (seq_io_config_routeVal[7:0]       ), //o
+    .io_config_lutAddr         (seq_io_config_lutAddr[15:0]       ), //o
+    .io_config_lutCount        (seq_io_config_lutCount[13:0]      ), //o
+    .io_config_precVal         (seq_io_config_precVal[1:0]        ), //o
+    .io_config_msgConfig       (seq_io_config_msgConfig[15:0]     ), //o
+    .io_config_msgEntry        (seq_io_config_msgEntry[2:0]       ), //o
+    .io_config_scaleAddr       (seq_io_config_scaleAddr[15:0]     ), //o
+    .io_l2_req                 (seq_io_l2_req                     ), //o
+    .io_l2_wr                  (seq_io_l2_wr                      ), //o
+    .io_l2_addr                (seq_io_l2_addr[22:0]              ), //o
+    .io_l2_wrData              (seq_io_l2_wrData[127:0]           ), //o
+    .io_l2_rdData              (io_l2RdData[127:0]                ), //i
+    .io_l2_done                (io_l2Done                         ), //i
+    .clk_core                  (clk_core                          ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1         )  //i
   );
   MacArrayWrapper macArray (
-    .io_start       (seq_io_mac_start              ), //i
-    .io_mode        (seq_io_mac_mode[1:0]          ), //i
-    .io_accum       (seq_io_mac_accum              ), //i
-    .io_output_mode (seq_io_mac_outputMode         ), //i
-    .io_weights     (macArray_io_weights[255:0]    ), //i
-    .io_activations (l1Sram_8_io_macRdData[127:0]  ), //i
-    .io_scale_data  (l1Sram_8_io_macRdData[127:0]  ), //i
-    .io_scale_load  (seq_io_mac_scaleLoad          ), //i
-    .io_kCount      (seq_io_mac_kCount[13:0]       ), //i
-    .io_weightWr    (1'b0                          ), //i
-    .io_done        (macArray_io_done              ), //o
-    .io_busy        (macArray_io_busy              ), //o
-    .io_result_raw  (macArray_io_result_raw[255:0] ), //o
-    .io_result_fp16 (macArray_io_result_fp16[127:0]), //o
-    .clk_core       (clk_core                      ), //i
-    .resetRaw       (resetRaw                      )  //i
+    .io_start                  (seq_io_mac_start              ), //i
+    .io_mode                   (seq_io_mac_mode[1:0]          ), //i
+    .io_accum                  (seq_io_mac_accum              ), //i
+    .io_output_mode            (seq_io_mac_outputMode         ), //i
+    .io_weights                (macArray_io_weights[255:0]    ), //i
+    .io_activations            (l1Sram_8_io_macRdData[127:0]  ), //i
+    .io_scale_data             (l1Sram_8_io_macRdData[127:0]  ), //i
+    .io_scale_load             (seq_io_mac_scaleLoad          ), //i
+    .io_kCount                 (seq_io_mac_kCount[13:0]       ), //i
+    .io_weightWr               (1'b0                          ), //i
+    .io_done                   (macArray_io_done              ), //o
+    .io_busy                   (macArray_io_busy              ), //o
+    .io_result_raw             (macArray_io_result_raw[255:0] ), //o
+    .io_result_fp16            (macArray_io_result_fp16[127:0]), //o
+    .clk_core                  (clk_core                      ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1     )  //i
   );
   VecAlu vecAlu_8 (
-    .io_start     (seq_io_vec_start            ), //i
-    .io_opcode    (seq_io_vec_opcode[3:0]      ), //i
-    .io_lane_mask (seq_io_vec_laneMask[7:0]    ), //i
-    .io_a_data    (fbVecIn[127:0]              ), //i
-    .io_b_data    (l1Sram_8_io_macRdData[127:0]), //i
-    .io_done      (vecAlu_8_io_done            ), //o
-    .io_busy      (vecAlu_8_io_busy            ), //o
-    .io_result    (vecAlu_8_io_result[127:0]   ), //o
-    .clk_core     (clk_core                    ), //i
-    .resetRaw     (resetRaw                    )  //i
+    .io_start                  (seq_io_vec_start            ), //i
+    .io_opcode                 (seq_io_vec_opcode[3:0]      ), //i
+    .io_lane_mask              (seq_io_vec_laneMask[7:0]    ), //i
+    .io_a_data                 (fbVecIn[127:0]              ), //i
+    .io_b_data                 (l1Sram_8_io_macRdData[127:0]), //i
+    .io_done                   (vecAlu_8_io_done            ), //o
+    .io_busy                   (vecAlu_8_io_busy            ), //o
+    .io_result                 (vecAlu_8_io_result[127:0]   ), //o
+    .clk_core                  (clk_core                    ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1   )  //i
   );
   LutUnit lutUnit_8 (
-    .io_load_en   (lutUnit_8_io_load_en        ), //i
-    .io_load_addr (lutUnit_8_io_load_addr[7:0] ), //i
-    .io_load_data (lutUnit_8_io_load_data[15:0]), //i
-    .io_range_min (lutRangeMin[15:0]           ), //i
-    .io_range_max (lutRangeMax[15:0]           ), //i
-    .io_range_inv (lutRangeInv[15:0]           ), //i
-    .io_exec_en   (seq_io_lut_exec             ), //i
-    .io_exec_in   (lutUnit_8_io_exec_in[15:0]  ), //i
-    .io_exec_done (lutUnit_8_io_exec_done      ), //o
-    .io_exec_out  (lutUnit_8_io_exec_out[15:0] ), //o
-    .clk_core     (clk_core                    ), //i
-    .resetRaw     (resetRaw                    )  //i
+    .io_load_en                (lutUnit_8_io_load_en        ), //i
+    .io_load_addr              (lutUnit_8_io_load_addr[7:0] ), //i
+    .io_load_data              (lutUnit_8_io_load_data[15:0]), //i
+    .io_range_min              (lutRangeMin[15:0]           ), //i
+    .io_range_max              (lutRangeMax[15:0]           ), //i
+    .io_range_inv              (lutRangeInv[15:0]           ), //i
+    .io_exec_en                (seq_io_lut_exec             ), //i
+    .io_exec_in                (lutUnit_8_io_exec_in[15:0]  ), //i
+    .io_exec_done              (lutUnit_8_io_exec_done      ), //o
+    .io_exec_out               (lutUnit_8_io_exec_out[15:0] ), //o
+    .clk_core                  (clk_core                    ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1   )  //i
   );
   ReduceUnit reduceUnit_8 (
-    .io_start      (seq_io_reduce_start              ), //i
-    .io_op         (seq_io_reduce_op[2:0]            ), //i
-    .io_length     (seq_io_reduce_length[3:0]        ), //i
-    .io_in_data    (fbReduceIn[127:0]                ), //i
-    .io_done       (reduceUnit_8_io_done             ), //o
-    .io_result     (reduceUnit_8_io_result[31:0]     ), //o
-    .io_prefix_out (reduceUnit_8_io_prefix_out[127:0]), //o
-    .clk_core      (clk_core                         ), //i
-    .resetRaw      (resetRaw                         )  //i
+    .io_start                  (seq_io_reduce_start              ), //i
+    .io_op                     (seq_io_reduce_op[2:0]            ), //i
+    .io_length                 (seq_io_reduce_length[3:0]        ), //i
+    .io_in_data                (fbReduceIn[127:0]                ), //i
+    .io_done                   (reduceUnit_8_io_done             ), //o
+    .io_result                 (reduceUnit_8_io_result[31:0]     ), //o
+    .io_prefix_out             (reduceUnit_8_io_prefix_out[127:0]), //o
+    .clk_core                  (clk_core                         ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1        )  //i
   );
   FeedbackMux feedbackMux_8 (
     .io_config     (feedbackConfig[7:0]              ), //i
@@ -24763,94 +23843,94 @@ module PlluUnit_2 (
     .io_reduce_in  (feedbackMux_8_io_reduce_in[127:0])  //o
   );
   PriorityQueue priorityQueue_8 (
-    .io_push       (seq_io_pq_push                     ), //i
-    .io_pop        (seq_io_pq_pop                      ), //i
-    .io_reset_k    (seq_io_pq_reset                    ), //i
-    .io_push_value (priorityQueue_8_io_push_value[15:0]), //i
-    .io_push_index (priorityQueue_8_io_push_index[15:0]), //i
-    .io_k          (seq_io_pq_resetK[2:0]              ), //i
-    .io_pop_value  (priorityQueue_8_io_pop_value[15:0] ), //o
-    .io_pop_index  (priorityQueue_8_io_pop_index[15:0] ), //o
-    .io_empty      (priorityQueue_8_io_empty           ), //o
-    .io_full       (priorityQueue_8_io_full            ), //o
-    .io_done       (priorityQueue_8_io_done            ), //o
-    .clk_core      (clk_core                           ), //i
-    .resetRaw      (resetRaw                           )  //i
+    .io_push                   (seq_io_pq_push                     ), //i
+    .io_pop                    (seq_io_pq_pop                      ), //i
+    .io_reset_k                (seq_io_pq_reset                    ), //i
+    .io_push_value             (priorityQueue_8_io_push_value[15:0]), //i
+    .io_push_index             (priorityQueue_8_io_push_index[15:0]), //i
+    .io_k                      (seq_io_pq_resetK[2:0]              ), //i
+    .io_pop_value              (priorityQueue_8_io_pop_value[15:0] ), //o
+    .io_pop_index              (priorityQueue_8_io_pop_index[15:0] ), //o
+    .io_empty                  (priorityQueue_8_io_empty           ), //o
+    .io_full                   (priorityQueue_8_io_full            ), //o
+    .io_done                   (priorityQueue_8_io_done            ), //o
+    .clk_core                  (clk_core                           ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1          )  //i
   );
   L1Sram l1Sram_8 (
-    .io_slotCounter  (l1Sram_8_io_slotCounter[2:0]), //o
-    .io_swap         (seq_io_dma_swap             ), //i
-    .io_activeBuf    (l1Sram_8_io_activeBuf       ), //o
-    .io_macRdReq     (l1Sram_8_io_macRdReq        ), //i
-    .io_macRdAddr    (macAddrMux[14:0]            ), //i
-    .io_macRdData    (l1Sram_8_io_macRdData[127:0]), //o
-    .io_macGrant     (l1Sram_8_io_macGrant        ), //o
-    .io_dmaReq       (io_dmaL1Req                 ), //i
-    .io_dmaWr        (io_dmaL1Wr                  ), //i
-    .io_dmaAddr      (io_dmaL1Addr[14:0]          ), //i
-    .io_dmaWrData    (io_dmaL1WrData[127:0]       ), //i
-    .io_dmaRdData    (l1Sram_8_io_dmaRdData[127:0]), //o
-    .io_dmaGrant     (l1Sram_8_io_dmaGrant        ), //o
-    .io_seqRdReq     (l1Sram_8_io_seqRdReq        ), //i
-    .io_seqWrReq     (seq_io_l1_writeWord         ), //i
-    .io_seqWrVec     (seq_io_l1_writeVec          ), //i
-    .io_seqAddr      (l1Sram_8_io_seqAddr[14:0]   ), //i
-    .io_seqWrData    (l1Sram_8_io_seqWrData[15:0] ), //i
-    .io_seqWrVecData (seq_io_l1_vecWr128[127:0]   ), //i
-    .io_seqRdData    (l1Sram_8_io_seqRdData[15:0] ), //o
-    .io_seqRdVec     (l1Sram_8_io_seqRdVec[127:0] ), //o
-    .io_seqGrant     (l1Sram_8_io_seqGrant        ), //o
-    .io_dbgRdReq     (l1Sram_8_io_dbgRdReq        ), //i
-    .io_dbgRdAddr    (l1Sram_8_io_dbgRdAddr[14:0] ), //i
-    .io_dbgRdData    (l1Sram_8_io_dbgRdData[127:0]), //o
-    .io_dbgGrant     (l1Sram_8_io_dbgGrant        ), //o
-    .clk_core        (clk_core                    ), //i
-    .resetRaw        (resetRaw                    )  //i
+    .io_slotCounter            (l1Sram_8_io_slotCounter[2:0]), //o
+    .io_swap                   (seq_io_dma_swap             ), //i
+    .io_activeBuf              (l1Sram_8_io_activeBuf       ), //o
+    .io_macRdReq               (l1Sram_8_io_macRdReq        ), //i
+    .io_macRdAddr              (macAddrMux[14:0]            ), //i
+    .io_macRdData              (l1Sram_8_io_macRdData[127:0]), //o
+    .io_macGrant               (l1Sram_8_io_macGrant        ), //o
+    .io_dmaReq                 (io_dmaL1Req                 ), //i
+    .io_dmaWr                  (io_dmaL1Wr                  ), //i
+    .io_dmaAddr                (io_dmaL1Addr[14:0]          ), //i
+    .io_dmaWrData              (io_dmaL1WrData[127:0]       ), //i
+    .io_dmaRdData              (l1Sram_8_io_dmaRdData[127:0]), //o
+    .io_dmaGrant               (l1Sram_8_io_dmaGrant        ), //o
+    .io_seqRdReq               (l1Sram_8_io_seqRdReq        ), //i
+    .io_seqWrReq               (seq_io_l1_writeWord         ), //i
+    .io_seqWrVec               (seq_io_l1_writeVec          ), //i
+    .io_seqAddr                (l1Sram_8_io_seqAddr[14:0]   ), //i
+    .io_seqWrData              (l1Sram_8_io_seqWrData[15:0] ), //i
+    .io_seqWrVecData           (seq_io_l1_vecWr128[127:0]   ), //i
+    .io_seqRdData              (l1Sram_8_io_seqRdData[15:0] ), //o
+    .io_seqRdVec               (l1Sram_8_io_seqRdVec[127:0] ), //o
+    .io_seqGrant               (l1Sram_8_io_seqGrant        ), //o
+    .io_dbgRdReq               (l1Sram_8_io_dbgRdReq        ), //i
+    .io_dbgRdAddr              (l1Sram_8_io_dbgRdAddr[14:0] ), //i
+    .io_dbgRdData              (l1Sram_8_io_dbgRdData[127:0]), //o
+    .io_dbgGrant               (l1Sram_8_io_dbgGrant        ), //o
+    .clk_core                  (clk_core                    ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1   )  //i
   );
   MsgInterface msgInterface_8 (
-    .io_send_req         (seq_io_msgSend_send                    ), //i
-    .io_send_target      (seq_io_msgSend_target[5:0]             ), //i
-    .io_send_type        (seq_io_msgSend_msgType[2:0]            ), //i
-    .io_send_payload     (l1Sram_8_io_seqRdVec[127:0]            ), //i
-    .io_send_ack         (msgInterface_8_io_send_ack             ), //o
-    .io_send_busy        (msgInterface_8_io_send_busy            ), //o
-    .io_pllu_id          (6'h02                                  ), //i
-    .io_tx_valid_0       (msgInterface_8_io_tx_valid_0           ), //o
-    .io_tx_valid_1       (msgInterface_8_io_tx_valid_1           ), //o
-    .io_tx_valid_2       (msgInterface_8_io_tx_valid_2           ), //o
-    .io_tx_valid_3       (msgInterface_8_io_tx_valid_3           ), //o
-    .io_tx_data_0        (msgInterface_8_io_tx_data_0[143:0]     ), //o
-    .io_tx_data_1        (msgInterface_8_io_tx_data_1[143:0]     ), //o
-    .io_tx_data_2        (msgInterface_8_io_tx_data_2[143:0]     ), //o
-    .io_tx_data_3        (msgInterface_8_io_tx_data_3[143:0]     ), //o
-    .io_tx_ready_0       (io_txReady_0                           ), //i
-    .io_tx_ready_1       (io_txReady_1                           ), //i
-    .io_tx_ready_2       (io_txReady_2                           ), //i
-    .io_tx_ready_3       (io_txReady_3                           ), //i
-    .io_rx_valid_0       (io_rxValid_0                           ), //i
-    .io_rx_valid_1       (io_rxValid_1                           ), //i
-    .io_rx_valid_2       (io_rxValid_2                           ), //i
-    .io_rx_valid_3       (io_rxValid_3                           ), //i
-    .io_rx_data_0        (io_rxData_0[143:0]                     ), //i
-    .io_rx_data_1        (io_rxData_1[143:0]                     ), //i
-    .io_rx_data_2        (io_rxData_2[143:0]                     ), //i
-    .io_rx_data_3        (io_rxData_3[143:0]                     ), //i
-    .io_rx_ready_0       (msgInterface_8_io_rx_ready_0           ), //o
-    .io_rx_ready_1       (msgInterface_8_io_rx_ready_1           ), //o
-    .io_rx_ready_2       (msgInterface_8_io_rx_ready_2           ), //o
-    .io_rx_ready_3       (msgInterface_8_io_rx_ready_3           ), //o
-    .io_rx_msg_valid     (msgInterface_8_io_rx_msg_valid         ), //o
-    .io_rx_msg_type      (msgInterface_8_io_rx_msg_type[2:0]     ), //o
-    .io_rx_msg_src       (msgInterface_8_io_rx_msg_src[5:0]      ), //o
-    .io_rx_msg_payload   (msgInterface_8_io_rx_msg_payload[127:0]), //o
-    .io_rx_msg_ack       (msgInterface_8_io_rx_msg_ack           ), //i
-    .io_route_wr         (msgInterface_8_io_route_wr             ), //i
-    .io_route_entry      (msgInterface_8_io_route_entry[2:0]     ), //i
-    .io_route_config     (msgInterface_8_io_route_config[15:0]   ), //i
-    .io_rxFifoAlmostFull (msgInterface_8_io_rxFifoAlmostFull     ), //o
-    .io_error_route_fail (msgInterface_8_io_error_route_fail     ), //o
-    .clk_core            (clk_core                               ), //i
-    .resetRaw            (resetRaw                               )  //i
+    .io_send_req               (seq_io_msgSend_send                    ), //i
+    .io_send_target            (seq_io_msgSend_target[5:0]             ), //i
+    .io_send_type              (seq_io_msgSend_msgType[2:0]            ), //i
+    .io_send_payload           (l1Sram_8_io_seqRdVec[127:0]            ), //i
+    .io_send_ack               (msgInterface_8_io_send_ack             ), //o
+    .io_send_busy              (msgInterface_8_io_send_busy            ), //o
+    .io_pllu_id                (6'h02                                  ), //i
+    .io_tx_valid_0             (msgInterface_8_io_tx_valid_0           ), //o
+    .io_tx_valid_1             (msgInterface_8_io_tx_valid_1           ), //o
+    .io_tx_valid_2             (msgInterface_8_io_tx_valid_2           ), //o
+    .io_tx_valid_3             (msgInterface_8_io_tx_valid_3           ), //o
+    .io_tx_data_0              (msgInterface_8_io_tx_data_0[143:0]     ), //o
+    .io_tx_data_1              (msgInterface_8_io_tx_data_1[143:0]     ), //o
+    .io_tx_data_2              (msgInterface_8_io_tx_data_2[143:0]     ), //o
+    .io_tx_data_3              (msgInterface_8_io_tx_data_3[143:0]     ), //o
+    .io_tx_ready_0             (io_txReady_0                           ), //i
+    .io_tx_ready_1             (io_txReady_1                           ), //i
+    .io_tx_ready_2             (io_txReady_2                           ), //i
+    .io_tx_ready_3             (io_txReady_3                           ), //i
+    .io_rx_valid_0             (io_rxValid_0                           ), //i
+    .io_rx_valid_1             (io_rxValid_1                           ), //i
+    .io_rx_valid_2             (io_rxValid_2                           ), //i
+    .io_rx_valid_3             (io_rxValid_3                           ), //i
+    .io_rx_data_0              (io_rxData_0[143:0]                     ), //i
+    .io_rx_data_1              (io_rxData_1[143:0]                     ), //i
+    .io_rx_data_2              (io_rxData_2[143:0]                     ), //i
+    .io_rx_data_3              (io_rxData_3[143:0]                     ), //i
+    .io_rx_ready_0             (msgInterface_8_io_rx_ready_0           ), //o
+    .io_rx_ready_1             (msgInterface_8_io_rx_ready_1           ), //o
+    .io_rx_ready_2             (msgInterface_8_io_rx_ready_2           ), //o
+    .io_rx_ready_3             (msgInterface_8_io_rx_ready_3           ), //o
+    .io_rx_msg_valid           (msgInterface_8_io_rx_msg_valid         ), //o
+    .io_rx_msg_type            (msgInterface_8_io_rx_msg_type[2:0]     ), //o
+    .io_rx_msg_src             (msgInterface_8_io_rx_msg_src[5:0]      ), //o
+    .io_rx_msg_payload         (msgInterface_8_io_rx_msg_payload[127:0]), //o
+    .io_rx_msg_ack             (msgInterface_8_io_rx_msg_ack           ), //i
+    .io_route_wr               (msgInterface_8_io_route_wr             ), //i
+    .io_route_entry            (msgInterface_8_io_route_entry[2:0]     ), //i
+    .io_route_config           (msgInterface_8_io_route_config[15:0]   ), //i
+    .io_rxFifoAlmostFull       (msgInterface_8_io_rxFifoAlmostFull     ), //o
+    .io_error_route_fail       (msgInterface_8_io_error_route_fail     ), //o
+    .clk_core                  (clk_core                               ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1              )  //i
   );
   assign seq_io_start = (io_start || debugRun);
   always @(*) begin
@@ -25199,8 +24279,8 @@ module PlluUnit_2 (
   assign io_busy = (! seq_io_halted);
   assign io_halted = seq_io_halted;
   assign io_error = errorReg;
-  always @(posedge clk_core or posedge resetRaw) begin
-    if(resetRaw) begin
+  always @(posedge clk_core) begin
+    if(syncResetArea_syncReset_1) begin
       fbMacIn <= 128'h0;
       fbVecIn <= 128'h0;
       fbLutIn <= 128'h0;
@@ -25357,7 +24437,7 @@ module PlluUnit_1 (
   input  wire          io_start,
   input  wire          io_stop,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
 
   wire                seq_io_start;
@@ -25636,189 +24716,189 @@ module PlluUnit_1 (
   assign _zz_dbgRdData_17 = seq_io_debugRegs_15;
   assign _zz_iramAddrReg = io_debugWrData;
   Sequencer seq (
-    .io_start                (seq_io_start                      ), //i
-    .io_stop                 (io_stop                           ), //i
-    .io_halted               (seq_io_halted                     ), //o
-    .io_stalled              (seq_io_stalled                    ), //o
-    .io_stallType            (seq_io_stallType[2:0]             ), //o
-    .io_errorIllegalInst     (seq_io_errorIllegalInst           ), //o
-    .io_iramWr               (seq_io_iramWr                     ), //i
-    .io_iramWrAddr           (seq_io_iramWrAddr[6:0]            ), //i
-    .io_iramWrData           (seq_io_iramWrData[31:0]           ), //i
-    .io_debugPc              (seq_io_debugPc[6:0]               ), //o
-    .io_debugRegs_0          (seq_io_debugRegs_0[15:0]          ), //o
-    .io_debugRegs_1          (seq_io_debugRegs_1[15:0]          ), //o
-    .io_debugRegs_2          (seq_io_debugRegs_2[15:0]          ), //o
-    .io_debugRegs_3          (seq_io_debugRegs_3[15:0]          ), //o
-    .io_debugRegs_4          (seq_io_debugRegs_4[15:0]          ), //o
-    .io_debugRegs_5          (seq_io_debugRegs_5[15:0]          ), //o
-    .io_debugRegs_6          (seq_io_debugRegs_6[15:0]          ), //o
-    .io_debugRegs_7          (seq_io_debugRegs_7[15:0]          ), //o
-    .io_debugRegs_8          (seq_io_debugRegs_8[15:0]          ), //o
-    .io_debugRegs_9          (seq_io_debugRegs_9[15:0]          ), //o
-    .io_debugRegs_10         (seq_io_debugRegs_10[15:0]         ), //o
-    .io_debugRegs_11         (seq_io_debugRegs_11[15:0]         ), //o
-    .io_debugRegs_12         (seq_io_debugRegs_12[15:0]         ), //o
-    .io_debugRegs_13         (seq_io_debugRegs_13[15:0]         ), //o
-    .io_debugRegs_14         (seq_io_debugRegs_14[15:0]         ), //o
-    .io_debugRegs_15         (seq_io_debugRegs_15[15:0]         ), //o
-    .io_mac_start            (seq_io_mac_start                  ), //o
-    .io_mac_mode             (seq_io_mac_mode[1:0]              ), //o
-    .io_mac_accum            (seq_io_mac_accum                  ), //o
-    .io_mac_outputMode       (seq_io_mac_outputMode             ), //o
-    .io_mac_weightAddr       (seq_io_mac_weightAddr[15:0]       ), //o
-    .io_mac_inputAddr        (seq_io_mac_inputAddr[15:0]        ), //o
-    .io_mac_kCount           (seq_io_mac_kCount[13:0]           ), //o
-    .io_mac_scaleLoad        (seq_io_mac_scaleLoad              ), //o
-    .io_mac_scaleAddr        (seq_io_mac_scaleAddr[15:0]        ), //o
-    .io_mac_done             (macArray_io_done                  ), //i
-    .io_mac_busy             (macArray_io_busy                  ), //i
-    .io_vec_start            (seq_io_vec_start                  ), //o
-    .io_vec_opcode           (seq_io_vec_opcode[3:0]            ), //o
-    .io_vec_laneMask         (seq_io_vec_laneMask[7:0]          ), //o
-    .io_vec_outAddr          (seq_io_vec_outAddr[15:0]          ), //o
-    .io_vec_aAddr            (seq_io_vec_aAddr[15:0]            ), //o
-    .io_vec_bAddr            (seq_io_vec_bAddr[15:0]            ), //o
-    .io_vec_done             (vecAlu_8_io_done                  ), //i
-    .io_vec_busy             (vecAlu_8_io_busy                  ), //i
-    .io_lut_exec             (seq_io_lut_exec                   ), //o
-    .io_lut_load             (seq_io_lut_load                   ), //o
-    .io_lut_inAddr           (seq_io_lut_inAddr[15:0]           ), //o
-    .io_lut_outAddr          (seq_io_lut_outAddr[15:0]          ), //o
-    .io_lut_count            (seq_io_lut_count[7:0]             ), //o
-    .io_lut_loadAddr         (seq_io_lut_loadAddr[15:0]         ), //o
-    .io_lut_loadCount        (seq_io_lut_loadCount[7:0]         ), //o
-    .io_lut_done             (lutUnit_8_io_exec_done            ), //i
-    .io_reduce_start         (seq_io_reduce_start               ), //o
-    .io_reduce_op            (seq_io_reduce_op[2:0]             ), //o
-    .io_reduce_length        (seq_io_reduce_length[3:0]         ), //o
-    .io_reduce_srcAddr       (seq_io_reduce_srcAddr[15:0]       ), //o
-    .io_reduce_dstReg        (seq_io_reduce_dstReg[3:0]         ), //o
-    .io_reduce_result        (reduceUnit_8_io_result[31:0]      ), //i
-    .io_reduce_done          (reduceUnit_8_io_done              ), //i
-    .io_pq_push              (seq_io_pq_push                    ), //o
-    .io_pq_pop               (seq_io_pq_pop                     ), //o
-    .io_pq_reset             (seq_io_pq_reset                   ), //o
-    .io_pq_pushAddr          (seq_io_pq_pushAddr[15:0]          ), //o
-    .io_pq_pushIndex         (seq_io_pq_pushIndex[15:0]         ), //o
-    .io_pq_resetK            (seq_io_pq_resetK[2:0]             ), //o
-    .io_pq_popValue          (priorityQueue_8_io_pop_value[15:0]), //i
-    .io_pq_popIndex          (priorityQueue_8_io_pop_index[15:0]), //i
-    .io_pq_done              (priorityQueue_8_io_done           ), //i
-    .io_dma_req              (seq_io_dma_req                    ), //o
-    .io_dma_req2d            (seq_io_dma_req2d                  ), //o
-    .io_dma_waitDma          (seq_io_dma_waitDma                ), //o
-    .io_dma_swap             (seq_io_dma_swap                   ), //o
-    .io_dma_srcOffset        (seq_io_dma_srcOffset[15:0]        ), //o
-    .io_dma_dstAddr          (seq_io_dma_dstAddr[15:0]          ), //o
-    .io_dma_length           (seq_io_dma_length[9:0]            ), //o
-    .io_dma_baseSel          (seq_io_dma_baseSel[1:0]           ), //o
-    .io_dma_direction        (seq_io_dma_direction[1:0]         ), //o
-    .io_dma_dst2dVal         (seq_io_dma_dst2dVal[15:0]         ), //o
-    .io_dma_imm2d            (seq_io_dma_imm2d[13:0]            ), //o
-    .io_dma_done             (io_dmaDone                        ), //i
-    .io_l1_readWord          (seq_io_l1_readWord                ), //o
-    .io_l1_writeWord         (seq_io_l1_writeWord               ), //o
-    .io_l1_readVec           (seq_io_l1_readVec                 ), //o
-    .io_l1_writeVec          (seq_io_l1_writeVec                ), //o
-    .io_l1_addr              (seq_io_l1_addr[15:0]              ), //o
-    .io_l1_wdata             (seq_io_l1_wdata[15:0]             ), //o
-    .io_l1_rdata             (seq_io_l1_rdata[15:0]             ), //i
-    .io_l1_vecData           (seq_io_l1_vecData[15:0]           ), //i
-    .io_l1_vecRd128          (l1Sram_8_io_seqRdVec[127:0]       ), //i
-    .io_l1_vecWr128          (seq_io_l1_vecWr128[127:0]         ), //o
-    .io_l1_seqGrant          (l1Sram_8_io_seqGrant              ), //i
-    .io_sync_waitDone        (seq_io_sync_waitDone              ), //o
-    .io_sync_waitDoneMask    (seq_io_sync_waitDoneMask[3:0]     ), //o
-    .io_sync_waitMsg         (seq_io_sync_waitMsg               ), //o
-    .io_sync_waitMsgType     (seq_io_sync_waitMsgType[2:0]      ), //o
-    .io_sync_barrier         (seq_io_sync_barrier               ), //o
-    .io_sync_barrierImm      (seq_io_sync_barrierImm[13:0]      ), //o
-    .io_sync_msgArrived      (msgInterface_8_io_rx_msg_valid    ), //i
-    .io_sync_barrierReleased (io_barrierDone                    ), //i
-    .io_sync_computeDone     (computeDoneBits[3:0]              ), //i
-    .io_msgSend_send         (seq_io_msgSend_send               ), //o
-    .io_msgSend_srcAddr      (seq_io_msgSend_srcAddr[15:0]      ), //o
-    .io_msgSend_length       (seq_io_msgSend_length[15:0]       ), //o
-    .io_msgSend_target       (seq_io_msgSend_target[5:0]        ), //o
-    .io_msgSend_msgType      (seq_io_msgSend_msgType[2:0]       ), //o
-    .io_msgSend_success      (msgInterface_8_io_send_ack        ), //i
-    .io_msgSend_done         (msgInterface_8_io_send_ack        ), //i
-    .io_config_setRoute      (seq_io_config_setRoute            ), //o
-    .io_config_setLut        (seq_io_config_setLut              ), //o
-    .io_config_setPrec       (seq_io_config_setPrec             ), //o
-    .io_config_configMsg     (seq_io_config_configMsg           ), //o
-    .io_config_macSetScale   (seq_io_config_macSetScale         ), //o
-    .io_config_routeVal      (seq_io_config_routeVal[7:0]       ), //o
-    .io_config_lutAddr       (seq_io_config_lutAddr[15:0]       ), //o
-    .io_config_lutCount      (seq_io_config_lutCount[13:0]      ), //o
-    .io_config_precVal       (seq_io_config_precVal[1:0]        ), //o
-    .io_config_msgConfig     (seq_io_config_msgConfig[15:0]     ), //o
-    .io_config_msgEntry      (seq_io_config_msgEntry[2:0]       ), //o
-    .io_config_scaleAddr     (seq_io_config_scaleAddr[15:0]     ), //o
-    .io_l2_req               (seq_io_l2_req                     ), //o
-    .io_l2_wr                (seq_io_l2_wr                      ), //o
-    .io_l2_addr              (seq_io_l2_addr[22:0]              ), //o
-    .io_l2_wrData            (seq_io_l2_wrData[127:0]           ), //o
-    .io_l2_rdData            (io_l2RdData[127:0]                ), //i
-    .io_l2_done              (io_l2Done                         ), //i
-    .clk_core                (clk_core                          ), //i
-    .resetRaw                (resetRaw                          )  //i
+    .io_start                  (seq_io_start                      ), //i
+    .io_stop                   (io_stop                           ), //i
+    .io_halted                 (seq_io_halted                     ), //o
+    .io_stalled                (seq_io_stalled                    ), //o
+    .io_stallType              (seq_io_stallType[2:0]             ), //o
+    .io_errorIllegalInst       (seq_io_errorIllegalInst           ), //o
+    .io_iramWr                 (seq_io_iramWr                     ), //i
+    .io_iramWrAddr             (seq_io_iramWrAddr[6:0]            ), //i
+    .io_iramWrData             (seq_io_iramWrData[31:0]           ), //i
+    .io_debugPc                (seq_io_debugPc[6:0]               ), //o
+    .io_debugRegs_0            (seq_io_debugRegs_0[15:0]          ), //o
+    .io_debugRegs_1            (seq_io_debugRegs_1[15:0]          ), //o
+    .io_debugRegs_2            (seq_io_debugRegs_2[15:0]          ), //o
+    .io_debugRegs_3            (seq_io_debugRegs_3[15:0]          ), //o
+    .io_debugRegs_4            (seq_io_debugRegs_4[15:0]          ), //o
+    .io_debugRegs_5            (seq_io_debugRegs_5[15:0]          ), //o
+    .io_debugRegs_6            (seq_io_debugRegs_6[15:0]          ), //o
+    .io_debugRegs_7            (seq_io_debugRegs_7[15:0]          ), //o
+    .io_debugRegs_8            (seq_io_debugRegs_8[15:0]          ), //o
+    .io_debugRegs_9            (seq_io_debugRegs_9[15:0]          ), //o
+    .io_debugRegs_10           (seq_io_debugRegs_10[15:0]         ), //o
+    .io_debugRegs_11           (seq_io_debugRegs_11[15:0]         ), //o
+    .io_debugRegs_12           (seq_io_debugRegs_12[15:0]         ), //o
+    .io_debugRegs_13           (seq_io_debugRegs_13[15:0]         ), //o
+    .io_debugRegs_14           (seq_io_debugRegs_14[15:0]         ), //o
+    .io_debugRegs_15           (seq_io_debugRegs_15[15:0]         ), //o
+    .io_mac_start              (seq_io_mac_start                  ), //o
+    .io_mac_mode               (seq_io_mac_mode[1:0]              ), //o
+    .io_mac_accum              (seq_io_mac_accum                  ), //o
+    .io_mac_outputMode         (seq_io_mac_outputMode             ), //o
+    .io_mac_weightAddr         (seq_io_mac_weightAddr[15:0]       ), //o
+    .io_mac_inputAddr          (seq_io_mac_inputAddr[15:0]        ), //o
+    .io_mac_kCount             (seq_io_mac_kCount[13:0]           ), //o
+    .io_mac_scaleLoad          (seq_io_mac_scaleLoad              ), //o
+    .io_mac_scaleAddr          (seq_io_mac_scaleAddr[15:0]        ), //o
+    .io_mac_done               (macArray_io_done                  ), //i
+    .io_mac_busy               (macArray_io_busy                  ), //i
+    .io_vec_start              (seq_io_vec_start                  ), //o
+    .io_vec_opcode             (seq_io_vec_opcode[3:0]            ), //o
+    .io_vec_laneMask           (seq_io_vec_laneMask[7:0]          ), //o
+    .io_vec_outAddr            (seq_io_vec_outAddr[15:0]          ), //o
+    .io_vec_aAddr              (seq_io_vec_aAddr[15:0]            ), //o
+    .io_vec_bAddr              (seq_io_vec_bAddr[15:0]            ), //o
+    .io_vec_done               (vecAlu_8_io_done                  ), //i
+    .io_vec_busy               (vecAlu_8_io_busy                  ), //i
+    .io_lut_exec               (seq_io_lut_exec                   ), //o
+    .io_lut_load               (seq_io_lut_load                   ), //o
+    .io_lut_inAddr             (seq_io_lut_inAddr[15:0]           ), //o
+    .io_lut_outAddr            (seq_io_lut_outAddr[15:0]          ), //o
+    .io_lut_count              (seq_io_lut_count[7:0]             ), //o
+    .io_lut_loadAddr           (seq_io_lut_loadAddr[15:0]         ), //o
+    .io_lut_loadCount          (seq_io_lut_loadCount[7:0]         ), //o
+    .io_lut_done               (lutUnit_8_io_exec_done            ), //i
+    .io_reduce_start           (seq_io_reduce_start               ), //o
+    .io_reduce_op              (seq_io_reduce_op[2:0]             ), //o
+    .io_reduce_length          (seq_io_reduce_length[3:0]         ), //o
+    .io_reduce_srcAddr         (seq_io_reduce_srcAddr[15:0]       ), //o
+    .io_reduce_dstReg          (seq_io_reduce_dstReg[3:0]         ), //o
+    .io_reduce_result          (reduceUnit_8_io_result[31:0]      ), //i
+    .io_reduce_done            (reduceUnit_8_io_done              ), //i
+    .io_pq_push                (seq_io_pq_push                    ), //o
+    .io_pq_pop                 (seq_io_pq_pop                     ), //o
+    .io_pq_reset               (seq_io_pq_reset                   ), //o
+    .io_pq_pushAddr            (seq_io_pq_pushAddr[15:0]          ), //o
+    .io_pq_pushIndex           (seq_io_pq_pushIndex[15:0]         ), //o
+    .io_pq_resetK              (seq_io_pq_resetK[2:0]             ), //o
+    .io_pq_popValue            (priorityQueue_8_io_pop_value[15:0]), //i
+    .io_pq_popIndex            (priorityQueue_8_io_pop_index[15:0]), //i
+    .io_pq_done                (priorityQueue_8_io_done           ), //i
+    .io_dma_req                (seq_io_dma_req                    ), //o
+    .io_dma_req2d              (seq_io_dma_req2d                  ), //o
+    .io_dma_waitDma            (seq_io_dma_waitDma                ), //o
+    .io_dma_swap               (seq_io_dma_swap                   ), //o
+    .io_dma_srcOffset          (seq_io_dma_srcOffset[15:0]        ), //o
+    .io_dma_dstAddr            (seq_io_dma_dstAddr[15:0]          ), //o
+    .io_dma_length             (seq_io_dma_length[9:0]            ), //o
+    .io_dma_baseSel            (seq_io_dma_baseSel[1:0]           ), //o
+    .io_dma_direction          (seq_io_dma_direction[1:0]         ), //o
+    .io_dma_dst2dVal           (seq_io_dma_dst2dVal[15:0]         ), //o
+    .io_dma_imm2d              (seq_io_dma_imm2d[13:0]            ), //o
+    .io_dma_done               (io_dmaDone                        ), //i
+    .io_l1_readWord            (seq_io_l1_readWord                ), //o
+    .io_l1_writeWord           (seq_io_l1_writeWord               ), //o
+    .io_l1_readVec             (seq_io_l1_readVec                 ), //o
+    .io_l1_writeVec            (seq_io_l1_writeVec                ), //o
+    .io_l1_addr                (seq_io_l1_addr[15:0]              ), //o
+    .io_l1_wdata               (seq_io_l1_wdata[15:0]             ), //o
+    .io_l1_rdata               (seq_io_l1_rdata[15:0]             ), //i
+    .io_l1_vecData             (seq_io_l1_vecData[15:0]           ), //i
+    .io_l1_vecRd128            (l1Sram_8_io_seqRdVec[127:0]       ), //i
+    .io_l1_vecWr128            (seq_io_l1_vecWr128[127:0]         ), //o
+    .io_l1_seqGrant            (l1Sram_8_io_seqGrant              ), //i
+    .io_sync_waitDone          (seq_io_sync_waitDone              ), //o
+    .io_sync_waitDoneMask      (seq_io_sync_waitDoneMask[3:0]     ), //o
+    .io_sync_waitMsg           (seq_io_sync_waitMsg               ), //o
+    .io_sync_waitMsgType       (seq_io_sync_waitMsgType[2:0]      ), //o
+    .io_sync_barrier           (seq_io_sync_barrier               ), //o
+    .io_sync_barrierImm        (seq_io_sync_barrierImm[13:0]      ), //o
+    .io_sync_msgArrived        (msgInterface_8_io_rx_msg_valid    ), //i
+    .io_sync_barrierReleased   (io_barrierDone                    ), //i
+    .io_sync_computeDone       (computeDoneBits[3:0]              ), //i
+    .io_msgSend_send           (seq_io_msgSend_send               ), //o
+    .io_msgSend_srcAddr        (seq_io_msgSend_srcAddr[15:0]      ), //o
+    .io_msgSend_length         (seq_io_msgSend_length[15:0]       ), //o
+    .io_msgSend_target         (seq_io_msgSend_target[5:0]        ), //o
+    .io_msgSend_msgType        (seq_io_msgSend_msgType[2:0]       ), //o
+    .io_msgSend_success        (msgInterface_8_io_send_ack        ), //i
+    .io_msgSend_done           (msgInterface_8_io_send_ack        ), //i
+    .io_config_setRoute        (seq_io_config_setRoute            ), //o
+    .io_config_setLut          (seq_io_config_setLut              ), //o
+    .io_config_setPrec         (seq_io_config_setPrec             ), //o
+    .io_config_configMsg       (seq_io_config_configMsg           ), //o
+    .io_config_macSetScale     (seq_io_config_macSetScale         ), //o
+    .io_config_routeVal        (seq_io_config_routeVal[7:0]       ), //o
+    .io_config_lutAddr         (seq_io_config_lutAddr[15:0]       ), //o
+    .io_config_lutCount        (seq_io_config_lutCount[13:0]      ), //o
+    .io_config_precVal         (seq_io_config_precVal[1:0]        ), //o
+    .io_config_msgConfig       (seq_io_config_msgConfig[15:0]     ), //o
+    .io_config_msgEntry        (seq_io_config_msgEntry[2:0]       ), //o
+    .io_config_scaleAddr       (seq_io_config_scaleAddr[15:0]     ), //o
+    .io_l2_req                 (seq_io_l2_req                     ), //o
+    .io_l2_wr                  (seq_io_l2_wr                      ), //o
+    .io_l2_addr                (seq_io_l2_addr[22:0]              ), //o
+    .io_l2_wrData              (seq_io_l2_wrData[127:0]           ), //o
+    .io_l2_rdData              (io_l2RdData[127:0]                ), //i
+    .io_l2_done                (io_l2Done                         ), //i
+    .clk_core                  (clk_core                          ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1         )  //i
   );
   MacArrayWrapper macArray (
-    .io_start       (seq_io_mac_start              ), //i
-    .io_mode        (seq_io_mac_mode[1:0]          ), //i
-    .io_accum       (seq_io_mac_accum              ), //i
-    .io_output_mode (seq_io_mac_outputMode         ), //i
-    .io_weights     (macArray_io_weights[255:0]    ), //i
-    .io_activations (l1Sram_8_io_macRdData[127:0]  ), //i
-    .io_scale_data  (l1Sram_8_io_macRdData[127:0]  ), //i
-    .io_scale_load  (seq_io_mac_scaleLoad          ), //i
-    .io_kCount      (seq_io_mac_kCount[13:0]       ), //i
-    .io_weightWr    (1'b0                          ), //i
-    .io_done        (macArray_io_done              ), //o
-    .io_busy        (macArray_io_busy              ), //o
-    .io_result_raw  (macArray_io_result_raw[255:0] ), //o
-    .io_result_fp16 (macArray_io_result_fp16[127:0]), //o
-    .clk_core       (clk_core                      ), //i
-    .resetRaw       (resetRaw                      )  //i
+    .io_start                  (seq_io_mac_start              ), //i
+    .io_mode                   (seq_io_mac_mode[1:0]          ), //i
+    .io_accum                  (seq_io_mac_accum              ), //i
+    .io_output_mode            (seq_io_mac_outputMode         ), //i
+    .io_weights                (macArray_io_weights[255:0]    ), //i
+    .io_activations            (l1Sram_8_io_macRdData[127:0]  ), //i
+    .io_scale_data             (l1Sram_8_io_macRdData[127:0]  ), //i
+    .io_scale_load             (seq_io_mac_scaleLoad          ), //i
+    .io_kCount                 (seq_io_mac_kCount[13:0]       ), //i
+    .io_weightWr               (1'b0                          ), //i
+    .io_done                   (macArray_io_done              ), //o
+    .io_busy                   (macArray_io_busy              ), //o
+    .io_result_raw             (macArray_io_result_raw[255:0] ), //o
+    .io_result_fp16            (macArray_io_result_fp16[127:0]), //o
+    .clk_core                  (clk_core                      ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1     )  //i
   );
   VecAlu vecAlu_8 (
-    .io_start     (seq_io_vec_start            ), //i
-    .io_opcode    (seq_io_vec_opcode[3:0]      ), //i
-    .io_lane_mask (seq_io_vec_laneMask[7:0]    ), //i
-    .io_a_data    (fbVecIn[127:0]              ), //i
-    .io_b_data    (l1Sram_8_io_macRdData[127:0]), //i
-    .io_done      (vecAlu_8_io_done            ), //o
-    .io_busy      (vecAlu_8_io_busy            ), //o
-    .io_result    (vecAlu_8_io_result[127:0]   ), //o
-    .clk_core     (clk_core                    ), //i
-    .resetRaw     (resetRaw                    )  //i
+    .io_start                  (seq_io_vec_start            ), //i
+    .io_opcode                 (seq_io_vec_opcode[3:0]      ), //i
+    .io_lane_mask              (seq_io_vec_laneMask[7:0]    ), //i
+    .io_a_data                 (fbVecIn[127:0]              ), //i
+    .io_b_data                 (l1Sram_8_io_macRdData[127:0]), //i
+    .io_done                   (vecAlu_8_io_done            ), //o
+    .io_busy                   (vecAlu_8_io_busy            ), //o
+    .io_result                 (vecAlu_8_io_result[127:0]   ), //o
+    .clk_core                  (clk_core                    ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1   )  //i
   );
   LutUnit lutUnit_8 (
-    .io_load_en   (lutUnit_8_io_load_en        ), //i
-    .io_load_addr (lutUnit_8_io_load_addr[7:0] ), //i
-    .io_load_data (lutUnit_8_io_load_data[15:0]), //i
-    .io_range_min (lutRangeMin[15:0]           ), //i
-    .io_range_max (lutRangeMax[15:0]           ), //i
-    .io_range_inv (lutRangeInv[15:0]           ), //i
-    .io_exec_en   (seq_io_lut_exec             ), //i
-    .io_exec_in   (lutUnit_8_io_exec_in[15:0]  ), //i
-    .io_exec_done (lutUnit_8_io_exec_done      ), //o
-    .io_exec_out  (lutUnit_8_io_exec_out[15:0] ), //o
-    .clk_core     (clk_core                    ), //i
-    .resetRaw     (resetRaw                    )  //i
+    .io_load_en                (lutUnit_8_io_load_en        ), //i
+    .io_load_addr              (lutUnit_8_io_load_addr[7:0] ), //i
+    .io_load_data              (lutUnit_8_io_load_data[15:0]), //i
+    .io_range_min              (lutRangeMin[15:0]           ), //i
+    .io_range_max              (lutRangeMax[15:0]           ), //i
+    .io_range_inv              (lutRangeInv[15:0]           ), //i
+    .io_exec_en                (seq_io_lut_exec             ), //i
+    .io_exec_in                (lutUnit_8_io_exec_in[15:0]  ), //i
+    .io_exec_done              (lutUnit_8_io_exec_done      ), //o
+    .io_exec_out               (lutUnit_8_io_exec_out[15:0] ), //o
+    .clk_core                  (clk_core                    ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1   )  //i
   );
   ReduceUnit reduceUnit_8 (
-    .io_start      (seq_io_reduce_start              ), //i
-    .io_op         (seq_io_reduce_op[2:0]            ), //i
-    .io_length     (seq_io_reduce_length[3:0]        ), //i
-    .io_in_data    (fbReduceIn[127:0]                ), //i
-    .io_done       (reduceUnit_8_io_done             ), //o
-    .io_result     (reduceUnit_8_io_result[31:0]     ), //o
-    .io_prefix_out (reduceUnit_8_io_prefix_out[127:0]), //o
-    .clk_core      (clk_core                         ), //i
-    .resetRaw      (resetRaw                         )  //i
+    .io_start                  (seq_io_reduce_start              ), //i
+    .io_op                     (seq_io_reduce_op[2:0]            ), //i
+    .io_length                 (seq_io_reduce_length[3:0]        ), //i
+    .io_in_data                (fbReduceIn[127:0]                ), //i
+    .io_done                   (reduceUnit_8_io_done             ), //o
+    .io_result                 (reduceUnit_8_io_result[31:0]     ), //o
+    .io_prefix_out             (reduceUnit_8_io_prefix_out[127:0]), //o
+    .clk_core                  (clk_core                         ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1        )  //i
   );
   FeedbackMux feedbackMux_8 (
     .io_config     (feedbackConfig[7:0]              ), //i
@@ -25832,94 +24912,94 @@ module PlluUnit_1 (
     .io_reduce_in  (feedbackMux_8_io_reduce_in[127:0])  //o
   );
   PriorityQueue priorityQueue_8 (
-    .io_push       (seq_io_pq_push                     ), //i
-    .io_pop        (seq_io_pq_pop                      ), //i
-    .io_reset_k    (seq_io_pq_reset                    ), //i
-    .io_push_value (priorityQueue_8_io_push_value[15:0]), //i
-    .io_push_index (priorityQueue_8_io_push_index[15:0]), //i
-    .io_k          (seq_io_pq_resetK[2:0]              ), //i
-    .io_pop_value  (priorityQueue_8_io_pop_value[15:0] ), //o
-    .io_pop_index  (priorityQueue_8_io_pop_index[15:0] ), //o
-    .io_empty      (priorityQueue_8_io_empty           ), //o
-    .io_full       (priorityQueue_8_io_full            ), //o
-    .io_done       (priorityQueue_8_io_done            ), //o
-    .clk_core      (clk_core                           ), //i
-    .resetRaw      (resetRaw                           )  //i
+    .io_push                   (seq_io_pq_push                     ), //i
+    .io_pop                    (seq_io_pq_pop                      ), //i
+    .io_reset_k                (seq_io_pq_reset                    ), //i
+    .io_push_value             (priorityQueue_8_io_push_value[15:0]), //i
+    .io_push_index             (priorityQueue_8_io_push_index[15:0]), //i
+    .io_k                      (seq_io_pq_resetK[2:0]              ), //i
+    .io_pop_value              (priorityQueue_8_io_pop_value[15:0] ), //o
+    .io_pop_index              (priorityQueue_8_io_pop_index[15:0] ), //o
+    .io_empty                  (priorityQueue_8_io_empty           ), //o
+    .io_full                   (priorityQueue_8_io_full            ), //o
+    .io_done                   (priorityQueue_8_io_done            ), //o
+    .clk_core                  (clk_core                           ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1          )  //i
   );
   L1Sram l1Sram_8 (
-    .io_slotCounter  (l1Sram_8_io_slotCounter[2:0]), //o
-    .io_swap         (seq_io_dma_swap             ), //i
-    .io_activeBuf    (l1Sram_8_io_activeBuf       ), //o
-    .io_macRdReq     (l1Sram_8_io_macRdReq        ), //i
-    .io_macRdAddr    (macAddrMux[14:0]            ), //i
-    .io_macRdData    (l1Sram_8_io_macRdData[127:0]), //o
-    .io_macGrant     (l1Sram_8_io_macGrant        ), //o
-    .io_dmaReq       (io_dmaL1Req                 ), //i
-    .io_dmaWr        (io_dmaL1Wr                  ), //i
-    .io_dmaAddr      (io_dmaL1Addr[14:0]          ), //i
-    .io_dmaWrData    (io_dmaL1WrData[127:0]       ), //i
-    .io_dmaRdData    (l1Sram_8_io_dmaRdData[127:0]), //o
-    .io_dmaGrant     (l1Sram_8_io_dmaGrant        ), //o
-    .io_seqRdReq     (l1Sram_8_io_seqRdReq        ), //i
-    .io_seqWrReq     (seq_io_l1_writeWord         ), //i
-    .io_seqWrVec     (seq_io_l1_writeVec          ), //i
-    .io_seqAddr      (l1Sram_8_io_seqAddr[14:0]   ), //i
-    .io_seqWrData    (l1Sram_8_io_seqWrData[15:0] ), //i
-    .io_seqWrVecData (seq_io_l1_vecWr128[127:0]   ), //i
-    .io_seqRdData    (l1Sram_8_io_seqRdData[15:0] ), //o
-    .io_seqRdVec     (l1Sram_8_io_seqRdVec[127:0] ), //o
-    .io_seqGrant     (l1Sram_8_io_seqGrant        ), //o
-    .io_dbgRdReq     (l1Sram_8_io_dbgRdReq        ), //i
-    .io_dbgRdAddr    (l1Sram_8_io_dbgRdAddr[14:0] ), //i
-    .io_dbgRdData    (l1Sram_8_io_dbgRdData[127:0]), //o
-    .io_dbgGrant     (l1Sram_8_io_dbgGrant        ), //o
-    .clk_core        (clk_core                    ), //i
-    .resetRaw        (resetRaw                    )  //i
+    .io_slotCounter            (l1Sram_8_io_slotCounter[2:0]), //o
+    .io_swap                   (seq_io_dma_swap             ), //i
+    .io_activeBuf              (l1Sram_8_io_activeBuf       ), //o
+    .io_macRdReq               (l1Sram_8_io_macRdReq        ), //i
+    .io_macRdAddr              (macAddrMux[14:0]            ), //i
+    .io_macRdData              (l1Sram_8_io_macRdData[127:0]), //o
+    .io_macGrant               (l1Sram_8_io_macGrant        ), //o
+    .io_dmaReq                 (io_dmaL1Req                 ), //i
+    .io_dmaWr                  (io_dmaL1Wr                  ), //i
+    .io_dmaAddr                (io_dmaL1Addr[14:0]          ), //i
+    .io_dmaWrData              (io_dmaL1WrData[127:0]       ), //i
+    .io_dmaRdData              (l1Sram_8_io_dmaRdData[127:0]), //o
+    .io_dmaGrant               (l1Sram_8_io_dmaGrant        ), //o
+    .io_seqRdReq               (l1Sram_8_io_seqRdReq        ), //i
+    .io_seqWrReq               (seq_io_l1_writeWord         ), //i
+    .io_seqWrVec               (seq_io_l1_writeVec          ), //i
+    .io_seqAddr                (l1Sram_8_io_seqAddr[14:0]   ), //i
+    .io_seqWrData              (l1Sram_8_io_seqWrData[15:0] ), //i
+    .io_seqWrVecData           (seq_io_l1_vecWr128[127:0]   ), //i
+    .io_seqRdData              (l1Sram_8_io_seqRdData[15:0] ), //o
+    .io_seqRdVec               (l1Sram_8_io_seqRdVec[127:0] ), //o
+    .io_seqGrant               (l1Sram_8_io_seqGrant        ), //o
+    .io_dbgRdReq               (l1Sram_8_io_dbgRdReq        ), //i
+    .io_dbgRdAddr              (l1Sram_8_io_dbgRdAddr[14:0] ), //i
+    .io_dbgRdData              (l1Sram_8_io_dbgRdData[127:0]), //o
+    .io_dbgGrant               (l1Sram_8_io_dbgGrant        ), //o
+    .clk_core                  (clk_core                    ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1   )  //i
   );
   MsgInterface msgInterface_8 (
-    .io_send_req         (seq_io_msgSend_send                    ), //i
-    .io_send_target      (seq_io_msgSend_target[5:0]             ), //i
-    .io_send_type        (seq_io_msgSend_msgType[2:0]            ), //i
-    .io_send_payload     (l1Sram_8_io_seqRdVec[127:0]            ), //i
-    .io_send_ack         (msgInterface_8_io_send_ack             ), //o
-    .io_send_busy        (msgInterface_8_io_send_busy            ), //o
-    .io_pllu_id          (6'h01                                  ), //i
-    .io_tx_valid_0       (msgInterface_8_io_tx_valid_0           ), //o
-    .io_tx_valid_1       (msgInterface_8_io_tx_valid_1           ), //o
-    .io_tx_valid_2       (msgInterface_8_io_tx_valid_2           ), //o
-    .io_tx_valid_3       (msgInterface_8_io_tx_valid_3           ), //o
-    .io_tx_data_0        (msgInterface_8_io_tx_data_0[143:0]     ), //o
-    .io_tx_data_1        (msgInterface_8_io_tx_data_1[143:0]     ), //o
-    .io_tx_data_2        (msgInterface_8_io_tx_data_2[143:0]     ), //o
-    .io_tx_data_3        (msgInterface_8_io_tx_data_3[143:0]     ), //o
-    .io_tx_ready_0       (io_txReady_0                           ), //i
-    .io_tx_ready_1       (io_txReady_1                           ), //i
-    .io_tx_ready_2       (io_txReady_2                           ), //i
-    .io_tx_ready_3       (io_txReady_3                           ), //i
-    .io_rx_valid_0       (io_rxValid_0                           ), //i
-    .io_rx_valid_1       (io_rxValid_1                           ), //i
-    .io_rx_valid_2       (io_rxValid_2                           ), //i
-    .io_rx_valid_3       (io_rxValid_3                           ), //i
-    .io_rx_data_0        (io_rxData_0[143:0]                     ), //i
-    .io_rx_data_1        (io_rxData_1[143:0]                     ), //i
-    .io_rx_data_2        (io_rxData_2[143:0]                     ), //i
-    .io_rx_data_3        (io_rxData_3[143:0]                     ), //i
-    .io_rx_ready_0       (msgInterface_8_io_rx_ready_0           ), //o
-    .io_rx_ready_1       (msgInterface_8_io_rx_ready_1           ), //o
-    .io_rx_ready_2       (msgInterface_8_io_rx_ready_2           ), //o
-    .io_rx_ready_3       (msgInterface_8_io_rx_ready_3           ), //o
-    .io_rx_msg_valid     (msgInterface_8_io_rx_msg_valid         ), //o
-    .io_rx_msg_type      (msgInterface_8_io_rx_msg_type[2:0]     ), //o
-    .io_rx_msg_src       (msgInterface_8_io_rx_msg_src[5:0]      ), //o
-    .io_rx_msg_payload   (msgInterface_8_io_rx_msg_payload[127:0]), //o
-    .io_rx_msg_ack       (msgInterface_8_io_rx_msg_ack           ), //i
-    .io_route_wr         (msgInterface_8_io_route_wr             ), //i
-    .io_route_entry      (msgInterface_8_io_route_entry[2:0]     ), //i
-    .io_route_config     (msgInterface_8_io_route_config[15:0]   ), //i
-    .io_rxFifoAlmostFull (msgInterface_8_io_rxFifoAlmostFull     ), //o
-    .io_error_route_fail (msgInterface_8_io_error_route_fail     ), //o
-    .clk_core            (clk_core                               ), //i
-    .resetRaw            (resetRaw                               )  //i
+    .io_send_req               (seq_io_msgSend_send                    ), //i
+    .io_send_target            (seq_io_msgSend_target[5:0]             ), //i
+    .io_send_type              (seq_io_msgSend_msgType[2:0]            ), //i
+    .io_send_payload           (l1Sram_8_io_seqRdVec[127:0]            ), //i
+    .io_send_ack               (msgInterface_8_io_send_ack             ), //o
+    .io_send_busy              (msgInterface_8_io_send_busy            ), //o
+    .io_pllu_id                (6'h01                                  ), //i
+    .io_tx_valid_0             (msgInterface_8_io_tx_valid_0           ), //o
+    .io_tx_valid_1             (msgInterface_8_io_tx_valid_1           ), //o
+    .io_tx_valid_2             (msgInterface_8_io_tx_valid_2           ), //o
+    .io_tx_valid_3             (msgInterface_8_io_tx_valid_3           ), //o
+    .io_tx_data_0              (msgInterface_8_io_tx_data_0[143:0]     ), //o
+    .io_tx_data_1              (msgInterface_8_io_tx_data_1[143:0]     ), //o
+    .io_tx_data_2              (msgInterface_8_io_tx_data_2[143:0]     ), //o
+    .io_tx_data_3              (msgInterface_8_io_tx_data_3[143:0]     ), //o
+    .io_tx_ready_0             (io_txReady_0                           ), //i
+    .io_tx_ready_1             (io_txReady_1                           ), //i
+    .io_tx_ready_2             (io_txReady_2                           ), //i
+    .io_tx_ready_3             (io_txReady_3                           ), //i
+    .io_rx_valid_0             (io_rxValid_0                           ), //i
+    .io_rx_valid_1             (io_rxValid_1                           ), //i
+    .io_rx_valid_2             (io_rxValid_2                           ), //i
+    .io_rx_valid_3             (io_rxValid_3                           ), //i
+    .io_rx_data_0              (io_rxData_0[143:0]                     ), //i
+    .io_rx_data_1              (io_rxData_1[143:0]                     ), //i
+    .io_rx_data_2              (io_rxData_2[143:0]                     ), //i
+    .io_rx_data_3              (io_rxData_3[143:0]                     ), //i
+    .io_rx_ready_0             (msgInterface_8_io_rx_ready_0           ), //o
+    .io_rx_ready_1             (msgInterface_8_io_rx_ready_1           ), //o
+    .io_rx_ready_2             (msgInterface_8_io_rx_ready_2           ), //o
+    .io_rx_ready_3             (msgInterface_8_io_rx_ready_3           ), //o
+    .io_rx_msg_valid           (msgInterface_8_io_rx_msg_valid         ), //o
+    .io_rx_msg_type            (msgInterface_8_io_rx_msg_type[2:0]     ), //o
+    .io_rx_msg_src             (msgInterface_8_io_rx_msg_src[5:0]      ), //o
+    .io_rx_msg_payload         (msgInterface_8_io_rx_msg_payload[127:0]), //o
+    .io_rx_msg_ack             (msgInterface_8_io_rx_msg_ack           ), //i
+    .io_route_wr               (msgInterface_8_io_route_wr             ), //i
+    .io_route_entry            (msgInterface_8_io_route_entry[2:0]     ), //i
+    .io_route_config           (msgInterface_8_io_route_config[15:0]   ), //i
+    .io_rxFifoAlmostFull       (msgInterface_8_io_rxFifoAlmostFull     ), //o
+    .io_error_route_fail       (msgInterface_8_io_error_route_fail     ), //o
+    .clk_core                  (clk_core                               ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1              )  //i
   );
   assign seq_io_start = (io_start || debugRun);
   always @(*) begin
@@ -26268,8 +25348,8 @@ module PlluUnit_1 (
   assign io_busy = (! seq_io_halted);
   assign io_halted = seq_io_halted;
   assign io_error = errorReg;
-  always @(posedge clk_core or posedge resetRaw) begin
-    if(resetRaw) begin
+  always @(posedge clk_core) begin
+    if(syncResetArea_syncReset_1) begin
       fbMacIn <= 128'h0;
       fbVecIn <= 128'h0;
       fbLutIn <= 128'h0;
@@ -26426,7 +25506,7 @@ module PlluUnit (
   input  wire          io_start,
   input  wire          io_stop,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
 
   wire                seq_io_start;
@@ -26705,189 +25785,189 @@ module PlluUnit (
   assign _zz_dbgRdData_17 = seq_io_debugRegs_15;
   assign _zz_iramAddrReg = io_debugWrData;
   Sequencer seq (
-    .io_start                (seq_io_start                      ), //i
-    .io_stop                 (io_stop                           ), //i
-    .io_halted               (seq_io_halted                     ), //o
-    .io_stalled              (seq_io_stalled                    ), //o
-    .io_stallType            (seq_io_stallType[2:0]             ), //o
-    .io_errorIllegalInst     (seq_io_errorIllegalInst           ), //o
-    .io_iramWr               (seq_io_iramWr                     ), //i
-    .io_iramWrAddr           (seq_io_iramWrAddr[6:0]            ), //i
-    .io_iramWrData           (seq_io_iramWrData[31:0]           ), //i
-    .io_debugPc              (seq_io_debugPc[6:0]               ), //o
-    .io_debugRegs_0          (seq_io_debugRegs_0[15:0]          ), //o
-    .io_debugRegs_1          (seq_io_debugRegs_1[15:0]          ), //o
-    .io_debugRegs_2          (seq_io_debugRegs_2[15:0]          ), //o
-    .io_debugRegs_3          (seq_io_debugRegs_3[15:0]          ), //o
-    .io_debugRegs_4          (seq_io_debugRegs_4[15:0]          ), //o
-    .io_debugRegs_5          (seq_io_debugRegs_5[15:0]          ), //o
-    .io_debugRegs_6          (seq_io_debugRegs_6[15:0]          ), //o
-    .io_debugRegs_7          (seq_io_debugRegs_7[15:0]          ), //o
-    .io_debugRegs_8          (seq_io_debugRegs_8[15:0]          ), //o
-    .io_debugRegs_9          (seq_io_debugRegs_9[15:0]          ), //o
-    .io_debugRegs_10         (seq_io_debugRegs_10[15:0]         ), //o
-    .io_debugRegs_11         (seq_io_debugRegs_11[15:0]         ), //o
-    .io_debugRegs_12         (seq_io_debugRegs_12[15:0]         ), //o
-    .io_debugRegs_13         (seq_io_debugRegs_13[15:0]         ), //o
-    .io_debugRegs_14         (seq_io_debugRegs_14[15:0]         ), //o
-    .io_debugRegs_15         (seq_io_debugRegs_15[15:0]         ), //o
-    .io_mac_start            (seq_io_mac_start                  ), //o
-    .io_mac_mode             (seq_io_mac_mode[1:0]              ), //o
-    .io_mac_accum            (seq_io_mac_accum                  ), //o
-    .io_mac_outputMode       (seq_io_mac_outputMode             ), //o
-    .io_mac_weightAddr       (seq_io_mac_weightAddr[15:0]       ), //o
-    .io_mac_inputAddr        (seq_io_mac_inputAddr[15:0]        ), //o
-    .io_mac_kCount           (seq_io_mac_kCount[13:0]           ), //o
-    .io_mac_scaleLoad        (seq_io_mac_scaleLoad              ), //o
-    .io_mac_scaleAddr        (seq_io_mac_scaleAddr[15:0]        ), //o
-    .io_mac_done             (macArray_io_done                  ), //i
-    .io_mac_busy             (macArray_io_busy                  ), //i
-    .io_vec_start            (seq_io_vec_start                  ), //o
-    .io_vec_opcode           (seq_io_vec_opcode[3:0]            ), //o
-    .io_vec_laneMask         (seq_io_vec_laneMask[7:0]          ), //o
-    .io_vec_outAddr          (seq_io_vec_outAddr[15:0]          ), //o
-    .io_vec_aAddr            (seq_io_vec_aAddr[15:0]            ), //o
-    .io_vec_bAddr            (seq_io_vec_bAddr[15:0]            ), //o
-    .io_vec_done             (vecAlu_8_io_done                  ), //i
-    .io_vec_busy             (vecAlu_8_io_busy                  ), //i
-    .io_lut_exec             (seq_io_lut_exec                   ), //o
-    .io_lut_load             (seq_io_lut_load                   ), //o
-    .io_lut_inAddr           (seq_io_lut_inAddr[15:0]           ), //o
-    .io_lut_outAddr          (seq_io_lut_outAddr[15:0]          ), //o
-    .io_lut_count            (seq_io_lut_count[7:0]             ), //o
-    .io_lut_loadAddr         (seq_io_lut_loadAddr[15:0]         ), //o
-    .io_lut_loadCount        (seq_io_lut_loadCount[7:0]         ), //o
-    .io_lut_done             (lutUnit_8_io_exec_done            ), //i
-    .io_reduce_start         (seq_io_reduce_start               ), //o
-    .io_reduce_op            (seq_io_reduce_op[2:0]             ), //o
-    .io_reduce_length        (seq_io_reduce_length[3:0]         ), //o
-    .io_reduce_srcAddr       (seq_io_reduce_srcAddr[15:0]       ), //o
-    .io_reduce_dstReg        (seq_io_reduce_dstReg[3:0]         ), //o
-    .io_reduce_result        (reduceUnit_8_io_result[31:0]      ), //i
-    .io_reduce_done          (reduceUnit_8_io_done              ), //i
-    .io_pq_push              (seq_io_pq_push                    ), //o
-    .io_pq_pop               (seq_io_pq_pop                     ), //o
-    .io_pq_reset             (seq_io_pq_reset                   ), //o
-    .io_pq_pushAddr          (seq_io_pq_pushAddr[15:0]          ), //o
-    .io_pq_pushIndex         (seq_io_pq_pushIndex[15:0]         ), //o
-    .io_pq_resetK            (seq_io_pq_resetK[2:0]             ), //o
-    .io_pq_popValue          (priorityQueue_8_io_pop_value[15:0]), //i
-    .io_pq_popIndex          (priorityQueue_8_io_pop_index[15:0]), //i
-    .io_pq_done              (priorityQueue_8_io_done           ), //i
-    .io_dma_req              (seq_io_dma_req                    ), //o
-    .io_dma_req2d            (seq_io_dma_req2d                  ), //o
-    .io_dma_waitDma          (seq_io_dma_waitDma                ), //o
-    .io_dma_swap             (seq_io_dma_swap                   ), //o
-    .io_dma_srcOffset        (seq_io_dma_srcOffset[15:0]        ), //o
-    .io_dma_dstAddr          (seq_io_dma_dstAddr[15:0]          ), //o
-    .io_dma_length           (seq_io_dma_length[9:0]            ), //o
-    .io_dma_baseSel          (seq_io_dma_baseSel[1:0]           ), //o
-    .io_dma_direction        (seq_io_dma_direction[1:0]         ), //o
-    .io_dma_dst2dVal         (seq_io_dma_dst2dVal[15:0]         ), //o
-    .io_dma_imm2d            (seq_io_dma_imm2d[13:0]            ), //o
-    .io_dma_done             (io_dmaDone                        ), //i
-    .io_l1_readWord          (seq_io_l1_readWord                ), //o
-    .io_l1_writeWord         (seq_io_l1_writeWord               ), //o
-    .io_l1_readVec           (seq_io_l1_readVec                 ), //o
-    .io_l1_writeVec          (seq_io_l1_writeVec                ), //o
-    .io_l1_addr              (seq_io_l1_addr[15:0]              ), //o
-    .io_l1_wdata             (seq_io_l1_wdata[15:0]             ), //o
-    .io_l1_rdata             (seq_io_l1_rdata[15:0]             ), //i
-    .io_l1_vecData           (seq_io_l1_vecData[15:0]           ), //i
-    .io_l1_vecRd128          (l1Sram_8_io_seqRdVec[127:0]       ), //i
-    .io_l1_vecWr128          (seq_io_l1_vecWr128[127:0]         ), //o
-    .io_l1_seqGrant          (l1Sram_8_io_seqGrant              ), //i
-    .io_sync_waitDone        (seq_io_sync_waitDone              ), //o
-    .io_sync_waitDoneMask    (seq_io_sync_waitDoneMask[3:0]     ), //o
-    .io_sync_waitMsg         (seq_io_sync_waitMsg               ), //o
-    .io_sync_waitMsgType     (seq_io_sync_waitMsgType[2:0]      ), //o
-    .io_sync_barrier         (seq_io_sync_barrier               ), //o
-    .io_sync_barrierImm      (seq_io_sync_barrierImm[13:0]      ), //o
-    .io_sync_msgArrived      (msgInterface_8_io_rx_msg_valid    ), //i
-    .io_sync_barrierReleased (io_barrierDone                    ), //i
-    .io_sync_computeDone     (computeDoneBits[3:0]              ), //i
-    .io_msgSend_send         (seq_io_msgSend_send               ), //o
-    .io_msgSend_srcAddr      (seq_io_msgSend_srcAddr[15:0]      ), //o
-    .io_msgSend_length       (seq_io_msgSend_length[15:0]       ), //o
-    .io_msgSend_target       (seq_io_msgSend_target[5:0]        ), //o
-    .io_msgSend_msgType      (seq_io_msgSend_msgType[2:0]       ), //o
-    .io_msgSend_success      (msgInterface_8_io_send_ack        ), //i
-    .io_msgSend_done         (msgInterface_8_io_send_ack        ), //i
-    .io_config_setRoute      (seq_io_config_setRoute            ), //o
-    .io_config_setLut        (seq_io_config_setLut              ), //o
-    .io_config_setPrec       (seq_io_config_setPrec             ), //o
-    .io_config_configMsg     (seq_io_config_configMsg           ), //o
-    .io_config_macSetScale   (seq_io_config_macSetScale         ), //o
-    .io_config_routeVal      (seq_io_config_routeVal[7:0]       ), //o
-    .io_config_lutAddr       (seq_io_config_lutAddr[15:0]       ), //o
-    .io_config_lutCount      (seq_io_config_lutCount[13:0]      ), //o
-    .io_config_precVal       (seq_io_config_precVal[1:0]        ), //o
-    .io_config_msgConfig     (seq_io_config_msgConfig[15:0]     ), //o
-    .io_config_msgEntry      (seq_io_config_msgEntry[2:0]       ), //o
-    .io_config_scaleAddr     (seq_io_config_scaleAddr[15:0]     ), //o
-    .io_l2_req               (seq_io_l2_req                     ), //o
-    .io_l2_wr                (seq_io_l2_wr                      ), //o
-    .io_l2_addr              (seq_io_l2_addr[22:0]              ), //o
-    .io_l2_wrData            (seq_io_l2_wrData[127:0]           ), //o
-    .io_l2_rdData            (io_l2RdData[127:0]                ), //i
-    .io_l2_done              (io_l2Done                         ), //i
-    .clk_core                (clk_core                          ), //i
-    .resetRaw                (resetRaw                          )  //i
+    .io_start                  (seq_io_start                      ), //i
+    .io_stop                   (io_stop                           ), //i
+    .io_halted                 (seq_io_halted                     ), //o
+    .io_stalled                (seq_io_stalled                    ), //o
+    .io_stallType              (seq_io_stallType[2:0]             ), //o
+    .io_errorIllegalInst       (seq_io_errorIllegalInst           ), //o
+    .io_iramWr                 (seq_io_iramWr                     ), //i
+    .io_iramWrAddr             (seq_io_iramWrAddr[6:0]            ), //i
+    .io_iramWrData             (seq_io_iramWrData[31:0]           ), //i
+    .io_debugPc                (seq_io_debugPc[6:0]               ), //o
+    .io_debugRegs_0            (seq_io_debugRegs_0[15:0]          ), //o
+    .io_debugRegs_1            (seq_io_debugRegs_1[15:0]          ), //o
+    .io_debugRegs_2            (seq_io_debugRegs_2[15:0]          ), //o
+    .io_debugRegs_3            (seq_io_debugRegs_3[15:0]          ), //o
+    .io_debugRegs_4            (seq_io_debugRegs_4[15:0]          ), //o
+    .io_debugRegs_5            (seq_io_debugRegs_5[15:0]          ), //o
+    .io_debugRegs_6            (seq_io_debugRegs_6[15:0]          ), //o
+    .io_debugRegs_7            (seq_io_debugRegs_7[15:0]          ), //o
+    .io_debugRegs_8            (seq_io_debugRegs_8[15:0]          ), //o
+    .io_debugRegs_9            (seq_io_debugRegs_9[15:0]          ), //o
+    .io_debugRegs_10           (seq_io_debugRegs_10[15:0]         ), //o
+    .io_debugRegs_11           (seq_io_debugRegs_11[15:0]         ), //o
+    .io_debugRegs_12           (seq_io_debugRegs_12[15:0]         ), //o
+    .io_debugRegs_13           (seq_io_debugRegs_13[15:0]         ), //o
+    .io_debugRegs_14           (seq_io_debugRegs_14[15:0]         ), //o
+    .io_debugRegs_15           (seq_io_debugRegs_15[15:0]         ), //o
+    .io_mac_start              (seq_io_mac_start                  ), //o
+    .io_mac_mode               (seq_io_mac_mode[1:0]              ), //o
+    .io_mac_accum              (seq_io_mac_accum                  ), //o
+    .io_mac_outputMode         (seq_io_mac_outputMode             ), //o
+    .io_mac_weightAddr         (seq_io_mac_weightAddr[15:0]       ), //o
+    .io_mac_inputAddr          (seq_io_mac_inputAddr[15:0]        ), //o
+    .io_mac_kCount             (seq_io_mac_kCount[13:0]           ), //o
+    .io_mac_scaleLoad          (seq_io_mac_scaleLoad              ), //o
+    .io_mac_scaleAddr          (seq_io_mac_scaleAddr[15:0]        ), //o
+    .io_mac_done               (macArray_io_done                  ), //i
+    .io_mac_busy               (macArray_io_busy                  ), //i
+    .io_vec_start              (seq_io_vec_start                  ), //o
+    .io_vec_opcode             (seq_io_vec_opcode[3:0]            ), //o
+    .io_vec_laneMask           (seq_io_vec_laneMask[7:0]          ), //o
+    .io_vec_outAddr            (seq_io_vec_outAddr[15:0]          ), //o
+    .io_vec_aAddr              (seq_io_vec_aAddr[15:0]            ), //o
+    .io_vec_bAddr              (seq_io_vec_bAddr[15:0]            ), //o
+    .io_vec_done               (vecAlu_8_io_done                  ), //i
+    .io_vec_busy               (vecAlu_8_io_busy                  ), //i
+    .io_lut_exec               (seq_io_lut_exec                   ), //o
+    .io_lut_load               (seq_io_lut_load                   ), //o
+    .io_lut_inAddr             (seq_io_lut_inAddr[15:0]           ), //o
+    .io_lut_outAddr            (seq_io_lut_outAddr[15:0]          ), //o
+    .io_lut_count              (seq_io_lut_count[7:0]             ), //o
+    .io_lut_loadAddr           (seq_io_lut_loadAddr[15:0]         ), //o
+    .io_lut_loadCount          (seq_io_lut_loadCount[7:0]         ), //o
+    .io_lut_done               (lutUnit_8_io_exec_done            ), //i
+    .io_reduce_start           (seq_io_reduce_start               ), //o
+    .io_reduce_op              (seq_io_reduce_op[2:0]             ), //o
+    .io_reduce_length          (seq_io_reduce_length[3:0]         ), //o
+    .io_reduce_srcAddr         (seq_io_reduce_srcAddr[15:0]       ), //o
+    .io_reduce_dstReg          (seq_io_reduce_dstReg[3:0]         ), //o
+    .io_reduce_result          (reduceUnit_8_io_result[31:0]      ), //i
+    .io_reduce_done            (reduceUnit_8_io_done              ), //i
+    .io_pq_push                (seq_io_pq_push                    ), //o
+    .io_pq_pop                 (seq_io_pq_pop                     ), //o
+    .io_pq_reset               (seq_io_pq_reset                   ), //o
+    .io_pq_pushAddr            (seq_io_pq_pushAddr[15:0]          ), //o
+    .io_pq_pushIndex           (seq_io_pq_pushIndex[15:0]         ), //o
+    .io_pq_resetK              (seq_io_pq_resetK[2:0]             ), //o
+    .io_pq_popValue            (priorityQueue_8_io_pop_value[15:0]), //i
+    .io_pq_popIndex            (priorityQueue_8_io_pop_index[15:0]), //i
+    .io_pq_done                (priorityQueue_8_io_done           ), //i
+    .io_dma_req                (seq_io_dma_req                    ), //o
+    .io_dma_req2d              (seq_io_dma_req2d                  ), //o
+    .io_dma_waitDma            (seq_io_dma_waitDma                ), //o
+    .io_dma_swap               (seq_io_dma_swap                   ), //o
+    .io_dma_srcOffset          (seq_io_dma_srcOffset[15:0]        ), //o
+    .io_dma_dstAddr            (seq_io_dma_dstAddr[15:0]          ), //o
+    .io_dma_length             (seq_io_dma_length[9:0]            ), //o
+    .io_dma_baseSel            (seq_io_dma_baseSel[1:0]           ), //o
+    .io_dma_direction          (seq_io_dma_direction[1:0]         ), //o
+    .io_dma_dst2dVal           (seq_io_dma_dst2dVal[15:0]         ), //o
+    .io_dma_imm2d              (seq_io_dma_imm2d[13:0]            ), //o
+    .io_dma_done               (io_dmaDone                        ), //i
+    .io_l1_readWord            (seq_io_l1_readWord                ), //o
+    .io_l1_writeWord           (seq_io_l1_writeWord               ), //o
+    .io_l1_readVec             (seq_io_l1_readVec                 ), //o
+    .io_l1_writeVec            (seq_io_l1_writeVec                ), //o
+    .io_l1_addr                (seq_io_l1_addr[15:0]              ), //o
+    .io_l1_wdata               (seq_io_l1_wdata[15:0]             ), //o
+    .io_l1_rdata               (seq_io_l1_rdata[15:0]             ), //i
+    .io_l1_vecData             (seq_io_l1_vecData[15:0]           ), //i
+    .io_l1_vecRd128            (l1Sram_8_io_seqRdVec[127:0]       ), //i
+    .io_l1_vecWr128            (seq_io_l1_vecWr128[127:0]         ), //o
+    .io_l1_seqGrant            (l1Sram_8_io_seqGrant              ), //i
+    .io_sync_waitDone          (seq_io_sync_waitDone              ), //o
+    .io_sync_waitDoneMask      (seq_io_sync_waitDoneMask[3:0]     ), //o
+    .io_sync_waitMsg           (seq_io_sync_waitMsg               ), //o
+    .io_sync_waitMsgType       (seq_io_sync_waitMsgType[2:0]      ), //o
+    .io_sync_barrier           (seq_io_sync_barrier               ), //o
+    .io_sync_barrierImm        (seq_io_sync_barrierImm[13:0]      ), //o
+    .io_sync_msgArrived        (msgInterface_8_io_rx_msg_valid    ), //i
+    .io_sync_barrierReleased   (io_barrierDone                    ), //i
+    .io_sync_computeDone       (computeDoneBits[3:0]              ), //i
+    .io_msgSend_send           (seq_io_msgSend_send               ), //o
+    .io_msgSend_srcAddr        (seq_io_msgSend_srcAddr[15:0]      ), //o
+    .io_msgSend_length         (seq_io_msgSend_length[15:0]       ), //o
+    .io_msgSend_target         (seq_io_msgSend_target[5:0]        ), //o
+    .io_msgSend_msgType        (seq_io_msgSend_msgType[2:0]       ), //o
+    .io_msgSend_success        (msgInterface_8_io_send_ack        ), //i
+    .io_msgSend_done           (msgInterface_8_io_send_ack        ), //i
+    .io_config_setRoute        (seq_io_config_setRoute            ), //o
+    .io_config_setLut          (seq_io_config_setLut              ), //o
+    .io_config_setPrec         (seq_io_config_setPrec             ), //o
+    .io_config_configMsg       (seq_io_config_configMsg           ), //o
+    .io_config_macSetScale     (seq_io_config_macSetScale         ), //o
+    .io_config_routeVal        (seq_io_config_routeVal[7:0]       ), //o
+    .io_config_lutAddr         (seq_io_config_lutAddr[15:0]       ), //o
+    .io_config_lutCount        (seq_io_config_lutCount[13:0]      ), //o
+    .io_config_precVal         (seq_io_config_precVal[1:0]        ), //o
+    .io_config_msgConfig       (seq_io_config_msgConfig[15:0]     ), //o
+    .io_config_msgEntry        (seq_io_config_msgEntry[2:0]       ), //o
+    .io_config_scaleAddr       (seq_io_config_scaleAddr[15:0]     ), //o
+    .io_l2_req                 (seq_io_l2_req                     ), //o
+    .io_l2_wr                  (seq_io_l2_wr                      ), //o
+    .io_l2_addr                (seq_io_l2_addr[22:0]              ), //o
+    .io_l2_wrData              (seq_io_l2_wrData[127:0]           ), //o
+    .io_l2_rdData              (io_l2RdData[127:0]                ), //i
+    .io_l2_done                (io_l2Done                         ), //i
+    .clk_core                  (clk_core                          ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1         )  //i
   );
   MacArrayWrapper macArray (
-    .io_start       (seq_io_mac_start              ), //i
-    .io_mode        (seq_io_mac_mode[1:0]          ), //i
-    .io_accum       (seq_io_mac_accum              ), //i
-    .io_output_mode (seq_io_mac_outputMode         ), //i
-    .io_weights     (macArray_io_weights[255:0]    ), //i
-    .io_activations (l1Sram_8_io_macRdData[127:0]  ), //i
-    .io_scale_data  (l1Sram_8_io_macRdData[127:0]  ), //i
-    .io_scale_load  (seq_io_mac_scaleLoad          ), //i
-    .io_kCount      (seq_io_mac_kCount[13:0]       ), //i
-    .io_weightWr    (1'b0                          ), //i
-    .io_done        (macArray_io_done              ), //o
-    .io_busy        (macArray_io_busy              ), //o
-    .io_result_raw  (macArray_io_result_raw[255:0] ), //o
-    .io_result_fp16 (macArray_io_result_fp16[127:0]), //o
-    .clk_core       (clk_core                      ), //i
-    .resetRaw       (resetRaw                      )  //i
+    .io_start                  (seq_io_mac_start              ), //i
+    .io_mode                   (seq_io_mac_mode[1:0]          ), //i
+    .io_accum                  (seq_io_mac_accum              ), //i
+    .io_output_mode            (seq_io_mac_outputMode         ), //i
+    .io_weights                (macArray_io_weights[255:0]    ), //i
+    .io_activations            (l1Sram_8_io_macRdData[127:0]  ), //i
+    .io_scale_data             (l1Sram_8_io_macRdData[127:0]  ), //i
+    .io_scale_load             (seq_io_mac_scaleLoad          ), //i
+    .io_kCount                 (seq_io_mac_kCount[13:0]       ), //i
+    .io_weightWr               (1'b0                          ), //i
+    .io_done                   (macArray_io_done              ), //o
+    .io_busy                   (macArray_io_busy              ), //o
+    .io_result_raw             (macArray_io_result_raw[255:0] ), //o
+    .io_result_fp16            (macArray_io_result_fp16[127:0]), //o
+    .clk_core                  (clk_core                      ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1     )  //i
   );
   VecAlu vecAlu_8 (
-    .io_start     (seq_io_vec_start            ), //i
-    .io_opcode    (seq_io_vec_opcode[3:0]      ), //i
-    .io_lane_mask (seq_io_vec_laneMask[7:0]    ), //i
-    .io_a_data    (fbVecIn[127:0]              ), //i
-    .io_b_data    (l1Sram_8_io_macRdData[127:0]), //i
-    .io_done      (vecAlu_8_io_done            ), //o
-    .io_busy      (vecAlu_8_io_busy            ), //o
-    .io_result    (vecAlu_8_io_result[127:0]   ), //o
-    .clk_core     (clk_core                    ), //i
-    .resetRaw     (resetRaw                    )  //i
+    .io_start                  (seq_io_vec_start            ), //i
+    .io_opcode                 (seq_io_vec_opcode[3:0]      ), //i
+    .io_lane_mask              (seq_io_vec_laneMask[7:0]    ), //i
+    .io_a_data                 (fbVecIn[127:0]              ), //i
+    .io_b_data                 (l1Sram_8_io_macRdData[127:0]), //i
+    .io_done                   (vecAlu_8_io_done            ), //o
+    .io_busy                   (vecAlu_8_io_busy            ), //o
+    .io_result                 (vecAlu_8_io_result[127:0]   ), //o
+    .clk_core                  (clk_core                    ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1   )  //i
   );
   LutUnit lutUnit_8 (
-    .io_load_en   (lutUnit_8_io_load_en        ), //i
-    .io_load_addr (lutUnit_8_io_load_addr[7:0] ), //i
-    .io_load_data (lutUnit_8_io_load_data[15:0]), //i
-    .io_range_min (lutRangeMin[15:0]           ), //i
-    .io_range_max (lutRangeMax[15:0]           ), //i
-    .io_range_inv (lutRangeInv[15:0]           ), //i
-    .io_exec_en   (seq_io_lut_exec             ), //i
-    .io_exec_in   (lutUnit_8_io_exec_in[15:0]  ), //i
-    .io_exec_done (lutUnit_8_io_exec_done      ), //o
-    .io_exec_out  (lutUnit_8_io_exec_out[15:0] ), //o
-    .clk_core     (clk_core                    ), //i
-    .resetRaw     (resetRaw                    )  //i
+    .io_load_en                (lutUnit_8_io_load_en        ), //i
+    .io_load_addr              (lutUnit_8_io_load_addr[7:0] ), //i
+    .io_load_data              (lutUnit_8_io_load_data[15:0]), //i
+    .io_range_min              (lutRangeMin[15:0]           ), //i
+    .io_range_max              (lutRangeMax[15:0]           ), //i
+    .io_range_inv              (lutRangeInv[15:0]           ), //i
+    .io_exec_en                (seq_io_lut_exec             ), //i
+    .io_exec_in                (lutUnit_8_io_exec_in[15:0]  ), //i
+    .io_exec_done              (lutUnit_8_io_exec_done      ), //o
+    .io_exec_out               (lutUnit_8_io_exec_out[15:0] ), //o
+    .clk_core                  (clk_core                    ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1   )  //i
   );
   ReduceUnit reduceUnit_8 (
-    .io_start      (seq_io_reduce_start              ), //i
-    .io_op         (seq_io_reduce_op[2:0]            ), //i
-    .io_length     (seq_io_reduce_length[3:0]        ), //i
-    .io_in_data    (fbReduceIn[127:0]                ), //i
-    .io_done       (reduceUnit_8_io_done             ), //o
-    .io_result     (reduceUnit_8_io_result[31:0]     ), //o
-    .io_prefix_out (reduceUnit_8_io_prefix_out[127:0]), //o
-    .clk_core      (clk_core                         ), //i
-    .resetRaw      (resetRaw                         )  //i
+    .io_start                  (seq_io_reduce_start              ), //i
+    .io_op                     (seq_io_reduce_op[2:0]            ), //i
+    .io_length                 (seq_io_reduce_length[3:0]        ), //i
+    .io_in_data                (fbReduceIn[127:0]                ), //i
+    .io_done                   (reduceUnit_8_io_done             ), //o
+    .io_result                 (reduceUnit_8_io_result[31:0]     ), //o
+    .io_prefix_out             (reduceUnit_8_io_prefix_out[127:0]), //o
+    .clk_core                  (clk_core                         ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1        )  //i
   );
   FeedbackMux feedbackMux_8 (
     .io_config     (feedbackConfig[7:0]              ), //i
@@ -26901,94 +25981,94 @@ module PlluUnit (
     .io_reduce_in  (feedbackMux_8_io_reduce_in[127:0])  //o
   );
   PriorityQueue priorityQueue_8 (
-    .io_push       (seq_io_pq_push                     ), //i
-    .io_pop        (seq_io_pq_pop                      ), //i
-    .io_reset_k    (seq_io_pq_reset                    ), //i
-    .io_push_value (priorityQueue_8_io_push_value[15:0]), //i
-    .io_push_index (priorityQueue_8_io_push_index[15:0]), //i
-    .io_k          (seq_io_pq_resetK[2:0]              ), //i
-    .io_pop_value  (priorityQueue_8_io_pop_value[15:0] ), //o
-    .io_pop_index  (priorityQueue_8_io_pop_index[15:0] ), //o
-    .io_empty      (priorityQueue_8_io_empty           ), //o
-    .io_full       (priorityQueue_8_io_full            ), //o
-    .io_done       (priorityQueue_8_io_done            ), //o
-    .clk_core      (clk_core                           ), //i
-    .resetRaw      (resetRaw                           )  //i
+    .io_push                   (seq_io_pq_push                     ), //i
+    .io_pop                    (seq_io_pq_pop                      ), //i
+    .io_reset_k                (seq_io_pq_reset                    ), //i
+    .io_push_value             (priorityQueue_8_io_push_value[15:0]), //i
+    .io_push_index             (priorityQueue_8_io_push_index[15:0]), //i
+    .io_k                      (seq_io_pq_resetK[2:0]              ), //i
+    .io_pop_value              (priorityQueue_8_io_pop_value[15:0] ), //o
+    .io_pop_index              (priorityQueue_8_io_pop_index[15:0] ), //o
+    .io_empty                  (priorityQueue_8_io_empty           ), //o
+    .io_full                   (priorityQueue_8_io_full            ), //o
+    .io_done                   (priorityQueue_8_io_done            ), //o
+    .clk_core                  (clk_core                           ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1          )  //i
   );
   L1Sram l1Sram_8 (
-    .io_slotCounter  (l1Sram_8_io_slotCounter[2:0]), //o
-    .io_swap         (seq_io_dma_swap             ), //i
-    .io_activeBuf    (l1Sram_8_io_activeBuf       ), //o
-    .io_macRdReq     (l1Sram_8_io_macRdReq        ), //i
-    .io_macRdAddr    (macAddrMux[14:0]            ), //i
-    .io_macRdData    (l1Sram_8_io_macRdData[127:0]), //o
-    .io_macGrant     (l1Sram_8_io_macGrant        ), //o
-    .io_dmaReq       (io_dmaL1Req                 ), //i
-    .io_dmaWr        (io_dmaL1Wr                  ), //i
-    .io_dmaAddr      (io_dmaL1Addr[14:0]          ), //i
-    .io_dmaWrData    (io_dmaL1WrData[127:0]       ), //i
-    .io_dmaRdData    (l1Sram_8_io_dmaRdData[127:0]), //o
-    .io_dmaGrant     (l1Sram_8_io_dmaGrant        ), //o
-    .io_seqRdReq     (l1Sram_8_io_seqRdReq        ), //i
-    .io_seqWrReq     (seq_io_l1_writeWord         ), //i
-    .io_seqWrVec     (seq_io_l1_writeVec          ), //i
-    .io_seqAddr      (l1Sram_8_io_seqAddr[14:0]   ), //i
-    .io_seqWrData    (l1Sram_8_io_seqWrData[15:0] ), //i
-    .io_seqWrVecData (seq_io_l1_vecWr128[127:0]   ), //i
-    .io_seqRdData    (l1Sram_8_io_seqRdData[15:0] ), //o
-    .io_seqRdVec     (l1Sram_8_io_seqRdVec[127:0] ), //o
-    .io_seqGrant     (l1Sram_8_io_seqGrant        ), //o
-    .io_dbgRdReq     (l1Sram_8_io_dbgRdReq        ), //i
-    .io_dbgRdAddr    (l1Sram_8_io_dbgRdAddr[14:0] ), //i
-    .io_dbgRdData    (l1Sram_8_io_dbgRdData[127:0]), //o
-    .io_dbgGrant     (l1Sram_8_io_dbgGrant        ), //o
-    .clk_core        (clk_core                    ), //i
-    .resetRaw        (resetRaw                    )  //i
+    .io_slotCounter            (l1Sram_8_io_slotCounter[2:0]), //o
+    .io_swap                   (seq_io_dma_swap             ), //i
+    .io_activeBuf              (l1Sram_8_io_activeBuf       ), //o
+    .io_macRdReq               (l1Sram_8_io_macRdReq        ), //i
+    .io_macRdAddr              (macAddrMux[14:0]            ), //i
+    .io_macRdData              (l1Sram_8_io_macRdData[127:0]), //o
+    .io_macGrant               (l1Sram_8_io_macGrant        ), //o
+    .io_dmaReq                 (io_dmaL1Req                 ), //i
+    .io_dmaWr                  (io_dmaL1Wr                  ), //i
+    .io_dmaAddr                (io_dmaL1Addr[14:0]          ), //i
+    .io_dmaWrData              (io_dmaL1WrData[127:0]       ), //i
+    .io_dmaRdData              (l1Sram_8_io_dmaRdData[127:0]), //o
+    .io_dmaGrant               (l1Sram_8_io_dmaGrant        ), //o
+    .io_seqRdReq               (l1Sram_8_io_seqRdReq        ), //i
+    .io_seqWrReq               (seq_io_l1_writeWord         ), //i
+    .io_seqWrVec               (seq_io_l1_writeVec          ), //i
+    .io_seqAddr                (l1Sram_8_io_seqAddr[14:0]   ), //i
+    .io_seqWrData              (l1Sram_8_io_seqWrData[15:0] ), //i
+    .io_seqWrVecData           (seq_io_l1_vecWr128[127:0]   ), //i
+    .io_seqRdData              (l1Sram_8_io_seqRdData[15:0] ), //o
+    .io_seqRdVec               (l1Sram_8_io_seqRdVec[127:0] ), //o
+    .io_seqGrant               (l1Sram_8_io_seqGrant        ), //o
+    .io_dbgRdReq               (l1Sram_8_io_dbgRdReq        ), //i
+    .io_dbgRdAddr              (l1Sram_8_io_dbgRdAddr[14:0] ), //i
+    .io_dbgRdData              (l1Sram_8_io_dbgRdData[127:0]), //o
+    .io_dbgGrant               (l1Sram_8_io_dbgGrant        ), //o
+    .clk_core                  (clk_core                    ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1   )  //i
   );
   MsgInterface msgInterface_8 (
-    .io_send_req         (seq_io_msgSend_send                    ), //i
-    .io_send_target      (seq_io_msgSend_target[5:0]             ), //i
-    .io_send_type        (seq_io_msgSend_msgType[2:0]            ), //i
-    .io_send_payload     (l1Sram_8_io_seqRdVec[127:0]            ), //i
-    .io_send_ack         (msgInterface_8_io_send_ack             ), //o
-    .io_send_busy        (msgInterface_8_io_send_busy            ), //o
-    .io_pllu_id          (6'h0                                   ), //i
-    .io_tx_valid_0       (msgInterface_8_io_tx_valid_0           ), //o
-    .io_tx_valid_1       (msgInterface_8_io_tx_valid_1           ), //o
-    .io_tx_valid_2       (msgInterface_8_io_tx_valid_2           ), //o
-    .io_tx_valid_3       (msgInterface_8_io_tx_valid_3           ), //o
-    .io_tx_data_0        (msgInterface_8_io_tx_data_0[143:0]     ), //o
-    .io_tx_data_1        (msgInterface_8_io_tx_data_1[143:0]     ), //o
-    .io_tx_data_2        (msgInterface_8_io_tx_data_2[143:0]     ), //o
-    .io_tx_data_3        (msgInterface_8_io_tx_data_3[143:0]     ), //o
-    .io_tx_ready_0       (io_txReady_0                           ), //i
-    .io_tx_ready_1       (io_txReady_1                           ), //i
-    .io_tx_ready_2       (io_txReady_2                           ), //i
-    .io_tx_ready_3       (io_txReady_3                           ), //i
-    .io_rx_valid_0       (io_rxValid_0                           ), //i
-    .io_rx_valid_1       (io_rxValid_1                           ), //i
-    .io_rx_valid_2       (io_rxValid_2                           ), //i
-    .io_rx_valid_3       (io_rxValid_3                           ), //i
-    .io_rx_data_0        (io_rxData_0[143:0]                     ), //i
-    .io_rx_data_1        (io_rxData_1[143:0]                     ), //i
-    .io_rx_data_2        (io_rxData_2[143:0]                     ), //i
-    .io_rx_data_3        (io_rxData_3[143:0]                     ), //i
-    .io_rx_ready_0       (msgInterface_8_io_rx_ready_0           ), //o
-    .io_rx_ready_1       (msgInterface_8_io_rx_ready_1           ), //o
-    .io_rx_ready_2       (msgInterface_8_io_rx_ready_2           ), //o
-    .io_rx_ready_3       (msgInterface_8_io_rx_ready_3           ), //o
-    .io_rx_msg_valid     (msgInterface_8_io_rx_msg_valid         ), //o
-    .io_rx_msg_type      (msgInterface_8_io_rx_msg_type[2:0]     ), //o
-    .io_rx_msg_src       (msgInterface_8_io_rx_msg_src[5:0]      ), //o
-    .io_rx_msg_payload   (msgInterface_8_io_rx_msg_payload[127:0]), //o
-    .io_rx_msg_ack       (msgInterface_8_io_rx_msg_ack           ), //i
-    .io_route_wr         (msgInterface_8_io_route_wr             ), //i
-    .io_route_entry      (msgInterface_8_io_route_entry[2:0]     ), //i
-    .io_route_config     (msgInterface_8_io_route_config[15:0]   ), //i
-    .io_rxFifoAlmostFull (msgInterface_8_io_rxFifoAlmostFull     ), //o
-    .io_error_route_fail (msgInterface_8_io_error_route_fail     ), //o
-    .clk_core            (clk_core                               ), //i
-    .resetRaw            (resetRaw                               )  //i
+    .io_send_req               (seq_io_msgSend_send                    ), //i
+    .io_send_target            (seq_io_msgSend_target[5:0]             ), //i
+    .io_send_type              (seq_io_msgSend_msgType[2:0]            ), //i
+    .io_send_payload           (l1Sram_8_io_seqRdVec[127:0]            ), //i
+    .io_send_ack               (msgInterface_8_io_send_ack             ), //o
+    .io_send_busy              (msgInterface_8_io_send_busy            ), //o
+    .io_pllu_id                (6'h0                                   ), //i
+    .io_tx_valid_0             (msgInterface_8_io_tx_valid_0           ), //o
+    .io_tx_valid_1             (msgInterface_8_io_tx_valid_1           ), //o
+    .io_tx_valid_2             (msgInterface_8_io_tx_valid_2           ), //o
+    .io_tx_valid_3             (msgInterface_8_io_tx_valid_3           ), //o
+    .io_tx_data_0              (msgInterface_8_io_tx_data_0[143:0]     ), //o
+    .io_tx_data_1              (msgInterface_8_io_tx_data_1[143:0]     ), //o
+    .io_tx_data_2              (msgInterface_8_io_tx_data_2[143:0]     ), //o
+    .io_tx_data_3              (msgInterface_8_io_tx_data_3[143:0]     ), //o
+    .io_tx_ready_0             (io_txReady_0                           ), //i
+    .io_tx_ready_1             (io_txReady_1                           ), //i
+    .io_tx_ready_2             (io_txReady_2                           ), //i
+    .io_tx_ready_3             (io_txReady_3                           ), //i
+    .io_rx_valid_0             (io_rxValid_0                           ), //i
+    .io_rx_valid_1             (io_rxValid_1                           ), //i
+    .io_rx_valid_2             (io_rxValid_2                           ), //i
+    .io_rx_valid_3             (io_rxValid_3                           ), //i
+    .io_rx_data_0              (io_rxData_0[143:0]                     ), //i
+    .io_rx_data_1              (io_rxData_1[143:0]                     ), //i
+    .io_rx_data_2              (io_rxData_2[143:0]                     ), //i
+    .io_rx_data_3              (io_rxData_3[143:0]                     ), //i
+    .io_rx_ready_0             (msgInterface_8_io_rx_ready_0           ), //o
+    .io_rx_ready_1             (msgInterface_8_io_rx_ready_1           ), //o
+    .io_rx_ready_2             (msgInterface_8_io_rx_ready_2           ), //o
+    .io_rx_ready_3             (msgInterface_8_io_rx_ready_3           ), //o
+    .io_rx_msg_valid           (msgInterface_8_io_rx_msg_valid         ), //o
+    .io_rx_msg_type            (msgInterface_8_io_rx_msg_type[2:0]     ), //o
+    .io_rx_msg_src             (msgInterface_8_io_rx_msg_src[5:0]      ), //o
+    .io_rx_msg_payload         (msgInterface_8_io_rx_msg_payload[127:0]), //o
+    .io_rx_msg_ack             (msgInterface_8_io_rx_msg_ack           ), //i
+    .io_route_wr               (msgInterface_8_io_route_wr             ), //i
+    .io_route_entry            (msgInterface_8_io_route_entry[2:0]     ), //i
+    .io_route_config           (msgInterface_8_io_route_config[15:0]   ), //i
+    .io_rxFifoAlmostFull       (msgInterface_8_io_rxFifoAlmostFull     ), //o
+    .io_error_route_fail       (msgInterface_8_io_error_route_fail     ), //o
+    .clk_core                  (clk_core                               ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1              )  //i
   );
   assign seq_io_start = (io_start || debugRun);
   always @(*) begin
@@ -27337,8 +26417,8 @@ module PlluUnit (
   assign io_busy = (! seq_io_halted);
   assign io_halted = seq_io_halted;
   assign io_error = errorReg;
-  always @(posedge clk_core or posedge resetRaw) begin
-    if(resetRaw) begin
+  always @(posedge clk_core) begin
+    if(syncResetArea_syncReset_1) begin
       fbMacIn <= 128'h0;
       fbVecIn <= 128'h0;
       fbLutIn <= 128'h0;
@@ -27448,7 +26528,7 @@ module StreamFifoLowLatency (
   output wire [0:0]    io_occupancy,
   output wire [0:0]    io_availability,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
 
   wire                fifo_io_push_ready;
@@ -27459,19 +26539,19 @@ module StreamFifoLowLatency (
   wire       [0:0]    fifo_io_availability;
 
   StreamFifo fifo (
-    .io_push_valid         (io_push_valid                 ), //i
-    .io_push_ready         (fifo_io_push_ready            ), //o
-    .io_push_payload_error (io_push_payload_error         ), //i
-    .io_push_payload_inst  (io_push_payload_inst[31:0]    ), //i
-    .io_pop_valid          (fifo_io_pop_valid             ), //o
-    .io_pop_ready          (io_pop_ready                  ), //i
-    .io_pop_payload_error  (fifo_io_pop_payload_error     ), //o
-    .io_pop_payload_inst   (fifo_io_pop_payload_inst[31:0]), //o
-    .io_flush              (io_flush                      ), //i
-    .io_occupancy          (fifo_io_occupancy             ), //o
-    .io_availability       (fifo_io_availability          ), //o
-    .clk_core              (clk_core                      ), //i
-    .resetRaw              (resetRaw                      )  //i
+    .io_push_valid             (io_push_valid                 ), //i
+    .io_push_ready             (fifo_io_push_ready            ), //o
+    .io_push_payload_error     (io_push_payload_error         ), //i
+    .io_push_payload_inst      (io_push_payload_inst[31:0]    ), //i
+    .io_pop_valid              (fifo_io_pop_valid             ), //o
+    .io_pop_ready              (io_pop_ready                  ), //i
+    .io_pop_payload_error      (fifo_io_pop_payload_error     ), //o
+    .io_pop_payload_inst       (fifo_io_pop_payload_inst[31:0]), //o
+    .io_flush                  (io_flush                      ), //i
+    .io_occupancy              (fifo_io_occupancy             ), //o
+    .io_availability           (fifo_io_availability          ), //o
+    .clk_core                  (clk_core                      ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1     )  //i
   );
   assign io_push_ready = fifo_io_push_ready;
   assign io_pop_valid = fifo_io_pop_valid;
@@ -27651,7 +26731,7 @@ module MsgInterface (
   output wire          io_rxFifoAlmostFull,
   output wire          io_error_route_fail,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
   localparam SendState_IDLE = 2'd0;
   localparam SendState_ROUTE_LOOKUP = 2'd1;
@@ -27775,59 +26855,59 @@ module MsgInterface (
 
 
   MsgFifo txFifos_0 (
-    .io_push     (txPush_0                   ), //i
-    .io_pushData (txPushData_0[143:0]        ), //i
-    .io_pop      (txFifos_0_io_pop           ), //i
-    .io_popData  (txFifos_0_io_popData[143:0]), //o
-    .io_full     (txFifos_0_io_full          ), //o
-    .io_empty    (txFifos_0_io_empty         ), //o
-    .io_count    (txFifos_0_io_count[2:0]    ), //o
-    .clk_core    (clk_core                   ), //i
-    .resetRaw    (resetRaw                   )  //i
+    .io_push                   (txPush_0                   ), //i
+    .io_pushData               (txPushData_0[143:0]        ), //i
+    .io_pop                    (txFifos_0_io_pop           ), //i
+    .io_popData                (txFifos_0_io_popData[143:0]), //o
+    .io_full                   (txFifos_0_io_full          ), //o
+    .io_empty                  (txFifos_0_io_empty         ), //o
+    .io_count                  (txFifos_0_io_count[2:0]    ), //o
+    .clk_core                  (clk_core                   ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1  )  //i
   );
   MsgFifo txFifos_1 (
-    .io_push     (txPush_1                   ), //i
-    .io_pushData (txPushData_1[143:0]        ), //i
-    .io_pop      (txFifos_1_io_pop           ), //i
-    .io_popData  (txFifos_1_io_popData[143:0]), //o
-    .io_full     (txFifos_1_io_full          ), //o
-    .io_empty    (txFifos_1_io_empty         ), //o
-    .io_count    (txFifos_1_io_count[2:0]    ), //o
-    .clk_core    (clk_core                   ), //i
-    .resetRaw    (resetRaw                   )  //i
+    .io_push                   (txPush_1                   ), //i
+    .io_pushData               (txPushData_1[143:0]        ), //i
+    .io_pop                    (txFifos_1_io_pop           ), //i
+    .io_popData                (txFifos_1_io_popData[143:0]), //o
+    .io_full                   (txFifos_1_io_full          ), //o
+    .io_empty                  (txFifos_1_io_empty         ), //o
+    .io_count                  (txFifos_1_io_count[2:0]    ), //o
+    .clk_core                  (clk_core                   ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1  )  //i
   );
   MsgFifo txFifos_2 (
-    .io_push     (txPush_2                   ), //i
-    .io_pushData (txPushData_2[143:0]        ), //i
-    .io_pop      (txFifos_2_io_pop           ), //i
-    .io_popData  (txFifos_2_io_popData[143:0]), //o
-    .io_full     (txFifos_2_io_full          ), //o
-    .io_empty    (txFifos_2_io_empty         ), //o
-    .io_count    (txFifos_2_io_count[2:0]    ), //o
-    .clk_core    (clk_core                   ), //i
-    .resetRaw    (resetRaw                   )  //i
+    .io_push                   (txPush_2                   ), //i
+    .io_pushData               (txPushData_2[143:0]        ), //i
+    .io_pop                    (txFifos_2_io_pop           ), //i
+    .io_popData                (txFifos_2_io_popData[143:0]), //o
+    .io_full                   (txFifos_2_io_full          ), //o
+    .io_empty                  (txFifos_2_io_empty         ), //o
+    .io_count                  (txFifos_2_io_count[2:0]    ), //o
+    .clk_core                  (clk_core                   ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1  )  //i
   );
   MsgFifo txFifos_3 (
-    .io_push     (txPush_3                   ), //i
-    .io_pushData (txPushData_3[143:0]        ), //i
-    .io_pop      (txFifos_3_io_pop           ), //i
-    .io_popData  (txFifos_3_io_popData[143:0]), //o
-    .io_full     (txFifos_3_io_full          ), //o
-    .io_empty    (txFifos_3_io_empty         ), //o
-    .io_count    (txFifos_3_io_count[2:0]    ), //o
-    .clk_core    (clk_core                   ), //i
-    .resetRaw    (resetRaw                   )  //i
+    .io_push                   (txPush_3                   ), //i
+    .io_pushData               (txPushData_3[143:0]        ), //i
+    .io_pop                    (txFifos_3_io_pop           ), //i
+    .io_popData                (txFifos_3_io_popData[143:0]), //o
+    .io_full                   (txFifos_3_io_full          ), //o
+    .io_empty                  (txFifos_3_io_empty         ), //o
+    .io_count                  (txFifos_3_io_count[2:0]    ), //o
+    .clk_core                  (clk_core                   ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1  )  //i
   );
   MsgFifo_4 rxFifo (
-    .io_push     (rxPushValid             ), //i
-    .io_pushData (rxPushData[143:0]       ), //i
-    .io_pop      (rxFifo_io_pop           ), //i
-    .io_popData  (rxFifo_io_popData[143:0]), //o
-    .io_full     (rxFifo_io_full          ), //o
-    .io_empty    (rxFifo_io_empty         ), //o
-    .io_count    (rxFifo_io_count[3:0]    ), //o
-    .clk_core    (clk_core                ), //i
-    .resetRaw    (resetRaw                )  //i
+    .io_push                   (rxPushValid              ), //i
+    .io_pushData               (rxPushData[143:0]        ), //i
+    .io_pop                    (rxFifo_io_pop            ), //i
+    .io_popData                (rxFifo_io_popData[143:0] ), //o
+    .io_full                   (rxFifo_io_full           ), //o
+    .io_empty                  (rxFifo_io_empty          ), //o
+    .io_count                  (rxFifo_io_count[3:0]     ), //o
+    .clk_core                  (clk_core                 ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1)  //i
   );
   `ifndef SYNTHESIS
   always @(*) begin
@@ -28196,8 +27276,8 @@ module MsgInterface (
   assign io_rx_msg_src = rxHeader[8 : 3];
   assign io_rx_msg_payload = rxPayload;
   assign rxFifo_io_pop = (io_rx_msg_ack && (! rxFifo_io_empty));
-  always @(posedge clk_core or posedge resetRaw) begin
-    if(resetRaw) begin
+  always @(posedge clk_core) begin
+    if(syncResetArea_syncReset_1) begin
       rtEnable_0 <= 1'b0;
       rtEnable_1 <= 1'b0;
       rtEnable_2 <= 1'b0;
@@ -28393,7 +27473,7 @@ module L1Sram (
   output wire [127:0]  io_dbgRdData,
   output wire          io_dbgGrant,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
 
   reg        [127:0]  mem_spinal_port0;
@@ -28613,8 +27693,8 @@ module L1Sram (
   assign io_dbgRdData = sramRdData;
   assign io_seqRdData = _zz_io_seqRdData;
   assign io_seqRdVec = sramRdData;
-  always @(posedge clk_core or posedge resetRaw) begin
-    if(resetRaw) begin
+  always @(posedge clk_core) begin
+    if(syncResetArea_syncReset_1) begin
       slotCounter <= 3'b000;
       activeBuf <= 1'b0;
       seqRmwPending <= 1'b0;
@@ -28657,7 +27737,7 @@ module PriorityQueue (
   output wire          io_full,
   output wire          io_done,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
 
   wire       [3:0]    _zz_kReg;
@@ -28813,8 +27893,8 @@ module PriorityQueue (
   assign when_PriorityQueue_l99_7 = (_zz_when_PriorityQueue_l91 == 4'b0111);
   assign when_PriorityQueue_l59 = (io_push && (! io_full));
   assign when_PriorityQueue_l107 = (io_pop && (! io_empty));
-  always @(posedge clk_core or posedge resetRaw) begin
-    if(resetRaw) begin
+  always @(posedge clk_core) begin
+    if(syncResetArea_syncReset_1) begin
       entryValues_0 <= 16'h0;
       entryValues_1 <= 16'h0;
       entryValues_2 <= 16'h0;
@@ -29021,7 +28101,7 @@ module ReduceUnit (
   output wire [31:0]   io_result,
   output wire [127:0]  io_prefix_out,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
 
   wire       [13:0]   _zz__zz_when_Fp16Ops_l234_2;
@@ -33635,8 +32715,8 @@ module ReduceUnit (
   assign io_done = doneReg;
   assign io_result = resultReg;
   assign io_prefix_out = prefixOutReg;
-  always @(posedge clk_core or posedge resetRaw) begin
-    if(resetRaw) begin
+  always @(posedge clk_core) begin
+    if(syncResetArea_syncReset_1) begin
       doneReg <= 1'b0;
       resultReg <= 32'h0;
       prefixOutReg <= 128'h0;
@@ -33664,7 +32744,7 @@ module LutUnit (
   output wire          io_exec_done,
   output wire [15:0]   io_exec_out,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
 
   reg        [15:0]   ramMem_spinal_port1;
@@ -35492,8 +34572,8 @@ module LutUnit (
   assign c2_out = (p1_clamped ? r2_base : c2_interp);
   assign io_exec_done = p1_valid;
   assign io_exec_out = c2_out;
-  always @(posedge clk_core or posedge resetRaw) begin
-    if(resetRaw) begin
+  always @(posedge clk_core) begin
+    if(syncResetArea_syncReset_1) begin
       reg_rmin <= 16'hc800;
       reg_rmax <= 16'h4800;
       reg_rinv <= 16'h2c00;
@@ -35535,7 +34615,7 @@ module VecAlu (
   output wire          io_busy,
   output reg  [127:0]  io_result,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
   localparam State_1_IDLE = 2'd0;
   localparam State_1_S0 = 2'd1;
@@ -45577,8 +44657,8 @@ module VecAlu (
     endcase
   end
 
-  always @(posedge clk_core or posedge resetRaw) begin
-    if(resetRaw) begin
+  always @(posedge clk_core) begin
+    if(syncResetArea_syncReset_1) begin
       state_3 <= State_1_IDLE;
       opcodeReg <= 4'b0000;
       laneMaskReg <= 8'h0;
@@ -45640,7 +44720,7 @@ module MacArrayWrapper (
   output wire [255:0]  io_result_raw,
   output wire [127:0]  io_result_fp16,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
 
   wire                macArrayV2_8_io_done;
@@ -45649,22 +44729,22 @@ module MacArrayWrapper (
   wire       [127:0]  macArrayV2_8_io_result_fp16;
 
   MacArrayV2 macArrayV2_8 (
-    .io_start       (io_start                          ), //i
-    .io_mode        (io_mode[1:0]                      ), //i
-    .io_accum       (io_accum                          ), //i
-    .io_output_mode (io_output_mode                    ), //i
-    .io_weights     (io_weights[255:0]                 ), //i
-    .io_activations (io_activations[127:0]             ), //i
-    .io_scale_data  (io_scale_data[127:0]              ), //i
-    .io_scale_load  (io_scale_load                     ), //i
-    .io_kCount      (io_kCount[13:0]                   ), //i
-    .io_weightWr    (io_weightWr                       ), //i
-    .io_done        (macArrayV2_8_io_done              ), //o
-    .io_busy        (macArrayV2_8_io_busy              ), //o
-    .io_result_raw  (macArrayV2_8_io_result_raw[255:0] ), //o
-    .io_result_fp16 (macArrayV2_8_io_result_fp16[127:0]), //o
-    .clk_core       (clk_core                          ), //i
-    .resetRaw       (resetRaw                          )  //i
+    .io_start                  (io_start                          ), //i
+    .io_mode                   (io_mode[1:0]                      ), //i
+    .io_accum                  (io_accum                          ), //i
+    .io_output_mode            (io_output_mode                    ), //i
+    .io_weights                (io_weights[255:0]                 ), //i
+    .io_activations            (io_activations[127:0]             ), //i
+    .io_scale_data             (io_scale_data[127:0]              ), //i
+    .io_scale_load             (io_scale_load                     ), //i
+    .io_kCount                 (io_kCount[13:0]                   ), //i
+    .io_weightWr               (io_weightWr                       ), //i
+    .io_done                   (macArrayV2_8_io_done              ), //o
+    .io_busy                   (macArrayV2_8_io_busy              ), //o
+    .io_result_raw             (macArrayV2_8_io_result_raw[255:0] ), //o
+    .io_result_fp16            (macArrayV2_8_io_result_fp16[127:0]), //o
+    .clk_core                  (clk_core                          ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1         )  //i
   );
   assign io_done = macArrayV2_8_io_done;
   assign io_busy = macArrayV2_8_io_busy;
@@ -45801,7 +44881,7 @@ module Sequencer (
   input  wire [127:0]  io_l2_rdData,
   input  wire          io_l2_done,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
 
   reg        [3:0]    regFile_io_raddr2;
@@ -46022,50 +45102,50 @@ module Sequencer (
   end
 
   SeqRegFile regFile (
-    .io_raddr1       (decoder_io_decoded_src1[3:0] ), //i
-    .io_rdata1       (regFile_io_rdata1[15:0]      ), //o
-    .io_raddr2       (regFile_io_raddr2[3:0]       ), //i
-    .io_rdata2       (regFile_io_rdata2[15:0]      ), //o
-    .io_raddr3       (decoder_io_decoded_dst[3:0]  ), //i
-    .io_rdata3       (regFile_io_rdata3[15:0]      ), //o
-    .io_wen          (regFile_io_wen               ), //i
-    .io_waddr        (regFile_io_waddr[3:0]        ), //i
-    .io_wdata        (regFile_io_wdata[15:0]       ), //i
-    .io_debugRegs_0  (regFile_io_debugRegs_0[15:0] ), //o
-    .io_debugRegs_1  (regFile_io_debugRegs_1[15:0] ), //o
-    .io_debugRegs_2  (regFile_io_debugRegs_2[15:0] ), //o
-    .io_debugRegs_3  (regFile_io_debugRegs_3[15:0] ), //o
-    .io_debugRegs_4  (regFile_io_debugRegs_4[15:0] ), //o
-    .io_debugRegs_5  (regFile_io_debugRegs_5[15:0] ), //o
-    .io_debugRegs_6  (regFile_io_debugRegs_6[15:0] ), //o
-    .io_debugRegs_7  (regFile_io_debugRegs_7[15:0] ), //o
-    .io_debugRegs_8  (regFile_io_debugRegs_8[15:0] ), //o
-    .io_debugRegs_9  (regFile_io_debugRegs_9[15:0] ), //o
-    .io_debugRegs_10 (regFile_io_debugRegs_10[15:0]), //o
-    .io_debugRegs_11 (regFile_io_debugRegs_11[15:0]), //o
-    .io_debugRegs_12 (regFile_io_debugRegs_12[15:0]), //o
-    .io_debugRegs_13 (regFile_io_debugRegs_13[15:0]), //o
-    .io_debugRegs_14 (regFile_io_debugRegs_14[15:0]), //o
-    .io_debugRegs_15 (regFile_io_debugRegs_15[15:0]), //o
-    .clk_core        (clk_core                     ), //i
-    .resetRaw        (resetRaw                     )  //i
+    .io_raddr1                 (decoder_io_decoded_src1[3:0] ), //i
+    .io_rdata1                 (regFile_io_rdata1[15:0]      ), //o
+    .io_raddr2                 (regFile_io_raddr2[3:0]       ), //i
+    .io_rdata2                 (regFile_io_rdata2[15:0]      ), //o
+    .io_raddr3                 (decoder_io_decoded_dst[3:0]  ), //i
+    .io_rdata3                 (regFile_io_rdata3[15:0]      ), //o
+    .io_wen                    (regFile_io_wen               ), //i
+    .io_waddr                  (regFile_io_waddr[3:0]        ), //i
+    .io_wdata                  (regFile_io_wdata[15:0]       ), //i
+    .io_debugRegs_0            (regFile_io_debugRegs_0[15:0] ), //o
+    .io_debugRegs_1            (regFile_io_debugRegs_1[15:0] ), //o
+    .io_debugRegs_2            (regFile_io_debugRegs_2[15:0] ), //o
+    .io_debugRegs_3            (regFile_io_debugRegs_3[15:0] ), //o
+    .io_debugRegs_4            (regFile_io_debugRegs_4[15:0] ), //o
+    .io_debugRegs_5            (regFile_io_debugRegs_5[15:0] ), //o
+    .io_debugRegs_6            (regFile_io_debugRegs_6[15:0] ), //o
+    .io_debugRegs_7            (regFile_io_debugRegs_7[15:0] ), //o
+    .io_debugRegs_8            (regFile_io_debugRegs_8[15:0] ), //o
+    .io_debugRegs_9            (regFile_io_debugRegs_9[15:0] ), //o
+    .io_debugRegs_10           (regFile_io_debugRegs_10[15:0]), //o
+    .io_debugRegs_11           (regFile_io_debugRegs_11[15:0]), //o
+    .io_debugRegs_12           (regFile_io_debugRegs_12[15:0]), //o
+    .io_debugRegs_13           (regFile_io_debugRegs_13[15:0]), //o
+    .io_debugRegs_14           (regFile_io_debugRegs_14[15:0]), //o
+    .io_debugRegs_15           (regFile_io_debugRegs_15[15:0]), //o
+    .clk_core                  (clk_core                     ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1    )  //i
   );
   SeqLoopStack loopStack (
-    .io_push      (loopStack_io_push           ), //i
-    .io_pop       (loopStack_io_pop            ), //i
-    .io_decr      (loopStack_io_decr           ), //i
-    .io_pushPc    (loopStack_io_pushPc[6:0]    ), //i
-    .io_pushCount (loopStack_io_pushCount[13:0]), //i
-    .io_topPc     (loopStack_io_topPc[6:0]     ), //o
-    .io_topReg    (loopStack_io_topReg[3:0]    ), //o
-    .io_depth     (loopStack_io_depth[1:0]     ), //o
-    .io_empty     (loopStack_io_empty          ), //o
-    .io_overflow  (loopStack_io_overflow       ), //o
-    .io_regWen    (loopStack_io_regWen         ), //o
-    .io_regAddr   (loopStack_io_regAddr[3:0]   ), //o
-    .io_regData   (loopStack_io_regData[15:0]  ), //o
-    .clk_core     (clk_core                    ), //i
-    .resetRaw     (resetRaw                    )  //i
+    .io_push                   (loopStack_io_push           ), //i
+    .io_pop                    (loopStack_io_pop            ), //i
+    .io_decr                   (loopStack_io_decr           ), //i
+    .io_pushPc                 (loopStack_io_pushPc[6:0]    ), //i
+    .io_pushCount              (loopStack_io_pushCount[13:0]), //i
+    .io_topPc                  (loopStack_io_topPc[6:0]     ), //o
+    .io_topReg                 (loopStack_io_topReg[3:0]    ), //o
+    .io_depth                  (loopStack_io_depth[1:0]     ), //o
+    .io_empty                  (loopStack_io_empty          ), //o
+    .io_overflow               (loopStack_io_overflow       ), //o
+    .io_regWen                 (loopStack_io_regWen         ), //o
+    .io_regAddr                (loopStack_io_regAddr[3:0]   ), //o
+    .io_regData                (loopStack_io_regData[15:0]  ), //o
+    .clk_core                  (clk_core                    ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1   )  //i
   );
   SeqDecode decoder (
     .io_inst                  (fetchedInst[31:0]                  ), //i
@@ -47140,8 +46220,8 @@ module Sequencer (
   assign when_Sequencer_l731 = (deValid && (! flushNext));
   assign when_Sequencer_l765 = (((((running && (! haltedReg)) && deValid) && (! flushNext)) && (! isStalled)) && branchTaken);
   assign when_Sequencer_l768 = ((((running && (! haltedReg)) && deValid) && (! flushNext)) && loopJumpBack);
-  always @(posedge clk_core or posedge resetRaw) begin
-    if(resetRaw) begin
+  always @(posedge clk_core) begin
+    if(syncResetArea_syncReset_1) begin
       running <= 1'b0;
       haltedReg <= 1'b0;
       errorReg <= 1'b0;
@@ -47339,7 +46419,7 @@ module StreamFifo (
   output wire [0:0]    io_occupancy,
   output wire [0:0]    io_availability,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
 
   reg                 oneStage_doFlush;
@@ -47398,8 +46478,8 @@ module StreamFifo (
   assign io_occupancy = oneStage_buffer_valid;
   assign io_availability = (! oneStage_buffer_valid);
   assign when_Stream_l1286 = (! oneStage_buffer_valid);
-  always @(posedge clk_core or posedge resetRaw) begin
-    if(resetRaw) begin
+  always @(posedge clk_core) begin
+    if(syncResetArea_syncReset_1) begin
       io_push_rValid <= 1'b0;
     end else begin
       if(io_push_ready) begin
@@ -47556,7 +46636,7 @@ module MsgFifo_4 (
   output wire          io_empty,
   output wire [3:0]    io_count,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
 
   wire       [143:0]  mem_spinal_port0;
@@ -47596,8 +46676,8 @@ module MsgFifo_4 (
   assign when_MsgFifo_l29 = ((! io_pop) || io_empty);
   assign when_MsgFifo_l32 = (io_pop && (! io_empty));
   assign when_MsgFifo_l34 = ((! io_push) || io_full);
-  always @(posedge clk_core or posedge resetRaw) begin
-    if(resetRaw) begin
+  always @(posedge clk_core) begin
+    if(syncResetArea_syncReset_1) begin
       wrPtr <= 3'b000;
       rdPtr <= 3'b000;
       cnt <= 4'b0000;
@@ -47635,7 +46715,7 @@ module MsgFifo (
   output wire          io_empty,
   output wire [2:0]    io_count,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
 
   wire       [143:0]  mem_spinal_port0;
@@ -47675,8 +46755,8 @@ module MsgFifo (
   assign when_MsgFifo_l29 = ((! io_pop) || io_empty);
   assign when_MsgFifo_l32 = (io_pop && (! io_empty));
   assign when_MsgFifo_l34 = ((! io_push) || io_full);
-  always @(posedge clk_core or posedge resetRaw) begin
-    if(resetRaw) begin
+  always @(posedge clk_core) begin
+    if(syncResetArea_syncReset_1) begin
       wrPtr <= 2'b00;
       rdPtr <= 2'b00;
       cnt <= 3'b000;
@@ -47715,7 +46795,7 @@ module MacArrayV2 (
   output wire [255:0]  io_result_raw,
   output wire [127:0]  io_result_fp16,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
   localparam State_IDLE = 3'd0;
   localparam State_LOAD_WEIGHT = 3'd1;
@@ -54044,8 +53124,8 @@ module MacArrayV2 (
   assign io_busy = busy_reg;
   assign io_result_raw = {{{{{{{result_raw_reg_7,result_raw_reg_6},result_raw_reg_5},result_raw_reg_4},result_raw_reg_3},result_raw_reg_2},result_raw_reg_1},result_raw_reg_0};
   assign io_result_fp16 = {{{{{{{result_fp16_reg_7,result_fp16_reg_6},result_fp16_reg_5},result_fp16_reg_4},result_fp16_reg_3},result_fp16_reg_2},result_fp16_reg_1},result_fp16_reg_0};
-  always @(posedge clk_core or posedge resetRaw) begin
-    if(resetRaw) begin
+  always @(posedge clk_core) begin
+    if(syncResetArea_syncReset_1) begin
       state_3 <= State_IDLE;
       lat_mode <= 2'b00;
       lat_accum <= 1'b0;
@@ -59425,7 +58505,7 @@ module SeqLoopStack (
   output reg  [3:0]    io_regAddr,
   output reg  [15:0]   io_regData,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
 
   wire       [3:0]    _zz__zz_io_regAddr;
@@ -59538,8 +58618,8 @@ module SeqLoopStack (
   assign when_SeqLoopStack_l63 = (2'b11 <= depthReg);
   assign _zz_io_regAddr = (4'b1101 + _zz__zz_io_regAddr);
   assign when_SeqLoopStack_l93 = (2'b00 < depthReg);
-  always @(posedge clk_core or posedge resetRaw) begin
-    if(resetRaw) begin
+  always @(posedge clk_core) begin
+    if(syncResetArea_syncReset_1) begin
       stackPc_0 <= 7'h0;
       stackPc_1 <= 7'h0;
       stackPc_2 <= 7'h0;
@@ -59608,7 +58688,7 @@ module SeqRegFile (
   output wire [15:0]   io_debugRegs_14,
   output wire [15:0]   io_debugRegs_15,
   input  wire          clk_core,
-  input  wire          resetRaw
+  input  wire          syncResetArea_syncReset_1
 );
 
   reg        [15:0]   _zz_io_rdata1;
@@ -59717,8 +58797,8 @@ module SeqRegFile (
   assign io_debugRegs_13 = regs_13;
   assign io_debugRegs_14 = regs_14;
   assign io_debugRegs_15 = regs_15;
-  always @(posedge clk_core or posedge resetRaw) begin
-    if(resetRaw) begin
+  always @(posedge clk_core) begin
+    if(syncResetArea_syncReset_1) begin
       regs_0 <= 16'h0;
       regs_1 <= 16'h0;
       regs_2 <= 16'h0;

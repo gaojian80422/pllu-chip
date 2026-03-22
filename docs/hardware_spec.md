@@ -53,7 +53,6 @@ pllu_tile_top
 ├── axi_interconnect                 # AXI-Lite crossbar
 ├── dram_ctrl                        # LiteDRAM LPDDR5控制器 (DFI接口)
 ├── gbe_mac                          # LiteEth GbE MAC (RGMII接口)
-├── sd_controller                    # microSD 4-bit控制器
 ├── spi_flash_ctrl                   # SPI Flash控制器
 ├── uart                             # UART控制器
 ├── gpio_ctrl                        # GPIO + LED×3 + 温度ADC
@@ -117,7 +116,7 @@ opcode  助记符              语义
                               imm[2:0]=操作码(见§3.4), imm[6:3]=输入长度(1-8)
 001101  PQ_PUSH   src1      优先队列推入: {value=L1[R[src1]×16], index=R[src1]}
 001110  PQ_POP    dst       优先队列弹出: R[dst]=value, R[dst+1]=index
-001111  PQ_RESET  imm       优先队列重置: imm[2:0]=k值(1-8)
+001111  PQ_RESET  imm       优先队列重置: imm[2:0]=k编码值(0-7)，实际k=编码值+1(1-8)
 
 === 配置 (0x10-0x14) ===
 010000  SET_ROUTE  src1     反馈总线: R[src1]低8位配置4个mux
@@ -527,15 +526,6 @@ error_status[7:0]: [0]=dma_bounds, [1]=illegal_inst, [2]=route_fail,
 === GbE MAC (0x8000_6000) ===
 (LiteEth标准寄存器, 参见LiteEth文档)
 
-=== SD控制器 (0x8000_7000) ===
-+0x000 SD_STATUS        R    32  [0]=card_detect,[1]=busy,[2]=error
-+0x004 SD_CMD           W    32  SD命令
-+0x008 SD_ARG           RW   32  参数
-+0x00C SD_RESP          R    32  响应
-+0x010 SD_DATA_ADDR     RW   32  数据DMA地址
-+0x014 SD_DATA_LEN      RW   16  长度
-+0x018 SD_DATA_CTRL     W     8  [0]=读,[1]=写
-
 === SPI Flash (0x8000_8000) ===
 (标准SPI Flash控制器寄存器)
 
@@ -551,11 +541,11 @@ error_status[7:0]: [0]=dma_bounds, [1]=illegal_inst, [2]=route_fail,
 +0x008 GPIO_DIR         RW    8
 
 === 中断控制器 (0x8000_B000) ===
-+0x000 INT_PENDING      R     9
-+0x004 INT_ENABLE       RW    9
-+0x008 INT_CLEAR        W     9
-中断源: 0=DMA完成, 1=GbE接收, 2=GbE发送, 3=SD完成,
-       4=温度告警, 5=Watchdog超时, 6=定时器(1ms tick), 7=PLLU异常, 8=UART接收
++0x000 INT_PENDING      R     8
++0x004 INT_ENABLE       RW    8
++0x008 INT_CLEAR        W     8
+中断源: 0=DMA完成, 1=GbE接收, 2=GbE发送, 3=温度告警,
+       4=Watchdog超时, 5=定时器(1ms tick), 6=PLLU异常, 7=UART接收
 
 === 定时器 (0x8000_C000) ===
 +0x000 TIMER_COUNT      R    32  自由运行@500MHz
@@ -596,14 +586,14 @@ DRAM分区 (固件管理):
 时钟域:
   clk_core  500MHz  PLL_core    PLLUs/Mesh/L2/DMA(core侧)/RISC-V/AXI/Barrier/调试
   clk_dram  PHY驱动 DRAM PHY    DRAM控制器DFI侧/DMA(dram侧)
-  clk_io    125MHz  PLL_io      GbE MAC/SD控制器/UART/GPIO/定时器
+  clk_io    125MHz  PLL_io      GbE MAC/UART/GPIO/定时器
 
 CDC边界(~50条路径, 可人工审查):
   CDC-1: clk_core ↔ clk_dram (DMA控制器内)
     数据流: async_fifo (16×128-bit数据 + 4×48-bit命令)
   CDC-2: clk_core ↔ clk_io (AXI桥内)
     控制: handshake_sync (AXI请求/响应)
-    中断: sync_2ff (GbE/SD/UART/定时器中断 → clk_core)
+    中断: sync_2ff (GbE/UART/定时器中断 → clk_core)
 
 CDC标准模块库(全项目复用):
   async_fifo   — 参数化深度异步FIFO, Gray码指针
@@ -635,7 +625,6 @@ CDC标准模块库(全项目复用):
 外部:
   LPDDR5 DFI: PHY IP定义
   GbE RGMII: 125MHz DDR
-  SD 4-bit: 50MHz
   UART: 波特率可编程
 ```
 
@@ -680,8 +669,8 @@ DEEP_IDLE    0(门控)   全自刷新      ~0.3W   无推理请求
 
 Host连接后:
 +0ms    Discovery(UDP广播) → Tile回复
-+50ms   模型加载(microSD→DRAM, 4GB@50MB/s≈80s)
-+80s    模型就绪 → 等待推理
++50ms   模型加载(GbE→DRAM, 4GB@100MB/s≈40s)
++40s    模型就绪 → 等待推理
 ```
 
 ---
@@ -832,12 +821,12 @@ PLLU ID: 第0条指令LOAD_IMM R1, <pllu_id> (RISC-V加载时填入)
 L1 SRAM (64×64KB, 单端口):                      ~6.4 mm²
 L2 SRAM (8MB, 32-bank):                         ~5.8 mm²
 LPDDR5 PHY (8ch):                                ~6.0 mm²
-GbE MAC + SD + UART + GPIO + 其他:               ~1.5 mm²
+GbE MAC + UART + GPIO + 其他:                     ~1.3 mm²
 RISC-V + 96KB SRAM + 中断/WDT:                   ~0.8 mm²
 DMA + AXI + Barrier + PLL:                        ~0.8 mm²
 I/O ring:                                         ~4.0 mm²
 ─────────────────────────────────────────
-总计:                                             ~40.8 mm²
+总计:                                             ~40.6 mm²
 ```
 
 ---
@@ -850,7 +839,6 @@ I/O ring:                                         ~4.0 mm²
 引脚分配:
   LPDDR5 PHY 8ch:  ~192 pins
   GbE RGMII:       ~16 pins
-  microSD 4-bit:   ~8 pins
   SPI Flash:       ~6 pins
   UART:            ~2 pins
   GPIO:            ~10 pins
@@ -861,7 +849,6 @@ I/O ring:                                         ~4.0 mm²
 
 板卡接口:
   RJ45 GbE ×1 (含PHY芯片RTL8211, $1.5)
-  microSD卡槽 ×1
   USB-C ×1 (仅供电5V/2A)
   SPI Flash 16MB ×1 (焊贴, bootloader写保护)
   UART排针 ×1 (3.3V TTL)

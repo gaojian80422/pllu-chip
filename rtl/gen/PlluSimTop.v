@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : PlluSimTop
-// Git hash  : e9324379ed7995591df209689e3c463231fba93b
+// Git hash  : 9fc12ebb9825a41796d46ae8f0b59b80398afb2d
 
 `timescale 1ns/1ps
 
@@ -49,11 +49,6 @@ module PlluSimTop (
   wire       [31:0]   socCore_io_rvDramAxi_ar_payload_addr;
   wire       [2:0]    socCore_io_rvDramAxi_ar_payload_prot;
   wire                socCore_io_rvDramAxi_r_ready;
-  wire                socCore_io_sd_clk;
-  wire                socCore_io_sd_cmdOut;
-  wire                socCore_io_sd_cmdOe;
-  wire       [3:0]    socCore_io_sd_datOut;
-  wire                socCore_io_sd_datOe;
   wire                socCore_io_spi_clk;
   wire                socCore_io_spi_mosi;
   wire                socCore_io_spi_csN;
@@ -126,14 +121,6 @@ module PlluSimTop (
     .io_rvDramAxi_r_ready         (socCore_io_rvDramAxi_r_ready              ), //o
     .io_rvDramAxi_r_payload_data  (litedram_axi_rdata[31:0]                  ), //i
     .io_rvDramAxi_r_payload_resp  (2'b00                                     ), //i
-    .io_sd_clk                    (socCore_io_sd_clk                         ), //o
-    .io_sd_cmdOut                 (socCore_io_sd_cmdOut                      ), //o
-    .io_sd_cmdIn                  (1'b0                                      ), //i
-    .io_sd_cmdOe                  (socCore_io_sd_cmdOe                       ), //o
-    .io_sd_datOut                 (socCore_io_sd_datOut[3:0]                 ), //o
-    .io_sd_datIn                  (4'b0000                                   ), //i
-    .io_sd_datOe                  (socCore_io_sd_datOe                       ), //o
-    .io_sd_cardDet                (1'b0                                      ), //i
     .io_spi_clk                   (socCore_io_spi_clk                        ), //o
     .io_spi_mosi                  (socCore_io_spi_mosi                       ), //o
     .io_spi_miso                  (1'b0                                      ), //i
@@ -269,14 +256,6 @@ module PlluSocCore (
   output wire          io_rvDramAxi_r_ready,
   input  wire [31:0]   io_rvDramAxi_r_payload_data,
   input  wire [1:0]    io_rvDramAxi_r_payload_resp,
-  output wire          io_sd_clk,
-  output wire          io_sd_cmdOut,
-  input  wire          io_sd_cmdIn,
-  output wire          io_sd_cmdOe,
-  output wire [3:0]    io_sd_datOut,
-  input  wire [3:0]    io_sd_datIn,
-  output wire          io_sd_datOe,
-  input  wire          io_sd_cardDet,
   output wire          io_spi_clk,
   output wire          io_spi_mosi,
   input  wire          io_spi_miso,
@@ -308,6 +287,7 @@ module PlluSocCore (
   reg        [127:0]  dmaController_1_io_l1RdData;
   reg                 dmaController_1_io_l1Grant;
   reg                 dmaController_1_io_clearTimeoutError;
+  reg                 dmaController_1_io_clearOverflowError;
   wire       [5:0]    dmaController_1_io_plluId;
   wire       [16:0]   riscvSram_1_io_axi_aw_payload_addr;
   wire       [16:0]   riscvSram_1_io_axi_ar_payload_addr;
@@ -316,7 +296,7 @@ module PlluSocCore (
   wire       [31:0]   globalCtrl_1_io_chipStatus;
   wire       [7:0]    interruptCtrl_1_io_axi_aw_payload_addr;
   wire       [7:0]    interruptCtrl_1_io_axi_ar_payload_addr;
-  wire       [8:0]    interruptCtrl_1_io_sources;
+  wire       [7:0]    interruptCtrl_1_io_sources;
   wire       [9:0]    plluDebugBridge_1_io_axi_aw_payload_addr;
   wire       [9:0]    plluDebugBridge_1_io_axi_ar_payload_addr;
   wire                axiCdcBridge_1_io_rst_io;
@@ -327,8 +307,6 @@ module PlluSocCore (
   wire       [1:0]    gpioCtrl_1_io_gpio_in;
   wire       [7:0]    timerCtrl_1_io_axi_aw_payload_addr;
   wire       [7:0]    timerCtrl_1_io_axi_ar_payload_addr;
-  wire       [7:0]    sdController_1_io_axi_aw_payload_addr;
-  wire       [7:0]    sdController_1_io_axi_ar_payload_addr;
   wire       [7:0]    spiFlashCtrl_1_io_axi_aw_payload_addr;
   wire       [7:0]    spiFlashCtrl_1_io_axi_ar_payload_addr;
   wire       [31:0]   plluCluster_1_io_debugRdData;
@@ -422,6 +400,7 @@ module PlluSocCore (
   wire       [15:0]   dmaController_1_io_l1Addr;
   wire       [127:0]  dmaController_1_io_l1WrData;
   wire                dmaController_1_io_timeoutError;
+  wire                dmaController_1_io_addrOverflowError;
   wire                dmaController_1_io_busy;
   wire       [3:0]    dmaController_1_io_queueCnt;
   wire                dmaArbiter_io_outReq;
@@ -608,17 +587,6 @@ module PlluSocCore (
   wire       [31:0]   mmioDecoder_1_io_slv_8_ar_payload_addr;
   wire       [2:0]    mmioDecoder_1_io_slv_8_ar_payload_prot;
   wire                mmioDecoder_1_io_slv_8_r_ready;
-  wire                mmioDecoder_1_io_slv_9_aw_valid;
-  wire       [31:0]   mmioDecoder_1_io_slv_9_aw_payload_addr;
-  wire       [2:0]    mmioDecoder_1_io_slv_9_aw_payload_prot;
-  wire                mmioDecoder_1_io_slv_9_w_valid;
-  wire       [31:0]   mmioDecoder_1_io_slv_9_w_payload_data;
-  wire       [3:0]    mmioDecoder_1_io_slv_9_w_payload_strb;
-  wire                mmioDecoder_1_io_slv_9_b_ready;
-  wire                mmioDecoder_1_io_slv_9_ar_valid;
-  wire       [31:0]   mmioDecoder_1_io_slv_9_ar_payload_addr;
-  wire       [2:0]    mmioDecoder_1_io_slv_9_ar_payload_prot;
-  wire                mmioDecoder_1_io_slv_9_r_ready;
   wire                riscvSram_1_io_axi_aw_ready;
   wire                riscvSram_1_io_axi_w_ready;
   wire                riscvSram_1_io_axi_b_valid;
@@ -710,20 +678,6 @@ module PlluSocCore (
   wire       [31:0]   timerCtrl_1_io_axi_r_payload_data;
   wire       [1:0]    timerCtrl_1_io_axi_r_payload_resp;
   wire                timerCtrl_1_io_irq;
-  wire                sdController_1_io_axi_aw_ready;
-  wire                sdController_1_io_axi_w_ready;
-  wire                sdController_1_io_axi_b_valid;
-  wire       [1:0]    sdController_1_io_axi_b_payload_resp;
-  wire                sdController_1_io_axi_ar_ready;
-  wire                sdController_1_io_axi_r_valid;
-  wire       [31:0]   sdController_1_io_axi_r_payload_data;
-  wire       [1:0]    sdController_1_io_axi_r_payload_resp;
-  wire                sdController_1_io_sd_clk;
-  wire                sdController_1_io_sd_cmd_out;
-  wire                sdController_1_io_sd_cmd_oe;
-  wire       [3:0]    sdController_1_io_sd_dat_out;
-  wire                sdController_1_io_sd_dat_oe;
-  wire                sdController_1_io_irq;
   wire                spiFlashCtrl_1_io_axi_aw_ready;
   wire                spiFlashCtrl_1_io_axi_w_ready;
   wire                spiFlashCtrl_1_io_axi_b_valid;
@@ -768,10 +722,10 @@ module PlluSocCore (
   reg        [22:0]   l2AxiAdapter_wrEffAddr;
   reg        [127:0]  l2AxiAdapter_wrEffData128;
   reg        [15:0]   l2AxiAdapter_wrEffMask16;
-  wire                when_PlluSocCore_l148;
-  wire       [1:0]    switch_PlluSocCore_l157;
-  wire                when_PlluSocCore_l181;
-  wire                when_PlluSocCore_l189;
+  wire                when_PlluSocCore_l144;
+  wire       [1:0]    switch_PlluSocCore_l153;
+  wire                when_PlluSocCore_l177;
+  wire                when_PlluSocCore_l185;
   reg                 l2AxiAdapter_rIdle;
   reg        [22:0]   l2AxiAdapter_rAddr;
   reg        [1:0]    l2AxiAdapter_rWordSel;
@@ -779,10 +733,10 @@ module PlluSocCore (
   reg                 l2AxiAdapter_rDataValid;
   reg                 l2AxiAdapter_rReqPending;
   reg                 l2AxiAdapter_rWaitCy;
-  wire                when_PlluSocCore_l205;
-  wire                when_PlluSocCore_l213;
+  wire                when_PlluSocCore_l201;
+  wire                when_PlluSocCore_l209;
   reg        [31:0]   _zz_l2AxiAdapter_rDataReg;
-  wire                when_PlluSocCore_l236;
+  wire                when_PlluSocCore_l232;
   reg                 dmaAxiSlave_wIdle;
   reg        [31:0]   dmaAxiSlave_awAddr;
   reg        [31:0]   dmaAxiSlave_wData;
@@ -796,21 +750,21 @@ module PlluSocCore (
   wire       [5:0]    dmaAxiSlave_writeOffset;
   wire                dmaAxiSlave_isBaseRegWrite;
   reg        [19:0]   dmaAxiSlave_timeoutCfgReg;
-  wire                when_PlluSocCore_l326;
+  wire                when_PlluSocCore_l322;
   reg                 dmaAxiSlave_bPending;
-  wire                when_PlluSocCore_l341;
+  wire                when_PlluSocCore_l337;
   reg                 dmaAxiSlave_rIdle;
   reg                 dmaAxiSlave_rValid;
   reg        [31:0]   dmaAxiSlave_rData;
   wire       [5:0]    dmaAxiSlave_readOffset;
-  wire                when_PlluSocCore_l356;
-  wire                when_PlluSocCore_l381;
+  wire                when_PlluSocCore_l353;
+  wire                when_PlluSocCore_l379;
   wire                plluAnyError;
   reg        [3:0]    errorBits;
-  wire                when_PlluSocCore_l563;
-  wire                when_PlluSocCore_l563_1;
-  wire                when_PlluSocCore_l563_2;
-  wire                when_PlluSocCore_l563_3;
+  wire                when_PlluSocCore_l555;
+  wire                when_PlluSocCore_l555_1;
+  wire                when_PlluSocCore_l555_2;
+  wire                when_PlluSocCore_l555_3;
 
   assign _zz_dmaAxiSlave_rData_1 = dmaController_1_io_queueCnt;
   assign _zz_dmaAxiSlave_rData = {12'd0, _zz_dmaAxiSlave_rData_1};
@@ -949,48 +903,50 @@ module PlluSocCore (
     .reset         (reset                             )  //i
   );
   DmaController dmaController_1 (
-    .io_req               (dmaArbiter_io_outReq                ), //i
-    .io_req2d             (dmaArbiter_io_outReq2d              ), //i
-    .io_waitDma           (dmaController_1_io_waitDma          ), //i
-    .io_srcOffset         (dmaArbiter_io_outSrcOfs[15:0]       ), //i
-    .io_dstAddr           (dmaArbiter_io_outDstAddr[15:0]      ), //i
-    .io_length            (dmaArbiter_io_outLen[9:0]           ), //i
-    .io_baseSel           (dmaArbiter_io_outBaseSel[1:0]       ), //i
-    .io_direction         (dmaArbiter_io_outDir[1:0]           ), //i
-    .io_done              (dmaController_1_io_done             ), //o
-    .io_numRows           (dmaController_1_io_numRows[6:0]     ), //i
-    .io_srcStride         (dmaArbiter_io_outDstAddr[15:0]      ), //i
-    .io_dstStride         (dmaController_1_io_dstStride[15:0]  ), //i
-    .io_rowLength         (dmaArbiter_io_outSrcOfs[15:0]       ), //i
-    .io_baseRegWr         (dmaAxiSlave_isBaseRegWrite          ), //i
-    .io_baseRegSel        (dmaController_1_io_baseRegSel[1:0]  ), //i
-    .io_baseRegData       (dmaAxiSlave_effData[31:0]           ), //i
-    .io_dramReq           (dmaController_1_io_dramReq          ), //o
-    .io_dramWr            (dmaController_1_io_dramWr           ), //o
-    .io_dramAddr          (dmaController_1_io_dramAddr[31:0]   ), //o
-    .io_dramWrData        (dmaController_1_io_dramWrData[127:0]), //o
-    .io_dramRdData        (io_dram_rdData[127:0]               ), //i
-    .io_dramGrant         (io_dram_grant                       ), //i
-    .io_l2Req             (dmaController_1_io_l2Req            ), //o
-    .io_l2Wr              (dmaController_1_io_l2Wr             ), //o
-    .io_l2Addr            (dmaController_1_io_l2Addr[22:0]     ), //o
-    .io_l2WrData          (dmaController_1_io_l2WrData[127:0]  ), //o
-    .io_l2RdData          (l2Sram_1_io_dmaRdData[127:0]        ), //i
-    .io_l2Grant           (l2Sram_1_io_dmaGrant                ), //i
-    .io_l1Req             (dmaController_1_io_l1Req            ), //o
-    .io_l1Wr              (dmaController_1_io_l1Wr             ), //o
-    .io_l1Addr            (dmaController_1_io_l1Addr[15:0]     ), //o
-    .io_l1WrData          (dmaController_1_io_l1WrData[127:0]  ), //o
-    .io_l1RdData          (dmaController_1_io_l1RdData[127:0]  ), //i
-    .io_l1Grant           (dmaController_1_io_l1Grant          ), //i
-    .io_timeoutCfg        (dmaAxiSlave_timeoutCfgReg[19:0]     ), //i
-    .io_timeoutError      (dmaController_1_io_timeoutError     ), //o
-    .io_clearTimeoutError (dmaController_1_io_clearTimeoutError), //i
-    .io_busy              (dmaController_1_io_busy             ), //o
-    .io_queueCnt          (dmaController_1_io_queueCnt[3:0]    ), //o
-    .io_plluId            (dmaController_1_io_plluId[5:0]      ), //i
-    .clk                  (clk                                 ), //i
-    .reset                (reset                               )  //i
+    .io_req                (dmaArbiter_io_outReq                 ), //i
+    .io_req2d              (dmaArbiter_io_outReq2d               ), //i
+    .io_waitDma            (dmaController_1_io_waitDma           ), //i
+    .io_srcOffset          (dmaArbiter_io_outSrcOfs[15:0]        ), //i
+    .io_dstAddr            (dmaArbiter_io_outDstAddr[15:0]       ), //i
+    .io_length             (dmaArbiter_io_outLen[9:0]            ), //i
+    .io_baseSel            (dmaArbiter_io_outBaseSel[1:0]        ), //i
+    .io_direction          (dmaArbiter_io_outDir[1:0]            ), //i
+    .io_done               (dmaController_1_io_done              ), //o
+    .io_numRows            (dmaController_1_io_numRows[6:0]      ), //i
+    .io_srcStride          (dmaArbiter_io_outDstAddr[15:0]       ), //i
+    .io_dstStride          (dmaController_1_io_dstStride[15:0]   ), //i
+    .io_rowLength          (dmaArbiter_io_outSrcOfs[15:0]        ), //i
+    .io_baseRegWr          (dmaAxiSlave_isBaseRegWrite           ), //i
+    .io_baseRegSel         (dmaController_1_io_baseRegSel[1:0]   ), //i
+    .io_baseRegData        (dmaAxiSlave_effData[31:0]            ), //i
+    .io_dramReq            (dmaController_1_io_dramReq           ), //o
+    .io_dramWr             (dmaController_1_io_dramWr            ), //o
+    .io_dramAddr           (dmaController_1_io_dramAddr[31:0]    ), //o
+    .io_dramWrData         (dmaController_1_io_dramWrData[127:0] ), //o
+    .io_dramRdData         (io_dram_rdData[127:0]                ), //i
+    .io_dramGrant          (io_dram_grant                        ), //i
+    .io_l2Req              (dmaController_1_io_l2Req             ), //o
+    .io_l2Wr               (dmaController_1_io_l2Wr              ), //o
+    .io_l2Addr             (dmaController_1_io_l2Addr[22:0]      ), //o
+    .io_l2WrData           (dmaController_1_io_l2WrData[127:0]   ), //o
+    .io_l2RdData           (l2Sram_1_io_dmaRdData[127:0]         ), //i
+    .io_l2Grant            (l2Sram_1_io_dmaGrant                 ), //i
+    .io_l1Req              (dmaController_1_io_l1Req             ), //o
+    .io_l1Wr               (dmaController_1_io_l1Wr              ), //o
+    .io_l1Addr             (dmaController_1_io_l1Addr[15:0]      ), //o
+    .io_l1WrData           (dmaController_1_io_l1WrData[127:0]   ), //o
+    .io_l1RdData           (dmaController_1_io_l1RdData[127:0]   ), //i
+    .io_l1Grant            (dmaController_1_io_l1Grant           ), //i
+    .io_timeoutCfg         (dmaAxiSlave_timeoutCfgReg[19:0]      ), //i
+    .io_timeoutError       (dmaController_1_io_timeoutError      ), //o
+    .io_clearTimeoutError  (dmaController_1_io_clearTimeoutError ), //i
+    .io_addrOverflowError  (dmaController_1_io_addrOverflowError ), //o
+    .io_clearOverflowError (dmaController_1_io_clearOverflowError), //i
+    .io_busy               (dmaController_1_io_busy              ), //o
+    .io_queueCnt           (dmaController_1_io_queueCnt[3:0]     ), //o
+    .io_plluId             (dmaController_1_io_plluId[5:0]       ), //i
+    .clk                   (clk                                  ), //i
+    .reset                 (reset                                )  //i
   );
   DmaRequestArbiter dmaArbiter (
     .io_plluReq_0     (plluCluster_1_io_dmaReq_0          ), //i
@@ -1268,119 +1224,100 @@ module PlluSocCore (
     .io_slv_3_r_payload_data  (io_gbe_axi_r_payload_data[31:0]                ), //i
     .io_slv_3_r_payload_resp  (io_gbe_axi_r_payload_resp[1:0]                 ), //i
     .io_slv_4_aw_valid        (mmioDecoder_1_io_slv_4_aw_valid                ), //o
-    .io_slv_4_aw_ready        (sdController_1_io_axi_aw_ready                 ), //i
+    .io_slv_4_aw_ready        (spiFlashCtrl_1_io_axi_aw_ready                 ), //i
     .io_slv_4_aw_payload_addr (mmioDecoder_1_io_slv_4_aw_payload_addr[31:0]   ), //o
     .io_slv_4_aw_payload_prot (mmioDecoder_1_io_slv_4_aw_payload_prot[2:0]    ), //o
     .io_slv_4_w_valid         (mmioDecoder_1_io_slv_4_w_valid                 ), //o
-    .io_slv_4_w_ready         (sdController_1_io_axi_w_ready                  ), //i
+    .io_slv_4_w_ready         (spiFlashCtrl_1_io_axi_w_ready                  ), //i
     .io_slv_4_w_payload_data  (mmioDecoder_1_io_slv_4_w_payload_data[31:0]    ), //o
     .io_slv_4_w_payload_strb  (mmioDecoder_1_io_slv_4_w_payload_strb[3:0]     ), //o
-    .io_slv_4_b_valid         (sdController_1_io_axi_b_valid                  ), //i
+    .io_slv_4_b_valid         (spiFlashCtrl_1_io_axi_b_valid                  ), //i
     .io_slv_4_b_ready         (mmioDecoder_1_io_slv_4_b_ready                 ), //o
-    .io_slv_4_b_payload_resp  (sdController_1_io_axi_b_payload_resp[1:0]      ), //i
+    .io_slv_4_b_payload_resp  (spiFlashCtrl_1_io_axi_b_payload_resp[1:0]      ), //i
     .io_slv_4_ar_valid        (mmioDecoder_1_io_slv_4_ar_valid                ), //o
-    .io_slv_4_ar_ready        (sdController_1_io_axi_ar_ready                 ), //i
+    .io_slv_4_ar_ready        (spiFlashCtrl_1_io_axi_ar_ready                 ), //i
     .io_slv_4_ar_payload_addr (mmioDecoder_1_io_slv_4_ar_payload_addr[31:0]   ), //o
     .io_slv_4_ar_payload_prot (mmioDecoder_1_io_slv_4_ar_payload_prot[2:0]    ), //o
-    .io_slv_4_r_valid         (sdController_1_io_axi_r_valid                  ), //i
+    .io_slv_4_r_valid         (spiFlashCtrl_1_io_axi_r_valid                  ), //i
     .io_slv_4_r_ready         (mmioDecoder_1_io_slv_4_r_ready                 ), //o
-    .io_slv_4_r_payload_data  (sdController_1_io_axi_r_payload_data[31:0]     ), //i
-    .io_slv_4_r_payload_resp  (sdController_1_io_axi_r_payload_resp[1:0]      ), //i
+    .io_slv_4_r_payload_data  (spiFlashCtrl_1_io_axi_r_payload_data[31:0]     ), //i
+    .io_slv_4_r_payload_resp  (spiFlashCtrl_1_io_axi_r_payload_resp[1:0]      ), //i
     .io_slv_5_aw_valid        (mmioDecoder_1_io_slv_5_aw_valid                ), //o
-    .io_slv_5_aw_ready        (spiFlashCtrl_1_io_axi_aw_ready                 ), //i
+    .io_slv_5_aw_ready        (uartCtrl_1_io_axi_aw_ready                     ), //i
     .io_slv_5_aw_payload_addr (mmioDecoder_1_io_slv_5_aw_payload_addr[31:0]   ), //o
     .io_slv_5_aw_payload_prot (mmioDecoder_1_io_slv_5_aw_payload_prot[2:0]    ), //o
     .io_slv_5_w_valid         (mmioDecoder_1_io_slv_5_w_valid                 ), //o
-    .io_slv_5_w_ready         (spiFlashCtrl_1_io_axi_w_ready                  ), //i
+    .io_slv_5_w_ready         (uartCtrl_1_io_axi_w_ready                      ), //i
     .io_slv_5_w_payload_data  (mmioDecoder_1_io_slv_5_w_payload_data[31:0]    ), //o
     .io_slv_5_w_payload_strb  (mmioDecoder_1_io_slv_5_w_payload_strb[3:0]     ), //o
-    .io_slv_5_b_valid         (spiFlashCtrl_1_io_axi_b_valid                  ), //i
+    .io_slv_5_b_valid         (uartCtrl_1_io_axi_b_valid                      ), //i
     .io_slv_5_b_ready         (mmioDecoder_1_io_slv_5_b_ready                 ), //o
-    .io_slv_5_b_payload_resp  (spiFlashCtrl_1_io_axi_b_payload_resp[1:0]      ), //i
+    .io_slv_5_b_payload_resp  (uartCtrl_1_io_axi_b_payload_resp[1:0]          ), //i
     .io_slv_5_ar_valid        (mmioDecoder_1_io_slv_5_ar_valid                ), //o
-    .io_slv_5_ar_ready        (spiFlashCtrl_1_io_axi_ar_ready                 ), //i
+    .io_slv_5_ar_ready        (uartCtrl_1_io_axi_ar_ready                     ), //i
     .io_slv_5_ar_payload_addr (mmioDecoder_1_io_slv_5_ar_payload_addr[31:0]   ), //o
     .io_slv_5_ar_payload_prot (mmioDecoder_1_io_slv_5_ar_payload_prot[2:0]    ), //o
-    .io_slv_5_r_valid         (spiFlashCtrl_1_io_axi_r_valid                  ), //i
+    .io_slv_5_r_valid         (uartCtrl_1_io_axi_r_valid                      ), //i
     .io_slv_5_r_ready         (mmioDecoder_1_io_slv_5_r_ready                 ), //o
-    .io_slv_5_r_payload_data  (spiFlashCtrl_1_io_axi_r_payload_data[31:0]     ), //i
-    .io_slv_5_r_payload_resp  (spiFlashCtrl_1_io_axi_r_payload_resp[1:0]      ), //i
+    .io_slv_5_r_payload_data  (uartCtrl_1_io_axi_r_payload_data[31:0]         ), //i
+    .io_slv_5_r_payload_resp  (uartCtrl_1_io_axi_r_payload_resp[1:0]          ), //i
     .io_slv_6_aw_valid        (mmioDecoder_1_io_slv_6_aw_valid                ), //o
-    .io_slv_6_aw_ready        (uartCtrl_1_io_axi_aw_ready                     ), //i
+    .io_slv_6_aw_ready        (gpioCtrl_1_io_axi_aw_ready                     ), //i
     .io_slv_6_aw_payload_addr (mmioDecoder_1_io_slv_6_aw_payload_addr[31:0]   ), //o
     .io_slv_6_aw_payload_prot (mmioDecoder_1_io_slv_6_aw_payload_prot[2:0]    ), //o
     .io_slv_6_w_valid         (mmioDecoder_1_io_slv_6_w_valid                 ), //o
-    .io_slv_6_w_ready         (uartCtrl_1_io_axi_w_ready                      ), //i
+    .io_slv_6_w_ready         (gpioCtrl_1_io_axi_w_ready                      ), //i
     .io_slv_6_w_payload_data  (mmioDecoder_1_io_slv_6_w_payload_data[31:0]    ), //o
     .io_slv_6_w_payload_strb  (mmioDecoder_1_io_slv_6_w_payload_strb[3:0]     ), //o
-    .io_slv_6_b_valid         (uartCtrl_1_io_axi_b_valid                      ), //i
+    .io_slv_6_b_valid         (gpioCtrl_1_io_axi_b_valid                      ), //i
     .io_slv_6_b_ready         (mmioDecoder_1_io_slv_6_b_ready                 ), //o
-    .io_slv_6_b_payload_resp  (uartCtrl_1_io_axi_b_payload_resp[1:0]          ), //i
+    .io_slv_6_b_payload_resp  (gpioCtrl_1_io_axi_b_payload_resp[1:0]          ), //i
     .io_slv_6_ar_valid        (mmioDecoder_1_io_slv_6_ar_valid                ), //o
-    .io_slv_6_ar_ready        (uartCtrl_1_io_axi_ar_ready                     ), //i
+    .io_slv_6_ar_ready        (gpioCtrl_1_io_axi_ar_ready                     ), //i
     .io_slv_6_ar_payload_addr (mmioDecoder_1_io_slv_6_ar_payload_addr[31:0]   ), //o
     .io_slv_6_ar_payload_prot (mmioDecoder_1_io_slv_6_ar_payload_prot[2:0]    ), //o
-    .io_slv_6_r_valid         (uartCtrl_1_io_axi_r_valid                      ), //i
+    .io_slv_6_r_valid         (gpioCtrl_1_io_axi_r_valid                      ), //i
     .io_slv_6_r_ready         (mmioDecoder_1_io_slv_6_r_ready                 ), //o
-    .io_slv_6_r_payload_data  (uartCtrl_1_io_axi_r_payload_data[31:0]         ), //i
-    .io_slv_6_r_payload_resp  (uartCtrl_1_io_axi_r_payload_resp[1:0]          ), //i
+    .io_slv_6_r_payload_data  (gpioCtrl_1_io_axi_r_payload_data[31:0]         ), //i
+    .io_slv_6_r_payload_resp  (gpioCtrl_1_io_axi_r_payload_resp[1:0]          ), //i
     .io_slv_7_aw_valid        (mmioDecoder_1_io_slv_7_aw_valid                ), //o
-    .io_slv_7_aw_ready        (gpioCtrl_1_io_axi_aw_ready                     ), //i
+    .io_slv_7_aw_ready        (interruptCtrl_1_io_axi_aw_ready                ), //i
     .io_slv_7_aw_payload_addr (mmioDecoder_1_io_slv_7_aw_payload_addr[31:0]   ), //o
     .io_slv_7_aw_payload_prot (mmioDecoder_1_io_slv_7_aw_payload_prot[2:0]    ), //o
     .io_slv_7_w_valid         (mmioDecoder_1_io_slv_7_w_valid                 ), //o
-    .io_slv_7_w_ready         (gpioCtrl_1_io_axi_w_ready                      ), //i
+    .io_slv_7_w_ready         (interruptCtrl_1_io_axi_w_ready                 ), //i
     .io_slv_7_w_payload_data  (mmioDecoder_1_io_slv_7_w_payload_data[31:0]    ), //o
     .io_slv_7_w_payload_strb  (mmioDecoder_1_io_slv_7_w_payload_strb[3:0]     ), //o
-    .io_slv_7_b_valid         (gpioCtrl_1_io_axi_b_valid                      ), //i
+    .io_slv_7_b_valid         (interruptCtrl_1_io_axi_b_valid                 ), //i
     .io_slv_7_b_ready         (mmioDecoder_1_io_slv_7_b_ready                 ), //o
-    .io_slv_7_b_payload_resp  (gpioCtrl_1_io_axi_b_payload_resp[1:0]          ), //i
+    .io_slv_7_b_payload_resp  (interruptCtrl_1_io_axi_b_payload_resp[1:0]     ), //i
     .io_slv_7_ar_valid        (mmioDecoder_1_io_slv_7_ar_valid                ), //o
-    .io_slv_7_ar_ready        (gpioCtrl_1_io_axi_ar_ready                     ), //i
+    .io_slv_7_ar_ready        (interruptCtrl_1_io_axi_ar_ready                ), //i
     .io_slv_7_ar_payload_addr (mmioDecoder_1_io_slv_7_ar_payload_addr[31:0]   ), //o
     .io_slv_7_ar_payload_prot (mmioDecoder_1_io_slv_7_ar_payload_prot[2:0]    ), //o
-    .io_slv_7_r_valid         (gpioCtrl_1_io_axi_r_valid                      ), //i
+    .io_slv_7_r_valid         (interruptCtrl_1_io_axi_r_valid                 ), //i
     .io_slv_7_r_ready         (mmioDecoder_1_io_slv_7_r_ready                 ), //o
-    .io_slv_7_r_payload_data  (gpioCtrl_1_io_axi_r_payload_data[31:0]         ), //i
-    .io_slv_7_r_payload_resp  (gpioCtrl_1_io_axi_r_payload_resp[1:0]          ), //i
+    .io_slv_7_r_payload_data  (interruptCtrl_1_io_axi_r_payload_data[31:0]    ), //i
+    .io_slv_7_r_payload_resp  (interruptCtrl_1_io_axi_r_payload_resp[1:0]     ), //i
     .io_slv_8_aw_valid        (mmioDecoder_1_io_slv_8_aw_valid                ), //o
-    .io_slv_8_aw_ready        (interruptCtrl_1_io_axi_aw_ready                ), //i
+    .io_slv_8_aw_ready        (timerCtrl_1_io_axi_aw_ready                    ), //i
     .io_slv_8_aw_payload_addr (mmioDecoder_1_io_slv_8_aw_payload_addr[31:0]   ), //o
     .io_slv_8_aw_payload_prot (mmioDecoder_1_io_slv_8_aw_payload_prot[2:0]    ), //o
     .io_slv_8_w_valid         (mmioDecoder_1_io_slv_8_w_valid                 ), //o
-    .io_slv_8_w_ready         (interruptCtrl_1_io_axi_w_ready                 ), //i
+    .io_slv_8_w_ready         (timerCtrl_1_io_axi_w_ready                     ), //i
     .io_slv_8_w_payload_data  (mmioDecoder_1_io_slv_8_w_payload_data[31:0]    ), //o
     .io_slv_8_w_payload_strb  (mmioDecoder_1_io_slv_8_w_payload_strb[3:0]     ), //o
-    .io_slv_8_b_valid         (interruptCtrl_1_io_axi_b_valid                 ), //i
+    .io_slv_8_b_valid         (timerCtrl_1_io_axi_b_valid                     ), //i
     .io_slv_8_b_ready         (mmioDecoder_1_io_slv_8_b_ready                 ), //o
-    .io_slv_8_b_payload_resp  (interruptCtrl_1_io_axi_b_payload_resp[1:0]     ), //i
+    .io_slv_8_b_payload_resp  (timerCtrl_1_io_axi_b_payload_resp[1:0]         ), //i
     .io_slv_8_ar_valid        (mmioDecoder_1_io_slv_8_ar_valid                ), //o
-    .io_slv_8_ar_ready        (interruptCtrl_1_io_axi_ar_ready                ), //i
+    .io_slv_8_ar_ready        (timerCtrl_1_io_axi_ar_ready                    ), //i
     .io_slv_8_ar_payload_addr (mmioDecoder_1_io_slv_8_ar_payload_addr[31:0]   ), //o
     .io_slv_8_ar_payload_prot (mmioDecoder_1_io_slv_8_ar_payload_prot[2:0]    ), //o
-    .io_slv_8_r_valid         (interruptCtrl_1_io_axi_r_valid                 ), //i
+    .io_slv_8_r_valid         (timerCtrl_1_io_axi_r_valid                     ), //i
     .io_slv_8_r_ready         (mmioDecoder_1_io_slv_8_r_ready                 ), //o
-    .io_slv_8_r_payload_data  (interruptCtrl_1_io_axi_r_payload_data[31:0]    ), //i
-    .io_slv_8_r_payload_resp  (interruptCtrl_1_io_axi_r_payload_resp[1:0]     ), //i
-    .io_slv_9_aw_valid        (mmioDecoder_1_io_slv_9_aw_valid                ), //o
-    .io_slv_9_aw_ready        (timerCtrl_1_io_axi_aw_ready                    ), //i
-    .io_slv_9_aw_payload_addr (mmioDecoder_1_io_slv_9_aw_payload_addr[31:0]   ), //o
-    .io_slv_9_aw_payload_prot (mmioDecoder_1_io_slv_9_aw_payload_prot[2:0]    ), //o
-    .io_slv_9_w_valid         (mmioDecoder_1_io_slv_9_w_valid                 ), //o
-    .io_slv_9_w_ready         (timerCtrl_1_io_axi_w_ready                     ), //i
-    .io_slv_9_w_payload_data  (mmioDecoder_1_io_slv_9_w_payload_data[31:0]    ), //o
-    .io_slv_9_w_payload_strb  (mmioDecoder_1_io_slv_9_w_payload_strb[3:0]     ), //o
-    .io_slv_9_b_valid         (timerCtrl_1_io_axi_b_valid                     ), //i
-    .io_slv_9_b_ready         (mmioDecoder_1_io_slv_9_b_ready                 ), //o
-    .io_slv_9_b_payload_resp  (timerCtrl_1_io_axi_b_payload_resp[1:0]         ), //i
-    .io_slv_9_ar_valid        (mmioDecoder_1_io_slv_9_ar_valid                ), //o
-    .io_slv_9_ar_ready        (timerCtrl_1_io_axi_ar_ready                    ), //i
-    .io_slv_9_ar_payload_addr (mmioDecoder_1_io_slv_9_ar_payload_addr[31:0]   ), //o
-    .io_slv_9_ar_payload_prot (mmioDecoder_1_io_slv_9_ar_payload_prot[2:0]    ), //o
-    .io_slv_9_r_valid         (timerCtrl_1_io_axi_r_valid                     ), //i
-    .io_slv_9_r_ready         (mmioDecoder_1_io_slv_9_r_ready                 ), //o
-    .io_slv_9_r_payload_data  (timerCtrl_1_io_axi_r_payload_data[31:0]        ), //i
-    .io_slv_9_r_payload_resp  (timerCtrl_1_io_axi_r_payload_resp[1:0]         ), //i
+    .io_slv_8_r_payload_data  (timerCtrl_1_io_axi_r_payload_data[31:0]        ), //i
+    .io_slv_8_r_payload_resp  (timerCtrl_1_io_axi_r_payload_resp[1:0]         ), //i
     .clk                      (clk                                            ), //i
     .reset                    (reset                                          )  //i
   );
@@ -1440,26 +1377,26 @@ module PlluSocCore (
     .reset                  (reset                                      )  //i
   );
   InterruptCtrl interruptCtrl_1 (
-    .io_axi_aw_valid        (mmioDecoder_1_io_slv_8_aw_valid            ), //i
+    .io_axi_aw_valid        (mmioDecoder_1_io_slv_7_aw_valid            ), //i
     .io_axi_aw_ready        (interruptCtrl_1_io_axi_aw_ready            ), //o
     .io_axi_aw_payload_addr (interruptCtrl_1_io_axi_aw_payload_addr[7:0]), //i
-    .io_axi_aw_payload_prot (mmioDecoder_1_io_slv_8_aw_payload_prot[2:0]), //i
-    .io_axi_w_valid         (mmioDecoder_1_io_slv_8_w_valid             ), //i
+    .io_axi_aw_payload_prot (mmioDecoder_1_io_slv_7_aw_payload_prot[2:0]), //i
+    .io_axi_w_valid         (mmioDecoder_1_io_slv_7_w_valid             ), //i
     .io_axi_w_ready         (interruptCtrl_1_io_axi_w_ready             ), //o
-    .io_axi_w_payload_data  (mmioDecoder_1_io_slv_8_w_payload_data[31:0]), //i
-    .io_axi_w_payload_strb  (mmioDecoder_1_io_slv_8_w_payload_strb[3:0] ), //i
+    .io_axi_w_payload_data  (mmioDecoder_1_io_slv_7_w_payload_data[31:0]), //i
+    .io_axi_w_payload_strb  (mmioDecoder_1_io_slv_7_w_payload_strb[3:0] ), //i
     .io_axi_b_valid         (interruptCtrl_1_io_axi_b_valid             ), //o
-    .io_axi_b_ready         (mmioDecoder_1_io_slv_8_b_ready             ), //i
+    .io_axi_b_ready         (mmioDecoder_1_io_slv_7_b_ready             ), //i
     .io_axi_b_payload_resp  (interruptCtrl_1_io_axi_b_payload_resp[1:0] ), //o
-    .io_axi_ar_valid        (mmioDecoder_1_io_slv_8_ar_valid            ), //i
+    .io_axi_ar_valid        (mmioDecoder_1_io_slv_7_ar_valid            ), //i
     .io_axi_ar_ready        (interruptCtrl_1_io_axi_ar_ready            ), //o
     .io_axi_ar_payload_addr (interruptCtrl_1_io_axi_ar_payload_addr[7:0]), //i
-    .io_axi_ar_payload_prot (mmioDecoder_1_io_slv_8_ar_payload_prot[2:0]), //i
+    .io_axi_ar_payload_prot (mmioDecoder_1_io_slv_7_ar_payload_prot[2:0]), //i
     .io_axi_r_valid         (interruptCtrl_1_io_axi_r_valid             ), //o
-    .io_axi_r_ready         (mmioDecoder_1_io_slv_8_r_ready             ), //i
+    .io_axi_r_ready         (mmioDecoder_1_io_slv_7_r_ready             ), //i
     .io_axi_r_payload_data  (interruptCtrl_1_io_axi_r_payload_data[31:0]), //o
     .io_axi_r_payload_resp  (interruptCtrl_1_io_axi_r_payload_resp[1:0] ), //o
-    .io_sources             (interruptCtrl_1_io_sources[8:0]            ), //i
+    .io_sources             (interruptCtrl_1_io_sources[7:0]            ), //i
     .io_irq                 (interruptCtrl_1_io_irq                     ), //o
     .clk                    (clk                                        ), //i
     .reset                  (reset                                      )  //i
@@ -1542,23 +1479,23 @@ module PlluSocCore (
     .reset                     (reset                                        )  //i
   );
   UartCtrl uartCtrl_1 (
-    .io_axi_aw_valid        (mmioDecoder_1_io_slv_6_aw_valid            ), //i
+    .io_axi_aw_valid        (mmioDecoder_1_io_slv_5_aw_valid            ), //i
     .io_axi_aw_ready        (uartCtrl_1_io_axi_aw_ready                 ), //o
     .io_axi_aw_payload_addr (uartCtrl_1_io_axi_aw_payload_addr[7:0]     ), //i
-    .io_axi_aw_payload_prot (mmioDecoder_1_io_slv_6_aw_payload_prot[2:0]), //i
-    .io_axi_w_valid         (mmioDecoder_1_io_slv_6_w_valid             ), //i
+    .io_axi_aw_payload_prot (mmioDecoder_1_io_slv_5_aw_payload_prot[2:0]), //i
+    .io_axi_w_valid         (mmioDecoder_1_io_slv_5_w_valid             ), //i
     .io_axi_w_ready         (uartCtrl_1_io_axi_w_ready                  ), //o
-    .io_axi_w_payload_data  (mmioDecoder_1_io_slv_6_w_payload_data[31:0]), //i
-    .io_axi_w_payload_strb  (mmioDecoder_1_io_slv_6_w_payload_strb[3:0] ), //i
+    .io_axi_w_payload_data  (mmioDecoder_1_io_slv_5_w_payload_data[31:0]), //i
+    .io_axi_w_payload_strb  (mmioDecoder_1_io_slv_5_w_payload_strb[3:0] ), //i
     .io_axi_b_valid         (uartCtrl_1_io_axi_b_valid                  ), //o
-    .io_axi_b_ready         (mmioDecoder_1_io_slv_6_b_ready             ), //i
+    .io_axi_b_ready         (mmioDecoder_1_io_slv_5_b_ready             ), //i
     .io_axi_b_payload_resp  (uartCtrl_1_io_axi_b_payload_resp[1:0]      ), //o
-    .io_axi_ar_valid        (mmioDecoder_1_io_slv_6_ar_valid            ), //i
+    .io_axi_ar_valid        (mmioDecoder_1_io_slv_5_ar_valid            ), //i
     .io_axi_ar_ready        (uartCtrl_1_io_axi_ar_ready                 ), //o
     .io_axi_ar_payload_addr (uartCtrl_1_io_axi_ar_payload_addr[7:0]     ), //i
-    .io_axi_ar_payload_prot (mmioDecoder_1_io_slv_6_ar_payload_prot[2:0]), //i
+    .io_axi_ar_payload_prot (mmioDecoder_1_io_slv_5_ar_payload_prot[2:0]), //i
     .io_axi_r_valid         (uartCtrl_1_io_axi_r_valid                  ), //o
-    .io_axi_r_ready         (mmioDecoder_1_io_slv_6_r_ready             ), //i
+    .io_axi_r_ready         (mmioDecoder_1_io_slv_5_r_ready             ), //i
     .io_axi_r_payload_data  (uartCtrl_1_io_axi_r_payload_data[31:0]     ), //o
     .io_axi_r_payload_resp  (uartCtrl_1_io_axi_r_payload_resp[1:0]      ), //o
     .io_uart_tx             (uartCtrl_1_io_uart_tx                      ), //o
@@ -1568,23 +1505,23 @@ module PlluSocCore (
     .reset                  (reset                                      )  //i
   );
   GpioCtrl gpioCtrl_1 (
-    .io_axi_aw_valid        (mmioDecoder_1_io_slv_7_aw_valid            ), //i
+    .io_axi_aw_valid        (mmioDecoder_1_io_slv_6_aw_valid            ), //i
     .io_axi_aw_ready        (gpioCtrl_1_io_axi_aw_ready                 ), //o
     .io_axi_aw_payload_addr (gpioCtrl_1_io_axi_aw_payload_addr[7:0]     ), //i
-    .io_axi_aw_payload_prot (mmioDecoder_1_io_slv_7_aw_payload_prot[2:0]), //i
-    .io_axi_w_valid         (mmioDecoder_1_io_slv_7_w_valid             ), //i
+    .io_axi_aw_payload_prot (mmioDecoder_1_io_slv_6_aw_payload_prot[2:0]), //i
+    .io_axi_w_valid         (mmioDecoder_1_io_slv_6_w_valid             ), //i
     .io_axi_w_ready         (gpioCtrl_1_io_axi_w_ready                  ), //o
-    .io_axi_w_payload_data  (mmioDecoder_1_io_slv_7_w_payload_data[31:0]), //i
-    .io_axi_w_payload_strb  (mmioDecoder_1_io_slv_7_w_payload_strb[3:0] ), //i
+    .io_axi_w_payload_data  (mmioDecoder_1_io_slv_6_w_payload_data[31:0]), //i
+    .io_axi_w_payload_strb  (mmioDecoder_1_io_slv_6_w_payload_strb[3:0] ), //i
     .io_axi_b_valid         (gpioCtrl_1_io_axi_b_valid                  ), //o
-    .io_axi_b_ready         (mmioDecoder_1_io_slv_7_b_ready             ), //i
+    .io_axi_b_ready         (mmioDecoder_1_io_slv_6_b_ready             ), //i
     .io_axi_b_payload_resp  (gpioCtrl_1_io_axi_b_payload_resp[1:0]      ), //o
-    .io_axi_ar_valid        (mmioDecoder_1_io_slv_7_ar_valid            ), //i
+    .io_axi_ar_valid        (mmioDecoder_1_io_slv_6_ar_valid            ), //i
     .io_axi_ar_ready        (gpioCtrl_1_io_axi_ar_ready                 ), //o
     .io_axi_ar_payload_addr (gpioCtrl_1_io_axi_ar_payload_addr[7:0]     ), //i
-    .io_axi_ar_payload_prot (mmioDecoder_1_io_slv_7_ar_payload_prot[2:0]), //i
+    .io_axi_ar_payload_prot (mmioDecoder_1_io_slv_6_ar_payload_prot[2:0]), //i
     .io_axi_r_valid         (gpioCtrl_1_io_axi_r_valid                  ), //o
-    .io_axi_r_ready         (mmioDecoder_1_io_slv_7_r_ready             ), //i
+    .io_axi_r_ready         (mmioDecoder_1_io_slv_6_r_ready             ), //i
     .io_axi_r_payload_data  (gpioCtrl_1_io_axi_r_payload_data[31:0]     ), //o
     .io_axi_r_payload_resp  (gpioCtrl_1_io_axi_r_payload_resp[1:0]      ), //o
     .io_gpio_out            (gpioCtrl_1_io_gpio_out[2:0]                ), //o
@@ -1595,79 +1532,47 @@ module PlluSocCore (
     .reset                  (reset                                      )  //i
   );
   TimerCtrl timerCtrl_1 (
-    .io_axi_aw_valid        (mmioDecoder_1_io_slv_9_aw_valid            ), //i
+    .io_axi_aw_valid        (mmioDecoder_1_io_slv_8_aw_valid            ), //i
     .io_axi_aw_ready        (timerCtrl_1_io_axi_aw_ready                ), //o
     .io_axi_aw_payload_addr (timerCtrl_1_io_axi_aw_payload_addr[7:0]    ), //i
-    .io_axi_aw_payload_prot (mmioDecoder_1_io_slv_9_aw_payload_prot[2:0]), //i
-    .io_axi_w_valid         (mmioDecoder_1_io_slv_9_w_valid             ), //i
+    .io_axi_aw_payload_prot (mmioDecoder_1_io_slv_8_aw_payload_prot[2:0]), //i
+    .io_axi_w_valid         (mmioDecoder_1_io_slv_8_w_valid             ), //i
     .io_axi_w_ready         (timerCtrl_1_io_axi_w_ready                 ), //o
-    .io_axi_w_payload_data  (mmioDecoder_1_io_slv_9_w_payload_data[31:0]), //i
-    .io_axi_w_payload_strb  (mmioDecoder_1_io_slv_9_w_payload_strb[3:0] ), //i
+    .io_axi_w_payload_data  (mmioDecoder_1_io_slv_8_w_payload_data[31:0]), //i
+    .io_axi_w_payload_strb  (mmioDecoder_1_io_slv_8_w_payload_strb[3:0] ), //i
     .io_axi_b_valid         (timerCtrl_1_io_axi_b_valid                 ), //o
-    .io_axi_b_ready         (mmioDecoder_1_io_slv_9_b_ready             ), //i
+    .io_axi_b_ready         (mmioDecoder_1_io_slv_8_b_ready             ), //i
     .io_axi_b_payload_resp  (timerCtrl_1_io_axi_b_payload_resp[1:0]     ), //o
-    .io_axi_ar_valid        (mmioDecoder_1_io_slv_9_ar_valid            ), //i
+    .io_axi_ar_valid        (mmioDecoder_1_io_slv_8_ar_valid            ), //i
     .io_axi_ar_ready        (timerCtrl_1_io_axi_ar_ready                ), //o
     .io_axi_ar_payload_addr (timerCtrl_1_io_axi_ar_payload_addr[7:0]    ), //i
-    .io_axi_ar_payload_prot (mmioDecoder_1_io_slv_9_ar_payload_prot[2:0]), //i
+    .io_axi_ar_payload_prot (mmioDecoder_1_io_slv_8_ar_payload_prot[2:0]), //i
     .io_axi_r_valid         (timerCtrl_1_io_axi_r_valid                 ), //o
-    .io_axi_r_ready         (mmioDecoder_1_io_slv_9_r_ready             ), //i
+    .io_axi_r_ready         (mmioDecoder_1_io_slv_8_r_ready             ), //i
     .io_axi_r_payload_data  (timerCtrl_1_io_axi_r_payload_data[31:0]    ), //o
     .io_axi_r_payload_resp  (timerCtrl_1_io_axi_r_payload_resp[1:0]     ), //o
     .io_irq                 (timerCtrl_1_io_irq                         ), //o
     .clk                    (clk                                        ), //i
     .reset                  (reset                                      )  //i
   );
-  SdController sdController_1 (
-    .io_axi_aw_valid        (mmioDecoder_1_io_slv_4_aw_valid            ), //i
-    .io_axi_aw_ready        (sdController_1_io_axi_aw_ready             ), //o
-    .io_axi_aw_payload_addr (sdController_1_io_axi_aw_payload_addr[7:0] ), //i
-    .io_axi_aw_payload_prot (mmioDecoder_1_io_slv_4_aw_payload_prot[2:0]), //i
-    .io_axi_w_valid         (mmioDecoder_1_io_slv_4_w_valid             ), //i
-    .io_axi_w_ready         (sdController_1_io_axi_w_ready              ), //o
-    .io_axi_w_payload_data  (mmioDecoder_1_io_slv_4_w_payload_data[31:0]), //i
-    .io_axi_w_payload_strb  (mmioDecoder_1_io_slv_4_w_payload_strb[3:0] ), //i
-    .io_axi_b_valid         (sdController_1_io_axi_b_valid              ), //o
-    .io_axi_b_ready         (mmioDecoder_1_io_slv_4_b_ready             ), //i
-    .io_axi_b_payload_resp  (sdController_1_io_axi_b_payload_resp[1:0]  ), //o
-    .io_axi_ar_valid        (mmioDecoder_1_io_slv_4_ar_valid            ), //i
-    .io_axi_ar_ready        (sdController_1_io_axi_ar_ready             ), //o
-    .io_axi_ar_payload_addr (sdController_1_io_axi_ar_payload_addr[7:0] ), //i
-    .io_axi_ar_payload_prot (mmioDecoder_1_io_slv_4_ar_payload_prot[2:0]), //i
-    .io_axi_r_valid         (sdController_1_io_axi_r_valid              ), //o
-    .io_axi_r_ready         (mmioDecoder_1_io_slv_4_r_ready             ), //i
-    .io_axi_r_payload_data  (sdController_1_io_axi_r_payload_data[31:0] ), //o
-    .io_axi_r_payload_resp  (sdController_1_io_axi_r_payload_resp[1:0]  ), //o
-    .io_sd_clk              (sdController_1_io_sd_clk                   ), //o
-    .io_sd_cmd_out          (sdController_1_io_sd_cmd_out               ), //o
-    .io_sd_cmd_in           (io_sd_cmdIn                                ), //i
-    .io_sd_cmd_oe           (sdController_1_io_sd_cmd_oe                ), //o
-    .io_sd_dat_out          (sdController_1_io_sd_dat_out[3:0]          ), //o
-    .io_sd_dat_in           (io_sd_datIn[3:0]                           ), //i
-    .io_sd_dat_oe           (sdController_1_io_sd_dat_oe                ), //o
-    .io_sd_card_detect      (io_sd_cardDet                              ), //i
-    .io_irq                 (sdController_1_io_irq                      ), //o
-    .clk                    (clk                                        ), //i
-    .reset                  (reset                                      )  //i
-  );
   SpiFlashCtrl spiFlashCtrl_1 (
-    .io_axi_aw_valid        (mmioDecoder_1_io_slv_5_aw_valid            ), //i
+    .io_axi_aw_valid        (mmioDecoder_1_io_slv_4_aw_valid            ), //i
     .io_axi_aw_ready        (spiFlashCtrl_1_io_axi_aw_ready             ), //o
     .io_axi_aw_payload_addr (spiFlashCtrl_1_io_axi_aw_payload_addr[7:0] ), //i
-    .io_axi_aw_payload_prot (mmioDecoder_1_io_slv_5_aw_payload_prot[2:0]), //i
-    .io_axi_w_valid         (mmioDecoder_1_io_slv_5_w_valid             ), //i
+    .io_axi_aw_payload_prot (mmioDecoder_1_io_slv_4_aw_payload_prot[2:0]), //i
+    .io_axi_w_valid         (mmioDecoder_1_io_slv_4_w_valid             ), //i
     .io_axi_w_ready         (spiFlashCtrl_1_io_axi_w_ready              ), //o
-    .io_axi_w_payload_data  (mmioDecoder_1_io_slv_5_w_payload_data[31:0]), //i
-    .io_axi_w_payload_strb  (mmioDecoder_1_io_slv_5_w_payload_strb[3:0] ), //i
+    .io_axi_w_payload_data  (mmioDecoder_1_io_slv_4_w_payload_data[31:0]), //i
+    .io_axi_w_payload_strb  (mmioDecoder_1_io_slv_4_w_payload_strb[3:0] ), //i
     .io_axi_b_valid         (spiFlashCtrl_1_io_axi_b_valid              ), //o
-    .io_axi_b_ready         (mmioDecoder_1_io_slv_5_b_ready             ), //i
+    .io_axi_b_ready         (mmioDecoder_1_io_slv_4_b_ready             ), //i
     .io_axi_b_payload_resp  (spiFlashCtrl_1_io_axi_b_payload_resp[1:0]  ), //o
-    .io_axi_ar_valid        (mmioDecoder_1_io_slv_5_ar_valid            ), //i
+    .io_axi_ar_valid        (mmioDecoder_1_io_slv_4_ar_valid            ), //i
     .io_axi_ar_ready        (spiFlashCtrl_1_io_axi_ar_ready             ), //o
     .io_axi_ar_payload_addr (spiFlashCtrl_1_io_axi_ar_payload_addr[7:0] ), //i
-    .io_axi_ar_payload_prot (mmioDecoder_1_io_slv_5_ar_payload_prot[2:0]), //i
+    .io_axi_ar_payload_prot (mmioDecoder_1_io_slv_4_ar_payload_prot[2:0]), //i
     .io_axi_r_valid         (spiFlashCtrl_1_io_axi_r_valid              ), //o
-    .io_axi_r_ready         (mmioDecoder_1_io_slv_5_r_ready             ), //i
+    .io_axi_r_ready         (mmioDecoder_1_io_slv_4_r_ready             ), //i
     .io_axi_r_payload_data  (spiFlashCtrl_1_io_axi_r_payload_data[31:0] ), //o
     .io_axi_r_payload_resp  (spiFlashCtrl_1_io_axi_r_payload_resp[1:0]  ), //o
     .io_spi_clk             (spiFlashCtrl_1_io_spi_clk                  ), //o
@@ -1724,12 +1629,12 @@ module PlluSocCore (
   assign l2AxiAdapter_effAddr = (l2AxiAdapter_awGot ? l2AxiAdapter_awAddr : axiInterconnect_1_io_slv1_aw_payload_addr[22 : 0]);
   assign l2AxiAdapter_effData = (l2AxiAdapter_wGot ? l2AxiAdapter_wData : axiInterconnect_1_io_slv1_w_payload_data);
   assign l2AxiAdapter_effStrb = (l2AxiAdapter_wGot ? l2AxiAdapter_wStrb : axiInterconnect_1_io_slv1_w_payload_strb);
-  assign when_PlluSocCore_l148 = (l2AxiAdapter_doWrite && (! l2AxiAdapter_wrReqPending));
-  assign switch_PlluSocCore_l157 = l2AxiAdapter_effAddr[3 : 2];
-  assign when_PlluSocCore_l181 = (l2AxiAdapter_wrReqPending && l2Sram_1_io_rvGrant);
-  assign when_PlluSocCore_l189 = (l2AxiAdapter_wrBPending && axiInterconnect_1_io_slv1_b_ready);
-  assign when_PlluSocCore_l205 = (l2AxiAdapter_rIdle && axiInterconnect_1_io_slv1_ar_valid);
-  assign when_PlluSocCore_l213 = (l2AxiAdapter_rReqPending && l2Sram_1_io_rvGrant);
+  assign when_PlluSocCore_l144 = (l2AxiAdapter_doWrite && (! l2AxiAdapter_wrReqPending));
+  assign switch_PlluSocCore_l153 = l2AxiAdapter_effAddr[3 : 2];
+  assign when_PlluSocCore_l177 = (l2AxiAdapter_wrReqPending && l2Sram_1_io_rvGrant);
+  assign when_PlluSocCore_l185 = (l2AxiAdapter_wrBPending && axiInterconnect_1_io_slv1_b_ready);
+  assign when_PlluSocCore_l201 = (l2AxiAdapter_rIdle && axiInterconnect_1_io_slv1_ar_valid);
+  assign when_PlluSocCore_l209 = (l2AxiAdapter_rReqPending && l2Sram_1_io_rvGrant);
   always @(*) begin
     case(l2AxiAdapter_rWordSel)
       2'b00 : begin
@@ -1747,7 +1652,7 @@ module PlluSocCore (
     endcase
   end
 
-  assign when_PlluSocCore_l236 = (l2AxiAdapter_rDataValid && axiInterconnect_1_io_slv1_r_ready);
+  assign when_PlluSocCore_l232 = (l2AxiAdapter_rDataValid && axiInterconnect_1_io_slv1_r_ready);
   assign l2Sram_1_io_rvReq = (l2AxiAdapter_wrReqPending || l2AxiAdapter_rReqPending);
   assign l2Sram_1_io_rvAddr = (l2AxiAdapter_wrReqPending ? l2AxiAdapter_wrEffAddr : l2AxiAdapter_rAddr);
   assign io_rvDramAxi_aw_valid = axiInterconnect_1_io_slv2_aw_valid;
@@ -1773,12 +1678,12 @@ module PlluSocCore (
   assign dmaAxiSlave_writeOffset = dmaAxiSlave_effAddr[5 : 0];
   assign dmaAxiSlave_isBaseRegWrite = (dmaAxiSlave_doWrite && (((dmaAxiSlave_writeOffset == 6'h20) || (dmaAxiSlave_writeOffset == 6'h24)) || (dmaAxiSlave_writeOffset == 6'h28)));
   assign dmaController_1_io_baseRegSel = dmaAxiSlave_writeOffset[3 : 2];
-  assign when_PlluSocCore_l326 = (dmaAxiSlave_doWrite && (dmaAxiSlave_writeOffset == 6'h2c));
-  assign when_PlluSocCore_l341 = (dmaAxiSlave_bPending && mmioDecoder_1_io_slv_2_b_ready);
+  assign when_PlluSocCore_l322 = (dmaAxiSlave_doWrite && (dmaAxiSlave_writeOffset == 6'h2c));
+  assign when_PlluSocCore_l337 = (dmaAxiSlave_bPending && mmioDecoder_1_io_slv_2_b_ready);
   assign dmaAxiSlave_readOffset = mmioDecoder_1_io_slv_2_ar_payload_addr[5 : 0];
   always @(*) begin
     dmaController_1_io_clearTimeoutError = 1'b0;
-    if(when_PlluSocCore_l356) begin
+    if(when_PlluSocCore_l353) begin
       case(dmaAxiSlave_readOffset)
         6'h0 : begin
         end
@@ -1793,8 +1698,25 @@ module PlluSocCore (
     end
   end
 
-  assign when_PlluSocCore_l356 = (dmaAxiSlave_rIdle && mmioDecoder_1_io_slv_2_ar_valid);
-  assign when_PlluSocCore_l381 = (dmaAxiSlave_rValid && mmioDecoder_1_io_slv_2_r_ready);
+  always @(*) begin
+    dmaController_1_io_clearOverflowError = 1'b0;
+    if(when_PlluSocCore_l353) begin
+      case(dmaAxiSlave_readOffset)
+        6'h0 : begin
+        end
+        6'h04 : begin
+          dmaController_1_io_clearOverflowError = 1'b1;
+        end
+        6'h2c : begin
+        end
+        default : begin
+        end
+      endcase
+    end
+  end
+
+  assign when_PlluSocCore_l353 = (dmaAxiSlave_rIdle && mmioDecoder_1_io_slv_2_ar_valid);
+  assign when_PlluSocCore_l379 = (dmaAxiSlave_rValid && mmioDecoder_1_io_slv_2_r_ready);
   assign io_gbe_axi_aw_valid = mmioDecoder_1_io_slv_3_aw_valid;
   assign io_gbe_axi_aw_payload_addr = mmioDecoder_1_io_slv_3_aw_payload_addr;
   assign io_gbe_axi_aw_payload_prot = mmioDecoder_1_io_slv_3_aw_payload_prot;
@@ -1806,21 +1728,19 @@ module PlluSocCore (
   assign io_gbe_axi_ar_payload_addr = mmioDecoder_1_io_slv_3_ar_payload_addr;
   assign io_gbe_axi_ar_payload_prot = mmioDecoder_1_io_slv_3_ar_payload_prot;
   assign io_gbe_axi_r_ready = mmioDecoder_1_io_slv_3_r_ready;
-  assign sdController_1_io_axi_aw_payload_addr = mmioDecoder_1_io_slv_4_aw_payload_addr[7:0];
-  assign sdController_1_io_axi_ar_payload_addr = mmioDecoder_1_io_slv_4_ar_payload_addr[7:0];
-  assign spiFlashCtrl_1_io_axi_aw_payload_addr = mmioDecoder_1_io_slv_5_aw_payload_addr[7:0];
-  assign spiFlashCtrl_1_io_axi_ar_payload_addr = mmioDecoder_1_io_slv_5_ar_payload_addr[7:0];
-  assign uartCtrl_1_io_axi_aw_payload_addr = mmioDecoder_1_io_slv_6_aw_payload_addr[7:0];
-  assign uartCtrl_1_io_axi_ar_payload_addr = mmioDecoder_1_io_slv_6_ar_payload_addr[7:0];
+  assign spiFlashCtrl_1_io_axi_aw_payload_addr = mmioDecoder_1_io_slv_4_aw_payload_addr[7:0];
+  assign spiFlashCtrl_1_io_axi_ar_payload_addr = mmioDecoder_1_io_slv_4_ar_payload_addr[7:0];
+  assign uartCtrl_1_io_axi_aw_payload_addr = mmioDecoder_1_io_slv_5_aw_payload_addr[7:0];
+  assign uartCtrl_1_io_axi_ar_payload_addr = mmioDecoder_1_io_slv_5_ar_payload_addr[7:0];
   assign axiCdcBridge_1_io_rst_io = (! io_rst_io_n);
-  assign gpioCtrl_1_io_axi_aw_payload_addr = mmioDecoder_1_io_slv_7_aw_payload_addr[7:0];
-  assign gpioCtrl_1_io_axi_ar_payload_addr = mmioDecoder_1_io_slv_7_ar_payload_addr[7:0];
-  assign interruptCtrl_1_io_axi_aw_payload_addr = mmioDecoder_1_io_slv_8_aw_payload_addr[7:0];
-  assign interruptCtrl_1_io_axi_ar_payload_addr = mmioDecoder_1_io_slv_8_ar_payload_addr[7:0];
-  assign timerCtrl_1_io_axi_aw_payload_addr = mmioDecoder_1_io_slv_9_aw_payload_addr[7:0];
-  assign timerCtrl_1_io_axi_ar_payload_addr = mmioDecoder_1_io_slv_9_ar_payload_addr[7:0];
+  assign gpioCtrl_1_io_axi_aw_payload_addr = mmioDecoder_1_io_slv_6_aw_payload_addr[7:0];
+  assign gpioCtrl_1_io_axi_ar_payload_addr = mmioDecoder_1_io_slv_6_ar_payload_addr[7:0];
+  assign interruptCtrl_1_io_axi_aw_payload_addr = mmioDecoder_1_io_slv_7_aw_payload_addr[7:0];
+  assign interruptCtrl_1_io_axi_ar_payload_addr = mmioDecoder_1_io_slv_7_ar_payload_addr[7:0];
+  assign timerCtrl_1_io_axi_aw_payload_addr = mmioDecoder_1_io_slv_8_aw_payload_addr[7:0];
+  assign timerCtrl_1_io_axi_ar_payload_addr = mmioDecoder_1_io_slv_8_ar_payload_addr[7:0];
   assign plluAnyError = ((((|plluCluster_1_io_plluError_0) || (|plluCluster_1_io_plluError_1)) || (|plluCluster_1_io_plluError_2)) || (|plluCluster_1_io_plluError_3));
-  assign interruptCtrl_1_io_sources = {uartCtrl_1_io_irq,{plluAnyError,{timerCtrl_1_io_irq,{watchdog_1_io_timeout,{tempAlert_1_io_alert,{sdController_1_io_irq,{io_gbe_irq_tx,{io_gbe_irq_rx,dmaController_1_io_done}}}}}}}};
+  assign interruptCtrl_1_io_sources = {uartCtrl_1_io_irq,{plluAnyError,{timerCtrl_1_io_irq,{watchdog_1_io_timeout,{tempAlert_1_io_alert,{io_gbe_irq_tx,{io_gbe_irq_rx,dmaController_1_io_done}}}}}}};
   assign globalCtrl_1_io_chipStatus = {{30'h0,((((|plluCluster_1_io_plluError_0) || (|plluCluster_1_io_plluError_1)) || (|plluCluster_1_io_plluError_2)) || (|plluCluster_1_io_plluError_3))},(|plluCluster_1_io_plluBusy)};
   assign plluCluster_1_io_barrierReset = (|globalCtrl_1_io_plluStop);
   always @(*) begin
@@ -1844,40 +1764,40 @@ module PlluSocCore (
   assign plluCluster_1_io_dmaL1Addr_3 = dmaController_1_io_l1Addr[14:0];
   always @(*) begin
     dmaController_1_io_l1Grant = 1'b0;
-    if(when_PlluSocCore_l563) begin
+    if(when_PlluSocCore_l555) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_0;
     end
-    if(when_PlluSocCore_l563_1) begin
+    if(when_PlluSocCore_l555_1) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_1;
     end
-    if(when_PlluSocCore_l563_2) begin
+    if(when_PlluSocCore_l555_2) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_2;
     end
-    if(when_PlluSocCore_l563_3) begin
+    if(when_PlluSocCore_l555_3) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_3;
     end
   end
 
   always @(*) begin
     dmaController_1_io_l1RdData = 128'h0;
-    if(when_PlluSocCore_l563) begin
+    if(when_PlluSocCore_l555) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_0;
     end
-    if(when_PlluSocCore_l563_1) begin
+    if(when_PlluSocCore_l555_1) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_1;
     end
-    if(when_PlluSocCore_l563_2) begin
+    if(when_PlluSocCore_l555_2) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_2;
     end
-    if(when_PlluSocCore_l563_3) begin
+    if(when_PlluSocCore_l555_3) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_3;
     end
   end
 
-  assign when_PlluSocCore_l563 = (dmaController_1_io_plluId == 6'h0);
-  assign when_PlluSocCore_l563_1 = (dmaController_1_io_plluId == 6'h01);
-  assign when_PlluSocCore_l563_2 = (dmaController_1_io_plluId == 6'h02);
-  assign when_PlluSocCore_l563_3 = (dmaController_1_io_plluId == 6'h03);
+  assign when_PlluSocCore_l555 = (dmaController_1_io_plluId == 6'h0);
+  assign when_PlluSocCore_l555_1 = (dmaController_1_io_plluId == 6'h01);
+  assign when_PlluSocCore_l555_2 = (dmaController_1_io_plluId == 6'h02);
+  assign when_PlluSocCore_l555_3 = (dmaController_1_io_plluId == 6'h03);
   assign io_dram_req = dmaController_1_io_dramReq;
   assign io_dram_wr = dmaController_1_io_dramWr;
   assign io_dram_addr = dmaController_1_io_dramAddr;
@@ -1886,11 +1806,6 @@ module PlluSocCore (
   assign io_led = gpioCtrl_1_io_gpio_out;
   assign gpioCtrl_1_io_gpio_in = io_gpioIn[1 : 0];
   assign io_gpioOut = {5'd0, gpioCtrl_1_io_gpio_out};
-  assign io_sd_clk = sdController_1_io_sd_clk;
-  assign io_sd_cmdOut = sdController_1_io_sd_cmd_out;
-  assign io_sd_cmdOe = sdController_1_io_sd_cmd_oe;
-  assign io_sd_datOut = sdController_1_io_sd_dat_out;
-  assign io_sd_datOe = sdController_1_io_sd_dat_oe;
   assign io_spi_clk = spiFlashCtrl_1_io_spi_clk;
   assign io_spi_mosi = spiFlashCtrl_1_io_spi_mosi;
   assign io_spi_csN = spiFlashCtrl_1_io_spi_cs_n;
@@ -1936,13 +1851,13 @@ module PlluSocCore (
           l2AxiAdapter_wGot <= 1'b1;
         end
       end
-      if(when_PlluSocCore_l148) begin
+      if(when_PlluSocCore_l144) begin
         l2AxiAdapter_wIdle <= 1'b0;
         l2AxiAdapter_wrReqPending <= 1'b1;
         l2AxiAdapter_wrEffAddr <= l2AxiAdapter_effAddr;
         l2AxiAdapter_wrEffData128 <= 128'h0;
         l2AxiAdapter_wrEffMask16 <= 16'h0;
-        case(switch_PlluSocCore_l157)
+        case(switch_PlluSocCore_l153)
           2'b00 : begin
             l2AxiAdapter_wrEffData128[31 : 0] <= l2AxiAdapter_effData;
             l2AxiAdapter_wrEffMask16[3 : 0] <= l2AxiAdapter_effStrb;
@@ -1963,21 +1878,21 @@ module PlluSocCore (
         l2AxiAdapter_awGot <= 1'b0;
         l2AxiAdapter_wGot <= 1'b0;
       end
-      if(when_PlluSocCore_l181) begin
+      if(when_PlluSocCore_l177) begin
         l2AxiAdapter_wrReqPending <= 1'b0;
         l2AxiAdapter_wrBPending <= 1'b1;
       end
-      if(when_PlluSocCore_l189) begin
+      if(when_PlluSocCore_l185) begin
         l2AxiAdapter_wrBPending <= 1'b0;
         l2AxiAdapter_wIdle <= 1'b1;
       end
-      if(when_PlluSocCore_l205) begin
+      if(when_PlluSocCore_l201) begin
         l2AxiAdapter_rAddr <= axiInterconnect_1_io_slv1_ar_payload_addr[22 : 0];
         l2AxiAdapter_rWordSel <= axiInterconnect_1_io_slv1_ar_payload_addr[3 : 2];
         l2AxiAdapter_rIdle <= 1'b0;
         l2AxiAdapter_rReqPending <= 1'b1;
       end
-      if(when_PlluSocCore_l213) begin
+      if(when_PlluSocCore_l209) begin
         l2AxiAdapter_rReqPending <= 1'b0;
         l2AxiAdapter_rWaitCy <= 1'b1;
       end
@@ -1986,7 +1901,7 @@ module PlluSocCore (
         l2AxiAdapter_rDataReg <= _zz_l2AxiAdapter_rDataReg;
         l2AxiAdapter_rDataValid <= 1'b1;
       end
-      if(when_PlluSocCore_l236) begin
+      if(when_PlluSocCore_l232) begin
         l2AxiAdapter_rDataValid <= 1'b0;
         l2AxiAdapter_rIdle <= 1'b1;
       end
@@ -2000,7 +1915,7 @@ module PlluSocCore (
           dmaAxiSlave_wGot <= 1'b1;
         end
       end
-      if(when_PlluSocCore_l326) begin
+      if(when_PlluSocCore_l322) begin
         dmaAxiSlave_timeoutCfgReg <= dmaAxiSlave_effData[19 : 0];
       end
       if(dmaAxiSlave_doWrite) begin
@@ -2009,11 +1924,11 @@ module PlluSocCore (
         dmaAxiSlave_awGot <= 1'b0;
         dmaAxiSlave_wGot <= 1'b0;
       end
-      if(when_PlluSocCore_l341) begin
+      if(when_PlluSocCore_l337) begin
         dmaAxiSlave_bPending <= 1'b0;
         dmaAxiSlave_wIdle <= 1'b1;
       end
-      if(when_PlluSocCore_l356) begin
+      if(when_PlluSocCore_l353) begin
         dmaAxiSlave_rIdle <= 1'b0;
         dmaAxiSlave_rValid <= 1'b1;
         case(dmaAxiSlave_readOffset)
@@ -2021,7 +1936,7 @@ module PlluSocCore (
             dmaAxiSlave_rData <= {{15'h0,dmaController_1_io_busy},_zz_dmaAxiSlave_rData};
           end
           6'h04 : begin
-            dmaAxiSlave_rData <= {31'h0,dmaController_1_io_timeoutError};
+            dmaAxiSlave_rData <= {{30'h0,dmaController_1_io_addrOverflowError},dmaController_1_io_timeoutError};
           end
           6'h2c : begin
             dmaAxiSlave_rData <= {12'd0, _zz_dmaAxiSlave_rData_2};
@@ -2031,7 +1946,7 @@ module PlluSocCore (
           end
         endcase
       end
-      if(when_PlluSocCore_l381) begin
+      if(when_PlluSocCore_l379) begin
         dmaAxiSlave_rValid <= 1'b0;
         dmaAxiSlave_rIdle <= 1'b1;
       end
@@ -2445,829 +2360,6 @@ module SpiFlashCtrl (
         8'h0c : begin
           if(factory_writeOccur) begin
             clkDiv <= io_axi_w_payload_data[15 : 0];
-          end
-        end
-        default : begin
-        end
-      endcase
-    end
-  end
-
-  always @(posedge clk) begin
-    if(factory_writeJoinEvent_translated_haltWhen_ready) begin
-      factory_writeJoinEvent_translated_haltWhen_rData_resp <= factory_writeJoinEvent_translated_haltWhen_payload_resp;
-    end
-    if(io_axi_ar_ready) begin
-      io_axi_ar_rData_addr <= io_axi_ar_payload_addr;
-      io_axi_ar_rData_prot <= io_axi_ar_payload_prot;
-    end
-  end
-
-
-endmodule
-
-module SdController (
-  input  wire          io_axi_aw_valid,
-  output wire          io_axi_aw_ready,
-  input  wire [7:0]    io_axi_aw_payload_addr,
-  input  wire [2:0]    io_axi_aw_payload_prot,
-  input  wire          io_axi_w_valid,
-  output wire          io_axi_w_ready,
-  input  wire [31:0]   io_axi_w_payload_data,
-  input  wire [3:0]    io_axi_w_payload_strb,
-  output wire          io_axi_b_valid,
-  input  wire          io_axi_b_ready,
-  output wire [1:0]    io_axi_b_payload_resp,
-  input  wire          io_axi_ar_valid,
-  output wire          io_axi_ar_ready,
-  input  wire [7:0]    io_axi_ar_payload_addr,
-  input  wire [2:0]    io_axi_ar_payload_prot,
-  output wire          io_axi_r_valid,
-  input  wire          io_axi_r_ready,
-  output wire [31:0]   io_axi_r_payload_data,
-  output wire [1:0]    io_axi_r_payload_resp,
-  output wire          io_sd_clk,
-  output wire          io_sd_cmd_out,
-  input  wire          io_sd_cmd_in,
-  output wire          io_sd_cmd_oe,
-  output wire [3:0]    io_sd_dat_out,
-  input  wire [3:0]    io_sd_dat_in,
-  output wire          io_sd_dat_oe,
-  input  wire          io_sd_card_detect,
-  output wire          io_irq,
-  input  wire          clk,
-  input  wire          reset
-);
-
-  wire       [7:0]    clkDiv;
-  reg        [7:0]    clkCnt;
-  reg                 sdClkReg;
-  wire                when_SdController_l52;
-  reg        [5:0]    cmdReg;
-  reg        [31:0]   argReg;
-  wire       [31:0]   respReg;
-  reg        [31:0]   dataAddr;
-  reg        [15:0]   dataLen;
-  reg        [1:0]    dataCtrl;
-  reg                 busy;
-  reg                 complete;
-  reg                 errorReg;
-  reg        [47:0]   cmdShift;
-  reg        [5:0]    cmdBitCnt;
-  wire                cmdSending;
-  reg                 sdClkPrev;
-  wire                sdClkRise;
-  wire                when_SdController_l108;
-  wire                when_SdController_l111;
-  wire                factory_readErrorFlag;
-  wire                factory_writeErrorFlag;
-  wire                factory_readHaltRequest;
-  wire                factory_writeHaltRequest;
-  wire                factory_writeJoinEvent_valid;
-  wire                factory_writeJoinEvent_ready;
-  wire                factory_writeOccur;
-  reg        [1:0]    factory_writeRsp_resp;
-  wire                factory_writeJoinEvent_translated_valid;
-  wire                factory_writeJoinEvent_translated_ready;
-  wire       [1:0]    factory_writeJoinEvent_translated_payload_resp;
-  wire                _zz_factory_writeJoinEvent_translated_ready;
-  wire                factory_writeJoinEvent_translated_haltWhen_valid;
-  wire                factory_writeJoinEvent_translated_haltWhen_ready;
-  wire       [1:0]    factory_writeJoinEvent_translated_haltWhen_payload_resp;
-  wire                factory_writeJoinEvent_translated_haltWhen_halfPipe_valid;
-  wire                factory_writeJoinEvent_translated_haltWhen_halfPipe_ready;
-  wire       [1:0]    factory_writeJoinEvent_translated_haltWhen_halfPipe_payload_resp;
-  reg                 factory_writeJoinEvent_translated_haltWhen_rValid;
-  wire                factory_writeJoinEvent_translated_haltWhen_halfPipe_fire;
-  reg        [1:0]    factory_writeJoinEvent_translated_haltWhen_rData_resp;
-  wire                factory_readDataStage_valid;
-  wire                factory_readDataStage_ready;
-  wire       [7:0]    factory_readDataStage_payload_addr;
-  wire       [2:0]    factory_readDataStage_payload_prot;
-  reg                 io_axi_ar_rValid;
-  wire                factory_readDataStage_fire;
-  reg        [7:0]    io_axi_ar_rData_addr;
-  reg        [2:0]    io_axi_ar_rData_prot;
-  reg        [31:0]   factory_readRsp_data;
-  reg        [1:0]    factory_readRsp_resp;
-  wire                _zz_factory_readDataStage_ready;
-  wire                factory_readDataStage_haltWhen_valid;
-  wire                factory_readDataStage_haltWhen_ready;
-  wire       [7:0]    factory_readDataStage_haltWhen_payload_addr;
-  wire       [2:0]    factory_readDataStage_haltWhen_payload_prot;
-  wire                factory_readDataStage_haltWhen_translated_valid;
-  wire                factory_readDataStage_haltWhen_translated_ready;
-  wire       [31:0]   factory_readDataStage_haltWhen_translated_payload_data;
-  wire       [1:0]    factory_readDataStage_haltWhen_translated_payload_resp;
-  wire       [7:0]    factory_readAddressMasked;
-  wire       [7:0]    factory_writeAddressMasked;
-  wire                factory_readOccur;
-  wire       [31:0]   statusBits;
-  wire                when_SdController_l159;
-  wire       [39:0]   _zz_cmdShift;
-  wire       [6:0]    _zz_cmdShift_1;
-  wire                _zz_cmdShift_2;
-  reg        [6:0]    _zz_cmdShift_3;
-  wire                _zz_cmdShift_4;
-  reg        [6:0]    _zz_cmdShift_5;
-  wire                _zz_cmdShift_6;
-  reg        [6:0]    _zz_cmdShift_7;
-  wire                _zz_cmdShift_8;
-  reg        [6:0]    _zz_cmdShift_9;
-  wire                _zz_cmdShift_10;
-  reg        [6:0]    _zz_cmdShift_11;
-  wire                _zz_cmdShift_12;
-  reg        [6:0]    _zz_cmdShift_13;
-  wire                _zz_cmdShift_14;
-  reg        [6:0]    _zz_cmdShift_15;
-  wire                _zz_cmdShift_16;
-  reg        [6:0]    _zz_cmdShift_17;
-  wire                _zz_cmdShift_18;
-  reg        [6:0]    _zz_cmdShift_19;
-  wire                _zz_cmdShift_20;
-  reg        [6:0]    _zz_cmdShift_21;
-  wire                _zz_cmdShift_22;
-  reg        [6:0]    _zz_cmdShift_23;
-  wire                _zz_cmdShift_24;
-  reg        [6:0]    _zz_cmdShift_25;
-  wire                _zz_cmdShift_26;
-  reg        [6:0]    _zz_cmdShift_27;
-  wire                _zz_cmdShift_28;
-  reg        [6:0]    _zz_cmdShift_29;
-  wire                _zz_cmdShift_30;
-  reg        [6:0]    _zz_cmdShift_31;
-  wire                _zz_cmdShift_32;
-  reg        [6:0]    _zz_cmdShift_33;
-  wire                _zz_cmdShift_34;
-  reg        [6:0]    _zz_cmdShift_35;
-  wire                _zz_cmdShift_36;
-  reg        [6:0]    _zz_cmdShift_37;
-  wire                _zz_cmdShift_38;
-  reg        [6:0]    _zz_cmdShift_39;
-  wire                _zz_cmdShift_40;
-  reg        [6:0]    _zz_cmdShift_41;
-  wire                _zz_cmdShift_42;
-  reg        [6:0]    _zz_cmdShift_43;
-  wire                _zz_cmdShift_44;
-  reg        [6:0]    _zz_cmdShift_45;
-  wire                _zz_cmdShift_46;
-  reg        [6:0]    _zz_cmdShift_47;
-  wire                _zz_cmdShift_48;
-  reg        [6:0]    _zz_cmdShift_49;
-  wire                _zz_cmdShift_50;
-  reg        [6:0]    _zz_cmdShift_51;
-  wire                _zz_cmdShift_52;
-  reg        [6:0]    _zz_cmdShift_53;
-  wire                _zz_cmdShift_54;
-  reg        [6:0]    _zz_cmdShift_55;
-  wire                _zz_cmdShift_56;
-  reg        [6:0]    _zz_cmdShift_57;
-  wire                _zz_cmdShift_58;
-  reg        [6:0]    _zz_cmdShift_59;
-  wire                _zz_cmdShift_60;
-  reg        [6:0]    _zz_cmdShift_61;
-  wire                _zz_cmdShift_62;
-  reg        [6:0]    _zz_cmdShift_63;
-  wire                _zz_cmdShift_64;
-  reg        [6:0]    _zz_cmdShift_65;
-  wire                _zz_cmdShift_66;
-  reg        [6:0]    _zz_cmdShift_67;
-  wire                _zz_cmdShift_68;
-  reg        [6:0]    _zz_cmdShift_69;
-  wire                _zz_cmdShift_70;
-  reg        [6:0]    _zz_cmdShift_71;
-  wire                _zz_cmdShift_72;
-  reg        [6:0]    _zz_cmdShift_73;
-  wire                _zz_cmdShift_74;
-  reg        [6:0]    _zz_cmdShift_75;
-  wire                _zz_cmdShift_76;
-  reg        [6:0]    _zz_cmdShift_77;
-  wire                _zz_cmdShift_78;
-  reg        [6:0]    _zz_cmdShift_79;
-  wire                _zz_cmdShift_80;
-  reg        [6:0]    _zz_cmdShift_81;
-  wire       [31:0]   cmdReadBits;
-  wire                when_SdController_l183;
-  wire       [31:0]   dataCtrlBits;
-
-  assign clkDiv = 8'h9b;
-  assign when_SdController_l52 = (clkCnt == 8'h0);
-  assign io_sd_clk = sdClkReg;
-  assign respReg = 32'h0;
-  assign cmdSending = (cmdBitCnt != 6'h0);
-  assign sdClkRise = (sdClkReg && (! sdClkPrev));
-  assign when_SdController_l108 = (cmdSending && sdClkRise);
-  assign when_SdController_l111 = (cmdBitCnt == 6'h01);
-  assign io_sd_cmd_out = (cmdSending ? cmdShift[47] : 1'b1);
-  assign io_sd_cmd_oe = cmdSending;
-  assign io_sd_dat_out = 4'b0000;
-  assign io_sd_dat_oe = 1'b0;
-  assign factory_readErrorFlag = 1'b0;
-  assign factory_writeErrorFlag = 1'b0;
-  assign factory_readHaltRequest = 1'b0;
-  assign factory_writeHaltRequest = 1'b0;
-  assign factory_writeOccur = (factory_writeJoinEvent_valid && factory_writeJoinEvent_ready);
-  assign factory_writeJoinEvent_valid = (io_axi_aw_valid && io_axi_w_valid);
-  assign io_axi_aw_ready = factory_writeOccur;
-  assign io_axi_w_ready = factory_writeOccur;
-  assign factory_writeJoinEvent_translated_valid = factory_writeJoinEvent_valid;
-  assign factory_writeJoinEvent_ready = factory_writeJoinEvent_translated_ready;
-  assign factory_writeJoinEvent_translated_payload_resp = factory_writeRsp_resp;
-  assign _zz_factory_writeJoinEvent_translated_ready = (! factory_writeHaltRequest);
-  assign factory_writeJoinEvent_translated_haltWhen_valid = (factory_writeJoinEvent_translated_valid && _zz_factory_writeJoinEvent_translated_ready);
-  assign factory_writeJoinEvent_translated_ready = (factory_writeJoinEvent_translated_haltWhen_ready && _zz_factory_writeJoinEvent_translated_ready);
-  assign factory_writeJoinEvent_translated_haltWhen_payload_resp = factory_writeJoinEvent_translated_payload_resp;
-  assign factory_writeJoinEvent_translated_haltWhen_halfPipe_fire = (factory_writeJoinEvent_translated_haltWhen_halfPipe_valid && factory_writeJoinEvent_translated_haltWhen_halfPipe_ready);
-  assign factory_writeJoinEvent_translated_haltWhen_ready = (! factory_writeJoinEvent_translated_haltWhen_rValid);
-  assign factory_writeJoinEvent_translated_haltWhen_halfPipe_valid = factory_writeJoinEvent_translated_haltWhen_rValid;
-  assign factory_writeJoinEvent_translated_haltWhen_halfPipe_payload_resp = factory_writeJoinEvent_translated_haltWhen_rData_resp;
-  assign io_axi_b_valid = factory_writeJoinEvent_translated_haltWhen_halfPipe_valid;
-  assign factory_writeJoinEvent_translated_haltWhen_halfPipe_ready = io_axi_b_ready;
-  assign io_axi_b_payload_resp = factory_writeJoinEvent_translated_haltWhen_halfPipe_payload_resp;
-  assign factory_readDataStage_fire = (factory_readDataStage_valid && factory_readDataStage_ready);
-  assign io_axi_ar_ready = (! io_axi_ar_rValid);
-  assign factory_readDataStage_valid = io_axi_ar_rValid;
-  assign factory_readDataStage_payload_addr = io_axi_ar_rData_addr;
-  assign factory_readDataStage_payload_prot = io_axi_ar_rData_prot;
-  assign _zz_factory_readDataStage_ready = (! factory_readHaltRequest);
-  assign factory_readDataStage_haltWhen_valid = (factory_readDataStage_valid && _zz_factory_readDataStage_ready);
-  assign factory_readDataStage_ready = (factory_readDataStage_haltWhen_ready && _zz_factory_readDataStage_ready);
-  assign factory_readDataStage_haltWhen_payload_addr = factory_readDataStage_payload_addr;
-  assign factory_readDataStage_haltWhen_payload_prot = factory_readDataStage_payload_prot;
-  assign factory_readDataStage_haltWhen_translated_valid = factory_readDataStage_haltWhen_valid;
-  assign factory_readDataStage_haltWhen_ready = factory_readDataStage_haltWhen_translated_ready;
-  assign factory_readDataStage_haltWhen_translated_payload_data = factory_readRsp_data;
-  assign factory_readDataStage_haltWhen_translated_payload_resp = factory_readRsp_resp;
-  assign io_axi_r_valid = factory_readDataStage_haltWhen_translated_valid;
-  assign factory_readDataStage_haltWhen_translated_ready = io_axi_r_ready;
-  assign io_axi_r_payload_data = factory_readDataStage_haltWhen_translated_payload_data;
-  assign io_axi_r_payload_resp = factory_readDataStage_haltWhen_translated_payload_resp;
-  always @(*) begin
-    if(factory_writeErrorFlag) begin
-      factory_writeRsp_resp = 2'b10;
-    end else begin
-      factory_writeRsp_resp = 2'b00;
-    end
-  end
-
-  always @(*) begin
-    if(factory_readErrorFlag) begin
-      factory_readRsp_resp = 2'b10;
-    end else begin
-      factory_readRsp_resp = 2'b00;
-    end
-  end
-
-  always @(*) begin
-    factory_readRsp_data = 32'h0;
-    case(factory_readAddressMasked)
-      8'h0 : begin
-        factory_readRsp_data[31 : 0] = statusBits;
-      end
-      8'h08 : begin
-        factory_readRsp_data[31 : 0] = argReg;
-      end
-      8'h0c : begin
-        factory_readRsp_data[31 : 0] = respReg;
-      end
-      8'h10 : begin
-        factory_readRsp_data[31 : 0] = dataAddr;
-      end
-      8'h14 : begin
-        factory_readRsp_data[15 : 0] = dataLen;
-      end
-      8'h04 : begin
-        factory_readRsp_data[31 : 0] = cmdReadBits;
-      end
-      8'h18 : begin
-        factory_readRsp_data[31 : 0] = dataCtrlBits;
-      end
-      default : begin
-      end
-    endcase
-  end
-
-  assign factory_readAddressMasked = (factory_readDataStage_payload_addr & (~ 8'h03));
-  assign factory_writeAddressMasked = (io_axi_aw_payload_addr & (~ 8'h03));
-  assign factory_readOccur = (io_axi_r_valid && io_axi_r_ready);
-  assign statusBits = {{{29'h0,errorReg},busy},io_sd_card_detect};
-  assign when_SdController_l159 = (((((io_axi_w_valid && io_axi_w_ready) && io_axi_aw_valid) && io_axi_aw_ready) && (io_axi_aw_payload_addr[7 : 2] == 6'h01)) && (! busy));
-  assign _zz_cmdShift = {{2'b01,io_axi_w_payload_data[5 : 0]},argReg};
-  assign _zz_cmdShift_1 = 7'h0;
-  assign _zz_cmdShift_2 = (_zz_cmdShift[39] ^ _zz_cmdShift_1[6]);
-  always @(*) begin
-    _zz_cmdShift_3[6] = _zz_cmdShift_1[5];
-    _zz_cmdShift_3[5] = _zz_cmdShift_1[4];
-    _zz_cmdShift_3[4] = _zz_cmdShift_1[3];
-    _zz_cmdShift_3[3] = (_zz_cmdShift_1[2] ^ _zz_cmdShift_2);
-    _zz_cmdShift_3[2] = _zz_cmdShift_1[1];
-    _zz_cmdShift_3[1] = _zz_cmdShift_1[0];
-    _zz_cmdShift_3[0] = _zz_cmdShift_2;
-  end
-
-  assign _zz_cmdShift_4 = (_zz_cmdShift[38] ^ _zz_cmdShift_3[6]);
-  always @(*) begin
-    _zz_cmdShift_5[6] = _zz_cmdShift_3[5];
-    _zz_cmdShift_5[5] = _zz_cmdShift_3[4];
-    _zz_cmdShift_5[4] = _zz_cmdShift_3[3];
-    _zz_cmdShift_5[3] = (_zz_cmdShift_3[2] ^ _zz_cmdShift_4);
-    _zz_cmdShift_5[2] = _zz_cmdShift_3[1];
-    _zz_cmdShift_5[1] = _zz_cmdShift_3[0];
-    _zz_cmdShift_5[0] = _zz_cmdShift_4;
-  end
-
-  assign _zz_cmdShift_6 = (_zz_cmdShift[37] ^ _zz_cmdShift_5[6]);
-  always @(*) begin
-    _zz_cmdShift_7[6] = _zz_cmdShift_5[5];
-    _zz_cmdShift_7[5] = _zz_cmdShift_5[4];
-    _zz_cmdShift_7[4] = _zz_cmdShift_5[3];
-    _zz_cmdShift_7[3] = (_zz_cmdShift_5[2] ^ _zz_cmdShift_6);
-    _zz_cmdShift_7[2] = _zz_cmdShift_5[1];
-    _zz_cmdShift_7[1] = _zz_cmdShift_5[0];
-    _zz_cmdShift_7[0] = _zz_cmdShift_6;
-  end
-
-  assign _zz_cmdShift_8 = (_zz_cmdShift[36] ^ _zz_cmdShift_7[6]);
-  always @(*) begin
-    _zz_cmdShift_9[6] = _zz_cmdShift_7[5];
-    _zz_cmdShift_9[5] = _zz_cmdShift_7[4];
-    _zz_cmdShift_9[4] = _zz_cmdShift_7[3];
-    _zz_cmdShift_9[3] = (_zz_cmdShift_7[2] ^ _zz_cmdShift_8);
-    _zz_cmdShift_9[2] = _zz_cmdShift_7[1];
-    _zz_cmdShift_9[1] = _zz_cmdShift_7[0];
-    _zz_cmdShift_9[0] = _zz_cmdShift_8;
-  end
-
-  assign _zz_cmdShift_10 = (_zz_cmdShift[35] ^ _zz_cmdShift_9[6]);
-  always @(*) begin
-    _zz_cmdShift_11[6] = _zz_cmdShift_9[5];
-    _zz_cmdShift_11[5] = _zz_cmdShift_9[4];
-    _zz_cmdShift_11[4] = _zz_cmdShift_9[3];
-    _zz_cmdShift_11[3] = (_zz_cmdShift_9[2] ^ _zz_cmdShift_10);
-    _zz_cmdShift_11[2] = _zz_cmdShift_9[1];
-    _zz_cmdShift_11[1] = _zz_cmdShift_9[0];
-    _zz_cmdShift_11[0] = _zz_cmdShift_10;
-  end
-
-  assign _zz_cmdShift_12 = (_zz_cmdShift[34] ^ _zz_cmdShift_11[6]);
-  always @(*) begin
-    _zz_cmdShift_13[6] = _zz_cmdShift_11[5];
-    _zz_cmdShift_13[5] = _zz_cmdShift_11[4];
-    _zz_cmdShift_13[4] = _zz_cmdShift_11[3];
-    _zz_cmdShift_13[3] = (_zz_cmdShift_11[2] ^ _zz_cmdShift_12);
-    _zz_cmdShift_13[2] = _zz_cmdShift_11[1];
-    _zz_cmdShift_13[1] = _zz_cmdShift_11[0];
-    _zz_cmdShift_13[0] = _zz_cmdShift_12;
-  end
-
-  assign _zz_cmdShift_14 = (_zz_cmdShift[33] ^ _zz_cmdShift_13[6]);
-  always @(*) begin
-    _zz_cmdShift_15[6] = _zz_cmdShift_13[5];
-    _zz_cmdShift_15[5] = _zz_cmdShift_13[4];
-    _zz_cmdShift_15[4] = _zz_cmdShift_13[3];
-    _zz_cmdShift_15[3] = (_zz_cmdShift_13[2] ^ _zz_cmdShift_14);
-    _zz_cmdShift_15[2] = _zz_cmdShift_13[1];
-    _zz_cmdShift_15[1] = _zz_cmdShift_13[0];
-    _zz_cmdShift_15[0] = _zz_cmdShift_14;
-  end
-
-  assign _zz_cmdShift_16 = (_zz_cmdShift[32] ^ _zz_cmdShift_15[6]);
-  always @(*) begin
-    _zz_cmdShift_17[6] = _zz_cmdShift_15[5];
-    _zz_cmdShift_17[5] = _zz_cmdShift_15[4];
-    _zz_cmdShift_17[4] = _zz_cmdShift_15[3];
-    _zz_cmdShift_17[3] = (_zz_cmdShift_15[2] ^ _zz_cmdShift_16);
-    _zz_cmdShift_17[2] = _zz_cmdShift_15[1];
-    _zz_cmdShift_17[1] = _zz_cmdShift_15[0];
-    _zz_cmdShift_17[0] = _zz_cmdShift_16;
-  end
-
-  assign _zz_cmdShift_18 = (_zz_cmdShift[31] ^ _zz_cmdShift_17[6]);
-  always @(*) begin
-    _zz_cmdShift_19[6] = _zz_cmdShift_17[5];
-    _zz_cmdShift_19[5] = _zz_cmdShift_17[4];
-    _zz_cmdShift_19[4] = _zz_cmdShift_17[3];
-    _zz_cmdShift_19[3] = (_zz_cmdShift_17[2] ^ _zz_cmdShift_18);
-    _zz_cmdShift_19[2] = _zz_cmdShift_17[1];
-    _zz_cmdShift_19[1] = _zz_cmdShift_17[0];
-    _zz_cmdShift_19[0] = _zz_cmdShift_18;
-  end
-
-  assign _zz_cmdShift_20 = (_zz_cmdShift[30] ^ _zz_cmdShift_19[6]);
-  always @(*) begin
-    _zz_cmdShift_21[6] = _zz_cmdShift_19[5];
-    _zz_cmdShift_21[5] = _zz_cmdShift_19[4];
-    _zz_cmdShift_21[4] = _zz_cmdShift_19[3];
-    _zz_cmdShift_21[3] = (_zz_cmdShift_19[2] ^ _zz_cmdShift_20);
-    _zz_cmdShift_21[2] = _zz_cmdShift_19[1];
-    _zz_cmdShift_21[1] = _zz_cmdShift_19[0];
-    _zz_cmdShift_21[0] = _zz_cmdShift_20;
-  end
-
-  assign _zz_cmdShift_22 = (_zz_cmdShift[29] ^ _zz_cmdShift_21[6]);
-  always @(*) begin
-    _zz_cmdShift_23[6] = _zz_cmdShift_21[5];
-    _zz_cmdShift_23[5] = _zz_cmdShift_21[4];
-    _zz_cmdShift_23[4] = _zz_cmdShift_21[3];
-    _zz_cmdShift_23[3] = (_zz_cmdShift_21[2] ^ _zz_cmdShift_22);
-    _zz_cmdShift_23[2] = _zz_cmdShift_21[1];
-    _zz_cmdShift_23[1] = _zz_cmdShift_21[0];
-    _zz_cmdShift_23[0] = _zz_cmdShift_22;
-  end
-
-  assign _zz_cmdShift_24 = (_zz_cmdShift[28] ^ _zz_cmdShift_23[6]);
-  always @(*) begin
-    _zz_cmdShift_25[6] = _zz_cmdShift_23[5];
-    _zz_cmdShift_25[5] = _zz_cmdShift_23[4];
-    _zz_cmdShift_25[4] = _zz_cmdShift_23[3];
-    _zz_cmdShift_25[3] = (_zz_cmdShift_23[2] ^ _zz_cmdShift_24);
-    _zz_cmdShift_25[2] = _zz_cmdShift_23[1];
-    _zz_cmdShift_25[1] = _zz_cmdShift_23[0];
-    _zz_cmdShift_25[0] = _zz_cmdShift_24;
-  end
-
-  assign _zz_cmdShift_26 = (_zz_cmdShift[27] ^ _zz_cmdShift_25[6]);
-  always @(*) begin
-    _zz_cmdShift_27[6] = _zz_cmdShift_25[5];
-    _zz_cmdShift_27[5] = _zz_cmdShift_25[4];
-    _zz_cmdShift_27[4] = _zz_cmdShift_25[3];
-    _zz_cmdShift_27[3] = (_zz_cmdShift_25[2] ^ _zz_cmdShift_26);
-    _zz_cmdShift_27[2] = _zz_cmdShift_25[1];
-    _zz_cmdShift_27[1] = _zz_cmdShift_25[0];
-    _zz_cmdShift_27[0] = _zz_cmdShift_26;
-  end
-
-  assign _zz_cmdShift_28 = (_zz_cmdShift[26] ^ _zz_cmdShift_27[6]);
-  always @(*) begin
-    _zz_cmdShift_29[6] = _zz_cmdShift_27[5];
-    _zz_cmdShift_29[5] = _zz_cmdShift_27[4];
-    _zz_cmdShift_29[4] = _zz_cmdShift_27[3];
-    _zz_cmdShift_29[3] = (_zz_cmdShift_27[2] ^ _zz_cmdShift_28);
-    _zz_cmdShift_29[2] = _zz_cmdShift_27[1];
-    _zz_cmdShift_29[1] = _zz_cmdShift_27[0];
-    _zz_cmdShift_29[0] = _zz_cmdShift_28;
-  end
-
-  assign _zz_cmdShift_30 = (_zz_cmdShift[25] ^ _zz_cmdShift_29[6]);
-  always @(*) begin
-    _zz_cmdShift_31[6] = _zz_cmdShift_29[5];
-    _zz_cmdShift_31[5] = _zz_cmdShift_29[4];
-    _zz_cmdShift_31[4] = _zz_cmdShift_29[3];
-    _zz_cmdShift_31[3] = (_zz_cmdShift_29[2] ^ _zz_cmdShift_30);
-    _zz_cmdShift_31[2] = _zz_cmdShift_29[1];
-    _zz_cmdShift_31[1] = _zz_cmdShift_29[0];
-    _zz_cmdShift_31[0] = _zz_cmdShift_30;
-  end
-
-  assign _zz_cmdShift_32 = (_zz_cmdShift[24] ^ _zz_cmdShift_31[6]);
-  always @(*) begin
-    _zz_cmdShift_33[6] = _zz_cmdShift_31[5];
-    _zz_cmdShift_33[5] = _zz_cmdShift_31[4];
-    _zz_cmdShift_33[4] = _zz_cmdShift_31[3];
-    _zz_cmdShift_33[3] = (_zz_cmdShift_31[2] ^ _zz_cmdShift_32);
-    _zz_cmdShift_33[2] = _zz_cmdShift_31[1];
-    _zz_cmdShift_33[1] = _zz_cmdShift_31[0];
-    _zz_cmdShift_33[0] = _zz_cmdShift_32;
-  end
-
-  assign _zz_cmdShift_34 = (_zz_cmdShift[23] ^ _zz_cmdShift_33[6]);
-  always @(*) begin
-    _zz_cmdShift_35[6] = _zz_cmdShift_33[5];
-    _zz_cmdShift_35[5] = _zz_cmdShift_33[4];
-    _zz_cmdShift_35[4] = _zz_cmdShift_33[3];
-    _zz_cmdShift_35[3] = (_zz_cmdShift_33[2] ^ _zz_cmdShift_34);
-    _zz_cmdShift_35[2] = _zz_cmdShift_33[1];
-    _zz_cmdShift_35[1] = _zz_cmdShift_33[0];
-    _zz_cmdShift_35[0] = _zz_cmdShift_34;
-  end
-
-  assign _zz_cmdShift_36 = (_zz_cmdShift[22] ^ _zz_cmdShift_35[6]);
-  always @(*) begin
-    _zz_cmdShift_37[6] = _zz_cmdShift_35[5];
-    _zz_cmdShift_37[5] = _zz_cmdShift_35[4];
-    _zz_cmdShift_37[4] = _zz_cmdShift_35[3];
-    _zz_cmdShift_37[3] = (_zz_cmdShift_35[2] ^ _zz_cmdShift_36);
-    _zz_cmdShift_37[2] = _zz_cmdShift_35[1];
-    _zz_cmdShift_37[1] = _zz_cmdShift_35[0];
-    _zz_cmdShift_37[0] = _zz_cmdShift_36;
-  end
-
-  assign _zz_cmdShift_38 = (_zz_cmdShift[21] ^ _zz_cmdShift_37[6]);
-  always @(*) begin
-    _zz_cmdShift_39[6] = _zz_cmdShift_37[5];
-    _zz_cmdShift_39[5] = _zz_cmdShift_37[4];
-    _zz_cmdShift_39[4] = _zz_cmdShift_37[3];
-    _zz_cmdShift_39[3] = (_zz_cmdShift_37[2] ^ _zz_cmdShift_38);
-    _zz_cmdShift_39[2] = _zz_cmdShift_37[1];
-    _zz_cmdShift_39[1] = _zz_cmdShift_37[0];
-    _zz_cmdShift_39[0] = _zz_cmdShift_38;
-  end
-
-  assign _zz_cmdShift_40 = (_zz_cmdShift[20] ^ _zz_cmdShift_39[6]);
-  always @(*) begin
-    _zz_cmdShift_41[6] = _zz_cmdShift_39[5];
-    _zz_cmdShift_41[5] = _zz_cmdShift_39[4];
-    _zz_cmdShift_41[4] = _zz_cmdShift_39[3];
-    _zz_cmdShift_41[3] = (_zz_cmdShift_39[2] ^ _zz_cmdShift_40);
-    _zz_cmdShift_41[2] = _zz_cmdShift_39[1];
-    _zz_cmdShift_41[1] = _zz_cmdShift_39[0];
-    _zz_cmdShift_41[0] = _zz_cmdShift_40;
-  end
-
-  assign _zz_cmdShift_42 = (_zz_cmdShift[19] ^ _zz_cmdShift_41[6]);
-  always @(*) begin
-    _zz_cmdShift_43[6] = _zz_cmdShift_41[5];
-    _zz_cmdShift_43[5] = _zz_cmdShift_41[4];
-    _zz_cmdShift_43[4] = _zz_cmdShift_41[3];
-    _zz_cmdShift_43[3] = (_zz_cmdShift_41[2] ^ _zz_cmdShift_42);
-    _zz_cmdShift_43[2] = _zz_cmdShift_41[1];
-    _zz_cmdShift_43[1] = _zz_cmdShift_41[0];
-    _zz_cmdShift_43[0] = _zz_cmdShift_42;
-  end
-
-  assign _zz_cmdShift_44 = (_zz_cmdShift[18] ^ _zz_cmdShift_43[6]);
-  always @(*) begin
-    _zz_cmdShift_45[6] = _zz_cmdShift_43[5];
-    _zz_cmdShift_45[5] = _zz_cmdShift_43[4];
-    _zz_cmdShift_45[4] = _zz_cmdShift_43[3];
-    _zz_cmdShift_45[3] = (_zz_cmdShift_43[2] ^ _zz_cmdShift_44);
-    _zz_cmdShift_45[2] = _zz_cmdShift_43[1];
-    _zz_cmdShift_45[1] = _zz_cmdShift_43[0];
-    _zz_cmdShift_45[0] = _zz_cmdShift_44;
-  end
-
-  assign _zz_cmdShift_46 = (_zz_cmdShift[17] ^ _zz_cmdShift_45[6]);
-  always @(*) begin
-    _zz_cmdShift_47[6] = _zz_cmdShift_45[5];
-    _zz_cmdShift_47[5] = _zz_cmdShift_45[4];
-    _zz_cmdShift_47[4] = _zz_cmdShift_45[3];
-    _zz_cmdShift_47[3] = (_zz_cmdShift_45[2] ^ _zz_cmdShift_46);
-    _zz_cmdShift_47[2] = _zz_cmdShift_45[1];
-    _zz_cmdShift_47[1] = _zz_cmdShift_45[0];
-    _zz_cmdShift_47[0] = _zz_cmdShift_46;
-  end
-
-  assign _zz_cmdShift_48 = (_zz_cmdShift[16] ^ _zz_cmdShift_47[6]);
-  always @(*) begin
-    _zz_cmdShift_49[6] = _zz_cmdShift_47[5];
-    _zz_cmdShift_49[5] = _zz_cmdShift_47[4];
-    _zz_cmdShift_49[4] = _zz_cmdShift_47[3];
-    _zz_cmdShift_49[3] = (_zz_cmdShift_47[2] ^ _zz_cmdShift_48);
-    _zz_cmdShift_49[2] = _zz_cmdShift_47[1];
-    _zz_cmdShift_49[1] = _zz_cmdShift_47[0];
-    _zz_cmdShift_49[0] = _zz_cmdShift_48;
-  end
-
-  assign _zz_cmdShift_50 = (_zz_cmdShift[15] ^ _zz_cmdShift_49[6]);
-  always @(*) begin
-    _zz_cmdShift_51[6] = _zz_cmdShift_49[5];
-    _zz_cmdShift_51[5] = _zz_cmdShift_49[4];
-    _zz_cmdShift_51[4] = _zz_cmdShift_49[3];
-    _zz_cmdShift_51[3] = (_zz_cmdShift_49[2] ^ _zz_cmdShift_50);
-    _zz_cmdShift_51[2] = _zz_cmdShift_49[1];
-    _zz_cmdShift_51[1] = _zz_cmdShift_49[0];
-    _zz_cmdShift_51[0] = _zz_cmdShift_50;
-  end
-
-  assign _zz_cmdShift_52 = (_zz_cmdShift[14] ^ _zz_cmdShift_51[6]);
-  always @(*) begin
-    _zz_cmdShift_53[6] = _zz_cmdShift_51[5];
-    _zz_cmdShift_53[5] = _zz_cmdShift_51[4];
-    _zz_cmdShift_53[4] = _zz_cmdShift_51[3];
-    _zz_cmdShift_53[3] = (_zz_cmdShift_51[2] ^ _zz_cmdShift_52);
-    _zz_cmdShift_53[2] = _zz_cmdShift_51[1];
-    _zz_cmdShift_53[1] = _zz_cmdShift_51[0];
-    _zz_cmdShift_53[0] = _zz_cmdShift_52;
-  end
-
-  assign _zz_cmdShift_54 = (_zz_cmdShift[13] ^ _zz_cmdShift_53[6]);
-  always @(*) begin
-    _zz_cmdShift_55[6] = _zz_cmdShift_53[5];
-    _zz_cmdShift_55[5] = _zz_cmdShift_53[4];
-    _zz_cmdShift_55[4] = _zz_cmdShift_53[3];
-    _zz_cmdShift_55[3] = (_zz_cmdShift_53[2] ^ _zz_cmdShift_54);
-    _zz_cmdShift_55[2] = _zz_cmdShift_53[1];
-    _zz_cmdShift_55[1] = _zz_cmdShift_53[0];
-    _zz_cmdShift_55[0] = _zz_cmdShift_54;
-  end
-
-  assign _zz_cmdShift_56 = (_zz_cmdShift[12] ^ _zz_cmdShift_55[6]);
-  always @(*) begin
-    _zz_cmdShift_57[6] = _zz_cmdShift_55[5];
-    _zz_cmdShift_57[5] = _zz_cmdShift_55[4];
-    _zz_cmdShift_57[4] = _zz_cmdShift_55[3];
-    _zz_cmdShift_57[3] = (_zz_cmdShift_55[2] ^ _zz_cmdShift_56);
-    _zz_cmdShift_57[2] = _zz_cmdShift_55[1];
-    _zz_cmdShift_57[1] = _zz_cmdShift_55[0];
-    _zz_cmdShift_57[0] = _zz_cmdShift_56;
-  end
-
-  assign _zz_cmdShift_58 = (_zz_cmdShift[11] ^ _zz_cmdShift_57[6]);
-  always @(*) begin
-    _zz_cmdShift_59[6] = _zz_cmdShift_57[5];
-    _zz_cmdShift_59[5] = _zz_cmdShift_57[4];
-    _zz_cmdShift_59[4] = _zz_cmdShift_57[3];
-    _zz_cmdShift_59[3] = (_zz_cmdShift_57[2] ^ _zz_cmdShift_58);
-    _zz_cmdShift_59[2] = _zz_cmdShift_57[1];
-    _zz_cmdShift_59[1] = _zz_cmdShift_57[0];
-    _zz_cmdShift_59[0] = _zz_cmdShift_58;
-  end
-
-  assign _zz_cmdShift_60 = (_zz_cmdShift[10] ^ _zz_cmdShift_59[6]);
-  always @(*) begin
-    _zz_cmdShift_61[6] = _zz_cmdShift_59[5];
-    _zz_cmdShift_61[5] = _zz_cmdShift_59[4];
-    _zz_cmdShift_61[4] = _zz_cmdShift_59[3];
-    _zz_cmdShift_61[3] = (_zz_cmdShift_59[2] ^ _zz_cmdShift_60);
-    _zz_cmdShift_61[2] = _zz_cmdShift_59[1];
-    _zz_cmdShift_61[1] = _zz_cmdShift_59[0];
-    _zz_cmdShift_61[0] = _zz_cmdShift_60;
-  end
-
-  assign _zz_cmdShift_62 = (_zz_cmdShift[9] ^ _zz_cmdShift_61[6]);
-  always @(*) begin
-    _zz_cmdShift_63[6] = _zz_cmdShift_61[5];
-    _zz_cmdShift_63[5] = _zz_cmdShift_61[4];
-    _zz_cmdShift_63[4] = _zz_cmdShift_61[3];
-    _zz_cmdShift_63[3] = (_zz_cmdShift_61[2] ^ _zz_cmdShift_62);
-    _zz_cmdShift_63[2] = _zz_cmdShift_61[1];
-    _zz_cmdShift_63[1] = _zz_cmdShift_61[0];
-    _zz_cmdShift_63[0] = _zz_cmdShift_62;
-  end
-
-  assign _zz_cmdShift_64 = (_zz_cmdShift[8] ^ _zz_cmdShift_63[6]);
-  always @(*) begin
-    _zz_cmdShift_65[6] = _zz_cmdShift_63[5];
-    _zz_cmdShift_65[5] = _zz_cmdShift_63[4];
-    _zz_cmdShift_65[4] = _zz_cmdShift_63[3];
-    _zz_cmdShift_65[3] = (_zz_cmdShift_63[2] ^ _zz_cmdShift_64);
-    _zz_cmdShift_65[2] = _zz_cmdShift_63[1];
-    _zz_cmdShift_65[1] = _zz_cmdShift_63[0];
-    _zz_cmdShift_65[0] = _zz_cmdShift_64;
-  end
-
-  assign _zz_cmdShift_66 = (_zz_cmdShift[7] ^ _zz_cmdShift_65[6]);
-  always @(*) begin
-    _zz_cmdShift_67[6] = _zz_cmdShift_65[5];
-    _zz_cmdShift_67[5] = _zz_cmdShift_65[4];
-    _zz_cmdShift_67[4] = _zz_cmdShift_65[3];
-    _zz_cmdShift_67[3] = (_zz_cmdShift_65[2] ^ _zz_cmdShift_66);
-    _zz_cmdShift_67[2] = _zz_cmdShift_65[1];
-    _zz_cmdShift_67[1] = _zz_cmdShift_65[0];
-    _zz_cmdShift_67[0] = _zz_cmdShift_66;
-  end
-
-  assign _zz_cmdShift_68 = (_zz_cmdShift[6] ^ _zz_cmdShift_67[6]);
-  always @(*) begin
-    _zz_cmdShift_69[6] = _zz_cmdShift_67[5];
-    _zz_cmdShift_69[5] = _zz_cmdShift_67[4];
-    _zz_cmdShift_69[4] = _zz_cmdShift_67[3];
-    _zz_cmdShift_69[3] = (_zz_cmdShift_67[2] ^ _zz_cmdShift_68);
-    _zz_cmdShift_69[2] = _zz_cmdShift_67[1];
-    _zz_cmdShift_69[1] = _zz_cmdShift_67[0];
-    _zz_cmdShift_69[0] = _zz_cmdShift_68;
-  end
-
-  assign _zz_cmdShift_70 = (_zz_cmdShift[5] ^ _zz_cmdShift_69[6]);
-  always @(*) begin
-    _zz_cmdShift_71[6] = _zz_cmdShift_69[5];
-    _zz_cmdShift_71[5] = _zz_cmdShift_69[4];
-    _zz_cmdShift_71[4] = _zz_cmdShift_69[3];
-    _zz_cmdShift_71[3] = (_zz_cmdShift_69[2] ^ _zz_cmdShift_70);
-    _zz_cmdShift_71[2] = _zz_cmdShift_69[1];
-    _zz_cmdShift_71[1] = _zz_cmdShift_69[0];
-    _zz_cmdShift_71[0] = _zz_cmdShift_70;
-  end
-
-  assign _zz_cmdShift_72 = (_zz_cmdShift[4] ^ _zz_cmdShift_71[6]);
-  always @(*) begin
-    _zz_cmdShift_73[6] = _zz_cmdShift_71[5];
-    _zz_cmdShift_73[5] = _zz_cmdShift_71[4];
-    _zz_cmdShift_73[4] = _zz_cmdShift_71[3];
-    _zz_cmdShift_73[3] = (_zz_cmdShift_71[2] ^ _zz_cmdShift_72);
-    _zz_cmdShift_73[2] = _zz_cmdShift_71[1];
-    _zz_cmdShift_73[1] = _zz_cmdShift_71[0];
-    _zz_cmdShift_73[0] = _zz_cmdShift_72;
-  end
-
-  assign _zz_cmdShift_74 = (_zz_cmdShift[3] ^ _zz_cmdShift_73[6]);
-  always @(*) begin
-    _zz_cmdShift_75[6] = _zz_cmdShift_73[5];
-    _zz_cmdShift_75[5] = _zz_cmdShift_73[4];
-    _zz_cmdShift_75[4] = _zz_cmdShift_73[3];
-    _zz_cmdShift_75[3] = (_zz_cmdShift_73[2] ^ _zz_cmdShift_74);
-    _zz_cmdShift_75[2] = _zz_cmdShift_73[1];
-    _zz_cmdShift_75[1] = _zz_cmdShift_73[0];
-    _zz_cmdShift_75[0] = _zz_cmdShift_74;
-  end
-
-  assign _zz_cmdShift_76 = (_zz_cmdShift[2] ^ _zz_cmdShift_75[6]);
-  always @(*) begin
-    _zz_cmdShift_77[6] = _zz_cmdShift_75[5];
-    _zz_cmdShift_77[5] = _zz_cmdShift_75[4];
-    _zz_cmdShift_77[4] = _zz_cmdShift_75[3];
-    _zz_cmdShift_77[3] = (_zz_cmdShift_75[2] ^ _zz_cmdShift_76);
-    _zz_cmdShift_77[2] = _zz_cmdShift_75[1];
-    _zz_cmdShift_77[1] = _zz_cmdShift_75[0];
-    _zz_cmdShift_77[0] = _zz_cmdShift_76;
-  end
-
-  assign _zz_cmdShift_78 = (_zz_cmdShift[1] ^ _zz_cmdShift_77[6]);
-  always @(*) begin
-    _zz_cmdShift_79[6] = _zz_cmdShift_77[5];
-    _zz_cmdShift_79[5] = _zz_cmdShift_77[4];
-    _zz_cmdShift_79[4] = _zz_cmdShift_77[3];
-    _zz_cmdShift_79[3] = (_zz_cmdShift_77[2] ^ _zz_cmdShift_78);
-    _zz_cmdShift_79[2] = _zz_cmdShift_77[1];
-    _zz_cmdShift_79[1] = _zz_cmdShift_77[0];
-    _zz_cmdShift_79[0] = _zz_cmdShift_78;
-  end
-
-  assign _zz_cmdShift_80 = (_zz_cmdShift[0] ^ _zz_cmdShift_79[6]);
-  always @(*) begin
-    _zz_cmdShift_81[6] = _zz_cmdShift_79[5];
-    _zz_cmdShift_81[5] = _zz_cmdShift_79[4];
-    _zz_cmdShift_81[4] = _zz_cmdShift_79[3];
-    _zz_cmdShift_81[3] = (_zz_cmdShift_79[2] ^ _zz_cmdShift_80);
-    _zz_cmdShift_81[2] = _zz_cmdShift_79[1];
-    _zz_cmdShift_81[1] = _zz_cmdShift_79[0];
-    _zz_cmdShift_81[0] = _zz_cmdShift_80;
-  end
-
-  assign cmdReadBits = {26'h0,cmdReg};
-  assign when_SdController_l183 = ((((io_axi_w_valid && io_axi_w_ready) && io_axi_aw_valid) && io_axi_aw_ready) && (io_axi_aw_payload_addr[7 : 2] == 6'h06));
-  assign dataCtrlBits = {30'h0,dataCtrl};
-  assign io_irq = complete;
-  always @(posedge clk or posedge reset) begin
-    if(reset) begin
-      clkCnt <= 8'h0;
-      sdClkReg <= 1'b0;
-      cmdReg <= 6'h0;
-      argReg <= 32'h0;
-      dataAddr <= 32'h0;
-      dataLen <= 16'h0;
-      dataCtrl <= 2'b00;
-      busy <= 1'b0;
-      complete <= 1'b0;
-      errorReg <= 1'b0;
-      cmdShift <= 48'h0;
-      cmdBitCnt <= 6'h0;
-      sdClkPrev <= 1'b0;
-      factory_writeJoinEvent_translated_haltWhen_rValid <= 1'b0;
-      io_axi_ar_rValid <= 1'b0;
-    end else begin
-      if(when_SdController_l52) begin
-        clkCnt <= clkDiv;
-        sdClkReg <= (! sdClkReg);
-      end else begin
-        clkCnt <= (clkCnt - 8'h01);
-      end
-      sdClkPrev <= sdClkReg;
-      if(when_SdController_l108) begin
-        cmdShift <= {cmdShift[46 : 0],1'b1};
-        cmdBitCnt <= (cmdBitCnt - 6'h01);
-        if(when_SdController_l111) begin
-          complete <= 1'b1;
-          busy <= 1'b0;
-        end
-      end
-      if(factory_writeJoinEvent_translated_haltWhen_valid) begin
-        factory_writeJoinEvent_translated_haltWhen_rValid <= 1'b1;
-      end
-      if(factory_writeJoinEvent_translated_haltWhen_halfPipe_fire) begin
-        factory_writeJoinEvent_translated_haltWhen_rValid <= 1'b0;
-      end
-      if(io_axi_ar_valid) begin
-        io_axi_ar_rValid <= 1'b1;
-      end
-      if(factory_readDataStage_fire) begin
-        io_axi_ar_rValid <= 1'b0;
-      end
-      if(when_SdController_l159) begin
-        cmdReg <= io_axi_w_payload_data[5 : 0];
-        complete <= 1'b0;
-        errorReg <= 1'b0;
-        cmdShift <= {{_zz_cmdShift,_zz_cmdShift_81},1'b1};
-        cmdBitCnt <= 6'h30;
-        busy <= 1'b1;
-      end
-      if(when_SdController_l183) begin
-        dataCtrl <= io_axi_w_payload_data[1 : 0];
-      end
-      case(factory_writeAddressMasked)
-        8'h08 : begin
-          if(factory_writeOccur) begin
-            argReg <= io_axi_w_payload_data[31 : 0];
-          end
-        end
-        8'h10 : begin
-          if(factory_writeOccur) begin
-            dataAddr <= io_axi_w_payload_data[31 : 0];
-          end
-        end
-        8'h14 : begin
-          if(factory_writeOccur) begin
-            dataLen <= io_axi_w_payload_data[15 : 0];
           end
         end
         default : begin
@@ -4762,14 +3854,14 @@ module InterruptCtrl (
   input  wire          io_axi_r_ready,
   output wire [31:0]   io_axi_r_payload_data,
   output wire [1:0]    io_axi_r_payload_resp,
-  input  wire [8:0]    io_sources,
+  input  wire [7:0]    io_sources,
   output wire          io_irq,
   input  wire          clk,
   input  wire          reset
 );
 
-  reg        [8:0]    pending;
-  reg        [8:0]    enable;
+  reg        [7:0]    pending;
+  reg        [7:0]    enable;
   wire                factory_readErrorFlag;
   wire                factory_writeErrorFlag;
   wire                factory_readHaltRequest;
@@ -4813,9 +3905,9 @@ module InterruptCtrl (
   wire       [7:0]    factory_readAddressMasked;
   wire       [7:0]    factory_writeAddressMasked;
   wire                factory_readOccur;
-  reg        [8:0]    clearReg;
+  reg        [7:0]    clearReg;
   wire                writeToClear;
-  wire       [8:0]    clearVal;
+  wire       [7:0]    clearVal;
 
   assign factory_readErrorFlag = 1'b0;
   assign factory_writeErrorFlag = 1'b0;
@@ -4877,10 +3969,10 @@ module InterruptCtrl (
     factory_readRsp_data = 32'h0;
     case(factory_readAddressMasked)
       8'h0 : begin
-        factory_readRsp_data[8 : 0] = pending;
+        factory_readRsp_data[7 : 0] = pending;
       end
       8'h04 : begin
-        factory_readRsp_data[8 : 0] = enable;
+        factory_readRsp_data[7 : 0] = enable;
       end
       default : begin
       end
@@ -4891,15 +3983,15 @@ module InterruptCtrl (
   assign factory_writeAddressMasked = (io_axi_aw_payload_addr & (~ 8'h03));
   assign factory_readOccur = (io_axi_r_valid && io_axi_r_ready);
   assign writeToClear = ((((io_axi_w_valid && io_axi_w_ready) && io_axi_aw_valid) && io_axi_aw_ready) && (io_axi_aw_payload_addr[7 : 2] == 6'h02));
-  assign clearVal = (writeToClear ? io_axi_w_payload_data[8 : 0] : 9'h0);
+  assign clearVal = (writeToClear ? io_axi_w_payload_data[7 : 0] : 8'h0);
   assign io_irq = (|(pending & enable));
   always @(posedge clk or posedge reset) begin
     if(reset) begin
-      pending <= 9'h0;
-      enable <= 9'h0;
+      pending <= 8'h0;
+      enable <= 8'h0;
       factory_writeJoinEvent_translated_haltWhen_rValid <= 1'b0;
       io_axi_ar_rValid <= 1'b0;
-      clearReg <= 9'h0;
+      clearReg <= 8'h0;
     end else begin
       if(factory_writeJoinEvent_translated_haltWhen_valid) begin
         factory_writeJoinEvent_translated_haltWhen_rValid <= 1'b1;
@@ -4913,12 +4005,12 @@ module InterruptCtrl (
       if(factory_readDataStage_fire) begin
         io_axi_ar_rValid <= 1'b0;
       end
-      clearReg <= 9'h0;
+      clearReg <= 8'h0;
       pending <= ((pending | io_sources) & (~ clearVal));
       case(factory_writeAddressMasked)
         8'h04 : begin
           if(factory_writeOccur) begin
-            enable <= io_axi_w_payload_data[8 : 0];
+            enable <= io_axi_w_payload_data[7 : 0];
           end
         end
         default : begin
@@ -5586,25 +4678,6 @@ module MmioDecoder (
   output wire          io_slv_8_r_ready,
   input  wire [31:0]   io_slv_8_r_payload_data,
   input  wire [1:0]    io_slv_8_r_payload_resp,
-  output wire          io_slv_9_aw_valid,
-  input  wire          io_slv_9_aw_ready,
-  output wire [31:0]   io_slv_9_aw_payload_addr,
-  output wire [2:0]    io_slv_9_aw_payload_prot,
-  output wire          io_slv_9_w_valid,
-  input  wire          io_slv_9_w_ready,
-  output wire [31:0]   io_slv_9_w_payload_data,
-  output wire [3:0]    io_slv_9_w_payload_strb,
-  input  wire          io_slv_9_b_valid,
-  output wire          io_slv_9_b_ready,
-  input  wire [1:0]    io_slv_9_b_payload_resp,
-  output wire          io_slv_9_ar_valid,
-  input  wire          io_slv_9_ar_ready,
-  output wire [31:0]   io_slv_9_ar_payload_addr,
-  output wire [2:0]    io_slv_9_ar_payload_prot,
-  input  wire          io_slv_9_r_valid,
-  output wire          io_slv_9_r_ready,
-  input  wire [31:0]   io_slv_9_r_payload_data,
-  input  wire [1:0]    io_slv_9_r_payload_resp,
   input  wire          clk,
   input  wire          reset
 );
@@ -5613,13 +4686,13 @@ module MmioDecoder (
   reg                 _zz_io_mst_b_valid;
   reg        [3:0]    _zz_io_slv_0_b_ready;
   reg                 _zz_io_mst_b_valid_1;
-  reg        [31:0]   _zz_switch_MmioDecoder_l54;
+  reg        [31:0]   _zz_switch_MmioDecoder_l53;
   reg        [31:0]   _zz_io_slv_0_w_payload_data;
   reg        [3:0]    _zz_io_slv_0_w_payload_strb;
   reg                 _zz_when_AxiLiteCrossbar_l90;
   reg                 _zz_when_AxiLiteCrossbar_l90_1;
-  wire       [31:0]   _zz_switch_MmioDecoder_l54_1;
-  wire       [3:0]    switch_MmioDecoder_l54;
+  wire       [31:0]   _zz_switch_MmioDecoder_l53_1;
+  wire       [3:0]    switch_MmioDecoder_l53;
   reg        [3:0]    _zz_io_mst_b_valid_2;
   reg                 _zz_io_slv_0_aw_valid;
   reg        [3:0]    _zz_io_slv_0_aw_valid_1;
@@ -5636,7 +4709,6 @@ module MmioDecoder (
   wire                when_AxiLiteCrossbar_l85_6;
   wire                when_AxiLiteCrossbar_l85_7;
   wire                when_AxiLiteCrossbar_l85_8;
-  wire                when_AxiLiteCrossbar_l85_9;
   wire                when_AxiLiteCrossbar_l90;
   wire                when_AxiLiteCrossbar_l103;
   reg                 _zz_io_mst_b_valid_3;
@@ -5650,7 +4722,6 @@ module MmioDecoder (
   wire                when_AxiLiteCrossbar_l128_6;
   wire                when_AxiLiteCrossbar_l128_7;
   wire                when_AxiLiteCrossbar_l128_8;
-  wire                when_AxiLiteCrossbar_l128_9;
   wire                when_AxiLiteCrossbar_l137;
   reg                 _zz_io_mst_ar_ready;
   reg        [3:0]    _zz_io_slv_0_r_ready;
@@ -5660,7 +4731,7 @@ module MmioDecoder (
   reg        [3:0]    _zz_io_slv_0_ar_valid;
   reg        [31:0]   _zz_io_slv_0_ar_payload_addr;
   wire                when_AxiLiteCrossbar_l159;
-  wire       [3:0]    switch_MmioDecoder_l54_1;
+  wire       [3:0]    switch_MmioDecoder_l53_1;
   reg        [3:0]    _zz_io_mst_r_valid_1;
   reg                 _zz_when_AxiLiteCrossbar_l179;
   wire                when_AxiLiteCrossbar_l173;
@@ -5672,7 +4743,6 @@ module MmioDecoder (
   wire                when_AxiLiteCrossbar_l173_6;
   wire                when_AxiLiteCrossbar_l173_7;
   wire                when_AxiLiteCrossbar_l173_8;
-  wire                when_AxiLiteCrossbar_l173_9;
   wire                when_AxiLiteCrossbar_l179;
   reg                 _zz_io_mst_r_valid_2;
   reg        [31:0]   _zz_io_mst_r_payload_data;
@@ -5686,16 +4756,15 @@ module MmioDecoder (
   wire                when_AxiLiteCrossbar_l202_6;
   wire                when_AxiLiteCrossbar_l202_7;
   wire                when_AxiLiteCrossbar_l202_8;
-  wire                when_AxiLiteCrossbar_l202_9;
   wire                when_AxiLiteCrossbar_l213;
 
   assign io_mst_aw_ready = when_AxiLiteCrossbar_l53;
   assign io_mst_w_ready = when_AxiLiteCrossbar_l53;
-  assign _zz_switch_MmioDecoder_l54_1 = (_zz_when_AxiLiteCrossbar_l90 ? _zz_switch_MmioDecoder_l54 : io_mst_aw_payload_addr);
-  assign switch_MmioDecoder_l54 = _zz_switch_MmioDecoder_l54_1[15 : 12];
+  assign _zz_switch_MmioDecoder_l53_1 = (_zz_when_AxiLiteCrossbar_l90 ? _zz_switch_MmioDecoder_l53 : io_mst_aw_payload_addr);
+  assign switch_MmioDecoder_l53 = _zz_switch_MmioDecoder_l53_1[15 : 12];
   always @(*) begin
-    _zz_io_mst_b_valid_2 = 4'b1010;
-    case(switch_MmioDecoder_l54)
+    _zz_io_mst_b_valid_2 = 4'b1001;
+    case(switch_MmioDecoder_l53)
       4'b0000 : begin
         _zz_io_mst_b_valid_2 = 4'b0000;
       end
@@ -5708,23 +4777,20 @@ module MmioDecoder (
       4'b0110 : begin
         _zz_io_mst_b_valid_2 = 4'b0011;
       end
-      4'b0111 : begin
+      4'b1000 : begin
         _zz_io_mst_b_valid_2 = 4'b0100;
       end
-      4'b1000 : begin
+      4'b1001 : begin
         _zz_io_mst_b_valid_2 = 4'b0101;
       end
-      4'b1001 : begin
+      4'b1010 : begin
         _zz_io_mst_b_valid_2 = 4'b0110;
       end
-      4'b1010 : begin
+      4'b1011 : begin
         _zz_io_mst_b_valid_2 = 4'b0111;
       end
-      4'b1011 : begin
-        _zz_io_mst_b_valid_2 = 4'b1000;
-      end
       4'b1100 : begin
-        _zz_io_mst_b_valid_2 = 4'b1001;
+        _zz_io_mst_b_valid_2 = 4'b1000;
       end
       default : begin
       end
@@ -5760,9 +4826,6 @@ module MmioDecoder (
     if(when_AxiLiteCrossbar_l85_8) begin
       _zz_when_AxiLiteCrossbar_l103 = (io_slv_8_aw_ready && io_slv_8_w_ready);
     end
-    if(when_AxiLiteCrossbar_l85_9) begin
-      _zz_when_AxiLiteCrossbar_l103 = (io_slv_9_aw_ready && io_slv_9_w_ready);
-    end
   end
 
   assign when_AxiLiteCrossbar_l85 = (_zz_io_slv_0_aw_valid && (_zz_io_slv_0_aw_valid_1 == 4'b0000));
@@ -5774,7 +4837,6 @@ module MmioDecoder (
   assign when_AxiLiteCrossbar_l85_6 = (_zz_io_slv_0_aw_valid && (_zz_io_slv_0_aw_valid_1 == 4'b0110));
   assign when_AxiLiteCrossbar_l85_7 = (_zz_io_slv_0_aw_valid && (_zz_io_slv_0_aw_valid_1 == 4'b0111));
   assign when_AxiLiteCrossbar_l85_8 = (_zz_io_slv_0_aw_valid && (_zz_io_slv_0_aw_valid_1 == 4'b1000));
-  assign when_AxiLiteCrossbar_l85_9 = (_zz_io_slv_0_aw_valid && (_zz_io_slv_0_aw_valid_1 == 4'b1001));
   assign when_AxiLiteCrossbar_l90 = (((when_AxiLiteCrossbar_l53 && (_zz_when_AxiLiteCrossbar_l90 || (when_AxiLiteCrossbar_l53 && io_mst_aw_valid))) && (_zz_when_AxiLiteCrossbar_l90_1 || (when_AxiLiteCrossbar_l53 && io_mst_w_valid))) && (! _zz_io_slv_0_aw_valid));
   assign when_AxiLiteCrossbar_l103 = (_zz_io_slv_0_aw_valid && (_zz_io_mst_b_valid_1 || _zz_when_AxiLiteCrossbar_l103));
   assign io_slv_0_aw_valid = (_zz_io_slv_0_aw_valid && (_zz_io_slv_0_aw_valid_1 == 4'b0000));
@@ -5840,13 +4902,6 @@ module MmioDecoder (
   assign io_slv_8_w_payload_data = _zz_io_slv_0_w_payload_data_1;
   assign io_slv_8_w_payload_strb = _zz_io_slv_0_w_payload_strb_1;
   assign io_slv_8_b_ready = (_zz_io_mst_b_valid && (_zz_io_slv_0_b_ready == 4'b1000));
-  assign io_slv_9_aw_valid = (_zz_io_slv_0_aw_valid && (_zz_io_slv_0_aw_valid_1 == 4'b1001));
-  assign io_slv_9_aw_payload_addr = _zz_io_slv_0_aw_payload_addr;
-  assign io_slv_9_aw_payload_prot = 3'b000;
-  assign io_slv_9_w_valid = (_zz_io_slv_0_aw_valid && (_zz_io_slv_0_aw_valid_1 == 4'b1001));
-  assign io_slv_9_w_payload_data = _zz_io_slv_0_w_payload_data_1;
-  assign io_slv_9_w_payload_strb = _zz_io_slv_0_w_payload_strb_1;
-  assign io_slv_9_b_ready = (_zz_io_mst_b_valid && (_zz_io_slv_0_b_ready == 4'b1001));
   always @(*) begin
     _zz_io_mst_b_valid_3 = 1'b0;
     if(when_AxiLiteCrossbar_l128) begin
@@ -5875,9 +4930,6 @@ module MmioDecoder (
     end
     if(when_AxiLiteCrossbar_l128_8) begin
       _zz_io_mst_b_valid_3 = io_slv_8_b_valid;
-    end
-    if(when_AxiLiteCrossbar_l128_9) begin
-      _zz_io_mst_b_valid_3 = io_slv_9_b_valid;
     end
   end
 
@@ -5910,9 +4962,6 @@ module MmioDecoder (
     if(when_AxiLiteCrossbar_l128_8) begin
       _zz_io_mst_b_payload_resp = io_slv_8_b_payload_resp;
     end
-    if(when_AxiLiteCrossbar_l128_9) begin
-      _zz_io_mst_b_payload_resp = io_slv_9_b_payload_resp;
-    end
   end
 
   assign when_AxiLiteCrossbar_l128 = (_zz_io_slv_0_b_ready == 4'b0000);
@@ -5924,16 +4973,15 @@ module MmioDecoder (
   assign when_AxiLiteCrossbar_l128_6 = (_zz_io_slv_0_b_ready == 4'b0110);
   assign when_AxiLiteCrossbar_l128_7 = (_zz_io_slv_0_b_ready == 4'b0111);
   assign when_AxiLiteCrossbar_l128_8 = (_zz_io_slv_0_b_ready == 4'b1000);
-  assign when_AxiLiteCrossbar_l128_9 = (_zz_io_slv_0_b_ready == 4'b1001);
   assign io_mst_b_valid = (_zz_io_mst_b_valid && (_zz_io_mst_b_valid_1 || _zz_io_mst_b_valid_3));
   assign io_mst_b_payload_resp = (_zz_io_mst_b_valid_1 ? 2'b11 : _zz_io_mst_b_payload_resp);
   assign when_AxiLiteCrossbar_l137 = ((_zz_io_mst_b_valid && io_mst_b_ready) && (_zz_io_mst_b_valid_1 || _zz_io_mst_b_valid_3));
   assign io_mst_ar_ready = ((_zz_io_mst_ar_ready && (! _zz_io_mst_ar_ready_1)) && (! _zz_io_mst_ar_ready_2));
   assign when_AxiLiteCrossbar_l159 = (((_zz_io_mst_ar_ready && (! _zz_io_mst_ar_ready_1)) && (! _zz_io_mst_ar_ready_2)) && io_mst_ar_valid);
-  assign switch_MmioDecoder_l54_1 = io_mst_ar_payload_addr[15 : 12];
+  assign switch_MmioDecoder_l53_1 = io_mst_ar_payload_addr[15 : 12];
   always @(*) begin
-    _zz_io_mst_r_valid_1 = 4'b1010;
-    case(switch_MmioDecoder_l54_1)
+    _zz_io_mst_r_valid_1 = 4'b1001;
+    case(switch_MmioDecoder_l53_1)
       4'b0000 : begin
         _zz_io_mst_r_valid_1 = 4'b0000;
       end
@@ -5946,23 +4994,20 @@ module MmioDecoder (
       4'b0110 : begin
         _zz_io_mst_r_valid_1 = 4'b0011;
       end
-      4'b0111 : begin
+      4'b1000 : begin
         _zz_io_mst_r_valid_1 = 4'b0100;
       end
-      4'b1000 : begin
+      4'b1001 : begin
         _zz_io_mst_r_valid_1 = 4'b0101;
       end
-      4'b1001 : begin
+      4'b1010 : begin
         _zz_io_mst_r_valid_1 = 4'b0110;
       end
-      4'b1010 : begin
+      4'b1011 : begin
         _zz_io_mst_r_valid_1 = 4'b0111;
       end
-      4'b1011 : begin
-        _zz_io_mst_r_valid_1 = 4'b1000;
-      end
       4'b1100 : begin
-        _zz_io_mst_r_valid_1 = 4'b1001;
+        _zz_io_mst_r_valid_1 = 4'b1000;
       end
       default : begin
       end
@@ -5998,9 +5043,6 @@ module MmioDecoder (
     if(when_AxiLiteCrossbar_l173_8) begin
       _zz_when_AxiLiteCrossbar_l179 = io_slv_8_ar_ready;
     end
-    if(when_AxiLiteCrossbar_l173_9) begin
-      _zz_when_AxiLiteCrossbar_l179 = io_slv_9_ar_ready;
-    end
   end
 
   assign when_AxiLiteCrossbar_l173 = (_zz_io_mst_ar_ready_2 && (_zz_io_slv_0_ar_valid == 4'b0000));
@@ -6012,7 +5054,6 @@ module MmioDecoder (
   assign when_AxiLiteCrossbar_l173_6 = (_zz_io_mst_ar_ready_2 && (_zz_io_slv_0_ar_valid == 4'b0110));
   assign when_AxiLiteCrossbar_l173_7 = (_zz_io_mst_ar_ready_2 && (_zz_io_slv_0_ar_valid == 4'b0111));
   assign when_AxiLiteCrossbar_l173_8 = (_zz_io_mst_ar_ready_2 && (_zz_io_slv_0_ar_valid == 4'b1000));
-  assign when_AxiLiteCrossbar_l173_9 = (_zz_io_mst_ar_ready_2 && (_zz_io_slv_0_ar_valid == 4'b1001));
   assign when_AxiLiteCrossbar_l179 = (_zz_io_mst_ar_ready_2 && (_zz_io_mst_r_valid || _zz_when_AxiLiteCrossbar_l179));
   assign io_slv_0_ar_valid = (_zz_io_mst_ar_ready_2 && (_zz_io_slv_0_ar_valid == 4'b0000));
   assign io_slv_0_ar_payload_addr = _zz_io_slv_0_ar_payload_addr;
@@ -6050,10 +5091,6 @@ module MmioDecoder (
   assign io_slv_8_ar_payload_addr = _zz_io_slv_0_ar_payload_addr;
   assign io_slv_8_ar_payload_prot = 3'b000;
   assign io_slv_8_r_ready = (((! _zz_io_mst_ar_ready) && (_zz_io_slv_0_r_ready == 4'b1000)) && io_mst_r_ready);
-  assign io_slv_9_ar_valid = (_zz_io_mst_ar_ready_2 && (_zz_io_slv_0_ar_valid == 4'b1001));
-  assign io_slv_9_ar_payload_addr = _zz_io_slv_0_ar_payload_addr;
-  assign io_slv_9_ar_payload_prot = 3'b000;
-  assign io_slv_9_r_ready = (((! _zz_io_mst_ar_ready) && (_zz_io_slv_0_r_ready == 4'b1001)) && io_mst_r_ready);
   always @(*) begin
     _zz_io_mst_r_valid_2 = 1'b0;
     if(when_AxiLiteCrossbar_l202) begin
@@ -6082,9 +5119,6 @@ module MmioDecoder (
     end
     if(when_AxiLiteCrossbar_l202_8) begin
       _zz_io_mst_r_valid_2 = io_slv_8_r_valid;
-    end
-    if(when_AxiLiteCrossbar_l202_9) begin
-      _zz_io_mst_r_valid_2 = io_slv_9_r_valid;
     end
   end
 
@@ -6117,9 +5151,6 @@ module MmioDecoder (
     if(when_AxiLiteCrossbar_l202_8) begin
       _zz_io_mst_r_payload_data = io_slv_8_r_payload_data;
     end
-    if(when_AxiLiteCrossbar_l202_9) begin
-      _zz_io_mst_r_payload_data = io_slv_9_r_payload_data;
-    end
   end
 
   always @(*) begin
@@ -6151,9 +5182,6 @@ module MmioDecoder (
     if(when_AxiLiteCrossbar_l202_8) begin
       _zz_io_mst_r_payload_resp = io_slv_8_r_payload_resp;
     end
-    if(when_AxiLiteCrossbar_l202_9) begin
-      _zz_io_mst_r_payload_resp = io_slv_9_r_payload_resp;
-    end
   end
 
   assign when_AxiLiteCrossbar_l202 = (_zz_io_slv_0_r_ready == 4'b0000);
@@ -6165,7 +5193,6 @@ module MmioDecoder (
   assign when_AxiLiteCrossbar_l202_6 = (_zz_io_slv_0_r_ready == 4'b0110);
   assign when_AxiLiteCrossbar_l202_7 = (_zz_io_slv_0_r_ready == 4'b0111);
   assign when_AxiLiteCrossbar_l202_8 = (_zz_io_slv_0_r_ready == 4'b1000);
-  assign when_AxiLiteCrossbar_l202_9 = (_zz_io_slv_0_r_ready == 4'b1001);
   assign io_mst_r_valid = ((! _zz_io_mst_ar_ready) && (_zz_io_mst_r_valid || _zz_io_mst_r_valid_2));
   assign io_mst_r_payload_data = (_zz_io_mst_r_valid ? 32'hdeadbeef : _zz_io_mst_r_payload_data);
   assign io_mst_r_payload_resp = (_zz_io_mst_r_valid ? 2'b11 : _zz_io_mst_r_payload_resp);
@@ -6176,7 +5203,7 @@ module MmioDecoder (
       _zz_io_mst_b_valid <= 1'b0;
       _zz_io_slv_0_b_ready <= 4'b0000;
       _zz_io_mst_b_valid_1 <= 1'b0;
-      _zz_switch_MmioDecoder_l54 <= 32'h0;
+      _zz_switch_MmioDecoder_l53 <= 32'h0;
       _zz_io_slv_0_w_payload_data <= 32'h0;
       _zz_io_slv_0_w_payload_strb <= 4'b0000;
       _zz_when_AxiLiteCrossbar_l90 <= 1'b0;
@@ -6190,7 +5217,7 @@ module MmioDecoder (
     end else begin
       if(when_AxiLiteCrossbar_l53) begin
         if(io_mst_aw_valid) begin
-          _zz_switch_MmioDecoder_l54 <= io_mst_aw_payload_addr;
+          _zz_switch_MmioDecoder_l53 <= io_mst_aw_payload_addr;
           _zz_when_AxiLiteCrossbar_l90 <= 1'b1;
         end
         if(io_mst_w_valid) begin
@@ -6202,7 +5229,7 @@ module MmioDecoder (
       if(when_AxiLiteCrossbar_l90) begin
         _zz_io_slv_0_aw_valid <= 1'b1;
         _zz_io_slv_0_b_ready <= _zz_io_mst_b_valid_2;
-        _zz_io_mst_b_valid_1 <= (_zz_io_mst_b_valid_2 == 4'b1010);
+        _zz_io_mst_b_valid_1 <= (_zz_io_mst_b_valid_2 == 4'b1001);
         _zz_when_AxiLiteCrossbar_l90 <= 1'b0;
         _zz_when_AxiLiteCrossbar_l90_1 <= 1'b0;
       end
@@ -6217,7 +5244,7 @@ module MmioDecoder (
       end
       if(when_AxiLiteCrossbar_l159) begin
         _zz_io_slv_0_r_ready <= _zz_io_mst_r_valid_1;
-        _zz_io_mst_r_valid <= (_zz_io_mst_r_valid_1 == 4'b1010);
+        _zz_io_mst_r_valid <= (_zz_io_mst_r_valid_1 == 4'b1001);
         _zz_io_mst_ar_ready_2 <= 1'b1;
       end
       if(when_AxiLiteCrossbar_l179) begin
@@ -6235,7 +5262,7 @@ module MmioDecoder (
   always @(posedge clk) begin
     if(when_AxiLiteCrossbar_l90) begin
       _zz_io_slv_0_aw_valid_1 <= _zz_io_mst_b_valid_2;
-      _zz_io_slv_0_aw_payload_addr <= _zz_switch_MmioDecoder_l54_1;
+      _zz_io_slv_0_aw_payload_addr <= _zz_switch_MmioDecoder_l53_1;
       _zz_io_slv_0_w_payload_data_1 <= (_zz_when_AxiLiteCrossbar_l90_1 ? _zz_io_slv_0_w_payload_data : io_mst_w_payload_data);
       _zz_io_slv_0_w_payload_strb_1 <= (_zz_when_AxiLiteCrossbar_l90_1 ? _zz_io_slv_0_w_payload_strb : io_mst_w_payload_strb);
     end
@@ -7210,6 +6237,8 @@ module DmaController (
   input  wire [19:0]   io_timeoutCfg,
   output wire          io_timeoutError,
   input  wire          io_clearTimeoutError,
+  output wire          io_addrOverflowError,
+  input  wire          io_clearOverflowError,
   output wire          io_busy,
   output wire [3:0]    io_queueCnt,
   input  wire [5:0]    io_plluId,
@@ -7249,6 +6278,14 @@ module DmaController (
   reg        [31:0]   _zz_latchedDramAddr_4;
   wire       [19:0]   _zz_latchedL1Addr_1;
   wire       [19:0]   _zz_latchedL2Addr;
+  wire       [15:0]   _zz_when_DmaController_l575;
+  wire       [15:0]   _zz_when_DmaController_l575_1;
+  wire       [15:0]   _zz_when_DmaController_l575_2;
+  wire       [15:0]   _zz_when_DmaController_l575_3;
+  wire       [15:0]   _zz_when_DmaController_l575_4;
+  wire       [15:0]   _zz_when_DmaController_l575_5;
+  wire       [15:0]   _zz_when_DmaController_l575_6;
+  wire       [15:0]   _zz_when_DmaController_l575_7;
   wire       [31:0]   _zz_srcRowBase;
   wire       [31:0]   _zz_dramAddrReg_4;
   wire       [31:0]   _zz_srcRowBase_1;
@@ -7264,7 +6301,7 @@ module DmaController (
   reg        [31:0]   baseRegs_0;
   reg        [31:0]   baseRegs_1;
   reg        [31:0]   baseRegs_2;
-  wire                when_DmaController_l95;
+  wire                when_DmaController_l99;
   wire       [3:0]    _zz_2;
   reg        [2:0]    wrPtr;
   reg        [2:0]    rdPtr;
@@ -7275,6 +6312,7 @@ module DmaController (
   reg        [3:0]    state_3;
   reg        [19:0]   timeoutCounter;
   reg                 timeoutErrorReg;
+  reg                 addrOverflowReg;
   reg        [15:0]   curDesc_srcOffset;
   reg        [15:0]   curDesc_dstAddr;
   reg        [9:0]    curDesc_length;
@@ -7310,29 +6348,30 @@ module DmaController (
   reg        [6:0]    req2dNumRows;
   reg        [15:0]   req2dSrcOffset;
   reg        [15:0]   req2dDstAddr;
-  wire                when_DmaController_l223;
-  wire                when_DmaController_l238;
+  wire                when_DmaController_l354;
+  wire                when_DmaController_l369;
   wire       [31:0]   _zz_dramAddrReg;
   wire       [15:0]   _zz_l1AddrReg;
-  wire                when_DmaController_l263;
+  wire                when_DmaController_l394;
   wire       [31:0]   _zz_dramAddrReg_1;
-  wire                when_DmaController_l274;
+  wire                when_DmaController_l405;
   wire       [31:0]   _zz_latchedDramAddr;
-  wire                when_DmaController_l330;
-  wire                when_DmaController_l445;
-  wire                when_DmaController_l447;
-  wire                when_DmaController_l332;
-  wire                when_DmaController_l456;
-  wire                when_DmaController_l458;
-  wire                when_DmaController_l524;
-  wire                when_DmaController_l620;
-  wire                when_DmaController_l622;
-  wire                when_DmaController_l526;
-  wire                when_DmaController_l630;
-  wire                when_DmaController_l632;
-  wire                when_DmaController_l644;
+  wire                when_DmaController_l236;
+  wire                when_DmaController_l343;
+  wire                when_DmaController_l345;
+  wire                when_DmaController_l238;
+  wire                when_DmaController_l467;
+  wire                when_DmaController_l469;
+  wire                when_DmaController_l236_1;
+  wire                when_DmaController_l343_1;
+  wire                when_DmaController_l345_1;
+  wire                when_DmaController_l238_1;
+  wire                when_DmaController_l537;
+  wire                when_DmaController_l539;
+  wire                when_DmaController_l550;
+  reg                 when_DmaController_l575;
   wire                dequeueNow;
-  wire                when_DmaController_l697;
+  wire                when_DmaController_l630;
   `ifndef SYNTHESIS
   reg [111:0] state_3_string;
   `endif
@@ -7353,6 +6392,14 @@ module DmaController (
   assign _zz_latchedDramAddr_3 = (_zz_latchedDramAddr_4 + _zz_latchedDramAddr);
   assign _zz_latchedL1Addr_1 = ({4'd0,readData_srcOffset} <<< 3'd4);
   assign _zz_latchedL2Addr = ({4'd0,readData_dstAddr} <<< 3'd4);
+  assign _zz_when_DmaController_l575 = (dstRowBase + dstStrideReg);
+  assign _zz_when_DmaController_l575_1 = (_zz_when_DmaController_l575_2 + srcStrideReg);
+  assign _zz_when_DmaController_l575_2 = srcRowBase[15:0];
+  assign _zz_when_DmaController_l575_3 = srcRowBase[15:0];
+  assign _zz_when_DmaController_l575_4 = (dstRowBase + dstStrideReg);
+  assign _zz_when_DmaController_l575_5 = (_zz_when_DmaController_l575_6 + srcStrideReg);
+  assign _zz_when_DmaController_l575_6 = srcRowBase[15:0];
+  assign _zz_when_DmaController_l575_7 = srcRowBase[15:0];
   assign _zz_srcRowBase = {16'd0, srcStrideReg};
   assign _zz_dramAddrReg_4 = {16'd0, srcStrideReg};
   assign _zz_srcRowBase_1 = {16'd0, srcStrideReg};
@@ -7426,13 +6473,14 @@ module DmaController (
     end
   end
 
-  assign when_DmaController_l95 = (io_baseRegWr && (io_baseRegSel < 2'b11));
+  assign when_DmaController_l99 = (io_baseRegWr && (io_baseRegSel < 2'b11));
   assign _zz_2 = ({3'd0,1'b1} <<< io_baseRegSel);
   assign queueFull = (count == 4'b1000);
   assign queueEmpty = (count == 4'b0000);
   assign io_queueCnt = count;
   assign enqueue = (io_req && (! queueFull));
   assign io_timeoutError = timeoutErrorReg;
+  assign io_addrOverflowError = addrOverflowReg;
   assign _zz_readData_srcOffset = queue_spinal_port1;
   assign readData_srcOffset = _zz_readData_srcOffset[15 : 0];
   assign readData_dstAddr = _zz_readData_srcOffset[31 : 16];
@@ -7449,8 +6497,8 @@ module DmaController (
       DmaState_DISPATCH_SETUP : begin
       end
       DmaState_TRANSFER : begin
-        if(!when_DmaController_l330) begin
-          if(!when_DmaController_l332) begin
+        if(!when_DmaController_l236) begin
+          if(!when_DmaController_l238) begin
             case(curDesc_direction)
               2'b00 : begin
                 if(readPhase) begin
@@ -7475,8 +6523,8 @@ module DmaController (
       DmaState_SETUP_2D : begin
       end
       DmaState_ROW_TRANSFER : begin
-        if(!when_DmaController_l524) begin
-          if(!when_DmaController_l526) begin
+        if(!when_DmaController_l236_1) begin
+          if(!when_DmaController_l238_1) begin
             case(curDesc_direction)
               2'b00 : begin
                 if(readPhase) begin
@@ -7515,8 +6563,8 @@ module DmaController (
       DmaState_DISPATCH_SETUP : begin
       end
       DmaState_TRANSFER : begin
-        if(!when_DmaController_l330) begin
-          if(!when_DmaController_l332) begin
+        if(!when_DmaController_l236) begin
+          if(!when_DmaController_l238) begin
             case(curDesc_direction)
               2'b00 : begin
                 if(readPhase) begin
@@ -7541,8 +6589,8 @@ module DmaController (
       DmaState_SETUP_2D : begin
       end
       DmaState_ROW_TRANSFER : begin
-        if(!when_DmaController_l524) begin
-          if(!when_DmaController_l526) begin
+        if(!when_DmaController_l236_1) begin
+          if(!when_DmaController_l238_1) begin
             case(curDesc_direction)
               2'b00 : begin
                 if(readPhase) begin
@@ -7581,8 +6629,8 @@ module DmaController (
       DmaState_DISPATCH_SETUP : begin
       end
       DmaState_TRANSFER : begin
-        if(!when_DmaController_l330) begin
-          if(!when_DmaController_l332) begin
+        if(!when_DmaController_l236) begin
+          if(!when_DmaController_l238) begin
             case(curDesc_direction)
               2'b00 : begin
                 if(readPhase) begin
@@ -7607,8 +6655,8 @@ module DmaController (
       DmaState_SETUP_2D : begin
       end
       DmaState_ROW_TRANSFER : begin
-        if(!when_DmaController_l524) begin
-          if(!when_DmaController_l526) begin
+        if(!when_DmaController_l236_1) begin
+          if(!when_DmaController_l238_1) begin
             case(curDesc_direction)
               2'b00 : begin
                 if(readPhase) begin
@@ -7647,8 +6695,8 @@ module DmaController (
       DmaState_DISPATCH_SETUP : begin
       end
       DmaState_TRANSFER : begin
-        if(!when_DmaController_l330) begin
-          if(!when_DmaController_l332) begin
+        if(!when_DmaController_l236) begin
+          if(!when_DmaController_l238) begin
             case(curDesc_direction)
               2'b00 : begin
               end
@@ -7670,8 +6718,8 @@ module DmaController (
       DmaState_SETUP_2D : begin
       end
       DmaState_ROW_TRANSFER : begin
-        if(!when_DmaController_l524) begin
-          if(!when_DmaController_l526) begin
+        if(!when_DmaController_l236_1) begin
+          if(!when_DmaController_l238_1) begin
             case(curDesc_direction)
               2'b00 : begin
               end
@@ -7707,8 +6755,8 @@ module DmaController (
       DmaState_DISPATCH_SETUP : begin
       end
       DmaState_TRANSFER : begin
-        if(!when_DmaController_l330) begin
-          if(!when_DmaController_l332) begin
+        if(!when_DmaController_l236) begin
+          if(!when_DmaController_l238) begin
             case(curDesc_direction)
               2'b00 : begin
               end
@@ -7733,8 +6781,8 @@ module DmaController (
       DmaState_SETUP_2D : begin
       end
       DmaState_ROW_TRANSFER : begin
-        if(!when_DmaController_l524) begin
-          if(!when_DmaController_l526) begin
+        if(!when_DmaController_l236_1) begin
+          if(!when_DmaController_l238_1) begin
             case(curDesc_direction)
               2'b00 : begin
               end
@@ -7773,8 +6821,8 @@ module DmaController (
       DmaState_DISPATCH_SETUP : begin
       end
       DmaState_TRANSFER : begin
-        if(!when_DmaController_l330) begin
-          if(!when_DmaController_l332) begin
+        if(!when_DmaController_l236) begin
+          if(!when_DmaController_l238) begin
             case(curDesc_direction)
               2'b00 : begin
               end
@@ -7799,8 +6847,8 @@ module DmaController (
       DmaState_SETUP_2D : begin
       end
       DmaState_ROW_TRANSFER : begin
-        if(!when_DmaController_l524) begin
-          if(!when_DmaController_l526) begin
+        if(!when_DmaController_l236_1) begin
+          if(!when_DmaController_l238_1) begin
             case(curDesc_direction)
               2'b00 : begin
               end
@@ -7839,8 +6887,8 @@ module DmaController (
       DmaState_DISPATCH_SETUP : begin
       end
       DmaState_TRANSFER : begin
-        if(!when_DmaController_l330) begin
-          if(!when_DmaController_l332) begin
+        if(!when_DmaController_l236) begin
+          if(!when_DmaController_l238) begin
             case(curDesc_direction)
               2'b00 : begin
               end
@@ -7865,8 +6913,8 @@ module DmaController (
       DmaState_SETUP_2D : begin
       end
       DmaState_ROW_TRANSFER : begin
-        if(!when_DmaController_l524) begin
-          if(!when_DmaController_l526) begin
+        if(!when_DmaController_l236_1) begin
+          if(!when_DmaController_l238_1) begin
             case(curDesc_direction)
               2'b00 : begin
               end
@@ -7905,8 +6953,8 @@ module DmaController (
       DmaState_DISPATCH_SETUP : begin
       end
       DmaState_TRANSFER : begin
-        if(!when_DmaController_l330) begin
-          if(!when_DmaController_l332) begin
+        if(!when_DmaController_l236) begin
+          if(!when_DmaController_l238) begin
             case(curDesc_direction)
               2'b00 : begin
               end
@@ -7928,8 +6976,8 @@ module DmaController (
       DmaState_SETUP_2D : begin
       end
       DmaState_ROW_TRANSFER : begin
-        if(!when_DmaController_l524) begin
-          if(!when_DmaController_l526) begin
+        if(!when_DmaController_l236_1) begin
+          if(!when_DmaController_l238_1) begin
             case(curDesc_direction)
               2'b00 : begin
               end
@@ -7965,8 +7013,8 @@ module DmaController (
       DmaState_DISPATCH_SETUP : begin
       end
       DmaState_TRANSFER : begin
-        if(!when_DmaController_l330) begin
-          if(!when_DmaController_l332) begin
+        if(!when_DmaController_l236) begin
+          if(!when_DmaController_l238) begin
             case(curDesc_direction)
               2'b00 : begin
                 if(!readPhase) begin
@@ -7997,8 +7045,8 @@ module DmaController (
       DmaState_SETUP_2D : begin
       end
       DmaState_ROW_TRANSFER : begin
-        if(!when_DmaController_l524) begin
-          if(!when_DmaController_l526) begin
+        if(!when_DmaController_l236_1) begin
+          if(!when_DmaController_l238_1) begin
             case(curDesc_direction)
               2'b00 : begin
                 if(!readPhase) begin
@@ -8043,8 +7091,8 @@ module DmaController (
       DmaState_DISPATCH_SETUP : begin
       end
       DmaState_TRANSFER : begin
-        if(!when_DmaController_l330) begin
-          if(!when_DmaController_l332) begin
+        if(!when_DmaController_l236) begin
+          if(!when_DmaController_l238) begin
             case(curDesc_direction)
               2'b00 : begin
                 if(!readPhase) begin
@@ -8075,8 +7123,8 @@ module DmaController (
       DmaState_SETUP_2D : begin
       end
       DmaState_ROW_TRANSFER : begin
-        if(!when_DmaController_l524) begin
-          if(!when_DmaController_l526) begin
+        if(!when_DmaController_l236_1) begin
+          if(!when_DmaController_l238_1) begin
             case(curDesc_direction)
               2'b00 : begin
                 if(!readPhase) begin
@@ -8121,8 +7169,8 @@ module DmaController (
       DmaState_DISPATCH_SETUP : begin
       end
       DmaState_TRANSFER : begin
-        if(!when_DmaController_l330) begin
-          if(!when_DmaController_l332) begin
+        if(!when_DmaController_l236) begin
+          if(!when_DmaController_l238) begin
             case(curDesc_direction)
               2'b00 : begin
                 if(!readPhase) begin
@@ -8153,8 +7201,8 @@ module DmaController (
       DmaState_SETUP_2D : begin
       end
       DmaState_ROW_TRANSFER : begin
-        if(!when_DmaController_l524) begin
-          if(!when_DmaController_l526) begin
+        if(!when_DmaController_l236_1) begin
+          if(!when_DmaController_l238_1) begin
             case(curDesc_direction)
               2'b00 : begin
                 if(!readPhase) begin
@@ -8199,8 +7247,8 @@ module DmaController (
       DmaState_DISPATCH_SETUP : begin
       end
       DmaState_TRANSFER : begin
-        if(!when_DmaController_l330) begin
-          if(!when_DmaController_l332) begin
+        if(!when_DmaController_l236) begin
+          if(!when_DmaController_l238) begin
             case(curDesc_direction)
               2'b00 : begin
                 if(!readPhase) begin
@@ -8225,8 +7273,8 @@ module DmaController (
       DmaState_SETUP_2D : begin
       end
       DmaState_ROW_TRANSFER : begin
-        if(!when_DmaController_l524) begin
-          if(!when_DmaController_l526) begin
+        if(!when_DmaController_l236_1) begin
+          if(!when_DmaController_l238_1) begin
             case(curDesc_direction)
               2'b00 : begin
                 if(!readPhase) begin
@@ -8260,7 +7308,7 @@ module DmaController (
     io_done = 1'b0;
     case(state_3)
       DmaState_IDLE : begin
-        if(when_DmaController_l223) begin
+        if(when_DmaController_l354) begin
           io_done = 1'b1;
         end
       end
@@ -8286,29 +7334,46 @@ module DmaController (
     endcase
   end
 
-  assign when_DmaController_l223 = (io_waitDma && queueEmpty);
-  assign when_DmaController_l238 = (! queueEmpty);
+  assign when_DmaController_l354 = (io_waitDma && queueEmpty);
+  assign when_DmaController_l369 = (! queueEmpty);
   assign _zz_dramAddrReg = {12'd0, _zz__zz_dramAddrReg};
   assign _zz_l1AddrReg = _zz__zz_l1AddrReg[15:0];
-  assign when_DmaController_l263 = (readData_baseSel < 2'b11);
+  assign when_DmaController_l394 = (readData_baseSel < 2'b11);
   assign _zz_dramAddrReg_1 = {12'd0, _zz__zz_dramAddrReg_1};
-  assign when_DmaController_l274 = (readData_baseSel < 2'b11);
+  assign when_DmaController_l405 = (readData_baseSel < 2'b11);
   assign _zz_latchedDramAddr = {12'd0, _zz__zz_latchedDramAddr};
-  assign when_DmaController_l330 = (bytesRemaining == 14'h0);
-  assign when_DmaController_l445 = ((io_dramGrant || io_l2Grant) || io_l1Grant);
-  assign when_DmaController_l447 = ((io_timeoutCfg != 20'h0) && (timeoutCounter != 20'h0));
-  assign when_DmaController_l332 = ((io_timeoutCfg != 20'h0) && (timeoutCounter == 20'h0));
-  assign when_DmaController_l456 = (curDesc_direction == 2'b00);
-  assign when_DmaController_l458 = (curDesc_direction == 2'b10);
-  assign when_DmaController_l524 = (rowBytesLeft == 16'h0);
-  assign when_DmaController_l620 = ((io_dramGrant || io_l2Grant) || io_l1Grant);
-  assign when_DmaController_l622 = ((io_timeoutCfg != 20'h0) && (timeoutCounter != 20'h0));
-  assign when_DmaController_l526 = ((io_timeoutCfg != 20'h0) && (timeoutCounter == 20'h0));
-  assign when_DmaController_l630 = (curDesc_direction == 2'b00);
-  assign when_DmaController_l632 = (curDesc_direction == 2'b10);
-  assign when_DmaController_l644 = (rowsRemaining <= 7'h01);
+  assign when_DmaController_l236 = (bytesRemaining == 14'h0);
+  assign when_DmaController_l343 = ((io_dramGrant || io_l2Grant) || io_l1Grant);
+  assign when_DmaController_l345 = ((io_timeoutCfg != 20'h0) && (timeoutCounter != 20'h0));
+  assign when_DmaController_l238 = ((io_timeoutCfg != 20'h0) && (timeoutCounter == 20'h0));
+  assign when_DmaController_l467 = (curDesc_direction == 2'b00);
+  assign when_DmaController_l469 = (curDesc_direction == 2'b10);
+  assign when_DmaController_l236_1 = (rowBytesLeft == 16'h0);
+  assign when_DmaController_l343_1 = ((io_dramGrant || io_l2Grant) || io_l1Grant);
+  assign when_DmaController_l345_1 = ((io_timeoutCfg != 20'h0) && (timeoutCounter != 20'h0));
+  assign when_DmaController_l238_1 = ((io_timeoutCfg != 20'h0) && (timeoutCounter == 20'h0));
+  assign when_DmaController_l537 = (curDesc_direction == 2'b00);
+  assign when_DmaController_l539 = (curDesc_direction == 2'b10);
+  assign when_DmaController_l550 = (rowsRemaining <= 7'h01);
+  always @(*) begin
+    case(curDesc_direction)
+      2'b00 : begin
+        when_DmaController_l575 = (_zz_when_DmaController_l575 < dstRowBase);
+      end
+      2'b01 : begin
+        when_DmaController_l575 = (_zz_when_DmaController_l575_1 < _zz_when_DmaController_l575_3);
+      end
+      2'b10 : begin
+        when_DmaController_l575 = (_zz_when_DmaController_l575_4 < dstRowBase);
+      end
+      default : begin
+        when_DmaController_l575 = (_zz_when_DmaController_l575_5 < _zz_when_DmaController_l575_7);
+      end
+    endcase
+  end
+
   assign dequeueNow = (state_3 == DmaState_DISPATCH_SETUP);
-  assign when_DmaController_l697 = (enqueue && dequeueNow);
+  assign when_DmaController_l630 = (enqueue && dequeueNow);
   always @(posedge clk or posedge reset) begin
     if(reset) begin
       baseRegs_0 <= 32'h0;
@@ -8320,6 +7385,7 @@ module DmaController (
       state_3 <= DmaState_IDLE;
       timeoutCounter <= 20'h0;
       timeoutErrorReg <= 1'b0;
+      addrOverflowReg <= 1'b0;
       dramAddrReg <= 32'h0;
       l2AddrReg <= 23'h0;
       l1AddrReg <= 16'h0;
@@ -8345,7 +7411,7 @@ module DmaController (
       req2dSrcOffset <= 16'h0;
       req2dDstAddr <= 16'h0;
     end else begin
-      if(when_DmaController_l95) begin
+      if(when_DmaController_l99) begin
         if(_zz_2[0]) begin
           baseRegs_0 <= io_baseRegData;
         end
@@ -8362,6 +7428,9 @@ module DmaController (
       if(io_clearTimeoutError) begin
         timeoutErrorReg <= 1'b0;
       end
+      if(io_clearOverflowError) begin
+        addrOverflowReg <= 1'b0;
+      end
       if(enqueue) begin
         latchedDir <= io_direction;
         latchedBaseSel <= io_baseSel;
@@ -8377,7 +7446,7 @@ module DmaController (
             req2dDstAddr <= io_dstAddr;
             state_3 <= DmaState_SETUP_2D;
           end else begin
-            if(when_DmaController_l238) begin
+            if(when_DmaController_l369) begin
               state_3 <= DmaState_DISPATCH_READ;
             end
           end
@@ -8389,7 +7458,7 @@ module DmaController (
           rdPtr <= ((rdPtr == 3'b111) ? 3'b000 : _zz_rdPtr);
           case(readData_direction)
             2'b00 : begin
-              if(when_DmaController_l263) begin
+              if(when_DmaController_l394) begin
                 dramAddrReg <= (_zz_dramAddrReg_2 + _zz_dramAddrReg);
               end else begin
                 dramAddrReg <= _zz_dramAddrReg;
@@ -8398,7 +7467,7 @@ module DmaController (
             end
             2'b01 : begin
               l1AddrReg <= _zz_l1AddrReg_1[15:0];
-              if(when_DmaController_l274) begin
+              if(when_DmaController_l405) begin
                 dramAddrReg <= (_zz_dramAddrReg_3 + _zz_dramAddrReg_1);
               end else begin
                 dramAddrReg <= _zz_dramAddrReg_1;
@@ -8441,10 +7510,10 @@ module DmaController (
           state_3 <= DmaState_TRANSFER;
         end
         DmaState_TRANSFER : begin
-          if(when_DmaController_l330) begin
+          if(when_DmaController_l236) begin
             state_3 <= DmaState_DONE;
           end else begin
-            if(when_DmaController_l332) begin
+            if(when_DmaController_l238) begin
               timeoutErrorReg <= 1'b1;
               state_3 <= DmaState_DONE;
             end else begin
@@ -8506,10 +7575,10 @@ module DmaController (
                   end
                 end
               endcase
-              if(when_DmaController_l445) begin
+              if(when_DmaController_l343) begin
                 timeoutCounter <= io_timeoutCfg;
               end else begin
-                if(when_DmaController_l447) begin
+                if(when_DmaController_l345) begin
                   timeoutCounter <= (timeoutCounter - 20'h00001);
                 end
               end
@@ -8517,10 +7586,10 @@ module DmaController (
           end
         end
         DmaState_WAIT_DATA : begin
-          if(when_DmaController_l456) begin
+          if(when_DmaController_l467) begin
             readDataBuf <= io_dramRdData;
           end else begin
-            if(when_DmaController_l458) begin
+            if(when_DmaController_l469) begin
               readDataBuf <= io_l2RdData;
             end else begin
               readDataBuf <= io_l1RdData;
@@ -8566,10 +7635,10 @@ module DmaController (
           state_3 <= DmaState_ROW_TRANSFER;
         end
         DmaState_ROW_TRANSFER : begin
-          if(when_DmaController_l524) begin
+          if(when_DmaController_l236_1) begin
             state_3 <= DmaState_ROW_CHECK;
           end else begin
-            if(when_DmaController_l526) begin
+            if(when_DmaController_l238_1) begin
               timeoutErrorReg <= 1'b1;
               state_3 <= DmaState_DONE;
             end else begin
@@ -8631,10 +7700,10 @@ module DmaController (
                   end
                 end
               endcase
-              if(when_DmaController_l620) begin
+              if(when_DmaController_l343_1) begin
                 timeoutCounter <= io_timeoutCfg;
               end else begin
-                if(when_DmaController_l622) begin
+                if(when_DmaController_l345_1) begin
                   timeoutCounter <= (timeoutCounter - 20'h00001);
                 end
               end
@@ -8642,10 +7711,10 @@ module DmaController (
           end
         end
         DmaState_ROW_WAIT_DATA : begin
-          if(when_DmaController_l630) begin
+          if(when_DmaController_l537) begin
             readDataBuf <= io_dramRdData;
           end else begin
-            if(when_DmaController_l632) begin
+            if(when_DmaController_l539) begin
               readDataBuf <= io_l2RdData;
             end else begin
               readDataBuf <= io_l1RdData;
@@ -8655,46 +7724,51 @@ module DmaController (
           state_3 <= DmaState_ROW_TRANSFER;
         end
         DmaState_ROW_CHECK : begin
-          if(when_DmaController_l644) begin
+          if(when_DmaController_l550) begin
             state_3 <= DmaState_DONE;
           end else begin
-            rowsRemaining <= (rowsRemaining - 7'h01);
-            case(curDesc_direction)
-              2'b00 : begin
-                srcRowBase <= (srcRowBase + _zz_srcRowBase);
-                dstRowBase <= (dstRowBase + dstStrideReg);
-                dramAddrReg <= (srcRowBase + _zz_dramAddrReg_4);
-                l1AddrReg <= (dstRowBase + dstStrideReg);
-              end
-              2'b01 : begin
-                srcRowBase <= (srcRowBase + _zz_srcRowBase_1);
-                dstRowBase <= (dstRowBase + dstStrideReg);
-                l1AddrReg <= (_zz_l1AddrReg_3 + srcStrideReg);
-                dramAddrReg <= {16'd0, _zz_dramAddrReg_5};
-              end
-              2'b10 : begin
-                srcRowBase <= (srcRowBase + _zz_srcRowBase_2);
-                dstRowBase <= (dstRowBase + dstStrideReg);
-                l2AddrReg <= _zz_l2AddrReg_1[22:0];
-                l1AddrReg <= (dstRowBase + dstStrideReg);
-              end
-              default : begin
-                srcRowBase <= (srcRowBase + _zz_srcRowBase_3);
-                dstRowBase <= (dstRowBase + dstStrideReg);
-                l1AddrReg <= (_zz_l1AddrReg_4 + srcStrideReg);
-                l2AddrReg <= {7'd0, _zz_l2AddrReg_3};
-              end
-            endcase
-            rowBytesLeft <= rowLengthReg;
-            readPhase <= 1'b1;
-            state_3 <= DmaState_ROW_TRANSFER;
+            if(when_DmaController_l575) begin
+              addrOverflowReg <= 1'b1;
+              state_3 <= DmaState_DONE;
+            end else begin
+              rowsRemaining <= (rowsRemaining - 7'h01);
+              case(curDesc_direction)
+                2'b00 : begin
+                  srcRowBase <= (srcRowBase + _zz_srcRowBase);
+                  dstRowBase <= (dstRowBase + dstStrideReg);
+                  dramAddrReg <= (srcRowBase + _zz_dramAddrReg_4);
+                  l1AddrReg <= (dstRowBase + dstStrideReg);
+                end
+                2'b01 : begin
+                  srcRowBase <= (srcRowBase + _zz_srcRowBase_1);
+                  dstRowBase <= (dstRowBase + dstStrideReg);
+                  l1AddrReg <= (_zz_l1AddrReg_3 + srcStrideReg);
+                  dramAddrReg <= {16'd0, _zz_dramAddrReg_5};
+                end
+                2'b10 : begin
+                  srcRowBase <= (srcRowBase + _zz_srcRowBase_2);
+                  dstRowBase <= (dstRowBase + dstStrideReg);
+                  l2AddrReg <= _zz_l2AddrReg_1[22:0];
+                  l1AddrReg <= (dstRowBase + dstStrideReg);
+                end
+                default : begin
+                  srcRowBase <= (srcRowBase + _zz_srcRowBase_3);
+                  dstRowBase <= (dstRowBase + dstStrideReg);
+                  l1AddrReg <= (_zz_l1AddrReg_4 + srcStrideReg);
+                  l2AddrReg <= {7'd0, _zz_l2AddrReg_3};
+                end
+              endcase
+              rowBytesLeft <= rowLengthReg;
+              readPhase <= 1'b1;
+              state_3 <= DmaState_ROW_TRANSFER;
+            end
           end
         end
         default : begin
           state_3 <= DmaState_IDLE;
         end
       endcase
-      if(!when_DmaController_l697) begin
+      if(!when_DmaController_l630) begin
         if(enqueue) begin
           count <= (count + 4'b0001);
         end else begin

@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : InterruptCtrl
-// Git hash  : e9324379ed7995591df209689e3c463231fba93b
+// Git hash  : 9fc12ebb9825a41796d46ae8f0b59b80398afb2d
 
 `timescale 1ns/1ps
 
@@ -24,14 +24,14 @@ module InterruptCtrl (
   input  wire          io_axi_r_ready,
   output wire [31:0]   io_axi_r_payload_data,
   output wire [1:0]    io_axi_r_payload_resp,
-  input  wire [8:0]    io_sources,
+  input  wire [7:0]    io_sources,
   output wire          io_irq,
   input  wire          clk,
   input  wire          reset
 );
 
-  reg        [8:0]    pending;
-  reg        [8:0]    enable;
+  reg        [7:0]    pending;
+  reg        [7:0]    enable;
   wire                factory_readErrorFlag;
   wire                factory_writeErrorFlag;
   wire                factory_readHaltRequest;
@@ -75,9 +75,9 @@ module InterruptCtrl (
   wire       [7:0]    factory_readAddressMasked;
   wire       [7:0]    factory_writeAddressMasked;
   wire                factory_readOccur;
-  reg        [8:0]    clearReg;
+  reg        [7:0]    clearReg;
   wire                writeToClear;
-  wire       [8:0]    clearVal;
+  wire       [7:0]    clearVal;
 
   assign factory_readErrorFlag = 1'b0;
   assign factory_writeErrorFlag = 1'b0;
@@ -139,10 +139,10 @@ module InterruptCtrl (
     factory_readRsp_data = 32'h0;
     case(factory_readAddressMasked)
       8'h0 : begin
-        factory_readRsp_data[8 : 0] = pending;
+        factory_readRsp_data[7 : 0] = pending;
       end
       8'h04 : begin
-        factory_readRsp_data[8 : 0] = enable;
+        factory_readRsp_data[7 : 0] = enable;
       end
       default : begin
       end
@@ -153,15 +153,15 @@ module InterruptCtrl (
   assign factory_writeAddressMasked = (io_axi_aw_payload_addr & (~ 8'h03));
   assign factory_readOccur = (io_axi_r_valid && io_axi_r_ready);
   assign writeToClear = ((((io_axi_w_valid && io_axi_w_ready) && io_axi_aw_valid) && io_axi_aw_ready) && (io_axi_aw_payload_addr[7 : 2] == 6'h02));
-  assign clearVal = (writeToClear ? io_axi_w_payload_data[8 : 0] : 9'h0);
+  assign clearVal = (writeToClear ? io_axi_w_payload_data[7 : 0] : 8'h0);
   assign io_irq = (|(pending & enable));
   always @(posedge clk or posedge reset) begin
     if(reset) begin
-      pending <= 9'h0;
-      enable <= 9'h0;
+      pending <= 8'h0;
+      enable <= 8'h0;
       factory_writeJoinEvent_translated_haltWhen_rValid <= 1'b0;
       io_axi_ar_rValid <= 1'b0;
-      clearReg <= 9'h0;
+      clearReg <= 8'h0;
     end else begin
       if(factory_writeJoinEvent_translated_haltWhen_valid) begin
         factory_writeJoinEvent_translated_haltWhen_rValid <= 1'b1;
@@ -175,12 +175,12 @@ module InterruptCtrl (
       if(factory_readDataStage_fire) begin
         io_axi_ar_rValid <= 1'b0;
       end
-      clearReg <= 9'h0;
+      clearReg <= 8'h0;
       pending <= ((pending | io_sources) & (~ clearVal));
       case(factory_writeAddressMasked)
         8'h04 : begin
           if(factory_writeOccur) begin
-            enable <= io_axi_w_payload_data[8 : 0];
+            enable <= io_axi_w_payload_data[7 : 0];
           end
         end
         default : begin
