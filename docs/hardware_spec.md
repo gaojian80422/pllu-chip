@@ -157,8 +157,8 @@ opcode  助记符              语义
 
 === 控制流 (0x20-0x24) ===
 100000  LOOP_START imm      硬件循环: 计数=imm, 自动选最内层空闲LC(R13/R14/R15)
-                              注: imm应为正整数(0-16383), 负值行为未定义
-100001  LOOP_END   -        LC-1, 非零跳回LOOP_START. 三级嵌套.
+                              注: imm应为1-16383(正整数), imm=0时循环体执行1次(do-while语义)
+100001  LOOP_END   -        LC-1, 若>0跳回LOOP_START后一条指令, 否则出栈. 三级嵌套.
 100010  BRANCH_IF  src1,imm 条件跳转: if R[src1]!=0 then PC += sign_extend(imm)
 100011  BRANCH     imm      无条件跳转: PC += sign_extend(imm)
                               注: 分支目标自动环绕(wrap @ IRAM_DEPTH=256)

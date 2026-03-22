@@ -1,7 +1,7 @@
 {
   "pass": 28,
   "fail": 0,
-  "warn": 3,
+  "warn": 1,
   "details": [
     {
       "status": "pass",
@@ -51,17 +51,7 @@
     {
       "status": "pass",
       "category": "mmio",
-      "msg": "Spec 中共提取 46 个寄存器定义"
-    },
-    {
-      "status": "warn",
-      "category": "mmio",
-      "msg": "Spec 内部矛盾: §5 TIMER_COUNT 标注 @500MHz, 但 §7 定时器在 clk_io(125MHz) 域"
-    },
-    {
-      "status": "warn",
-      "category": "mmio",
-      "msg": "RTL TempAlert 有 TEMP_THRESHOLD 寄存器(+0x38), 但 spec §5 未定义"
+      "msg": "Spec 中共提取 47 个寄存器定义"
     },
     {
       "status": "pass",
