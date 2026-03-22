@@ -153,7 +153,7 @@ opcode  助记符              语义
 011101  WAIT_MSG   imm      等待消息: 匹配类型imm[2:0] (无超时, RISC-V watchdog兜底)
 011110  BARRIER    imm      全局/分组barrier: imm=0用全局mask
 011111  SEND_MSG   src1,src2,imm  发消息: 目标PLLU=imm[5:0], 类型=imm[8:6],
-                              数据L1起始=R[src1]×16, 长度=R[src2]×16 (最大256B)
+                              数据L1起始=R[src1]×16, 长度=R[src2]×16 (最大240B, header length 4-bit限R[src2]≤15)
 
 === 控制流 (0x20-0x24) ===
 100000  LOOP_START imm      硬件循环: 计数=imm, 自动选最内层空闲LC(R13/R14/R15)

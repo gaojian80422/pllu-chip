@@ -135,7 +135,7 @@ class MessageUnit:
         msg = Message(
             msg_type=msg_type,
             src_id=self.pllu_id,
-            length=(length + 15) // 16,  # 向上取整到16B单位
+            length=min((length + 15) // 16, 15),  # 向上取整到16B单位, clamp到4-bit最大值15
             payload=payload,
             target_id=target_id,
         )
