@@ -2,15 +2,14 @@
 
 ## 当前状态
 
-**Phase 5 Step 5.1-5.7 完成** — 端到端推理+模型机制深度验证, 1123 sim tests PASS + 29 skipped(RTL-only)
+**Phase 7 Step 7.1-7.4 完成** — 固件协同+压力测试深度验证, 1161 sim tests PASS + 29 skipped(RTL-only)
 
-前置完成: Phase 0.5 + Phase 1-4 深度验证 + Phase 5.1-5.7 + 367 RTL + 12 BMC
+前置完成: Phase 0.5 + Phase 1-5 深度验证 + Phase 6-7 + 367 RTL + 12 BMC
 
 ## 下一步
 
 深度验证计划执行:
-- Phase 6: RISC-V固件协同(3 Step)
-- Phase 7-12: 压力→形式→Debug→基础设施→物理预估→DFT
+- Phase 8-12: 形式→Debug→基础设施→物理预估→DFT
 - Phase 0: 编译器(MLIR，独立头脑风暴中)
 
 ## 待解决问题
@@ -23,6 +22,7 @@
 
 ## 已完成
 
+- Phase 6 Step 6.1-6.3 + Phase 7 Step 7.1-7.4: 固件协同+压力测试, +38 tests(固件协同17+压力测试21), boot-config-infer全路径+MMIO寄存器读写一致/只读约束/运行时更新+barrier广播同步+参数表高地址寄存器算术+FIFO满反压stall+DMA洪水100次+全模块同时负载+10000+周期长运行+反压链路MAC→VEC→LUT→Reduce+数据模式全0/全1/Walking-one/Checkerboard/负值/FP16max+反馈mux全16路由+L1双缓冲MAC-DMA隔离
 - Phase 5 Step 5.4-5.7: 模型机制深度验证, +15 tests(GQA KV写入3+32层循环4+RoPE预计算3+模型切换3+综合2), GQA仅mod4写入+DMA计数监控+地址递增, 32次LOOP_START/END+参数表LOAD_L1+状态隔离+逐层对比, RoPE表L2加载+偏移计算+bit-exact DMA, 模型清理+权重热替换+冷启动一致性
 - Phase 5 Step 5.1-5.3: 端到端推理深度验证, +14 tests(单层精度7+多层3+多token4), 单层cosine>0.99, 4层>0.97, 8层>0.95, W4A4/FP16模式, 多配置(hidden_dim 32/64/128, num_heads 2/4/8), 10token连续生成, prefill→decode切换, logits DMA→L2验证
 - MLIR编译器设计: 全栈MLIR方案(PlluHigh+PlluLow), 15 Pass, GGUF/ONNX/PyTorch三路径, 2轮spec review通过
