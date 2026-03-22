@@ -293,3 +293,132 @@ def test_fp16_step_by_step_accumulation():
     mac.configure(0b00010)  # FP16, 清零, RAW
     result = mac.compute(w.reshape(1, 8, 8), a.reshape(1, 8), k_count=1)
     np.testing.assert_array_equal(result, expected)
+
+
+# === T01-T03, T10, T12: FP16 特殊值测试 ===
+
+def test_fp16_nan_propagation(mac):
+    """T01: NaN输入→输出NaN, 验证NaN在FP16 MAC中正确传播"""
+    mac.configure(0b00010)  # FP16, 清零, RAW
+    w = np.ones((1, 8, 8), dtype=np.float16)
+    a = np.zeros((1, 8), dtype=np.float16)
+    a[0, 0] = np.float16('nan')
+    result = mac.compute(w, a, k_count=1)
+    # 第一列所有行都乘以NaN, 累加后应全NaN
+    for i in range(8):
+        assert np.isnan(result[i]), f"row {i}: 期望NaN, 实际 {result[i]}"
+
+
+def test_fp16_inf_times_zero(mac):
+    """T02: Inf×0→NaN传播, IEEE 754规定 Inf*0 = NaN"""
+    mac.configure(0b00010)  # FP16, 清零, RAW
+    w = np.zeros((1, 8, 8), dtype=np.float16)
+    # 第一列权重=Inf, 激活第一个=0
+    w[0, :, 0] = np.float16('inf')
+    a = np.zeros((1, 8), dtype=np.float16)
+    # Inf * 0 = NaN, 再加上其他0项 -> NaN
+    result = mac.compute(w, a, k_count=1)
+    for i in range(8):
+        assert np.isnan(result[i]), f"row {i}: Inf*0应产生NaN, 实际 {result[i]}"
+
+
+def test_dequant_scale_special_values(mac):
+    """T03: dequant scale为0/Inf/NaN时的行为"""
+    # scale=0 → 输出应全0
+    mac2 = MacArray()
+    mac2.configure(0b10000)  # W4A4 + DEQUANT
+    mac2.set_scales(np.zeros(8, dtype=np.float16))
+    w_int = np.ones((1, 8, 8), dtype=np.int8)
+    a_int = np.ones((1, 8), dtype=np.int8)
+    result = mac2.compute(w_int, a_int, k_count=1)
+    np.testing.assert_array_equal(result, np.zeros(8, dtype=np.float16))
+
+    # scale=Inf → 输出应为Inf (非零累加值 × Inf)
+    mac3 = MacArray()
+    mac3.configure(0b10000)  # W4A4 + DEQUANT
+    mac3.set_scales(np.full(8, np.float16('inf')))
+    result = mac3.compute(w_int, a_int, k_count=1)
+    for v in result:
+        assert np.isinf(v), f"scale=Inf时期望Inf, 实际 {v}"
+
+    # scale=NaN → 输出应为NaN
+    mac4 = MacArray()
+    mac4.configure(0b10000)  # W4A4 + DEQUANT
+    mac4.set_scales(np.full(8, np.float16('nan')))
+    result = mac4.compute(w_int, a_int, k_count=1)
+    for v in result:
+        assert np.isnan(v), f"scale=NaN时期望NaN, 实际 {v}"
+
+
+def test_w4a4_int32_accumulate_overflow(mac):
+    """T10: 127轮×极值INT32累加, 验证INT32不溢出"""
+    # 极值: -8 * -8 * 8 = 512/轮, 127轮 = 65024, 仍在INT32范围内
+    w = np.full((1, 8, 8), -8, dtype=np.int8)
+    a = np.full((1, 8), -8, dtype=np.int8)
+    # 先清零
+    mac.configure(0b00000)  # 清零
+    mac.compute(np.zeros((1, 8, 8), dtype=np.int8),
+                np.zeros((1, 8), dtype=np.int8), k_count=1)
+    # 续累加127轮
+    mac.configure(0b00100)  # 续累加
+    for _ in range(127):
+        mac.compute(w, a, k_count=1)
+    result = mac.accum.copy()
+    expected = 512 * 127  # = 65024
+    np.testing.assert_array_equal(result, np.full(8, expected, dtype=np.int32))
+
+
+def test_dequant_denormal_output(mac):
+    """T12: denormal scale下dequant输出精度, 验证极小scale值"""
+    mac.configure(0b10000)  # W4A4 + DEQUANT
+    # FP16 最小正规数 ≈ 6.1e-5, 使用denormal scale ≈ 6e-8
+    denormal_scale = np.float16(6e-8)
+    mac.set_scales(np.full(8, denormal_scale, dtype=np.float16))
+    w = np.eye(8, dtype=np.int8).reshape(1, 8, 8)
+    a = np.ones((1, 8), dtype=np.int8)
+    result = mac.compute(w, a, k_count=1)
+    # INT32累加=1, dequant = 1 * denormal → 应为denormal值
+    expected = (np.ones(8, dtype=np.float32) * float(denormal_scale)).astype(np.float16)
+    np.testing.assert_array_equal(result, expected)
+
+
+# === T82(T77): 随机矩阵三精度20轮 ===
+
+def test_random_matrix_3modes_20rounds(mac):
+    """T82: 随机矩阵在W4A4/W4A8/FP16三种模式下20轮验证"""
+    rng = np.random.default_rng(2026)
+    for round_idx in range(20):
+        k = rng.integers(1, 5)
+        # W4A4
+        mac.configure(0b00000)
+        w = rng.integers(-8, 8, size=(k, 8, 8), dtype=np.int8)
+        a = rng.integers(-8, 8, size=(k, 8), dtype=np.int8)
+        result = mac.compute(w, a, k_count=k)
+        ref = np.zeros(8, dtype=np.int32)
+        for i in range(k):
+            ref += w[i].astype(np.int32) @ a[i].astype(np.int32)
+        np.testing.assert_array_equal(result, ref,
+                                      err_msg=f"W4A4 round {round_idx} failed")
+
+        # W4A8
+        mac.configure(0b00001)
+        a8 = rng.integers(-128, 128, size=(k, 8), dtype=np.int8)
+        result = mac.compute(w, a8, k_count=k)
+        ref = np.zeros(8, dtype=np.int32)
+        for i in range(k):
+            ref += w[i].astype(np.int32) @ a8[i].astype(np.int32)
+        np.testing.assert_array_equal(result, ref,
+                                      err_msg=f"W4A8 round {round_idx} failed")
+
+        # FP16
+        mac.configure(0b00010)
+        wf = (rng.standard_normal((k, 8, 8)) * 0.5).astype(np.float16)
+        af = (rng.standard_normal((k, 8)) * 0.5).astype(np.float16)
+        result = mac.compute(wf, af, k_count=k)
+        ref_fp = np.zeros(8, dtype=np.float16)
+        for ki in range(k):
+            for j in range(8):
+                prod = (wf[ki][:, j] * np.float16(af[ki][j])).astype(np.float16)
+                ref_fp = (ref_fp + prod).astype(np.float16)
+        np.testing.assert_array_equal(result, ref_fp,
+                                      err_msg=f"FP16 round {round_idx} failed")

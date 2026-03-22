@@ -442,3 +442,32 @@ class TestLayerNorm:
             rtol=5e-2, atol=5e-3,
             err_msg="非平凡 gamma/beta LayerNorm 偏差过大"
         )
+
+
+# === T74: 常数输入 variance≈0 ===
+
+def test_layernorm_constant_input():
+    """T74: 常数输入 — variance≈0, LayerNorm不应产生NaN/Inf"""
+    eps = np.float32(1e-5)
+
+    # 全部元素相同 → mean = c, var = 0
+    # (x - mean) = 0, 0 / sqrt(0 + eps) = 0 → output = beta
+    constant_val = np.float16(3.14)
+    x = np.full(TOTAL_DIM, constant_val, dtype=np.float16)
+    gamma = np.ones(TOTAL_DIM, dtype=np.float16)
+    beta = np.full(TOTAL_DIM, np.float16(0.5), dtype=np.float16)
+
+    ref = numpy_layernorm(x, gamma, beta, eps)
+
+    # 验证: 输出应全为beta值
+    assert np.all(np.isfinite(ref)), f"常数输入LayerNorm输出含NaN/Inf: {ref}"
+    np.testing.assert_allclose(ref.astype(float), beta.astype(float),
+                               atol=0.01,
+                               err_msg="常数输入: (x-mean)=0, 归一化后应=0, 输出应=beta")
+
+    # 更极端: 全零输入
+    x_zero = np.zeros(TOTAL_DIM, dtype=np.float16)
+    ref_zero = numpy_layernorm(x_zero, gamma, beta, eps)
+    assert np.all(np.isfinite(ref_zero)), "全零输入LayerNorm输出含NaN/Inf"
+    np.testing.assert_allclose(ref_zero.astype(float), beta.astype(float),
+                               atol=0.01)

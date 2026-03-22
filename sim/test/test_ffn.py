@@ -517,3 +517,35 @@ class TestFFN:
             rtol=0.15, atol=0.1,
             err_msg="FFN 端到端结果偏差过大"
         )
+
+
+# === T73: 全零输入 ===
+
+def test_ffn_all_zero_input():
+    """T73: FFN全零输入 — gate/up MAC输出全零, SiLU(0)=0, hidden全零"""
+    rng = np.random.default_rng(2026)
+
+    x = np.zeros(INPUT_DIM, dtype=np.float16)
+
+    # 随机权重
+    w_gate = (rng.standard_normal((ELEMS_PER_PLLU, INPUT_DIM)) * 0.3).astype(np.float16)
+    w_up = (rng.standard_normal((ELEMS_PER_PLLU, INPUT_DIM)) * 0.3).astype(np.float16)
+
+    # gate = W_gate @ 0 = 0, up = W_up @ 0 = 0
+    gate = (w_gate.astype(np.float32) @ x.astype(np.float32)).astype(np.float16)
+    np.testing.assert_array_equal(gate, np.zeros(ELEMS_PER_PLLU, dtype=np.float16),
+                                  err_msg="W_gate @ 0 应全零")
+
+    up = (w_up.astype(np.float32) @ x.astype(np.float32)).astype(np.float16)
+    np.testing.assert_array_equal(up, np.zeros(ELEMS_PER_PLLU, dtype=np.float16),
+                                  err_msg="W_up @ 0 应全零")
+
+    # silu(0) = 0
+    gate_act = numpy_silu(gate)
+    np.testing.assert_array_equal(gate_act, np.zeros(ELEMS_PER_PLLU, dtype=np.float16),
+                                  err_msg="SiLU(0) 应为0")
+
+    # hidden = silu(gate) * up = 0 * 0 = 0
+    hidden = (gate_act.astype(np.float32) * up.astype(np.float32)).astype(np.float16)
+    np.testing.assert_array_equal(hidden, np.zeros(ELEMS_PER_PLLU, dtype=np.float16),
+                                  err_msg="全零输入FFN hidden应全零")

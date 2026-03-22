@@ -931,3 +931,85 @@ def test_multi_layer_param_table():
                 f"got 0x{stored:04X}, expected 0x{expected:04X}"
             )
         assert pllu.sequencer.regs[13] == 0
+
+
+# === T70: 随机权重10轮 cosine>0.99 ===
+
+def test_transformer_random_weights_10rounds():
+    """T70: 随机权重Transformer层10轮, 每轮cosine>0.99"""
+    for round_idx in range(10):
+        rng = np.random.default_rng(2026 + round_idx)
+        tile = Tile(rows=2, cols=2, dram_size=64 * 1024)
+
+        x = (rng.standard_normal(HIDDEN_DIM) * 0.3).astype(np.float16)
+
+        # 每PLLU的FFN权重 (简化为单阶段FFN)
+        all_w_gate = [(rng.standard_normal((ELEMS_PER_PLLU, ELEMS_PER_PLLU)) * 0.2).astype(np.float16)
+                      for _ in range(NUM_PLLUS)]
+        all_w_up = [(rng.standard_normal((ELEMS_PER_PLLU, ELEMS_PER_PLLU)) * 0.2).astype(np.float16)
+                    for _ in range(NUM_PLLUS)]
+
+        # SiLU LUT
+        silu_table, lut_xmin, lut_xmax = make_silu_table(256)
+        lut_header = np.array([lut_xmin, lut_xmax], dtype=np.float16).tobytes()
+        lut_data = lut_header + silu_table.tobytes()
+
+        # NumPy参考: 每PLLU独立 gate/up MAC + SiLU + MUL
+        ref_chunks = []
+        for i in range(NUM_PLLUS):
+            chunk = x[i * ELEMS_PER_PLLU:(i + 1) * ELEMS_PER_PLLU]
+            gate = (all_w_gate[i].astype(np.float32) @ chunk.astype(np.float32)).astype(np.float16)
+            up = (all_w_up[i].astype(np.float32) @ chunk.astype(np.float32)).astype(np.float16)
+            gate_act = numpy_silu(gate)
+            hidden = (gate_act.astype(np.float32) * up.astype(np.float32)).astype(np.float16)
+            ref_chunks.append(hidden)
+        ref = np.concatenate(ref_chunks)
+
+        # 仿真: 每PLLU 的gate/up MAC + SiLU + MUL
+        WGATE, WUP, INP1, INP2 = 10, 18, 26, 27
+        GATE_OUT, ZERO, LUT_SLOT, HIDDEN_OUT = 28, 29, 30, 56
+
+        for i, pllu in enumerate(tile.pllus):
+            chunk = x[i * ELEMS_PER_PLLU:(i + 1) * ELEMS_PER_PLLU]
+            pllu.l1.write_block(WGATE * 16, all_w_gate[i].tobytes(), is_dma=True)
+            pllu.l1.write_block(WUP * 16, all_w_up[i].tobytes(), is_dma=True)
+            pllu.l1.write_block(INP1 * 16, chunk.tobytes(), is_dma=True)
+            pllu.l1.write_block(INP2 * 16, chunk.tobytes(), is_dma=True)
+            pllu.l1.write_block(ZERO * 16, np.zeros(ELEMS_PER_PLLU, dtype=np.float16).tobytes(), is_dma=True)
+            pllu.l1.write_block(LUT_SLOT * 16, lut_data, is_dma=True)
+
+        prog = [
+            encode(Instruction(Opcode.SWAP_BUFFER)),
+            encode(Instruction(Opcode.MAC_CONFIG, imm=0b00010)),
+            encode(Instruction(Opcode.LOAD_IMM, dst=3, imm=WGATE)),
+            encode(Instruction(Opcode.LOAD_IMM, dst=4, imm=INP1)),
+            encode(Instruction(Opcode.MAC_START, src1=3, src2=4, imm=1)),
+            encode(Instruction(Opcode.LOAD_IMM, dst=5, imm=GATE_OUT)),
+            encode(Instruction(Opcode.LOAD_IMM, dst=6, imm=ZERO)),
+            encode(Instruction(Opcode.VEC_OP, dst=5, src1=4, src2=6, imm=0)),
+            encode(Instruction(Opcode.LOAD_IMM, dst=7, imm=WUP)),
+            encode(Instruction(Opcode.LOAD_IMM, dst=8, imm=INP2)),
+            encode(Instruction(Opcode.MAC_START, src1=7, src2=8, imm=1)),
+            encode(Instruction(Opcode.LOAD_IMM, dst=9, imm=LUT_SLOT)),
+            encode(Instruction(Opcode.SET_LUT, src1=9, imm=256)),
+            encode(Instruction(Opcode.LOAD_IMM, dst=10, imm=GATE_OUT)),
+            encode(Instruction(Opcode.LUT_EXEC, dst=10, src1=5, imm=8)),
+            encode(Instruction(Opcode.LOAD_IMM, dst=11, imm=HIDDEN_OUT)),
+            encode(Instruction(Opcode.VEC_OP, dst=11, src1=10, src2=8, imm=2)),
+            encode(Instruction(Opcode.HALT)),
+        ]
+
+        tile.load_program(prog)
+        tile.write_pllu_ids()
+        tile.barrier.set_barrier_mask(0)
+        tile.run(max_cycles=100_000)
+
+        results = []
+        for i in range(NUM_PLLUS):
+            out_bytes = tile.pllus[i].l1.read_block(HIDDEN_OUT * 16, 16)
+            results.append(np.frombuffer(out_bytes, dtype=np.float16).copy())
+        sim_result = np.concatenate(results)
+
+        sim = cosine_similarity(sim_result, ref)
+        assert sim > 0.99, (
+            f"round {round_idx}: cosine_sim={sim:.4f} < 0.99")

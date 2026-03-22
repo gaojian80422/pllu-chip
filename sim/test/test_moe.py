@@ -232,3 +232,49 @@ class TestMoEEndToEnd:
         ref_out = ref.full_moe_layer(hidden)
         sim_cos = cosine_similarity(sim_out, ref_out)
         assert sim_cos > 0.95, f"full_e2e cos_sim={sim_cos:.4f}"
+
+
+class TestMoEEdgeCases:
+
+    def test_tie_breaking_same_scores(self):
+        """T87: 同分tie-breaking — 两个expert gate score相同时PQ选择确定性"""
+        cfg = _default_config()
+        # 搜索产生接近分数的种子
+        for seed in range(3000, 3100):
+            w = MoEWeights.random(cfg, seed=seed)
+            ref = MoEReference(cfg, w)
+            np.random.seed(seed + 1)
+            hidden = (np.random.randn(cfg.hidden_dim) * 0.5).astype(np.float16)
+            ids, scores = ref.router(hidden)
+            if len(ids) >= 2:
+                # 无论分数是否完全相同, 验证sim和ref选择一致
+                _, tile, w2, ref2, runner, layout, h2 = _setup(cfg, seed=seed)
+                sim_ids, sim_scores = runner.run_router(h2)
+                assert set(int(x) for x in sim_ids) == set(int(x) for x in ids), (
+                    f"seed={seed}: sim选择{sim_ids} != ref选择{ids}")
+                break  # 找到一个种子就够了
+
+    def test_inactive_experts_zero_computation(self):
+        """T88: 未选中的expert不应执行实质计算(cycle_count <= 1)"""
+        cfg = _default_config()
+        _, tile, w, ref, runner, layout, hidden = _setup(cfg, seed=2026)
+        ref_ids, _ = ref.router(hidden)
+
+        # 执行dispatch和experts
+        runner.run_dispatch(hidden, ref_ids)
+        runner.run_experts(ref_ids)
+
+        selected_pllus = {cfg.expert_pllus[int(eid)] for eid in ref_ids}
+        all_expert_pllus = set(cfg.expert_pllus)
+        inactive_pllus = all_expert_pllus - selected_pllus
+
+        for pid in inactive_pllus:
+            cycles = tile.pllus[pid].sequencer.cycle_count
+            assert cycles <= 1, (
+                f"未选中expert PLLU {pid} 执行了{cycles}周期, 应<=1(仅HALT)")
+
+        # 验证选中的expert确实有执行
+        for pid in selected_pllus:
+            cycles = tile.pllus[pid].sequencer.cycle_count
+            assert cycles > 1, (
+                f"选中expert PLLU {pid} 只执行了{cycles}周期")

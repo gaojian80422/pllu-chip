@@ -323,3 +323,33 @@ def test_assemble_invalid_register():
 def test_assemble_imm_out_of_range():
     with pytest.raises(ValueError):
         assemble_line("LOAD_IMM R1, 99999")
+
+
+# === T80: 随机编解码1000轮 ===
+
+def test_random_encode_decode_1000rounds():
+    """T80: 随机生成指令字段, encode→decode往返1000轮"""
+    import random
+    rng = random.Random(2026)
+    all_opcodes = list(Opcode)
+
+    for _ in range(1000):
+        op = rng.choice(all_opcodes)
+        dst = rng.randint(0, 15)
+        src1 = rng.randint(0, 15)
+        src2 = rng.randint(0, 15)
+        imm = rng.randint(0, 0x3FFF)
+
+        inst = Instruction(opcode=op, dst=dst, src1=src1, src2=src2, imm=imm)
+        word = encode(inst)
+        decoded = decode(word)
+
+        assert decoded == inst, (
+            f"往返失败: {op.name} dst={dst} src1={src1} src2={src2} imm={imm}\n"
+            f"  encoded=0x{word:08X}, decoded={decoded}"
+        )
+
+        # 验证编码后再编码一致
+        assert encode(decoded) == word, (
+            f"double encode不一致: {op.name}"
+        )

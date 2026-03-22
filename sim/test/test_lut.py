@@ -218,3 +218,93 @@ def test_large_batch(lut):
     result = lut.lookup(inputs)
     assert result.shape == (1000,)
     assert result.dtype == np.float16
+
+
+# === T06: NaN/Inf输入clamp行为 ===
+
+def test_lut_nan_inf_input(lut):
+    """T06: LUT对NaN和Inf输入的clamp行为"""
+    table, x_min, x_max = make_sigmoid_table()
+    lut.load_table(table, x_min, x_max)
+
+    # Inf输入: 应被clamp到range_max, sigmoid(12) ≈ 1.0
+    result = lut.lookup(np.array([np.float16('inf')], dtype=np.float16))
+    assert np.isfinite(result[0]), f"Inf输入应产生有限输出, 实际 {result[0]}"
+    assert float(result[0]) > 0.9, f"sigmoid(+inf) clamp后应≈1.0, 实际 {result[0]}"
+
+    # -Inf输入: 应被clamp到range_min, sigmoid(-12) ≈ 0.0
+    result = lut.lookup(np.array([np.float16('-inf')], dtype=np.float16))
+    assert np.isfinite(result[0]), f"-Inf输入应产生有限输出, 实际 {result[0]}"
+    assert float(result[0]) < 0.1, f"sigmoid(-inf) clamp后应≈0.0, 实际 {result[0]}"
+
+    # NaN输入: numpy clip行为 — NaN经过clip后仍可能是NaN
+    result = lut.lookup(np.array([np.float16('nan')], dtype=np.float16))
+    # NaN通过np.clip在不同numpy版本行为不同, 只验证不崩溃
+    assert result.shape == (1,)
+
+
+# === T84(T79): 6函数随机100轮精度 ===
+
+def test_lut_6functions_random_100rounds(lut):
+    """T84: 6种LUT函数随机输入100轮精度验证"""
+    from scipy.special import erf
+
+    rng = np.random.default_rng(2026)
+
+    funcs = [
+        ("gelu", make_gelu_table,
+         lambda x: (0.5 * x * (1.0 + erf(x / np.sqrt(2.0)))),
+         (-6, 6), 0.02),
+        ("silu", make_silu_table,
+         lambda x: x / (1.0 + np.exp(-x)),
+         (-10, 10), 0.05),
+        ("sigmoid", make_sigmoid_table,
+         lambda x: 1.0 / (1.0 + np.exp(-x)),
+         (-10, 10), 0.01),
+        ("exp", make_exp_table,
+         lambda x: np.clip(np.exp(x), 0, 65504),
+         (-10, 10), None),  # 用相对误差
+        ("tanh", make_tanh_table,
+         lambda x: np.tanh(x),
+         (-3.5, 3.5), 0.01),
+        ("reciprocal", make_reciprocal_table,
+         None,  # 特殊处理
+         None, None),
+    ]
+
+    for round_idx in range(100):
+        for name, make_fn, ref_fn, x_range, atol in funcs:
+            table, xmin, xmax = make_fn()
+            lut.load_table(table, xmin, xmax)
+
+            if name == "reciprocal":
+                # log10域输入
+                x_lin = rng.uniform(0.01, 100, size=8)
+                x_input = np.log10(x_lin).astype(np.float16)
+                result = lut.lookup(x_input)
+                expected = (1.0 / x_lin).astype(np.float16)
+                for i in range(8):
+                    if float(expected[i]) != 0:
+                        rel = abs(float(result[i]) - float(expected[i])) / abs(float(expected[i]))
+                        assert rel < 0.2, (
+                            f"round {round_idx} reciprocal({x_lin[i]:.3f}) "
+                            f"rel_err={rel:.3f}")
+            elif name == "exp":
+                x = rng.uniform(x_range[0], x_range[1], size=8).astype(np.float16)
+                result = lut.lookup(x)
+                expected = ref_fn(x.astype(np.float64)).astype(np.float16)
+                mask = expected > 0
+                if np.any(mask):
+                    rel_err = np.abs(
+                        (result[mask].astype(np.float64) - expected[mask].astype(np.float64))
+                        / expected[mask].astype(np.float64))
+                    assert np.max(rel_err) < 0.1, (
+                        f"round {round_idx} exp max_rel_err={np.max(rel_err):.4f}")
+            else:
+                x = rng.uniform(x_range[0], x_range[1], size=8).astype(np.float16)
+                result = lut.lookup(x)
+                expected = ref_fn(x.astype(np.float64)).astype(np.float16)
+                max_err = np.max(np.abs(
+                    result.astype(np.float64) - expected.astype(np.float64)))
+                assert max_err < atol, (
+                    f"round {round_idx} {name} max_err={max_err:.6f} > {atol}")

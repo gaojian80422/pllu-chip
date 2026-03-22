@@ -329,3 +329,139 @@ def test_lane_mask_8bit():
     result = vec_execute(VecOp.ADD, a, b, lane_mask=0xF0)
     expected = np.array([0, 0, 0, 0, 3, 3, 3, 3], dtype=np.float16)
     np.testing.assert_array_equal(result, expected)
+
+
+# === T04: Inf传播 ===
+
+def test_vec_inf_propagation():
+    """T04: ADD/MUL中Inf的传播行为"""
+    inf = np.float16('inf')
+    ninf = np.float16('-inf')
+
+    # ADD: x + inf = inf
+    a = _fp16([1, 2, 3, 4, 5, 6, 7, 8])
+    b = np.full(8, inf, dtype=np.float16)
+    result = vec_execute(VecOp.ADD, a, b)
+    for v in result:
+        assert np.isinf(v) and v > 0, f"期望+inf, 实际 {v}"
+
+    # ADD: inf + (-inf) = NaN
+    a = np.full(8, inf, dtype=np.float16)
+    b = np.full(8, ninf, dtype=np.float16)
+    result = vec_execute(VecOp.ADD, a, b)
+    for v in result:
+        assert np.isnan(v), f"inf+(-inf)应为NaN, 实际 {v}"
+
+    # MUL: x * inf = inf (x>0)
+    a = _fp16([1, 2, 3, 4, 5, 6, 7, 8])
+    b = np.full(8, inf, dtype=np.float16)
+    result = vec_execute(VecOp.MUL, a, b)
+    for v in result:
+        assert np.isinf(v) and v > 0, f"正数*inf应为+inf, 实际 {v}"
+
+    # MUL: 0 * inf = NaN
+    a = _zeros()
+    b = np.full(8, inf, dtype=np.float16)
+    result = vec_execute(VecOp.MUL, a, b)
+    for v in result:
+        assert np.isnan(v), f"0*inf应为NaN, 实际 {v}"
+
+
+# === T05: denormal精度 ===
+
+def test_vec_denormal_precision():
+    """T05: denormal最小正数运算, 验证FP16次正规数处理"""
+    # FP16 最小次正规数 = 2^-24 ≈ 5.96e-8
+    tiny = np.float16(6e-8)
+    a = np.full(8, tiny, dtype=np.float16)
+    b = np.full(8, tiny, dtype=np.float16)
+
+    # ADD: tiny + tiny = 2*tiny
+    result = vec_execute(VecOp.ADD, a, b)
+    expected = np.float16(float(tiny) * 2)
+    for i in range(8):
+        assert result[i] == expected, f"lane {i}: {result[i]} != {expected}"
+
+    # MUL: tiny * 1.0 = tiny (保持)
+    ones = np.ones(8, dtype=np.float16)
+    result = vec_execute(VecOp.MUL, a, ones)
+    for i in range(8):
+        assert result[i] == tiny, f"lane {i}: {result[i]} != {tiny}"
+
+    # SUB: tiny - tiny = 0
+    result = vec_execute(VecOp.SUB, a, a)
+    np.testing.assert_array_equal(result, _zeros())
+
+
+# === T11: LUT reciprocal超范围clamp ===
+
+def test_vec_div_by_zero_via_lut():
+    """T11: LUT reciprocal超范围输入的clamp行为, reciprocal是log10域"""
+    from sim.lut import LutUnit, make_reciprocal_table
+
+    lut = LutUnit()
+    table, log_min, log_max = make_reciprocal_table()
+    lut.load_table(table, log_min, log_max)
+
+    # 超范围: log10(0.0001) = -4, 超出[-3, 3]范围, 应被clamp到边界
+    # log_min=-3 对应 x=0.001, 1/0.001 = 1000
+    extreme_low = np.array([np.float16(-10.0)], dtype=np.float16)
+    result = lut.lookup(extreme_low)
+    # clamp到range_min, 得到table[0]的值 ≈ 1/0.001 = 1000
+    assert np.isfinite(result[0]), f"超范围输入应返回有限值, 实际 {result[0]}"
+
+    # 超范围高值: log10(10000) = 4, 超出上界
+    extreme_high = np.array([np.float16(10.0)], dtype=np.float16)
+    result = lut.lookup(extreme_high)
+    assert np.isfinite(result[0]), f"超范围输入应返回有限值, 实际 {result[0]}"
+
+    # 正常范围内: log10(1)=0, 期望 1/1 ≈ 1.0
+    normal = np.array([np.float16(0.0)], dtype=np.float16)
+    result = lut.lookup(normal)
+    np.testing.assert_allclose(float(result[0]), 1.0, rtol=0.1)
+
+
+# === T83(T78): 全操作码随机50轮 ===
+
+def test_vec_all_opcodes_random_50rounds():
+    """T83: 全部有效VEC操作码随机数据50轮验证"""
+    rng = np.random.default_rng(2026)
+
+    # 可以无条件测试的操作码 (排除DIV=3, CAST特殊处理)
+    simple_ops = [VecOp.ADD, VecOp.SUB, VecOp.MUL, VecOp.MAX, VecOp.MIN,
+                  VecOp.ABS, VecOp.NEG, VecOp.SCALE]
+
+    for _ in range(50):
+        a = (rng.standard_normal(8) * 5).astype(np.float16)
+        b = (rng.standard_normal(8) * 5).astype(np.float16)
+
+        for op in simple_ops:
+            result = vec_execute(op, a, b)
+            assert result.shape == (8,), f"op={op.name}: 输出shape错误"
+            assert result.dtype == np.float16, f"op={op.name}: 输出dtype错误"
+
+            # 逐操作码验证
+            if op == VecOp.ADD:
+                np.testing.assert_array_equal(result, (a + b).astype(np.float16))
+            elif op == VecOp.SUB:
+                np.testing.assert_array_equal(result, (a - b).astype(np.float16))
+            elif op == VecOp.MUL:
+                np.testing.assert_array_equal(result, (a * b).astype(np.float16))
+            elif op == VecOp.MAX:
+                np.testing.assert_array_equal(result, np.maximum(a, b))
+            elif op == VecOp.MIN:
+                np.testing.assert_array_equal(result, np.minimum(a, b))
+            elif op == VecOp.ABS:
+                np.testing.assert_array_equal(result, np.abs(a).astype(np.float16))
+            elif op == VecOp.NEG:
+                np.testing.assert_array_equal(result, (-a).astype(np.float16))
+            elif op == VecOp.SCALE:
+                np.testing.assert_array_equal(result, (a * b[0]).astype(np.float16))
+
+    # SELECT 测试
+    for _ in range(50):
+        a = (rng.standard_normal(8) * 5).astype(np.float16)
+        mask = (rng.integers(0, 2, size=8)).astype(np.float16)
+        result = vec_execute(VecOp.SELECT, a, mask)
+        expected = np.where(mask != 0, a, np.float16(0))
+        np.testing.assert_array_equal(result, expected.astype(np.float16))

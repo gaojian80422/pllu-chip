@@ -235,3 +235,111 @@ def test_pq_reset_clears():
 
     pq.reset(2)
     assert len(pq) == 0
+
+
+# === T07: SUM含NaN ===
+
+def test_sum_with_nan():
+    """T07: SUM操作含NaN元素, NaN应传播"""
+    data = np.array([1, 2, np.float16('nan'), 4, 5, 6, 7, 8], dtype=np.float16)
+    result = reduce_execute(ReduceOp.SUM, data)
+    assert np.isnan(result[0]), f"SUM含NaN应返回NaN, 实际 {result[0]}"
+
+
+# === T08: MAX/ARGMAX含Inf ===
+
+def test_max_argmax_with_inf():
+    """T08: MAX/ARGMAX操作含Inf元素"""
+    # MAX含+Inf
+    data = np.array([1, 2, np.float16('inf'), 4, 5, 6, 7, 8], dtype=np.float16)
+    result = reduce_execute(ReduceOp.MAX, data)
+    assert np.isinf(result[0]) and result[0] > 0, f"MAX含Inf应返回Inf, 实际 {result[0]}"
+
+    # ARGMAX含+Inf
+    idx, val = reduce_execute(ReduceOp.ARGMAX, data)
+    assert idx == 2, f"ARGMAX应定位Inf在index=2, 实际 {idx}"
+    assert np.isinf(val), f"ARGMAX值应为Inf, 实际 {val}"
+
+    # MAX含-Inf和正常值
+    data2 = np.array([np.float16('-inf'), -1, -2, -3, -4, -5, -6, -7],
+                     dtype=np.float16)
+    result2 = reduce_execute(ReduceOp.MAX, data2)
+    assert result2[0] == np.float16(-1), f"MAX含-Inf应返回-1, 实际 {result2[0]}"
+
+    # ARGMAX含多个Inf
+    data3 = np.array([np.float16('inf'), 1, np.float16('inf'), 2, 3, 4, 5, 6],
+                     dtype=np.float16)
+    idx3, val3 = reduce_execute(ReduceOp.ARGMAX, data3)
+    assert idx3 == 0, f"多个Inf时ARGMAX应返回第一个, 实际 {idx3}"
+    assert np.isinf(val3), f"ARGMAX值应为Inf, 实际 {val3}"
+
+
+# === T09: PQ NaN/Inf排序 ===
+
+def test_pq_nan_inf_sorting():
+    """T09: PQ对含NaN/Inf值的排序行为"""
+    pq = PriorityQueue()
+    pq.reset(4)
+
+    # 推入包含Inf和正常值
+    pq.push(float('inf'), 0)
+    pq.push(10.0, 1)
+    pq.push(float('-inf'), 2)
+    pq.push(5.0, 3)
+
+    # pop顺序: Inf > 10 > 5 > -Inf
+    results = []
+    for _ in range(4):
+        val, idx = pq.pop()
+        results.append((float(val), idx))
+
+    # Inf应该最先被pop出
+    assert results[0][1] == 0, f"Inf应第一个pop, 实际index={results[0][1]}"
+    assert np.isinf(np.float16(results[0][0])), f"第一个pop应为Inf"
+    assert results[1][1] == 1, f"10.0应第二个pop"
+    assert results[2][1] == 3, f"5.0应第三个pop"
+
+
+# === T85: 随机长度数据30轮 ===
+
+def test_reduce_random_length_30rounds():
+    """T85: 随机长度(1-8)数据30轮, 全操作码验证"""
+    rng = np.random.default_rng(2026)
+
+    for round_idx in range(30):
+        n = rng.integers(1, 9)
+        data = (rng.standard_normal(n) * 10).astype(np.float16)
+
+        # SUM
+        result = reduce_execute(ReduceOp.SUM, data)
+        expected = np.sum(data)
+        assert result[0] == expected, (
+            f"round {round_idx} SUM: {result[0]} != {expected}")
+
+        # MAX
+        result = reduce_execute(ReduceOp.MAX, data)
+        assert result[0] == np.max(data), (
+            f"round {round_idx} MAX: {result[0]} != {np.max(data)}")
+
+        # MIN
+        result = reduce_execute(ReduceOp.MIN, data)
+        assert result[0] == np.min(data), (
+            f"round {round_idx} MIN: {result[0]} != {np.min(data)}")
+
+        # ARGMAX
+        idx, val = reduce_execute(ReduceOp.ARGMAX, data)
+        assert idx == int(np.argmax(data)), (
+            f"round {round_idx} ARGMAX idx: {idx} != {np.argmax(data)}")
+        assert val == data[idx]
+
+        # ARGMIN
+        idx, val = reduce_execute(ReduceOp.ARGMIN, data)
+        assert idx == int(np.argmin(data)), (
+            f"round {round_idx} ARGMIN idx: {idx} != {np.argmin(data)}")
+        assert val == data[idx]
+
+        # PREFIX_SUM
+        result = reduce_execute(ReduceOp.PREFIX_SUM, data)
+        expected = np.cumsum(data).astype(np.float16)
+        np.testing.assert_array_equal(result[0], expected,
+                                      err_msg=f"round {round_idx} PREFIX_SUM")

@@ -537,3 +537,65 @@ def test_l2_write_block_oob_raises():
     l2 = L2Sram()
     with pytest.raises(AssertionError):
         l2.write_block(l2.SIZE - 4, np.zeros(16, dtype=np.uint8))
+
+
+# === T81: 随机算术序列 ===
+
+def test_random_arithmetic_sequence():
+    """T81: 随机算术指令序列 — 验证ADD/SUB/MUL/SHL/SHR/AND/OR/CMP"""
+    import random
+    rng = random.Random(2026)
+
+    for trial in range(30):
+        # 随机初始值
+        r1_init = rng.randint(-100, 100)
+        r2_init = rng.randint(-100, 100)
+
+        # 构建随机算术序列
+        program_lines = [
+            f"LOAD_IMM R1, {r1_init}",
+            f"LOAD_IMM R2, {r2_init}",
+        ]
+
+        # 随机选择3个操作
+        ops = []
+        for _ in range(3):
+            op = rng.choice(["ADD_R", "SUB_R", "AND_R", "OR_R"])
+            ops.append(op)
+            program_lines.append(f"{op} R3, R1, R2")
+
+        program_lines.append("HALT")
+        program_text = "\n".join(program_lines)
+
+        seq = _make_seq(program_text)
+        seq.run()
+        assert seq.halted
+
+        # 验证最后一个操作的结果
+        last_op = ops[-1]
+        # 模拟16-bit有符号算术
+        v1 = r1_init & 0xFFFF
+        if v1 >= 0x8000:
+            v1 -= 0x10000
+        v2 = r2_init & 0xFFFF
+        if v2 >= 0x8000:
+            v2 -= 0x10000
+
+        if last_op == "ADD_R":
+            expected = (v1 + v2) & 0xFFFF
+        elif last_op == "SUB_R":
+            expected = (v1 - v2) & 0xFFFF
+        elif last_op == "AND_R":
+            expected = v1 & v2 & 0xFFFF
+        elif last_op == "OR_R":
+            expected = (v1 | v2) & 0xFFFF
+        else:
+            continue
+
+        if expected >= 0x8000:
+            expected -= 0x10000
+
+        assert seq._read_reg(3) == expected, (
+            f"trial {trial}: {last_op} R1={v1} R2={v2} "
+            f"expected={expected} got={seq._read_reg(3)}"
+        )

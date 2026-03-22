@@ -573,3 +573,52 @@ def test_online_softmax_extreme_values():
     assert float(softmax_result[0]) > 0.9, f"Expected ~1.0, got {softmax_result[0]}"
     for i in range(1, 8):
         assert float(softmax_result[i]) < 0.01, f"Expected ~0.0, got {softmax_result[i]}"
+
+
+# === T71, T72: Attention 边界测试 ===
+
+def test_attention_all_zero_q():
+    """T71: 全零Q向量→softmax应产生均匀分布的attention权重"""
+    HEAD_DIM = 8
+    SEQ_LEN = 4
+
+    Q = np.zeros(HEAD_DIM, dtype=np.float16)
+    K = np.random.default_rng(42).standard_normal((SEQ_LEN, HEAD_DIM)).astype(np.float16)
+
+    # Q=0 → Q·K[t] = 0 对所有t → scores全为0
+    scores = Q.astype(np.float32) @ K.astype(np.float32).T
+    np.testing.assert_allclose(scores, np.zeros(SEQ_LEN), atol=1e-6,
+                               err_msg="全零Q应产生全零scores")
+
+    # scores全为0 → softmax = uniform
+    weights = softmax_fp32(scores / np.sqrt(HEAD_DIM))
+    expected_uniform = np.full(SEQ_LEN, 1.0 / SEQ_LEN)
+    np.testing.assert_allclose(weights, expected_uniform, atol=0.01,
+                               err_msg="全零scores的softmax应为均匀分布")
+
+
+def test_attention_extreme_qkt():
+    """T72: 极大QK^T值的数值稳定性, 验证softmax不产生NaN/Inf"""
+    HEAD_DIM = 8
+    SEQ_LEN = 4
+
+    # 构造极端Q和K使得QK^T值很大
+    Q = np.full(HEAD_DIM, 10.0, dtype=np.float16)
+    K = np.zeros((SEQ_LEN, HEAD_DIM), dtype=np.float16)
+    K[0] = np.full(HEAD_DIM, 10.0, dtype=np.float16)   # Q·K[0] = 800
+    K[1] = np.full(HEAD_DIM, -10.0, dtype=np.float16)  # Q·K[1] = -800
+    K[2] = np.full(HEAD_DIM, 5.0, dtype=np.float16)    # Q·K[2] = 400
+    K[3] = np.zeros(HEAD_DIM, dtype=np.float16)         # Q·K[3] = 0
+
+    scores = Q.astype(np.float32) @ K.astype(np.float32).T / np.sqrt(HEAD_DIM)
+    # scores 非常大, 但 softmax_fp32 内部做了 max 减法, 应该稳定
+    weights = softmax_fp32(scores)
+
+    # 验证: 无NaN/Inf
+    assert np.all(np.isfinite(weights)), f"softmax权重含NaN/Inf: {weights}"
+    # 验证: 和为1
+    assert abs(np.sum(weights) - 1.0) < 0.01, f"softmax和={np.sum(weights)}"
+    # 验证: 最大score对应的权重最大
+    assert np.argmax(weights) == 0, f"最大score(K[0])应有最大权重"
+    # 由于score差距极大, weight[0] ≈ 1.0
+    assert float(weights[0]) > 0.99, f"weight[0]应≈1.0, 实际 {weights[0]}"

@@ -173,3 +173,58 @@ class TestLoaderIntegration:
         seq.load_program(simple_prog)
         seq.run(max_cycles=10)
         assert seq.regs[3] == 42
+
+
+class TestLoaderCorruption:
+    """T89: 畸形.pllu文件损坏模式"""
+
+    def test_truncated_file_after_header(self, tmp_path):
+        """header完整但body截断"""
+        model = generate_minimal_model()
+        path = tmp_path / "full.pllu"
+        PlluModelWriter.write(model, path)
+
+        # 读取完整文件, 截断到header + 几个字节
+        full_data = path.read_bytes()
+        truncated_path = tmp_path / "truncated.pllu"
+        truncated_path.write_bytes(full_data[:HEADER_SIZE + 10])
+
+        # 应该抛出异常(结构不完整)
+        with pytest.raises((ValueError, struct.error, Exception)):
+            PlluModelLoader.load(truncated_path)
+
+    def test_corrupted_magic_first_byte(self, tmp_path):
+        """magic首字节损坏"""
+        model = generate_minimal_model()
+        path = tmp_path / "test.pllu"
+        PlluModelWriter.write(model, path)
+
+        data = bytearray(path.read_bytes())
+        data[0] = 0x00  # 破坏magic首字节
+        corrupt_path = tmp_path / "corrupt_magic.pllu"
+        corrupt_path.write_bytes(bytes(data))
+
+        with pytest.raises(ValueError, match="无效 magic"):
+            PlluModelLoader.load(corrupt_path)
+
+    def test_zero_length_file(self, tmp_path):
+        """零长度文件"""
+        path = tmp_path / "empty.pllu"
+        path.write_bytes(b"")
+        with pytest.raises(ValueError, match="文件过小"):
+            PlluModelLoader.load(path)
+
+    def test_header_only_no_body(self, tmp_path):
+        """仅有header, 无body数据(但header中声明有layers)"""
+        model = generate_minimal_model()
+        path = tmp_path / "full.pllu"
+        PlluModelWriter.write(model, path)
+
+        # 只保留header
+        full_data = path.read_bytes()
+        header_only_path = tmp_path / "header_only.pllu"
+        header_only_path.write_bytes(full_data[:HEADER_SIZE])
+
+        # 应该报错(声明有内容但读不到)
+        with pytest.raises((ValueError, struct.error, Exception)):
+            PlluModelLoader.load(header_only_path)
