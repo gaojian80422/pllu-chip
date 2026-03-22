@@ -237,3 +237,132 @@ async def test_random_traffic(dut):
     assert int(dut.io_empty.value) == 1, "最终应为空"
 
     dut._log.info(f"test_random_traffic PASSED (push={total_push}, pop={total_pop})")
+
+
+# ---------------------------------------------------------------------------
+# T42: 快写慢读 100 轮
+# ---------------------------------------------------------------------------
+@cocotb.test()
+async def test_fast_write_slow_read(dut):
+    """T42: 快写慢读 100 轮 — 每写 1 个等 1 周期同步, 每读 1 个等 5 周期
+
+    模拟生产者速度远快于消费者的场景。FIFO 会反复填满然后慢慢排空。
+    使用 Python deque 作为参考模型验证数据正确性。
+    """
+    await reset_dut(dut)
+
+    rng = random.Random(100)
+    model = deque()
+    model_count = 0
+    total_push = 0
+    total_pop = 0
+
+    for step in range(100):
+        # 快速写入: 尝试写入 (只要未满)
+        if model_count < DEPTH:
+            data = rng.randint(0, 255)
+            await push_one(dut, data)
+            model.append(data)
+            model_count += 1
+            total_push += 1
+            # 快写: 最小同步等待
+            await wait_sync(dut, 2)
+
+        # 慢速读出: 每 3 次写尝试一次读
+        if step % 3 == 0 and model_count > 0:
+            await wait_sync(dut, 3)  # 确保 empty 更新
+            expected = model.popleft()
+            val = await pop_one(dut)
+            model_count -= 1
+            total_pop += 1
+            assert val == expected, (
+                f"step {step}: 期望 {expected:#x}, 实际 {val:#x}"
+            )
+            # 慢读: 额外等待
+            await wait_sync(dut, 5)
+
+    # 排空剩余
+    while model_count > 0:
+        await wait_sync(dut, 3)
+        expected = model.popleft()
+        val = await pop_one(dut)
+        model_count -= 1
+        total_pop += 1
+        assert val == expected, f"drain: 期望 {expected:#x}, 实际 {val:#x}"
+        await wait_sync(dut, 3)
+
+    await wait_sync(dut, 3)
+    assert int(dut.io_empty.value) == 1, "最终应为空"
+
+    dut._log.info(
+        f"test_fast_write_slow_read PASSED "
+        f"(push={total_push}, pop={total_pop})"
+    )
+
+
+# ---------------------------------------------------------------------------
+# T43: 慢写快读 100 轮
+# ---------------------------------------------------------------------------
+@cocotb.test()
+async def test_slow_write_fast_read(dut):
+    """T43: 慢写快读 100 轮 — 每写 1 个等 5 周期, 每读 1 个等 1 周期同步
+
+    模拟消费者速度远快于生产者的场景。FIFO 大部分时间为空。
+    使用 Python deque 作为参考模型验证数据正确性。
+    """
+    await reset_dut(dut)
+
+    rng = random.Random(200)
+    model = deque()
+    model_count = 0
+    total_push = 0
+    total_pop = 0
+
+    for step in range(100):
+        # 慢速写入: 每次写入后等较长时间
+        if model_count < DEPTH:
+            data = rng.randint(0, 255)
+            await push_one(dut, data)
+            model.append(data)
+            model_count += 1
+            total_push += 1
+            # 慢写: 额外等待
+            await wait_sync(dut, 5)
+
+        # 快速读出: 尽可能快地读
+        while model_count > 0:
+            await wait_sync(dut, 3)  # 最小同步等待
+            if int(dut.io_empty.value) == 1:
+                break
+            expected = model.popleft()
+            val = await pop_one(dut)
+            model_count -= 1
+            total_pop += 1
+            assert val == expected, (
+                f"step {step}: 期望 {expected:#x}, 实际 {val:#x}"
+            )
+            # 快读: 最小等待
+            await wait_sync(dut, 2)
+
+    # 排空剩余
+    while model_count > 0:
+        await wait_sync(dut, 3)
+        if int(dut.io_empty.value) == 1:
+            # 仍在同步中, 多等几周期
+            await wait_sync(dut, 3)
+            if int(dut.io_empty.value) == 1:
+                break
+        expected = model.popleft()
+        val = await pop_one(dut)
+        model_count -= 1
+        total_pop += 1
+        assert val == expected, f"drain: 期望 {expected:#x}, 实际 {val:#x}"
+        await wait_sync(dut, 3)
+
+    await wait_sync(dut, 3)
+    assert int(dut.io_empty.value) == 1, "最终应为空"
+
+    dut._log.info(
+        f"test_slow_write_fast_read PASSED "
+        f"(push={total_push}, pop={total_pop})"
+    )

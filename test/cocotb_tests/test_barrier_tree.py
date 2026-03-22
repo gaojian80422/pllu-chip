@@ -228,3 +228,185 @@ async def test_vs_python_sim(dut):
     assert int(dut.io_errorTimeout.value) == 0, "RTL 不应超时"
 
     dut._log.info("test_vs_python_sim PASSED")
+
+
+# ---------------------------------------------------------------------------
+# T29: 部分 arrive → 精确等待直到超时 errorTimeout=1
+# ---------------------------------------------------------------------------
+@cocotb.test()
+async def test_timeout_threshold_exact(dut):
+    """T29: 部分 PLLU 到达, 等待精确到超时阈值, 验证 errorTimeout 拉高
+
+    BarrierTree 超时阈值 = 100000 周期。
+    当 activeReg=1 且 !releasedReg 且 !allArrived 时,
+    timeoutCnt 从 0 递增, 到达 99999 时 errorTimeoutReg=1 + 强制释放。
+    """
+    await reset_dut(dut)
+
+    # 只有 PLLU 0 到达 (mask=0b1111, 需要全部)
+    dut.io_arrive.value = 0b0001
+    await RisingEdge(dut.clk)
+    dut.io_arrive.value = 0
+
+    # 超时阈值 = 100000 周期
+    # activeReg 在 arrive 的下一周期变为1, timeoutCnt 开始计数
+    # 等待 99990 周期 — 此时应尚未超时
+    for _ in range(99990):
+        await RisingEdge(dut.clk)
+
+    await FallingEdge(dut.clk)
+    assert int(dut.io_errorTimeout.value) == 0, \
+        "99990 周期后不应超时"
+    assert int(dut.io_released.value) == 0, \
+        "99990 周期后不应释放"
+
+    # 再等待足够多周期让超时触发 (余量 20 周期足够覆盖到 100000)
+    for _ in range(20):
+        await RisingEdge(dut.clk)
+
+    await FallingEdge(dut.clk)
+    assert int(dut.io_errorTimeout.value) == 1, \
+        f"超时后 errorTimeout 应为 1, 实际 {int(dut.io_errorTimeout.value)}"
+    # 超时强制释放
+    assert int(dut.io_released.value) == 1, \
+        f"超时后应强制释放, 实际 released={int(dut.io_released.value)}"
+
+    dut._log.info("test_timeout_threshold_exact PASSED")
+
+
+# ---------------------------------------------------------------------------
+# T31: 5 轮连续 barrier 快速重入
+# ---------------------------------------------------------------------------
+@cocotb.test()
+async def test_rapid_barrier_reentry(dut):
+    """T31: 5 轮连续 barrier 快速重入 — arrive → released → reset → 再 arrive
+
+    验证 barrierReset 能正确清除状态, 连续多轮 barrier 操作均能正常完成。
+    """
+    await reset_dut(dut)
+
+    for round_idx in range(5):
+        # 所有 PLLU 同时到达
+        dut.io_arrive.value = ALL_MASK
+        await RisingEdge(dut.clk)
+        dut.io_arrive.value = 0
+
+        # 等待释放 (6 周期延迟)
+        for _ in range(RELEASE_LATENCY):
+            await RisingEdge(dut.clk)
+
+        await FallingEdge(dut.clk)
+        assert int(dut.io_released.value) == 1, \
+            f"第 {round_idx} 轮: released 应为 1"
+        assert int(dut.io_errorTimeout.value) == 0, \
+            f"第 {round_idx} 轮: 不应超时"
+
+        # barrierReset 清除状态
+        dut.io_barrierReset.value = 1
+        await RisingEdge(dut.clk)
+        dut.io_barrierReset.value = 0
+
+        await FallingEdge(dut.clk)
+        assert int(dut.io_released.value) == 0, \
+            f"第 {round_idx} 轮 reset 后: released 应为 0"
+        assert int(dut.io_errorTimeout.value) == 0, \
+            f"第 {round_idx} 轮 reset 后: errorTimeout 应为 0"
+
+    dut._log.info("test_rapid_barrier_reentry PASSED (5 轮)")
+
+
+# ---------------------------------------------------------------------------
+# T33: 随机延迟 arrive (4 PLLU)
+# ---------------------------------------------------------------------------
+@cocotb.test()
+async def test_64pllu_random_arrive_delay(dut):
+    """T33: 4 个 PLLU 以随机延迟逐个到达, 最终全部到达后释放
+
+    sim 配置只有 4 PLLU, 所以用 4 PLLU 随机延迟测试。
+    每个 PLLU 在 [1, 50] 周期的随机延迟后到达。
+    """
+    import random
+    rng = random.Random(42)
+
+    await reset_dut(dut)
+
+    # 为每个 PLLU 生成随机延迟
+    delays = [rng.randint(1, 50) for _ in range(NUM_PLLUS)]
+    max_delay = max(delays)
+
+    # 逐周期驱动 arrive 信号
+    for cycle in range(max_delay + 1):
+        arrive_bits = 0
+        for pllu_id in range(NUM_PLLUS):
+            if delays[pllu_id] == cycle:
+                arrive_bits |= (1 << pllu_id)
+        dut.io_arrive.value = arrive_bits
+        await RisingEdge(dut.clk)
+
+    dut.io_arrive.value = 0
+
+    # 等待释放 (6 周期延迟 + 余量)
+    for _ in range(RELEASE_LATENCY + 5):
+        await RisingEdge(dut.clk)
+
+    await FallingEdge(dut.clk)
+    assert int(dut.io_released.value) == 1, \
+        f"随机延迟到达后应释放, 实际 released={int(dut.io_released.value)}"
+    assert int(dut.io_errorTimeout.value) == 0, \
+        "随机延迟到达不应超时 (延迟远小于 100K)"
+
+    dut._log.info(f"test_64pllu_random_arrive_delay PASSED (delays={delays})")
+
+
+# ---------------------------------------------------------------------------
+# T34: 超时后 reset, 下一次 barrier 正常工作
+# ---------------------------------------------------------------------------
+@cocotb.test()
+async def test_timeout_recovery(dut):
+    """T34: 超时后 barrierReset, 下一轮 barrier 应正常工作
+
+    验证超时错误不会 'poisoning' 后续 barrier 操作。
+    """
+    await reset_dut(dut)
+
+    # 第一轮: 只有 PLLU 0 到达, 触发超时
+    dut.io_arrive.value = 0b0001
+    await RisingEdge(dut.clk)
+    dut.io_arrive.value = 0
+
+    # 等待超时 (100000+ 周期)
+    for _ in range(100010):
+        await RisingEdge(dut.clk)
+
+    await FallingEdge(dut.clk)
+    assert int(dut.io_errorTimeout.value) == 1, \
+        "第一轮应超时"
+    assert int(dut.io_released.value) == 1, \
+        "超时应强制释放"
+
+    # barrierReset 清除状态
+    dut.io_barrierReset.value = 1
+    await RisingEdge(dut.clk)
+    dut.io_barrierReset.value = 0
+
+    await FallingEdge(dut.clk)
+    assert int(dut.io_released.value) == 0, \
+        "reset 后 released 应为 0"
+    assert int(dut.io_errorTimeout.value) == 0, \
+        "reset 后 errorTimeout 应为 0"
+
+    # 第二轮: 全部到达, 正常释放
+    dut.io_arrive.value = ALL_MASK
+    await RisingEdge(dut.clk)
+    dut.io_arrive.value = 0
+
+    for _ in range(RELEASE_LATENCY):
+        await RisingEdge(dut.clk)
+
+    await FallingEdge(dut.clk)
+    assert int(dut.io_released.value) == 1, \
+        f"超时恢复后第二轮应正常释放, 实际 released={int(dut.io_released.value)}"
+    assert int(dut.io_errorTimeout.value) == 0, \
+        "第二轮不应超时"
+
+    dut._log.info("test_timeout_recovery PASSED")

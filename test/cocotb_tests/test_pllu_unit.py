@@ -802,6 +802,123 @@ async def test_barrier_stall_integrated(dut):
     dut._log.info("test_barrier_stall_integrated PASSED")
 
 
+# ==================== GQA KV 写入测试 ====================
+
+@cocotb.test()
+async def test_gqa_kv_write_non_aligned_skip(dut):
+    """T46: GQA 条件判断 — pllu_id % 4 != 0 时 KV 写入被跳过
+
+    GQA 4:1 规则: 仅 pllu_id % 4 == 0 的 PLLU 写 KV Cache。
+    硬件层无 GQA 门控, 此逻辑通过微程序条件分支实现:
+      1. R1 = pllu_id (由加载时写入)
+      2. R5 = R1 AND 3 (检查低2位)
+      3. BRANCH_IF R5, +2 (R5!=0 则跳过 L2_STORE_V)
+      4. L2_STORE_V (KV 写入)
+      5. HALT
+
+    sim PlluUnit plluId=0, 但我们通过 LOAD_IMM 覆盖 R1 为非对齐值(如 1),
+    验证 L2_STORE_V 被跳过 (io_l2Req 不出现)。
+
+    同时验证 pllu_id=0 (对齐) 时 L2_STORE_V 被执行。
+    """
+    # ====== 场景 1: pllu_id=1 (非对齐), L2_STORE_V 应被跳过 ======
+    await reset_dut(dut)
+
+    # 微程序: 模拟 GQA 条件分支
+    # addr 0: LOAD_IMM R1, 1      — 模拟 pllu_id=1
+    # addr 1: LOAD_IMM R5, 3      — R5 = 3 (mask)
+    # addr 2: AND_R R5, R1, R5    — R5 = R1 & 3
+    # addr 3: BRANCH_IF R5, +2    — R5!=0 跳到 addr 5 (跳过 L2_STORE_V)
+    # addr 4: L2_STORE_V src2=R3(dstAddr=0), src1=R0(offset=0)
+    # addr 5: LOAD_IMM R6, 99     — 标记到达了跳过路径
+    # addr 6: HALT
+    program_skip = [
+        make_inst(Opcode.LOAD_IMM, dst=1, imm=1),       # R1=1 (pllu_id=1)
+        make_inst(Opcode.LOAD_IMM, dst=5, imm=3),       # R5=3
+        make_inst(Opcode.AND_R, dst=5, src1=1, src2=5),  # R5 = R1 & 3 = 1
+        make_inst(Opcode.BRANCH_IF, src1=5, imm=2),     # R5!=0 → pc+2 (跳到 addr 5)
+        encode(Instruction(Opcode.L2_STORE_V, src2=3, src1=0, imm=0)),  # KV write
+        make_inst(Opcode.LOAD_IMM, dst=6, imm=99),      # 到达标记
+        make_inst(Opcode.HALT),
+    ]
+    await load_program(dut, program_skip)
+
+    # 启动执行
+    dut.io_start.value = 1
+    await RisingEdge(dut.clk)
+    dut.io_start.value = 0
+
+    # 监控: L2_STORE_V 不应触发 io_l2Req
+    saw_l2_req = False
+    for _ in range(50):
+        await RisingEdge(dut.clk)
+        if int(dut.io_l2Req.value) == 1:
+            saw_l2_req = True
+        if int(dut.io_halted.value) == 1:
+            break
+
+    halted = int(dut.io_halted.value)
+    assert halted == 1, f"场景1: 程序应正常 HALT, 实际 halted={halted}"
+    assert not saw_l2_req, \
+        "场景1: pllu_id=1 (非对齐) 时 L2_STORE_V 应被跳过, 但检测到 io_l2Req"
+
+    # 验证 R6=99 (到达了跳过路径)
+    r6_val = await read_debug_reg_sync(dut, 6)
+    assert r6_val == 99, f"场景1: R6 应为 99 (跳过路径标记), 实际 {r6_val}"
+
+    dut._log.info("场景1 PASSED: pllu_id=1 跳过 KV 写入")
+
+    # ====== 场景 2: pllu_id=0 (对齐), L2_STORE_V 应被执行 ======
+    await reset_dut(dut)
+
+    program_exec = [
+        make_inst(Opcode.LOAD_IMM, dst=1, imm=0),       # R1=0 (pllu_id=0)
+        make_inst(Opcode.LOAD_IMM, dst=5, imm=3),       # R5=3
+        make_inst(Opcode.AND_R, dst=5, src1=1, src2=5),  # R5 = R1 & 3 = 0
+        make_inst(Opcode.BRANCH_IF, src1=5, imm=2),     # R5==0 → 不跳转
+        encode(Instruction(Opcode.L2_STORE_V, src2=3, src1=0, imm=0)),  # KV write
+        make_inst(Opcode.LOAD_IMM, dst=6, imm=88),      # 到达标记
+        make_inst(Opcode.HALT),
+    ]
+    await load_program(dut, program_exec)
+
+    # 启动执行
+    dut.io_start.value = 1
+    await RisingEdge(dut.clk)
+    dut.io_start.value = 0
+
+    # 监控: L2_STORE_V 应触发 io_l2Req
+    saw_l2_req = False
+    for _ in range(50):
+        await RisingEdge(dut.clk)
+        if int(dut.io_l2Req.value) == 1:
+            saw_l2_req = True
+            break
+
+    assert saw_l2_req, \
+        "场景2: pllu_id=0 (对齐) 时 L2_STORE_V 应执行, 但未检测到 io_l2Req"
+
+    # 注入 l2Done 释放 stall
+    dut.io_l2Done.value = 1
+    await RisingEdge(dut.clk)
+    dut.io_l2Done.value = 0
+
+    # 等待 HALT
+    for _ in range(30):
+        await RisingEdge(dut.clk)
+        if int(dut.io_halted.value) == 1:
+            break
+
+    halted = int(dut.io_halted.value)
+    assert halted == 1, f"场景2: l2Done 后应 HALT, 实际 halted={halted}"
+
+    # 验证 R6=88 (经过了 L2_STORE_V 执行路径)
+    r6_val = await read_debug_reg_sync(dut, 6)
+    assert r6_val == 88, f"场景2: R6 应为 88 (执行路径标记), 实际 {r6_val}"
+
+    dut._log.info("test_gqa_kv_write_non_aligned_skip PASSED (场景1+2)")
+
+
 @cocotb.test()
 async def test_wait_done_stall_integrated(dut):
     """WAIT_DONE stall 集成测试 — 验证 WAIT_DONE 等待 MAC done 后继续

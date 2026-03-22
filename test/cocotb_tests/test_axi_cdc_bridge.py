@@ -462,3 +462,135 @@ async def test_data_integrity(dut):
         await wait_core_cycles(dut, 2)
 
     dut._log.info(f"test_data_integrity PASSED ({len(test_values)}个不同数据值)")
+
+
+# ---------------------------------------------------------------------------
+# T41: 跨时钟域 100 轮随机读写
+# ---------------------------------------------------------------------------
+@cocotb.test()
+async def test_cdc_random_rw_100_rounds(dut):
+    """T41: 100 轮随机地址/数据的跨时钟域读写, 验证数据完整性
+
+    每轮随机选择读或写操作, 写事务验证 io 侧接收数据一致,
+    读事务验证 core 侧收到的数据一致。
+    """
+    import random
+    rng = random.Random(42)
+
+    clk_fast = Clock(dut.clk, 2, units="ns")         # 500MHz
+    clk_slow = Clock(dut.io_clk_io, 8, units="ns")   # 125MHz
+    cocotb.start_soon(clk_fast.start())
+    cocotb.start_soon(clk_slow.start())
+
+    await reset_dut(dut)
+
+    for trial in range(100):
+        addr = rng.randint(0, 0xFF) & 0xFC  # 4字节对齐
+        data = rng.randint(0, 0xFFFFFFFF)
+        is_write = rng.choice([True, False])
+
+        if is_write:
+            io_task = cocotb.start_soon(io_accept_write(dut, resp=0))
+            resp = await core_write(dut, addr, data)
+            addr_rcv, data_rcv, _ = await io_task
+
+            assert resp == 0, f"trial {trial}: B响应应为0"
+            assert addr_rcv == addr, \
+                f"trial {trial}: 写地址不一致 {hex(addr_rcv)} != {hex(addr)}"
+            assert data_rcv == data, \
+                f"trial {trial}: 写数据不一致 {hex(data_rcv)} != {hex(data)}"
+        else:
+            io_task = cocotb.start_soon(
+                io_accept_read(dut, read_data=data, resp=0)
+            )
+            rd_data, rd_resp = await core_read(dut, addr)
+            addr_rcv = await io_task
+
+            assert rd_resp == 0, f"trial {trial}: 读resp应为0"
+            assert rd_data == data, \
+                f"trial {trial}: 读数据不一致 {hex(rd_data)} != {hex(data)}"
+            assert addr_rcv == addr, \
+                f"trial {trial}: 读地址不一致 {hex(addr_rcv)} != {hex(addr)}"
+
+        # 事务间短暂等待
+        await wait_core_cycles(dut, 2)
+
+    dut._log.info("test_cdc_random_rw_100_rounds PASSED")
+
+
+# ---------------------------------------------------------------------------
+# T44: 异步复位释放后功能正确
+# ---------------------------------------------------------------------------
+@cocotb.test()
+async def test_async_reset_release(dut):
+    """T44: 异步复位释放后两个时钟域能正常通信
+
+    在非时钟边沿释放复位, 验证 CDC 桥不会因亚稳态而锁死。
+    释放后执行写+读事务, 验证功能正确。
+    """
+    clk_fast = Clock(dut.clk, 2, units="ns")         # 500MHz
+    clk_slow = Clock(dut.io_clk_io, 8, units="ns")   # 125MHz
+    cocotb.start_soon(clk_fast.start())
+    cocotb.start_soon(clk_slow.start())
+
+    # 拉高复位
+    dut.reset.value = 1
+    dut.io_rst_io.value = 1
+
+    # 初始化所有输入
+    dut.io_axiIn_aw_valid.value = 0
+    dut.io_axiIn_aw_payload_addr.value = 0
+    dut.io_axiIn_aw_payload_prot.value = 0
+    dut.io_axiIn_w_valid.value = 0
+    dut.io_axiIn_w_payload_data.value = 0
+    dut.io_axiIn_w_payload_strb.value = 0xF
+    dut.io_axiIn_b_ready.value = 1
+    dut.io_axiIn_ar_valid.value = 0
+    dut.io_axiIn_ar_payload_addr.value = 0
+    dut.io_axiIn_ar_payload_prot.value = 0
+    dut.io_axiIn_r_ready.value = 1
+    dut.io_axiOut_aw_ready.value = 0
+    dut.io_axiOut_w_ready.value = 0
+    dut.io_axiOut_b_valid.value = 0
+    dut.io_axiOut_b_payload_resp.value = 0
+    dut.io_axiOut_ar_ready.value = 0
+    dut.io_axiOut_r_valid.value = 0
+    dut.io_axiOut_r_payload_data.value = 0
+    dut.io_axiOut_r_payload_resp.value = 0
+
+    # 保持复位几个周期
+    for _ in range(5):
+        await RisingEdge(dut.clk)
+
+    # 在非时钟边沿释放复位 (异步释放)
+    await Timer(1, units="ns")  # 偏移半周期
+    dut.reset.value = 0
+    dut.io_rst_io.value = 0
+
+    # 等待足够多周期让两个域稳定
+    for _ in range(10):
+        await RisingEdge(dut.clk)
+
+    # 执行写事务验证功能正确
+    io_task = cocotb.start_soon(io_accept_write(dut, resp=0))
+    resp = await core_write(dut, 0x10, 0xBEEFCAFE)
+    addr_rcv, data_rcv, _ = await io_task
+
+    assert resp == 0, f"异步复位释放后写 B 响应应为 0, 实际={resp}"
+    assert addr_rcv == 0x10, f"地址不一致: {hex(addr_rcv)}"
+    assert data_rcv == 0xBEEFCAFE, f"数据不一致: {hex(data_rcv)}"
+
+    await wait_core_cycles(dut, 4)
+
+    # 执行读事务验证功能正确
+    io_task = cocotb.start_soon(
+        io_accept_read(dut, read_data=0x12345678, resp=0)
+    )
+    data, rd_resp = await core_read(dut, 0x20)
+    addr_rcv = await io_task
+
+    assert rd_resp == 0, f"读 resp 应为 0, 实际={rd_resp}"
+    assert data == 0x12345678, f"读数据不一致: {hex(data)}"
+    assert addr_rcv == 0x20, f"读地址不一致: {hex(addr_rcv)}"
+
+    dut._log.info("test_async_reset_release PASSED")

@@ -185,3 +185,87 @@ async def test_vs_python_sim(dut):
             f"trial={trial} config=0x{config:02X}: reduce_in RTL={rtl_reduce_in} ref={ref_reduce_in}"
 
     dut._log.info("test_vs_python_sim PASSED (20 random trials)")
+
+
+# ---------------------------------------------------------------------------
+# T38: 全 4 种路由配置组合 (每个目标的 4 种源选择)
+# ---------------------------------------------------------------------------
+@cocotb.test()
+async def test_all_route_combinations(dut):
+    """T38: 遍历所有 256 种 config 配置, 验证每种路由结果正确
+
+    config 8-bit: 每 2 bit 选一个源 (00=MAC, 01=VEC, 10=LUT, 11=Reduce)。
+    [1:0]=MAC_in源, [3:2]=VEC_in源, [5:4]=LUT_in源, [7:6]=Reduce_in源。
+    共 4^4 = 256 种组合。
+    """
+    # 4 个不同的数据源
+    mac_data    = np.array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0],    dtype=np.float16)
+    vec_data    = np.array([10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 70.0, 80.0], dtype=np.float16)
+    lut_data    = np.array([0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8],    dtype=np.float16)
+    reduce_data = np.array([100.0, 200.0, 300.0, 400.0, 500.0, 600.0, 700.0, 800.0], dtype=np.float16)
+
+    sources = [mac_data, vec_data, lut_data, reduce_data]
+
+    for config_val in range(256):
+        dut.io_config.value = config_val
+        set_sources(dut, mac_data, vec_data, lut_data, reduce_data)
+        await Timer(1, unit="ns")
+
+        mac_in, vec_in, lut_in, reduce_in = read_outputs(dut)
+        outputs = [mac_in, vec_in, lut_in, reduce_in]
+
+        # 验证每个目标的源选择
+        for dest_idx in range(4):
+            sel = (config_val >> (dest_idx * 2)) & 0x3
+            expected = sources[sel]
+            actual = outputs[dest_idx]
+            dest_names = ["MAC_in", "VEC_in", "LUT_in", "Reduce_in"]
+            assert np.array_equal(actual, expected), (
+                f"config=0x{config_val:02X}, {dest_names[dest_idx]}: "
+                f"sel={sel}, 期望源={sel}, 数据不匹配"
+            )
+
+    dut._log.info("test_all_route_combinations PASSED (256 种配置)")
+
+
+# ---------------------------------------------------------------------------
+# T39: 路由切换期间数据不丢失
+# ---------------------------------------------------------------------------
+@cocotb.test()
+async def test_route_switch_no_data_loss(dut):
+    """T39: 快速切换路由配置, 验证每次切换后数据立即正确 (纯组合逻辑, 无流水)
+
+    FeedbackMux 是纯组合逻辑, 切换 config 后无延迟, 输出应立即反映新路由。
+    """
+    rng = np.random.default_rng(99)
+
+    sources = [
+        np.array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0],    dtype=np.float16),
+        np.array([10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 70.0, 80.0], dtype=np.float16),
+        np.array([0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8],    dtype=np.float16),
+        np.array([100.0, 200.0, 300.0, 400.0, 500.0, 600.0, 700.0, 800.0], dtype=np.float16),
+    ]
+
+    # 设置固定源数据
+    set_sources(dut, sources[0], sources[1], sources[2], sources[3])
+
+    # 快速切换 50 种不同配置
+    configs = rng.integers(0, 256, size=50, dtype=int)
+
+    for i, config_val in enumerate(configs):
+        dut.io_config.value = int(config_val)
+        await Timer(1, unit="ns")
+
+        mac_in, vec_in, lut_in, reduce_in = read_outputs(dut)
+        outputs = [mac_in, vec_in, lut_in, reduce_in]
+
+        for dest_idx in range(4):
+            sel = (int(config_val) >> (dest_idx * 2)) & 0x3
+            expected = sources[sel]
+            actual = outputs[dest_idx]
+            assert np.array_equal(actual, expected), (
+                f"切换 {i}: config=0x{int(config_val):02X}, dest={dest_idx}, "
+                f"sel={sel} 数据不匹配"
+            )
+
+    dut._log.info("test_route_switch_no_data_loss PASSED (50 次快速切换)")
