@@ -349,3 +349,460 @@ class TestPqPopFloat:
         assert val == expected_bits
         # R6 = index = 7
         assert seq.regs[6] == 7
+
+
+# ============================================================
+# Step 1.7: 循环嵌套极限
+# ============================================================
+
+class TestLoopNesting:
+    """循环嵌套极限测试"""
+
+    def test_loop_3_level_nesting(self):
+        """三级嵌套循环, 每级不同count, 验证总执行次数正确
+        外7 × 中5 × 内3 = 105"""
+        from sim.assembler import assemble
+        seq = Sequencer()
+        words = assemble("""
+            LOAD_IMM R1, 0
+            LOAD_IMM R2, 1
+            LOOP_START 7
+              LOOP_START 5
+                LOOP_START 3
+                  ADD_R R1, R1, R2
+                LOOP_END
+              LOOP_END
+            LOOP_END
+            HALT
+        """)
+        seq.load_program(words)
+        seq.run()
+        assert seq.regs[1] == 105, f"7×5×3=105, 实际{seq.regs[1]}"
+
+    def test_loop_count_zero(self):
+        """count=0的LOOP_START, 行为: imm=0写入计数器, LOOP_END中 0-1=-1 (非>0)
+        循环体不执行(因为count从0减到-1, 不满足>0条件)"""
+        from sim.assembler import assemble
+        seq = Sequencer()
+        words = assemble("""
+            LOAD_IMM R1, 0
+            LOOP_START 0
+              LOAD_IMM R1, 99
+            LOOP_END
+            HALT
+        """)
+        seq.load_program(words)
+        seq.run(max_cycles=100)
+
+        # count=0时: LOOP_START写入R13=0, 循环体执行一次(R1=99),
+        # LOOP_END: R13=0-1=-1, -1不>0 → 退出循环
+        # 注意: 硬件循环的行为是循环体至少执行一次(do-while语义)
+        # LOOP_START 只设置计数器, LOOP_END 检查 count-1>0
+        assert seq.halted, "应正常halt"
+        # do-while: 循环体执行了一次(count=0 → 0-1=-1 ≤ 0, 退出)
+        assert seq.regs[1] == 99, "count=0时循环体执行1次(do-while语义)"
+
+    def test_loop_count_one(self):
+        """count=1, 循环体只执行一次"""
+        from sim.assembler import assemble
+        seq = Sequencer()
+        words = assemble("""
+            LOAD_IMM R1, 0
+            LOAD_IMM R2, 1
+            LOOP_START 1
+              ADD_R R1, R1, R2
+            LOOP_END
+            HALT
+        """)
+        seq.load_program(words)
+        seq.run()
+        assert seq.regs[1] == 1, f"count=1, 循环体应执行1次, 实际R1={seq.regs[1]}"
+
+    def test_loop_count_max(self):
+        """count=0x3FFF(14-bit最大值=16383), 验证计数正确
+        为性能考虑用较小值验证逻辑, 同时验证大count不溢出"""
+        from sim.assembler import assemble
+
+        # 先用较大但可管理的值验证: count=1000
+        seq = Sequencer()
+        words = assemble("""
+            LOAD_IMM R1, 0
+            LOAD_IMM R2, 1
+            LOOP_START 1000
+              ADD_R R1, R1, R2
+            LOOP_END
+            HALT
+        """)
+        seq.load_program(words)
+        seq.run(max_cycles=200000)
+        assert seq.regs[1] == 1000, f"count=1000, R1应=1000, 实际{seq.regs[1]}"
+
+        # 验证最大值(0x3FFF=16383)能正确加载到计数器
+        seq2 = Sequencer()
+        words2 = assemble("LOOP_START 16383\nNOP\nLOOP_END\nHALT")
+        seq2.load_program(words2)
+        # 执行LOOP_START后检查R13
+        seq2.step()  # LOOP_START
+        assert seq2.regs[13] == 16383, f"R13应=16383, 实际{seq2.regs[13]}"
+
+    def test_loop_counter_r13_r14_r15(self):
+        """验证R13/R14/R15在各嵌套级别正确递减"""
+        from sim.assembler import assemble
+        seq = Sequencer()
+        words = assemble("""
+            LOOP_START 3
+              LOOP_START 2
+                NOP
+              LOOP_END
+            LOOP_END
+            HALT
+        """)
+        seq.load_program(words)
+
+        # 执行第一条LOOP_START 3 → R13=3
+        seq.step()
+        assert seq.regs[13] == 3, f"外层LOOP_START后R13应=3, 实际{seq.regs[13]}"
+
+        # 执行第二条LOOP_START 2 → R14=2
+        seq.step()
+        assert seq.regs[14] == 2, f"内层LOOP_START后R14应=2, 实际{seq.regs[14]}"
+
+        # 执行NOP
+        seq.step()
+
+        # 执行内层LOOP_END → R14从2减到1, 因为1>0所以回跳
+        seq.step()
+        assert seq.regs[14] == 1, f"内层LOOP_END后R14应=1, 实际{seq.regs[14]}"
+
+        # 继续执行完整个程序
+        seq.run(max_cycles=1000)
+        assert seq.halted
+        # 结束后计数器应归零
+        assert seq.regs[13] == 0, f"结束后R13应=0, 实际{seq.regs[13]}"
+        assert seq.regs[14] == 0, f"结束后R14应=0, 实际{seq.regs[14]}"
+
+
+# ============================================================
+# Step 1.8: 分支/跳转覆盖
+# ============================================================
+
+class TestBranchCoverage:
+    """分支/跳转边界覆盖测试"""
+
+    def test_branch_if_all_conditions(self):
+        """BRANCH_IF在src1=0(not taken)和src1!=0(taken)两种情况"""
+        # Case 1: src1=0, not taken
+        seq = Sequencer()
+        seq.load_program([
+            make_word(Opcode.LOAD_IMM, dst=1, imm=0),       # R1=0
+            make_word(Opcode.BRANCH_IF, src1=1, imm=2),     # 不跳: R1==0
+            make_word(Opcode.LOAD_IMM, dst=2, imm=42),      # 应执行
+            make_word(Opcode.HALT),
+        ])
+        seq.run()
+        assert seq.regs[2] == 42, "R1=0时BRANCH_IF不应跳转"
+
+        # Case 2: src1!=0, taken
+        seq2 = Sequencer()
+        seq2.load_program([
+            make_word(Opcode.LOAD_IMM, dst=1, imm=1),       # R1=1
+            make_word(Opcode.BRANCH_IF, src1=1, imm=2),     # 跳: R1!=0
+            make_word(Opcode.LOAD_IMM, dst=2, imm=42),      # 应跳过
+            make_word(Opcode.HALT),
+        ])
+        seq2.run()
+        assert seq2.regs[2] == 0, "R1!=0时BRANCH_IF应跳转, 跳过LOAD_IMM"
+
+        # Case 3: src1为负数(!=0), taken
+        seq3 = Sequencer()
+        seq3.load_program([
+            make_word(Opcode.LOAD_IMM, dst=1, imm=(-1) & 0x3FFF),  # R1=-1
+            make_word(Opcode.BRANCH_IF, src1=1, imm=2),
+            make_word(Opcode.LOAD_IMM, dst=2, imm=42),
+            make_word(Opcode.HALT),
+        ])
+        seq3.run()
+        assert seq3.regs[2] == 0, "R1=-1(!=0)时BRANCH_IF应跳转"
+
+    def test_branch_target_boundaries(self):
+        """PC=0跳转和PC=255(最大)跳转"""
+        # Case 1: 从PC=0处执行BRANCH
+        seq = Sequencer()
+        seq.load_program([
+            make_word(Opcode.BRANCH, imm=3),                # PC=0, 跳到PC=3
+            make_word(Opcode.LOAD_IMM, dst=1, imm=11),      # PC=1, 跳过
+            make_word(Opcode.LOAD_IMM, dst=2, imm=22),      # PC=2, 跳过
+            make_word(Opcode.LOAD_IMM, dst=3, imm=33),      # PC=3, 执行
+            make_word(Opcode.HALT),                          # PC=4
+        ])
+        seq.run()
+        assert seq.regs[1] == 0, "PC=0跳转: R1不应被设置"
+        assert seq.regs[2] == 0, "PC=0跳转: R2不应被设置"
+        assert seq.regs[3] == 33, "PC=0跳转: R3应被设置"
+
+        # Case 2: 从PC=254处执行BRANCH, 跳到PC=0(wrap around)
+        seq2 = Sequencer()
+        seq2.iram[254] = make_word(Opcode.BRANCH, imm=3)  # PC=254 → 254+1+3-1=257%256=1
+        seq2.iram[1] = make_word(Opcode.LOAD_IMM, dst=1, imm=77)
+        seq2.iram[2] = make_word(Opcode.HALT)
+        seq2.pc = 254
+        seq2.run(max_cycles=10)
+        assert seq2.regs[1] == 77, f"从PC=254跳转后应执行PC=1处指令, R1={seq2.regs[1]}"
+
+    def test_branch_self_loop(self):
+        """自跳转(偏移=0), PC不前进, 应被max_cycles检测到"""
+        from sim.isa import sign_extend_14
+        # BRANCH imm=0: PC += sign_extend(0) - 1 = -1, 即PC回退到自身
+        seq = Sequencer()
+        seq.load_program([
+            make_word(Opcode.BRANCH, imm=0),  # 自跳转: PC=0+1+0-1=0
+        ])
+        cycles = seq.run(max_cycles=50)
+        assert cycles == 50, "自跳转应被max_cycles限制"
+        assert not seq.halted, "自跳转不应halt"
+        assert seq.pc % 256 == 0, "自跳转PC应停在0"
+
+    def test_branch_negative_offset(self):
+        """负偏移回跳"""
+        from sim.assembler import assemble
+        seq = Sequencer()
+        words = assemble("""
+            LOAD_IMM R1, 0
+            LOAD_IMM R2, 1
+            ADD_R R1, R1, R2
+            LOAD_IMM R3, 3
+            CMP_R R4, R1, R3, 0
+            BRANCH_IF R4, -4
+            HALT
+        """)
+        # 流程: R1从0开始, 每次+1, 当R1<3时回跳(offset=-4)
+        # R1=0: +1=1, 1<3=true, 回跳
+        # R1=1: +1=2, 2<3=true, 回跳
+        # R1=2: +1=3, 3<3=false, 不跳 → HALT
+        seq.load_program(words)
+        seq.run(max_cycles=1000)
+        assert seq.halted
+        assert seq.regs[1] == 3, f"R1应=3, 实际{seq.regs[1]}"
+
+    def test_branch_wrap_around(self):
+        """跳转目标超出IRAM范围时的wrap-around"""
+        seq = Sequencer()
+        # 在PC=250放BRANCH, 正偏移到超出256
+        seq.iram[250] = make_word(Opcode.BRANCH, imm=10)  # PC=250+1+10-1=260%256=4
+        seq.iram[4] = make_word(Opcode.LOAD_IMM, dst=1, imm=55)
+        seq.iram[5] = make_word(Opcode.HALT)
+        seq.pc = 250
+        seq.run(max_cycles=10)
+        assert seq.regs[1] == 55, f"wrap-around后应执行PC=4, R1={seq.regs[1]}"
+        assert seq.halted
+
+        # 负offset wrap-around: 从PC=1跳到大地址
+        seq2 = Sequencer()
+        # PC=1, BRANCH imm=-5: PC=1+1+(-5)-1=-4 → -4%256=252
+        seq2.iram[1] = make_word(Opcode.BRANCH, imm=(-5) & 0x3FFF)
+        seq2.iram[252] = make_word(Opcode.LOAD_IMM, dst=2, imm=88)
+        seq2.iram[253] = make_word(Opcode.HALT)
+        seq2.pc = 1
+        seq2.run(max_cycles=10)
+        assert seq2.regs[2] == 88, f"负offset wrap-around应到PC=252, R2={seq2.regs[2]}"
+
+
+# ============================================================
+# Step 1.9: 寄存器约定验证
+# ============================================================
+
+class TestRegisterConventions:
+    """寄存器约定验证"""
+
+    def test_r0_always_zero(self):
+        """写入R0后读回仍为0 — 多种写入方式"""
+        seq = Sequencer()
+        # 通过LOAD_IMM写R0
+        seq.load_program([
+            make_word(Opcode.LOAD_IMM, dst=0, imm=999),
+            make_word(Opcode.HALT),
+        ])
+        seq.run()
+        assert seq._read_reg(0) == 0, "LOAD_IMM写R0后仍应为0"
+
+        # 通过ADD_R写R0
+        seq.reset()
+        seq.load_program([
+            make_word(Opcode.LOAD_IMM, dst=1, imm=10),
+            make_word(Opcode.LOAD_IMM, dst=2, imm=20),
+            make_word(Opcode.ADD_R, dst=0, src1=1, src2=2),
+            make_word(Opcode.HALT),
+        ])
+        seq.run()
+        assert seq._read_reg(0) == 0, "ADD_R写R0后仍应为0"
+
+        # 通过MOVE写R0
+        seq.reset()
+        seq.load_program([
+            make_word(Opcode.LOAD_IMM, dst=1, imm=42),
+            make_word(Opcode.MOVE, dst=0, src1=1),
+            make_word(Opcode.HALT),
+        ])
+        seq.run()
+        assert seq._read_reg(0) == 0, "MOVE写R0后仍应为0"
+
+        # 通过_write_reg直接写R0
+        seq._write_reg(0, 0xFFFF)
+        assert seq._read_reg(0) == 0, "_write_reg写R0后仍应为0"
+
+    def test_r0_as_source_gives_zero(self):
+        """R0作为源操作数时提供0"""
+        seq = Sequencer()
+        seq.load_program([
+            make_word(Opcode.LOAD_IMM, dst=1, imm=42),
+            make_word(Opcode.ADD_R, dst=2, src1=1, src2=0),   # R2 = R1 + R0 = 42 + 0
+            make_word(Opcode.SUB_R, dst=3, src1=0, src2=1),   # R3 = R0 - R1 = 0 - 42
+            make_word(Opcode.HALT),
+        ])
+        seq.run()
+        assert seq.regs[2] == 42, f"R1+R0应=42, 实际{seq.regs[2]}"
+        assert seq.regs[3] == -42, f"R0-R1应=-42, 实际{seq.regs[3]}"
+
+    def test_r1_pllu_id(self):
+        """R1加载pllu_id后在执行中保持不变"""
+        seq = Sequencer()
+        pllu_id = 37  # 任意PLLU ID
+        # 模拟固件加载pllu_id到R1
+        seq.regs[1] = pllu_id
+
+        # 执行一系列不涉及R1的指令
+        seq.load_program([
+            make_word(Opcode.LOAD_IMM, dst=2, imm=100),
+            make_word(Opcode.LOAD_IMM, dst=3, imm=200),
+            make_word(Opcode.ADD_R, dst=4, src1=2, src2=3),
+            make_word(Opcode.SUB_R, dst=5, src1=3, src2=2),
+            make_word(Opcode.NOP),
+            make_word(Opcode.NOP),
+            make_word(Opcode.HALT),
+        ])
+        seq.run()
+
+        assert seq.regs[1] == pllu_id, f"R1(pllu_id)应保持{pllu_id}, 实际{seq.regs[1]}"
+
+    def test_r1_pllu_id_survives_loop(self):
+        """R1在循环执行中保持不变(循环使用R13-R15, 不影响R1)"""
+        from sim.assembler import assemble
+        seq = Sequencer()
+        seq.regs[1] = 42  # pllu_id
+
+        words = assemble("""
+            LOAD_IMM R2, 0
+            LOAD_IMM R3, 1
+            LOOP_START 10
+              ADD_R R2, R2, R3
+            LOOP_END
+            HALT
+        """)
+        seq.load_program(words)
+        seq.run()
+
+        assert seq.regs[1] == 42, f"R1应在循环后保持42, 实际{seq.regs[1]}"
+        assert seq.regs[2] == 10, "循环应正确执行10次"
+
+    def test_r2_position_update(self):
+        """R2=current_position, 验证通过MMIO更新后PLLU可见
+        在仿真器中, RISC-V通过直接写regs[2]来更新position"""
+        seq = Sequencer()
+
+        # 模拟RISC-V写入current_position
+        seq.regs[2] = 0  # token 0
+        seq.load_program([
+            make_word(Opcode.MOVE, dst=3, src1=2),  # R3 = R2 (读取position)
+            make_word(Opcode.HALT),
+        ])
+        seq.run()
+        assert seq.regs[3] == 0, "R2=0(position), R3应=0"
+
+        # 模拟下一个token: RISC-V更新R2
+        seq.reset()
+        seq.regs[2] = 127  # token 127
+        seq.load_program([
+            make_word(Opcode.MOVE, dst=4, src1=2),
+            make_word(Opcode.HALT),
+        ])
+        seq.run()
+        assert seq.regs[4] == 127, f"R2=127(position), R4应=127, 实际{seq.regs[4]}"
+
+    def test_r2_position_in_computation(self):
+        """R2作为position参与地址计算"""
+        seq = Sequencer()
+        seq.regs[2] = 50  # current_position = 50
+
+        seq.load_program([
+            make_word(Opcode.LOAD_IMM, dst=3, imm=100),      # base offset
+            make_word(Opcode.ADD_R, dst=4, src1=3, src2=2),   # R4 = base + position
+            make_word(Opcode.HALT),
+        ])
+        seq.run()
+        assert seq.regs[4] == 150, f"base(100)+position(50)=150, 实际{seq.regs[4]}"
+
+    def test_r13_r15_loop_counter_isolation(self):
+        """R13-R15在循环中使用时与通用寄存器互斥 —
+        循环期间R13-R15被占用, 手动写入会干扰循环计数"""
+        from sim.assembler import assemble
+        seq = Sequencer()
+
+        # 单级循环使用R13
+        words = assemble("""
+            LOAD_IMM R1, 0
+            LOAD_IMM R2, 1
+            LOOP_START 5
+              ADD_R R1, R1, R2
+            LOOP_END
+            HALT
+        """)
+        seq.load_program(words)
+
+        # 执行LOOP_START
+        seq.step()  # LOAD_IMM R1
+        seq.step()  # LOAD_IMM R2
+        seq.step()  # LOOP_START 5 → R13=5
+
+        # 验证R13被设为循环计数
+        assert seq.regs[13] == 5, f"LOOP_START后R13应=5, 实际{seq.regs[13]}"
+
+        # 继续执行到完成
+        seq.run(max_cycles=1000)
+        assert seq.halted
+        assert seq.regs[1] == 5, f"循环应执行5次, R1={seq.regs[1]}"
+
+    def test_r13_r14_r15_nested_isolation(self):
+        """三级嵌套中R13/R14/R15分别被不同级别占用"""
+        from sim.assembler import assemble
+        seq = Sequencer()
+        words = assemble("""
+            LOOP_START 2
+              LOOP_START 3
+                LOOP_START 4
+                  NOP
+                LOOP_END
+              LOOP_END
+            LOOP_END
+            HALT
+        """)
+        seq.load_program(words)
+
+        # 执行三层LOOP_START
+        seq.step()  # 外层 LOOP_START 2 → R13=2
+        assert seq.regs[13] == 2
+        seq.step()  # 中层 LOOP_START 3 → R14=3
+        assert seq.regs[14] == 3
+        seq.step()  # 内层 LOOP_START 4 → R15=4
+        assert seq.regs[15] == 4
+
+        # 确认三个计数器互不干扰
+        assert seq.regs[13] == 2, "R13不应被中/内层修改"
+        assert seq.regs[14] == 3, "R14不应被内层修改"
+
+        # 执行完整
+        seq.run(max_cycles=10000)
+        assert seq.halted
+        # 全部归零
+        assert seq.regs[13] == 0
+        assert seq.regs[14] == 0
+        assert seq.regs[15] == 0

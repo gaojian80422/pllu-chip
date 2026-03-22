@@ -2,15 +2,16 @@
 
 ## 当前状态
 
-**Phase 0.5 Spec一致性快检完成** — 28 PASS / 0 FAIL / 3 WARN, 2个P2 spec文档已修正
+**Phase 1 Step 1.1-1.9 完成** — 838 sim tests(+334), 全量回归 PASS
 
-前置完成: 504 sim + 367 RTL + 12 BMC, 代码覆盖97%
+前置完成: Phase 0.5 Spec一致性28P/0F + 367 RTL + 12 BMC
 
 ## 下一步
 
 深度验证计划执行(详见 `docs/superpowers/specs/2026-03-22-deep-verification-plan-design.md`):
 - Phase 0: 编译器(MLIR，独立头脑风暴中)
-- Phase 1: 数据通路 + ISA 精度验证(10 Step)
+- Phase 1 Step 1.10: sim/RTL 等价性(需cocotb环境)
+- Phase 2: 存储系统验证(7 Step)
 - Phase 2-12: 存储→互联→AXI/外设/GbE→端到端→固件→压力→形式→Debug→基础设施→物理预估→DFT
 
 ## 待解决问题
@@ -22,6 +23,7 @@
 
 ## 已完成
 
+- Phase 1 Step 1.1-1.9: 数据通路+ISA深度验证, +334 tests(504→838), MAC/VEC/LUT/Reduce/Dequant/ISA/Sequencer全覆盖
 - Phase 0.5 Spec一致性快检: 28P/0F/3W, Timer时钟域+TEMP_THRESHOLD spec已修正
 - 深度验证总计划设计: 编译器(MLIR)+13 Phase ~85项, 2轮spec review通过
 - FPGA前测试覆盖增强(全量): 设计→规划→实施, 475→504 tests, 覆盖率97%, 详见devlog
