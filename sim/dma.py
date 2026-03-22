@@ -68,7 +68,7 @@ class DmaController:
         self.last_base_sel = base_sel
 
         if direction == DmaDirection.DRAM_TO_L1:
-            if self.l1 and self.l1.check_bounds(write_offset, length):
+            if self.l1 and (write_offset + length) > self.l1.HALF:
                 return "dma_bounds"
             dram_addr = self.base_regs[base_sel] + read_offset if base_sel < 3 else read_offset
             if self._dram_read and self.l1:
@@ -76,7 +76,7 @@ class DmaController:
                 self.l1.write_block(write_offset, data, is_dma=True)
 
         elif direction == DmaDirection.L1_TO_DRAM:
-            if self.l1 and self.l1.check_bounds(read_offset, length):
+            if self.l1 and (read_offset + length) > self.l1.HALF:
                 return "dma_bounds"
             dram_addr = self.base_regs[base_sel] + write_offset if base_sel < 3 else write_offset
             if self._dram_write and self.l1:
@@ -86,14 +86,14 @@ class DmaController:
         elif direction == DmaDirection.L2_TO_L1:
             if self.l2 and (read_offset + length) > self.l2.SIZE:
                 return "dma_bounds"
-            if self.l1 and self.l1.check_bounds(write_offset, length):
+            if self.l1 and (write_offset + length) > self.l1.HALF:
                 return "dma_bounds"
             if self.l2 and self.l1:
                 data = self.l2.read_block(read_offset, length)
                 self.l1.write_block(write_offset, data, is_dma=True)
 
         elif direction == DmaDirection.L1_TO_L2:
-            if self.l1 and self.l1.check_bounds(read_offset, length):
+            if self.l1 and (read_offset + length) > self.l1.HALF:
                 return "dma_bounds"
             if self.l2 and (write_offset + length) > self.l2.SIZE:
                 return "dma_bounds"
