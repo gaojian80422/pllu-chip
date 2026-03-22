@@ -2,7 +2,13 @@
 
 ## 当前状态
 
-**自主验证循环迭代4完成** (Python 475 tests PASS)
+**自主验证循环迭代5完成** (Python 475 PASS + Verilator 38模块 PASS + Icarus 38模块 PASS)
+
+迭代5: Icarus仿真器引入 + 预存在RTL测试bug修复
+- 6模块Icarus兼容性修复(X传播/信号名/时序差异)
+- 4项预存在RTL测试bug: VecAlu时钟驱动/LutUnit流水线延迟/Sequencer L1 grant/UartCtrl lint
+- PROMPT.md更新: 双仿真器(Verilator+Icarus)验证要求
+- Makefile: Verilator lint抑制(WIDTHTRUNC等)
 
 迭代1-4累计:
 - DMA L1 bounds check修复(HALF替代SIZE) + cocotb conftest修复
