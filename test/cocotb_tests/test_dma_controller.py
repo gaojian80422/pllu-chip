@@ -528,7 +528,7 @@ async def submit_dma_req_2d(dut, src_offset, dst_addr, row_length,
 # ---------------------------------------------------------------------------
 @cocotb.test()
 async def test_2d_dma_basic(dut):
-    """I9: 2D DMA基本传输 — numRows行, 每行rowLength个128-bit word"""
+    """I9: 2D DMA基本传输 — numRows行, 每行rowLength bytes"""
     await reset_dut(dut)
 
     # 设置基地址
@@ -542,18 +542,27 @@ async def test_2d_dma_basic(dut):
     test_data = 0xAAAABBBBCCCCDDDDAAAABBBBCCCCDDDD
     dut.io_dramRdData.value = test_data
 
-    # 2D DMA: 2 rows, 每行 2 words, srcStride=4, dstStride=4
-    # srcOffset=0x10, dstAddr=0x00
-    # Row 0: DRAM读 src+0*16, src+1*16, L1写 dst+0*16, dst+1*16
-    # Row 1: DRAM读 src+srcStride*16, src+srcStride*16+16, L1写 dst+dstStride*16, dst+dstStride*16+16
+    # RTL设计: 2D DMA继承上一次1D DMA_REQ的direction/base_sel/地址
+    # 先提交一次1D DMA_REQ, 让DISPATCH_SETUP计算并锁存latchedDramAddr等
+    # srcOffset=0x10, dstAddr=0x00, length=1(最小), base_sel=0, direction=0(DRAM→L1)
+    await submit_dma_req(dut, src_offset=0x10, dst_addr=0x00,
+                         length=1, base_sel=0, direction=0)
+    await wait_idle(dut, max_cycles=100)
+
+    # 2D DMA: 2 rows, 每行 2 words = 32 bytes, srcStride=64B, dstStride=64B
+    # 注: DmaController端口的rowLength/srcStride/dstStride单位为字节
+    #     (Sequencer已做x16转换, cocotb直接驱动时必须自行传入字节数)
+    # 继承的地址: latchedDramAddr=0x40000100, latchedL1Addr=0x0000
+    # Row 0: DRAM读 0x40000100, 0x40000110, L1写 0x0000, 0x0010
+    # Row 1: DRAM读 0x40000140, 0x40000150, L1写 0x0040, 0x0050
     await submit_dma_req_2d(
         dut,
         src_offset=0x10,
         dst_addr=0x00,
-        row_length=2,
+        row_length=32,   # 2 words × 16 bytes/word = 32 bytes
         num_rows=2,
-        src_stride=4,    # 每行源地址步进 4*16 = 64 bytes
-        dst_stride=4,    # 每行目标地址步进 4*16 = 64 bytes
+        src_stride=64,   # 每行源地址步进 64 bytes
+        dst_stride=64,   # 每行目标地址步进 64 bytes
         base_sel=0,
         direction=0      # DRAM→L1
     )
@@ -580,8 +589,8 @@ async def test_2d_dma_basic(dut):
     assert l1_writes == 4, f"2D DMA 应写 4 次, 实际 {l1_writes}"
 
     # 验证地址模式: srcStride 和 dstStride 正确生效
-    # Row 0: DRAM 地址 = base + 0x10*16, base + 0x10*16 + 16
-    # Row 1: DRAM 地址 = base + (0x10 + srcStride)*16, ...
+    # Row 0: DRAM 地址 = 0x40000100, 0x40000110
+    # Row 1: DRAM 地址 = 0x40000100 + 64 = 0x40000140, 0x40000150
     base = 0x40000000 + 0x10 * 16  # 0x40000100
     if len(dram_addrs) == 4:
         assert dram_addrs[0] == base, \

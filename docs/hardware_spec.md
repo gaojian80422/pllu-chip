@@ -142,6 +142,9 @@ opcode  助记符              语义
                               方向 imm[13:12]: 00=DRAM→L1, 01=L1→DRAM, 10=L2→L1, 11=L1→L2
 011001  DMA_REQ_2D dst,src1,src2,imm  2D DMA: 行数=imm[6:0], R[src1]=行宽, R[src2]=源步长, R[dst]=目标步长, direction/base_sel继承上一次DMA_REQ (v2.1变更)
                               imm[6:0]=行数(1-128), imm[13:7]=保留(必须为0)
+                              注: rowLength/srcStride/dstStride 到达 DmaController 时已被 Sequencer 乘以 16
+                              (R[src1] << 4)，单位为字节数（应为16的倍数）。cocotb 测试直接驱动 DmaController
+                              端口时必须自行完成 x16 转换。
 011010  SWAP_BUFFER -        L1双缓冲切换(翻转active_buf位)
 011011  DMA_WAIT   -         等待所有DMA完成
 
