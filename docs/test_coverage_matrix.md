@@ -388,32 +388,32 @@ test_write_passthrough, test_read_passthrough, test_burst_assertion
 | T69 | Mesh 边界节点收发 | rtl | Mesh | B | ✅ rtl: test_mesh_boundary_node_comm |
 | T70 | Transformer 随机权重 10 轮 | sim | Transformer | S | ✅ sim: test_transformer_random_weights_10rounds |
 
-### P2 -- 值得补 (22 个)
+### P2 -- 值得补 (22 个, 全部已实现 ✅)
 
 | 编号 | 描述 | 层级 | 模块 | 类型 | 状态 |
 |------|------|------|------|------|------|
-| T71 | Attention 全零 Q -> softmax 均匀分布 | sim | Attention | B | 待实现 |
-| T72 | Attention 极大 QK^T -> softmax 数值稳定性 | sim | Attention | B | 待实现 |
-| T73 | FFN 全零输入 -> 输出全零 | sim | FFN | B | 待实现 |
-| T74 | LayerNorm 常数输入(variance ~ 0) -> 除零处理 | sim | LayerNorm | E | 待实现 |
-| T75 | 单 PLLU error -> cluster 其余不受影响 | rtl | Cluster | E | 待实现 |
-| T76 | 看门狗超时 -> 系统复位 -> 重新启动 | rtl | SimTop | E | 待实现 |
-| T77 | PLLU halt 后寄存器状态可读 | rtl | PlluUnit | B | 待实现 |
-| T78 | 64 PLLU 部分启动(mask 控制) | rtl | Cluster | B | 待实现 |
-| T79 | debug bridge 读取运行中 PLLU 状态 | rtl | Debug | I | 待实现 |
-| T80 | ISA 随机指令编解码往返 1000 轮 | sim | ISA | S | 待实现 |
-| T81 | Sequencer 随机算术指令序列 vs 参考 | sim+rtl | Sequencer | S | 待实现 |
-| T82 | MAC 随机矩阵 3 种精度 20 轮 bit-exact | sim+rtl | MAC | S | 待实现 |
-| T83 | VEC 全操作码随机输入 50 轮 | sim+rtl | VEC | S | 待实现 |
-| T84 | LUT 6 种函数随机点 100 轮精度验证 | sim+rtl | LUT | S | 待实现 |
-| T85 | Reduce 随机长度/数据 30 轮 | rtl | Reduce | S | 待实现 |
-| T86 | DMA 随机参数 50 轮数据一致性 | rtl | DMA | S | 待实现 |
-| T87 | MoE router 全专家同分 -> tie-breaking | sim | MoE | B | 待实现 |
-| T88 | MoE 不活跃专家零计算验证 | sim | MoE | B | 待实现 |
-| T89 | loader 畸形 .pllu 文件各种损坏模式 | sim | Loader | E | 待实现 |
-| T90 | loader 畸形 .pllu 通过 RISC-V 固件加载(RTL 层) | rtl | Loader+RV | E | 待实现 |
-| T91 | e2e 4 层推理随机权重 3 轮 | sim | E2E | S | 待实现 |
-| T92 | 看门狗精确超时周期验证 | rtl | Watchdog | B | 待实现 |
+| T71 | Attention 全零 Q→softmax 均匀 | sim | Attention | B | ✅ sim: test_attention_all_zero_q |
+| T72 | Attention 极大 QK^T→稳定性 | sim | Attention | B | ✅ sim: test_attention_extreme_qkt |
+| T73 | FFN 全零输入→输出全零 | sim | FFN | B | ✅ sim: test_ffn_all_zero_input |
+| T74 | LayerNorm 常数输入→除零 | sim | LayerNorm | E | ✅ sim: test_layernorm_constant_input |
+| T75 | 单 PLLU error→cluster 隔离 | rtl | Cluster | E | ✅ rtl: test_single_pllu_error_isolation |
+| T76 | 看门狗超时→复位→重启 | rtl | SimTop | E | ✅ rtl: test_sim_top (T76标注) |
+| T77 | PLLU halt 后寄存器可读 | rtl | PlluUnit | B | ✅ rtl: test_halt_register_readable |
+| T78 | 64 PLLU 部分启动(mask) | rtl | Cluster | B | ✅ rtl: test_partial_pllu_startup |
+| T79 | debug bridge 读运行中 PLLU | rtl | Debug | I | ✅ rtl: test_pllu_cluster (T79标注) |
+| T80 | ISA 随机编解码 1000 轮 | sim | ISA | S | ✅ sim: test_random_encode_decode_1000rounds |
+| T81 | Sequencer 随机算术 vs 参考 | sim+rtl | Sequencer | S | ✅ sim: test_random_arithmetic_sequence |
+| T82 | MAC 随机 3 精度 20 轮 | sim+rtl | MAC | S | ✅ sim: test_random_matrix_3modes_20rounds |
+| T83 | VEC 全操作码随机 50 轮 | sim+rtl | VEC | S | ✅ sim: test_vec_all_opcodes_random_50rounds |
+| T84 | LUT 6 函数随机 100 轮 | sim+rtl | LUT | S | ✅ rtl: test_6_functions_random_100_rounds |
+| T85 | Reduce 随机长度 30 轮 | rtl | Reduce | S | ✅ sim: test_reduce_random_length_30rounds |
+| T86 | DMA 随机参数 50 轮 | rtl | DMA | S | ✅ rtl: test_random_params_50_rounds |
+| T87 | MoE router 同分 tie-breaking | sim | MoE | B | ✅ sim: test_tie_breaking_same_scores |
+| T88 | MoE 不活跃专家零计算 | sim | MoE | B | ✅ sim: test_inactive_experts_zero_computation |
+| T89 | loader 畸形 .pllu 损坏模式 | sim | Loader | E | ✅ sim: TestMalformedPlluFile 类 |
+| T90 | loader 畸形通过 RISC-V 加载 | rtl | Loader+RV | E | ✅ rtl: test_sim_top (T90标注) |
+| T91 | e2e 4 层随机权重 3 轮 | sim | E2E | S | ✅ sim: test_e2e_random_weights_4layer_3rounds |
+| T92 | 看门狗精确超时周期 | rtl | Watchdog | B | ✅ rtl: test_exact_timeout_cycles |
 
 ---
 
