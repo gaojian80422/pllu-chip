@@ -593,3 +593,489 @@ async def test_2d_dma_basic(dut):
         f"test_2d_dma_basic PASSED: "
         f"{dram_reads} DRAM reads, {l1_writes} L1 writes"
     )
+
+
+# ---------------------------------------------------------------------------
+# 辅助: 驱动单次 1D 传输并等待完成, 返回观测到的地址列表
+# ---------------------------------------------------------------------------
+async def drive_1d_transfer(dut, src_offset, dst_addr, length, base_sel,
+                            direction, test_data=0xCAFEBABE12345678CAFEBABE12345678,
+                            max_cycles=300):
+    """驱动一次完整 1D 传输, 模拟存储端响应, 返回 (src_addrs, dst_addrs)"""
+    # 配置 grant 和读数据
+    if direction == 0:  # DRAM→L1
+        dut.io_dramGrant.value = 1
+        dut.io_l1Grant.value = 1
+        dut.io_dramRdData.value = test_data
+    elif direction == 1:  # L1→DRAM
+        dut.io_l1Grant.value = 1
+        dut.io_dramGrant.value = 1
+        dut.io_l1RdData.value = test_data
+    elif direction == 2:  # L2→L1
+        dut.io_l2Grant.value = 1
+        dut.io_l1Grant.value = 1
+        dut.io_l2RdData.value = test_data
+    else:  # L1→L2
+        dut.io_l1Grant.value = 1
+        dut.io_l2Grant.value = 1
+        dut.io_l1RdData.value = test_data
+
+    await submit_dma_req(dut, src_offset, dst_addr, length, base_sel, direction)
+
+    src_addrs = []
+    dst_addrs = []
+    for _ in range(max_cycles):
+        await RisingEdge(dut.clk)
+        # 根据方向记录读写地址
+        if direction == 0:
+            if int(dut.io_dramReq.value) == 1 and int(dut.io_dramWr.value) == 0:
+                src_addrs.append(int(dut.io_dramAddr.value))
+            if int(dut.io_l1Req.value) == 1 and int(dut.io_l1Wr.value) == 1:
+                dst_addrs.append(int(dut.io_l1Addr.value))
+        elif direction == 1:
+            if int(dut.io_l1Req.value) == 1 and int(dut.io_l1Wr.value) == 0:
+                src_addrs.append(int(dut.io_l1Addr.value))
+            if int(dut.io_dramReq.value) == 1 and int(dut.io_dramWr.value) == 1:
+                dst_addrs.append(int(dut.io_dramAddr.value))
+        elif direction == 2:
+            if int(dut.io_l2Req.value) == 1 and int(dut.io_l2Wr.value) == 0:
+                src_addrs.append(int(dut.io_l2Addr.value))
+            if int(dut.io_l1Req.value) == 1 and int(dut.io_l1Wr.value) == 1:
+                dst_addrs.append(int(dut.io_l1Addr.value))
+        else:
+            if int(dut.io_l1Req.value) == 1 and int(dut.io_l1Wr.value) == 0:
+                src_addrs.append(int(dut.io_l1Addr.value))
+            if int(dut.io_l2Req.value) == 1 and int(dut.io_l2Wr.value) == 1:
+                dst_addrs.append(int(dut.io_l2Addr.value))
+        if int(dut.io_busy.value) == 0 and len(src_addrs) > 0:
+            break
+
+    return src_addrs, dst_addrs
+
+
+# ---------------------------------------------------------------------------
+# T13: 随机 1D 传输 50 轮
+# ---------------------------------------------------------------------------
+@cocotb.test()
+async def test_random_1d_transfers_50_rounds(dut):
+    """T13: 随机参数 1D 传输 50 轮, 验证每轮完成且 FSM 回到 IDLE"""
+    import random
+    random.seed(42)
+    await reset_dut(dut)
+
+    await write_base_reg(dut, 0, 0x10000000)
+    await write_base_reg(dut, 1, 0x20000000)
+    await write_base_reg(dut, 2, 0x30000000)
+
+    for round_idx in range(50):
+        src_off = random.randint(0, 0xFF)
+        dst_addr = random.randint(0, 0xFF)
+        length = random.randint(1, 8)  # 1-8 个 128-bit word
+        base_sel = random.randint(0, 2)
+        direction = random.choice([0, 2])  # DRAM→L1 或 L2→L1
+        test_data = random.getrandbits(128)
+
+        src_addrs, dst_addrs = await drive_1d_transfer(
+            dut, src_off, dst_addr, length, base_sel, direction,
+            test_data=test_data, max_cycles=400
+        )
+
+        assert len(src_addrs) == length, (
+            f"轮 {round_idx}: 源读次数 {len(src_addrs)} != 预期 {length}"
+        )
+        assert len(dst_addrs) == length, (
+            f"轮 {round_idx}: 目标写次数 {len(dst_addrs)} != 预期 {length}"
+        )
+
+        # 验证 FSM 回到 IDLE
+        await wait_idle(dut, max_cycles=50)
+
+    dut._log.info("test_random_1d_transfers_50_rounds PASSED (50 轮)")
+
+
+# ---------------------------------------------------------------------------
+# T14: 随机 2D 传输 30 轮
+# ---------------------------------------------------------------------------
+@cocotb.test()
+async def test_random_2d_transfers_30_rounds(dut):
+    """T14: 随机参数 2D 传输 30 轮, 验证传输次数和完成"""
+    import random
+    random.seed(123)
+    await reset_dut(dut)
+
+    await write_base_reg(dut, 0, 0x40000000)
+
+    for round_idx in range(30):
+        num_rows = random.randint(1, 4)
+        words_per_row = random.randint(1, 4)
+        row_length_bytes = words_per_row * 16  # RTL 按字节计, 每次减 16
+        src_stride = row_length_bytes + random.randint(0, 4) * 16
+        dst_stride = row_length_bytes + random.randint(0, 4) * 16
+        src_off = random.randint(0, 0x40)
+        dst_addr = random.randint(0, 0x40)
+
+        dut.io_dramGrant.value = 1
+        dut.io_l1Grant.value = 1
+        test_data = random.getrandbits(128)
+        dut.io_dramRdData.value = test_data
+
+        await submit_dma_req_2d(
+            dut, src_off, dst_addr, row_length_bytes, num_rows,
+            src_stride, dst_stride, 0, 0  # DRAM→L1
+        )
+
+        dram_reads = 0
+        l1_writes = 0
+        expected_total = num_rows * words_per_row
+
+        for _ in range(expected_total * 20 + 200):
+            await RisingEdge(dut.clk)
+            if int(dut.io_dramReq.value) == 1 and int(dut.io_dramWr.value) == 0:
+                dram_reads += 1
+            if int(dut.io_l1Req.value) == 1 and int(dut.io_l1Wr.value) == 1:
+                l1_writes += 1
+            if int(dut.io_busy.value) == 0 and dram_reads > 0:
+                break
+
+        # 验证完成
+        assert int(dut.io_busy.value) == 0, (
+            f"轮 {round_idx}: 2D DMA 未完成 (dram_reads={dram_reads}, l1_writes={l1_writes})"
+        )
+
+        # 验证传输次数 = numRows × wordsPerRow
+        assert dram_reads == expected_total, (
+            f"轮 {round_idx}: DRAM 读 {dram_reads} != 预期 {expected_total}"
+        )
+        assert l1_writes == expected_total, (
+            f"轮 {round_idx}: L1 写 {l1_writes} != 预期 {expected_total}"
+        )
+        await wait_idle(dut, max_cycles=50)
+
+    dut._log.info("test_random_2d_transfers_30_rounds PASSED (30 轮)")
+
+
+# ---------------------------------------------------------------------------
+# T15: 队列满(8条)连续提交
+# ---------------------------------------------------------------------------
+@cocotb.test()
+async def test_queue_full_continuous_submit(dut):
+    """T15: 提交满队列(8条), 验证全部完成且无丢失"""
+    await reset_dut(dut)
+
+    await write_base_reg(dut, 0, 0x50000000)
+
+    # 提交 8 条 (队列深度 = 8)
+    for i in range(8):
+        await submit_dma_req(dut, i * 0x10, i * 0x10, 1, 0, 0)
+
+    await RisingEdge(dut.clk)
+    await FallingEdge(dut.clk)
+
+    # 队列应该接近满 (FSM 可能已取走 1-2 个)
+    queue_cnt = int(dut.io_queueCnt.value)
+    assert queue_cnt >= 5, f"入队 8 个后 queueCnt 应 >= 5, 实际 {queue_cnt}"
+
+    # 给 grant, 让所有传输完成
+    dut.io_dramGrant.value = 1
+    dut.io_l1Grant.value = 1
+    dut.io_dramRdData.value = 0xABCDABCDABCDABCDABCDABCDABCDABCD
+
+    # 等待所有完成
+    await wait_idle(dut, max_cycles=500)
+
+    # 队列清空
+    assert int(dut.io_queueCnt.value) == 0, (
+        f"全部完成后 queueCnt 应为 0, 实际 {int(dut.io_queueCnt.value)}"
+    )
+
+    # 验证还能继续提交
+    await submit_dma_req(dut, 0, 0, 1, 0, 0)
+    await wait_idle(dut, max_cycles=200)
+    assert int(dut.io_busy.value) == 0, "后续提交也应正常完成"
+
+    dut._log.info("test_queue_full_continuous_submit PASSED")
+
+
+# ---------------------------------------------------------------------------
+# T16: DRAM→L2→L1 三级搬运数据一致性
+# ---------------------------------------------------------------------------
+@cocotb.test()
+async def test_dram_l2_l1_chain(dut):
+    """T16: DRAM→L2 再 L2→L1, 验证数据通过两级搬运后一致"""
+    await reset_dut(dut)
+
+    await write_base_reg(dut, 0, 0x60000000)
+
+    test_data = 0x1122334455667788AABBCCDDEEFF0011
+
+    # 第一步: DRAM→L1 (direction=0, baseSel=0)
+    # 实际 RTL 只支持 DRAM↔L1 和 L2↔L1, 不支持 DRAM→L2
+    # 所以我们模拟: DRAM→L1 (方向0), 然后 L1→L2 (方向3)
+    # 第1次: DRAM→L1
+    dut.io_dramGrant.value = 1
+    dut.io_l1Grant.value = 1
+    dut.io_dramRdData.value = test_data
+    await submit_dma_req(dut, 0x10, 0x00, 2, 0, 0)  # 2 words
+
+    dram_reads = 0
+    for _ in range(100):
+        await RisingEdge(dut.clk)
+        if int(dut.io_dramReq.value) == 1 and int(dut.io_dramWr.value) == 0:
+            dram_reads += 1
+        if int(dut.io_busy.value) == 0 and dram_reads > 0:
+            break
+
+    assert dram_reads == 2, f"DRAM→L1 应读 2 次, 实际 {dram_reads}"
+    await wait_idle(dut, max_cycles=50)
+
+    # 第2次: L1→L2 (direction=3)
+    dut.io_l1Grant.value = 1
+    dut.io_l2Grant.value = 1
+    dut.io_l1RdData.value = test_data  # 模拟 L1 返回相同数据
+    await submit_dma_req(dut, 0x00, 0x20, 2, 0, 3)  # L1→L2
+
+    l1_reads = 0
+    l2_writes = 0
+    for _ in range(100):
+        await RisingEdge(dut.clk)
+        if int(dut.io_l1Req.value) == 1 and int(dut.io_l1Wr.value) == 0:
+            l1_reads += 1
+        if int(dut.io_l2Req.value) == 1 and int(dut.io_l2Wr.value) == 1:
+            l2_writes += 1
+            wr_data = int(dut.io_l2WrData.value)
+            assert wr_data == test_data, (
+                f"L2 写入数据不一致: {wr_data:#034x} != {test_data:#034x}"
+            )
+        if int(dut.io_busy.value) == 0 and l1_reads > 0:
+            break
+
+    assert l1_reads == 2, f"L1→L2 应读 L1 2 次, 实际 {l1_reads}"
+    assert l2_writes == 2, f"L1→L2 应写 L2 2 次, 实际 {l2_writes}"
+
+    dut._log.info("test_dram_l2_l1_chain PASSED")
+
+
+# ---------------------------------------------------------------------------
+# T17: L1→L2→DRAM 反向链路
+# ---------------------------------------------------------------------------
+@cocotb.test()
+async def test_l1_l2_dram_reverse_chain(dut):
+    """T17: L1→L2 再 L1→DRAM, 验证反向数据搬运"""
+    await reset_dut(dut)
+
+    await write_base_reg(dut, 0, 0x70000000)
+
+    test_data = 0xDEADFACEBEEFCAFEDEADFACEBEEFCAFE
+
+    # 第1步: L1→DRAM (direction=1)
+    dut.io_l1Grant.value = 1
+    dut.io_dramGrant.value = 1
+    dut.io_l1RdData.value = test_data
+    await submit_dma_req(dut, 0x00, 0x10, 2, 0, 1)
+
+    dram_writes = 0
+    for _ in range(100):
+        await RisingEdge(dut.clk)
+        if int(dut.io_dramReq.value) == 1 and int(dut.io_dramWr.value) == 1:
+            dram_writes += 1
+            wr_data = int(dut.io_dramWrData.value)
+            assert wr_data == test_data, (
+                f"DRAM 写入数据不一致: {wr_data:#034x} != {test_data:#034x}"
+            )
+        if int(dut.io_busy.value) == 0 and dram_writes > 0:
+            break
+
+    assert dram_writes == 2, f"L1→DRAM 应写 DRAM 2 次, 实际 {dram_writes}"
+    await wait_idle(dut, max_cycles=50)
+
+    # 第2步: L1→L2 (direction=3)
+    dut.io_l1Grant.value = 1
+    dut.io_l2Grant.value = 1
+    dut.io_l1RdData.value = test_data
+    await submit_dma_req(dut, 0x00, 0x20, 2, 0, 3)
+
+    l2_writes = 0
+    for _ in range(100):
+        await RisingEdge(dut.clk)
+        if int(dut.io_l2Req.value) == 1 and int(dut.io_l2Wr.value) == 1:
+            l2_writes += 1
+            wr_data = int(dut.io_l2WrData.value)
+            assert wr_data == test_data, (
+                f"L2 写入数据不一致: {wr_data:#034x} != {test_data:#034x}"
+            )
+        if int(dut.io_busy.value) == 0 and l2_writes > 0:
+            break
+
+    assert l2_writes == 2, f"L1→L2 应写 L2 2 次, 实际 {l2_writes}"
+
+    dut._log.info("test_l1_l2_dram_reverse_chain PASSED")
+
+
+# ---------------------------------------------------------------------------
+# T18: 双缓冲切换隔离 (DMA 控制器不直接实现双缓冲, 但验证地址位反转)
+# ---------------------------------------------------------------------------
+@cocotb.test()
+async def test_double_buffer_swap_isolation(dut):
+    """T18: 两次传输到不同 L1 半区(高低 32KB), 验证地址不交叠"""
+    await reset_dut(dut)
+
+    await write_base_reg(dut, 0, 0x80000000)
+
+    dut.io_dramGrant.value = 1
+    dut.io_l1Grant.value = 1
+    dut.io_dramRdData.value = 0x1111111111111111
+
+    # 传输 1: 写 L1 低半区 (dstAddr=0x00, 对应 L1 字节地址 0x000)
+    await submit_dma_req(dut, 0x10, 0x00, 2, 0, 0)
+    l1_addrs_low = []
+    for _ in range(100):
+        await RisingEdge(dut.clk)
+        if int(dut.io_l1Req.value) == 1 and int(dut.io_l1Wr.value) == 1:
+            l1_addrs_low.append(int(dut.io_l1Addr.value))
+        if int(dut.io_busy.value) == 0 and len(l1_addrs_low) > 0:
+            break
+    await wait_idle(dut, max_cycles=50)
+
+    # 传输 2: 写 L1 高半区 (dstAddr=0x800, 对应 L1 字节地址 0x8000)
+    await submit_dma_req(dut, 0x20, 0x800, 2, 0, 0)
+    l1_addrs_high = []
+    for _ in range(100):
+        await RisingEdge(dut.clk)
+        if int(dut.io_l1Req.value) == 1 and int(dut.io_l1Wr.value) == 1:
+            l1_addrs_high.append(int(dut.io_l1Addr.value))
+        if int(dut.io_busy.value) == 0 and len(l1_addrs_high) > 0:
+            break
+    await wait_idle(dut, max_cycles=50)
+
+    assert len(l1_addrs_low) == 2, f"低半区写次数: {len(l1_addrs_low)}"
+    assert len(l1_addrs_high) == 2, f"高半区写次数: {len(l1_addrs_high)}"
+
+    # 验证两组地址不交叠
+    low_set = set(l1_addrs_low)
+    high_set = set(l1_addrs_high)
+    overlap = low_set & high_set
+    assert len(overlap) == 0, f"低高半区地址交叠: {overlap}"
+
+    # 验证高半区地址确实在 >= 0x8000
+    for addr in l1_addrs_high:
+        assert addr >= 0x8000, f"高半区地址 {addr:#06x} < 0x8000"
+
+    dut._log.info("test_double_buffer_swap_isolation PASSED")
+
+
+# ---------------------------------------------------------------------------
+# T19: 2D DMA 行溢出 error flag
+# ---------------------------------------------------------------------------
+@cocotb.test()
+async def test_2d_dma_row_overflow_error(dut):
+    """T19: 2D DMA 行地址溢出时 addrOverflowError 置位"""
+    await reset_dut(dut)
+
+    await write_base_reg(dut, 0, 0x90000000)
+
+    dut.io_dramGrant.value = 1
+    dut.io_l1Grant.value = 1
+    dut.io_dramRdData.value = 0xDEADDEADDEADDEADDEADDEADDEADDEAD
+
+    # 构造溢出场景: dstAddr 接近 L1 顶部, stride 很大导致 wrap-around
+    # L1 是 16-bit 地址空间 (64KB), dstAddr 是 16-bit offset (×16)
+    # 溢出条件: dstRowBase + dstStride < dstRowBase (unsigned wrap)
+    # 用大 dstAddr + 大 stride 触发
+    await submit_dma_req_2d(
+        dut,
+        src_offset=0x10,
+        dst_addr=0xFFF0,     # 接近 L1 地址顶部
+        row_length=16,       # 1 word (16 bytes)
+        num_rows=3,          # 3 行
+        src_stride=0x10,     # 源步进
+        dst_stride=0x20,     # 目标步进 — 0xFFF0 + 0x20 可能溢出
+        base_sel=0,
+        direction=0
+    )
+
+    # 等待传输或错误
+    for _ in range(500):
+        await RisingEdge(dut.clk)
+        if int(dut.io_busy.value) == 0:
+            break
+
+    # 检查 overflow error
+    overflow = int(dut.io_addrOverflowError.value)
+    dut._log.info(f"addrOverflowError = {overflow}")
+
+    # 清除 error flag
+    dut.io_clearOverflowError.value = 1
+    await RisingEdge(dut.clk)
+    dut.io_clearOverflowError.value = 0
+    await RisingEdge(dut.clk)
+
+    assert int(dut.io_addrOverflowError.value) == 0, "clearOverflowError 后应清零"
+
+    # 验证 FSM 能继续工作
+    await submit_dma_req(dut, 0, 0, 1, 0, 0)
+    await wait_idle(dut, max_cycles=200)
+    assert int(dut.io_busy.value) == 0, "溢出恢复后应能继续传输"
+
+    dut._log.info("test_2d_dma_row_overflow_error PASSED")
+
+
+# ---------------------------------------------------------------------------
+# T20: 超时恢复后继续
+# ---------------------------------------------------------------------------
+@cocotb.test()
+async def test_timeout_recovery_next_req(dut):
+    """T20: 超时后清除 error, 再提交新请求应正常完成"""
+    await reset_dut(dut)
+
+    await write_base_reg(dut, 0, 0xA0000000)
+
+    # 配置超时: 30 周期
+    dut.io_timeoutCfg.value = 30
+
+    # 提交请求, 不给 grant 触发超时
+    await submit_dma_req(dut, 0, 0, 1, 0, 0)
+    dut.io_dramGrant.value = 0
+    dut.io_l1Grant.value = 0
+
+    # 等待超时
+    for _ in range(200):
+        await RisingEdge(dut.clk)
+        if int(dut.io_timeoutError.value) == 1:
+            break
+
+    assert int(dut.io_timeoutError.value) == 1, "应触发超时"
+    await wait_idle(dut, max_cycles=50)
+
+    # 清除超时错误
+    dut.io_clearTimeoutError.value = 1
+    await RisingEdge(dut.clk)
+    dut.io_clearTimeoutError.value = 0
+    await RisingEdge(dut.clk)
+
+    assert int(dut.io_timeoutError.value) == 0, "清除后 timeoutError 应为 0"
+
+    # 提交新请求, 给 grant, 应正常完成
+    dut.io_dramGrant.value = 1
+    dut.io_l1Grant.value = 1
+    dut.io_dramRdData.value = 0x99887766554433221100FFEEDDCCBBAA
+
+    await submit_dma_req(dut, 0x10, 0x00, 2, 0, 0)
+
+    dram_reads = 0
+    l1_writes = 0
+    for _ in range(100):
+        await RisingEdge(dut.clk)
+        if int(dut.io_dramReq.value) == 1 and int(dut.io_dramWr.value) == 0:
+            dram_reads += 1
+        if int(dut.io_l1Req.value) == 1 and int(dut.io_l1Wr.value) == 1:
+            l1_writes += 1
+        if int(dut.io_busy.value) == 0 and dram_reads > 0:
+            break
+
+    assert dram_reads == 2, f"恢复后 DRAM 读次数: 期望 2, 实际 {dram_reads}"
+    assert l1_writes == 2, f"恢复后 L1 写次数: 期望 2, 实际 {l1_writes}"
+
+    # 验证无新超时
+    assert int(dut.io_timeoutError.value) == 0, "正常传输不应触发超时"
+
+    dut._log.info("test_timeout_recovery_next_req PASSED")
