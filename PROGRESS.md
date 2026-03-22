@@ -2,11 +2,11 @@
 
 ## 当前状态
 
-**自主验证循环迭代3完成** (Python 457 tests PASS)
+**自主验证循环迭代4完成** (Python 475 tests PASS)
 
-迭代1-3累计:
+迭代1-4累计:
 - DMA L1 bounds check修复(HALF替代SIZE) + cocotb conftest修复
-- 新增88个测试(369→457): DMA压力37 + Barrier/Mesh 20 + Sequencer/LUT 31
+- 新增106个测试(369→475): DMA压力37 + Barrier/Mesh 20 + Sequencer/LUT 31 + Reduce/PQ 18
 
 ## 下一步
 
