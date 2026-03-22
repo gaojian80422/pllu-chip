@@ -2,9 +2,12 @@
 
 ## 当前状态
 
-**测试覆盖增强完成** (Python 369 tests PASS, RTL 368 cocotb tests, 总计 737)
+**3项RTL bug修复完成 + 测试覆盖增强** (Python 369 tests PASS, RTL cocotb全量通过)
 
-矩阵驱动补齐113个新测试(sim 38 + RTL 75), 覆盖文档 docs/test_coverage_matrix.md
+本轮修复:
+- Fp16Ops NaN守卫: fp16_gt/fp16_ge对NaN返回False(IEEE 754), VecAlu/LutUnit X位问题消除
+- AXI Arbiter FSM重构: 分离仲裁与握手，修复反压悬空(5/5 PASS)
+- 2D DMA test单位修正: rowLength word→bytes + 前置1D请求 + 规格文档澄清
 
 ## 下一步
 
