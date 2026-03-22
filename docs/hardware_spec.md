@@ -497,6 +497,7 @@ error_status[7:0]: [0]=dma_bounds, [1]=illegal_inst, [2]=route_fail,
 +0x028 BARRIER_MASK     RW   64  Barrier参与掩码
 +0x030 TEMPERATURE      R    16  °C×16
 +0x034 WDT_RELOAD       W    32  喂狗
++0x038 TEMP_THRESHOLD   RW   16  温度告警阈值(°C×16, 超过则触发中断3)
 
 === PLLU调试 (0x8000_1000 + n×0x100, n=0..63) ===
 +0x00 PLLUn_DEBUG_CTRL  RW    8  [0]=halt,[1]=step,[2]=run
@@ -567,7 +568,7 @@ error_status[7:0]: [0]=dma_bounds, [1]=illegal_inst, [2]=route_fail,
 ```
 
 === 定时器 (0x8000_C000) ===
-+0x000 TIMER_COUNT      R    32  自由运行@500MHz
++0x000 TIMER_COUNT      R    32  自由运行@clk_io(125MHz)
 +0x004 TIMER_CMP        RW   32  比较值→中断6
 +0x008 TIMER_CTRL       RW    8  [0]=使能,[1]=自动重装,[2]=matched(W1C,写1清除中断标志)
 ```

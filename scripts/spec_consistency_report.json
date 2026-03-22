@@ -1,0 +1,162 @@
+{
+  "pass": 28,
+  "fail": 0,
+  "warn": 3,
+  "details": [
+    {
+      "status": "pass",
+      "category": "mmio",
+      "msg": "globalCtrl: 基地址 0x80000000 → RTL slv[0] 匹配"
+    },
+    {
+      "status": "pass",
+      "category": "mmio",
+      "msg": "plluDebug: 基地址 0x80001000 → RTL slv[1] 匹配"
+    },
+    {
+      "status": "pass",
+      "category": "mmio",
+      "msg": "dmaCtrl: 基地址 0x80005000 → RTL slv[2] 匹配"
+    },
+    {
+      "status": "pass",
+      "category": "mmio",
+      "msg": "gbe: 基地址 0x80006000 → RTL slv[3] 匹配"
+    },
+    {
+      "status": "pass",
+      "category": "mmio",
+      "msg": "spi: 基地址 0x80008000 → RTL slv[4] 匹配"
+    },
+    {
+      "status": "pass",
+      "category": "mmio",
+      "msg": "uart: 基地址 0x80009000 → RTL slv[5] 匹配"
+    },
+    {
+      "status": "pass",
+      "category": "mmio",
+      "msg": "gpio: 基地址 0x8000A000 → RTL slv[6] 匹配"
+    },
+    {
+      "status": "pass",
+      "category": "mmio",
+      "msg": "intCtrl: 基地址 0x8000B000 → RTL slv[7] 匹配"
+    },
+    {
+      "status": "pass",
+      "category": "mmio",
+      "msg": "timer: 基地址 0x8000C000 → RTL slv[8] 匹配"
+    },
+    {
+      "status": "pass",
+      "category": "mmio",
+      "msg": "Spec 中共提取 46 个寄存器定义"
+    },
+    {
+      "status": "warn",
+      "category": "mmio",
+      "msg": "Spec 内部矛盾: §5 TIMER_COUNT 标注 @500MHz, 但 §7 定时器在 clk_io(125MHz) 域"
+    },
+    {
+      "status": "warn",
+      "category": "mmio",
+      "msg": "RTL TempAlert 有 TEMP_THRESHOLD 寄存器(+0x38), 但 spec §5 未定义"
+    },
+    {
+      "status": "pass",
+      "category": "isa",
+      "msg": "Spec 指令数 = 42 ✓"
+    },
+    {
+      "status": "pass",
+      "category": "isa",
+      "msg": "SIM 指令数 = 42 ✓"
+    },
+    {
+      "status": "pass",
+      "category": "isa",
+      "msg": "Spec vs SIM: 42 条指令 opcode 完全一致 ✓"
+    },
+    {
+      "status": "pass",
+      "category": "isa",
+      "msg": "SIM vs RTL: 所有 42 个 opcode 在 RTL SeqDecode 中都有 case 覆盖 ✓"
+    },
+    {
+      "status": "pass",
+      "category": "isa",
+      "msg": "SIM encode 字段布局 [31:26]opcode [25:22]dst [21:18]src1 [17:14]src2 [13:0]imm 与 Spec 一致 ✓"
+    },
+    {
+      "status": "pass",
+      "category": "config",
+      "msg": "numPllus: ASIC=64, FPGA=8 ✓"
+    },
+    {
+      "status": "pass",
+      "category": "config",
+      "msg": "meshRows: ASIC=8, FPGA=2 ✓"
+    },
+    {
+      "status": "pass",
+      "category": "config",
+      "msg": "meshCols: ASIC=8, FPGA=4 ✓"
+    },
+    {
+      "status": "pass",
+      "category": "config",
+      "msg": "macSize: ASIC=8, FPGA=8 ✓"
+    },
+    {
+      "status": "pass",
+      "category": "config",
+      "msg": "l1SizeKB: ASIC=64, FPGA=32 ✓"
+    },
+    {
+      "status": "pass",
+      "category": "config",
+      "msg": "l2SizeKB: ASIC=8192, FPGA=256 ✓"
+    },
+    {
+      "status": "pass",
+      "category": "config",
+      "msg": "l2Banks: ASIC=32, FPGA=8 ✓"
+    },
+    {
+      "status": "pass",
+      "category": "config",
+      "msg": "iramDepth: ASIC=256, FPGA=128 ✓"
+    },
+    {
+      "status": "pass",
+      "category": "config",
+      "msg": "numRegs: ASIC=16, FPGA=16 ✓"
+    },
+    {
+      "status": "pass",
+      "category": "config",
+      "msg": "dmaQueueDepth: ASIC=32, FPGA=8 ✓"
+    },
+    {
+      "status": "pass",
+      "category": "config",
+      "msg": "hasBarrier: ASIC=True, FPGA=True ✓"
+    },
+    {
+      "status": "pass",
+      "category": "config",
+      "msg": "hasDebug: ASIC=True, FPGA=True ✓"
+    },
+    {
+      "status": "pass",
+      "category": "config",
+      "msg": "hasPerfCtr: ASIC=True, FPGA=False ✓"
+    },
+    {
+      "status": "warn",
+      "category": "config",
+      "msg": "RTL 额外参数(Spec未定义): lutEntries, macVersion, numIntSources, regWidth, riscvSramKB, rxFifoDepth, vecLanes, wdtWidth"
+    }
+  ]
+}
