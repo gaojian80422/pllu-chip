@@ -2,15 +2,16 @@
 
 ## 当前状态
 
-**FPGA前测试覆盖增强全部完成** — 504 sim + 367 RTL + 12 BMC(3条新属性), 代码覆盖97%
+**深度验证总计划已完成设计** — 编译器(MLIR) + 13 Phase ~85项全面验证，待逐Phase执行
 
-本轮增强: P0中断映射修正+DRAM确认 | P1随机验证8文件22测试 | P2形式3属性 | P3 E2E 4文件7测试 | P4 lint/CDC/RDC | P5覆盖率97%
+前置完成: 504 sim + 367 RTL + 12 BMC, 代码覆盖97%
 
 ## 下一步
 
-Phase 2: FPGA验证
-- DDR4 MIG IP接入 + XDC约束 + Vivado综合
-- FPGA板上功能验证(UART→IRAM加载→指令执行)
+深度验证计划执行(详见 `docs/superpowers/specs/2026-03-22-deep-verification-plan-design.md`):
+- Phase 0: 编译器(MLIR，待独立头脑风暴)
+- Phase 0.5: Spec一致性快检(寄存器映射/ISA编码/参数配置自动对比)
+- Phase 1-12: 数据通路→存储→互联→AXI/外设/GbE→端到端→固件→压力→形式→Debug→基础设施→物理预估→DFT
 
 ## 待解决问题
 
@@ -21,6 +22,7 @@ Phase 2: FPGA验证
 
 ## 已完成
 
+- 深度验证总计划设计: 编译器(MLIR)+13 Phase ~85项, 2轮spec review通过
 - FPGA前测试覆盖增强(全量): 设计→规划→实施, 475→504 tests, 覆盖率97%, 详见devlog
 - 形式验证P2扩展: PC界限+DMA done跟踪+Barrier掩码, BMC深度25-30, 12模块全PASS
 - RISC-V DRAM stub: 确认已接入LiteDramBlackBox(非stub), PROGRESS旧记录已清理
