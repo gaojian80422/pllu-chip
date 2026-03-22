@@ -2,15 +2,9 @@
 
 ## 当前状态
 
-**剩余6项修复全部完成 — 待解决问题清零** (Python 331 tests PASS, Verilog全量编译通过)
+**测试覆盖增强完成** (Python 369 tests PASS, RTL 368 cocotb tests, 总计 737)
 
-本轮修复:
-- syncReset接入coreClockDomain(FpgaTop+AsicTop) — 消除复位释放亚稳态
-- 去掉SD控制器 — 权重改GbE下载(更快4倍)，中断8源，简化系统
-- PQ k编码RTL/sim对齐 — 编码0-7映射k=1-8
-- 2D DMA地址溢出检测 — ROW_CHECK L1 wrap-around检测+error flag
-- DMA 1D/2D传输逻辑去重 — 提取doTransferCycle共享方法
-- MAC权重双缓冲基础设施 — shadow寄存器+activeBuf swap(PlluUnit预加载时序留TODO)
+矩阵驱动补齐113个新测试(sim 38 + RTL 75), 覆盖文档 docs/test_coverage_matrix.md
 
 ## 下一步
 
@@ -28,6 +22,7 @@ Phase 2: FPGA验证
 
 ## 已完成
 
+- 测试覆盖增强: 矩阵驱动补齐113个测试(sim 38+RTL 75), 624→737 tests, docs/test_coverage_matrix.md
 - 剩余6项修复: syncReset CDC+去SD控制器+PQ k编码+2D DMA溢出检测+DMA去重+MAC双缓冲基础设施, 331 tests PASS
 - cocotb测试V2适配: 框架统一(conftest/axi_helpers)+ReduceUnit重写+5适配+8新增专项测试
 - 全仓库审查V2修复(38项): 3批修复(P0×2+P1×8+P2×6+P3×4+Minor×18), 331 tests PASS
