@@ -195,9 +195,16 @@ echo "Icarus:    PASS=$I_PASS FAIL=$I_FAIL"
 5. 运行全量回归确认无破坏
 6. commit + push + 更新 PROGRESS.md
 
-### Phase 6: 完成检查
-- 如果本轮修复了 bug 或添加了新测试 → 继续下一轮
-- 如果连续 3 轮 Python + RTL(Verilator+Icarus) 全部通过且无新测试可加 → 输出 `<promise>VERIFICATION COMPLETE</promise>`
+### Phase 6: 退出判断
+
+如果满足以下**全部**条件，输出 `=== 验证循环完成 ===` 并**立即停止**（不再开始新一轮）:
+1. 连续 3 轮全量回归全绿（Python + RTL双仿真器）
+2. 本轮未新增任何测试或修复
+3. 覆盖矩阵无新增缺口
+
+如未满足，继续下一轮迭代。
+
+> **重要**: 达到退出条件后必须停止，不要继续"再检查一轮"。更新 PROGRESS.md 后结束。
 
 ## 决策原则
 
