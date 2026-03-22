@@ -1,14 +1,16 @@
 """VecAlu RTL cocotb 验证测试
 
-RTL 端口 (来自 VecAlu.v, SpinalHDL 生成, 纯组合逻辑):
+RTL 端口 (来自 VecAlu.v, SpinalHDL 生成, 3级流水线 IDLE→S0→S1(done)):
   输入:
     io_start      [0]        触发
     io_opcode     [3:0]      操作码
     io_lane_mask  [7:0]      lane 掩码
     io_a_data     [127:0]    8 x FP16 输入A
     io_b_data     [127:0]    8 x FP16 输入B
+    clk / reset
   输出:
-    io_done       [0]        完成 (= start, 纯组合)
+    io_done       [0]        完成
+    io_busy       [0]        忙
     io_result     [127:0]    8 x FP16 结果
 
 操作码:
@@ -21,7 +23,8 @@ import sys
 import struct
 import numpy as np
 import cocotb
-from cocotb.triggers import Timer
+from cocotb.clock import Clock
+from cocotb.triggers import RisingEdge, FallingEdge
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..'))
 from sim.vec import vec_execute, VecOp
@@ -69,15 +72,38 @@ def safe_to_unsigned(logic_array) -> int:
         return result
 
 
+async def setup_dut(dut):
+    """启动时钟并复位(每个测试必须调用)"""
+    cocotb.start_soon(Clock(dut.clk, 2, units="ns").start())
+    dut.reset.value = 1
+    dut.io_start.value = 0
+    dut.io_opcode.value = 0
+    dut.io_lane_mask.value = 0
+    dut.io_a_data.value = 0
+    dut.io_b_data.value = 0
+    await RisingEdge(dut.clk)
+    await RisingEdge(dut.clk)
+    dut.reset.value = 0
+    await RisingEdge(dut.clk)
+
+
 async def run_vec_op(dut, opcode, a, b, lane_mask=0xFF):
-    """执行一次向量操作并返回结果"""
+    """执行一次向量操作并返回结果(时钟驱动, 3级流水线)"""
     dut.io_opcode.value = int(opcode)
     dut.io_lane_mask.value = int(lane_mask)
     dut.io_a_data.value = pack_vec(a)
     dut.io_b_data.value = pack_vec(b)
     dut.io_start.value = 1
-    await Timer(1, unit="ns")
-    return unpack_vec(dut.io_result.value.to_unsigned())
+    await RisingEdge(dut.clk)  # IDLE → S0
+    dut.io_start.value = 0
+    for _ in range(10):
+        await RisingEdge(dut.clk)
+        try:
+            if int(dut.io_done.value) == 1:
+                return unpack_vec(safe_to_unsigned(dut.io_result.value))
+        except ValueError:
+            continue
+    raise TimeoutError("VecAlu io_done never went high")
 
 
 async def run_vec_op_safe(dut, opcode, a, b, lane_mask=0xFF):
@@ -87,14 +113,23 @@ async def run_vec_op_safe(dut, opcode, a, b, lane_mask=0xFF):
     dut.io_a_data.value = pack_vec(a)
     dut.io_b_data.value = pack_vec(b)
     dut.io_start.value = 1
-    await Timer(1, unit="ns")
-    raw_val = safe_to_unsigned(dut.io_result.value)
-    has_x = False
-    try:
-        dut.io_result.value.to_unsigned()
-    except ValueError:
-        has_x = True
-    return unpack_vec(raw_val), has_x
+    await RisingEdge(dut.clk)
+    dut.io_start.value = 0
+    for _ in range(10):
+        await RisingEdge(dut.clk)
+        try:
+            done = int(dut.io_done.value)
+        except ValueError:
+            continue
+        if done == 1:
+            raw_val = safe_to_unsigned(dut.io_result.value)
+            has_x = False
+            try:
+                dut.io_result.value.to_unsigned()
+            except ValueError:
+                has_x = True
+            return unpack_vec(raw_val), has_x
+    raise TimeoutError("VecAlu io_done never went high")
 
 
 def assert_fp16_close(result, expected, op_name, atol=0.01):
@@ -122,6 +157,7 @@ def assert_fp16_close(result, expected, op_name, atol=0.01):
 
 @cocotb.test()
 async def test_neg(dut):
+    await setup_dut(dut)
     a = np.array([1.0, -2.0, 3.0, 0.0, -1.5, 0.5, -0.5, 100.0], dtype=np.float16)
     b = np.zeros(8, dtype=np.float16)
     result = await run_vec_op(dut, VecOp.NEG, a, b)
@@ -133,6 +169,7 @@ async def test_neg(dut):
 @cocotb.test()
 async def test_neg_special(dut):
     """NEG 特殊值: inf, -inf, -0"""
+    await setup_dut(dut)
     a = np.array([np.inf, -np.inf, 0.0, -0.0, 1.0, -1.0, 0.5, -0.5], dtype=np.float16)
     b = np.zeros(8, dtype=np.float16)
     result = await run_vec_op(dut, VecOp.NEG, a, b)
@@ -152,6 +189,7 @@ async def test_neg_special(dut):
 
 @cocotb.test()
 async def test_abs(dut):
+    await setup_dut(dut)
     a = np.array([-1.0, 2.0, -3.0, 0.0, -0.5, 0.5, -100.0, 1.0], dtype=np.float16)
     b = np.zeros(8, dtype=np.float16)
     result = await run_vec_op(dut, VecOp.ABS, a, b)
@@ -166,6 +204,7 @@ async def test_abs(dut):
 
 @cocotb.test()
 async def test_max(dut):
+    await setup_dut(dut)
     a = np.array([1.0, -2.0, 3.0, -4.0, 5.0, -6.0, 7.0, -8.0], dtype=np.float16)
     b = np.array([-1.0, 2.0, -3.0, 4.0, -5.0, 6.0, -7.0, 8.0], dtype=np.float16)
     result = await run_vec_op(dut, VecOp.MAX, a, b)
@@ -177,6 +216,7 @@ async def test_max(dut):
 @cocotb.test()
 async def test_max_equal(dut):
     """MAX: 两个相等的值"""
+    await setup_dut(dut)
     a = np.array([3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0], dtype=np.float16)
     b = np.array([3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0, 3.0], dtype=np.float16)
     result = await run_vec_op(dut, VecOp.MAX, a, b)
@@ -191,6 +231,7 @@ async def test_max_equal(dut):
 
 @cocotb.test()
 async def test_min(dut):
+    await setup_dut(dut)
     a = np.array([1.0, -2.0, 3.0, -4.0, 5.0, -6.0, 7.0, -8.0], dtype=np.float16)
     b = np.array([-1.0, 2.0, -3.0, 4.0, -5.0, 6.0, -7.0, 8.0], dtype=np.float16)
     result = await run_vec_op(dut, VecOp.MIN, a, b)
@@ -205,6 +246,7 @@ async def test_min(dut):
 
 @cocotb.test()
 async def test_select(dut):
+    await setup_dut(dut)
     a = np.array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0], dtype=np.float16)
     b = np.array([1.0, 0.0, 1.0, 0.0, 1.0, 0.0, 1.0, 0.0], dtype=np.float16)
     result = await run_vec_op(dut, VecOp.SELECT, a, b)
@@ -216,6 +258,7 @@ async def test_select(dut):
 @cocotb.test()
 async def test_select_all_zero_mask(dut):
     """SELECT: b 全为 0, 结果应全为 0"""
+    await setup_dut(dut)
     a = np.array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0], dtype=np.float16)
     b = np.zeros(8, dtype=np.float16)
     result = await run_vec_op(dut, VecOp.SELECT, a, b)
@@ -230,6 +273,7 @@ async def test_select_all_zero_mask(dut):
 
 @cocotb.test()
 async def test_gather(dut):
+    await setup_dut(dut)
     a = np.array([10, 20, 30, 40, 50, 60, 70, 80], dtype=np.float16)
     # 索引用整数表示为 FP16
     idx = np.array([3, 1, 4, 0, 7, 2, 5, 6], dtype=np.float16)
@@ -242,6 +286,7 @@ async def test_gather(dut):
 @cocotb.test()
 async def test_gather_identity(dut):
     """GATHER: 索引 0,1,2,...,7 应该是恒等变换"""
+    await setup_dut(dut)
     a = np.array([10, 20, 30, 40, 50, 60, 70, 80], dtype=np.float16)
     idx = np.array([0, 1, 2, 3, 4, 5, 6, 7], dtype=np.float16)
     result = await run_vec_op(dut, VecOp.GATHER, a, idx)
@@ -256,6 +301,7 @@ async def test_gather_identity(dut):
 
 @cocotb.test()
 async def test_scatter(dut):
+    await setup_dut(dut)
     a = np.array([10, 20, 30, 40, 50, 60, 70, 80], dtype=np.float16)
     idx = np.array([3, 1, 4, 0, 7, 2, 5, 6], dtype=np.float16)
     result = await run_vec_op(dut, VecOp.SCATTER, a, idx)
@@ -267,6 +313,7 @@ async def test_scatter(dut):
 @cocotb.test()
 async def test_scatter_identity(dut):
     """SCATTER: 索引 0,1,...,7 应该是恒等变换"""
+    await setup_dut(dut)
     a = np.array([10, 20, 30, 40, 50, 60, 70, 80], dtype=np.float16)
     idx = np.array([0, 1, 2, 3, 4, 5, 6, 7], dtype=np.float16)
     result = await run_vec_op(dut, VecOp.SCATTER, a, idx)
@@ -281,6 +328,7 @@ async def test_scatter_identity(dut):
 
 @cocotb.test()
 async def test_mul_basic(dut):
+    await setup_dut(dut)
     a = np.array([1.0, 2.0, 3.0, 4.0, 0.5, -1.0, -2.0, 0.0], dtype=np.float16)
     b = np.array([2.0, 3.0, 0.5, 0.25, 4.0, -2.0, 3.0, 5.0], dtype=np.float16)
     result = await run_vec_op(dut, VecOp.MUL, a, b)
@@ -292,6 +340,7 @@ async def test_mul_basic(dut):
 @cocotb.test()
 async def test_mul_powers_of_two(dut):
     """MUL: 2 的幂次乘法应该精确"""
+    await setup_dut(dut)
     a = np.array([1.0, 2.0, 4.0, 8.0, 0.5, 0.25, 0.125, 16.0], dtype=np.float16)
     b = np.array([2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 0.5], dtype=np.float16)
     result = await run_vec_op(dut, VecOp.MUL, a, b)
@@ -303,6 +352,7 @@ async def test_mul_powers_of_two(dut):
 @cocotb.test()
 async def test_mul_negative(dut):
     """MUL: 负数乘法"""
+    await setup_dut(dut)
     a = np.array([-1.0, -2.0, 3.0, -4.0, 5.0, -6.0, -7.0, 8.0], dtype=np.float16)
     b = np.array([1.0, -2.0, -3.0, -4.0, 5.0, 6.0, -7.0, -8.0], dtype=np.float16)
     result = await run_vec_op(dut, VecOp.MUL, a, b)
@@ -317,6 +367,7 @@ async def test_mul_negative(dut):
 
 @cocotb.test()
 async def test_add_basic(dut):
+    await setup_dut(dut)
     a = np.array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0], dtype=np.float16)
     b = np.array([0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5], dtype=np.float16)
     result = await run_vec_op(dut, VecOp.ADD, a, b)
@@ -328,6 +379,7 @@ async def test_add_basic(dut):
 @cocotb.test()
 async def test_add_negative(dut):
     """ADD: 负数加法"""
+    await setup_dut(dut)
     a = np.array([-1.0, -2.0, 3.0, -4.0, 5.0, -6.0, 7.0, -8.0], dtype=np.float16)
     b = np.array([1.0, 2.0, -3.0, 4.0, -5.0, 6.0, -7.0, 8.0], dtype=np.float16)
     result = await run_vec_op(dut, VecOp.ADD, a, b)
@@ -339,6 +391,7 @@ async def test_add_negative(dut):
 @cocotb.test()
 async def test_add_same_sign(dut):
     """ADD: 同符号加法"""
+    await setup_dut(dut)
     a = np.array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0], dtype=np.float16)
     b = np.array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0], dtype=np.float16)
     result = await run_vec_op(dut, VecOp.ADD, a, b)
@@ -350,6 +403,7 @@ async def test_add_same_sign(dut):
 @cocotb.test()
 async def test_add_cancel(dut):
     """ADD: 相互抵消 (a + (-a) = 0)"""
+    await setup_dut(dut)
     a = np.array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0], dtype=np.float16)
     b = np.array([-1.0, -2.0, -3.0, -4.0, -5.0, -6.0, -7.0, -8.0], dtype=np.float16)
     result = await run_vec_op(dut, VecOp.ADD, a, b)
@@ -364,6 +418,7 @@ async def test_add_cancel(dut):
 
 @cocotb.test()
 async def test_sub_basic(dut):
+    await setup_dut(dut)
     a = np.array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0], dtype=np.float16)
     b = np.array([0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5], dtype=np.float16)
     result = await run_vec_op(dut, VecOp.SUB, a, b)
@@ -375,6 +430,7 @@ async def test_sub_basic(dut):
 @cocotb.test()
 async def test_sub_self(dut):
     """SUB: a - a = 0"""
+    await setup_dut(dut)
     a = np.array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0], dtype=np.float16)
     result = await run_vec_op(dut, VecOp.SUB, a, a)
     expected = vec_execute(VecOp.SUB, a, a)
@@ -388,6 +444,7 @@ async def test_sub_self(dut):
 
 @cocotb.test()
 async def test_scale(dut):
+    await setup_dut(dut)
     a = np.array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0], dtype=np.float16)
     b = np.array([0.5, 0, 0, 0, 0, 0, 0, 0], dtype=np.float16)
     result = await run_vec_op(dut, VecOp.SCALE, a, b)
@@ -399,6 +456,7 @@ async def test_scale(dut):
 @cocotb.test()
 async def test_scale_by_two(dut):
     """SCALE: 所有元素乘以 2"""
+    await setup_dut(dut)
     a = np.array([1.0, 2.0, 3.0, 4.0, 0.5, 0.25, -1.0, -2.0], dtype=np.float16)
     b = np.array([2.0, 0, 0, 0, 0, 0, 0, 0], dtype=np.float16)
     result = await run_vec_op(dut, VecOp.SCALE, a, b)
@@ -413,6 +471,7 @@ async def test_scale_by_two(dut):
 
 @cocotb.test()
 async def test_clamp(dut):
+    await setup_dut(dut)
     a = np.array([-5.0, -1.0, 0.0, 1.0, 3.0, 5.0, 10.0, -10.0], dtype=np.float16)
     b = np.array([-2.0, 4.0, 0, 0, 0, 0, 0, 0], dtype=np.float16)  # low=-2, high=4
     result = await run_vec_op(dut, VecOp.CLAMP, a, b)
@@ -424,6 +483,7 @@ async def test_clamp(dut):
 @cocotb.test()
 async def test_clamp_all_in_range(dut):
     """CLAMP: 所有值在范围内, 不变"""
+    await setup_dut(dut)
     a = np.array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0], dtype=np.float16)
     b = np.array([0.0, 10.0, 0, 0, 0, 0, 0, 0], dtype=np.float16)
     result = await run_vec_op(dut, VecOp.CLAMP, a, b)
@@ -439,6 +499,7 @@ async def test_clamp_all_in_range(dut):
 @cocotb.test()
 async def test_cast_i4_f16(dut):
     """CAST_I4_F16: INT4 (-8~7) -> FP16"""
+    await setup_dut(dut)
     # 构造 a 使得低 4 位代表 INT4 值
     # INT4 值: 0, 1, 2, 3, 4, 5, 6, 7
     vals = [0, 1, 2, 3, 4, 5, 6, 7]
@@ -453,6 +514,7 @@ async def test_cast_i4_f16(dut):
 @cocotb.test()
 async def test_cast_i4_f16_negative(dut):
     """CAST_I4_F16: 负数 INT4"""
+    await setup_dut(dut)
     # INT4 负数的 bit pattern:
     # -1 -> 0xF (15), -2 -> 0xE (14), ..., -8 -> 0x8 (8)
     # 作为 FP16 的低 4 位: 需要构造 FP16 使低 4 位是这些值
@@ -480,6 +542,7 @@ async def test_cast_i4_f16_negative(dut):
 @cocotb.test()
 async def test_cast_f16_i4(dut):
     """CAST_F16_I4: FP16 -> INT4 (-8~7)"""
+    await setup_dut(dut)
     a = np.array([0.0, 1.0, 2.0, 3.0, -1.0, -2.0, 7.0, -8.0], dtype=np.float16)
     b = np.zeros(8, dtype=np.float16)
     result = await run_vec_op(dut, VecOp.CAST_F16_I4, a, b)
@@ -505,6 +568,7 @@ async def test_cast_f16_i4(dut):
 @cocotb.test()
 async def test_cast_f16_i4_clamp(dut):
     """CAST_F16_I4: 超出范围的值应被截断到 -8~7"""
+    await setup_dut(dut)
     a = np.array([100.0, -100.0, 7.6, -8.6, 3.5, -3.5, 0.4, -0.4], dtype=np.float16)
     b = np.zeros(8, dtype=np.float16)
     result_raw = (await run_vec_op(dut, VecOp.CAST_F16_I4, a, b))
@@ -530,6 +594,7 @@ async def test_cast_f16_i4_clamp(dut):
 @cocotb.test()
 async def test_lane_mask(dut):
     """lane_mask: 被禁用的 lane 应输出 0"""
+    await setup_dut(dut)
     a = np.array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0], dtype=np.float16)
     b = np.zeros(8, dtype=np.float16)
     # mask = 0b10101010: 只有 lane 1,3,5,7 活跃
@@ -549,18 +614,33 @@ async def test_lane_mask(dut):
 
 @cocotb.test()
 async def test_done_signal(dut):
-    """done 应等于 start"""
-    dut.io_start.value = 0
-    dut.io_opcode.value = 0
+    """done信号在操作完成后拉高一个周期"""
+    await setup_dut(dut)
+    dut._vec_setup_done = True
+
+    # idle状态, done应为0
+    assert int(dut.io_done.value) == 0, "done should be 0 in idle"
+
+    # 启动一个操作
+    dut.io_opcode.value = 0  # ADD
     dut.io_lane_mask.value = 0xFF
     dut.io_a_data.value = 0
     dut.io_b_data.value = 0
-    await Timer(1, unit="ns")
-    assert dut.io_done.value == 0, "done should be 0 when start is 0"
-
     dut.io_start.value = 1
-    await Timer(1, unit="ns")
-    assert dut.io_done.value == 1, "done should be 1 when start is 1"
+    await RisingEdge(dut.clk)
+    dut.io_start.value = 0
+
+    # 等待done
+    done_seen = False
+    for _ in range(10):
+        await RisingEdge(dut.clk)
+        try:
+            if int(dut.io_done.value) == 1:
+                done_seen = True
+                break
+        except ValueError:
+            continue
+    assert done_seen, "done should go high after operation completes"
     dut._log.info("test_done_signal PASSED")
 
 
@@ -571,6 +651,7 @@ async def test_done_signal(dut):
 @cocotb.test()
 async def test_vs_python_sim_bitwise(dut):
     """随机数据 bit-exact 对比 (NEG, ABS, MAX, MIN, SELECT)"""
+    await setup_dut(dut)
     rng = np.random.default_rng(42)
 
     for trial in range(20):
@@ -589,6 +670,7 @@ async def test_vs_python_sim_bitwise(dut):
 @cocotb.test()
 async def test_vs_python_sim_arith(dut):
     """随机数据 对比 ADD/SUB/MUL (允许微小误差)"""
+    await setup_dut(dut)
     rng = np.random.default_rng(123)
 
     for trial in range(20):
@@ -620,6 +702,7 @@ async def test_inf_propagation(dut):
     - Inf × 0 = NaN
     验证 RTL VEC ALU 对 Inf 的处理。
     """
+    await setup_dut(dut)
     # --- ADD: Inf + 有限值 = Inf ---
     a_add = np.array([np.inf, -np.inf, np.inf, 1.0, 0.0, np.inf, -np.inf, 2.0],
                      dtype=np.float16)
@@ -704,6 +787,7 @@ async def test_denormal_precision(dut):
     FP16 最小正数 (denormal) ≈ 6.0e-8 (0x0001)
     验证 VEC ALU 对极小值的处理。
     """
+    await setup_dut(dut)
     # FP16 特殊小值
     min_normal = bits_to_fp16(0x0400)     # 最小正规数 ~6.1e-5
     min_denorm = bits_to_fp16(0x0001)     # 最小 denormal ~5.96e-8
@@ -780,6 +864,7 @@ async def test_lut_reciprocal_out_of_range(dut):
     LUT reciprocal 场景中，超范围输入应被 CLAMP 到有效区间。
     此测试验证 VEC ALU 的 CLAMP 操作对极端值(包括 Inf、-Inf、极大值)的处理。
     """
+    await setup_dut(dut)
     # CLAMP: b[0]=low, b[1]=high
     low, high = np.float16(0.001), np.float16(1000.0)
     b = np.array([low, high, 0, 0, 0, 0, 0, 0], dtype=np.float16)
@@ -848,6 +933,7 @@ async def test_all_ops_random_50_rounds(dut):
     要求完全一致; 对于 ADD/SUB/MUL/SCALE 允许微小误差。
     固定 seed 确保可重复。
     """
+    await setup_dut(dut)
     rng = np.random.default_rng(42)
 
     # 分两组: bit-exact 操作和允许误差操作

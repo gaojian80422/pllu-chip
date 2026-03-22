@@ -656,13 +656,14 @@ async def test_l2_store_v_stalls(dut):
     prog = [l2_store, halt]
     await load_iram(dut, prog)
 
-    # 启动 sequencer
+    # 启动 sequencer, 给l1_seqGrant让数据能从L1读出
+    dut.io_l1_seqGrant.value = 1
     dut.io_start.value = 1
     await RisingEdge(dut.clk)
     dut.io_start.value = 0
 
-    # 等待 L2_STORE_V 进入 stall 状态
-    for _ in range(10):
+    # 等待 L2_STORE_V: 先锁存L1数据(l2WrDataLatched), 然后发l2_req
+    for _ in range(15):
         await RisingEdge(dut.clk)
 
     # 验证: stalled=1, halted=0, l2_req=1, l2_wr=1

@@ -100,19 +100,17 @@ async def load_table(dut, table_fp16: np.ndarray, r_min: float, r_max: float):
 
 
 async def lut_lookup(dut, x_fp16) -> float:
-    """查一个值, 等待 1 拍返回结果"""
+    """查一个值, 等待 2 拍流水线返回结果"""
     x_bits = np_fp16_to_bits(np.float16(x_fp16))
     dut.io_exec_en.value  = 1
     dut.io_exec_in.value  = x_bits
-    await RisingEdge(dut.clk)  # Cycle 0: 发出请求
+    await RisingEdge(dut.clk)  # Cycle 0: exec_en latched → p0_valid
     dut.io_exec_en.value  = 0
-    # Cycle 1: 结果准备好
-    # exec_done 在当前拍变高 (readSync 已返回)
-    # 等待一点时间让组合逻辑稳定
-    await Timer(1, unit="ns")
+    await RisingEdge(dut.clk)  # Cycle 1: p0 compute → p1_valid
+    # p1_valid (exec_done) 在此上升沿后变高
+    await Timer(1, unit="ns")  # 让组合逻辑稳定
     assert int(dut.io_exec_done.value) == 1, "exec_done should be high"
     result_bits = int(dut.io_exec_out.value)
-    await RisingEdge(dut.clk)  # 推进到下一拍
     return bits_to_fp16(result_bits)
 
 
@@ -124,23 +122,24 @@ async def lut_lookup_batch(dut, xs, pipeline=True) -> list:
         return results
 
     if pipeline:
-        # 流水线: 连续发送所有请求, 每拍收一个结果
+        # 2级流水线: 请求后2拍出结果, 连续发送时第3个请求起可收前序结果
         for i, x in enumerate(xs):
             x_bits = np_fp16_to_bits(np.float16(x))
             dut.io_exec_en.value = 1
             dut.io_exec_in.value = x_bits
             await RisingEdge(dut.clk)
-            if i > 0:
-                # 上一拍发出的请求, 此刻结果已就绪
+            if i >= 2:
+                # 2拍前发出的请求, 此刻结果已就绪
                 await Timer(1, unit="ns")
                 results.append(bits_to_fp16(int(dut.io_exec_out.value)))
 
-        # 最后一个请求的结果
+        # 收集最后2个结果
         dut.io_exec_en.value = 0
-        await Timer(1, unit="ns")
-        if int(dut.io_exec_done.value) == 1:
-            results.append(bits_to_fp16(int(dut.io_exec_out.value)))
-        await RisingEdge(dut.clk)
+        for _ in range(min(2, n)):
+            await RisingEdge(dut.clk)
+            await Timer(1, unit="ns")
+            if int(dut.io_exec_done.value) == 1:
+                results.append(bits_to_fp16(int(dut.io_exec_out.value)))
     else:
         # 串行: 逐个查
         for x in xs:
