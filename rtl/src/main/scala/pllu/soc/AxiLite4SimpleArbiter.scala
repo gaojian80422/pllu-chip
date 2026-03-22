@@ -60,6 +60,11 @@ case class AxiLite4SimpleArbiter() extends Component {
   val state   = Reg(State()) init(State.IDLE)
   val fairCnt = Reg(UInt(3 bits)) init(0)  // 公平计数器，最大值7，阈值4
 
+  // 锁存请求 payload（IDLE→转移状态时保存，AXI 协议保证 valid 期间 payload 稳定）
+  val savedAddr = Reg(UInt(32 bits)) init(0)
+  val savedProt = Reg(Bits(3 bits)) init(0)
+  val awPhase = Reg(Bool()) init(False)  // DBUS_WR: AW 握手是否完成
+
   // ===========================================================================
   // 默认：所有输出无效，所有 ready 为0
   // ===========================================================================
@@ -109,73 +114,82 @@ case class AxiLite4SimpleArbiter() extends Component {
 
     // -------------------------------------------------------------------------
     is(State.IDLE) {
-      // 公平强制：如果 IBus 被饥饿（fairCnt>=4），优先给 IBus
+      // 仲裁决策与 AXI 握手分离：IDLE 只做仲裁+锁存，不检查下游 ready
       when(forceFair) {
-        // 授权 IBus 读 — input ready gated by output ready
-        when(io.ibus.ar.valid && io.out.ar.ready) {
-          io.ibus.ar.ready        := True
-          io.out.ar.valid         := True
-          io.out.ar.payload.addr  := io.ibus.ar.payload.addr
-          io.out.ar.payload.prot  := io.ibus.ar.payload.prot
-          state    := State.IBUS_RD
-          fairCnt  := 0
+        when(io.ibus.ar.valid) {
+          io.ibus.ar.ready := True
+          savedAddr := io.ibus.ar.payload.addr
+          savedProt := io.ibus.ar.payload.prot
+          state := State.IBUS_RD
+          fairCnt := 0
         }
       }.elsewhen(dbusWantWrite) {
-        // DBus 写请求优先 — input ready gated by output ready
-        when(io.dbus.aw.valid && io.out.aw.ready) {
-          io.dbus.aw.ready        := True
-          io.out.aw.valid         := True
-          io.out.aw.payload.addr  := io.dbus.aw.payload.addr
-          io.out.aw.payload.prot  := io.dbus.aw.payload.prot
-          state    := State.DBUS_WR
-          fairCnt  := fairCnt + 1
+        when(io.dbus.aw.valid) {
+          io.dbus.aw.ready := True
+          savedAddr := io.dbus.aw.payload.addr
+          savedProt := io.dbus.aw.payload.prot
+          awPhase := False
+          state := State.DBUS_WR
+          fairCnt := fairCnt + 1
         }
       }.elsewhen(dbusWantRead) {
-        // DBus 读请求 — input ready gated by output ready
-        when(io.dbus.ar.valid && io.out.ar.ready) {
-          io.dbus.ar.ready        := True
-          io.out.ar.valid         := True
-          io.out.ar.payload.addr  := io.dbus.ar.payload.addr
-          io.out.ar.payload.prot  := io.dbus.ar.payload.prot
-          state    := State.DBUS_RD
-          fairCnt  := fairCnt + 1
+        when(io.dbus.ar.valid) {
+          io.dbus.ar.ready := True
+          savedAddr := io.dbus.ar.payload.addr
+          savedProt := io.dbus.ar.payload.prot
+          state := State.DBUS_RD
+          fairCnt := fairCnt + 1
         }
       }.elsewhen(ibusWantRead) {
-        // IBus 读请求（DBus 空闲时）— input ready gated by output ready
-        when(io.ibus.ar.valid && io.out.ar.ready) {
-          io.ibus.ar.ready        := True
-          io.out.ar.valid         := True
-          io.out.ar.payload.addr  := io.ibus.ar.payload.addr
-          io.out.ar.payload.prot  := io.ibus.ar.payload.prot
-          state    := State.IBUS_RD
-          fairCnt  := 0
+        when(io.ibus.ar.valid) {
+          io.ibus.ar.ready := True
+          savedAddr := io.ibus.ar.payload.addr
+          savedProt := io.ibus.ar.payload.prot
+          state := State.IBUS_RD
+          fairCnt := 0
         }
       }
     }
 
     // -------------------------------------------------------------------------
-    // DBus 写进行中：转发 W 通道，等待 B 响应
+    // DBus 写进行中：先 AW 握手，再 W+B
     is(State.DBUS_WR) {
-      // W 通道直连
-      io.out.w.valid              := io.dbus.w.valid
-      io.out.w.payload.data       := io.dbus.w.payload.data
-      io.out.w.payload.strb       := io.dbus.w.payload.strb
-      io.dbus.w.ready             := io.out.w.ready
+      when(!awPhase) {
+        // AW 通道: 转发锁存的地址
+        io.out.aw.valid         := True
+        io.out.aw.payload.addr  := savedAddr
+        io.out.aw.payload.prot  := savedProt
+        when(io.out.aw.ready) {
+          awPhase := True
+        }
+      }.otherwise {
+        // W 通道直连
+        io.out.w.valid          := io.dbus.w.valid
+        io.out.w.payload.data   := io.dbus.w.payload.data
+        io.out.w.payload.strb   := io.dbus.w.payload.strb
+        io.dbus.w.ready         := io.out.w.ready
+      }
 
       // B 通道反向直连
       io.dbus.b.valid             := io.out.b.valid
       io.dbus.b.payload.resp      := io.out.b.payload.resp
       io.out.b.ready              := io.dbus.b.ready
 
-      // 等待 B handshake 完成
       when(io.out.b.valid && io.dbus.b.ready) {
+        awPhase := False
         state := State.IDLE
       }
     }
 
     // -------------------------------------------------------------------------
-    // DBus 读进行中：等待 R 响应
+    // DBus 读进行中：转发锁存地址，等待 R 响应
     is(State.DBUS_RD) {
+      // AR 通道: 转发锁存的地址
+      io.out.ar.valid             := True
+      io.out.ar.payload.addr      := savedAddr
+      io.out.ar.payload.prot      := savedProt
+
+      // R 通道反向直连
       io.dbus.r.valid             := io.out.r.valid
       io.dbus.r.payload.data      := io.out.r.payload.data
       io.dbus.r.payload.resp      := io.out.r.payload.resp
@@ -187,8 +201,14 @@ case class AxiLite4SimpleArbiter() extends Component {
     }
 
     // -------------------------------------------------------------------------
-    // IBus 读进行中：等待 R 响应
+    // IBus 读进行中：转发锁存地址，等待 R 响应
     is(State.IBUS_RD) {
+      // AR 通道: 转发锁存的地址
+      io.out.ar.valid             := True
+      io.out.ar.payload.addr      := savedAddr
+      io.out.ar.payload.prot      := savedProt
+
+      // R 通道反向直连
       io.ibus.r.valid             := io.out.r.valid
       io.ibus.r.payload.data      := io.out.r.payload.data
       io.ibus.r.payload.resp      := io.out.r.payload.resp
