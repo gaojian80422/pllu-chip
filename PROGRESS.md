@@ -2,19 +2,16 @@
 
 ## 当前状态
 
-**MLIR编译器设计完成** — 全栈MLIR方案，两层Dialect(PlluHigh+PlluLow)，15个优化Pass，待实现
+**Phase 5 Step 5.1-5.7 完成** — 端到端推理+模型机制深度验证, 1123 sim tests PASS + 29 skipped(RTL-only)
 
-前置完成: Phase 0.5 + Phase 1-4 深度验证 + 367 RTL + 12 BMC + 1094 sim tests
+前置完成: Phase 0.5 + Phase 1-4 深度验证 + Phase 5.1-5.7 + 367 RTL + 12 BMC
 
 ## 下一步
 
-MLIR编译器实现(详见 `docs/superpowers/specs/2026-03-22-pllu-mlir-compiler-design.md`):
-- Phase 1 (W1-3): GGUF快速路径 + PlluLow Dialect + PlluHigh骨架
-- Phase 2 (W4-8): ONNX/PyTorch前端 + 核心lowering Passes
-- Phase 3 (W9-12): 优化Passes + 静态验证 + 多Tile部署
-- Phase 4 (W13-16): 模型覆盖(Llama/Qwen/Phi/Mixtral) + 性能调优 + CI
-
-并行: 深度验证 Phase 1-12 继续推进
+深度验证计划执行:
+- Phase 6: RISC-V固件协同(3 Step)
+- Phase 7-12: 压力→形式→Debug→基础设施→物理预估→DFT
+- Phase 0: 编译器(MLIR，独立头脑风暴中)
 
 ## 待解决问题
 
@@ -26,6 +23,8 @@ MLIR编译器实现(详见 `docs/superpowers/specs/2026-03-22-pllu-mlir-compiler
 
 ## 已完成
 
+- Phase 5 Step 5.4-5.7: 模型机制深度验证, +15 tests(GQA KV写入3+32层循环4+RoPE预计算3+模型切换3+综合2), GQA仅mod4写入+DMA计数监控+地址递增, 32次LOOP_START/END+参数表LOAD_L1+状态隔离+逐层对比, RoPE表L2加载+偏移计算+bit-exact DMA, 模型清理+权重热替换+冷启动一致性
+- Phase 5 Step 5.1-5.3: 端到端推理深度验证, +14 tests(单层精度7+多层3+多token4), 单层cosine>0.99, 4层>0.97, 8层>0.95, W4A4/FP16模式, 多配置(hidden_dim 32/64/128, num_heads 2/4/8), 10token连续生成, prefill→decode切换, logits DMA→L2验证
 - MLIR编译器设计: 全栈MLIR方案(PlluHigh+PlluLow), 15 Pass, GGUF/ONNX/PyTorch三路径, 2轮spec review通过
 - Phase 4 Step 4.1-4.5: AXI协议深度验证, +49 tests(协议合规5+ordering 2+AXI-Lite合规4+死锁/仲裁6+地址空间14+MMIO解码8+寄存器模型12+系统集成8), 8 skip(RTL-only), Python参考模型: AxiInterconnect+MmioDecoder+Crossbar状态机+仲裁器
 - Phase 4 Step 4.5-4.14: SoC外设深度验证, +39 tests(error_status 8+性能计数器 11+cycle_count 6+计数器溢出 4+联合验证 4+覆盖收集 6), 19 skip(中断/WDT/Timer/SPI/温度/GbE/电源=RTL-only)
