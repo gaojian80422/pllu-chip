@@ -234,7 +234,7 @@ class Sequencer:
         elif op == Opcode.PQ_RESET:
             cb = self.callbacks.get("pq_reset")
             if cb:
-                cb(imm & 0x7)
+                cb((imm & 0x7) + 1)  # 编码0-7映射k=1-8，与RTL kReg := io.k.resize(4)+1 对齐
 
         # --- 配置 ---
         elif op == Opcode.SET_ROUTE:

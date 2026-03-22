@@ -211,7 +211,7 @@ class MoESimRunner:
 
         # 微程序: SWAP → PQ_RESET → PQ_PUSH × E → PQ_POP × k → HALT
         prog = [encode(Instruction(Opcode.SWAP_BUFFER))]
-        prog.append(encode(Instruction(Opcode.PQ_RESET, imm=self.cfg.top_k)))
+        prog.append(encode(Instruction(Opcode.PQ_RESET, imm=self.cfg.top_k - 1)))  # 编码0-7映射k=1-8
         for i in range(E):
             prog.append(encode(Instruction(Opcode.LOAD_IMM, dst=3, imm=i)))
             prog.append(encode(Instruction(Opcode.PQ_PUSH, src1=3)))
