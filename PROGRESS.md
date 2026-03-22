@@ -27,20 +27,18 @@ Phase 2: FPGA验证
 - FPGA 板上功能验证 (UART 通信 → IRAM 加载 → 基础指令执行)
 
 待完成(本轮未做):
-- P0: RISC-V DRAM stub真实化(需SpinalHDL改动)
-- P2: 形式验证属性扩展(16条新属性, 需SpinalHDL改动)
 - MAC双缓冲PlluUnit预加载时序
 
 ## 待解决问题
 
 | 问题 | 严重度 | 后续处理 |
 |------|--------|---------|
-| RISC-V DRAM stub(读返回0/写丢弃) | P0 | 需改PlluSocCore接入AxiInterconnect |
-| 形式验证16条新属性 | P2 | SpinalHDL formal块添加assert |
 | MAC双缓冲PlluUnit预加载时序 | P2 | 基础设施已就绪，需改PlluUnit MAC驱动时隙 |
 
 ## 已完成
 
+- 形式验证P2属性扩展: PC界限+DMA done跟踪+Barrier掩码正确性, BMC深度25-30全PASS
+- P0 RISC-V DRAM stub: 审查确认已通过LiteDramBlackBox接入真实AXI内存模型, 非stub
 - FPGA前测试覆盖增强: 随机验证+E2E长workload+lint/CDC/RDC+覆盖率, 475→504 tests, 代码覆盖97%
 - 测试覆盖增强: 矩阵驱动补齐113个测试(sim 38+RTL 75), 624→737 tests, docs/test_coverage_matrix.md
 - 剩余6项修复: syncReset CDC+去SD控制器+PQ k编码+2D DMA溢出检测+DMA去重+MAC双缓冲基础设施, 331 tests PASS

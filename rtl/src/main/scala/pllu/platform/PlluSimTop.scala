@@ -43,6 +43,8 @@ case class PlluSimTop(cfg: PlluConfig) extends Component {
   socCore.io.rst_io_n := !ClockDomain.current.readResetWire
 
   // LiteDRAM BlackBox (RISC-V DRAM 访问)
+  // P0 RESOLVED: rvDramAxi (0x4000_0000) 已接入 LiteDramBlackBox 真实AXI内存模型(1KB)，
+  // 支持完整读/写，非 stub。FPGA 阶段替换为 DDR4 MIG IP。
   // 注意: LiteDramBlackBox 使用 mapClockDomain(clock=io.clk, reset=io.rst)，
   // SpinalHDL 自动连接时钟/复位，不要手动赋值（否则 double-drive 错误）
   val litedram = LiteDramBlackBox()
