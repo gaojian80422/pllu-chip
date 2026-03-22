@@ -2,44 +2,28 @@
 
 ## 当前状态
 
-**FPGA前测试覆盖增强完成** (Python 504 PASS + Verilator 38模块 PASS + Icarus 38模块 PASS)
+**FPGA前测试覆盖增强全部完成** — 504 sim + 367 RTL + 12 BMC(3条新属性), 代码覆盖97%
 
-Python sim: 504测试(42文件), 代码覆盖率97%(行+分支), RTL: 367测试(双仿真器)
-
-FPGA前测试增强(本轮):
-- P0: 中断映射文档化+注释修正(RISC-V DRAM stub待SpinalHDL改动)
-- P1: 8个随机测试文件(ISA/MAC/VEC/LUT/DMA/Barrier/L2/异常注入), 22个新测试
-- P3: 4个E2E测试(attention/多token/背压/32层稳定性), 7个新测试
-- P4: Verilator lint + CDC/RDC检测脚本 + 顶层Makefile
-- P5: conftest功能覆盖收集器(12组~130bin) + pytest-cov集成
-- 基础设施: docs/test_guide.md + pytest markers(smoke/nightly/slow) + 随机种子fixture
-- 尾部: PROMPT.md Ralph Loop退出条件修复
-- 设计规格: docs/superpowers/specs/2026-03-22-pre-fpga-test-enhancement-design.md
-- 实施计划: docs/superpowers/plans/2026-03-22-pre-fpga-test-enhancement.md
-
-自主验证循环(迭代1-8): 475测试→504测试, 连续全绿
+本轮增强: P0中断映射修正+DRAM确认 | P1随机验证8文件22测试 | P2形式3属性 | P3 E2E 4文件7测试 | P4 lint/CDC/RDC | P5覆盖率97%
 
 ## 下一步
 
 Phase 2: FPGA验证
-- DDR4 MIG IP 接入 (替换 PlluFpgaTop DRAM stub)
-- XDC 约束文件 + Vivado 综合
-- FPGA 板上功能验证 (UART 通信 → IRAM 加载 → 基础指令执行)
-
-待完成(本轮未做):
-- MAC双缓冲PlluUnit预加载时序
+- DDR4 MIG IP接入 + XDC约束 + Vivado综合
+- FPGA板上功能验证(UART→IRAM加载→指令执行)
 
 ## 待解决问题
 
 | 问题 | 严重度 | 后续处理 |
 |------|--------|---------|
 | MAC双缓冲PlluUnit预加载时序 | P2 | 基础设施已就绪，需改PlluUnit MAC驱动时隙 |
+| Verilator lint 11模块FAIL | P3 | SpinalHDL跨模块引用导致，可waiver |
 
 ## 已完成
 
-- 形式验证P2属性扩展: PC界限+DMA done跟踪+Barrier掩码正确性, BMC深度25-30全PASS
-- P0 RISC-V DRAM stub: 审查确认已通过LiteDramBlackBox接入真实AXI内存模型, 非stub
-- FPGA前测试覆盖增强: 随机验证+E2E长workload+lint/CDC/RDC+覆盖率, 475→504 tests, 代码覆盖97%
+- FPGA前测试覆盖增强(全量): 设计→规划→实施, 475→504 tests, 覆盖率97%, 详见devlog
+- 形式验证P2扩展: PC界限+DMA done跟踪+Barrier掩码, BMC深度25-30, 12模块全PASS
+- RISC-V DRAM stub: 确认已接入LiteDramBlackBox(非stub), PROGRESS旧记录已清理
 - 测试覆盖增强: 矩阵驱动补齐113个测试(sim 38+RTL 75), 624→737 tests, docs/test_coverage_matrix.md
 - 剩余6项修复: syncReset CDC+去SD控制器+PQ k编码+2D DMA溢出检测+DMA去重+MAC双缓冲基础设施, 331 tests PASS
 - cocotb测试V2适配: 框架统一(conftest/axi_helpers)+ReduceUnit重写+5适配+8新增专项测试
