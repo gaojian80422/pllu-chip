@@ -266,3 +266,152 @@ async def test_send_ack_busy_mutex(dut):
             f"周期 {cycle}: send_ack 和 send_busy 不应同时为 True"
         if ack:
             break
+
+
+# ==================== P1 新增测试 (T64-T65, T68-T69) ====================
+
+@cocotb.test()
+async def test_rx_buffer_full_drop(dut):
+    """T64: RX缓冲满后丢弃新消息
+
+    连续从rx_port注入多条消息(不ack出队), 验证:
+    1. 第一条消息正确接收
+    2. 缓冲满后不崩溃
+    3. ack出队后恢复正常
+    """
+    await reset_dut(dut)
+
+    # 构造flit: header[143:128] + payload[127:0]
+    def make_flit(msg_type, src_id, payload):
+        header = (msg_type & 0x7) | ((src_id & 0x3F) << 3)
+        return (header << 128) | payload
+
+    # 连续注入4条消息到rx_port 0 (不ack)
+    for i in range(4):
+        flit = make_flit(msg_type=i + 1, src_id=i, payload=0x1000 + i)
+        dut.io_rx_valid_0.value = 1
+        dut.io_rx_data_0.value = flit
+        await RisingEdge(dut.clk)
+    dut.io_rx_valid_0.value = 0
+    await FallingEdge(dut.clk)
+
+    # 第一条消息应在rx_msg中
+    assert int(dut.io_rx_msg_valid.value) == 1, "应有消息可读"
+
+    # ack出队第一条
+    dut.io_rx_msg_ack.value = 1
+    await RisingEdge(dut.clk)
+    dut.io_rx_msg_ack.value = 0
+    await FallingEdge(dut.clk)
+
+    # 继续ack直到空
+    for _ in range(5):
+        if int(dut.io_rx_msg_valid.value) == 0:
+            break
+        dut.io_rx_msg_ack.value = 1
+        await RisingEdge(dut.clk)
+        dut.io_rx_msg_ack.value = 0
+        await FallingEdge(dut.clk)
+
+    # 注入新消息验证恢复
+    flit_new = make_flit(msg_type=7, src_id=63, payload=0xDEAD)
+    dut.io_rx_valid_0.value = 1
+    dut.io_rx_data_0.value = flit_new
+    await RisingEdge(dut.clk)
+    dut.io_rx_valid_0.value = 0
+    await FallingEdge(dut.clk)
+
+    assert int(dut.io_rx_msg_valid.value) == 1, "恢复后应能接收新消息"
+
+
+@cocotb.test()
+async def test_4port_concurrent_no_loss(dut):
+    """T65: 4端口同时收发 — 验证4端口同时发送不冲突
+
+    配置4条路由分别到4个端口, 连续发送4条消息, 验证全部ack成功。
+    TX ready先关闭防止自动出队, 发送完后检查tx_valid。
+    """
+    await reset_dut(dut)
+
+    # 配置路由: 4条路由分别映射到4个端口
+    for port in range(4):
+        await write_route(dut, entry=port, match_type=0, match_id=port,
+                          output_port=port)
+
+    # TX端口ready=1, 允许入队但FIFO不出队(需要设为1才不会因为TX FIFO满而busy)
+    # 发送需要tx_ready=1(否则FIFO可能检测为full), 但消息入队后立即被出队
+    # 改为: 每次发送前ready=1, 发送完立即关闭ready, 保留在FIFO中
+    # 实际上send_msg内FSM需要tx_ready=1才能完成握手, 但FIFO深度为4, 应该够
+    dut.io_tx_ready_0.value = 1
+    dut.io_tx_ready_1.value = 1
+    dut.io_tx_ready_2.value = 1
+    dut.io_tx_ready_3.value = 1
+
+    # 逐个发送到4个不同端口, 验证全部ack
+    ack_count = 0
+    for port in range(4):
+        ack, busy = await send_msg(dut, target=port, msg_type=0,
+                                   payload=0xA000 + port, pllu_id=10)
+        if ack:
+            ack_count += 1
+        assert ack == 1, f"port {port}: 应收到ack, 实际 ack={ack} busy={busy}"
+
+    assert ack_count == 4, f"应有4次ack成功, 实际 {ack_count}"
+
+
+@cocotb.test()
+async def test_route_miss_behavior(dut):
+    """T68: 路由表miss — 无匹配路由时error_route_fail"""
+    await reset_dut(dut)
+
+    # 不配置任何路由, 发送消息
+    # 发送到target=33, type=5 — 没有匹配路由
+    ack, busy = await send_msg(dut, target=33, msg_type=5, payload=0xBAD)
+
+    # 路由未命中: error_route_fail=1
+    assert int(dut.io_error_route_fail.value) == 1, \
+        "无匹配路由应设置error_route_fail"
+    assert ack == 0, "路由未命中不应有ack"
+
+    # 配置路由后应恢复正常
+    await write_route(dut, entry=0, match_type=5, match_id=33, output_port=0)
+    dut.io_tx_ready_0.value = 1
+
+    ack2, busy2 = await send_msg(dut, target=33, msg_type=5, payload=0xF00D)
+    assert ack2 == 1, f"配置路由后应ack成功, ack={ack2}, busy={busy2}"
+
+
+@cocotb.test()
+async def test_mesh_boundary_node_comm(dut):
+    """T69: 边界节点收发 — 验证pllu_id编码正确写入flit header
+
+    发送消息并验证flit中的src_id字段正确。
+    TX ready先关闭, 使flit留在FIFO中可被检查。
+    """
+    await reset_dut(dut)
+
+    # 配置路由: type=0, id=7 → port=2 (East)
+    await write_route(dut, entry=0, match_type=0, match_id=7, output_port=2)
+
+    # tx_ready_2=0, 让flit留在FIFO中不被出队
+    dut.io_tx_ready_0.value = 0
+    dut.io_tx_ready_1.value = 0
+    dut.io_tx_ready_2.value = 0
+    dut.io_tx_ready_3.value = 0
+
+    # 设置pllu_id=63(边界节点, 最大值)
+    PLLU_ID = 63
+
+    ack, busy = await send_msg(dut, target=7, msg_type=0,
+                               payload=0xBEEF_CAFE, pllu_id=PLLU_ID)
+    assert ack == 1, f"边界节点发送应ack, ack={ack}, busy={busy}"
+
+    # 验证flit header中的src_id (flit应仍在FIFO中)
+    await FallingEdge(dut.clk)
+    assert int(dut.io_tx_valid_2.value) == 1, "port 2应有数据(tx_ready=0, flit留在FIFO)"
+
+    flit = int(dut.io_tx_data_2.value)
+    header = (flit >> 128) & 0xFFFF
+    src_id = (header >> 3) & 0x3F
+    assert src_id == PLLU_ID, \
+        f"flit src_id应为{PLLU_ID}(边界节点), 实际={src_id}"

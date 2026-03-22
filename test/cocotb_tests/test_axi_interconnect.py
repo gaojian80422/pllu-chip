@@ -448,3 +448,96 @@ async def test_address_boundary(dut):
         f"slv2起始地址错误: 期望=0xC0000001, 实际=0x{d2_start:08X}"
     assert d2_end == 0xC000FFFF, \
         f"slv2末尾地址错误: 期望=0xC000FFFF, 实际=0x{d2_end:08X}"
+
+
+# ===========================================================================
+# 测试9: T55 — 未映射地址访问, 验证总线不死锁
+# ===========================================================================
+@cocotb.test()
+async def test_unmapped_address_response(dut):
+    """T55: 未映射地址(超出所有从机范围)访问后总线不死锁
+
+    地址映射: slv0=0x0000-0x03FF, slv1=0x1000-0x13FF, slv2=0x2000-0x23FF
+    访问0x5000(未映射)后, 再访问slv0地址应仍然正常工作。
+    """
+    cocotb.start_soon(Clock(dut.clk, 10, units="ns").start())
+    await reset_dut(dut)
+    reset_srams()
+
+    for i in range(3):
+        cocotb.start_soon(slave_model(dut, i))
+
+    # 尝试写未映射地址 0x5000 (可能超时或返回DECERR)
+    # 用较短超时, 预期可能失败
+    unmapped_ok = True
+    try:
+        resp = await mst_write(dut, 0x5000, 0xBAADF00D, timeout=50)
+        # 如果收到响应, resp可能是DECERR(3)或SLVERR(2)
+        dut._log.info(f"未映射地址写响应: resp={resp}")
+    except TimeoutError:
+        # 超时也是合理行为 — 未映射地址无从机响应
+        unmapped_ok = False
+        dut._log.info("未映射地址写超时 — 预期行为")
+
+    # 关键验证: 总线恢复后仍能正常工作
+    # 如果超时, 需要清除主侧信号避免干扰
+    dut.io_mst_aw_valid.value = 0
+    dut.io_mst_w_valid.value = 0
+    dut.io_mst_ar_valid.value = 0
+    for _ in range(5):
+        await RisingEdge(dut.clk)
+
+    # 正常写读slv0, 验证总线未死锁
+    resp = await mst_write(dut, 0x0000, 0x12345678)
+    assert resp == 0, f"恢复后写slv0失败: resp={resp}"
+
+    data, resp = await mst_read(dut, 0x0000)
+    assert resp == 0, f"恢复后读slv0失败: resp={resp}"
+    assert data == 0x12345678, \
+        f"恢复后读回错误: 期望=0x12345678, 实际=0x{data:08X}"
+
+
+# ===========================================================================
+# 测试10: T56 — 双master同时访问仲裁 (顺序交替模拟)
+# ===========================================================================
+@cocotb.test()
+async def test_dual_master_arbitration(dut):
+    """T56: 模拟双master竞争 — 交替快速发起请求验证仲裁不死锁
+
+    本DUT是单master接口, 通过快速交替发起不同从机的请求模拟竞争。
+    验证: 快速连续写入3个不同从机, 然后全部读回, 数据正确且无死锁。
+    """
+    cocotb.start_soon(Clock(dut.clk, 10, units="ns").start())
+    await reset_dut(dut)
+    reset_srams()
+
+    for i in range(3):
+        cocotb.start_soon(slave_model(dut, i))
+
+    # 快速连续写入3个不同从机
+    test_data = [
+        (0x0000, 0xAAAA1111),  # slv0
+        (0x1000, 0xBBBB2222),  # slv1
+        (0x2000, 0xCCCC3333),  # slv2
+    ]
+
+    for addr, data in test_data:
+        resp = await mst_write(dut, addr, data)
+        assert resp == 0, f"快速写入 addr=0x{addr:04X} 失败: resp={resp}"
+
+    # 再快速连续写一轮不同数据
+    test_data2 = [
+        (0x0004, 0xDDDD4444),
+        (0x1004, 0xEEEE5555),
+        (0x2004, 0xFFFF6666),
+    ]
+    for addr, data in test_data2:
+        resp = await mst_write(dut, addr, data)
+        assert resp == 0, f"第二轮写入 addr=0x{addr:04X} 失败: resp={resp}"
+
+    # 全部读回验证
+    for addr, expected in test_data + test_data2:
+        data, resp = await mst_read(dut, addr)
+        assert resp == 0, f"读回 addr=0x{addr:04X} resp错误: {resp}"
+        assert data == expected, \
+            f"addr=0x{addr:04X}: 期望=0x{expected:08X}, 实际=0x{data:08X}"

@@ -312,3 +312,58 @@ async def test_diagonal(dut):
         f"test_diagonal 第二跳路径2（2→3 East）: rxData 不匹配"
 
     dut._log.info("test_diagonal PASSED（对角线两跳路由两条路径均正确）")
+
+
+@cocotb.test()
+async def test_multihop_data_integrity(dut):
+    """T67: 多跳数据完整性 — 验证两跳传输数据不丢失不篡改
+
+    路径: PLLU[0]→[East]→PLLU[1]→[South]→PLLU[3]
+    模拟软件路由: 先在第一跳验证数据, 然后在第二跳验证相同数据。
+    同时测试多种数据模式(全0, 全1, 棋盘格, 随机)确保无位翻转。
+    """
+    # 测试数据模式(144-bit值)
+    test_patterns = [
+        ("全零", 0x0),
+        ("全一", (1 << 144) - 1),
+        ("棋盘格AA", 0xAA_AAAA_AAAA_AAAA_AAAA_AAAA_AAAA_AAAA_AAAA_AAAA),
+        ("棋盘格55", 0x55_5555_5555_5555_5555_5555_5555_5555_5555_5555),
+        ("递增",    0x01_0203_0405_0607_0809_0A0B_0C0D_0E0F_1011_1213),
+    ]
+
+    for pattern_name, data in test_patterns:
+        clear_all_inputs(dut)
+        await Timer(1, unit="ns")
+
+        # 第一跳: PLLU[0] →[East]→ PLLU[1]
+        set_tx(dut, pllu=0, direction=EAST, valid=1, data=data)
+        await Timer(1, unit="ns")
+
+        rx_valid_1w, rx_data_1w, _ = get_rx(dut, pllu=1, direction=WEST)
+        assert rx_valid_1w == 1, \
+            f"{pattern_name}: 第一跳 PLLU[1].West rxValid 期望1, 实际 {rx_valid_1w}"
+        assert rx_data_1w == (data & MASK_144), \
+            f"{pattern_name}: 第一跳数据不匹配 — " \
+            f"期望 0x{data & MASK_144:036X}, 实际 0x{rx_data_1w:036X}"
+
+        clear_all_inputs(dut)
+        await Timer(1, unit="ns")
+
+        # 第二跳: PLLU[1] →[South]→ PLLU[3] (转发相同数据)
+        set_tx(dut, pllu=1, direction=SOUTH, valid=1, data=data)
+        await Timer(1, unit="ns")
+
+        rx_valid_3n, rx_data_3n, _ = get_rx(dut, pllu=3, direction=NORTH)
+        assert rx_valid_3n == 1, \
+            f"{pattern_name}: 第二跳 PLLU[3].North rxValid 期望1, 实际 {rx_valid_3n}"
+        assert rx_data_3n == (data & MASK_144), \
+            f"{pattern_name}: 第二跳数据不匹配 — " \
+            f"期望 0x{data & MASK_144:036X}, 实际 0x{rx_data_3n:036X}"
+
+        # 端到端: 第一跳和第二跳数据一致
+        assert rx_data_1w == rx_data_3n, \
+            f"{pattern_name}: 两跳数据不一致 — hop1=0x{rx_data_1w:036X}, hop2=0x{rx_data_3n:036X}"
+
+    clear_all_inputs(dut)
+    await Timer(1, unit="ns")
+    dut._log.info("test_multihop_data_integrity PASSED（5种模式两跳数据完整性验证）")
