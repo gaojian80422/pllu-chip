@@ -33,6 +33,8 @@ make TOPLEVEL=<模块名> MODULE=<测试模块> SIM=verilator 2>&1 | tail -20
 make TOPLEVEL=<模块名> MODULE=<测试模块> SIM=icarus   2>&1 | tail -20
 ```
 
+> 完整测试命令行文档见 docs/test_guide.md。以下映射表为自动循环使用。
+
 **完整的 TOPLEVEL ↔ MODULE 映射表**（41个测试文件）：
 
 | MODULE | TOPLEVEL | 说明 |

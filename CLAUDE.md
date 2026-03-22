@@ -96,10 +96,12 @@ PROGRESS.md 是状态快照，不是 devlog 副本。
 ```bash
 cd pllu-chip
 python3 -m venv venv
-source venv/bin/activate 
+source venv/bin/activate
 pip install -e ".[dev]"
 pytest sim/test/ -v
 ```
+
+详见 docs/test_guide.md 获取完整命令参考(随机种子、RTL双仿真器映射表、形式验证、静态检查、覆盖率收集)
 
 ## 入库相关
 - 使用 git mv 可跟踪，该文件确实要删除除外
