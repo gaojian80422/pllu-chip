@@ -2,12 +2,11 @@
 
 ## 当前状态
 
-**自主验证循环迭代1** (Python 406 tests PASS, cocotb import修复)
+**自主验证循环迭代3完成** (Python 457 tests PASS)
 
-本轮:
-- DMA L1 bounds check修复: 用HALF(32KB)替代SIZE(64KB), 防止跨半区溢出
-- cocotb conftest修复: 添加test/cocotb_tests/到sys.path, 消除8个import错误
-- 新增37个测试: DMA压力(随机1D/2D/全方向/边界) + L1扩展(满载/bank/映射/swap) + MAC扩展(dequant边界/累加溢出/模式切换)
+迭代1-3累计:
+- DMA L1 bounds check修复(HALF替代SIZE) + cocotb conftest修复
+- 新增88个测试(369→457): DMA压力37 + Barrier/Mesh 20 + Sequencer/LUT 31
 
 ## 下一步
 
