@@ -2,15 +2,15 @@
 
 ## 当前状态
 
-**Phase 8-9 完成** — 形式属性+安全+Debug+可靠性深度验证, 1263 sim tests PASS + 29 skipped(RTL-only)
+**深度验证计划全部完成** — 1357 sim tests PASS + 42 skipped, 从504增长至1357(+853)
 
-前置完成: Phase 0.5 + Phase 1-9 深度验证 + 367 RTL + 12 BMC
+Phase 0.5-12 全链路: Spec一致性→数据通路→存储→互联/DMA→AXI/外设→端到端→固件→压力→形式→Debug→基础设施→DFT
 
 ## 下一步
 
-深度验证计划执行:
-- Phase 10-12: 基础设施→物理预估→DFT
-- Phase 0: 编译器(MLIR，独立头脑风暴中)
+- Phase 0: 编译器(MLIR，独立头脑风暴)
+- 42 个 skipped 测试需 RTL(cocotb)/Vivado/SymbiYosys 环境补充
+- FPGA 验证准备(待板子到手)
 
 ## 待解决问题
 
@@ -22,6 +22,7 @@
 
 ## 已完成
 
+- Phase 10-12: 基础设施+物理预估+DFT, +94 tests(覆盖率模型38+突变测试17+物理预估10+DFT/编译器29), 13 skip(Vivado/BIST/MLIR), 42条opcode全覆盖元测试+MAC三模式+DMA 4×4交叉+VEC 14操作+Reduce 7操作+Mesh全对56对+8中断源+5 error位+突变检测(MAC/VEC/LUT/Reduce/Sequencer/DMA)+10次确定性+CDC边界4原语+3配置可实例化+.pllu加载执行+汇编器42条往返+CI回归脚本
 - Phase 8 Step 8.1-8.8 + Phase 9 Step 9.1-9.5: 形式属性+安全+Debug+可靠性, +102 tests(形式属性35+安全故障注入32+Debug可靠性35), DMA有界活性/Sequencer无永久stall/Barrier 6周期释放/数据写读完整性/复位传播+MMIO越界安全/DMA bounds error/L1隔离/Debug读全状态/Debug写不破坏+error_status 5位逐个触发/error clear恢复/损坏指令halt+Debug单步/断点/trace/FSM全状态可达/reset恢复+1000 token连续推理稳定性
 - Phase 6 Step 6.1-6.3 + Phase 7 Step 7.1-7.4: 固件协同+压力测试, +38 tests(固件协同17+压力测试21), boot-config-infer全路径+MMIO寄存器读写一致/只读约束/运行时更新+barrier广播同步+参数表高地址寄存器算术+FIFO满反压stall+DMA洪水100次+全模块同时负载+10000+周期长运行+反压链路MAC→VEC→LUT→Reduce+数据模式全0/全1/Walking-one/Checkerboard/负值/FP16max+反馈mux全16路由+L1双缓冲MAC-DMA隔离
 - Phase 5 Step 5.4-5.7: 模型机制深度验证, +15 tests(GQA KV写入3+32层循环4+RoPE预计算3+模型切换3+综合2), GQA仅mod4写入+DMA计数监控+地址递增, 32次LOOP_START/END+参数表LOAD_L1+状态隔离+逐层对比, RoPE表L2加载+偏移计算+bit-exact DMA, 模型清理+权重热替换+冷启动一致性
