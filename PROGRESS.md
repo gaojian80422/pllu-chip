@@ -14,9 +14,7 @@ Phase 0.5-12 全链路: Spec一致性→数据通路→存储→互联/DMA→AXI
 
 ## 待解决问题
 
-| 问题 | 严重度 | 后续处理 |
-|------|--------|---------|
-| Verilator lint 11模块FAIL | P3 | SpinalHDL跨模块引用导致，可waiver |
+无。(Verilator lint 11模块FAIL已waiver — SpinalHDL单文件lint限制，全芯片综合无影响)
 
 ## 已完成
 
