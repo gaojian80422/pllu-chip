@@ -47,9 +47,9 @@ case class PlluAsicTop(cfg: PlluConfig) extends Component {
   }
 
   // =========================================================================
-  // 1. 核心时钟域: clk_core + 同步复位
+  // 1. 核心时钟域: clk_core + 异步复位 (用于2FF同步器)
   // =========================================================================
-  val coreClockDomain = ClockDomain(
+  val asyncClockDomain = ClockDomain(
     clock = io.clk_core,
     reset = !io.rst_n,
     config = ClockDomainConfig(
@@ -59,11 +59,24 @@ case class PlluAsicTop(cfg: PlluConfig) extends Component {
     )
   )
 
-  val coreArea = new ClockingArea(coreClockDomain) {
-    // 2FF 复位同步器
-    // TODO: 考虑将 coreClockDomain 的 reset 改用 syncReset_1 实现同步复位释放
+  // 2FF 复位同步器
+  val syncResetArea = new ClockingArea(asyncClockDomain) {
     val syncReset_0 = RegNext(False) init(True)
     val syncReset_1 = RegNext(syncReset_0) init(True)
+  }
+
+  // 同步复位域: 使用 syncReset_1 实现安全的同步复位释放
+  val coreClockDomain = ClockDomain(
+    clock = io.clk_core,
+    reset = syncResetArea.syncReset_1,
+    config = ClockDomainConfig(
+      clockEdge = RISING,
+      resetKind = SYNC,
+      resetActiveLevel = HIGH
+    )
+  )
+
+  val coreArea = new ClockingArea(coreClockDomain) {
 
     // =========================================================================
     // 2. PlluSocCore 例化
@@ -72,7 +85,7 @@ case class PlluAsicTop(cfg: PlluConfig) extends Component {
 
     // clk_io 域
     socCore.io.clk_io  := io.clk_io
-    socCore.io.rst_io_n := io.rst_n
+    socCore.io.rst_io_n := !syncResetArea.syncReset_1
 
     // =========================================================================
     // 3. DRAM 端口 — placeholder (需要 LPDDR5 PHY 适配)
@@ -127,14 +140,7 @@ case class PlluAsicTop(cfg: PlluConfig) extends Component {
     socCore.io.gbe_irq_tx := False
 
     // =========================================================================
-    // 8. SD stub (ASIC上后续接 pad ring)
-    // =========================================================================
-    socCore.io.sd.cmdIn   := False
-    socCore.io.sd.datIn   := B"4'0"
-    socCore.io.sd.cardDet := False
-
-    // =========================================================================
-    // 9. SPI stub
+    // 8. SPI stub
     // =========================================================================
     socCore.io.spi.miso := False
   }

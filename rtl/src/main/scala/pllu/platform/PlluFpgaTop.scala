@@ -32,7 +32,7 @@ class FpgaPll extends BlackBox {
   *   - UART 直连 (clk_core 域, 波特率基于 100MHz)
   *   - LED 状态指示
   *   - DDR4 接口声明但不例化 (需要 MIG IP)
-  *   - GbE/SD/SPI stub
+  *   - GbE/SPI stub
   *
   * 约束:
   *   - 所有逻辑跑在 clk_core 域 (FPGA功能验证)
@@ -64,8 +64,8 @@ case class PlluFpgaTop(cfg: PlluConfig) extends Component {
   // 同步释放: 用 clk_core 域的 2FF 同步器
   val resetRaw = !io.rst_n || !pllLocked
 
-  // 2FF 复位同步器 (SpinalHDL BufferCC)
-  val coreClockDomain = ClockDomain(
+  // 异步复位域: 仅用于2FF同步链
+  val asyncResetDomain = ClockDomain(
     clock = clkCore,
     reset = resetRaw,
     config = ClockDomainConfig(
@@ -75,13 +75,25 @@ case class PlluFpgaTop(cfg: PlluConfig) extends Component {
     )
   )
 
-  // 内部使用同步复位域
-  val coreArea = new ClockingArea(coreClockDomain) {
-    // 2FF 同步器: 将异步复位同步到 clk_core 域
-    // TODO: 考虑将 coreClockDomain 的 reset 改用 syncReset_1 实现同步复位释放,
-    // 当前 resetRaw 直接作为异步复位使用, syncReset_1 仅用于 rst_io_n
+  // 2FF 复位同步器: 异步置位、同步释放
+  val syncResetArea = new ClockingArea(asyncResetDomain) {
     val syncReset_0 = RegNext(False) init(True)
     val syncReset_1 = RegNext(syncReset_0) init(True)
+  }
+
+  // 核心同步复位域: 所有SoC逻辑使用此域
+  val coreClockDomain = ClockDomain(
+    clock = clkCore,
+    reset = syncResetArea.syncReset_1,
+    config = ClockDomainConfig(
+      clockEdge = RISING,
+      resetKind = SYNC,
+      resetActiveLevel = HIGH
+    )
+  )
+
+  // 内部使用同步复位域
+  val coreArea = new ClockingArea(coreClockDomain) {
 
     // =========================================================================
     // 3. PlluSocCore 例化
@@ -90,7 +102,7 @@ case class PlluFpgaTop(cfg: PlluConfig) extends Component {
 
     // clk_io: 简化版使用同一时钟
     socCore.io.clk_io  := clkCore
-    socCore.io.rst_io_n := !syncReset_1
+    socCore.io.rst_io_n := !syncResetArea.syncReset_1
 
     // =========================================================================
     // 4. LiteDRAM BlackBox (RISC-V DRAM 访问)
@@ -152,14 +164,7 @@ case class PlluFpgaTop(cfg: PlluConfig) extends Component {
     socCore.io.gbe_irq_tx := False
 
     // =========================================================================
-    // 10. SD stub
-    // =========================================================================
-    socCore.io.sd.cmdIn   := False
-    socCore.io.sd.datIn   := B"4'0"
-    socCore.io.sd.cardDet := False
-
-    // =========================================================================
-    // 11. SPI stub
+    // 10. SPI stub
     // =========================================================================
     socCore.io.spi.miso := False
   }
