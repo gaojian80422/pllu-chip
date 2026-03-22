@@ -4,6 +4,8 @@ import sys
 
 # 将项目根目录加入 Python 路径，以便导入 sim 模块
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..'))
+# 将 cocotb_tests 目录加入路径，以便 from axi_helpers import ... 生效
+sys.path.insert(0, os.path.dirname(__file__))
 
 import cocotb
 from cocotb.clock import Clock
