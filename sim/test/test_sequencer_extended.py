@@ -806,3 +806,390 @@ class TestRegisterConventions:
         assert seq.regs[13] == 0
         assert seq.regs[14] == 0
         assert seq.regs[15] == 0
+
+
+# ============================================================
+# Step 2.6: IRAM 加载路径验证
+# ============================================================
+
+
+class TestIramFullLoadReadback:
+    """IRAM 满载加载与逐条读回"""
+
+    def test_iram_full_load_256(self):
+        """加载满 IRAM(256条) 后逐条读回对比"""
+        seq = Sequencer()
+        # 生成 256 条不同的 32-bit 指令编码
+        program = []
+        for i in range(256):
+            # 用 LOAD_IMM 指令编码，dst 和 imm 都不同，保证每条唯一
+            # dst = i % 16, imm = i
+            word = make_word(Opcode.LOAD_IMM, dst=(i % 15) + 1, imm=i)
+            program.append(word)
+
+        seq.load_program(program)
+
+        # 逐条验证 IRAM 内容
+        for i in range(256):
+            expected = make_word(Opcode.LOAD_IMM, dst=(i % 15) + 1, imm=i)
+            assert seq.iram[i] == expected, \
+                f"IRAM[{i}] 期望 {expected:#010x} 实际 {seq.iram[i]:#010x}"
+
+    def test_iram_full_load_unique_patterns(self):
+        """用不同指令类型填满 IRAM，确保全部正确保存"""
+        seq = Sequencer()
+        program = []
+
+        # 前 42 条用不同 opcode (覆盖所有 42 条指令)
+        all_opcodes = list(Opcode)
+        for i, op in enumerate(all_opcodes):
+            try:
+                word = make_word(op, dst=1, src1=2, src2=3, imm=i)
+                program.append(word)
+            except Exception:
+                program.append(make_word(Opcode.NOP))
+
+        # 剩余填 NOP + 唯一标记 imm
+        while len(program) < 256:
+            idx = len(program)
+            program.append(make_word(Opcode.LOAD_IMM, dst=1, imm=idx & 0x3FFF))
+
+        seq.load_program(program)
+
+        for i in range(256):
+            assert seq.iram[i] == program[i], \
+                f"IRAM[{i}] 不匹配"
+
+
+class TestIramPartialLoad:
+    """IRAM 部分加载验证"""
+
+    def test_iram_partial_load_first_n(self):
+        """只加载前 N 条，验证后续地址为 0 (NOP)"""
+        for n in [1, 10, 50, 100, 200]:
+            seq = Sequencer()
+            program = [make_word(Opcode.LOAD_IMM, dst=1, imm=i) for i in range(n)]
+            seq.load_program(program)
+
+            # 前 N 条应有内容
+            for i in range(n):
+                assert seq.iram[i] == program[i], \
+                    f"N={n}: IRAM[{i}] 应为已加载指令"
+
+            # 后续地址应为 0 (初始值/NOP)
+            for i in range(n, 256):
+                assert seq.iram[i] == 0, \
+                    f"N={n}: IRAM[{i}] 应为 0, 实际 {seq.iram[i]:#x}"
+
+    def test_iram_partial_load_with_base(self):
+        """从非零 base 加载，验证 base 前后的内容"""
+        seq = Sequencer()
+        base = 100
+        n = 20
+        program = [make_word(Opcode.LOAD_IMM, dst=1, imm=i + 1000) for i in range(n)]
+        seq.load_program(program, base=base)
+
+        # base 之前应为 0
+        for i in range(base):
+            assert seq.iram[i] == 0, \
+                f"base={base}: IRAM[{i}] 应为 0"
+
+        # 加载范围内应有内容
+        for i in range(n):
+            assert seq.iram[base + i] == program[i], \
+                f"base={base}: IRAM[{base + i}] 不匹配"
+
+        # 加载范围后应为 0
+        for i in range(base + n, 256):
+            assert seq.iram[i] == 0, \
+                f"base={base}: IRAM[{i}] 应为 0"
+
+    def test_iram_single_instruction_execution(self):
+        """只加载 1 条 HALT，验证执行行为"""
+        seq = Sequencer()
+        seq.load_program([make_word(Opcode.HALT)])
+        running = seq.step()
+        assert not running
+        assert seq.halted
+        assert seq.pc == 1
+
+    def test_iram_empty_is_nop(self):
+        """空 IRAM (全 0) 执行为 NOP，不 halt"""
+        seq = Sequencer()
+        # 不加载任何程序, iram 全为 0
+        # opcode=0 应为 NOP
+        running = seq.step()
+        assert running, "NOP (iram[0]=0) 不应导致 halt"
+        assert seq.pc == 1
+
+
+class TestIramFpgaDepth128:
+    """IRAM 128 条深度 (FPGA 配置) 边界验证
+
+    hardware_spec.md §14: IRAM_DEPTH ASIC=256, FPGA=128
+    当前 Sequencer 硬编码 IRAM_SIZE=256。
+    通过子类化模拟 FPGA 配置来验证 128 深度行为。
+    """
+
+    def test_fpga_128_full_load(self):
+        """FPGA 配置: 128 条满载并读回"""
+
+        class FpgaSequencer(Sequencer):
+            IRAM_SIZE = 128
+
+            def __init__(self, **kw):
+                # 覆盖 IRAM_SIZE 后调用 super().__init__
+                super().__init__(**kw)
+                self.iram = [0] * self.IRAM_SIZE
+
+        seq = FpgaSequencer()
+        assert len(seq.iram) == 128
+
+        program = [make_word(Opcode.LOAD_IMM, dst=1, imm=i) for i in range(128)]
+        seq.load_program(program)
+
+        for i in range(128):
+            assert seq.iram[i] == program[i]
+
+    def test_fpga_128_boundary_instruction(self):
+        """FPGA: 最后一条指令 (index=127) 正确执行"""
+
+        class FpgaSequencer(Sequencer):
+            IRAM_SIZE = 128
+
+            def __init__(self, **kw):
+                super().__init__(**kw)
+                self.iram = [0] * self.IRAM_SIZE
+
+        seq = FpgaSequencer()
+        # 在 index=126 放 LOAD_IMM, index=127 放 HALT
+        seq.iram[126] = make_word(Opcode.LOAD_IMM, dst=1, imm=999)
+        seq.iram[127] = make_word(Opcode.HALT)
+        seq.pc = 126
+
+        seq.step()  # LOAD_IMM
+        assert seq.regs[1] == 999
+        seq.step()  # HALT
+        assert seq.halted
+
+    def test_fpga_128_overflow_index(self):
+        """FPGA: 试图在 index>=128 加载应越界"""
+
+        class FpgaSequencer(Sequencer):
+            IRAM_SIZE = 128
+
+            def __init__(self, **kw):
+                super().__init__(**kw)
+                self.iram = [0] * self.IRAM_SIZE
+
+        seq = FpgaSequencer()
+        # 加载 128 条应刚好
+        program_ok = [make_word(Opcode.NOP)] * 128
+        seq.load_program(program_ok)  # 不应报错
+
+        # 加载 129 条应越界
+        program_bad = [make_word(Opcode.NOP)] * 129
+        with pytest.raises(IndexError):
+            seq.load_program(program_bad)
+
+    def test_fpga_128_pc_wrap(self):
+        """FPGA: PC 在 128 处 wrap 回 0"""
+
+        class FpgaSequencer(Sequencer):
+            IRAM_SIZE = 128
+
+            def __init__(self, **kw):
+                super().__init__(**kw)
+                self.iram = [0] * self.IRAM_SIZE
+
+        seq = FpgaSequencer()
+        seq.iram[0] = make_word(Opcode.LOAD_IMM, dst=1, imm=42)
+        seq.iram[1] = make_word(Opcode.HALT)
+
+        # 设置 PC 到 127, 执行一条 NOP (iram[127]=0)
+        seq.pc = 127
+        seq.step()  # NOP at 127, PC → 128 → 128 % 128 = 0
+        assert seq.pc % seq.IRAM_SIZE == 0, \
+            f"PC 应 wrap 到 0, 实际 PC={seq.pc}"
+
+        # 继续执行 iram[0] = LOAD_IMM
+        seq.step()
+        assert seq.regs[1] == 42, "wrap 后应执行 iram[0] 的 LOAD_IMM"
+
+
+class TestIramOverwrite:
+    """IRAM 重复加载/覆盖测试"""
+
+    def test_iram_overwrite_full(self):
+        """加载程序A后加载程序B，验证B完全覆盖A"""
+        seq = Sequencer()
+
+        # 程序 A: 全部 LOAD_IMM dst=1, imm=A_value
+        prog_a = [make_word(Opcode.LOAD_IMM, dst=1, imm=100 + i) for i in range(256)]
+        seq.load_program(prog_a)
+
+        # 验证程序 A 已加载
+        for i in range(256):
+            assert seq.iram[i] == prog_a[i]
+
+        # 程序 B: 全部不同的编码
+        prog_b = [make_word(Opcode.LOAD_IMM, dst=2, imm=200 + i) for i in range(256)]
+        seq.load_program(prog_b)
+
+        # 验证程序 B 完全覆盖 A
+        for i in range(256):
+            assert seq.iram[i] == prog_b[i], \
+                f"IRAM[{i}] 应被程序B覆盖"
+
+    def test_iram_overwrite_partial(self):
+        """加载长程序A后加载短程序B，A的尾部应保留"""
+        seq = Sequencer()
+
+        # 程序 A: 256 条
+        prog_a = [make_word(Opcode.LOAD_IMM, dst=1, imm=i) for i in range(256)]
+        seq.load_program(prog_a)
+
+        # 程序 B: 只有 10 条，从 base=0 加载
+        prog_b = [make_word(Opcode.LOAD_IMM, dst=2, imm=1000 + i) for i in range(10)]
+        seq.load_program(prog_b)
+
+        # 前 10 条被 B 覆盖
+        for i in range(10):
+            assert seq.iram[i] == prog_b[i], \
+                f"IRAM[{i}] 应被程序B覆盖"
+
+        # 后续 246 条仍为程序 A 的内容
+        for i in range(10, 256):
+            assert seq.iram[i] == prog_a[i], \
+                f"IRAM[{i}] 应保留程序A的内容"
+
+    def test_iram_overwrite_with_base_offset(self):
+        """程序A base=0, 程序B base=50，验证部分覆盖"""
+        seq = Sequencer()
+
+        prog_a = [make_word(Opcode.NOP)] * 100
+        for i in range(100):
+            prog_a[i] = make_word(Opcode.LOAD_IMM, dst=1, imm=i)
+        seq.load_program(prog_a)
+
+        # 程序 B 从 base=50 覆盖 20 条
+        prog_b = [make_word(Opcode.LOAD_IMM, dst=3, imm=500 + i) for i in range(20)]
+        seq.load_program(prog_b, base=50)
+
+        # 0-49: 仍为程序 A
+        for i in range(50):
+            assert seq.iram[i] == make_word(Opcode.LOAD_IMM, dst=1, imm=i)
+
+        # 50-69: 被程序 B 覆盖
+        for i in range(20):
+            assert seq.iram[50 + i] == prog_b[i]
+
+        # 70-99: 仍为程序 A
+        for i in range(70, 100):
+            assert seq.iram[i] == make_word(Opcode.LOAD_IMM, dst=1, imm=i)
+
+    def test_iram_overwrite_execution(self):
+        """覆盖后执行新程序，验证行为正确"""
+        seq = Sequencer()
+
+        # 程序 A: R1 = 111, HALT
+        seq.load_program([
+            make_word(Opcode.LOAD_IMM, dst=1, imm=111),
+            make_word(Opcode.HALT),
+        ])
+        seq.run()
+        assert seq.regs[1] == 111
+
+        # 重置并加载程序 B: R2 = 222, HALT
+        seq.reset()
+        seq.load_program([
+            make_word(Opcode.LOAD_IMM, dst=2, imm=222),
+            make_word(Opcode.HALT),
+        ])
+        seq.run()
+        assert seq.regs[2] == 222
+        # reset 清除了寄存器，R1 应为 0
+        assert seq.regs[1] == 0, \
+            "reset 后 R1 应为 0"
+
+
+class TestIramBoundaryInstruction:
+    """最后一条指令 (index=255/127) 正确执行"""
+
+    def test_last_instruction_index_255(self):
+        """ASIC: index=255 (最后一条) 放 LOAD_IMM，验证正确执行"""
+        seq = Sequencer()
+        seq.iram[254] = make_word(Opcode.LOAD_IMM, dst=1, imm=7777)
+        seq.iram[255] = make_word(Opcode.HALT)
+
+        seq.pc = 254
+        seq.step()  # LOAD_IMM R1, 7777
+        assert seq.regs[1] == 7777
+
+        seq.step()  # HALT at index=255
+        assert seq.halted
+        # PC 在 step() 中先 +1 变为 256, wrap 发生在下一次 step() 入口
+        assert seq.pc == 256
+
+    def test_last_instruction_computation(self):
+        """最后一条指令是计算指令(ADD_R)，结果正确"""
+        seq = Sequencer()
+        # 在 252-255 放一段小程序
+        seq.iram[252] = make_word(Opcode.LOAD_IMM, dst=1, imm=100)
+        seq.iram[253] = make_word(Opcode.LOAD_IMM, dst=2, imm=200)
+        seq.iram[254] = make_word(Opcode.ADD_R, dst=3, src1=1, src2=2)
+        seq.iram[255] = make_word(Opcode.HALT)
+
+        seq.pc = 252
+        seq.run(max_cycles=10)
+
+        assert seq.halted
+        assert seq.regs[3] == 300, f"R3 应为 100+200=300, 实际 {seq.regs[3]}"
+
+    def test_last_instruction_is_loop(self):
+        """LOOP_END 在 index=255, 循环正确执行"""
+        seq = Sequencer()
+        # 在高地址放循环: 252=LOAD_IMM R1,0; 253=LOOP_START 3;
+        # 254=ADD_R R1,R1,R2; 255=LOOP_END; 然后 PC wrap 到 0 处 HALT
+        seq.iram[0] = make_word(Opcode.HALT)
+        seq.iram[250] = make_word(Opcode.LOAD_IMM, dst=1, imm=0)
+        seq.iram[251] = make_word(Opcode.LOAD_IMM, dst=2, imm=1)
+        seq.iram[252] = make_word(Opcode.LOOP_START, imm=3)
+        seq.iram[253] = make_word(Opcode.ADD_R, dst=1, src1=1, src2=2)
+        seq.iram[254] = make_word(Opcode.LOOP_END)
+        seq.iram[255] = make_word(Opcode.HALT)
+
+        seq.pc = 250
+        seq.run(max_cycles=100)
+
+        assert seq.halted
+        assert seq.regs[1] == 3, f"循环3次, R1应=3, 实际{seq.regs[1]}"
+
+    def test_branch_to_last_instruction(self):
+        """从低地址跳转到 index=255 执行"""
+        seq = Sequencer()
+        seq.iram[255] = make_word(Opcode.HALT)
+
+        # 从 PC=0 跳转到 index=255
+        # BRANCH imm: PC = PC + 1 + imm - 1 = PC + imm
+        # 从 PC=0 到 255: imm = 255
+        seq.iram[0] = make_word(Opcode.BRANCH, imm=255)
+
+        seq.run(max_cycles=10)
+        assert seq.halted
+        # PC 应在执行 HALT 后指向 256(wrap 到 0)
+        assert seq.pc % seq.IRAM_SIZE == 0
+
+    def test_sequential_execution_through_boundary(self):
+        """顺序执行穿过 255→0 边界(wrap)"""
+        seq = Sequencer()
+        # 在 255 放 LOAD_IMM, 在 0 放 HALT
+        seq.iram[255] = make_word(Opcode.LOAD_IMM, dst=1, imm=7777)
+        seq.iram[0] = make_word(Opcode.HALT)
+
+        seq.pc = 255
+        seq.step()  # LOAD_IMM at 255 → PC=256→wrap=0
+        assert seq.regs[1] == 7777
+
+        seq.step()  # HALT at 0
+        assert seq.halted

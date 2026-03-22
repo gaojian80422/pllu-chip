@@ -2,17 +2,17 @@
 
 ## 当前状态
 
-**Phase 1 Step 1.1-1.9 完成** — 838 sim tests(+334), 全量回归 PASS
+**Phase 2 存储系统验证完成** — 905 sim tests PASS + 2 skipped(L2 ECC需RTL)
 
-前置完成: Phase 0.5 Spec一致性28P/0F + 367 RTL + 12 BMC
+前置完成: Phase 1 Step 1.1-1.9 + Phase 0.5 Spec一致性28P/0F + 367 RTL + 12 BMC
 
 ## 下一步
 
 深度验证计划执行(详见 `docs/superpowers/specs/2026-03-22-deep-verification-plan-design.md`):
 - Phase 0: 编译器(MLIR，独立头脑风暴中)
 - Phase 1 Step 1.10: sim/RTL 等价性(需cocotb环境)
-- Phase 2: 存储系统验证(7 Step)
-- Phase 2-12: 存储→互联→AXI/外设/GbE→端到端→固件→压力→形式→Debug→基础设施→物理预估→DFT
+- Phase 3: 互联+DMA验证(8 Step)
+- Phase 4-12: AXI/外设/GbE→端到端→固件→压力→形式→Debug→基础设施→物理预估→DFT
 
 ## 待解决问题
 
@@ -20,9 +20,12 @@
 |------|--------|---------|
 | MAC双缓冲PlluUnit预加载时序 | P2 | 基础设施已就绪，需改PlluUnit MAC驱动时隙 |
 | Verilator lint 11模块FAIL | P3 | SpinalHDL跨模块引用导致，可waiver |
+| L2 ECC sim模型缺失 | P3 | sim层无ECC实现，需RTL验证(已加pytest.skip标注) |
 
 ## 已完成
 
+- Phase 2 Step 2.1-2.3: 存储系统深度验证, +26 tests, L1时隙调度模型(8slot RTL对标)+双缓冲XOR穷举+L2多端口仲裁模型(优先级+反饥饿)+公平性10K周期
+- Phase 2 Step 2.4-2.6: 存储系统深度验证, +41 tests(L2边界17+ECC 5+IRAM 19), L2容量/越界/wrap/FPGA-ASIC差异+ECC状态位+IRAM满载/部分/覆盖/128深度/边界指令
 - Phase 1 Step 1.1-1.9: 数据通路+ISA深度验证, +334 tests(504→838), MAC/VEC/LUT/Reduce/Dequant/ISA/Sequencer全覆盖
 - Phase 0.5 Spec一致性快检: 28P/0F/3W, Timer时钟域+TEMP_THRESHOLD spec已修正
 - 深度验证总计划设计: 编译器(MLIR)+13 Phase ~85项, 2轮spec review通过
