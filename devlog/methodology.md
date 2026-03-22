@@ -171,3 +171,23 @@ PlluUnit集成中，多个计算单元需要通过L1 SRAM读取不同数据。L1
 1. 共享库保证一处修改全局生效
 2. V1/V2选择由配置参数控制，不影响功能
 3. 如果优化版有bug，可通过配置回退到简单版（虽然面积差但功能正确）
+
+## Spec 一致性自动化先行
+
+深度验证第一步(Phase 0.5)是自动对比 spec 与 RTL/sim，投入最小收益最大。本次发现 Timer 时钟域矛盾和 TEMP_THRESHOLD 缺失——如果不先检查，后续数百个测试的 expected value 可能基于错误假设。脚本 `scripts/check_spec_consistency.py` 可持续回归运行。
+
+## Python 参考模型补 RTL 测试盲区
+
+sim 层没有 AXI/中断/外设模型时，创建 Python 参考模型（AxiInterconnect 地址解码、MmioDecoder 页选择、L1 时隙调度、L2 仲裁优先级）对标 RTL 逻辑。优势: (1) 模型代码即文档，比读 RTL 更易理解；(2) 可以做穷举测试（16 page 全覆盖、10K 周期公平性），RTL cocotb 太慢；(3) 模型与 RTL 不一致时，两边都可能有 bug，互相验证。
+
+## Mutation testing 量化测试有效性
+
+17 个突变体（MAC 符号翻转、VEC 操作码错映射、LUT 去 clamp、Reduce 错索引、Sequencer PC 不 wrap、DMA 错地址）全部被测试捕获。这证明测试不只是"跑过"，而是真正验证了行为正确性。建议每轮新增测试后跑 mutation testing 确认新测试的检测能力。
+
+## 编译器约束提前暴露
+
+LOAD_IMM 14-bit 有符号立即数无法编码 0x7E00（参数表高地址），需要 LOAD_IMM + SHL_R 两条指令。消息 length 4-bit 限制最大 240B 而非 256B。这些都是编译器微程序生成时必须知道的约束——深度验证阶段发现比编译器实现时踩坑要高效得多。
+
+## 深度验证的并行 Agent 策略
+
+13 个 Phase 共 ~85 个 Step，单线程执行需要数十小时。实际采用双 Agent 并行（按模块独立性分组），每 Phase 约 10-15 分钟完成。关键: (1) 计算单元(MAC/VEC/LUT/Reduce)和控制单元(Sequencer/ISA)完全独立，可并行；(2) 互联(Mesh/Barrier)和DMA完全独立，可并行；(3) 共享文件(conftest.py/pllu.py)不改动，只新增 *_extended.py 文件避免冲突。
