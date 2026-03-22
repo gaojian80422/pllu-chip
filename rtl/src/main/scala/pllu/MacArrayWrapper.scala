@@ -19,6 +19,7 @@ case class MacArrayWrapper(cfg: PlluConfig) extends Component {
     val scale_load  = in  Bool()          // 加载 scale 脉冲
     val kCount      = in  UInt(14 bits)   // k 迭代次数 (V2 使用)
     val weightWr    = in  Bool()          // 权重写使能 (V2 使用)
+    val weightWrToShadow = in Bool()     // shadow组写使能 (COMPUTE期间预加载)
     val done        = out Bool()          // 计算完成
     val busy        = out Bool()          // 正在计算
     val result_raw  = out Bits(256 bits)  // 8xINT32 原始累加结果
@@ -37,6 +38,7 @@ case class MacArrayWrapper(cfg: PlluConfig) extends Component {
     impl.io.scale_load  := io.scale_load
     impl.io.kCount      := io.kCount
     impl.io.weightWr    := io.weightWr
+    impl.io.weightWrToShadow := io.weightWrToShadow
     io.done        := impl.io.done
     io.busy        := impl.io.busy
     io.result_raw  := impl.io.result_raw
@@ -53,6 +55,7 @@ case class MacArrayWrapper(cfg: PlluConfig) extends Component {
     impl.io.scale_load  := io.scale_load
     impl.io.kCount      := io.kCount
     impl.io.weightWr    := io.weightWr
+    impl.io.weightWrToShadow := io.weightWrToShadow
     io.done        := impl.io.done
     io.busy        := impl.io.busy
     io.result_raw  := impl.io.result_raw

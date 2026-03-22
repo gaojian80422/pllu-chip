@@ -27,6 +27,7 @@ case class MacArrayV2(cfg: PlluConfig) extends Component {
     val scale_load  = in  Bool()          // 加载 scale 脉冲
     val kCount      = in  UInt(14 bits)   // k 迭代次数 (0=1次, N=N+1次)
     val weightWr    = in  Bool()          // 权重写使能 (外部控制)
+    val weightWrToShadow = in Bool()     // 写shadow组 (COMPUTE期间预加载)
     val done        = out Bool()          // 计算完成
     val busy        = out Bool()          // 正在计算
     val result_raw  = out Bits(256 bits)  // 8xINT32 原始累加结果
@@ -66,9 +67,14 @@ case class MacArrayV2(cfg: PlluConfig) extends Component {
   // PE 阵列: 8 行 x 8 列
   // 每个 PE 包含: 权重寄存器 + INT32 累加器 + FP16 累加器
   // =========================================================================
-  // 权重寄存器: pe_weight(row)(col)
-  val pe_weight_int = Vec(Vec(Reg(SInt(8 bits)) init S(0), 8), 8)   // INT4/INT8 -> 扩展到 8-bit
-  val pe_weight_fp  = Vec(Vec(Reg(Bits(16 bits)) init B(0, 16 bits), 8), 8) // FP16 权重
+  // 权重寄存器: 双缓冲 (pe组 + shadow组)
+  // activeBuf=False时: pe组为active(COMPUTE用), shadow组为inactive(LOAD_WEIGHT写)
+  // activeBuf=True时: shadow组为active(COMPUTE用), pe组为inactive(LOAD_WEIGHT写)
+  val pe_weight_int     = Vec(Vec(Reg(SInt(8 bits)) init S(0), 8), 8)   // pe组 INT权重
+  val pe_weight_fp      = Vec(Vec(Reg(Bits(16 bits)) init B(0, 16 bits), 8), 8) // pe组 FP16权重
+  val shadow_weight_int = Vec(Vec(Reg(SInt(8 bits)) init S(0), 8), 8)   // shadow组 INT权重
+  val shadow_weight_fp  = Vec(Vec(Reg(Bits(16 bits)) init B(0, 16 bits), 8), 8) // shadow组 FP16权重
+  val activeBuf         = RegInit(False)  // False=pe组active, True=shadow组active
 
   // 累加器: per-row 输出 (8 行, 每行 8 个 PE 累加到一个结果)
   // weight-stationary: 每行权重固定, 每个激活元素广播到所有行
@@ -196,15 +202,24 @@ case class MacArrayV2(cfg: PlluConfig) extends Component {
 
     is (State.LOAD_WEIGHT) {
       busy_reg := True
-      // 每周期加载 1 行权重到 PE 阵列
-      // weightData (低128-bit of io.weights) 包含当前行的权重
+      // 每周期加载 1 行权重到非active组 (双缓冲)
+      // activeBuf=False → pe组active, 写shadow组
+      // activeBuf=True  → shadow组active, 写pe组
       for (col <- 0 until 8) {
         when (lat_mode === MODE_FP16) {
-          // FP16: 128-bit = 8 个 FP16
-          pe_weight_fp(rowCnt)(col) := io.weights((col * 16 + 15) downto (col * 16))
+          val fpVal = io.weights((col * 16 + 15) downto (col * 16))
+          when (!activeBuf) {
+            shadow_weight_fp(rowCnt)(col) := fpVal
+          } .otherwise {
+            pe_weight_fp(rowCnt)(col) := fpVal
+          }
         } .otherwise {
-          // INT4: 低 32-bit = 8 个 INT4
-          pe_weight_int(rowCnt)(col) := extractInt4FromRow(io.weights, col)
+          val intVal = extractInt4FromRow(io.weights, col)
+          when (!activeBuf) {
+            shadow_weight_int(rowCnt)(col) := intVal
+          } .otherwise {
+            pe_weight_int(rowCnt)(col) := intVal
+          }
         }
       }
 
@@ -220,14 +235,17 @@ case class MacArrayV2(cfg: PlluConfig) extends Component {
     is (State.COMPUTE) {
       busy_reg := True
       // 每周期: 1 个激活元素 × 所有行的对应列权重 -> 累加
+      // 从active组读取权重 (activeBuf=False → pe组, activeBuf=True → shadow组)
       for (row <- 0 until 8) {
         when (lat_mode === MODE_FP16) {
-          // FP16: accumFp[row] += pe_weight_fp[row][colCnt] * activation_fp16
-          val prod = Fp16Ops.fp16_mul(pe_weight_fp(row)(colCnt), act_fp16)
+          // FP16: 选择active组的FP16权重
+          val wFp = Mux(activeBuf, shadow_weight_fp(row)(colCnt), pe_weight_fp(row)(colCnt))
+          val prod = Fp16Ops.fp16_mul(wFp, act_fp16)
           accum_fp(row) := Fp16Ops.fp16_add(accum_fp(row), prod)
         } .otherwise {
-          // INT: accumInt[row] += pe_weight_int[row][colCnt] * activation_int
-          val w = pe_weight_int(row)(colCnt).resize(32)
+          // INT: 选择active组的INT权重
+          val wInt = Mux(activeBuf, shadow_weight_int(row)(colCnt), pe_weight_int(row)(colCnt))
+          val w = wInt.resize(32)
           val a = act_int.resize(32)
           accum_int(row) := accum_int(row) + (w * a).resize(32)
         }
@@ -237,9 +255,10 @@ case class MacArrayV2(cfg: PlluConfig) extends Component {
         colCnt := 0
         // 检查是否还有 k 迭代
         when (kRemain > 0) {
-          kRemain := kRemain - 1
-          rowCnt  := 0
-          state   := State.LOAD_WEIGHT
+          kRemain   := kRemain - 1
+          activeBuf := !activeBuf  // swap: 下次COMPUTE用刚写入的shadow组
+          rowCnt    := 0
+          state     := State.LOAD_WEIGHT
         } .otherwise {
           when (lat_outmode) {
             state := State.DEQUANT

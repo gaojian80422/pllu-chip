@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : PlluFpgaTop
-// Git hash  : 9fc12ebb9825a41796d46ae8f0b59b80398afb2d
+// Git hash  : bedfae7549fc6939b4891f5c382f73aa3d3c8402
 
 `timescale 1ns/1ps
 
@@ -18240,46 +18240,46 @@ module PlluUnit_7 (
   reg        [127:0]  weightHigh;
   reg        [2:0]    slotPrev;
   reg                 macGrantPrev;
-  wire                when_PlluUnit_l170;
-  wire                when_PlluUnit_l173;
+  wire                when_PlluUnit_l171;
+  wire                when_PlluUnit_l174;
   reg        [14:0]   macAddrMux;
-  wire                when_PlluUnit_l187;
-  wire                when_PlluUnit_l189;
+  wire                when_PlluUnit_l188;
+  wire                when_PlluUnit_l190;
   reg        [15:0]   lutRangeMin;
   reg        [15:0]   lutRangeMax;
   reg        [15:0]   lutRangeInv;
   reg        [7:0]    feedbackConfig;
   reg        [3:0]    computeDoneBits;
-  wire                when_PlluUnit_l408;
-  wire                when_PlluUnit_l418;
-  wire                when_PlluUnit_l421;
-  wire                when_PlluUnit_l424;
-  wire                when_PlluUnit_l427;
+  wire                when_PlluUnit_l409;
+  wire                when_PlluUnit_l419;
+  wire                when_PlluUnit_l422;
+  wire                when_PlluUnit_l425;
+  wire                when_PlluUnit_l428;
   reg        [31:0]   dbgRdData;
-  wire                when_PlluUnit_l517;
-  wire                when_PlluUnit_l517_1;
-  wire                when_PlluUnit_l517_2;
-  wire                when_PlluUnit_l517_3;
-  wire                when_PlluUnit_l517_4;
-  wire                when_PlluUnit_l517_5;
-  wire                when_PlluUnit_l517_6;
-  wire                when_PlluUnit_l517_7;
-  wire                when_PlluUnit_l517_8;
-  wire                when_PlluUnit_l517_9;
-  wire                when_PlluUnit_l517_10;
-  wire                when_PlluUnit_l517_11;
-  wire                when_PlluUnit_l517_12;
-  wire                when_PlluUnit_l517_13;
-  wire                when_PlluUnit_l517_14;
-  wire                when_PlluUnit_l517_15;
-  wire                when_PlluUnit_l562;
-  wire                when_PlluUnit_l562_1;
-  wire                when_PlluUnit_l562_2;
-  wire                when_PlluUnit_l562_3;
-  wire                when_PlluUnit_l562_4;
-  wire                when_PlluUnit_l562_5;
-  wire                when_PlluUnit_l562_6;
-  wire                when_PlluUnit_l562_7;
+  wire                when_PlluUnit_l518;
+  wire                when_PlluUnit_l518_1;
+  wire                when_PlluUnit_l518_2;
+  wire                when_PlluUnit_l518_3;
+  wire                when_PlluUnit_l518_4;
+  wire                when_PlluUnit_l518_5;
+  wire                when_PlluUnit_l518_6;
+  wire                when_PlluUnit_l518_7;
+  wire                when_PlluUnit_l518_8;
+  wire                when_PlluUnit_l518_9;
+  wire                when_PlluUnit_l518_10;
+  wire                when_PlluUnit_l518_11;
+  wire                when_PlluUnit_l518_12;
+  wire                when_PlluUnit_l518_13;
+  wire                when_PlluUnit_l518_14;
+  wire                when_PlluUnit_l518_15;
+  wire                when_PlluUnit_l563;
+  wire                when_PlluUnit_l563_1;
+  wire                when_PlluUnit_l563_2;
+  wire                when_PlluUnit_l563_3;
+  wire                when_PlluUnit_l563_4;
+  wire                when_PlluUnit_l563_5;
+  wire                when_PlluUnit_l563_6;
+  wire                when_PlluUnit_l563_7;
 
   assign _zz_macAddrMux = (seq_io_mac_weightAddr + 16'h0010);
   assign _zz_dbgRdData = seq_io_debugPc;
@@ -18442,6 +18442,7 @@ module PlluUnit_7 (
     .io_scale_load             (seq_io_mac_scaleLoad          ), //i
     .io_kCount                 (seq_io_mac_kCount[13:0]       ), //i
     .io_weightWr               (1'b0                          ), //i
+    .io_weightWrToShadow       (1'b0                          ), //i
     .io_done                   (macArray_io_done              ), //o
     .io_busy                   (macArray_io_busy              ), //o
     .io_result_raw             (macArray_io_result_raw[255:0] ), //o
@@ -18627,16 +18628,16 @@ module PlluUnit_7 (
     end
   end
 
-  assign when_PlluUnit_l170 = (macGrantPrev && (slotPrev == 3'b001));
-  assign when_PlluUnit_l173 = (macGrantPrev && (slotPrev == 3'b010));
+  assign when_PlluUnit_l171 = (macGrantPrev && (slotPrev == 3'b001));
+  assign when_PlluUnit_l174 = (macGrantPrev && (slotPrev == 3'b010));
   assign macArray_io_weights = {weightHigh,weightLow};
   assign l1Sram_8_io_macRdReq = (seq_io_mac_start || macArray_io_busy);
-  assign when_PlluUnit_l187 = (l1Sram_8_io_slotCounter == 3'b001);
+  assign when_PlluUnit_l188 = (l1Sram_8_io_slotCounter == 3'b001);
   always @(*) begin
-    if(when_PlluUnit_l187) begin
+    if(when_PlluUnit_l188) begin
       macAddrMux = seq_io_mac_weightAddr[14:0];
     end else begin
-      if(when_PlluUnit_l189) begin
+      if(when_PlluUnit_l190) begin
         macAddrMux = _zz_macAddrMux[14:0];
       end else begin
         macAddrMux = seq_io_mac_inputAddr[14:0];
@@ -18644,7 +18645,7 @@ module PlluUnit_7 (
     end
   end
 
-  assign when_PlluUnit_l189 = (l1Sram_8_io_slotCounter == 3'b010);
+  assign when_PlluUnit_l190 = (l1Sram_8_io_slotCounter == 3'b010);
   assign lutUnit_8_io_load_en = (seq_io_lut_load || seq_io_config_setLut);
   assign lutUnit_8_io_exec_in = fbLutIn[15 : 0];
   assign lutUnit_8_io_load_addr = seq_io_lut_loadAddr[7 : 0];
@@ -18700,28 +18701,28 @@ module PlluUnit_7 (
   always @(*) begin
     msgInterface_8_io_route_wr = seq_io_config_configMsg;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l562) begin
+      if(when_PlluUnit_l563) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_1) begin
+      if(when_PlluUnit_l563_1) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_2) begin
+      if(when_PlluUnit_l563_2) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_3) begin
+      if(when_PlluUnit_l563_3) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_4) begin
+      if(when_PlluUnit_l563_4) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_5) begin
+      if(when_PlluUnit_l563_5) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_6) begin
+      if(when_PlluUnit_l563_6) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_7) begin
+      if(when_PlluUnit_l563_7) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
     end
@@ -18730,28 +18731,28 @@ module PlluUnit_7 (
   always @(*) begin
     msgInterface_8_io_route_entry = seq_io_config_msgEntry;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l562) begin
+      if(when_PlluUnit_l563) begin
         msgInterface_8_io_route_entry = 3'b000;
       end
-      if(when_PlluUnit_l562_1) begin
+      if(when_PlluUnit_l563_1) begin
         msgInterface_8_io_route_entry = 3'b001;
       end
-      if(when_PlluUnit_l562_2) begin
+      if(when_PlluUnit_l563_2) begin
         msgInterface_8_io_route_entry = 3'b010;
       end
-      if(when_PlluUnit_l562_3) begin
+      if(when_PlluUnit_l563_3) begin
         msgInterface_8_io_route_entry = 3'b011;
       end
-      if(when_PlluUnit_l562_4) begin
+      if(when_PlluUnit_l563_4) begin
         msgInterface_8_io_route_entry = 3'b100;
       end
-      if(when_PlluUnit_l562_5) begin
+      if(when_PlluUnit_l563_5) begin
         msgInterface_8_io_route_entry = 3'b101;
       end
-      if(when_PlluUnit_l562_6) begin
+      if(when_PlluUnit_l563_6) begin
         msgInterface_8_io_route_entry = 3'b110;
       end
-      if(when_PlluUnit_l562_7) begin
+      if(when_PlluUnit_l563_7) begin
         msgInterface_8_io_route_entry = 3'b111;
       end
     end
@@ -18760,28 +18761,28 @@ module PlluUnit_7 (
   always @(*) begin
     msgInterface_8_io_route_config = seq_io_config_msgConfig;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l562) begin
+      if(when_PlluUnit_l563) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_1) begin
+      if(when_PlluUnit_l563_1) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_2) begin
+      if(when_PlluUnit_l563_2) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_3) begin
+      if(when_PlluUnit_l563_3) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_4) begin
+      if(when_PlluUnit_l563_4) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_5) begin
+      if(when_PlluUnit_l563_5) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_6) begin
+      if(when_PlluUnit_l563_6) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_7) begin
+      if(when_PlluUnit_l563_7) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
     end
@@ -18796,11 +18797,11 @@ module PlluUnit_7 (
     computeDoneBits[3] = reduceUnit_8_io_done;
   end
 
-  assign when_PlluUnit_l408 = (! seq_io_halted);
-  assign when_PlluUnit_l418 = (((seq_io_stallType == 3'b001) || (seq_io_stallType == 3'b010)) || (seq_io_stallType == 3'b101));
-  assign when_PlluUnit_l421 = (seq_io_stallType == 3'b011);
-  assign when_PlluUnit_l424 = (seq_io_stallType == 3'b100);
-  assign when_PlluUnit_l427 = ((! seq_io_halted) && (! seq_io_stalled));
+  assign when_PlluUnit_l409 = (! seq_io_halted);
+  assign when_PlluUnit_l419 = (((seq_io_stallType == 3'b001) || (seq_io_stallType == 3'b010)) || (seq_io_stallType == 3'b101));
+  assign when_PlluUnit_l422 = (seq_io_stallType == 3'b011);
+  assign when_PlluUnit_l425 = (seq_io_stallType == 3'b100);
+  assign when_PlluUnit_l428 = ((! seq_io_halted) && (! seq_io_stalled));
   always @(*) begin
     dbgRdData = 32'h0;
     case(io_debugAddr)
@@ -18856,81 +18857,81 @@ module PlluUnit_7 (
       default : begin
       end
     endcase
-    if(when_PlluUnit_l517) begin
+    if(when_PlluUnit_l518) begin
       dbgRdData = {16'd0, _zz_dbgRdData_2};
     end
-    if(when_PlluUnit_l517_1) begin
+    if(when_PlluUnit_l518_1) begin
       dbgRdData = {16'd0, _zz_dbgRdData_3};
     end
-    if(when_PlluUnit_l517_2) begin
+    if(when_PlluUnit_l518_2) begin
       dbgRdData = {16'd0, _zz_dbgRdData_4};
     end
-    if(when_PlluUnit_l517_3) begin
+    if(when_PlluUnit_l518_3) begin
       dbgRdData = {16'd0, _zz_dbgRdData_5};
     end
-    if(when_PlluUnit_l517_4) begin
+    if(when_PlluUnit_l518_4) begin
       dbgRdData = {16'd0, _zz_dbgRdData_6};
     end
-    if(when_PlluUnit_l517_5) begin
+    if(when_PlluUnit_l518_5) begin
       dbgRdData = {16'd0, _zz_dbgRdData_7};
     end
-    if(when_PlluUnit_l517_6) begin
+    if(when_PlluUnit_l518_6) begin
       dbgRdData = {16'd0, _zz_dbgRdData_8};
     end
-    if(when_PlluUnit_l517_7) begin
+    if(when_PlluUnit_l518_7) begin
       dbgRdData = {16'd0, _zz_dbgRdData_9};
     end
-    if(when_PlluUnit_l517_8) begin
+    if(when_PlluUnit_l518_8) begin
       dbgRdData = {16'd0, _zz_dbgRdData_10};
     end
-    if(when_PlluUnit_l517_9) begin
+    if(when_PlluUnit_l518_9) begin
       dbgRdData = {16'd0, _zz_dbgRdData_11};
     end
-    if(when_PlluUnit_l517_10) begin
+    if(when_PlluUnit_l518_10) begin
       dbgRdData = {16'd0, _zz_dbgRdData_12};
     end
-    if(when_PlluUnit_l517_11) begin
+    if(when_PlluUnit_l518_11) begin
       dbgRdData = {16'd0, _zz_dbgRdData_13};
     end
-    if(when_PlluUnit_l517_12) begin
+    if(when_PlluUnit_l518_12) begin
       dbgRdData = {16'd0, _zz_dbgRdData_14};
     end
-    if(when_PlluUnit_l517_13) begin
+    if(when_PlluUnit_l518_13) begin
       dbgRdData = {16'd0, _zz_dbgRdData_15};
     end
-    if(when_PlluUnit_l517_14) begin
+    if(when_PlluUnit_l518_14) begin
       dbgRdData = {16'd0, _zz_dbgRdData_16};
     end
-    if(when_PlluUnit_l517_15) begin
+    if(when_PlluUnit_l518_15) begin
       dbgRdData = {16'd0, _zz_dbgRdData_17};
     end
   end
 
-  assign when_PlluUnit_l517 = (io_debugAddr == 8'h10);
-  assign when_PlluUnit_l517_1 = (io_debugAddr == 8'h12);
-  assign when_PlluUnit_l517_2 = (io_debugAddr == 8'h14);
-  assign when_PlluUnit_l517_3 = (io_debugAddr == 8'h16);
-  assign when_PlluUnit_l517_4 = (io_debugAddr == 8'h18);
-  assign when_PlluUnit_l517_5 = (io_debugAddr == 8'h1a);
-  assign when_PlluUnit_l517_6 = (io_debugAddr == 8'h1c);
-  assign when_PlluUnit_l517_7 = (io_debugAddr == 8'h1e);
-  assign when_PlluUnit_l517_8 = (io_debugAddr == 8'h20);
-  assign when_PlluUnit_l517_9 = (io_debugAddr == 8'h22);
-  assign when_PlluUnit_l517_10 = (io_debugAddr == 8'h24);
-  assign when_PlluUnit_l517_11 = (io_debugAddr == 8'h26);
-  assign when_PlluUnit_l517_12 = (io_debugAddr == 8'h28);
-  assign when_PlluUnit_l517_13 = (io_debugAddr == 8'h2a);
-  assign when_PlluUnit_l517_14 = (io_debugAddr == 8'h2c);
-  assign when_PlluUnit_l517_15 = (io_debugAddr == 8'h2e);
+  assign when_PlluUnit_l518 = (io_debugAddr == 8'h10);
+  assign when_PlluUnit_l518_1 = (io_debugAddr == 8'h12);
+  assign when_PlluUnit_l518_2 = (io_debugAddr == 8'h14);
+  assign when_PlluUnit_l518_3 = (io_debugAddr == 8'h16);
+  assign when_PlluUnit_l518_4 = (io_debugAddr == 8'h18);
+  assign when_PlluUnit_l518_5 = (io_debugAddr == 8'h1a);
+  assign when_PlluUnit_l518_6 = (io_debugAddr == 8'h1c);
+  assign when_PlluUnit_l518_7 = (io_debugAddr == 8'h1e);
+  assign when_PlluUnit_l518_8 = (io_debugAddr == 8'h20);
+  assign when_PlluUnit_l518_9 = (io_debugAddr == 8'h22);
+  assign when_PlluUnit_l518_10 = (io_debugAddr == 8'h24);
+  assign when_PlluUnit_l518_11 = (io_debugAddr == 8'h26);
+  assign when_PlluUnit_l518_12 = (io_debugAddr == 8'h28);
+  assign when_PlluUnit_l518_13 = (io_debugAddr == 8'h2a);
+  assign when_PlluUnit_l518_14 = (io_debugAddr == 8'h2c);
+  assign when_PlluUnit_l518_15 = (io_debugAddr == 8'h2e);
   assign io_debugRdData = dbgRdData;
-  assign when_PlluUnit_l562 = (io_debugAddr == 8'h90);
-  assign when_PlluUnit_l562_1 = (io_debugAddr == 8'h92);
-  assign when_PlluUnit_l562_2 = (io_debugAddr == 8'h94);
-  assign when_PlluUnit_l562_3 = (io_debugAddr == 8'h96);
-  assign when_PlluUnit_l562_4 = (io_debugAddr == 8'h98);
-  assign when_PlluUnit_l562_5 = (io_debugAddr == 8'h9a);
-  assign when_PlluUnit_l562_6 = (io_debugAddr == 8'h9c);
-  assign when_PlluUnit_l562_7 = (io_debugAddr == 8'h9e);
+  assign when_PlluUnit_l563 = (io_debugAddr == 8'h90);
+  assign when_PlluUnit_l563_1 = (io_debugAddr == 8'h92);
+  assign when_PlluUnit_l563_2 = (io_debugAddr == 8'h94);
+  assign when_PlluUnit_l563_3 = (io_debugAddr == 8'h96);
+  assign when_PlluUnit_l563_4 = (io_debugAddr == 8'h98);
+  assign when_PlluUnit_l563_5 = (io_debugAddr == 8'h9a);
+  assign when_PlluUnit_l563_6 = (io_debugAddr == 8'h9c);
+  assign when_PlluUnit_l563_7 = (io_debugAddr == 8'h9e);
   assign io_busy = (! seq_io_halted);
   assign io_halted = seq_io_halted;
   assign io_error = errorReg;
@@ -18966,10 +18967,10 @@ module PlluUnit_7 (
       fbReduceIn <= feedbackMux_8_io_reduce_in;
       slotPrev <= l1Sram_8_io_slotCounter;
       macGrantPrev <= l1Sram_8_io_macGrant;
-      if(when_PlluUnit_l170) begin
+      if(when_PlluUnit_l171) begin
         weightLow <= l1Sram_8_io_macRdData;
       end
-      if(when_PlluUnit_l173) begin
+      if(when_PlluUnit_l174) begin
         weightHigh <= l1Sram_8_io_macRdData;
       end
       if(seq_io_config_setLut) begin
@@ -18980,22 +18981,22 @@ module PlluUnit_7 (
       if(seq_io_config_setRoute) begin
         feedbackConfig <= seq_io_config_routeVal;
       end
-      if(when_PlluUnit_l408) begin
+      if(when_PlluUnit_l409) begin
         ctrCycles <= (ctrCycles + 32'h00000001);
       end
       if(macArray_io_busy) begin
         ctrMac <= (ctrMac + 32'h00000001);
       end
-      if(when_PlluUnit_l418) begin
+      if(when_PlluUnit_l419) begin
         ctrStallDma <= (ctrStallDma + 32'h00000001);
       end
-      if(when_PlluUnit_l421) begin
+      if(when_PlluUnit_l422) begin
         ctrStallMsg <= (ctrStallMsg + 32'h00000001);
       end
-      if(when_PlluUnit_l424) begin
+      if(when_PlluUnit_l425) begin
         ctrStallBar <= (ctrStallBar + 32'h00000001);
       end
-      if(when_PlluUnit_l427) begin
+      if(when_PlluUnit_l428) begin
         ctrAlive <= (ctrAlive + 32'h00000001);
       end
       if(seq_io_errorIllegalInst) begin
@@ -19309,46 +19310,46 @@ module PlluUnit_6 (
   reg        [127:0]  weightHigh;
   reg        [2:0]    slotPrev;
   reg                 macGrantPrev;
-  wire                when_PlluUnit_l170;
-  wire                when_PlluUnit_l173;
+  wire                when_PlluUnit_l171;
+  wire                when_PlluUnit_l174;
   reg        [14:0]   macAddrMux;
-  wire                when_PlluUnit_l187;
-  wire                when_PlluUnit_l189;
+  wire                when_PlluUnit_l188;
+  wire                when_PlluUnit_l190;
   reg        [15:0]   lutRangeMin;
   reg        [15:0]   lutRangeMax;
   reg        [15:0]   lutRangeInv;
   reg        [7:0]    feedbackConfig;
   reg        [3:0]    computeDoneBits;
-  wire                when_PlluUnit_l408;
-  wire                when_PlluUnit_l418;
-  wire                when_PlluUnit_l421;
-  wire                when_PlluUnit_l424;
-  wire                when_PlluUnit_l427;
+  wire                when_PlluUnit_l409;
+  wire                when_PlluUnit_l419;
+  wire                when_PlluUnit_l422;
+  wire                when_PlluUnit_l425;
+  wire                when_PlluUnit_l428;
   reg        [31:0]   dbgRdData;
-  wire                when_PlluUnit_l517;
-  wire                when_PlluUnit_l517_1;
-  wire                when_PlluUnit_l517_2;
-  wire                when_PlluUnit_l517_3;
-  wire                when_PlluUnit_l517_4;
-  wire                when_PlluUnit_l517_5;
-  wire                when_PlluUnit_l517_6;
-  wire                when_PlluUnit_l517_7;
-  wire                when_PlluUnit_l517_8;
-  wire                when_PlluUnit_l517_9;
-  wire                when_PlluUnit_l517_10;
-  wire                when_PlluUnit_l517_11;
-  wire                when_PlluUnit_l517_12;
-  wire                when_PlluUnit_l517_13;
-  wire                when_PlluUnit_l517_14;
-  wire                when_PlluUnit_l517_15;
-  wire                when_PlluUnit_l562;
-  wire                when_PlluUnit_l562_1;
-  wire                when_PlluUnit_l562_2;
-  wire                when_PlluUnit_l562_3;
-  wire                when_PlluUnit_l562_4;
-  wire                when_PlluUnit_l562_5;
-  wire                when_PlluUnit_l562_6;
-  wire                when_PlluUnit_l562_7;
+  wire                when_PlluUnit_l518;
+  wire                when_PlluUnit_l518_1;
+  wire                when_PlluUnit_l518_2;
+  wire                when_PlluUnit_l518_3;
+  wire                when_PlluUnit_l518_4;
+  wire                when_PlluUnit_l518_5;
+  wire                when_PlluUnit_l518_6;
+  wire                when_PlluUnit_l518_7;
+  wire                when_PlluUnit_l518_8;
+  wire                when_PlluUnit_l518_9;
+  wire                when_PlluUnit_l518_10;
+  wire                when_PlluUnit_l518_11;
+  wire                when_PlluUnit_l518_12;
+  wire                when_PlluUnit_l518_13;
+  wire                when_PlluUnit_l518_14;
+  wire                when_PlluUnit_l518_15;
+  wire                when_PlluUnit_l563;
+  wire                when_PlluUnit_l563_1;
+  wire                when_PlluUnit_l563_2;
+  wire                when_PlluUnit_l563_3;
+  wire                when_PlluUnit_l563_4;
+  wire                when_PlluUnit_l563_5;
+  wire                when_PlluUnit_l563_6;
+  wire                when_PlluUnit_l563_7;
 
   assign _zz_macAddrMux = (seq_io_mac_weightAddr + 16'h0010);
   assign _zz_dbgRdData = seq_io_debugPc;
@@ -19511,6 +19512,7 @@ module PlluUnit_6 (
     .io_scale_load             (seq_io_mac_scaleLoad          ), //i
     .io_kCount                 (seq_io_mac_kCount[13:0]       ), //i
     .io_weightWr               (1'b0                          ), //i
+    .io_weightWrToShadow       (1'b0                          ), //i
     .io_done                   (macArray_io_done              ), //o
     .io_busy                   (macArray_io_busy              ), //o
     .io_result_raw             (macArray_io_result_raw[255:0] ), //o
@@ -19696,16 +19698,16 @@ module PlluUnit_6 (
     end
   end
 
-  assign when_PlluUnit_l170 = (macGrantPrev && (slotPrev == 3'b001));
-  assign when_PlluUnit_l173 = (macGrantPrev && (slotPrev == 3'b010));
+  assign when_PlluUnit_l171 = (macGrantPrev && (slotPrev == 3'b001));
+  assign when_PlluUnit_l174 = (macGrantPrev && (slotPrev == 3'b010));
   assign macArray_io_weights = {weightHigh,weightLow};
   assign l1Sram_8_io_macRdReq = (seq_io_mac_start || macArray_io_busy);
-  assign when_PlluUnit_l187 = (l1Sram_8_io_slotCounter == 3'b001);
+  assign when_PlluUnit_l188 = (l1Sram_8_io_slotCounter == 3'b001);
   always @(*) begin
-    if(when_PlluUnit_l187) begin
+    if(when_PlluUnit_l188) begin
       macAddrMux = seq_io_mac_weightAddr[14:0];
     end else begin
-      if(when_PlluUnit_l189) begin
+      if(when_PlluUnit_l190) begin
         macAddrMux = _zz_macAddrMux[14:0];
       end else begin
         macAddrMux = seq_io_mac_inputAddr[14:0];
@@ -19713,7 +19715,7 @@ module PlluUnit_6 (
     end
   end
 
-  assign when_PlluUnit_l189 = (l1Sram_8_io_slotCounter == 3'b010);
+  assign when_PlluUnit_l190 = (l1Sram_8_io_slotCounter == 3'b010);
   assign lutUnit_8_io_load_en = (seq_io_lut_load || seq_io_config_setLut);
   assign lutUnit_8_io_exec_in = fbLutIn[15 : 0];
   assign lutUnit_8_io_load_addr = seq_io_lut_loadAddr[7 : 0];
@@ -19769,28 +19771,28 @@ module PlluUnit_6 (
   always @(*) begin
     msgInterface_8_io_route_wr = seq_io_config_configMsg;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l562) begin
+      if(when_PlluUnit_l563) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_1) begin
+      if(when_PlluUnit_l563_1) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_2) begin
+      if(when_PlluUnit_l563_2) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_3) begin
+      if(when_PlluUnit_l563_3) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_4) begin
+      if(when_PlluUnit_l563_4) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_5) begin
+      if(when_PlluUnit_l563_5) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_6) begin
+      if(when_PlluUnit_l563_6) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_7) begin
+      if(when_PlluUnit_l563_7) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
     end
@@ -19799,28 +19801,28 @@ module PlluUnit_6 (
   always @(*) begin
     msgInterface_8_io_route_entry = seq_io_config_msgEntry;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l562) begin
+      if(when_PlluUnit_l563) begin
         msgInterface_8_io_route_entry = 3'b000;
       end
-      if(when_PlluUnit_l562_1) begin
+      if(when_PlluUnit_l563_1) begin
         msgInterface_8_io_route_entry = 3'b001;
       end
-      if(when_PlluUnit_l562_2) begin
+      if(when_PlluUnit_l563_2) begin
         msgInterface_8_io_route_entry = 3'b010;
       end
-      if(when_PlluUnit_l562_3) begin
+      if(when_PlluUnit_l563_3) begin
         msgInterface_8_io_route_entry = 3'b011;
       end
-      if(when_PlluUnit_l562_4) begin
+      if(when_PlluUnit_l563_4) begin
         msgInterface_8_io_route_entry = 3'b100;
       end
-      if(when_PlluUnit_l562_5) begin
+      if(when_PlluUnit_l563_5) begin
         msgInterface_8_io_route_entry = 3'b101;
       end
-      if(when_PlluUnit_l562_6) begin
+      if(when_PlluUnit_l563_6) begin
         msgInterface_8_io_route_entry = 3'b110;
       end
-      if(when_PlluUnit_l562_7) begin
+      if(when_PlluUnit_l563_7) begin
         msgInterface_8_io_route_entry = 3'b111;
       end
     end
@@ -19829,28 +19831,28 @@ module PlluUnit_6 (
   always @(*) begin
     msgInterface_8_io_route_config = seq_io_config_msgConfig;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l562) begin
+      if(when_PlluUnit_l563) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_1) begin
+      if(when_PlluUnit_l563_1) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_2) begin
+      if(when_PlluUnit_l563_2) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_3) begin
+      if(when_PlluUnit_l563_3) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_4) begin
+      if(when_PlluUnit_l563_4) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_5) begin
+      if(when_PlluUnit_l563_5) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_6) begin
+      if(when_PlluUnit_l563_6) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_7) begin
+      if(when_PlluUnit_l563_7) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
     end
@@ -19865,11 +19867,11 @@ module PlluUnit_6 (
     computeDoneBits[3] = reduceUnit_8_io_done;
   end
 
-  assign when_PlluUnit_l408 = (! seq_io_halted);
-  assign when_PlluUnit_l418 = (((seq_io_stallType == 3'b001) || (seq_io_stallType == 3'b010)) || (seq_io_stallType == 3'b101));
-  assign when_PlluUnit_l421 = (seq_io_stallType == 3'b011);
-  assign when_PlluUnit_l424 = (seq_io_stallType == 3'b100);
-  assign when_PlluUnit_l427 = ((! seq_io_halted) && (! seq_io_stalled));
+  assign when_PlluUnit_l409 = (! seq_io_halted);
+  assign when_PlluUnit_l419 = (((seq_io_stallType == 3'b001) || (seq_io_stallType == 3'b010)) || (seq_io_stallType == 3'b101));
+  assign when_PlluUnit_l422 = (seq_io_stallType == 3'b011);
+  assign when_PlluUnit_l425 = (seq_io_stallType == 3'b100);
+  assign when_PlluUnit_l428 = ((! seq_io_halted) && (! seq_io_stalled));
   always @(*) begin
     dbgRdData = 32'h0;
     case(io_debugAddr)
@@ -19925,81 +19927,81 @@ module PlluUnit_6 (
       default : begin
       end
     endcase
-    if(when_PlluUnit_l517) begin
+    if(when_PlluUnit_l518) begin
       dbgRdData = {16'd0, _zz_dbgRdData_2};
     end
-    if(when_PlluUnit_l517_1) begin
+    if(when_PlluUnit_l518_1) begin
       dbgRdData = {16'd0, _zz_dbgRdData_3};
     end
-    if(when_PlluUnit_l517_2) begin
+    if(when_PlluUnit_l518_2) begin
       dbgRdData = {16'd0, _zz_dbgRdData_4};
     end
-    if(when_PlluUnit_l517_3) begin
+    if(when_PlluUnit_l518_3) begin
       dbgRdData = {16'd0, _zz_dbgRdData_5};
     end
-    if(when_PlluUnit_l517_4) begin
+    if(when_PlluUnit_l518_4) begin
       dbgRdData = {16'd0, _zz_dbgRdData_6};
     end
-    if(when_PlluUnit_l517_5) begin
+    if(when_PlluUnit_l518_5) begin
       dbgRdData = {16'd0, _zz_dbgRdData_7};
     end
-    if(when_PlluUnit_l517_6) begin
+    if(when_PlluUnit_l518_6) begin
       dbgRdData = {16'd0, _zz_dbgRdData_8};
     end
-    if(when_PlluUnit_l517_7) begin
+    if(when_PlluUnit_l518_7) begin
       dbgRdData = {16'd0, _zz_dbgRdData_9};
     end
-    if(when_PlluUnit_l517_8) begin
+    if(when_PlluUnit_l518_8) begin
       dbgRdData = {16'd0, _zz_dbgRdData_10};
     end
-    if(when_PlluUnit_l517_9) begin
+    if(when_PlluUnit_l518_9) begin
       dbgRdData = {16'd0, _zz_dbgRdData_11};
     end
-    if(when_PlluUnit_l517_10) begin
+    if(when_PlluUnit_l518_10) begin
       dbgRdData = {16'd0, _zz_dbgRdData_12};
     end
-    if(when_PlluUnit_l517_11) begin
+    if(when_PlluUnit_l518_11) begin
       dbgRdData = {16'd0, _zz_dbgRdData_13};
     end
-    if(when_PlluUnit_l517_12) begin
+    if(when_PlluUnit_l518_12) begin
       dbgRdData = {16'd0, _zz_dbgRdData_14};
     end
-    if(when_PlluUnit_l517_13) begin
+    if(when_PlluUnit_l518_13) begin
       dbgRdData = {16'd0, _zz_dbgRdData_15};
     end
-    if(when_PlluUnit_l517_14) begin
+    if(when_PlluUnit_l518_14) begin
       dbgRdData = {16'd0, _zz_dbgRdData_16};
     end
-    if(when_PlluUnit_l517_15) begin
+    if(when_PlluUnit_l518_15) begin
       dbgRdData = {16'd0, _zz_dbgRdData_17};
     end
   end
 
-  assign when_PlluUnit_l517 = (io_debugAddr == 8'h10);
-  assign when_PlluUnit_l517_1 = (io_debugAddr == 8'h12);
-  assign when_PlluUnit_l517_2 = (io_debugAddr == 8'h14);
-  assign when_PlluUnit_l517_3 = (io_debugAddr == 8'h16);
-  assign when_PlluUnit_l517_4 = (io_debugAddr == 8'h18);
-  assign when_PlluUnit_l517_5 = (io_debugAddr == 8'h1a);
-  assign when_PlluUnit_l517_6 = (io_debugAddr == 8'h1c);
-  assign when_PlluUnit_l517_7 = (io_debugAddr == 8'h1e);
-  assign when_PlluUnit_l517_8 = (io_debugAddr == 8'h20);
-  assign when_PlluUnit_l517_9 = (io_debugAddr == 8'h22);
-  assign when_PlluUnit_l517_10 = (io_debugAddr == 8'h24);
-  assign when_PlluUnit_l517_11 = (io_debugAddr == 8'h26);
-  assign when_PlluUnit_l517_12 = (io_debugAddr == 8'h28);
-  assign when_PlluUnit_l517_13 = (io_debugAddr == 8'h2a);
-  assign when_PlluUnit_l517_14 = (io_debugAddr == 8'h2c);
-  assign when_PlluUnit_l517_15 = (io_debugAddr == 8'h2e);
+  assign when_PlluUnit_l518 = (io_debugAddr == 8'h10);
+  assign when_PlluUnit_l518_1 = (io_debugAddr == 8'h12);
+  assign when_PlluUnit_l518_2 = (io_debugAddr == 8'h14);
+  assign when_PlluUnit_l518_3 = (io_debugAddr == 8'h16);
+  assign when_PlluUnit_l518_4 = (io_debugAddr == 8'h18);
+  assign when_PlluUnit_l518_5 = (io_debugAddr == 8'h1a);
+  assign when_PlluUnit_l518_6 = (io_debugAddr == 8'h1c);
+  assign when_PlluUnit_l518_7 = (io_debugAddr == 8'h1e);
+  assign when_PlluUnit_l518_8 = (io_debugAddr == 8'h20);
+  assign when_PlluUnit_l518_9 = (io_debugAddr == 8'h22);
+  assign when_PlluUnit_l518_10 = (io_debugAddr == 8'h24);
+  assign when_PlluUnit_l518_11 = (io_debugAddr == 8'h26);
+  assign when_PlluUnit_l518_12 = (io_debugAddr == 8'h28);
+  assign when_PlluUnit_l518_13 = (io_debugAddr == 8'h2a);
+  assign when_PlluUnit_l518_14 = (io_debugAddr == 8'h2c);
+  assign when_PlluUnit_l518_15 = (io_debugAddr == 8'h2e);
   assign io_debugRdData = dbgRdData;
-  assign when_PlluUnit_l562 = (io_debugAddr == 8'h90);
-  assign when_PlluUnit_l562_1 = (io_debugAddr == 8'h92);
-  assign when_PlluUnit_l562_2 = (io_debugAddr == 8'h94);
-  assign when_PlluUnit_l562_3 = (io_debugAddr == 8'h96);
-  assign when_PlluUnit_l562_4 = (io_debugAddr == 8'h98);
-  assign when_PlluUnit_l562_5 = (io_debugAddr == 8'h9a);
-  assign when_PlluUnit_l562_6 = (io_debugAddr == 8'h9c);
-  assign when_PlluUnit_l562_7 = (io_debugAddr == 8'h9e);
+  assign when_PlluUnit_l563 = (io_debugAddr == 8'h90);
+  assign when_PlluUnit_l563_1 = (io_debugAddr == 8'h92);
+  assign when_PlluUnit_l563_2 = (io_debugAddr == 8'h94);
+  assign when_PlluUnit_l563_3 = (io_debugAddr == 8'h96);
+  assign when_PlluUnit_l563_4 = (io_debugAddr == 8'h98);
+  assign when_PlluUnit_l563_5 = (io_debugAddr == 8'h9a);
+  assign when_PlluUnit_l563_6 = (io_debugAddr == 8'h9c);
+  assign when_PlluUnit_l563_7 = (io_debugAddr == 8'h9e);
   assign io_busy = (! seq_io_halted);
   assign io_halted = seq_io_halted;
   assign io_error = errorReg;
@@ -20035,10 +20037,10 @@ module PlluUnit_6 (
       fbReduceIn <= feedbackMux_8_io_reduce_in;
       slotPrev <= l1Sram_8_io_slotCounter;
       macGrantPrev <= l1Sram_8_io_macGrant;
-      if(when_PlluUnit_l170) begin
+      if(when_PlluUnit_l171) begin
         weightLow <= l1Sram_8_io_macRdData;
       end
-      if(when_PlluUnit_l173) begin
+      if(when_PlluUnit_l174) begin
         weightHigh <= l1Sram_8_io_macRdData;
       end
       if(seq_io_config_setLut) begin
@@ -20049,22 +20051,22 @@ module PlluUnit_6 (
       if(seq_io_config_setRoute) begin
         feedbackConfig <= seq_io_config_routeVal;
       end
-      if(when_PlluUnit_l408) begin
+      if(when_PlluUnit_l409) begin
         ctrCycles <= (ctrCycles + 32'h00000001);
       end
       if(macArray_io_busy) begin
         ctrMac <= (ctrMac + 32'h00000001);
       end
-      if(when_PlluUnit_l418) begin
+      if(when_PlluUnit_l419) begin
         ctrStallDma <= (ctrStallDma + 32'h00000001);
       end
-      if(when_PlluUnit_l421) begin
+      if(when_PlluUnit_l422) begin
         ctrStallMsg <= (ctrStallMsg + 32'h00000001);
       end
-      if(when_PlluUnit_l424) begin
+      if(when_PlluUnit_l425) begin
         ctrStallBar <= (ctrStallBar + 32'h00000001);
       end
-      if(when_PlluUnit_l427) begin
+      if(when_PlluUnit_l428) begin
         ctrAlive <= (ctrAlive + 32'h00000001);
       end
       if(seq_io_errorIllegalInst) begin
@@ -20378,46 +20380,46 @@ module PlluUnit_5 (
   reg        [127:0]  weightHigh;
   reg        [2:0]    slotPrev;
   reg                 macGrantPrev;
-  wire                when_PlluUnit_l170;
-  wire                when_PlluUnit_l173;
+  wire                when_PlluUnit_l171;
+  wire                when_PlluUnit_l174;
   reg        [14:0]   macAddrMux;
-  wire                when_PlluUnit_l187;
-  wire                when_PlluUnit_l189;
+  wire                when_PlluUnit_l188;
+  wire                when_PlluUnit_l190;
   reg        [15:0]   lutRangeMin;
   reg        [15:0]   lutRangeMax;
   reg        [15:0]   lutRangeInv;
   reg        [7:0]    feedbackConfig;
   reg        [3:0]    computeDoneBits;
-  wire                when_PlluUnit_l408;
-  wire                when_PlluUnit_l418;
-  wire                when_PlluUnit_l421;
-  wire                when_PlluUnit_l424;
-  wire                when_PlluUnit_l427;
+  wire                when_PlluUnit_l409;
+  wire                when_PlluUnit_l419;
+  wire                when_PlluUnit_l422;
+  wire                when_PlluUnit_l425;
+  wire                when_PlluUnit_l428;
   reg        [31:0]   dbgRdData;
-  wire                when_PlluUnit_l517;
-  wire                when_PlluUnit_l517_1;
-  wire                when_PlluUnit_l517_2;
-  wire                when_PlluUnit_l517_3;
-  wire                when_PlluUnit_l517_4;
-  wire                when_PlluUnit_l517_5;
-  wire                when_PlluUnit_l517_6;
-  wire                when_PlluUnit_l517_7;
-  wire                when_PlluUnit_l517_8;
-  wire                when_PlluUnit_l517_9;
-  wire                when_PlluUnit_l517_10;
-  wire                when_PlluUnit_l517_11;
-  wire                when_PlluUnit_l517_12;
-  wire                when_PlluUnit_l517_13;
-  wire                when_PlluUnit_l517_14;
-  wire                when_PlluUnit_l517_15;
-  wire                when_PlluUnit_l562;
-  wire                when_PlluUnit_l562_1;
-  wire                when_PlluUnit_l562_2;
-  wire                when_PlluUnit_l562_3;
-  wire                when_PlluUnit_l562_4;
-  wire                when_PlluUnit_l562_5;
-  wire                when_PlluUnit_l562_6;
-  wire                when_PlluUnit_l562_7;
+  wire                when_PlluUnit_l518;
+  wire                when_PlluUnit_l518_1;
+  wire                when_PlluUnit_l518_2;
+  wire                when_PlluUnit_l518_3;
+  wire                when_PlluUnit_l518_4;
+  wire                when_PlluUnit_l518_5;
+  wire                when_PlluUnit_l518_6;
+  wire                when_PlluUnit_l518_7;
+  wire                when_PlluUnit_l518_8;
+  wire                when_PlluUnit_l518_9;
+  wire                when_PlluUnit_l518_10;
+  wire                when_PlluUnit_l518_11;
+  wire                when_PlluUnit_l518_12;
+  wire                when_PlluUnit_l518_13;
+  wire                when_PlluUnit_l518_14;
+  wire                when_PlluUnit_l518_15;
+  wire                when_PlluUnit_l563;
+  wire                when_PlluUnit_l563_1;
+  wire                when_PlluUnit_l563_2;
+  wire                when_PlluUnit_l563_3;
+  wire                when_PlluUnit_l563_4;
+  wire                when_PlluUnit_l563_5;
+  wire                when_PlluUnit_l563_6;
+  wire                when_PlluUnit_l563_7;
 
   assign _zz_macAddrMux = (seq_io_mac_weightAddr + 16'h0010);
   assign _zz_dbgRdData = seq_io_debugPc;
@@ -20580,6 +20582,7 @@ module PlluUnit_5 (
     .io_scale_load             (seq_io_mac_scaleLoad          ), //i
     .io_kCount                 (seq_io_mac_kCount[13:0]       ), //i
     .io_weightWr               (1'b0                          ), //i
+    .io_weightWrToShadow       (1'b0                          ), //i
     .io_done                   (macArray_io_done              ), //o
     .io_busy                   (macArray_io_busy              ), //o
     .io_result_raw             (macArray_io_result_raw[255:0] ), //o
@@ -20765,16 +20768,16 @@ module PlluUnit_5 (
     end
   end
 
-  assign when_PlluUnit_l170 = (macGrantPrev && (slotPrev == 3'b001));
-  assign when_PlluUnit_l173 = (macGrantPrev && (slotPrev == 3'b010));
+  assign when_PlluUnit_l171 = (macGrantPrev && (slotPrev == 3'b001));
+  assign when_PlluUnit_l174 = (macGrantPrev && (slotPrev == 3'b010));
   assign macArray_io_weights = {weightHigh,weightLow};
   assign l1Sram_8_io_macRdReq = (seq_io_mac_start || macArray_io_busy);
-  assign when_PlluUnit_l187 = (l1Sram_8_io_slotCounter == 3'b001);
+  assign when_PlluUnit_l188 = (l1Sram_8_io_slotCounter == 3'b001);
   always @(*) begin
-    if(when_PlluUnit_l187) begin
+    if(when_PlluUnit_l188) begin
       macAddrMux = seq_io_mac_weightAddr[14:0];
     end else begin
-      if(when_PlluUnit_l189) begin
+      if(when_PlluUnit_l190) begin
         macAddrMux = _zz_macAddrMux[14:0];
       end else begin
         macAddrMux = seq_io_mac_inputAddr[14:0];
@@ -20782,7 +20785,7 @@ module PlluUnit_5 (
     end
   end
 
-  assign when_PlluUnit_l189 = (l1Sram_8_io_slotCounter == 3'b010);
+  assign when_PlluUnit_l190 = (l1Sram_8_io_slotCounter == 3'b010);
   assign lutUnit_8_io_load_en = (seq_io_lut_load || seq_io_config_setLut);
   assign lutUnit_8_io_exec_in = fbLutIn[15 : 0];
   assign lutUnit_8_io_load_addr = seq_io_lut_loadAddr[7 : 0];
@@ -20838,28 +20841,28 @@ module PlluUnit_5 (
   always @(*) begin
     msgInterface_8_io_route_wr = seq_io_config_configMsg;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l562) begin
+      if(when_PlluUnit_l563) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_1) begin
+      if(when_PlluUnit_l563_1) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_2) begin
+      if(when_PlluUnit_l563_2) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_3) begin
+      if(when_PlluUnit_l563_3) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_4) begin
+      if(when_PlluUnit_l563_4) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_5) begin
+      if(when_PlluUnit_l563_5) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_6) begin
+      if(when_PlluUnit_l563_6) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_7) begin
+      if(when_PlluUnit_l563_7) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
     end
@@ -20868,28 +20871,28 @@ module PlluUnit_5 (
   always @(*) begin
     msgInterface_8_io_route_entry = seq_io_config_msgEntry;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l562) begin
+      if(when_PlluUnit_l563) begin
         msgInterface_8_io_route_entry = 3'b000;
       end
-      if(when_PlluUnit_l562_1) begin
+      if(when_PlluUnit_l563_1) begin
         msgInterface_8_io_route_entry = 3'b001;
       end
-      if(when_PlluUnit_l562_2) begin
+      if(when_PlluUnit_l563_2) begin
         msgInterface_8_io_route_entry = 3'b010;
       end
-      if(when_PlluUnit_l562_3) begin
+      if(when_PlluUnit_l563_3) begin
         msgInterface_8_io_route_entry = 3'b011;
       end
-      if(when_PlluUnit_l562_4) begin
+      if(when_PlluUnit_l563_4) begin
         msgInterface_8_io_route_entry = 3'b100;
       end
-      if(when_PlluUnit_l562_5) begin
+      if(when_PlluUnit_l563_5) begin
         msgInterface_8_io_route_entry = 3'b101;
       end
-      if(when_PlluUnit_l562_6) begin
+      if(when_PlluUnit_l563_6) begin
         msgInterface_8_io_route_entry = 3'b110;
       end
-      if(when_PlluUnit_l562_7) begin
+      if(when_PlluUnit_l563_7) begin
         msgInterface_8_io_route_entry = 3'b111;
       end
     end
@@ -20898,28 +20901,28 @@ module PlluUnit_5 (
   always @(*) begin
     msgInterface_8_io_route_config = seq_io_config_msgConfig;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l562) begin
+      if(when_PlluUnit_l563) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_1) begin
+      if(when_PlluUnit_l563_1) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_2) begin
+      if(when_PlluUnit_l563_2) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_3) begin
+      if(when_PlluUnit_l563_3) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_4) begin
+      if(when_PlluUnit_l563_4) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_5) begin
+      if(when_PlluUnit_l563_5) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_6) begin
+      if(when_PlluUnit_l563_6) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_7) begin
+      if(when_PlluUnit_l563_7) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
     end
@@ -20934,11 +20937,11 @@ module PlluUnit_5 (
     computeDoneBits[3] = reduceUnit_8_io_done;
   end
 
-  assign when_PlluUnit_l408 = (! seq_io_halted);
-  assign when_PlluUnit_l418 = (((seq_io_stallType == 3'b001) || (seq_io_stallType == 3'b010)) || (seq_io_stallType == 3'b101));
-  assign when_PlluUnit_l421 = (seq_io_stallType == 3'b011);
-  assign when_PlluUnit_l424 = (seq_io_stallType == 3'b100);
-  assign when_PlluUnit_l427 = ((! seq_io_halted) && (! seq_io_stalled));
+  assign when_PlluUnit_l409 = (! seq_io_halted);
+  assign when_PlluUnit_l419 = (((seq_io_stallType == 3'b001) || (seq_io_stallType == 3'b010)) || (seq_io_stallType == 3'b101));
+  assign when_PlluUnit_l422 = (seq_io_stallType == 3'b011);
+  assign when_PlluUnit_l425 = (seq_io_stallType == 3'b100);
+  assign when_PlluUnit_l428 = ((! seq_io_halted) && (! seq_io_stalled));
   always @(*) begin
     dbgRdData = 32'h0;
     case(io_debugAddr)
@@ -20994,81 +20997,81 @@ module PlluUnit_5 (
       default : begin
       end
     endcase
-    if(when_PlluUnit_l517) begin
+    if(when_PlluUnit_l518) begin
       dbgRdData = {16'd0, _zz_dbgRdData_2};
     end
-    if(when_PlluUnit_l517_1) begin
+    if(when_PlluUnit_l518_1) begin
       dbgRdData = {16'd0, _zz_dbgRdData_3};
     end
-    if(when_PlluUnit_l517_2) begin
+    if(when_PlluUnit_l518_2) begin
       dbgRdData = {16'd0, _zz_dbgRdData_4};
     end
-    if(when_PlluUnit_l517_3) begin
+    if(when_PlluUnit_l518_3) begin
       dbgRdData = {16'd0, _zz_dbgRdData_5};
     end
-    if(when_PlluUnit_l517_4) begin
+    if(when_PlluUnit_l518_4) begin
       dbgRdData = {16'd0, _zz_dbgRdData_6};
     end
-    if(when_PlluUnit_l517_5) begin
+    if(when_PlluUnit_l518_5) begin
       dbgRdData = {16'd0, _zz_dbgRdData_7};
     end
-    if(when_PlluUnit_l517_6) begin
+    if(when_PlluUnit_l518_6) begin
       dbgRdData = {16'd0, _zz_dbgRdData_8};
     end
-    if(when_PlluUnit_l517_7) begin
+    if(when_PlluUnit_l518_7) begin
       dbgRdData = {16'd0, _zz_dbgRdData_9};
     end
-    if(when_PlluUnit_l517_8) begin
+    if(when_PlluUnit_l518_8) begin
       dbgRdData = {16'd0, _zz_dbgRdData_10};
     end
-    if(when_PlluUnit_l517_9) begin
+    if(when_PlluUnit_l518_9) begin
       dbgRdData = {16'd0, _zz_dbgRdData_11};
     end
-    if(when_PlluUnit_l517_10) begin
+    if(when_PlluUnit_l518_10) begin
       dbgRdData = {16'd0, _zz_dbgRdData_12};
     end
-    if(when_PlluUnit_l517_11) begin
+    if(when_PlluUnit_l518_11) begin
       dbgRdData = {16'd0, _zz_dbgRdData_13};
     end
-    if(when_PlluUnit_l517_12) begin
+    if(when_PlluUnit_l518_12) begin
       dbgRdData = {16'd0, _zz_dbgRdData_14};
     end
-    if(when_PlluUnit_l517_13) begin
+    if(when_PlluUnit_l518_13) begin
       dbgRdData = {16'd0, _zz_dbgRdData_15};
     end
-    if(when_PlluUnit_l517_14) begin
+    if(when_PlluUnit_l518_14) begin
       dbgRdData = {16'd0, _zz_dbgRdData_16};
     end
-    if(when_PlluUnit_l517_15) begin
+    if(when_PlluUnit_l518_15) begin
       dbgRdData = {16'd0, _zz_dbgRdData_17};
     end
   end
 
-  assign when_PlluUnit_l517 = (io_debugAddr == 8'h10);
-  assign when_PlluUnit_l517_1 = (io_debugAddr == 8'h12);
-  assign when_PlluUnit_l517_2 = (io_debugAddr == 8'h14);
-  assign when_PlluUnit_l517_3 = (io_debugAddr == 8'h16);
-  assign when_PlluUnit_l517_4 = (io_debugAddr == 8'h18);
-  assign when_PlluUnit_l517_5 = (io_debugAddr == 8'h1a);
-  assign when_PlluUnit_l517_6 = (io_debugAddr == 8'h1c);
-  assign when_PlluUnit_l517_7 = (io_debugAddr == 8'h1e);
-  assign when_PlluUnit_l517_8 = (io_debugAddr == 8'h20);
-  assign when_PlluUnit_l517_9 = (io_debugAddr == 8'h22);
-  assign when_PlluUnit_l517_10 = (io_debugAddr == 8'h24);
-  assign when_PlluUnit_l517_11 = (io_debugAddr == 8'h26);
-  assign when_PlluUnit_l517_12 = (io_debugAddr == 8'h28);
-  assign when_PlluUnit_l517_13 = (io_debugAddr == 8'h2a);
-  assign when_PlluUnit_l517_14 = (io_debugAddr == 8'h2c);
-  assign when_PlluUnit_l517_15 = (io_debugAddr == 8'h2e);
+  assign when_PlluUnit_l518 = (io_debugAddr == 8'h10);
+  assign when_PlluUnit_l518_1 = (io_debugAddr == 8'h12);
+  assign when_PlluUnit_l518_2 = (io_debugAddr == 8'h14);
+  assign when_PlluUnit_l518_3 = (io_debugAddr == 8'h16);
+  assign when_PlluUnit_l518_4 = (io_debugAddr == 8'h18);
+  assign when_PlluUnit_l518_5 = (io_debugAddr == 8'h1a);
+  assign when_PlluUnit_l518_6 = (io_debugAddr == 8'h1c);
+  assign when_PlluUnit_l518_7 = (io_debugAddr == 8'h1e);
+  assign when_PlluUnit_l518_8 = (io_debugAddr == 8'h20);
+  assign when_PlluUnit_l518_9 = (io_debugAddr == 8'h22);
+  assign when_PlluUnit_l518_10 = (io_debugAddr == 8'h24);
+  assign when_PlluUnit_l518_11 = (io_debugAddr == 8'h26);
+  assign when_PlluUnit_l518_12 = (io_debugAddr == 8'h28);
+  assign when_PlluUnit_l518_13 = (io_debugAddr == 8'h2a);
+  assign when_PlluUnit_l518_14 = (io_debugAddr == 8'h2c);
+  assign when_PlluUnit_l518_15 = (io_debugAddr == 8'h2e);
   assign io_debugRdData = dbgRdData;
-  assign when_PlluUnit_l562 = (io_debugAddr == 8'h90);
-  assign when_PlluUnit_l562_1 = (io_debugAddr == 8'h92);
-  assign when_PlluUnit_l562_2 = (io_debugAddr == 8'h94);
-  assign when_PlluUnit_l562_3 = (io_debugAddr == 8'h96);
-  assign when_PlluUnit_l562_4 = (io_debugAddr == 8'h98);
-  assign when_PlluUnit_l562_5 = (io_debugAddr == 8'h9a);
-  assign when_PlluUnit_l562_6 = (io_debugAddr == 8'h9c);
-  assign when_PlluUnit_l562_7 = (io_debugAddr == 8'h9e);
+  assign when_PlluUnit_l563 = (io_debugAddr == 8'h90);
+  assign when_PlluUnit_l563_1 = (io_debugAddr == 8'h92);
+  assign when_PlluUnit_l563_2 = (io_debugAddr == 8'h94);
+  assign when_PlluUnit_l563_3 = (io_debugAddr == 8'h96);
+  assign when_PlluUnit_l563_4 = (io_debugAddr == 8'h98);
+  assign when_PlluUnit_l563_5 = (io_debugAddr == 8'h9a);
+  assign when_PlluUnit_l563_6 = (io_debugAddr == 8'h9c);
+  assign when_PlluUnit_l563_7 = (io_debugAddr == 8'h9e);
   assign io_busy = (! seq_io_halted);
   assign io_halted = seq_io_halted;
   assign io_error = errorReg;
@@ -21104,10 +21107,10 @@ module PlluUnit_5 (
       fbReduceIn <= feedbackMux_8_io_reduce_in;
       slotPrev <= l1Sram_8_io_slotCounter;
       macGrantPrev <= l1Sram_8_io_macGrant;
-      if(when_PlluUnit_l170) begin
+      if(when_PlluUnit_l171) begin
         weightLow <= l1Sram_8_io_macRdData;
       end
-      if(when_PlluUnit_l173) begin
+      if(when_PlluUnit_l174) begin
         weightHigh <= l1Sram_8_io_macRdData;
       end
       if(seq_io_config_setLut) begin
@@ -21118,22 +21121,22 @@ module PlluUnit_5 (
       if(seq_io_config_setRoute) begin
         feedbackConfig <= seq_io_config_routeVal;
       end
-      if(when_PlluUnit_l408) begin
+      if(when_PlluUnit_l409) begin
         ctrCycles <= (ctrCycles + 32'h00000001);
       end
       if(macArray_io_busy) begin
         ctrMac <= (ctrMac + 32'h00000001);
       end
-      if(when_PlluUnit_l418) begin
+      if(when_PlluUnit_l419) begin
         ctrStallDma <= (ctrStallDma + 32'h00000001);
       end
-      if(when_PlluUnit_l421) begin
+      if(when_PlluUnit_l422) begin
         ctrStallMsg <= (ctrStallMsg + 32'h00000001);
       end
-      if(when_PlluUnit_l424) begin
+      if(when_PlluUnit_l425) begin
         ctrStallBar <= (ctrStallBar + 32'h00000001);
       end
-      if(when_PlluUnit_l427) begin
+      if(when_PlluUnit_l428) begin
         ctrAlive <= (ctrAlive + 32'h00000001);
       end
       if(seq_io_errorIllegalInst) begin
@@ -21447,46 +21450,46 @@ module PlluUnit_4 (
   reg        [127:0]  weightHigh;
   reg        [2:0]    slotPrev;
   reg                 macGrantPrev;
-  wire                when_PlluUnit_l170;
-  wire                when_PlluUnit_l173;
+  wire                when_PlluUnit_l171;
+  wire                when_PlluUnit_l174;
   reg        [14:0]   macAddrMux;
-  wire                when_PlluUnit_l187;
-  wire                when_PlluUnit_l189;
+  wire                when_PlluUnit_l188;
+  wire                when_PlluUnit_l190;
   reg        [15:0]   lutRangeMin;
   reg        [15:0]   lutRangeMax;
   reg        [15:0]   lutRangeInv;
   reg        [7:0]    feedbackConfig;
   reg        [3:0]    computeDoneBits;
-  wire                when_PlluUnit_l408;
-  wire                when_PlluUnit_l418;
-  wire                when_PlluUnit_l421;
-  wire                when_PlluUnit_l424;
-  wire                when_PlluUnit_l427;
+  wire                when_PlluUnit_l409;
+  wire                when_PlluUnit_l419;
+  wire                when_PlluUnit_l422;
+  wire                when_PlluUnit_l425;
+  wire                when_PlluUnit_l428;
   reg        [31:0]   dbgRdData;
-  wire                when_PlluUnit_l517;
-  wire                when_PlluUnit_l517_1;
-  wire                when_PlluUnit_l517_2;
-  wire                when_PlluUnit_l517_3;
-  wire                when_PlluUnit_l517_4;
-  wire                when_PlluUnit_l517_5;
-  wire                when_PlluUnit_l517_6;
-  wire                when_PlluUnit_l517_7;
-  wire                when_PlluUnit_l517_8;
-  wire                when_PlluUnit_l517_9;
-  wire                when_PlluUnit_l517_10;
-  wire                when_PlluUnit_l517_11;
-  wire                when_PlluUnit_l517_12;
-  wire                when_PlluUnit_l517_13;
-  wire                when_PlluUnit_l517_14;
-  wire                when_PlluUnit_l517_15;
-  wire                when_PlluUnit_l562;
-  wire                when_PlluUnit_l562_1;
-  wire                when_PlluUnit_l562_2;
-  wire                when_PlluUnit_l562_3;
-  wire                when_PlluUnit_l562_4;
-  wire                when_PlluUnit_l562_5;
-  wire                when_PlluUnit_l562_6;
-  wire                when_PlluUnit_l562_7;
+  wire                when_PlluUnit_l518;
+  wire                when_PlluUnit_l518_1;
+  wire                when_PlluUnit_l518_2;
+  wire                when_PlluUnit_l518_3;
+  wire                when_PlluUnit_l518_4;
+  wire                when_PlluUnit_l518_5;
+  wire                when_PlluUnit_l518_6;
+  wire                when_PlluUnit_l518_7;
+  wire                when_PlluUnit_l518_8;
+  wire                when_PlluUnit_l518_9;
+  wire                when_PlluUnit_l518_10;
+  wire                when_PlluUnit_l518_11;
+  wire                when_PlluUnit_l518_12;
+  wire                when_PlluUnit_l518_13;
+  wire                when_PlluUnit_l518_14;
+  wire                when_PlluUnit_l518_15;
+  wire                when_PlluUnit_l563;
+  wire                when_PlluUnit_l563_1;
+  wire                when_PlluUnit_l563_2;
+  wire                when_PlluUnit_l563_3;
+  wire                when_PlluUnit_l563_4;
+  wire                when_PlluUnit_l563_5;
+  wire                when_PlluUnit_l563_6;
+  wire                when_PlluUnit_l563_7;
 
   assign _zz_macAddrMux = (seq_io_mac_weightAddr + 16'h0010);
   assign _zz_dbgRdData = seq_io_debugPc;
@@ -21649,6 +21652,7 @@ module PlluUnit_4 (
     .io_scale_load             (seq_io_mac_scaleLoad          ), //i
     .io_kCount                 (seq_io_mac_kCount[13:0]       ), //i
     .io_weightWr               (1'b0                          ), //i
+    .io_weightWrToShadow       (1'b0                          ), //i
     .io_done                   (macArray_io_done              ), //o
     .io_busy                   (macArray_io_busy              ), //o
     .io_result_raw             (macArray_io_result_raw[255:0] ), //o
@@ -21834,16 +21838,16 @@ module PlluUnit_4 (
     end
   end
 
-  assign when_PlluUnit_l170 = (macGrantPrev && (slotPrev == 3'b001));
-  assign when_PlluUnit_l173 = (macGrantPrev && (slotPrev == 3'b010));
+  assign when_PlluUnit_l171 = (macGrantPrev && (slotPrev == 3'b001));
+  assign when_PlluUnit_l174 = (macGrantPrev && (slotPrev == 3'b010));
   assign macArray_io_weights = {weightHigh,weightLow};
   assign l1Sram_8_io_macRdReq = (seq_io_mac_start || macArray_io_busy);
-  assign when_PlluUnit_l187 = (l1Sram_8_io_slotCounter == 3'b001);
+  assign when_PlluUnit_l188 = (l1Sram_8_io_slotCounter == 3'b001);
   always @(*) begin
-    if(when_PlluUnit_l187) begin
+    if(when_PlluUnit_l188) begin
       macAddrMux = seq_io_mac_weightAddr[14:0];
     end else begin
-      if(when_PlluUnit_l189) begin
+      if(when_PlluUnit_l190) begin
         macAddrMux = _zz_macAddrMux[14:0];
       end else begin
         macAddrMux = seq_io_mac_inputAddr[14:0];
@@ -21851,7 +21855,7 @@ module PlluUnit_4 (
     end
   end
 
-  assign when_PlluUnit_l189 = (l1Sram_8_io_slotCounter == 3'b010);
+  assign when_PlluUnit_l190 = (l1Sram_8_io_slotCounter == 3'b010);
   assign lutUnit_8_io_load_en = (seq_io_lut_load || seq_io_config_setLut);
   assign lutUnit_8_io_exec_in = fbLutIn[15 : 0];
   assign lutUnit_8_io_load_addr = seq_io_lut_loadAddr[7 : 0];
@@ -21907,28 +21911,28 @@ module PlluUnit_4 (
   always @(*) begin
     msgInterface_8_io_route_wr = seq_io_config_configMsg;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l562) begin
+      if(when_PlluUnit_l563) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_1) begin
+      if(when_PlluUnit_l563_1) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_2) begin
+      if(when_PlluUnit_l563_2) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_3) begin
+      if(when_PlluUnit_l563_3) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_4) begin
+      if(when_PlluUnit_l563_4) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_5) begin
+      if(when_PlluUnit_l563_5) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_6) begin
+      if(when_PlluUnit_l563_6) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_7) begin
+      if(when_PlluUnit_l563_7) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
     end
@@ -21937,28 +21941,28 @@ module PlluUnit_4 (
   always @(*) begin
     msgInterface_8_io_route_entry = seq_io_config_msgEntry;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l562) begin
+      if(when_PlluUnit_l563) begin
         msgInterface_8_io_route_entry = 3'b000;
       end
-      if(when_PlluUnit_l562_1) begin
+      if(when_PlluUnit_l563_1) begin
         msgInterface_8_io_route_entry = 3'b001;
       end
-      if(when_PlluUnit_l562_2) begin
+      if(when_PlluUnit_l563_2) begin
         msgInterface_8_io_route_entry = 3'b010;
       end
-      if(when_PlluUnit_l562_3) begin
+      if(when_PlluUnit_l563_3) begin
         msgInterface_8_io_route_entry = 3'b011;
       end
-      if(when_PlluUnit_l562_4) begin
+      if(when_PlluUnit_l563_4) begin
         msgInterface_8_io_route_entry = 3'b100;
       end
-      if(when_PlluUnit_l562_5) begin
+      if(when_PlluUnit_l563_5) begin
         msgInterface_8_io_route_entry = 3'b101;
       end
-      if(when_PlluUnit_l562_6) begin
+      if(when_PlluUnit_l563_6) begin
         msgInterface_8_io_route_entry = 3'b110;
       end
-      if(when_PlluUnit_l562_7) begin
+      if(when_PlluUnit_l563_7) begin
         msgInterface_8_io_route_entry = 3'b111;
       end
     end
@@ -21967,28 +21971,28 @@ module PlluUnit_4 (
   always @(*) begin
     msgInterface_8_io_route_config = seq_io_config_msgConfig;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l562) begin
+      if(when_PlluUnit_l563) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_1) begin
+      if(when_PlluUnit_l563_1) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_2) begin
+      if(when_PlluUnit_l563_2) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_3) begin
+      if(when_PlluUnit_l563_3) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_4) begin
+      if(when_PlluUnit_l563_4) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_5) begin
+      if(when_PlluUnit_l563_5) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_6) begin
+      if(when_PlluUnit_l563_6) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_7) begin
+      if(when_PlluUnit_l563_7) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
     end
@@ -22003,11 +22007,11 @@ module PlluUnit_4 (
     computeDoneBits[3] = reduceUnit_8_io_done;
   end
 
-  assign when_PlluUnit_l408 = (! seq_io_halted);
-  assign when_PlluUnit_l418 = (((seq_io_stallType == 3'b001) || (seq_io_stallType == 3'b010)) || (seq_io_stallType == 3'b101));
-  assign when_PlluUnit_l421 = (seq_io_stallType == 3'b011);
-  assign when_PlluUnit_l424 = (seq_io_stallType == 3'b100);
-  assign when_PlluUnit_l427 = ((! seq_io_halted) && (! seq_io_stalled));
+  assign when_PlluUnit_l409 = (! seq_io_halted);
+  assign when_PlluUnit_l419 = (((seq_io_stallType == 3'b001) || (seq_io_stallType == 3'b010)) || (seq_io_stallType == 3'b101));
+  assign when_PlluUnit_l422 = (seq_io_stallType == 3'b011);
+  assign when_PlluUnit_l425 = (seq_io_stallType == 3'b100);
+  assign when_PlluUnit_l428 = ((! seq_io_halted) && (! seq_io_stalled));
   always @(*) begin
     dbgRdData = 32'h0;
     case(io_debugAddr)
@@ -22063,81 +22067,81 @@ module PlluUnit_4 (
       default : begin
       end
     endcase
-    if(when_PlluUnit_l517) begin
+    if(when_PlluUnit_l518) begin
       dbgRdData = {16'd0, _zz_dbgRdData_2};
     end
-    if(when_PlluUnit_l517_1) begin
+    if(when_PlluUnit_l518_1) begin
       dbgRdData = {16'd0, _zz_dbgRdData_3};
     end
-    if(when_PlluUnit_l517_2) begin
+    if(when_PlluUnit_l518_2) begin
       dbgRdData = {16'd0, _zz_dbgRdData_4};
     end
-    if(when_PlluUnit_l517_3) begin
+    if(when_PlluUnit_l518_3) begin
       dbgRdData = {16'd0, _zz_dbgRdData_5};
     end
-    if(when_PlluUnit_l517_4) begin
+    if(when_PlluUnit_l518_4) begin
       dbgRdData = {16'd0, _zz_dbgRdData_6};
     end
-    if(when_PlluUnit_l517_5) begin
+    if(when_PlluUnit_l518_5) begin
       dbgRdData = {16'd0, _zz_dbgRdData_7};
     end
-    if(when_PlluUnit_l517_6) begin
+    if(when_PlluUnit_l518_6) begin
       dbgRdData = {16'd0, _zz_dbgRdData_8};
     end
-    if(when_PlluUnit_l517_7) begin
+    if(when_PlluUnit_l518_7) begin
       dbgRdData = {16'd0, _zz_dbgRdData_9};
     end
-    if(when_PlluUnit_l517_8) begin
+    if(when_PlluUnit_l518_8) begin
       dbgRdData = {16'd0, _zz_dbgRdData_10};
     end
-    if(when_PlluUnit_l517_9) begin
+    if(when_PlluUnit_l518_9) begin
       dbgRdData = {16'd0, _zz_dbgRdData_11};
     end
-    if(when_PlluUnit_l517_10) begin
+    if(when_PlluUnit_l518_10) begin
       dbgRdData = {16'd0, _zz_dbgRdData_12};
     end
-    if(when_PlluUnit_l517_11) begin
+    if(when_PlluUnit_l518_11) begin
       dbgRdData = {16'd0, _zz_dbgRdData_13};
     end
-    if(when_PlluUnit_l517_12) begin
+    if(when_PlluUnit_l518_12) begin
       dbgRdData = {16'd0, _zz_dbgRdData_14};
     end
-    if(when_PlluUnit_l517_13) begin
+    if(when_PlluUnit_l518_13) begin
       dbgRdData = {16'd0, _zz_dbgRdData_15};
     end
-    if(when_PlluUnit_l517_14) begin
+    if(when_PlluUnit_l518_14) begin
       dbgRdData = {16'd0, _zz_dbgRdData_16};
     end
-    if(when_PlluUnit_l517_15) begin
+    if(when_PlluUnit_l518_15) begin
       dbgRdData = {16'd0, _zz_dbgRdData_17};
     end
   end
 
-  assign when_PlluUnit_l517 = (io_debugAddr == 8'h10);
-  assign when_PlluUnit_l517_1 = (io_debugAddr == 8'h12);
-  assign when_PlluUnit_l517_2 = (io_debugAddr == 8'h14);
-  assign when_PlluUnit_l517_3 = (io_debugAddr == 8'h16);
-  assign when_PlluUnit_l517_4 = (io_debugAddr == 8'h18);
-  assign when_PlluUnit_l517_5 = (io_debugAddr == 8'h1a);
-  assign when_PlluUnit_l517_6 = (io_debugAddr == 8'h1c);
-  assign when_PlluUnit_l517_7 = (io_debugAddr == 8'h1e);
-  assign when_PlluUnit_l517_8 = (io_debugAddr == 8'h20);
-  assign when_PlluUnit_l517_9 = (io_debugAddr == 8'h22);
-  assign when_PlluUnit_l517_10 = (io_debugAddr == 8'h24);
-  assign when_PlluUnit_l517_11 = (io_debugAddr == 8'h26);
-  assign when_PlluUnit_l517_12 = (io_debugAddr == 8'h28);
-  assign when_PlluUnit_l517_13 = (io_debugAddr == 8'h2a);
-  assign when_PlluUnit_l517_14 = (io_debugAddr == 8'h2c);
-  assign when_PlluUnit_l517_15 = (io_debugAddr == 8'h2e);
+  assign when_PlluUnit_l518 = (io_debugAddr == 8'h10);
+  assign when_PlluUnit_l518_1 = (io_debugAddr == 8'h12);
+  assign when_PlluUnit_l518_2 = (io_debugAddr == 8'h14);
+  assign when_PlluUnit_l518_3 = (io_debugAddr == 8'h16);
+  assign when_PlluUnit_l518_4 = (io_debugAddr == 8'h18);
+  assign when_PlluUnit_l518_5 = (io_debugAddr == 8'h1a);
+  assign when_PlluUnit_l518_6 = (io_debugAddr == 8'h1c);
+  assign when_PlluUnit_l518_7 = (io_debugAddr == 8'h1e);
+  assign when_PlluUnit_l518_8 = (io_debugAddr == 8'h20);
+  assign when_PlluUnit_l518_9 = (io_debugAddr == 8'h22);
+  assign when_PlluUnit_l518_10 = (io_debugAddr == 8'h24);
+  assign when_PlluUnit_l518_11 = (io_debugAddr == 8'h26);
+  assign when_PlluUnit_l518_12 = (io_debugAddr == 8'h28);
+  assign when_PlluUnit_l518_13 = (io_debugAddr == 8'h2a);
+  assign when_PlluUnit_l518_14 = (io_debugAddr == 8'h2c);
+  assign when_PlluUnit_l518_15 = (io_debugAddr == 8'h2e);
   assign io_debugRdData = dbgRdData;
-  assign when_PlluUnit_l562 = (io_debugAddr == 8'h90);
-  assign when_PlluUnit_l562_1 = (io_debugAddr == 8'h92);
-  assign when_PlluUnit_l562_2 = (io_debugAddr == 8'h94);
-  assign when_PlluUnit_l562_3 = (io_debugAddr == 8'h96);
-  assign when_PlluUnit_l562_4 = (io_debugAddr == 8'h98);
-  assign when_PlluUnit_l562_5 = (io_debugAddr == 8'h9a);
-  assign when_PlluUnit_l562_6 = (io_debugAddr == 8'h9c);
-  assign when_PlluUnit_l562_7 = (io_debugAddr == 8'h9e);
+  assign when_PlluUnit_l563 = (io_debugAddr == 8'h90);
+  assign when_PlluUnit_l563_1 = (io_debugAddr == 8'h92);
+  assign when_PlluUnit_l563_2 = (io_debugAddr == 8'h94);
+  assign when_PlluUnit_l563_3 = (io_debugAddr == 8'h96);
+  assign when_PlluUnit_l563_4 = (io_debugAddr == 8'h98);
+  assign when_PlluUnit_l563_5 = (io_debugAddr == 8'h9a);
+  assign when_PlluUnit_l563_6 = (io_debugAddr == 8'h9c);
+  assign when_PlluUnit_l563_7 = (io_debugAddr == 8'h9e);
   assign io_busy = (! seq_io_halted);
   assign io_halted = seq_io_halted;
   assign io_error = errorReg;
@@ -22173,10 +22177,10 @@ module PlluUnit_4 (
       fbReduceIn <= feedbackMux_8_io_reduce_in;
       slotPrev <= l1Sram_8_io_slotCounter;
       macGrantPrev <= l1Sram_8_io_macGrant;
-      if(when_PlluUnit_l170) begin
+      if(when_PlluUnit_l171) begin
         weightLow <= l1Sram_8_io_macRdData;
       end
-      if(when_PlluUnit_l173) begin
+      if(when_PlluUnit_l174) begin
         weightHigh <= l1Sram_8_io_macRdData;
       end
       if(seq_io_config_setLut) begin
@@ -22187,22 +22191,22 @@ module PlluUnit_4 (
       if(seq_io_config_setRoute) begin
         feedbackConfig <= seq_io_config_routeVal;
       end
-      if(when_PlluUnit_l408) begin
+      if(when_PlluUnit_l409) begin
         ctrCycles <= (ctrCycles + 32'h00000001);
       end
       if(macArray_io_busy) begin
         ctrMac <= (ctrMac + 32'h00000001);
       end
-      if(when_PlluUnit_l418) begin
+      if(when_PlluUnit_l419) begin
         ctrStallDma <= (ctrStallDma + 32'h00000001);
       end
-      if(when_PlluUnit_l421) begin
+      if(when_PlluUnit_l422) begin
         ctrStallMsg <= (ctrStallMsg + 32'h00000001);
       end
-      if(when_PlluUnit_l424) begin
+      if(when_PlluUnit_l425) begin
         ctrStallBar <= (ctrStallBar + 32'h00000001);
       end
-      if(when_PlluUnit_l427) begin
+      if(when_PlluUnit_l428) begin
         ctrAlive <= (ctrAlive + 32'h00000001);
       end
       if(seq_io_errorIllegalInst) begin
@@ -22516,46 +22520,46 @@ module PlluUnit_3 (
   reg        [127:0]  weightHigh;
   reg        [2:0]    slotPrev;
   reg                 macGrantPrev;
-  wire                when_PlluUnit_l170;
-  wire                when_PlluUnit_l173;
+  wire                when_PlluUnit_l171;
+  wire                when_PlluUnit_l174;
   reg        [14:0]   macAddrMux;
-  wire                when_PlluUnit_l187;
-  wire                when_PlluUnit_l189;
+  wire                when_PlluUnit_l188;
+  wire                when_PlluUnit_l190;
   reg        [15:0]   lutRangeMin;
   reg        [15:0]   lutRangeMax;
   reg        [15:0]   lutRangeInv;
   reg        [7:0]    feedbackConfig;
   reg        [3:0]    computeDoneBits;
-  wire                when_PlluUnit_l408;
-  wire                when_PlluUnit_l418;
-  wire                when_PlluUnit_l421;
-  wire                when_PlluUnit_l424;
-  wire                when_PlluUnit_l427;
+  wire                when_PlluUnit_l409;
+  wire                when_PlluUnit_l419;
+  wire                when_PlluUnit_l422;
+  wire                when_PlluUnit_l425;
+  wire                when_PlluUnit_l428;
   reg        [31:0]   dbgRdData;
-  wire                when_PlluUnit_l517;
-  wire                when_PlluUnit_l517_1;
-  wire                when_PlluUnit_l517_2;
-  wire                when_PlluUnit_l517_3;
-  wire                when_PlluUnit_l517_4;
-  wire                when_PlluUnit_l517_5;
-  wire                when_PlluUnit_l517_6;
-  wire                when_PlluUnit_l517_7;
-  wire                when_PlluUnit_l517_8;
-  wire                when_PlluUnit_l517_9;
-  wire                when_PlluUnit_l517_10;
-  wire                when_PlluUnit_l517_11;
-  wire                when_PlluUnit_l517_12;
-  wire                when_PlluUnit_l517_13;
-  wire                when_PlluUnit_l517_14;
-  wire                when_PlluUnit_l517_15;
-  wire                when_PlluUnit_l562;
-  wire                when_PlluUnit_l562_1;
-  wire                when_PlluUnit_l562_2;
-  wire                when_PlluUnit_l562_3;
-  wire                when_PlluUnit_l562_4;
-  wire                when_PlluUnit_l562_5;
-  wire                when_PlluUnit_l562_6;
-  wire                when_PlluUnit_l562_7;
+  wire                when_PlluUnit_l518;
+  wire                when_PlluUnit_l518_1;
+  wire                when_PlluUnit_l518_2;
+  wire                when_PlluUnit_l518_3;
+  wire                when_PlluUnit_l518_4;
+  wire                when_PlluUnit_l518_5;
+  wire                when_PlluUnit_l518_6;
+  wire                when_PlluUnit_l518_7;
+  wire                when_PlluUnit_l518_8;
+  wire                when_PlluUnit_l518_9;
+  wire                when_PlluUnit_l518_10;
+  wire                when_PlluUnit_l518_11;
+  wire                when_PlluUnit_l518_12;
+  wire                when_PlluUnit_l518_13;
+  wire                when_PlluUnit_l518_14;
+  wire                when_PlluUnit_l518_15;
+  wire                when_PlluUnit_l563;
+  wire                when_PlluUnit_l563_1;
+  wire                when_PlluUnit_l563_2;
+  wire                when_PlluUnit_l563_3;
+  wire                when_PlluUnit_l563_4;
+  wire                when_PlluUnit_l563_5;
+  wire                when_PlluUnit_l563_6;
+  wire                when_PlluUnit_l563_7;
 
   assign _zz_macAddrMux = (seq_io_mac_weightAddr + 16'h0010);
   assign _zz_dbgRdData = seq_io_debugPc;
@@ -22718,6 +22722,7 @@ module PlluUnit_3 (
     .io_scale_load             (seq_io_mac_scaleLoad          ), //i
     .io_kCount                 (seq_io_mac_kCount[13:0]       ), //i
     .io_weightWr               (1'b0                          ), //i
+    .io_weightWrToShadow       (1'b0                          ), //i
     .io_done                   (macArray_io_done              ), //o
     .io_busy                   (macArray_io_busy              ), //o
     .io_result_raw             (macArray_io_result_raw[255:0] ), //o
@@ -22903,16 +22908,16 @@ module PlluUnit_3 (
     end
   end
 
-  assign when_PlluUnit_l170 = (macGrantPrev && (slotPrev == 3'b001));
-  assign when_PlluUnit_l173 = (macGrantPrev && (slotPrev == 3'b010));
+  assign when_PlluUnit_l171 = (macGrantPrev && (slotPrev == 3'b001));
+  assign when_PlluUnit_l174 = (macGrantPrev && (slotPrev == 3'b010));
   assign macArray_io_weights = {weightHigh,weightLow};
   assign l1Sram_8_io_macRdReq = (seq_io_mac_start || macArray_io_busy);
-  assign when_PlluUnit_l187 = (l1Sram_8_io_slotCounter == 3'b001);
+  assign when_PlluUnit_l188 = (l1Sram_8_io_slotCounter == 3'b001);
   always @(*) begin
-    if(when_PlluUnit_l187) begin
+    if(when_PlluUnit_l188) begin
       macAddrMux = seq_io_mac_weightAddr[14:0];
     end else begin
-      if(when_PlluUnit_l189) begin
+      if(when_PlluUnit_l190) begin
         macAddrMux = _zz_macAddrMux[14:0];
       end else begin
         macAddrMux = seq_io_mac_inputAddr[14:0];
@@ -22920,7 +22925,7 @@ module PlluUnit_3 (
     end
   end
 
-  assign when_PlluUnit_l189 = (l1Sram_8_io_slotCounter == 3'b010);
+  assign when_PlluUnit_l190 = (l1Sram_8_io_slotCounter == 3'b010);
   assign lutUnit_8_io_load_en = (seq_io_lut_load || seq_io_config_setLut);
   assign lutUnit_8_io_exec_in = fbLutIn[15 : 0];
   assign lutUnit_8_io_load_addr = seq_io_lut_loadAddr[7 : 0];
@@ -22976,28 +22981,28 @@ module PlluUnit_3 (
   always @(*) begin
     msgInterface_8_io_route_wr = seq_io_config_configMsg;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l562) begin
+      if(when_PlluUnit_l563) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_1) begin
+      if(when_PlluUnit_l563_1) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_2) begin
+      if(when_PlluUnit_l563_2) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_3) begin
+      if(when_PlluUnit_l563_3) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_4) begin
+      if(when_PlluUnit_l563_4) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_5) begin
+      if(when_PlluUnit_l563_5) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_6) begin
+      if(when_PlluUnit_l563_6) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_7) begin
+      if(when_PlluUnit_l563_7) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
     end
@@ -23006,28 +23011,28 @@ module PlluUnit_3 (
   always @(*) begin
     msgInterface_8_io_route_entry = seq_io_config_msgEntry;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l562) begin
+      if(when_PlluUnit_l563) begin
         msgInterface_8_io_route_entry = 3'b000;
       end
-      if(when_PlluUnit_l562_1) begin
+      if(when_PlluUnit_l563_1) begin
         msgInterface_8_io_route_entry = 3'b001;
       end
-      if(when_PlluUnit_l562_2) begin
+      if(when_PlluUnit_l563_2) begin
         msgInterface_8_io_route_entry = 3'b010;
       end
-      if(when_PlluUnit_l562_3) begin
+      if(when_PlluUnit_l563_3) begin
         msgInterface_8_io_route_entry = 3'b011;
       end
-      if(when_PlluUnit_l562_4) begin
+      if(when_PlluUnit_l563_4) begin
         msgInterface_8_io_route_entry = 3'b100;
       end
-      if(when_PlluUnit_l562_5) begin
+      if(when_PlluUnit_l563_5) begin
         msgInterface_8_io_route_entry = 3'b101;
       end
-      if(when_PlluUnit_l562_6) begin
+      if(when_PlluUnit_l563_6) begin
         msgInterface_8_io_route_entry = 3'b110;
       end
-      if(when_PlluUnit_l562_7) begin
+      if(when_PlluUnit_l563_7) begin
         msgInterface_8_io_route_entry = 3'b111;
       end
     end
@@ -23036,28 +23041,28 @@ module PlluUnit_3 (
   always @(*) begin
     msgInterface_8_io_route_config = seq_io_config_msgConfig;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l562) begin
+      if(when_PlluUnit_l563) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_1) begin
+      if(when_PlluUnit_l563_1) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_2) begin
+      if(when_PlluUnit_l563_2) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_3) begin
+      if(when_PlluUnit_l563_3) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_4) begin
+      if(when_PlluUnit_l563_4) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_5) begin
+      if(when_PlluUnit_l563_5) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_6) begin
+      if(when_PlluUnit_l563_6) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_7) begin
+      if(when_PlluUnit_l563_7) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
     end
@@ -23072,11 +23077,11 @@ module PlluUnit_3 (
     computeDoneBits[3] = reduceUnit_8_io_done;
   end
 
-  assign when_PlluUnit_l408 = (! seq_io_halted);
-  assign when_PlluUnit_l418 = (((seq_io_stallType == 3'b001) || (seq_io_stallType == 3'b010)) || (seq_io_stallType == 3'b101));
-  assign when_PlluUnit_l421 = (seq_io_stallType == 3'b011);
-  assign when_PlluUnit_l424 = (seq_io_stallType == 3'b100);
-  assign when_PlluUnit_l427 = ((! seq_io_halted) && (! seq_io_stalled));
+  assign when_PlluUnit_l409 = (! seq_io_halted);
+  assign when_PlluUnit_l419 = (((seq_io_stallType == 3'b001) || (seq_io_stallType == 3'b010)) || (seq_io_stallType == 3'b101));
+  assign when_PlluUnit_l422 = (seq_io_stallType == 3'b011);
+  assign when_PlluUnit_l425 = (seq_io_stallType == 3'b100);
+  assign when_PlluUnit_l428 = ((! seq_io_halted) && (! seq_io_stalled));
   always @(*) begin
     dbgRdData = 32'h0;
     case(io_debugAddr)
@@ -23132,81 +23137,81 @@ module PlluUnit_3 (
       default : begin
       end
     endcase
-    if(when_PlluUnit_l517) begin
+    if(when_PlluUnit_l518) begin
       dbgRdData = {16'd0, _zz_dbgRdData_2};
     end
-    if(when_PlluUnit_l517_1) begin
+    if(when_PlluUnit_l518_1) begin
       dbgRdData = {16'd0, _zz_dbgRdData_3};
     end
-    if(when_PlluUnit_l517_2) begin
+    if(when_PlluUnit_l518_2) begin
       dbgRdData = {16'd0, _zz_dbgRdData_4};
     end
-    if(when_PlluUnit_l517_3) begin
+    if(when_PlluUnit_l518_3) begin
       dbgRdData = {16'd0, _zz_dbgRdData_5};
     end
-    if(when_PlluUnit_l517_4) begin
+    if(when_PlluUnit_l518_4) begin
       dbgRdData = {16'd0, _zz_dbgRdData_6};
     end
-    if(when_PlluUnit_l517_5) begin
+    if(when_PlluUnit_l518_5) begin
       dbgRdData = {16'd0, _zz_dbgRdData_7};
     end
-    if(when_PlluUnit_l517_6) begin
+    if(when_PlluUnit_l518_6) begin
       dbgRdData = {16'd0, _zz_dbgRdData_8};
     end
-    if(when_PlluUnit_l517_7) begin
+    if(when_PlluUnit_l518_7) begin
       dbgRdData = {16'd0, _zz_dbgRdData_9};
     end
-    if(when_PlluUnit_l517_8) begin
+    if(when_PlluUnit_l518_8) begin
       dbgRdData = {16'd0, _zz_dbgRdData_10};
     end
-    if(when_PlluUnit_l517_9) begin
+    if(when_PlluUnit_l518_9) begin
       dbgRdData = {16'd0, _zz_dbgRdData_11};
     end
-    if(when_PlluUnit_l517_10) begin
+    if(when_PlluUnit_l518_10) begin
       dbgRdData = {16'd0, _zz_dbgRdData_12};
     end
-    if(when_PlluUnit_l517_11) begin
+    if(when_PlluUnit_l518_11) begin
       dbgRdData = {16'd0, _zz_dbgRdData_13};
     end
-    if(when_PlluUnit_l517_12) begin
+    if(when_PlluUnit_l518_12) begin
       dbgRdData = {16'd0, _zz_dbgRdData_14};
     end
-    if(when_PlluUnit_l517_13) begin
+    if(when_PlluUnit_l518_13) begin
       dbgRdData = {16'd0, _zz_dbgRdData_15};
     end
-    if(when_PlluUnit_l517_14) begin
+    if(when_PlluUnit_l518_14) begin
       dbgRdData = {16'd0, _zz_dbgRdData_16};
     end
-    if(when_PlluUnit_l517_15) begin
+    if(when_PlluUnit_l518_15) begin
       dbgRdData = {16'd0, _zz_dbgRdData_17};
     end
   end
 
-  assign when_PlluUnit_l517 = (io_debugAddr == 8'h10);
-  assign when_PlluUnit_l517_1 = (io_debugAddr == 8'h12);
-  assign when_PlluUnit_l517_2 = (io_debugAddr == 8'h14);
-  assign when_PlluUnit_l517_3 = (io_debugAddr == 8'h16);
-  assign when_PlluUnit_l517_4 = (io_debugAddr == 8'h18);
-  assign when_PlluUnit_l517_5 = (io_debugAddr == 8'h1a);
-  assign when_PlluUnit_l517_6 = (io_debugAddr == 8'h1c);
-  assign when_PlluUnit_l517_7 = (io_debugAddr == 8'h1e);
-  assign when_PlluUnit_l517_8 = (io_debugAddr == 8'h20);
-  assign when_PlluUnit_l517_9 = (io_debugAddr == 8'h22);
-  assign when_PlluUnit_l517_10 = (io_debugAddr == 8'h24);
-  assign when_PlluUnit_l517_11 = (io_debugAddr == 8'h26);
-  assign when_PlluUnit_l517_12 = (io_debugAddr == 8'h28);
-  assign when_PlluUnit_l517_13 = (io_debugAddr == 8'h2a);
-  assign when_PlluUnit_l517_14 = (io_debugAddr == 8'h2c);
-  assign when_PlluUnit_l517_15 = (io_debugAddr == 8'h2e);
+  assign when_PlluUnit_l518 = (io_debugAddr == 8'h10);
+  assign when_PlluUnit_l518_1 = (io_debugAddr == 8'h12);
+  assign when_PlluUnit_l518_2 = (io_debugAddr == 8'h14);
+  assign when_PlluUnit_l518_3 = (io_debugAddr == 8'h16);
+  assign when_PlluUnit_l518_4 = (io_debugAddr == 8'h18);
+  assign when_PlluUnit_l518_5 = (io_debugAddr == 8'h1a);
+  assign when_PlluUnit_l518_6 = (io_debugAddr == 8'h1c);
+  assign when_PlluUnit_l518_7 = (io_debugAddr == 8'h1e);
+  assign when_PlluUnit_l518_8 = (io_debugAddr == 8'h20);
+  assign when_PlluUnit_l518_9 = (io_debugAddr == 8'h22);
+  assign when_PlluUnit_l518_10 = (io_debugAddr == 8'h24);
+  assign when_PlluUnit_l518_11 = (io_debugAddr == 8'h26);
+  assign when_PlluUnit_l518_12 = (io_debugAddr == 8'h28);
+  assign when_PlluUnit_l518_13 = (io_debugAddr == 8'h2a);
+  assign when_PlluUnit_l518_14 = (io_debugAddr == 8'h2c);
+  assign when_PlluUnit_l518_15 = (io_debugAddr == 8'h2e);
   assign io_debugRdData = dbgRdData;
-  assign when_PlluUnit_l562 = (io_debugAddr == 8'h90);
-  assign when_PlluUnit_l562_1 = (io_debugAddr == 8'h92);
-  assign when_PlluUnit_l562_2 = (io_debugAddr == 8'h94);
-  assign when_PlluUnit_l562_3 = (io_debugAddr == 8'h96);
-  assign when_PlluUnit_l562_4 = (io_debugAddr == 8'h98);
-  assign when_PlluUnit_l562_5 = (io_debugAddr == 8'h9a);
-  assign when_PlluUnit_l562_6 = (io_debugAddr == 8'h9c);
-  assign when_PlluUnit_l562_7 = (io_debugAddr == 8'h9e);
+  assign when_PlluUnit_l563 = (io_debugAddr == 8'h90);
+  assign when_PlluUnit_l563_1 = (io_debugAddr == 8'h92);
+  assign when_PlluUnit_l563_2 = (io_debugAddr == 8'h94);
+  assign when_PlluUnit_l563_3 = (io_debugAddr == 8'h96);
+  assign when_PlluUnit_l563_4 = (io_debugAddr == 8'h98);
+  assign when_PlluUnit_l563_5 = (io_debugAddr == 8'h9a);
+  assign when_PlluUnit_l563_6 = (io_debugAddr == 8'h9c);
+  assign when_PlluUnit_l563_7 = (io_debugAddr == 8'h9e);
   assign io_busy = (! seq_io_halted);
   assign io_halted = seq_io_halted;
   assign io_error = errorReg;
@@ -23242,10 +23247,10 @@ module PlluUnit_3 (
       fbReduceIn <= feedbackMux_8_io_reduce_in;
       slotPrev <= l1Sram_8_io_slotCounter;
       macGrantPrev <= l1Sram_8_io_macGrant;
-      if(when_PlluUnit_l170) begin
+      if(when_PlluUnit_l171) begin
         weightLow <= l1Sram_8_io_macRdData;
       end
-      if(when_PlluUnit_l173) begin
+      if(when_PlluUnit_l174) begin
         weightHigh <= l1Sram_8_io_macRdData;
       end
       if(seq_io_config_setLut) begin
@@ -23256,22 +23261,22 @@ module PlluUnit_3 (
       if(seq_io_config_setRoute) begin
         feedbackConfig <= seq_io_config_routeVal;
       end
-      if(when_PlluUnit_l408) begin
+      if(when_PlluUnit_l409) begin
         ctrCycles <= (ctrCycles + 32'h00000001);
       end
       if(macArray_io_busy) begin
         ctrMac <= (ctrMac + 32'h00000001);
       end
-      if(when_PlluUnit_l418) begin
+      if(when_PlluUnit_l419) begin
         ctrStallDma <= (ctrStallDma + 32'h00000001);
       end
-      if(when_PlluUnit_l421) begin
+      if(when_PlluUnit_l422) begin
         ctrStallMsg <= (ctrStallMsg + 32'h00000001);
       end
-      if(when_PlluUnit_l424) begin
+      if(when_PlluUnit_l425) begin
         ctrStallBar <= (ctrStallBar + 32'h00000001);
       end
-      if(when_PlluUnit_l427) begin
+      if(when_PlluUnit_l428) begin
         ctrAlive <= (ctrAlive + 32'h00000001);
       end
       if(seq_io_errorIllegalInst) begin
@@ -23585,46 +23590,46 @@ module PlluUnit_2 (
   reg        [127:0]  weightHigh;
   reg        [2:0]    slotPrev;
   reg                 macGrantPrev;
-  wire                when_PlluUnit_l170;
-  wire                when_PlluUnit_l173;
+  wire                when_PlluUnit_l171;
+  wire                when_PlluUnit_l174;
   reg        [14:0]   macAddrMux;
-  wire                when_PlluUnit_l187;
-  wire                when_PlluUnit_l189;
+  wire                when_PlluUnit_l188;
+  wire                when_PlluUnit_l190;
   reg        [15:0]   lutRangeMin;
   reg        [15:0]   lutRangeMax;
   reg        [15:0]   lutRangeInv;
   reg        [7:0]    feedbackConfig;
   reg        [3:0]    computeDoneBits;
-  wire                when_PlluUnit_l408;
-  wire                when_PlluUnit_l418;
-  wire                when_PlluUnit_l421;
-  wire                when_PlluUnit_l424;
-  wire                when_PlluUnit_l427;
+  wire                when_PlluUnit_l409;
+  wire                when_PlluUnit_l419;
+  wire                when_PlluUnit_l422;
+  wire                when_PlluUnit_l425;
+  wire                when_PlluUnit_l428;
   reg        [31:0]   dbgRdData;
-  wire                when_PlluUnit_l517;
-  wire                when_PlluUnit_l517_1;
-  wire                when_PlluUnit_l517_2;
-  wire                when_PlluUnit_l517_3;
-  wire                when_PlluUnit_l517_4;
-  wire                when_PlluUnit_l517_5;
-  wire                when_PlluUnit_l517_6;
-  wire                when_PlluUnit_l517_7;
-  wire                when_PlluUnit_l517_8;
-  wire                when_PlluUnit_l517_9;
-  wire                when_PlluUnit_l517_10;
-  wire                when_PlluUnit_l517_11;
-  wire                when_PlluUnit_l517_12;
-  wire                when_PlluUnit_l517_13;
-  wire                when_PlluUnit_l517_14;
-  wire                when_PlluUnit_l517_15;
-  wire                when_PlluUnit_l562;
-  wire                when_PlluUnit_l562_1;
-  wire                when_PlluUnit_l562_2;
-  wire                when_PlluUnit_l562_3;
-  wire                when_PlluUnit_l562_4;
-  wire                when_PlluUnit_l562_5;
-  wire                when_PlluUnit_l562_6;
-  wire                when_PlluUnit_l562_7;
+  wire                when_PlluUnit_l518;
+  wire                when_PlluUnit_l518_1;
+  wire                when_PlluUnit_l518_2;
+  wire                when_PlluUnit_l518_3;
+  wire                when_PlluUnit_l518_4;
+  wire                when_PlluUnit_l518_5;
+  wire                when_PlluUnit_l518_6;
+  wire                when_PlluUnit_l518_7;
+  wire                when_PlluUnit_l518_8;
+  wire                when_PlluUnit_l518_9;
+  wire                when_PlluUnit_l518_10;
+  wire                when_PlluUnit_l518_11;
+  wire                when_PlluUnit_l518_12;
+  wire                when_PlluUnit_l518_13;
+  wire                when_PlluUnit_l518_14;
+  wire                when_PlluUnit_l518_15;
+  wire                when_PlluUnit_l563;
+  wire                when_PlluUnit_l563_1;
+  wire                when_PlluUnit_l563_2;
+  wire                when_PlluUnit_l563_3;
+  wire                when_PlluUnit_l563_4;
+  wire                when_PlluUnit_l563_5;
+  wire                when_PlluUnit_l563_6;
+  wire                when_PlluUnit_l563_7;
 
   assign _zz_macAddrMux = (seq_io_mac_weightAddr + 16'h0010);
   assign _zz_dbgRdData = seq_io_debugPc;
@@ -23787,6 +23792,7 @@ module PlluUnit_2 (
     .io_scale_load             (seq_io_mac_scaleLoad          ), //i
     .io_kCount                 (seq_io_mac_kCount[13:0]       ), //i
     .io_weightWr               (1'b0                          ), //i
+    .io_weightWrToShadow       (1'b0                          ), //i
     .io_done                   (macArray_io_done              ), //o
     .io_busy                   (macArray_io_busy              ), //o
     .io_result_raw             (macArray_io_result_raw[255:0] ), //o
@@ -23972,16 +23978,16 @@ module PlluUnit_2 (
     end
   end
 
-  assign when_PlluUnit_l170 = (macGrantPrev && (slotPrev == 3'b001));
-  assign when_PlluUnit_l173 = (macGrantPrev && (slotPrev == 3'b010));
+  assign when_PlluUnit_l171 = (macGrantPrev && (slotPrev == 3'b001));
+  assign when_PlluUnit_l174 = (macGrantPrev && (slotPrev == 3'b010));
   assign macArray_io_weights = {weightHigh,weightLow};
   assign l1Sram_8_io_macRdReq = (seq_io_mac_start || macArray_io_busy);
-  assign when_PlluUnit_l187 = (l1Sram_8_io_slotCounter == 3'b001);
+  assign when_PlluUnit_l188 = (l1Sram_8_io_slotCounter == 3'b001);
   always @(*) begin
-    if(when_PlluUnit_l187) begin
+    if(when_PlluUnit_l188) begin
       macAddrMux = seq_io_mac_weightAddr[14:0];
     end else begin
-      if(when_PlluUnit_l189) begin
+      if(when_PlluUnit_l190) begin
         macAddrMux = _zz_macAddrMux[14:0];
       end else begin
         macAddrMux = seq_io_mac_inputAddr[14:0];
@@ -23989,7 +23995,7 @@ module PlluUnit_2 (
     end
   end
 
-  assign when_PlluUnit_l189 = (l1Sram_8_io_slotCounter == 3'b010);
+  assign when_PlluUnit_l190 = (l1Sram_8_io_slotCounter == 3'b010);
   assign lutUnit_8_io_load_en = (seq_io_lut_load || seq_io_config_setLut);
   assign lutUnit_8_io_exec_in = fbLutIn[15 : 0];
   assign lutUnit_8_io_load_addr = seq_io_lut_loadAddr[7 : 0];
@@ -24045,28 +24051,28 @@ module PlluUnit_2 (
   always @(*) begin
     msgInterface_8_io_route_wr = seq_io_config_configMsg;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l562) begin
+      if(when_PlluUnit_l563) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_1) begin
+      if(when_PlluUnit_l563_1) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_2) begin
+      if(when_PlluUnit_l563_2) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_3) begin
+      if(when_PlluUnit_l563_3) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_4) begin
+      if(when_PlluUnit_l563_4) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_5) begin
+      if(when_PlluUnit_l563_5) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_6) begin
+      if(when_PlluUnit_l563_6) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_7) begin
+      if(when_PlluUnit_l563_7) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
     end
@@ -24075,28 +24081,28 @@ module PlluUnit_2 (
   always @(*) begin
     msgInterface_8_io_route_entry = seq_io_config_msgEntry;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l562) begin
+      if(when_PlluUnit_l563) begin
         msgInterface_8_io_route_entry = 3'b000;
       end
-      if(when_PlluUnit_l562_1) begin
+      if(when_PlluUnit_l563_1) begin
         msgInterface_8_io_route_entry = 3'b001;
       end
-      if(when_PlluUnit_l562_2) begin
+      if(when_PlluUnit_l563_2) begin
         msgInterface_8_io_route_entry = 3'b010;
       end
-      if(when_PlluUnit_l562_3) begin
+      if(when_PlluUnit_l563_3) begin
         msgInterface_8_io_route_entry = 3'b011;
       end
-      if(when_PlluUnit_l562_4) begin
+      if(when_PlluUnit_l563_4) begin
         msgInterface_8_io_route_entry = 3'b100;
       end
-      if(when_PlluUnit_l562_5) begin
+      if(when_PlluUnit_l563_5) begin
         msgInterface_8_io_route_entry = 3'b101;
       end
-      if(when_PlluUnit_l562_6) begin
+      if(when_PlluUnit_l563_6) begin
         msgInterface_8_io_route_entry = 3'b110;
       end
-      if(when_PlluUnit_l562_7) begin
+      if(when_PlluUnit_l563_7) begin
         msgInterface_8_io_route_entry = 3'b111;
       end
     end
@@ -24105,28 +24111,28 @@ module PlluUnit_2 (
   always @(*) begin
     msgInterface_8_io_route_config = seq_io_config_msgConfig;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l562) begin
+      if(when_PlluUnit_l563) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_1) begin
+      if(when_PlluUnit_l563_1) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_2) begin
+      if(when_PlluUnit_l563_2) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_3) begin
+      if(when_PlluUnit_l563_3) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_4) begin
+      if(when_PlluUnit_l563_4) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_5) begin
+      if(when_PlluUnit_l563_5) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_6) begin
+      if(when_PlluUnit_l563_6) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_7) begin
+      if(when_PlluUnit_l563_7) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
     end
@@ -24141,11 +24147,11 @@ module PlluUnit_2 (
     computeDoneBits[3] = reduceUnit_8_io_done;
   end
 
-  assign when_PlluUnit_l408 = (! seq_io_halted);
-  assign when_PlluUnit_l418 = (((seq_io_stallType == 3'b001) || (seq_io_stallType == 3'b010)) || (seq_io_stallType == 3'b101));
-  assign when_PlluUnit_l421 = (seq_io_stallType == 3'b011);
-  assign when_PlluUnit_l424 = (seq_io_stallType == 3'b100);
-  assign when_PlluUnit_l427 = ((! seq_io_halted) && (! seq_io_stalled));
+  assign when_PlluUnit_l409 = (! seq_io_halted);
+  assign when_PlluUnit_l419 = (((seq_io_stallType == 3'b001) || (seq_io_stallType == 3'b010)) || (seq_io_stallType == 3'b101));
+  assign when_PlluUnit_l422 = (seq_io_stallType == 3'b011);
+  assign when_PlluUnit_l425 = (seq_io_stallType == 3'b100);
+  assign when_PlluUnit_l428 = ((! seq_io_halted) && (! seq_io_stalled));
   always @(*) begin
     dbgRdData = 32'h0;
     case(io_debugAddr)
@@ -24201,81 +24207,81 @@ module PlluUnit_2 (
       default : begin
       end
     endcase
-    if(when_PlluUnit_l517) begin
+    if(when_PlluUnit_l518) begin
       dbgRdData = {16'd0, _zz_dbgRdData_2};
     end
-    if(when_PlluUnit_l517_1) begin
+    if(when_PlluUnit_l518_1) begin
       dbgRdData = {16'd0, _zz_dbgRdData_3};
     end
-    if(when_PlluUnit_l517_2) begin
+    if(when_PlluUnit_l518_2) begin
       dbgRdData = {16'd0, _zz_dbgRdData_4};
     end
-    if(when_PlluUnit_l517_3) begin
+    if(when_PlluUnit_l518_3) begin
       dbgRdData = {16'd0, _zz_dbgRdData_5};
     end
-    if(when_PlluUnit_l517_4) begin
+    if(when_PlluUnit_l518_4) begin
       dbgRdData = {16'd0, _zz_dbgRdData_6};
     end
-    if(when_PlluUnit_l517_5) begin
+    if(when_PlluUnit_l518_5) begin
       dbgRdData = {16'd0, _zz_dbgRdData_7};
     end
-    if(when_PlluUnit_l517_6) begin
+    if(when_PlluUnit_l518_6) begin
       dbgRdData = {16'd0, _zz_dbgRdData_8};
     end
-    if(when_PlluUnit_l517_7) begin
+    if(when_PlluUnit_l518_7) begin
       dbgRdData = {16'd0, _zz_dbgRdData_9};
     end
-    if(when_PlluUnit_l517_8) begin
+    if(when_PlluUnit_l518_8) begin
       dbgRdData = {16'd0, _zz_dbgRdData_10};
     end
-    if(when_PlluUnit_l517_9) begin
+    if(when_PlluUnit_l518_9) begin
       dbgRdData = {16'd0, _zz_dbgRdData_11};
     end
-    if(when_PlluUnit_l517_10) begin
+    if(when_PlluUnit_l518_10) begin
       dbgRdData = {16'd0, _zz_dbgRdData_12};
     end
-    if(when_PlluUnit_l517_11) begin
+    if(when_PlluUnit_l518_11) begin
       dbgRdData = {16'd0, _zz_dbgRdData_13};
     end
-    if(when_PlluUnit_l517_12) begin
+    if(when_PlluUnit_l518_12) begin
       dbgRdData = {16'd0, _zz_dbgRdData_14};
     end
-    if(when_PlluUnit_l517_13) begin
+    if(when_PlluUnit_l518_13) begin
       dbgRdData = {16'd0, _zz_dbgRdData_15};
     end
-    if(when_PlluUnit_l517_14) begin
+    if(when_PlluUnit_l518_14) begin
       dbgRdData = {16'd0, _zz_dbgRdData_16};
     end
-    if(when_PlluUnit_l517_15) begin
+    if(when_PlluUnit_l518_15) begin
       dbgRdData = {16'd0, _zz_dbgRdData_17};
     end
   end
 
-  assign when_PlluUnit_l517 = (io_debugAddr == 8'h10);
-  assign when_PlluUnit_l517_1 = (io_debugAddr == 8'h12);
-  assign when_PlluUnit_l517_2 = (io_debugAddr == 8'h14);
-  assign when_PlluUnit_l517_3 = (io_debugAddr == 8'h16);
-  assign when_PlluUnit_l517_4 = (io_debugAddr == 8'h18);
-  assign when_PlluUnit_l517_5 = (io_debugAddr == 8'h1a);
-  assign when_PlluUnit_l517_6 = (io_debugAddr == 8'h1c);
-  assign when_PlluUnit_l517_7 = (io_debugAddr == 8'h1e);
-  assign when_PlluUnit_l517_8 = (io_debugAddr == 8'h20);
-  assign when_PlluUnit_l517_9 = (io_debugAddr == 8'h22);
-  assign when_PlluUnit_l517_10 = (io_debugAddr == 8'h24);
-  assign when_PlluUnit_l517_11 = (io_debugAddr == 8'h26);
-  assign when_PlluUnit_l517_12 = (io_debugAddr == 8'h28);
-  assign when_PlluUnit_l517_13 = (io_debugAddr == 8'h2a);
-  assign when_PlluUnit_l517_14 = (io_debugAddr == 8'h2c);
-  assign when_PlluUnit_l517_15 = (io_debugAddr == 8'h2e);
+  assign when_PlluUnit_l518 = (io_debugAddr == 8'h10);
+  assign when_PlluUnit_l518_1 = (io_debugAddr == 8'h12);
+  assign when_PlluUnit_l518_2 = (io_debugAddr == 8'h14);
+  assign when_PlluUnit_l518_3 = (io_debugAddr == 8'h16);
+  assign when_PlluUnit_l518_4 = (io_debugAddr == 8'h18);
+  assign when_PlluUnit_l518_5 = (io_debugAddr == 8'h1a);
+  assign when_PlluUnit_l518_6 = (io_debugAddr == 8'h1c);
+  assign when_PlluUnit_l518_7 = (io_debugAddr == 8'h1e);
+  assign when_PlluUnit_l518_8 = (io_debugAddr == 8'h20);
+  assign when_PlluUnit_l518_9 = (io_debugAddr == 8'h22);
+  assign when_PlluUnit_l518_10 = (io_debugAddr == 8'h24);
+  assign when_PlluUnit_l518_11 = (io_debugAddr == 8'h26);
+  assign when_PlluUnit_l518_12 = (io_debugAddr == 8'h28);
+  assign when_PlluUnit_l518_13 = (io_debugAddr == 8'h2a);
+  assign when_PlluUnit_l518_14 = (io_debugAddr == 8'h2c);
+  assign when_PlluUnit_l518_15 = (io_debugAddr == 8'h2e);
   assign io_debugRdData = dbgRdData;
-  assign when_PlluUnit_l562 = (io_debugAddr == 8'h90);
-  assign when_PlluUnit_l562_1 = (io_debugAddr == 8'h92);
-  assign when_PlluUnit_l562_2 = (io_debugAddr == 8'h94);
-  assign when_PlluUnit_l562_3 = (io_debugAddr == 8'h96);
-  assign when_PlluUnit_l562_4 = (io_debugAddr == 8'h98);
-  assign when_PlluUnit_l562_5 = (io_debugAddr == 8'h9a);
-  assign when_PlluUnit_l562_6 = (io_debugAddr == 8'h9c);
-  assign when_PlluUnit_l562_7 = (io_debugAddr == 8'h9e);
+  assign when_PlluUnit_l563 = (io_debugAddr == 8'h90);
+  assign when_PlluUnit_l563_1 = (io_debugAddr == 8'h92);
+  assign when_PlluUnit_l563_2 = (io_debugAddr == 8'h94);
+  assign when_PlluUnit_l563_3 = (io_debugAddr == 8'h96);
+  assign when_PlluUnit_l563_4 = (io_debugAddr == 8'h98);
+  assign when_PlluUnit_l563_5 = (io_debugAddr == 8'h9a);
+  assign when_PlluUnit_l563_6 = (io_debugAddr == 8'h9c);
+  assign when_PlluUnit_l563_7 = (io_debugAddr == 8'h9e);
   assign io_busy = (! seq_io_halted);
   assign io_halted = seq_io_halted;
   assign io_error = errorReg;
@@ -24311,10 +24317,10 @@ module PlluUnit_2 (
       fbReduceIn <= feedbackMux_8_io_reduce_in;
       slotPrev <= l1Sram_8_io_slotCounter;
       macGrantPrev <= l1Sram_8_io_macGrant;
-      if(when_PlluUnit_l170) begin
+      if(when_PlluUnit_l171) begin
         weightLow <= l1Sram_8_io_macRdData;
       end
-      if(when_PlluUnit_l173) begin
+      if(when_PlluUnit_l174) begin
         weightHigh <= l1Sram_8_io_macRdData;
       end
       if(seq_io_config_setLut) begin
@@ -24325,22 +24331,22 @@ module PlluUnit_2 (
       if(seq_io_config_setRoute) begin
         feedbackConfig <= seq_io_config_routeVal;
       end
-      if(when_PlluUnit_l408) begin
+      if(when_PlluUnit_l409) begin
         ctrCycles <= (ctrCycles + 32'h00000001);
       end
       if(macArray_io_busy) begin
         ctrMac <= (ctrMac + 32'h00000001);
       end
-      if(when_PlluUnit_l418) begin
+      if(when_PlluUnit_l419) begin
         ctrStallDma <= (ctrStallDma + 32'h00000001);
       end
-      if(when_PlluUnit_l421) begin
+      if(when_PlluUnit_l422) begin
         ctrStallMsg <= (ctrStallMsg + 32'h00000001);
       end
-      if(when_PlluUnit_l424) begin
+      if(when_PlluUnit_l425) begin
         ctrStallBar <= (ctrStallBar + 32'h00000001);
       end
-      if(when_PlluUnit_l427) begin
+      if(when_PlluUnit_l428) begin
         ctrAlive <= (ctrAlive + 32'h00000001);
       end
       if(seq_io_errorIllegalInst) begin
@@ -24654,46 +24660,46 @@ module PlluUnit_1 (
   reg        [127:0]  weightHigh;
   reg        [2:0]    slotPrev;
   reg                 macGrantPrev;
-  wire                when_PlluUnit_l170;
-  wire                when_PlluUnit_l173;
+  wire                when_PlluUnit_l171;
+  wire                when_PlluUnit_l174;
   reg        [14:0]   macAddrMux;
-  wire                when_PlluUnit_l187;
-  wire                when_PlluUnit_l189;
+  wire                when_PlluUnit_l188;
+  wire                when_PlluUnit_l190;
   reg        [15:0]   lutRangeMin;
   reg        [15:0]   lutRangeMax;
   reg        [15:0]   lutRangeInv;
   reg        [7:0]    feedbackConfig;
   reg        [3:0]    computeDoneBits;
-  wire                when_PlluUnit_l408;
-  wire                when_PlluUnit_l418;
-  wire                when_PlluUnit_l421;
-  wire                when_PlluUnit_l424;
-  wire                when_PlluUnit_l427;
+  wire                when_PlluUnit_l409;
+  wire                when_PlluUnit_l419;
+  wire                when_PlluUnit_l422;
+  wire                when_PlluUnit_l425;
+  wire                when_PlluUnit_l428;
   reg        [31:0]   dbgRdData;
-  wire                when_PlluUnit_l517;
-  wire                when_PlluUnit_l517_1;
-  wire                when_PlluUnit_l517_2;
-  wire                when_PlluUnit_l517_3;
-  wire                when_PlluUnit_l517_4;
-  wire                when_PlluUnit_l517_5;
-  wire                when_PlluUnit_l517_6;
-  wire                when_PlluUnit_l517_7;
-  wire                when_PlluUnit_l517_8;
-  wire                when_PlluUnit_l517_9;
-  wire                when_PlluUnit_l517_10;
-  wire                when_PlluUnit_l517_11;
-  wire                when_PlluUnit_l517_12;
-  wire                when_PlluUnit_l517_13;
-  wire                when_PlluUnit_l517_14;
-  wire                when_PlluUnit_l517_15;
-  wire                when_PlluUnit_l562;
-  wire                when_PlluUnit_l562_1;
-  wire                when_PlluUnit_l562_2;
-  wire                when_PlluUnit_l562_3;
-  wire                when_PlluUnit_l562_4;
-  wire                when_PlluUnit_l562_5;
-  wire                when_PlluUnit_l562_6;
-  wire                when_PlluUnit_l562_7;
+  wire                when_PlluUnit_l518;
+  wire                when_PlluUnit_l518_1;
+  wire                when_PlluUnit_l518_2;
+  wire                when_PlluUnit_l518_3;
+  wire                when_PlluUnit_l518_4;
+  wire                when_PlluUnit_l518_5;
+  wire                when_PlluUnit_l518_6;
+  wire                when_PlluUnit_l518_7;
+  wire                when_PlluUnit_l518_8;
+  wire                when_PlluUnit_l518_9;
+  wire                when_PlluUnit_l518_10;
+  wire                when_PlluUnit_l518_11;
+  wire                when_PlluUnit_l518_12;
+  wire                when_PlluUnit_l518_13;
+  wire                when_PlluUnit_l518_14;
+  wire                when_PlluUnit_l518_15;
+  wire                when_PlluUnit_l563;
+  wire                when_PlluUnit_l563_1;
+  wire                when_PlluUnit_l563_2;
+  wire                when_PlluUnit_l563_3;
+  wire                when_PlluUnit_l563_4;
+  wire                when_PlluUnit_l563_5;
+  wire                when_PlluUnit_l563_6;
+  wire                when_PlluUnit_l563_7;
 
   assign _zz_macAddrMux = (seq_io_mac_weightAddr + 16'h0010);
   assign _zz_dbgRdData = seq_io_debugPc;
@@ -24856,6 +24862,7 @@ module PlluUnit_1 (
     .io_scale_load             (seq_io_mac_scaleLoad          ), //i
     .io_kCount                 (seq_io_mac_kCount[13:0]       ), //i
     .io_weightWr               (1'b0                          ), //i
+    .io_weightWrToShadow       (1'b0                          ), //i
     .io_done                   (macArray_io_done              ), //o
     .io_busy                   (macArray_io_busy              ), //o
     .io_result_raw             (macArray_io_result_raw[255:0] ), //o
@@ -25041,16 +25048,16 @@ module PlluUnit_1 (
     end
   end
 
-  assign when_PlluUnit_l170 = (macGrantPrev && (slotPrev == 3'b001));
-  assign when_PlluUnit_l173 = (macGrantPrev && (slotPrev == 3'b010));
+  assign when_PlluUnit_l171 = (macGrantPrev && (slotPrev == 3'b001));
+  assign when_PlluUnit_l174 = (macGrantPrev && (slotPrev == 3'b010));
   assign macArray_io_weights = {weightHigh,weightLow};
   assign l1Sram_8_io_macRdReq = (seq_io_mac_start || macArray_io_busy);
-  assign when_PlluUnit_l187 = (l1Sram_8_io_slotCounter == 3'b001);
+  assign when_PlluUnit_l188 = (l1Sram_8_io_slotCounter == 3'b001);
   always @(*) begin
-    if(when_PlluUnit_l187) begin
+    if(when_PlluUnit_l188) begin
       macAddrMux = seq_io_mac_weightAddr[14:0];
     end else begin
-      if(when_PlluUnit_l189) begin
+      if(when_PlluUnit_l190) begin
         macAddrMux = _zz_macAddrMux[14:0];
       end else begin
         macAddrMux = seq_io_mac_inputAddr[14:0];
@@ -25058,7 +25065,7 @@ module PlluUnit_1 (
     end
   end
 
-  assign when_PlluUnit_l189 = (l1Sram_8_io_slotCounter == 3'b010);
+  assign when_PlluUnit_l190 = (l1Sram_8_io_slotCounter == 3'b010);
   assign lutUnit_8_io_load_en = (seq_io_lut_load || seq_io_config_setLut);
   assign lutUnit_8_io_exec_in = fbLutIn[15 : 0];
   assign lutUnit_8_io_load_addr = seq_io_lut_loadAddr[7 : 0];
@@ -25114,28 +25121,28 @@ module PlluUnit_1 (
   always @(*) begin
     msgInterface_8_io_route_wr = seq_io_config_configMsg;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l562) begin
+      if(when_PlluUnit_l563) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_1) begin
+      if(when_PlluUnit_l563_1) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_2) begin
+      if(when_PlluUnit_l563_2) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_3) begin
+      if(when_PlluUnit_l563_3) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_4) begin
+      if(when_PlluUnit_l563_4) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_5) begin
+      if(when_PlluUnit_l563_5) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_6) begin
+      if(when_PlluUnit_l563_6) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_7) begin
+      if(when_PlluUnit_l563_7) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
     end
@@ -25144,28 +25151,28 @@ module PlluUnit_1 (
   always @(*) begin
     msgInterface_8_io_route_entry = seq_io_config_msgEntry;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l562) begin
+      if(when_PlluUnit_l563) begin
         msgInterface_8_io_route_entry = 3'b000;
       end
-      if(when_PlluUnit_l562_1) begin
+      if(when_PlluUnit_l563_1) begin
         msgInterface_8_io_route_entry = 3'b001;
       end
-      if(when_PlluUnit_l562_2) begin
+      if(when_PlluUnit_l563_2) begin
         msgInterface_8_io_route_entry = 3'b010;
       end
-      if(when_PlluUnit_l562_3) begin
+      if(when_PlluUnit_l563_3) begin
         msgInterface_8_io_route_entry = 3'b011;
       end
-      if(when_PlluUnit_l562_4) begin
+      if(when_PlluUnit_l563_4) begin
         msgInterface_8_io_route_entry = 3'b100;
       end
-      if(when_PlluUnit_l562_5) begin
+      if(when_PlluUnit_l563_5) begin
         msgInterface_8_io_route_entry = 3'b101;
       end
-      if(when_PlluUnit_l562_6) begin
+      if(when_PlluUnit_l563_6) begin
         msgInterface_8_io_route_entry = 3'b110;
       end
-      if(when_PlluUnit_l562_7) begin
+      if(when_PlluUnit_l563_7) begin
         msgInterface_8_io_route_entry = 3'b111;
       end
     end
@@ -25174,28 +25181,28 @@ module PlluUnit_1 (
   always @(*) begin
     msgInterface_8_io_route_config = seq_io_config_msgConfig;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l562) begin
+      if(when_PlluUnit_l563) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_1) begin
+      if(when_PlluUnit_l563_1) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_2) begin
+      if(when_PlluUnit_l563_2) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_3) begin
+      if(when_PlluUnit_l563_3) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_4) begin
+      if(when_PlluUnit_l563_4) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_5) begin
+      if(when_PlluUnit_l563_5) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_6) begin
+      if(when_PlluUnit_l563_6) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_7) begin
+      if(when_PlluUnit_l563_7) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
     end
@@ -25210,11 +25217,11 @@ module PlluUnit_1 (
     computeDoneBits[3] = reduceUnit_8_io_done;
   end
 
-  assign when_PlluUnit_l408 = (! seq_io_halted);
-  assign when_PlluUnit_l418 = (((seq_io_stallType == 3'b001) || (seq_io_stallType == 3'b010)) || (seq_io_stallType == 3'b101));
-  assign when_PlluUnit_l421 = (seq_io_stallType == 3'b011);
-  assign when_PlluUnit_l424 = (seq_io_stallType == 3'b100);
-  assign when_PlluUnit_l427 = ((! seq_io_halted) && (! seq_io_stalled));
+  assign when_PlluUnit_l409 = (! seq_io_halted);
+  assign when_PlluUnit_l419 = (((seq_io_stallType == 3'b001) || (seq_io_stallType == 3'b010)) || (seq_io_stallType == 3'b101));
+  assign when_PlluUnit_l422 = (seq_io_stallType == 3'b011);
+  assign when_PlluUnit_l425 = (seq_io_stallType == 3'b100);
+  assign when_PlluUnit_l428 = ((! seq_io_halted) && (! seq_io_stalled));
   always @(*) begin
     dbgRdData = 32'h0;
     case(io_debugAddr)
@@ -25270,81 +25277,81 @@ module PlluUnit_1 (
       default : begin
       end
     endcase
-    if(when_PlluUnit_l517) begin
+    if(when_PlluUnit_l518) begin
       dbgRdData = {16'd0, _zz_dbgRdData_2};
     end
-    if(when_PlluUnit_l517_1) begin
+    if(when_PlluUnit_l518_1) begin
       dbgRdData = {16'd0, _zz_dbgRdData_3};
     end
-    if(when_PlluUnit_l517_2) begin
+    if(when_PlluUnit_l518_2) begin
       dbgRdData = {16'd0, _zz_dbgRdData_4};
     end
-    if(when_PlluUnit_l517_3) begin
+    if(when_PlluUnit_l518_3) begin
       dbgRdData = {16'd0, _zz_dbgRdData_5};
     end
-    if(when_PlluUnit_l517_4) begin
+    if(when_PlluUnit_l518_4) begin
       dbgRdData = {16'd0, _zz_dbgRdData_6};
     end
-    if(when_PlluUnit_l517_5) begin
+    if(when_PlluUnit_l518_5) begin
       dbgRdData = {16'd0, _zz_dbgRdData_7};
     end
-    if(when_PlluUnit_l517_6) begin
+    if(when_PlluUnit_l518_6) begin
       dbgRdData = {16'd0, _zz_dbgRdData_8};
     end
-    if(when_PlluUnit_l517_7) begin
+    if(when_PlluUnit_l518_7) begin
       dbgRdData = {16'd0, _zz_dbgRdData_9};
     end
-    if(when_PlluUnit_l517_8) begin
+    if(when_PlluUnit_l518_8) begin
       dbgRdData = {16'd0, _zz_dbgRdData_10};
     end
-    if(when_PlluUnit_l517_9) begin
+    if(when_PlluUnit_l518_9) begin
       dbgRdData = {16'd0, _zz_dbgRdData_11};
     end
-    if(when_PlluUnit_l517_10) begin
+    if(when_PlluUnit_l518_10) begin
       dbgRdData = {16'd0, _zz_dbgRdData_12};
     end
-    if(when_PlluUnit_l517_11) begin
+    if(when_PlluUnit_l518_11) begin
       dbgRdData = {16'd0, _zz_dbgRdData_13};
     end
-    if(when_PlluUnit_l517_12) begin
+    if(when_PlluUnit_l518_12) begin
       dbgRdData = {16'd0, _zz_dbgRdData_14};
     end
-    if(when_PlluUnit_l517_13) begin
+    if(when_PlluUnit_l518_13) begin
       dbgRdData = {16'd0, _zz_dbgRdData_15};
     end
-    if(when_PlluUnit_l517_14) begin
+    if(when_PlluUnit_l518_14) begin
       dbgRdData = {16'd0, _zz_dbgRdData_16};
     end
-    if(when_PlluUnit_l517_15) begin
+    if(when_PlluUnit_l518_15) begin
       dbgRdData = {16'd0, _zz_dbgRdData_17};
     end
   end
 
-  assign when_PlluUnit_l517 = (io_debugAddr == 8'h10);
-  assign when_PlluUnit_l517_1 = (io_debugAddr == 8'h12);
-  assign when_PlluUnit_l517_2 = (io_debugAddr == 8'h14);
-  assign when_PlluUnit_l517_3 = (io_debugAddr == 8'h16);
-  assign when_PlluUnit_l517_4 = (io_debugAddr == 8'h18);
-  assign when_PlluUnit_l517_5 = (io_debugAddr == 8'h1a);
-  assign when_PlluUnit_l517_6 = (io_debugAddr == 8'h1c);
-  assign when_PlluUnit_l517_7 = (io_debugAddr == 8'h1e);
-  assign when_PlluUnit_l517_8 = (io_debugAddr == 8'h20);
-  assign when_PlluUnit_l517_9 = (io_debugAddr == 8'h22);
-  assign when_PlluUnit_l517_10 = (io_debugAddr == 8'h24);
-  assign when_PlluUnit_l517_11 = (io_debugAddr == 8'h26);
-  assign when_PlluUnit_l517_12 = (io_debugAddr == 8'h28);
-  assign when_PlluUnit_l517_13 = (io_debugAddr == 8'h2a);
-  assign when_PlluUnit_l517_14 = (io_debugAddr == 8'h2c);
-  assign when_PlluUnit_l517_15 = (io_debugAddr == 8'h2e);
+  assign when_PlluUnit_l518 = (io_debugAddr == 8'h10);
+  assign when_PlluUnit_l518_1 = (io_debugAddr == 8'h12);
+  assign when_PlluUnit_l518_2 = (io_debugAddr == 8'h14);
+  assign when_PlluUnit_l518_3 = (io_debugAddr == 8'h16);
+  assign when_PlluUnit_l518_4 = (io_debugAddr == 8'h18);
+  assign when_PlluUnit_l518_5 = (io_debugAddr == 8'h1a);
+  assign when_PlluUnit_l518_6 = (io_debugAddr == 8'h1c);
+  assign when_PlluUnit_l518_7 = (io_debugAddr == 8'h1e);
+  assign when_PlluUnit_l518_8 = (io_debugAddr == 8'h20);
+  assign when_PlluUnit_l518_9 = (io_debugAddr == 8'h22);
+  assign when_PlluUnit_l518_10 = (io_debugAddr == 8'h24);
+  assign when_PlluUnit_l518_11 = (io_debugAddr == 8'h26);
+  assign when_PlluUnit_l518_12 = (io_debugAddr == 8'h28);
+  assign when_PlluUnit_l518_13 = (io_debugAddr == 8'h2a);
+  assign when_PlluUnit_l518_14 = (io_debugAddr == 8'h2c);
+  assign when_PlluUnit_l518_15 = (io_debugAddr == 8'h2e);
   assign io_debugRdData = dbgRdData;
-  assign when_PlluUnit_l562 = (io_debugAddr == 8'h90);
-  assign when_PlluUnit_l562_1 = (io_debugAddr == 8'h92);
-  assign when_PlluUnit_l562_2 = (io_debugAddr == 8'h94);
-  assign when_PlluUnit_l562_3 = (io_debugAddr == 8'h96);
-  assign when_PlluUnit_l562_4 = (io_debugAddr == 8'h98);
-  assign when_PlluUnit_l562_5 = (io_debugAddr == 8'h9a);
-  assign when_PlluUnit_l562_6 = (io_debugAddr == 8'h9c);
-  assign when_PlluUnit_l562_7 = (io_debugAddr == 8'h9e);
+  assign when_PlluUnit_l563 = (io_debugAddr == 8'h90);
+  assign when_PlluUnit_l563_1 = (io_debugAddr == 8'h92);
+  assign when_PlluUnit_l563_2 = (io_debugAddr == 8'h94);
+  assign when_PlluUnit_l563_3 = (io_debugAddr == 8'h96);
+  assign when_PlluUnit_l563_4 = (io_debugAddr == 8'h98);
+  assign when_PlluUnit_l563_5 = (io_debugAddr == 8'h9a);
+  assign when_PlluUnit_l563_6 = (io_debugAddr == 8'h9c);
+  assign when_PlluUnit_l563_7 = (io_debugAddr == 8'h9e);
   assign io_busy = (! seq_io_halted);
   assign io_halted = seq_io_halted;
   assign io_error = errorReg;
@@ -25380,10 +25387,10 @@ module PlluUnit_1 (
       fbReduceIn <= feedbackMux_8_io_reduce_in;
       slotPrev <= l1Sram_8_io_slotCounter;
       macGrantPrev <= l1Sram_8_io_macGrant;
-      if(when_PlluUnit_l170) begin
+      if(when_PlluUnit_l171) begin
         weightLow <= l1Sram_8_io_macRdData;
       end
-      if(when_PlluUnit_l173) begin
+      if(when_PlluUnit_l174) begin
         weightHigh <= l1Sram_8_io_macRdData;
       end
       if(seq_io_config_setLut) begin
@@ -25394,22 +25401,22 @@ module PlluUnit_1 (
       if(seq_io_config_setRoute) begin
         feedbackConfig <= seq_io_config_routeVal;
       end
-      if(when_PlluUnit_l408) begin
+      if(when_PlluUnit_l409) begin
         ctrCycles <= (ctrCycles + 32'h00000001);
       end
       if(macArray_io_busy) begin
         ctrMac <= (ctrMac + 32'h00000001);
       end
-      if(when_PlluUnit_l418) begin
+      if(when_PlluUnit_l419) begin
         ctrStallDma <= (ctrStallDma + 32'h00000001);
       end
-      if(when_PlluUnit_l421) begin
+      if(when_PlluUnit_l422) begin
         ctrStallMsg <= (ctrStallMsg + 32'h00000001);
       end
-      if(when_PlluUnit_l424) begin
+      if(when_PlluUnit_l425) begin
         ctrStallBar <= (ctrStallBar + 32'h00000001);
       end
-      if(when_PlluUnit_l427) begin
+      if(when_PlluUnit_l428) begin
         ctrAlive <= (ctrAlive + 32'h00000001);
       end
       if(seq_io_errorIllegalInst) begin
@@ -25723,46 +25730,46 @@ module PlluUnit (
   reg        [127:0]  weightHigh;
   reg        [2:0]    slotPrev;
   reg                 macGrantPrev;
-  wire                when_PlluUnit_l170;
-  wire                when_PlluUnit_l173;
+  wire                when_PlluUnit_l171;
+  wire                when_PlluUnit_l174;
   reg        [14:0]   macAddrMux;
-  wire                when_PlluUnit_l187;
-  wire                when_PlluUnit_l189;
+  wire                when_PlluUnit_l188;
+  wire                when_PlluUnit_l190;
   reg        [15:0]   lutRangeMin;
   reg        [15:0]   lutRangeMax;
   reg        [15:0]   lutRangeInv;
   reg        [7:0]    feedbackConfig;
   reg        [3:0]    computeDoneBits;
-  wire                when_PlluUnit_l408;
-  wire                when_PlluUnit_l418;
-  wire                when_PlluUnit_l421;
-  wire                when_PlluUnit_l424;
-  wire                when_PlluUnit_l427;
+  wire                when_PlluUnit_l409;
+  wire                when_PlluUnit_l419;
+  wire                when_PlluUnit_l422;
+  wire                when_PlluUnit_l425;
+  wire                when_PlluUnit_l428;
   reg        [31:0]   dbgRdData;
-  wire                when_PlluUnit_l517;
-  wire                when_PlluUnit_l517_1;
-  wire                when_PlluUnit_l517_2;
-  wire                when_PlluUnit_l517_3;
-  wire                when_PlluUnit_l517_4;
-  wire                when_PlluUnit_l517_5;
-  wire                when_PlluUnit_l517_6;
-  wire                when_PlluUnit_l517_7;
-  wire                when_PlluUnit_l517_8;
-  wire                when_PlluUnit_l517_9;
-  wire                when_PlluUnit_l517_10;
-  wire                when_PlluUnit_l517_11;
-  wire                when_PlluUnit_l517_12;
-  wire                when_PlluUnit_l517_13;
-  wire                when_PlluUnit_l517_14;
-  wire                when_PlluUnit_l517_15;
-  wire                when_PlluUnit_l562;
-  wire                when_PlluUnit_l562_1;
-  wire                when_PlluUnit_l562_2;
-  wire                when_PlluUnit_l562_3;
-  wire                when_PlluUnit_l562_4;
-  wire                when_PlluUnit_l562_5;
-  wire                when_PlluUnit_l562_6;
-  wire                when_PlluUnit_l562_7;
+  wire                when_PlluUnit_l518;
+  wire                when_PlluUnit_l518_1;
+  wire                when_PlluUnit_l518_2;
+  wire                when_PlluUnit_l518_3;
+  wire                when_PlluUnit_l518_4;
+  wire                when_PlluUnit_l518_5;
+  wire                when_PlluUnit_l518_6;
+  wire                when_PlluUnit_l518_7;
+  wire                when_PlluUnit_l518_8;
+  wire                when_PlluUnit_l518_9;
+  wire                when_PlluUnit_l518_10;
+  wire                when_PlluUnit_l518_11;
+  wire                when_PlluUnit_l518_12;
+  wire                when_PlluUnit_l518_13;
+  wire                when_PlluUnit_l518_14;
+  wire                when_PlluUnit_l518_15;
+  wire                when_PlluUnit_l563;
+  wire                when_PlluUnit_l563_1;
+  wire                when_PlluUnit_l563_2;
+  wire                when_PlluUnit_l563_3;
+  wire                when_PlluUnit_l563_4;
+  wire                when_PlluUnit_l563_5;
+  wire                when_PlluUnit_l563_6;
+  wire                when_PlluUnit_l563_7;
 
   assign _zz_macAddrMux = (seq_io_mac_weightAddr + 16'h0010);
   assign _zz_dbgRdData = seq_io_debugPc;
@@ -25925,6 +25932,7 @@ module PlluUnit (
     .io_scale_load             (seq_io_mac_scaleLoad          ), //i
     .io_kCount                 (seq_io_mac_kCount[13:0]       ), //i
     .io_weightWr               (1'b0                          ), //i
+    .io_weightWrToShadow       (1'b0                          ), //i
     .io_done                   (macArray_io_done              ), //o
     .io_busy                   (macArray_io_busy              ), //o
     .io_result_raw             (macArray_io_result_raw[255:0] ), //o
@@ -26110,16 +26118,16 @@ module PlluUnit (
     end
   end
 
-  assign when_PlluUnit_l170 = (macGrantPrev && (slotPrev == 3'b001));
-  assign when_PlluUnit_l173 = (macGrantPrev && (slotPrev == 3'b010));
+  assign when_PlluUnit_l171 = (macGrantPrev && (slotPrev == 3'b001));
+  assign when_PlluUnit_l174 = (macGrantPrev && (slotPrev == 3'b010));
   assign macArray_io_weights = {weightHigh,weightLow};
   assign l1Sram_8_io_macRdReq = (seq_io_mac_start || macArray_io_busy);
-  assign when_PlluUnit_l187 = (l1Sram_8_io_slotCounter == 3'b001);
+  assign when_PlluUnit_l188 = (l1Sram_8_io_slotCounter == 3'b001);
   always @(*) begin
-    if(when_PlluUnit_l187) begin
+    if(when_PlluUnit_l188) begin
       macAddrMux = seq_io_mac_weightAddr[14:0];
     end else begin
-      if(when_PlluUnit_l189) begin
+      if(when_PlluUnit_l190) begin
         macAddrMux = _zz_macAddrMux[14:0];
       end else begin
         macAddrMux = seq_io_mac_inputAddr[14:0];
@@ -26127,7 +26135,7 @@ module PlluUnit (
     end
   end
 
-  assign when_PlluUnit_l189 = (l1Sram_8_io_slotCounter == 3'b010);
+  assign when_PlluUnit_l190 = (l1Sram_8_io_slotCounter == 3'b010);
   assign lutUnit_8_io_load_en = (seq_io_lut_load || seq_io_config_setLut);
   assign lutUnit_8_io_exec_in = fbLutIn[15 : 0];
   assign lutUnit_8_io_load_addr = seq_io_lut_loadAddr[7 : 0];
@@ -26183,28 +26191,28 @@ module PlluUnit (
   always @(*) begin
     msgInterface_8_io_route_wr = seq_io_config_configMsg;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l562) begin
+      if(when_PlluUnit_l563) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_1) begin
+      if(when_PlluUnit_l563_1) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_2) begin
+      if(when_PlluUnit_l563_2) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_3) begin
+      if(when_PlluUnit_l563_3) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_4) begin
+      if(when_PlluUnit_l563_4) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_5) begin
+      if(when_PlluUnit_l563_5) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_6) begin
+      if(when_PlluUnit_l563_6) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l562_7) begin
+      if(when_PlluUnit_l563_7) begin
         msgInterface_8_io_route_wr = 1'b1;
       end
     end
@@ -26213,28 +26221,28 @@ module PlluUnit (
   always @(*) begin
     msgInterface_8_io_route_entry = seq_io_config_msgEntry;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l562) begin
+      if(when_PlluUnit_l563) begin
         msgInterface_8_io_route_entry = 3'b000;
       end
-      if(when_PlluUnit_l562_1) begin
+      if(when_PlluUnit_l563_1) begin
         msgInterface_8_io_route_entry = 3'b001;
       end
-      if(when_PlluUnit_l562_2) begin
+      if(when_PlluUnit_l563_2) begin
         msgInterface_8_io_route_entry = 3'b010;
       end
-      if(when_PlluUnit_l562_3) begin
+      if(when_PlluUnit_l563_3) begin
         msgInterface_8_io_route_entry = 3'b011;
       end
-      if(when_PlluUnit_l562_4) begin
+      if(when_PlluUnit_l563_4) begin
         msgInterface_8_io_route_entry = 3'b100;
       end
-      if(when_PlluUnit_l562_5) begin
+      if(when_PlluUnit_l563_5) begin
         msgInterface_8_io_route_entry = 3'b101;
       end
-      if(when_PlluUnit_l562_6) begin
+      if(when_PlluUnit_l563_6) begin
         msgInterface_8_io_route_entry = 3'b110;
       end
-      if(when_PlluUnit_l562_7) begin
+      if(when_PlluUnit_l563_7) begin
         msgInterface_8_io_route_entry = 3'b111;
       end
     end
@@ -26243,28 +26251,28 @@ module PlluUnit (
   always @(*) begin
     msgInterface_8_io_route_config = seq_io_config_msgConfig;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l562) begin
+      if(when_PlluUnit_l563) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_1) begin
+      if(when_PlluUnit_l563_1) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_2) begin
+      if(when_PlluUnit_l563_2) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_3) begin
+      if(when_PlluUnit_l563_3) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_4) begin
+      if(when_PlluUnit_l563_4) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_5) begin
+      if(when_PlluUnit_l563_5) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_6) begin
+      if(when_PlluUnit_l563_6) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l562_7) begin
+      if(when_PlluUnit_l563_7) begin
         msgInterface_8_io_route_config = io_debugWrData[15 : 0];
       end
     end
@@ -26279,11 +26287,11 @@ module PlluUnit (
     computeDoneBits[3] = reduceUnit_8_io_done;
   end
 
-  assign when_PlluUnit_l408 = (! seq_io_halted);
-  assign when_PlluUnit_l418 = (((seq_io_stallType == 3'b001) || (seq_io_stallType == 3'b010)) || (seq_io_stallType == 3'b101));
-  assign when_PlluUnit_l421 = (seq_io_stallType == 3'b011);
-  assign when_PlluUnit_l424 = (seq_io_stallType == 3'b100);
-  assign when_PlluUnit_l427 = ((! seq_io_halted) && (! seq_io_stalled));
+  assign when_PlluUnit_l409 = (! seq_io_halted);
+  assign when_PlluUnit_l419 = (((seq_io_stallType == 3'b001) || (seq_io_stallType == 3'b010)) || (seq_io_stallType == 3'b101));
+  assign when_PlluUnit_l422 = (seq_io_stallType == 3'b011);
+  assign when_PlluUnit_l425 = (seq_io_stallType == 3'b100);
+  assign when_PlluUnit_l428 = ((! seq_io_halted) && (! seq_io_stalled));
   always @(*) begin
     dbgRdData = 32'h0;
     case(io_debugAddr)
@@ -26339,81 +26347,81 @@ module PlluUnit (
       default : begin
       end
     endcase
-    if(when_PlluUnit_l517) begin
+    if(when_PlluUnit_l518) begin
       dbgRdData = {16'd0, _zz_dbgRdData_2};
     end
-    if(when_PlluUnit_l517_1) begin
+    if(when_PlluUnit_l518_1) begin
       dbgRdData = {16'd0, _zz_dbgRdData_3};
     end
-    if(when_PlluUnit_l517_2) begin
+    if(when_PlluUnit_l518_2) begin
       dbgRdData = {16'd0, _zz_dbgRdData_4};
     end
-    if(when_PlluUnit_l517_3) begin
+    if(when_PlluUnit_l518_3) begin
       dbgRdData = {16'd0, _zz_dbgRdData_5};
     end
-    if(when_PlluUnit_l517_4) begin
+    if(when_PlluUnit_l518_4) begin
       dbgRdData = {16'd0, _zz_dbgRdData_6};
     end
-    if(when_PlluUnit_l517_5) begin
+    if(when_PlluUnit_l518_5) begin
       dbgRdData = {16'd0, _zz_dbgRdData_7};
     end
-    if(when_PlluUnit_l517_6) begin
+    if(when_PlluUnit_l518_6) begin
       dbgRdData = {16'd0, _zz_dbgRdData_8};
     end
-    if(when_PlluUnit_l517_7) begin
+    if(when_PlluUnit_l518_7) begin
       dbgRdData = {16'd0, _zz_dbgRdData_9};
     end
-    if(when_PlluUnit_l517_8) begin
+    if(when_PlluUnit_l518_8) begin
       dbgRdData = {16'd0, _zz_dbgRdData_10};
     end
-    if(when_PlluUnit_l517_9) begin
+    if(when_PlluUnit_l518_9) begin
       dbgRdData = {16'd0, _zz_dbgRdData_11};
     end
-    if(when_PlluUnit_l517_10) begin
+    if(when_PlluUnit_l518_10) begin
       dbgRdData = {16'd0, _zz_dbgRdData_12};
     end
-    if(when_PlluUnit_l517_11) begin
+    if(when_PlluUnit_l518_11) begin
       dbgRdData = {16'd0, _zz_dbgRdData_13};
     end
-    if(when_PlluUnit_l517_12) begin
+    if(when_PlluUnit_l518_12) begin
       dbgRdData = {16'd0, _zz_dbgRdData_14};
     end
-    if(when_PlluUnit_l517_13) begin
+    if(when_PlluUnit_l518_13) begin
       dbgRdData = {16'd0, _zz_dbgRdData_15};
     end
-    if(when_PlluUnit_l517_14) begin
+    if(when_PlluUnit_l518_14) begin
       dbgRdData = {16'd0, _zz_dbgRdData_16};
     end
-    if(when_PlluUnit_l517_15) begin
+    if(when_PlluUnit_l518_15) begin
       dbgRdData = {16'd0, _zz_dbgRdData_17};
     end
   end
 
-  assign when_PlluUnit_l517 = (io_debugAddr == 8'h10);
-  assign when_PlluUnit_l517_1 = (io_debugAddr == 8'h12);
-  assign when_PlluUnit_l517_2 = (io_debugAddr == 8'h14);
-  assign when_PlluUnit_l517_3 = (io_debugAddr == 8'h16);
-  assign when_PlluUnit_l517_4 = (io_debugAddr == 8'h18);
-  assign when_PlluUnit_l517_5 = (io_debugAddr == 8'h1a);
-  assign when_PlluUnit_l517_6 = (io_debugAddr == 8'h1c);
-  assign when_PlluUnit_l517_7 = (io_debugAddr == 8'h1e);
-  assign when_PlluUnit_l517_8 = (io_debugAddr == 8'h20);
-  assign when_PlluUnit_l517_9 = (io_debugAddr == 8'h22);
-  assign when_PlluUnit_l517_10 = (io_debugAddr == 8'h24);
-  assign when_PlluUnit_l517_11 = (io_debugAddr == 8'h26);
-  assign when_PlluUnit_l517_12 = (io_debugAddr == 8'h28);
-  assign when_PlluUnit_l517_13 = (io_debugAddr == 8'h2a);
-  assign when_PlluUnit_l517_14 = (io_debugAddr == 8'h2c);
-  assign when_PlluUnit_l517_15 = (io_debugAddr == 8'h2e);
+  assign when_PlluUnit_l518 = (io_debugAddr == 8'h10);
+  assign when_PlluUnit_l518_1 = (io_debugAddr == 8'h12);
+  assign when_PlluUnit_l518_2 = (io_debugAddr == 8'h14);
+  assign when_PlluUnit_l518_3 = (io_debugAddr == 8'h16);
+  assign when_PlluUnit_l518_4 = (io_debugAddr == 8'h18);
+  assign when_PlluUnit_l518_5 = (io_debugAddr == 8'h1a);
+  assign when_PlluUnit_l518_6 = (io_debugAddr == 8'h1c);
+  assign when_PlluUnit_l518_7 = (io_debugAddr == 8'h1e);
+  assign when_PlluUnit_l518_8 = (io_debugAddr == 8'h20);
+  assign when_PlluUnit_l518_9 = (io_debugAddr == 8'h22);
+  assign when_PlluUnit_l518_10 = (io_debugAddr == 8'h24);
+  assign when_PlluUnit_l518_11 = (io_debugAddr == 8'h26);
+  assign when_PlluUnit_l518_12 = (io_debugAddr == 8'h28);
+  assign when_PlluUnit_l518_13 = (io_debugAddr == 8'h2a);
+  assign when_PlluUnit_l518_14 = (io_debugAddr == 8'h2c);
+  assign when_PlluUnit_l518_15 = (io_debugAddr == 8'h2e);
   assign io_debugRdData = dbgRdData;
-  assign when_PlluUnit_l562 = (io_debugAddr == 8'h90);
-  assign when_PlluUnit_l562_1 = (io_debugAddr == 8'h92);
-  assign when_PlluUnit_l562_2 = (io_debugAddr == 8'h94);
-  assign when_PlluUnit_l562_3 = (io_debugAddr == 8'h96);
-  assign when_PlluUnit_l562_4 = (io_debugAddr == 8'h98);
-  assign when_PlluUnit_l562_5 = (io_debugAddr == 8'h9a);
-  assign when_PlluUnit_l562_6 = (io_debugAddr == 8'h9c);
-  assign when_PlluUnit_l562_7 = (io_debugAddr == 8'h9e);
+  assign when_PlluUnit_l563 = (io_debugAddr == 8'h90);
+  assign when_PlluUnit_l563_1 = (io_debugAddr == 8'h92);
+  assign when_PlluUnit_l563_2 = (io_debugAddr == 8'h94);
+  assign when_PlluUnit_l563_3 = (io_debugAddr == 8'h96);
+  assign when_PlluUnit_l563_4 = (io_debugAddr == 8'h98);
+  assign when_PlluUnit_l563_5 = (io_debugAddr == 8'h9a);
+  assign when_PlluUnit_l563_6 = (io_debugAddr == 8'h9c);
+  assign when_PlluUnit_l563_7 = (io_debugAddr == 8'h9e);
   assign io_busy = (! seq_io_halted);
   assign io_halted = seq_io_halted;
   assign io_error = errorReg;
@@ -26449,10 +26457,10 @@ module PlluUnit (
       fbReduceIn <= feedbackMux_8_io_reduce_in;
       slotPrev <= l1Sram_8_io_slotCounter;
       macGrantPrev <= l1Sram_8_io_macGrant;
-      if(when_PlluUnit_l170) begin
+      if(when_PlluUnit_l171) begin
         weightLow <= l1Sram_8_io_macRdData;
       end
-      if(when_PlluUnit_l173) begin
+      if(when_PlluUnit_l174) begin
         weightHigh <= l1Sram_8_io_macRdData;
       end
       if(seq_io_config_setLut) begin
@@ -26463,22 +26471,22 @@ module PlluUnit (
       if(seq_io_config_setRoute) begin
         feedbackConfig <= seq_io_config_routeVal;
       end
-      if(when_PlluUnit_l408) begin
+      if(when_PlluUnit_l409) begin
         ctrCycles <= (ctrCycles + 32'h00000001);
       end
       if(macArray_io_busy) begin
         ctrMac <= (ctrMac + 32'h00000001);
       end
-      if(when_PlluUnit_l418) begin
+      if(when_PlluUnit_l419) begin
         ctrStallDma <= (ctrStallDma + 32'h00000001);
       end
-      if(when_PlluUnit_l421) begin
+      if(when_PlluUnit_l422) begin
         ctrStallMsg <= (ctrStallMsg + 32'h00000001);
       end
-      if(when_PlluUnit_l424) begin
+      if(when_PlluUnit_l425) begin
         ctrStallBar <= (ctrStallBar + 32'h00000001);
       end
-      if(when_PlluUnit_l427) begin
+      if(when_PlluUnit_l428) begin
         ctrAlive <= (ctrAlive + 32'h00000001);
       end
       if(seq_io_errorIllegalInst) begin
@@ -44715,6 +44723,7 @@ module MacArrayWrapper (
   input  wire          io_scale_load,
   input  wire [13:0]   io_kCount,
   input  wire          io_weightWr,
+  input  wire          io_weightWrToShadow,
   output wire          io_done,
   output wire          io_busy,
   output wire [255:0]  io_result_raw,
@@ -44739,6 +44748,7 @@ module MacArrayWrapper (
     .io_scale_load             (io_scale_load                     ), //i
     .io_kCount                 (io_kCount[13:0]                   ), //i
     .io_weightWr               (io_weightWr                       ), //i
+    .io_weightWrToShadow       (io_weightWrToShadow               ), //i
     .io_done                   (macArrayV2_8_io_done              ), //o
     .io_busy                   (macArrayV2_8_io_busy              ), //o
     .io_result_raw             (macArrayV2_8_io_result_raw[255:0] ), //o
@@ -46790,6 +46800,7 @@ module MacArrayV2 (
   input  wire          io_scale_load,
   input  wire [13:0]   io_kCount,
   input  wire          io_weightWr,
+  input  wire          io_weightWrToShadow,
   output wire          io_done,
   output wire          io_busy,
   output wire [255:0]  io_result_raw,
@@ -47116,6 +47127,7 @@ module MacArrayV2 (
   wire       [3:0]    _zz__zz_pe_weight_int_0_6;
   wire       [3:0]    _zz__zz_pe_weight_int_0_7;
   reg        [15:0]   _zz__zz_when_Fp16Ops_l78_40;
+  reg        [15:0]   _zz__zz_when_Fp16Ops_l78_40_1;
   wire       [10:0]   _zz__zz_when_Fp16Ops_l123_26;
   wire       [10:0]   _zz__zz_when_Fp16Ops_l123_26_1;
   wire       [0:0]    _zz__zz_when_Fp16Ops_l123_26_2;
@@ -47156,9 +47168,12 @@ module MacArrayV2 (
   wire       [31:0]   _zz_accum_int_0;
   wire       [63:0]   _zz_accum_int_0_1;
   wire       [31:0]   _zz_accum_int_0_2;
-  reg        [7:0]    _zz_accum_int_0_3;
-  wire       [31:0]   _zz_accum_int_0_4;
+  wire       [7:0]    _zz_accum_int_0_3;
+  reg        [7:0]    _zz_accum_int_0_4;
+  reg        [7:0]    _zz_accum_int_0_5;
+  wire       [31:0]   _zz_accum_int_0_6;
   reg        [15:0]   _zz__zz_when_Fp16Ops_l78_43;
+  reg        [15:0]   _zz__zz_when_Fp16Ops_l78_43_1;
   wire       [10:0]   _zz__zz_when_Fp16Ops_l123_29;
   wire       [10:0]   _zz__zz_when_Fp16Ops_l123_29_1;
   wire       [0:0]    _zz__zz_when_Fp16Ops_l123_29_2;
@@ -47199,9 +47214,12 @@ module MacArrayV2 (
   wire       [31:0]   _zz_accum_int_1;
   wire       [63:0]   _zz_accum_int_1_1;
   wire       [31:0]   _zz_accum_int_1_2;
-  reg        [7:0]    _zz_accum_int_1_3;
-  wire       [31:0]   _zz_accum_int_1_4;
+  wire       [7:0]    _zz_accum_int_1_3;
+  reg        [7:0]    _zz_accum_int_1_4;
+  reg        [7:0]    _zz_accum_int_1_5;
+  wire       [31:0]   _zz_accum_int_1_6;
   reg        [15:0]   _zz__zz_when_Fp16Ops_l78_46;
+  reg        [15:0]   _zz__zz_when_Fp16Ops_l78_46_1;
   wire       [10:0]   _zz__zz_when_Fp16Ops_l123_32;
   wire       [10:0]   _zz__zz_when_Fp16Ops_l123_32_1;
   wire       [0:0]    _zz__zz_when_Fp16Ops_l123_32_2;
@@ -47242,9 +47260,12 @@ module MacArrayV2 (
   wire       [31:0]   _zz_accum_int_2;
   wire       [63:0]   _zz_accum_int_2_1;
   wire       [31:0]   _zz_accum_int_2_2;
-  reg        [7:0]    _zz_accum_int_2_3;
-  wire       [31:0]   _zz_accum_int_2_4;
+  wire       [7:0]    _zz_accum_int_2_3;
+  reg        [7:0]    _zz_accum_int_2_4;
+  reg        [7:0]    _zz_accum_int_2_5;
+  wire       [31:0]   _zz_accum_int_2_6;
   reg        [15:0]   _zz__zz_when_Fp16Ops_l78_49;
+  reg        [15:0]   _zz__zz_when_Fp16Ops_l78_49_1;
   wire       [10:0]   _zz__zz_when_Fp16Ops_l123_35;
   wire       [10:0]   _zz__zz_when_Fp16Ops_l123_35_1;
   wire       [0:0]    _zz__zz_when_Fp16Ops_l123_35_2;
@@ -47285,9 +47306,12 @@ module MacArrayV2 (
   wire       [31:0]   _zz_accum_int_3;
   wire       [63:0]   _zz_accum_int_3_1;
   wire       [31:0]   _zz_accum_int_3_2;
-  reg        [7:0]    _zz_accum_int_3_3;
-  wire       [31:0]   _zz_accum_int_3_4;
+  wire       [7:0]    _zz_accum_int_3_3;
+  reg        [7:0]    _zz_accum_int_3_4;
+  reg        [7:0]    _zz_accum_int_3_5;
+  wire       [31:0]   _zz_accum_int_3_6;
   reg        [15:0]   _zz__zz_when_Fp16Ops_l78_52;
+  reg        [15:0]   _zz__zz_when_Fp16Ops_l78_52_1;
   wire       [10:0]   _zz__zz_when_Fp16Ops_l123_38;
   wire       [10:0]   _zz__zz_when_Fp16Ops_l123_38_1;
   wire       [0:0]    _zz__zz_when_Fp16Ops_l123_38_2;
@@ -47328,9 +47352,12 @@ module MacArrayV2 (
   wire       [31:0]   _zz_accum_int_4;
   wire       [63:0]   _zz_accum_int_4_1;
   wire       [31:0]   _zz_accum_int_4_2;
-  reg        [7:0]    _zz_accum_int_4_3;
-  wire       [31:0]   _zz_accum_int_4_4;
+  wire       [7:0]    _zz_accum_int_4_3;
+  reg        [7:0]    _zz_accum_int_4_4;
+  reg        [7:0]    _zz_accum_int_4_5;
+  wire       [31:0]   _zz_accum_int_4_6;
   reg        [15:0]   _zz__zz_when_Fp16Ops_l78_55;
+  reg        [15:0]   _zz__zz_when_Fp16Ops_l78_55_1;
   wire       [10:0]   _zz__zz_when_Fp16Ops_l123_41;
   wire       [10:0]   _zz__zz_when_Fp16Ops_l123_41_1;
   wire       [0:0]    _zz__zz_when_Fp16Ops_l123_41_2;
@@ -47371,9 +47398,12 @@ module MacArrayV2 (
   wire       [31:0]   _zz_accum_int_5;
   wire       [63:0]   _zz_accum_int_5_1;
   wire       [31:0]   _zz_accum_int_5_2;
-  reg        [7:0]    _zz_accum_int_5_3;
-  wire       [31:0]   _zz_accum_int_5_4;
+  wire       [7:0]    _zz_accum_int_5_3;
+  reg        [7:0]    _zz_accum_int_5_4;
+  reg        [7:0]    _zz_accum_int_5_5;
+  wire       [31:0]   _zz_accum_int_5_6;
   reg        [15:0]   _zz__zz_when_Fp16Ops_l78_58;
+  reg        [15:0]   _zz__zz_when_Fp16Ops_l78_58_1;
   wire       [10:0]   _zz__zz_when_Fp16Ops_l123_44;
   wire       [10:0]   _zz__zz_when_Fp16Ops_l123_44_1;
   wire       [0:0]    _zz__zz_when_Fp16Ops_l123_44_2;
@@ -47414,9 +47444,12 @@ module MacArrayV2 (
   wire       [31:0]   _zz_accum_int_6;
   wire       [63:0]   _zz_accum_int_6_1;
   wire       [31:0]   _zz_accum_int_6_2;
-  reg        [7:0]    _zz_accum_int_6_3;
-  wire       [31:0]   _zz_accum_int_6_4;
+  wire       [7:0]    _zz_accum_int_6_3;
+  reg        [7:0]    _zz_accum_int_6_4;
+  reg        [7:0]    _zz_accum_int_6_5;
+  wire       [31:0]   _zz_accum_int_6_6;
   reg        [15:0]   _zz__zz_when_Fp16Ops_l78_61;
+  reg        [15:0]   _zz__zz_when_Fp16Ops_l78_61_1;
   wire       [10:0]   _zz__zz_when_Fp16Ops_l123_47;
   wire       [10:0]   _zz__zz_when_Fp16Ops_l123_47_1;
   wire       [0:0]    _zz__zz_when_Fp16Ops_l123_47_2;
@@ -47457,8 +47490,10 @@ module MacArrayV2 (
   wire       [31:0]   _zz_accum_int_7;
   wire       [63:0]   _zz_accum_int_7_1;
   wire       [31:0]   _zz_accum_int_7_2;
-  reg        [7:0]    _zz_accum_int_7_3;
-  wire       [31:0]   _zz_accum_int_7_4;
+  wire       [7:0]    _zz_accum_int_7_3;
+  reg        [7:0]    _zz_accum_int_7_4;
+  reg        [7:0]    _zz_accum_int_7_5;
+  wire       [31:0]   _zz_accum_int_7_6;
   wire       [1:0]    MODE_W4A4;
   wire       [1:0]    MODE_W4A8;
   wire       [1:0]    MODE_FP16;
@@ -47597,6 +47632,135 @@ module MacArrayV2 (
   reg        [15:0]   pe_weight_fp_7_5;
   reg        [15:0]   pe_weight_fp_7_6;
   reg        [15:0]   pe_weight_fp_7_7;
+  reg        [7:0]    shadow_weight_int_0_0;
+  reg        [7:0]    shadow_weight_int_0_1;
+  reg        [7:0]    shadow_weight_int_0_2;
+  reg        [7:0]    shadow_weight_int_0_3;
+  reg        [7:0]    shadow_weight_int_0_4;
+  reg        [7:0]    shadow_weight_int_0_5;
+  reg        [7:0]    shadow_weight_int_0_6;
+  reg        [7:0]    shadow_weight_int_0_7;
+  reg        [7:0]    shadow_weight_int_1_0;
+  reg        [7:0]    shadow_weight_int_1_1;
+  reg        [7:0]    shadow_weight_int_1_2;
+  reg        [7:0]    shadow_weight_int_1_3;
+  reg        [7:0]    shadow_weight_int_1_4;
+  reg        [7:0]    shadow_weight_int_1_5;
+  reg        [7:0]    shadow_weight_int_1_6;
+  reg        [7:0]    shadow_weight_int_1_7;
+  reg        [7:0]    shadow_weight_int_2_0;
+  reg        [7:0]    shadow_weight_int_2_1;
+  reg        [7:0]    shadow_weight_int_2_2;
+  reg        [7:0]    shadow_weight_int_2_3;
+  reg        [7:0]    shadow_weight_int_2_4;
+  reg        [7:0]    shadow_weight_int_2_5;
+  reg        [7:0]    shadow_weight_int_2_6;
+  reg        [7:0]    shadow_weight_int_2_7;
+  reg        [7:0]    shadow_weight_int_3_0;
+  reg        [7:0]    shadow_weight_int_3_1;
+  reg        [7:0]    shadow_weight_int_3_2;
+  reg        [7:0]    shadow_weight_int_3_3;
+  reg        [7:0]    shadow_weight_int_3_4;
+  reg        [7:0]    shadow_weight_int_3_5;
+  reg        [7:0]    shadow_weight_int_3_6;
+  reg        [7:0]    shadow_weight_int_3_7;
+  reg        [7:0]    shadow_weight_int_4_0;
+  reg        [7:0]    shadow_weight_int_4_1;
+  reg        [7:0]    shadow_weight_int_4_2;
+  reg        [7:0]    shadow_weight_int_4_3;
+  reg        [7:0]    shadow_weight_int_4_4;
+  reg        [7:0]    shadow_weight_int_4_5;
+  reg        [7:0]    shadow_weight_int_4_6;
+  reg        [7:0]    shadow_weight_int_4_7;
+  reg        [7:0]    shadow_weight_int_5_0;
+  reg        [7:0]    shadow_weight_int_5_1;
+  reg        [7:0]    shadow_weight_int_5_2;
+  reg        [7:0]    shadow_weight_int_5_3;
+  reg        [7:0]    shadow_weight_int_5_4;
+  reg        [7:0]    shadow_weight_int_5_5;
+  reg        [7:0]    shadow_weight_int_5_6;
+  reg        [7:0]    shadow_weight_int_5_7;
+  reg        [7:0]    shadow_weight_int_6_0;
+  reg        [7:0]    shadow_weight_int_6_1;
+  reg        [7:0]    shadow_weight_int_6_2;
+  reg        [7:0]    shadow_weight_int_6_3;
+  reg        [7:0]    shadow_weight_int_6_4;
+  reg        [7:0]    shadow_weight_int_6_5;
+  reg        [7:0]    shadow_weight_int_6_6;
+  reg        [7:0]    shadow_weight_int_6_7;
+  reg        [7:0]    shadow_weight_int_7_0;
+  reg        [7:0]    shadow_weight_int_7_1;
+  reg        [7:0]    shadow_weight_int_7_2;
+  reg        [7:0]    shadow_weight_int_7_3;
+  reg        [7:0]    shadow_weight_int_7_4;
+  reg        [7:0]    shadow_weight_int_7_5;
+  reg        [7:0]    shadow_weight_int_7_6;
+  reg        [7:0]    shadow_weight_int_7_7;
+  reg        [15:0]   shadow_weight_fp_0_0;
+  reg        [15:0]   shadow_weight_fp_0_1;
+  reg        [15:0]   shadow_weight_fp_0_2;
+  reg        [15:0]   shadow_weight_fp_0_3;
+  reg        [15:0]   shadow_weight_fp_0_4;
+  reg        [15:0]   shadow_weight_fp_0_5;
+  reg        [15:0]   shadow_weight_fp_0_6;
+  reg        [15:0]   shadow_weight_fp_0_7;
+  reg        [15:0]   shadow_weight_fp_1_0;
+  reg        [15:0]   shadow_weight_fp_1_1;
+  reg        [15:0]   shadow_weight_fp_1_2;
+  reg        [15:0]   shadow_weight_fp_1_3;
+  reg        [15:0]   shadow_weight_fp_1_4;
+  reg        [15:0]   shadow_weight_fp_1_5;
+  reg        [15:0]   shadow_weight_fp_1_6;
+  reg        [15:0]   shadow_weight_fp_1_7;
+  reg        [15:0]   shadow_weight_fp_2_0;
+  reg        [15:0]   shadow_weight_fp_2_1;
+  reg        [15:0]   shadow_weight_fp_2_2;
+  reg        [15:0]   shadow_weight_fp_2_3;
+  reg        [15:0]   shadow_weight_fp_2_4;
+  reg        [15:0]   shadow_weight_fp_2_5;
+  reg        [15:0]   shadow_weight_fp_2_6;
+  reg        [15:0]   shadow_weight_fp_2_7;
+  reg        [15:0]   shadow_weight_fp_3_0;
+  reg        [15:0]   shadow_weight_fp_3_1;
+  reg        [15:0]   shadow_weight_fp_3_2;
+  reg        [15:0]   shadow_weight_fp_3_3;
+  reg        [15:0]   shadow_weight_fp_3_4;
+  reg        [15:0]   shadow_weight_fp_3_5;
+  reg        [15:0]   shadow_weight_fp_3_6;
+  reg        [15:0]   shadow_weight_fp_3_7;
+  reg        [15:0]   shadow_weight_fp_4_0;
+  reg        [15:0]   shadow_weight_fp_4_1;
+  reg        [15:0]   shadow_weight_fp_4_2;
+  reg        [15:0]   shadow_weight_fp_4_3;
+  reg        [15:0]   shadow_weight_fp_4_4;
+  reg        [15:0]   shadow_weight_fp_4_5;
+  reg        [15:0]   shadow_weight_fp_4_6;
+  reg        [15:0]   shadow_weight_fp_4_7;
+  reg        [15:0]   shadow_weight_fp_5_0;
+  reg        [15:0]   shadow_weight_fp_5_1;
+  reg        [15:0]   shadow_weight_fp_5_2;
+  reg        [15:0]   shadow_weight_fp_5_3;
+  reg        [15:0]   shadow_weight_fp_5_4;
+  reg        [15:0]   shadow_weight_fp_5_5;
+  reg        [15:0]   shadow_weight_fp_5_6;
+  reg        [15:0]   shadow_weight_fp_5_7;
+  reg        [15:0]   shadow_weight_fp_6_0;
+  reg        [15:0]   shadow_weight_fp_6_1;
+  reg        [15:0]   shadow_weight_fp_6_2;
+  reg        [15:0]   shadow_weight_fp_6_3;
+  reg        [15:0]   shadow_weight_fp_6_4;
+  reg        [15:0]   shadow_weight_fp_6_5;
+  reg        [15:0]   shadow_weight_fp_6_6;
+  reg        [15:0]   shadow_weight_fp_6_7;
+  reg        [15:0]   shadow_weight_fp_7_0;
+  reg        [15:0]   shadow_weight_fp_7_1;
+  reg        [15:0]   shadow_weight_fp_7_2;
+  reg        [15:0]   shadow_weight_fp_7_3;
+  reg        [15:0]   shadow_weight_fp_7_4;
+  reg        [15:0]   shadow_weight_fp_7_5;
+  reg        [15:0]   shadow_weight_fp_7_6;
+  reg        [15:0]   shadow_weight_fp_7_7;
+  reg                 activeBuf;
   reg        [31:0]   accum_int_0;
   reg        [31:0]   accum_int_1;
   reg        [31:0]   accum_int_2;
@@ -47622,32 +47786,32 @@ module MacArrayV2 (
   reg        [15:0]   scale_regs_6;
   reg        [15:0]   scale_regs_7;
   reg        [7:0]    act_int4;
-  wire                when_MacArrayV2_l116;
-  wire                when_MacArrayV2_l116_1;
-  wire                when_MacArrayV2_l116_2;
-  wire                when_MacArrayV2_l116_3;
-  wire                when_MacArrayV2_l116_4;
-  wire                when_MacArrayV2_l116_5;
-  wire                when_MacArrayV2_l116_6;
-  wire                when_MacArrayV2_l116_7;
+  wire                when_MacArrayV2_l122;
+  wire                when_MacArrayV2_l122_1;
+  wire                when_MacArrayV2_l122_2;
+  wire                when_MacArrayV2_l122_3;
+  wire                when_MacArrayV2_l122_4;
+  wire                when_MacArrayV2_l122_5;
+  wire                when_MacArrayV2_l122_6;
+  wire                when_MacArrayV2_l122_7;
   reg        [7:0]    act_int8;
-  wire                when_MacArrayV2_l132;
-  wire                when_MacArrayV2_l132_1;
-  wire                when_MacArrayV2_l132_2;
-  wire                when_MacArrayV2_l132_3;
-  wire                when_MacArrayV2_l132_4;
-  wire                when_MacArrayV2_l132_5;
-  wire                when_MacArrayV2_l132_6;
-  wire                when_MacArrayV2_l132_7;
+  wire                when_MacArrayV2_l138;
+  wire                when_MacArrayV2_l138_1;
+  wire                when_MacArrayV2_l138_2;
+  wire                when_MacArrayV2_l138_3;
+  wire                when_MacArrayV2_l138_4;
+  wire                when_MacArrayV2_l138_5;
+  wire                when_MacArrayV2_l138_6;
+  wire                when_MacArrayV2_l138_7;
   reg        [15:0]   act_fp16;
-  wire                when_MacArrayV2_l141;
-  wire                when_MacArrayV2_l141_1;
-  wire                when_MacArrayV2_l141_2;
-  wire                when_MacArrayV2_l141_3;
-  wire                when_MacArrayV2_l141_4;
-  wire                when_MacArrayV2_l141_5;
-  wire                when_MacArrayV2_l141_6;
-  wire                when_MacArrayV2_l141_7;
+  wire                when_MacArrayV2_l147;
+  wire                when_MacArrayV2_l147_1;
+  wire                when_MacArrayV2_l147_2;
+  wire                when_MacArrayV2_l147_3;
+  wire                when_MacArrayV2_l147_4;
+  wire                when_MacArrayV2_l147_5;
+  wire                when_MacArrayV2_l147_6;
+  wire                when_MacArrayV2_l147_7;
   wire       [7:0]    act_int;
   wire       [15:0]   dequant_fp16_0;
   wire       [15:0]   dequant_fp16_1;
@@ -48075,8 +48239,10 @@ module MacArrayV2 (
   reg        [15:0]   result_fp16_reg_7;
   reg                 done_reg;
   reg                 busy_reg;
-  wire                when_MacArrayV2_l184;
-  wire                when_MacArrayV2_l202;
+  wire                when_MacArrayV2_l190;
+  wire                when_MacArrayV2_l209;
+  wire       [15:0]   _zz_pe_weight_fp_0_0;
+  wire                when_MacArrayV2_l211;
   wire       [7:0]    _zz_1;
   wire                _zz_2;
   wire                _zz_3;
@@ -48086,7 +48252,6 @@ module MacArrayV2 (
   wire                _zz_7;
   wire                _zz_8;
   wire                _zz_9;
-  wire       [15:0]   _zz_pe_weight_fp_0_0;
   wire       [7:0]    _zz_10;
   wire                _zz_11;
   wire                _zz_12;
@@ -48097,29 +48262,62 @@ module MacArrayV2 (
   wire                _zz_17;
   wire                _zz_18;
   wire       [7:0]    _zz_pe_weight_int_0_0;
-  wire                when_MacArrayV2_l202_1;
+  wire                when_MacArrayV2_l218;
+  wire       [7:0]    _zz_19;
+  wire                _zz_20;
+  wire                _zz_21;
+  wire                _zz_22;
+  wire                _zz_23;
+  wire                _zz_24;
+  wire                _zz_25;
+  wire                _zz_26;
+  wire                _zz_27;
+  wire       [7:0]    _zz_28;
+  wire                _zz_29;
+  wire                _zz_30;
+  wire                _zz_31;
+  wire                _zz_32;
+  wire                _zz_33;
+  wire                _zz_34;
+  wire                _zz_35;
+  wire                _zz_36;
+  wire                when_MacArrayV2_l209_1;
   wire       [15:0]   _zz_pe_weight_fp_0_1;
+  wire                when_MacArrayV2_l211_1;
   wire       [7:0]    _zz_pe_weight_int_0_1;
-  wire                when_MacArrayV2_l202_2;
+  wire                when_MacArrayV2_l218_1;
+  wire                when_MacArrayV2_l209_2;
   wire       [15:0]   _zz_pe_weight_fp_0_2;
+  wire                when_MacArrayV2_l211_2;
   wire       [7:0]    _zz_pe_weight_int_0_2;
-  wire                when_MacArrayV2_l202_3;
+  wire                when_MacArrayV2_l218_2;
+  wire                when_MacArrayV2_l209_3;
   wire       [15:0]   _zz_pe_weight_fp_0_3;
+  wire                when_MacArrayV2_l211_3;
   wire       [7:0]    _zz_pe_weight_int_0_3;
-  wire                when_MacArrayV2_l202_4;
+  wire                when_MacArrayV2_l218_3;
+  wire                when_MacArrayV2_l209_4;
   wire       [15:0]   _zz_pe_weight_fp_0_4;
+  wire                when_MacArrayV2_l211_4;
   wire       [7:0]    _zz_pe_weight_int_0_4;
-  wire                when_MacArrayV2_l202_5;
+  wire                when_MacArrayV2_l218_4;
+  wire                when_MacArrayV2_l209_5;
   wire       [15:0]   _zz_pe_weight_fp_0_5;
+  wire                when_MacArrayV2_l211_5;
   wire       [7:0]    _zz_pe_weight_int_0_5;
-  wire                when_MacArrayV2_l202_6;
+  wire                when_MacArrayV2_l218_5;
+  wire                when_MacArrayV2_l209_6;
   wire       [15:0]   _zz_pe_weight_fp_0_6;
+  wire                when_MacArrayV2_l211_6;
   wire       [7:0]    _zz_pe_weight_int_0_6;
-  wire                when_MacArrayV2_l202_7;
+  wire                when_MacArrayV2_l218_6;
+  wire                when_MacArrayV2_l209_7;
   wire       [15:0]   _zz_pe_weight_fp_0_7;
+  wire                when_MacArrayV2_l211_7;
   wire       [7:0]    _zz_pe_weight_int_0_7;
-  wire                when_MacArrayV2_l211;
-  wire                when_MacArrayV2_l224;
+  wire                when_MacArrayV2_l218_7;
+  wire                when_MacArrayV2_l226;
+  wire                when_MacArrayV2_l240;
   wire       [15:0]   _zz_when_Fp16Ops_l78_40;
   wire       [15:0]   _zz_when_Fp16Ops_l78_41;
   wire       [15:0]   _zz_when_Fp16Ops_l78_42;
@@ -48191,7 +48389,7 @@ module MacArrayV2 (
   wire                when_Fp16Ops_l308;
   wire                when_Fp16Ops_l174;
   wire                when_Fp16Ops_l184;
-  wire                when_MacArrayV2_l224_1;
+  wire                when_MacArrayV2_l240_1;
   wire       [15:0]   _zz_when_Fp16Ops_l78_43;
   wire       [15:0]   _zz_when_Fp16Ops_l78_44;
   wire       [15:0]   _zz_when_Fp16Ops_l78_45;
@@ -48263,7 +48461,7 @@ module MacArrayV2 (
   wire                when_Fp16Ops_l308_1;
   wire                when_Fp16Ops_l174_1;
   wire                when_Fp16Ops_l184_1;
-  wire                when_MacArrayV2_l224_2;
+  wire                when_MacArrayV2_l240_2;
   wire       [15:0]   _zz_when_Fp16Ops_l78_46;
   wire       [15:0]   _zz_when_Fp16Ops_l78_47;
   wire       [15:0]   _zz_when_Fp16Ops_l78_48;
@@ -48335,7 +48533,7 @@ module MacArrayV2 (
   wire                when_Fp16Ops_l308_2;
   wire                when_Fp16Ops_l174_2;
   wire                when_Fp16Ops_l184_2;
-  wire                when_MacArrayV2_l224_3;
+  wire                when_MacArrayV2_l240_3;
   wire       [15:0]   _zz_when_Fp16Ops_l78_49;
   wire       [15:0]   _zz_when_Fp16Ops_l78_50;
   wire       [15:0]   _zz_when_Fp16Ops_l78_51;
@@ -48407,7 +48605,7 @@ module MacArrayV2 (
   wire                when_Fp16Ops_l308_3;
   wire                when_Fp16Ops_l174_3;
   wire                when_Fp16Ops_l184_3;
-  wire                when_MacArrayV2_l224_4;
+  wire                when_MacArrayV2_l240_4;
   wire       [15:0]   _zz_when_Fp16Ops_l78_52;
   wire       [15:0]   _zz_when_Fp16Ops_l78_53;
   wire       [15:0]   _zz_when_Fp16Ops_l78_54;
@@ -48479,7 +48677,7 @@ module MacArrayV2 (
   wire                when_Fp16Ops_l308_4;
   wire                when_Fp16Ops_l174_4;
   wire                when_Fp16Ops_l184_4;
-  wire                when_MacArrayV2_l224_5;
+  wire                when_MacArrayV2_l240_5;
   wire       [15:0]   _zz_when_Fp16Ops_l78_55;
   wire       [15:0]   _zz_when_Fp16Ops_l78_56;
   wire       [15:0]   _zz_when_Fp16Ops_l78_57;
@@ -48551,7 +48749,7 @@ module MacArrayV2 (
   wire                when_Fp16Ops_l308_5;
   wire                when_Fp16Ops_l174_5;
   wire                when_Fp16Ops_l184_5;
-  wire                when_MacArrayV2_l224_6;
+  wire                when_MacArrayV2_l240_6;
   wire       [15:0]   _zz_when_Fp16Ops_l78_58;
   wire       [15:0]   _zz_when_Fp16Ops_l78_59;
   wire       [15:0]   _zz_when_Fp16Ops_l78_60;
@@ -48623,7 +48821,7 @@ module MacArrayV2 (
   wire                when_Fp16Ops_l308_6;
   wire                when_Fp16Ops_l174_6;
   wire                when_Fp16Ops_l184_6;
-  wire                when_MacArrayV2_l224_7;
+  wire                when_MacArrayV2_l240_7;
   wire       [15:0]   _zz_when_Fp16Ops_l78_61;
   wire       [15:0]   _zz_when_Fp16Ops_l78_62;
   wire       [15:0]   _zz_when_Fp16Ops_l78_63;
@@ -48695,17 +48893,17 @@ module MacArrayV2 (
   wire                when_Fp16Ops_l308_7;
   wire                when_Fp16Ops_l174_7;
   wire                when_Fp16Ops_l184_7;
-  wire                when_MacArrayV2_l236;
-  wire                when_MacArrayV2_l239;
-  wire                when_MacArrayV2_l267;
-  wire                when_MacArrayV2_l267_1;
-  wire                when_MacArrayV2_l267_2;
-  wire                when_MacArrayV2_l267_3;
-  wire                when_MacArrayV2_l267_4;
-  wire                when_MacArrayV2_l267_5;
-  wire                when_MacArrayV2_l267_6;
-  wire                when_MacArrayV2_l267_7;
-  wire                when_MacArrayV2_l274;
+  wire                when_MacArrayV2_l254;
+  wire                when_MacArrayV2_l257;
+  wire                when_MacArrayV2_l286;
+  wire                when_MacArrayV2_l286_1;
+  wire                when_MacArrayV2_l286_2;
+  wire                when_MacArrayV2_l286_3;
+  wire                when_MacArrayV2_l286_4;
+  wire                when_MacArrayV2_l286_5;
+  wire                when_MacArrayV2_l286_6;
+  wire                when_MacArrayV2_l286_7;
+  wire                when_MacArrayV2_l293;
   `ifndef SYNTHESIS
   reg [87:0] state_3_string;
   `endif
@@ -49060,10 +49258,11 @@ module MacArrayV2 (
   assign _zz__zz_when_Fp16Ops_l306_8 = when_Fp16Ops_l300;
   assign _zz__zz_when_Fp16Ops_l306_7 = {7'd0, _zz__zz_when_Fp16Ops_l306_8};
   assign _zz__zz_accum_fp_0 = _zz_when_Fp16Ops_l306[4 : 0];
-  assign _zz_accum_int_0_1 = ($signed(_zz_accum_int_0_2) * $signed(_zz_accum_int_0_4));
+  assign _zz_accum_int_0_1 = ($signed(_zz_accum_int_0_2) * $signed(_zz_accum_int_0_6));
   assign _zz_accum_int_0 = _zz_accum_int_0_1[31:0];
+  assign _zz_accum_int_0_3 = (activeBuf ? _zz_accum_int_0_4 : _zz_accum_int_0_5);
   assign _zz_accum_int_0_2 = {{24{_zz_accum_int_0_3[7]}}, _zz_accum_int_0_3};
-  assign _zz_accum_int_0_4 = {{24{act_int[7]}}, act_int};
+  assign _zz_accum_int_0_6 = {{24{act_int[7]}}, act_int};
   assign _zz__zz_when_Fp16Ops_l123_29 = {1'd0, _zz_when_Fp16Ops_l123_27};
   assign _zz__zz_when_Fp16Ops_l123_29_2 = _zz_when_Fp16Ops_l123_28;
   assign _zz__zz_when_Fp16Ops_l123_29_1 = {10'd0, _zz__zz_when_Fp16Ops_l123_29_2};
@@ -49101,10 +49300,11 @@ module MacArrayV2 (
   assign _zz__zz_when_Fp16Ops_l306_1_9 = when_Fp16Ops_l300_1;
   assign _zz__zz_when_Fp16Ops_l306_1_8 = {7'd0, _zz__zz_when_Fp16Ops_l306_1_9};
   assign _zz__zz_accum_fp_1 = _zz_when_Fp16Ops_l306_1[4 : 0];
-  assign _zz_accum_int_1_1 = ($signed(_zz_accum_int_1_2) * $signed(_zz_accum_int_1_4));
+  assign _zz_accum_int_1_1 = ($signed(_zz_accum_int_1_2) * $signed(_zz_accum_int_1_6));
   assign _zz_accum_int_1 = _zz_accum_int_1_1[31:0];
+  assign _zz_accum_int_1_3 = (activeBuf ? _zz_accum_int_1_4 : _zz_accum_int_1_5);
   assign _zz_accum_int_1_2 = {{24{_zz_accum_int_1_3[7]}}, _zz_accum_int_1_3};
-  assign _zz_accum_int_1_4 = {{24{act_int[7]}}, act_int};
+  assign _zz_accum_int_1_6 = {{24{act_int[7]}}, act_int};
   assign _zz__zz_when_Fp16Ops_l123_32 = {1'd0, _zz_when_Fp16Ops_l123_30};
   assign _zz__zz_when_Fp16Ops_l123_32_2 = _zz_when_Fp16Ops_l123_31;
   assign _zz__zz_when_Fp16Ops_l123_32_1 = {10'd0, _zz__zz_when_Fp16Ops_l123_32_2};
@@ -49142,10 +49342,11 @@ module MacArrayV2 (
   assign _zz__zz_when_Fp16Ops_l306_2_9 = when_Fp16Ops_l300_2;
   assign _zz__zz_when_Fp16Ops_l306_2_8 = {7'd0, _zz__zz_when_Fp16Ops_l306_2_9};
   assign _zz__zz_accum_fp_2 = _zz_when_Fp16Ops_l306_2[4 : 0];
-  assign _zz_accum_int_2_1 = ($signed(_zz_accum_int_2_2) * $signed(_zz_accum_int_2_4));
+  assign _zz_accum_int_2_1 = ($signed(_zz_accum_int_2_2) * $signed(_zz_accum_int_2_6));
   assign _zz_accum_int_2 = _zz_accum_int_2_1[31:0];
+  assign _zz_accum_int_2_3 = (activeBuf ? _zz_accum_int_2_4 : _zz_accum_int_2_5);
   assign _zz_accum_int_2_2 = {{24{_zz_accum_int_2_3[7]}}, _zz_accum_int_2_3};
-  assign _zz_accum_int_2_4 = {{24{act_int[7]}}, act_int};
+  assign _zz_accum_int_2_6 = {{24{act_int[7]}}, act_int};
   assign _zz__zz_when_Fp16Ops_l123_35 = {1'd0, _zz_when_Fp16Ops_l123_33};
   assign _zz__zz_when_Fp16Ops_l123_35_2 = _zz_when_Fp16Ops_l123_34;
   assign _zz__zz_when_Fp16Ops_l123_35_1 = {10'd0, _zz__zz_when_Fp16Ops_l123_35_2};
@@ -49183,10 +49384,11 @@ module MacArrayV2 (
   assign _zz__zz_when_Fp16Ops_l306_3_9 = when_Fp16Ops_l300_3;
   assign _zz__zz_when_Fp16Ops_l306_3_8 = {7'd0, _zz__zz_when_Fp16Ops_l306_3_9};
   assign _zz__zz_accum_fp_3 = _zz_when_Fp16Ops_l306_3[4 : 0];
-  assign _zz_accum_int_3_1 = ($signed(_zz_accum_int_3_2) * $signed(_zz_accum_int_3_4));
+  assign _zz_accum_int_3_1 = ($signed(_zz_accum_int_3_2) * $signed(_zz_accum_int_3_6));
   assign _zz_accum_int_3 = _zz_accum_int_3_1[31:0];
+  assign _zz_accum_int_3_3 = (activeBuf ? _zz_accum_int_3_4 : _zz_accum_int_3_5);
   assign _zz_accum_int_3_2 = {{24{_zz_accum_int_3_3[7]}}, _zz_accum_int_3_3};
-  assign _zz_accum_int_3_4 = {{24{act_int[7]}}, act_int};
+  assign _zz_accum_int_3_6 = {{24{act_int[7]}}, act_int};
   assign _zz__zz_when_Fp16Ops_l123_38 = {1'd0, _zz_when_Fp16Ops_l123_36};
   assign _zz__zz_when_Fp16Ops_l123_38_2 = _zz_when_Fp16Ops_l123_37;
   assign _zz__zz_when_Fp16Ops_l123_38_1 = {10'd0, _zz__zz_when_Fp16Ops_l123_38_2};
@@ -49224,10 +49426,11 @@ module MacArrayV2 (
   assign _zz__zz_when_Fp16Ops_l306_4_9 = when_Fp16Ops_l300_4;
   assign _zz__zz_when_Fp16Ops_l306_4_8 = {7'd0, _zz__zz_when_Fp16Ops_l306_4_9};
   assign _zz__zz_accum_fp_4 = _zz_when_Fp16Ops_l306_4[4 : 0];
-  assign _zz_accum_int_4_1 = ($signed(_zz_accum_int_4_2) * $signed(_zz_accum_int_4_4));
+  assign _zz_accum_int_4_1 = ($signed(_zz_accum_int_4_2) * $signed(_zz_accum_int_4_6));
   assign _zz_accum_int_4 = _zz_accum_int_4_1[31:0];
+  assign _zz_accum_int_4_3 = (activeBuf ? _zz_accum_int_4_4 : _zz_accum_int_4_5);
   assign _zz_accum_int_4_2 = {{24{_zz_accum_int_4_3[7]}}, _zz_accum_int_4_3};
-  assign _zz_accum_int_4_4 = {{24{act_int[7]}}, act_int};
+  assign _zz_accum_int_4_6 = {{24{act_int[7]}}, act_int};
   assign _zz__zz_when_Fp16Ops_l123_41 = {1'd0, _zz_when_Fp16Ops_l123_39};
   assign _zz__zz_when_Fp16Ops_l123_41_2 = _zz_when_Fp16Ops_l123_40;
   assign _zz__zz_when_Fp16Ops_l123_41_1 = {10'd0, _zz__zz_when_Fp16Ops_l123_41_2};
@@ -49265,10 +49468,11 @@ module MacArrayV2 (
   assign _zz__zz_when_Fp16Ops_l306_5_9 = when_Fp16Ops_l300_5;
   assign _zz__zz_when_Fp16Ops_l306_5_8 = {7'd0, _zz__zz_when_Fp16Ops_l306_5_9};
   assign _zz__zz_accum_fp_5 = _zz_when_Fp16Ops_l306_5[4 : 0];
-  assign _zz_accum_int_5_1 = ($signed(_zz_accum_int_5_2) * $signed(_zz_accum_int_5_4));
+  assign _zz_accum_int_5_1 = ($signed(_zz_accum_int_5_2) * $signed(_zz_accum_int_5_6));
   assign _zz_accum_int_5 = _zz_accum_int_5_1[31:0];
+  assign _zz_accum_int_5_3 = (activeBuf ? _zz_accum_int_5_4 : _zz_accum_int_5_5);
   assign _zz_accum_int_5_2 = {{24{_zz_accum_int_5_3[7]}}, _zz_accum_int_5_3};
-  assign _zz_accum_int_5_4 = {{24{act_int[7]}}, act_int};
+  assign _zz_accum_int_5_6 = {{24{act_int[7]}}, act_int};
   assign _zz__zz_when_Fp16Ops_l123_44 = {1'd0, _zz_when_Fp16Ops_l123_42};
   assign _zz__zz_when_Fp16Ops_l123_44_2 = _zz_when_Fp16Ops_l123_43;
   assign _zz__zz_when_Fp16Ops_l123_44_1 = {10'd0, _zz__zz_when_Fp16Ops_l123_44_2};
@@ -49306,10 +49510,11 @@ module MacArrayV2 (
   assign _zz__zz_when_Fp16Ops_l306_6_9 = when_Fp16Ops_l300_6;
   assign _zz__zz_when_Fp16Ops_l306_6_8 = {7'd0, _zz__zz_when_Fp16Ops_l306_6_9};
   assign _zz__zz_accum_fp_6 = _zz_when_Fp16Ops_l306_6[4 : 0];
-  assign _zz_accum_int_6_1 = ($signed(_zz_accum_int_6_2) * $signed(_zz_accum_int_6_4));
+  assign _zz_accum_int_6_1 = ($signed(_zz_accum_int_6_2) * $signed(_zz_accum_int_6_6));
   assign _zz_accum_int_6 = _zz_accum_int_6_1[31:0];
+  assign _zz_accum_int_6_3 = (activeBuf ? _zz_accum_int_6_4 : _zz_accum_int_6_5);
   assign _zz_accum_int_6_2 = {{24{_zz_accum_int_6_3[7]}}, _zz_accum_int_6_3};
-  assign _zz_accum_int_6_4 = {{24{act_int[7]}}, act_int};
+  assign _zz_accum_int_6_6 = {{24{act_int[7]}}, act_int};
   assign _zz__zz_when_Fp16Ops_l123_47 = {1'd0, _zz_when_Fp16Ops_l123_45};
   assign _zz__zz_when_Fp16Ops_l123_47_2 = _zz_when_Fp16Ops_l123_46;
   assign _zz__zz_when_Fp16Ops_l123_47_1 = {10'd0, _zz__zz_when_Fp16Ops_l123_47_2};
@@ -49347,155 +49552,284 @@ module MacArrayV2 (
   assign _zz__zz_when_Fp16Ops_l306_7_9 = when_Fp16Ops_l300_7;
   assign _zz__zz_when_Fp16Ops_l306_7_8 = {7'd0, _zz__zz_when_Fp16Ops_l306_7_9};
   assign _zz__zz_accum_fp_7 = _zz_when_Fp16Ops_l306_7[4 : 0];
-  assign _zz_accum_int_7_1 = ($signed(_zz_accum_int_7_2) * $signed(_zz_accum_int_7_4));
+  assign _zz_accum_int_7_1 = ($signed(_zz_accum_int_7_2) * $signed(_zz_accum_int_7_6));
   assign _zz_accum_int_7 = _zz_accum_int_7_1[31:0];
+  assign _zz_accum_int_7_3 = (activeBuf ? _zz_accum_int_7_4 : _zz_accum_int_7_5);
   assign _zz_accum_int_7_2 = {{24{_zz_accum_int_7_3[7]}}, _zz_accum_int_7_3};
-  assign _zz_accum_int_7_4 = {{24{act_int[7]}}, act_int};
+  assign _zz_accum_int_7_6 = {{24{act_int[7]}}, act_int};
   always @(*) begin
     case(colCnt)
       3'b000 : begin
-        _zz__zz_when_Fp16Ops_l78_40 = pe_weight_fp_0_0;
-        _zz_accum_int_0_3 = pe_weight_int_0_0;
-        _zz__zz_when_Fp16Ops_l78_43 = pe_weight_fp_1_0;
-        _zz_accum_int_1_3 = pe_weight_int_1_0;
-        _zz__zz_when_Fp16Ops_l78_46 = pe_weight_fp_2_0;
-        _zz_accum_int_2_3 = pe_weight_int_2_0;
-        _zz__zz_when_Fp16Ops_l78_49 = pe_weight_fp_3_0;
-        _zz_accum_int_3_3 = pe_weight_int_3_0;
-        _zz__zz_when_Fp16Ops_l78_52 = pe_weight_fp_4_0;
-        _zz_accum_int_4_3 = pe_weight_int_4_0;
-        _zz__zz_when_Fp16Ops_l78_55 = pe_weight_fp_5_0;
-        _zz_accum_int_5_3 = pe_weight_int_5_0;
-        _zz__zz_when_Fp16Ops_l78_58 = pe_weight_fp_6_0;
-        _zz_accum_int_6_3 = pe_weight_int_6_0;
-        _zz__zz_when_Fp16Ops_l78_61 = pe_weight_fp_7_0;
-        _zz_accum_int_7_3 = pe_weight_int_7_0;
+        _zz__zz_when_Fp16Ops_l78_40 = shadow_weight_fp_0_0;
+        _zz__zz_when_Fp16Ops_l78_40_1 = pe_weight_fp_0_0;
+        _zz_accum_int_0_4 = shadow_weight_int_0_0;
+        _zz_accum_int_0_5 = pe_weight_int_0_0;
+        _zz__zz_when_Fp16Ops_l78_43 = shadow_weight_fp_1_0;
+        _zz__zz_when_Fp16Ops_l78_43_1 = pe_weight_fp_1_0;
+        _zz_accum_int_1_4 = shadow_weight_int_1_0;
+        _zz_accum_int_1_5 = pe_weight_int_1_0;
+        _zz__zz_when_Fp16Ops_l78_46 = shadow_weight_fp_2_0;
+        _zz__zz_when_Fp16Ops_l78_46_1 = pe_weight_fp_2_0;
+        _zz_accum_int_2_4 = shadow_weight_int_2_0;
+        _zz_accum_int_2_5 = pe_weight_int_2_0;
+        _zz__zz_when_Fp16Ops_l78_49 = shadow_weight_fp_3_0;
+        _zz__zz_when_Fp16Ops_l78_49_1 = pe_weight_fp_3_0;
+        _zz_accum_int_3_4 = shadow_weight_int_3_0;
+        _zz_accum_int_3_5 = pe_weight_int_3_0;
+        _zz__zz_when_Fp16Ops_l78_52 = shadow_weight_fp_4_0;
+        _zz__zz_when_Fp16Ops_l78_52_1 = pe_weight_fp_4_0;
+        _zz_accum_int_4_4 = shadow_weight_int_4_0;
+        _zz_accum_int_4_5 = pe_weight_int_4_0;
+        _zz__zz_when_Fp16Ops_l78_55 = shadow_weight_fp_5_0;
+        _zz__zz_when_Fp16Ops_l78_55_1 = pe_weight_fp_5_0;
+        _zz_accum_int_5_4 = shadow_weight_int_5_0;
+        _zz_accum_int_5_5 = pe_weight_int_5_0;
+        _zz__zz_when_Fp16Ops_l78_58 = shadow_weight_fp_6_0;
+        _zz__zz_when_Fp16Ops_l78_58_1 = pe_weight_fp_6_0;
+        _zz_accum_int_6_4 = shadow_weight_int_6_0;
+        _zz_accum_int_6_5 = pe_weight_int_6_0;
+        _zz__zz_when_Fp16Ops_l78_61 = shadow_weight_fp_7_0;
+        _zz__zz_when_Fp16Ops_l78_61_1 = pe_weight_fp_7_0;
+        _zz_accum_int_7_4 = shadow_weight_int_7_0;
+        _zz_accum_int_7_5 = pe_weight_int_7_0;
       end
       3'b001 : begin
-        _zz__zz_when_Fp16Ops_l78_40 = pe_weight_fp_0_1;
-        _zz_accum_int_0_3 = pe_weight_int_0_1;
-        _zz__zz_when_Fp16Ops_l78_43 = pe_weight_fp_1_1;
-        _zz_accum_int_1_3 = pe_weight_int_1_1;
-        _zz__zz_when_Fp16Ops_l78_46 = pe_weight_fp_2_1;
-        _zz_accum_int_2_3 = pe_weight_int_2_1;
-        _zz__zz_when_Fp16Ops_l78_49 = pe_weight_fp_3_1;
-        _zz_accum_int_3_3 = pe_weight_int_3_1;
-        _zz__zz_when_Fp16Ops_l78_52 = pe_weight_fp_4_1;
-        _zz_accum_int_4_3 = pe_weight_int_4_1;
-        _zz__zz_when_Fp16Ops_l78_55 = pe_weight_fp_5_1;
-        _zz_accum_int_5_3 = pe_weight_int_5_1;
-        _zz__zz_when_Fp16Ops_l78_58 = pe_weight_fp_6_1;
-        _zz_accum_int_6_3 = pe_weight_int_6_1;
-        _zz__zz_when_Fp16Ops_l78_61 = pe_weight_fp_7_1;
-        _zz_accum_int_7_3 = pe_weight_int_7_1;
+        _zz__zz_when_Fp16Ops_l78_40 = shadow_weight_fp_0_1;
+        _zz__zz_when_Fp16Ops_l78_40_1 = pe_weight_fp_0_1;
+        _zz_accum_int_0_4 = shadow_weight_int_0_1;
+        _zz_accum_int_0_5 = pe_weight_int_0_1;
+        _zz__zz_when_Fp16Ops_l78_43 = shadow_weight_fp_1_1;
+        _zz__zz_when_Fp16Ops_l78_43_1 = pe_weight_fp_1_1;
+        _zz_accum_int_1_4 = shadow_weight_int_1_1;
+        _zz_accum_int_1_5 = pe_weight_int_1_1;
+        _zz__zz_when_Fp16Ops_l78_46 = shadow_weight_fp_2_1;
+        _zz__zz_when_Fp16Ops_l78_46_1 = pe_weight_fp_2_1;
+        _zz_accum_int_2_4 = shadow_weight_int_2_1;
+        _zz_accum_int_2_5 = pe_weight_int_2_1;
+        _zz__zz_when_Fp16Ops_l78_49 = shadow_weight_fp_3_1;
+        _zz__zz_when_Fp16Ops_l78_49_1 = pe_weight_fp_3_1;
+        _zz_accum_int_3_4 = shadow_weight_int_3_1;
+        _zz_accum_int_3_5 = pe_weight_int_3_1;
+        _zz__zz_when_Fp16Ops_l78_52 = shadow_weight_fp_4_1;
+        _zz__zz_when_Fp16Ops_l78_52_1 = pe_weight_fp_4_1;
+        _zz_accum_int_4_4 = shadow_weight_int_4_1;
+        _zz_accum_int_4_5 = pe_weight_int_4_1;
+        _zz__zz_when_Fp16Ops_l78_55 = shadow_weight_fp_5_1;
+        _zz__zz_when_Fp16Ops_l78_55_1 = pe_weight_fp_5_1;
+        _zz_accum_int_5_4 = shadow_weight_int_5_1;
+        _zz_accum_int_5_5 = pe_weight_int_5_1;
+        _zz__zz_when_Fp16Ops_l78_58 = shadow_weight_fp_6_1;
+        _zz__zz_when_Fp16Ops_l78_58_1 = pe_weight_fp_6_1;
+        _zz_accum_int_6_4 = shadow_weight_int_6_1;
+        _zz_accum_int_6_5 = pe_weight_int_6_1;
+        _zz__zz_when_Fp16Ops_l78_61 = shadow_weight_fp_7_1;
+        _zz__zz_when_Fp16Ops_l78_61_1 = pe_weight_fp_7_1;
+        _zz_accum_int_7_4 = shadow_weight_int_7_1;
+        _zz_accum_int_7_5 = pe_weight_int_7_1;
       end
       3'b010 : begin
-        _zz__zz_when_Fp16Ops_l78_40 = pe_weight_fp_0_2;
-        _zz_accum_int_0_3 = pe_weight_int_0_2;
-        _zz__zz_when_Fp16Ops_l78_43 = pe_weight_fp_1_2;
-        _zz_accum_int_1_3 = pe_weight_int_1_2;
-        _zz__zz_when_Fp16Ops_l78_46 = pe_weight_fp_2_2;
-        _zz_accum_int_2_3 = pe_weight_int_2_2;
-        _zz__zz_when_Fp16Ops_l78_49 = pe_weight_fp_3_2;
-        _zz_accum_int_3_3 = pe_weight_int_3_2;
-        _zz__zz_when_Fp16Ops_l78_52 = pe_weight_fp_4_2;
-        _zz_accum_int_4_3 = pe_weight_int_4_2;
-        _zz__zz_when_Fp16Ops_l78_55 = pe_weight_fp_5_2;
-        _zz_accum_int_5_3 = pe_weight_int_5_2;
-        _zz__zz_when_Fp16Ops_l78_58 = pe_weight_fp_6_2;
-        _zz_accum_int_6_3 = pe_weight_int_6_2;
-        _zz__zz_when_Fp16Ops_l78_61 = pe_weight_fp_7_2;
-        _zz_accum_int_7_3 = pe_weight_int_7_2;
+        _zz__zz_when_Fp16Ops_l78_40 = shadow_weight_fp_0_2;
+        _zz__zz_when_Fp16Ops_l78_40_1 = pe_weight_fp_0_2;
+        _zz_accum_int_0_4 = shadow_weight_int_0_2;
+        _zz_accum_int_0_5 = pe_weight_int_0_2;
+        _zz__zz_when_Fp16Ops_l78_43 = shadow_weight_fp_1_2;
+        _zz__zz_when_Fp16Ops_l78_43_1 = pe_weight_fp_1_2;
+        _zz_accum_int_1_4 = shadow_weight_int_1_2;
+        _zz_accum_int_1_5 = pe_weight_int_1_2;
+        _zz__zz_when_Fp16Ops_l78_46 = shadow_weight_fp_2_2;
+        _zz__zz_when_Fp16Ops_l78_46_1 = pe_weight_fp_2_2;
+        _zz_accum_int_2_4 = shadow_weight_int_2_2;
+        _zz_accum_int_2_5 = pe_weight_int_2_2;
+        _zz__zz_when_Fp16Ops_l78_49 = shadow_weight_fp_3_2;
+        _zz__zz_when_Fp16Ops_l78_49_1 = pe_weight_fp_3_2;
+        _zz_accum_int_3_4 = shadow_weight_int_3_2;
+        _zz_accum_int_3_5 = pe_weight_int_3_2;
+        _zz__zz_when_Fp16Ops_l78_52 = shadow_weight_fp_4_2;
+        _zz__zz_when_Fp16Ops_l78_52_1 = pe_weight_fp_4_2;
+        _zz_accum_int_4_4 = shadow_weight_int_4_2;
+        _zz_accum_int_4_5 = pe_weight_int_4_2;
+        _zz__zz_when_Fp16Ops_l78_55 = shadow_weight_fp_5_2;
+        _zz__zz_when_Fp16Ops_l78_55_1 = pe_weight_fp_5_2;
+        _zz_accum_int_5_4 = shadow_weight_int_5_2;
+        _zz_accum_int_5_5 = pe_weight_int_5_2;
+        _zz__zz_when_Fp16Ops_l78_58 = shadow_weight_fp_6_2;
+        _zz__zz_when_Fp16Ops_l78_58_1 = pe_weight_fp_6_2;
+        _zz_accum_int_6_4 = shadow_weight_int_6_2;
+        _zz_accum_int_6_5 = pe_weight_int_6_2;
+        _zz__zz_when_Fp16Ops_l78_61 = shadow_weight_fp_7_2;
+        _zz__zz_when_Fp16Ops_l78_61_1 = pe_weight_fp_7_2;
+        _zz_accum_int_7_4 = shadow_weight_int_7_2;
+        _zz_accum_int_7_5 = pe_weight_int_7_2;
       end
       3'b011 : begin
-        _zz__zz_when_Fp16Ops_l78_40 = pe_weight_fp_0_3;
-        _zz_accum_int_0_3 = pe_weight_int_0_3;
-        _zz__zz_when_Fp16Ops_l78_43 = pe_weight_fp_1_3;
-        _zz_accum_int_1_3 = pe_weight_int_1_3;
-        _zz__zz_when_Fp16Ops_l78_46 = pe_weight_fp_2_3;
-        _zz_accum_int_2_3 = pe_weight_int_2_3;
-        _zz__zz_when_Fp16Ops_l78_49 = pe_weight_fp_3_3;
-        _zz_accum_int_3_3 = pe_weight_int_3_3;
-        _zz__zz_when_Fp16Ops_l78_52 = pe_weight_fp_4_3;
-        _zz_accum_int_4_3 = pe_weight_int_4_3;
-        _zz__zz_when_Fp16Ops_l78_55 = pe_weight_fp_5_3;
-        _zz_accum_int_5_3 = pe_weight_int_5_3;
-        _zz__zz_when_Fp16Ops_l78_58 = pe_weight_fp_6_3;
-        _zz_accum_int_6_3 = pe_weight_int_6_3;
-        _zz__zz_when_Fp16Ops_l78_61 = pe_weight_fp_7_3;
-        _zz_accum_int_7_3 = pe_weight_int_7_3;
+        _zz__zz_when_Fp16Ops_l78_40 = shadow_weight_fp_0_3;
+        _zz__zz_when_Fp16Ops_l78_40_1 = pe_weight_fp_0_3;
+        _zz_accum_int_0_4 = shadow_weight_int_0_3;
+        _zz_accum_int_0_5 = pe_weight_int_0_3;
+        _zz__zz_when_Fp16Ops_l78_43 = shadow_weight_fp_1_3;
+        _zz__zz_when_Fp16Ops_l78_43_1 = pe_weight_fp_1_3;
+        _zz_accum_int_1_4 = shadow_weight_int_1_3;
+        _zz_accum_int_1_5 = pe_weight_int_1_3;
+        _zz__zz_when_Fp16Ops_l78_46 = shadow_weight_fp_2_3;
+        _zz__zz_when_Fp16Ops_l78_46_1 = pe_weight_fp_2_3;
+        _zz_accum_int_2_4 = shadow_weight_int_2_3;
+        _zz_accum_int_2_5 = pe_weight_int_2_3;
+        _zz__zz_when_Fp16Ops_l78_49 = shadow_weight_fp_3_3;
+        _zz__zz_when_Fp16Ops_l78_49_1 = pe_weight_fp_3_3;
+        _zz_accum_int_3_4 = shadow_weight_int_3_3;
+        _zz_accum_int_3_5 = pe_weight_int_3_3;
+        _zz__zz_when_Fp16Ops_l78_52 = shadow_weight_fp_4_3;
+        _zz__zz_when_Fp16Ops_l78_52_1 = pe_weight_fp_4_3;
+        _zz_accum_int_4_4 = shadow_weight_int_4_3;
+        _zz_accum_int_4_5 = pe_weight_int_4_3;
+        _zz__zz_when_Fp16Ops_l78_55 = shadow_weight_fp_5_3;
+        _zz__zz_when_Fp16Ops_l78_55_1 = pe_weight_fp_5_3;
+        _zz_accum_int_5_4 = shadow_weight_int_5_3;
+        _zz_accum_int_5_5 = pe_weight_int_5_3;
+        _zz__zz_when_Fp16Ops_l78_58 = shadow_weight_fp_6_3;
+        _zz__zz_when_Fp16Ops_l78_58_1 = pe_weight_fp_6_3;
+        _zz_accum_int_6_4 = shadow_weight_int_6_3;
+        _zz_accum_int_6_5 = pe_weight_int_6_3;
+        _zz__zz_when_Fp16Ops_l78_61 = shadow_weight_fp_7_3;
+        _zz__zz_when_Fp16Ops_l78_61_1 = pe_weight_fp_7_3;
+        _zz_accum_int_7_4 = shadow_weight_int_7_3;
+        _zz_accum_int_7_5 = pe_weight_int_7_3;
       end
       3'b100 : begin
-        _zz__zz_when_Fp16Ops_l78_40 = pe_weight_fp_0_4;
-        _zz_accum_int_0_3 = pe_weight_int_0_4;
-        _zz__zz_when_Fp16Ops_l78_43 = pe_weight_fp_1_4;
-        _zz_accum_int_1_3 = pe_weight_int_1_4;
-        _zz__zz_when_Fp16Ops_l78_46 = pe_weight_fp_2_4;
-        _zz_accum_int_2_3 = pe_weight_int_2_4;
-        _zz__zz_when_Fp16Ops_l78_49 = pe_weight_fp_3_4;
-        _zz_accum_int_3_3 = pe_weight_int_3_4;
-        _zz__zz_when_Fp16Ops_l78_52 = pe_weight_fp_4_4;
-        _zz_accum_int_4_3 = pe_weight_int_4_4;
-        _zz__zz_when_Fp16Ops_l78_55 = pe_weight_fp_5_4;
-        _zz_accum_int_5_3 = pe_weight_int_5_4;
-        _zz__zz_when_Fp16Ops_l78_58 = pe_weight_fp_6_4;
-        _zz_accum_int_6_3 = pe_weight_int_6_4;
-        _zz__zz_when_Fp16Ops_l78_61 = pe_weight_fp_7_4;
-        _zz_accum_int_7_3 = pe_weight_int_7_4;
+        _zz__zz_when_Fp16Ops_l78_40 = shadow_weight_fp_0_4;
+        _zz__zz_when_Fp16Ops_l78_40_1 = pe_weight_fp_0_4;
+        _zz_accum_int_0_4 = shadow_weight_int_0_4;
+        _zz_accum_int_0_5 = pe_weight_int_0_4;
+        _zz__zz_when_Fp16Ops_l78_43 = shadow_weight_fp_1_4;
+        _zz__zz_when_Fp16Ops_l78_43_1 = pe_weight_fp_1_4;
+        _zz_accum_int_1_4 = shadow_weight_int_1_4;
+        _zz_accum_int_1_5 = pe_weight_int_1_4;
+        _zz__zz_when_Fp16Ops_l78_46 = shadow_weight_fp_2_4;
+        _zz__zz_when_Fp16Ops_l78_46_1 = pe_weight_fp_2_4;
+        _zz_accum_int_2_4 = shadow_weight_int_2_4;
+        _zz_accum_int_2_5 = pe_weight_int_2_4;
+        _zz__zz_when_Fp16Ops_l78_49 = shadow_weight_fp_3_4;
+        _zz__zz_when_Fp16Ops_l78_49_1 = pe_weight_fp_3_4;
+        _zz_accum_int_3_4 = shadow_weight_int_3_4;
+        _zz_accum_int_3_5 = pe_weight_int_3_4;
+        _zz__zz_when_Fp16Ops_l78_52 = shadow_weight_fp_4_4;
+        _zz__zz_when_Fp16Ops_l78_52_1 = pe_weight_fp_4_4;
+        _zz_accum_int_4_4 = shadow_weight_int_4_4;
+        _zz_accum_int_4_5 = pe_weight_int_4_4;
+        _zz__zz_when_Fp16Ops_l78_55 = shadow_weight_fp_5_4;
+        _zz__zz_when_Fp16Ops_l78_55_1 = pe_weight_fp_5_4;
+        _zz_accum_int_5_4 = shadow_weight_int_5_4;
+        _zz_accum_int_5_5 = pe_weight_int_5_4;
+        _zz__zz_when_Fp16Ops_l78_58 = shadow_weight_fp_6_4;
+        _zz__zz_when_Fp16Ops_l78_58_1 = pe_weight_fp_6_4;
+        _zz_accum_int_6_4 = shadow_weight_int_6_4;
+        _zz_accum_int_6_5 = pe_weight_int_6_4;
+        _zz__zz_when_Fp16Ops_l78_61 = shadow_weight_fp_7_4;
+        _zz__zz_when_Fp16Ops_l78_61_1 = pe_weight_fp_7_4;
+        _zz_accum_int_7_4 = shadow_weight_int_7_4;
+        _zz_accum_int_7_5 = pe_weight_int_7_4;
       end
       3'b101 : begin
-        _zz__zz_when_Fp16Ops_l78_40 = pe_weight_fp_0_5;
-        _zz_accum_int_0_3 = pe_weight_int_0_5;
-        _zz__zz_when_Fp16Ops_l78_43 = pe_weight_fp_1_5;
-        _zz_accum_int_1_3 = pe_weight_int_1_5;
-        _zz__zz_when_Fp16Ops_l78_46 = pe_weight_fp_2_5;
-        _zz_accum_int_2_3 = pe_weight_int_2_5;
-        _zz__zz_when_Fp16Ops_l78_49 = pe_weight_fp_3_5;
-        _zz_accum_int_3_3 = pe_weight_int_3_5;
-        _zz__zz_when_Fp16Ops_l78_52 = pe_weight_fp_4_5;
-        _zz_accum_int_4_3 = pe_weight_int_4_5;
-        _zz__zz_when_Fp16Ops_l78_55 = pe_weight_fp_5_5;
-        _zz_accum_int_5_3 = pe_weight_int_5_5;
-        _zz__zz_when_Fp16Ops_l78_58 = pe_weight_fp_6_5;
-        _zz_accum_int_6_3 = pe_weight_int_6_5;
-        _zz__zz_when_Fp16Ops_l78_61 = pe_weight_fp_7_5;
-        _zz_accum_int_7_3 = pe_weight_int_7_5;
+        _zz__zz_when_Fp16Ops_l78_40 = shadow_weight_fp_0_5;
+        _zz__zz_when_Fp16Ops_l78_40_1 = pe_weight_fp_0_5;
+        _zz_accum_int_0_4 = shadow_weight_int_0_5;
+        _zz_accum_int_0_5 = pe_weight_int_0_5;
+        _zz__zz_when_Fp16Ops_l78_43 = shadow_weight_fp_1_5;
+        _zz__zz_when_Fp16Ops_l78_43_1 = pe_weight_fp_1_5;
+        _zz_accum_int_1_4 = shadow_weight_int_1_5;
+        _zz_accum_int_1_5 = pe_weight_int_1_5;
+        _zz__zz_when_Fp16Ops_l78_46 = shadow_weight_fp_2_5;
+        _zz__zz_when_Fp16Ops_l78_46_1 = pe_weight_fp_2_5;
+        _zz_accum_int_2_4 = shadow_weight_int_2_5;
+        _zz_accum_int_2_5 = pe_weight_int_2_5;
+        _zz__zz_when_Fp16Ops_l78_49 = shadow_weight_fp_3_5;
+        _zz__zz_when_Fp16Ops_l78_49_1 = pe_weight_fp_3_5;
+        _zz_accum_int_3_4 = shadow_weight_int_3_5;
+        _zz_accum_int_3_5 = pe_weight_int_3_5;
+        _zz__zz_when_Fp16Ops_l78_52 = shadow_weight_fp_4_5;
+        _zz__zz_when_Fp16Ops_l78_52_1 = pe_weight_fp_4_5;
+        _zz_accum_int_4_4 = shadow_weight_int_4_5;
+        _zz_accum_int_4_5 = pe_weight_int_4_5;
+        _zz__zz_when_Fp16Ops_l78_55 = shadow_weight_fp_5_5;
+        _zz__zz_when_Fp16Ops_l78_55_1 = pe_weight_fp_5_5;
+        _zz_accum_int_5_4 = shadow_weight_int_5_5;
+        _zz_accum_int_5_5 = pe_weight_int_5_5;
+        _zz__zz_when_Fp16Ops_l78_58 = shadow_weight_fp_6_5;
+        _zz__zz_when_Fp16Ops_l78_58_1 = pe_weight_fp_6_5;
+        _zz_accum_int_6_4 = shadow_weight_int_6_5;
+        _zz_accum_int_6_5 = pe_weight_int_6_5;
+        _zz__zz_when_Fp16Ops_l78_61 = shadow_weight_fp_7_5;
+        _zz__zz_when_Fp16Ops_l78_61_1 = pe_weight_fp_7_5;
+        _zz_accum_int_7_4 = shadow_weight_int_7_5;
+        _zz_accum_int_7_5 = pe_weight_int_7_5;
       end
       3'b110 : begin
-        _zz__zz_when_Fp16Ops_l78_40 = pe_weight_fp_0_6;
-        _zz_accum_int_0_3 = pe_weight_int_0_6;
-        _zz__zz_when_Fp16Ops_l78_43 = pe_weight_fp_1_6;
-        _zz_accum_int_1_3 = pe_weight_int_1_6;
-        _zz__zz_when_Fp16Ops_l78_46 = pe_weight_fp_2_6;
-        _zz_accum_int_2_3 = pe_weight_int_2_6;
-        _zz__zz_when_Fp16Ops_l78_49 = pe_weight_fp_3_6;
-        _zz_accum_int_3_3 = pe_weight_int_3_6;
-        _zz__zz_when_Fp16Ops_l78_52 = pe_weight_fp_4_6;
-        _zz_accum_int_4_3 = pe_weight_int_4_6;
-        _zz__zz_when_Fp16Ops_l78_55 = pe_weight_fp_5_6;
-        _zz_accum_int_5_3 = pe_weight_int_5_6;
-        _zz__zz_when_Fp16Ops_l78_58 = pe_weight_fp_6_6;
-        _zz_accum_int_6_3 = pe_weight_int_6_6;
-        _zz__zz_when_Fp16Ops_l78_61 = pe_weight_fp_7_6;
-        _zz_accum_int_7_3 = pe_weight_int_7_6;
+        _zz__zz_when_Fp16Ops_l78_40 = shadow_weight_fp_0_6;
+        _zz__zz_when_Fp16Ops_l78_40_1 = pe_weight_fp_0_6;
+        _zz_accum_int_0_4 = shadow_weight_int_0_6;
+        _zz_accum_int_0_5 = pe_weight_int_0_6;
+        _zz__zz_when_Fp16Ops_l78_43 = shadow_weight_fp_1_6;
+        _zz__zz_when_Fp16Ops_l78_43_1 = pe_weight_fp_1_6;
+        _zz_accum_int_1_4 = shadow_weight_int_1_6;
+        _zz_accum_int_1_5 = pe_weight_int_1_6;
+        _zz__zz_when_Fp16Ops_l78_46 = shadow_weight_fp_2_6;
+        _zz__zz_when_Fp16Ops_l78_46_1 = pe_weight_fp_2_6;
+        _zz_accum_int_2_4 = shadow_weight_int_2_6;
+        _zz_accum_int_2_5 = pe_weight_int_2_6;
+        _zz__zz_when_Fp16Ops_l78_49 = shadow_weight_fp_3_6;
+        _zz__zz_when_Fp16Ops_l78_49_1 = pe_weight_fp_3_6;
+        _zz_accum_int_3_4 = shadow_weight_int_3_6;
+        _zz_accum_int_3_5 = pe_weight_int_3_6;
+        _zz__zz_when_Fp16Ops_l78_52 = shadow_weight_fp_4_6;
+        _zz__zz_when_Fp16Ops_l78_52_1 = pe_weight_fp_4_6;
+        _zz_accum_int_4_4 = shadow_weight_int_4_6;
+        _zz_accum_int_4_5 = pe_weight_int_4_6;
+        _zz__zz_when_Fp16Ops_l78_55 = shadow_weight_fp_5_6;
+        _zz__zz_when_Fp16Ops_l78_55_1 = pe_weight_fp_5_6;
+        _zz_accum_int_5_4 = shadow_weight_int_5_6;
+        _zz_accum_int_5_5 = pe_weight_int_5_6;
+        _zz__zz_when_Fp16Ops_l78_58 = shadow_weight_fp_6_6;
+        _zz__zz_when_Fp16Ops_l78_58_1 = pe_weight_fp_6_6;
+        _zz_accum_int_6_4 = shadow_weight_int_6_6;
+        _zz_accum_int_6_5 = pe_weight_int_6_6;
+        _zz__zz_when_Fp16Ops_l78_61 = shadow_weight_fp_7_6;
+        _zz__zz_when_Fp16Ops_l78_61_1 = pe_weight_fp_7_6;
+        _zz_accum_int_7_4 = shadow_weight_int_7_6;
+        _zz_accum_int_7_5 = pe_weight_int_7_6;
       end
       default : begin
-        _zz__zz_when_Fp16Ops_l78_40 = pe_weight_fp_0_7;
-        _zz_accum_int_0_3 = pe_weight_int_0_7;
-        _zz__zz_when_Fp16Ops_l78_43 = pe_weight_fp_1_7;
-        _zz_accum_int_1_3 = pe_weight_int_1_7;
-        _zz__zz_when_Fp16Ops_l78_46 = pe_weight_fp_2_7;
-        _zz_accum_int_2_3 = pe_weight_int_2_7;
-        _zz__zz_when_Fp16Ops_l78_49 = pe_weight_fp_3_7;
-        _zz_accum_int_3_3 = pe_weight_int_3_7;
-        _zz__zz_when_Fp16Ops_l78_52 = pe_weight_fp_4_7;
-        _zz_accum_int_4_3 = pe_weight_int_4_7;
-        _zz__zz_when_Fp16Ops_l78_55 = pe_weight_fp_5_7;
-        _zz_accum_int_5_3 = pe_weight_int_5_7;
-        _zz__zz_when_Fp16Ops_l78_58 = pe_weight_fp_6_7;
-        _zz_accum_int_6_3 = pe_weight_int_6_7;
-        _zz__zz_when_Fp16Ops_l78_61 = pe_weight_fp_7_7;
-        _zz_accum_int_7_3 = pe_weight_int_7_7;
+        _zz__zz_when_Fp16Ops_l78_40 = shadow_weight_fp_0_7;
+        _zz__zz_when_Fp16Ops_l78_40_1 = pe_weight_fp_0_7;
+        _zz_accum_int_0_4 = shadow_weight_int_0_7;
+        _zz_accum_int_0_5 = pe_weight_int_0_7;
+        _zz__zz_when_Fp16Ops_l78_43 = shadow_weight_fp_1_7;
+        _zz__zz_when_Fp16Ops_l78_43_1 = pe_weight_fp_1_7;
+        _zz_accum_int_1_4 = shadow_weight_int_1_7;
+        _zz_accum_int_1_5 = pe_weight_int_1_7;
+        _zz__zz_when_Fp16Ops_l78_46 = shadow_weight_fp_2_7;
+        _zz__zz_when_Fp16Ops_l78_46_1 = pe_weight_fp_2_7;
+        _zz_accum_int_2_4 = shadow_weight_int_2_7;
+        _zz_accum_int_2_5 = pe_weight_int_2_7;
+        _zz__zz_when_Fp16Ops_l78_49 = shadow_weight_fp_3_7;
+        _zz__zz_when_Fp16Ops_l78_49_1 = pe_weight_fp_3_7;
+        _zz_accum_int_3_4 = shadow_weight_int_3_7;
+        _zz_accum_int_3_5 = pe_weight_int_3_7;
+        _zz__zz_when_Fp16Ops_l78_52 = shadow_weight_fp_4_7;
+        _zz__zz_when_Fp16Ops_l78_52_1 = pe_weight_fp_4_7;
+        _zz_accum_int_4_4 = shadow_weight_int_4_7;
+        _zz_accum_int_4_5 = pe_weight_int_4_7;
+        _zz__zz_when_Fp16Ops_l78_55 = shadow_weight_fp_5_7;
+        _zz__zz_when_Fp16Ops_l78_55_1 = pe_weight_fp_5_7;
+        _zz_accum_int_5_4 = shadow_weight_int_5_7;
+        _zz_accum_int_5_5 = pe_weight_int_5_7;
+        _zz__zz_when_Fp16Ops_l78_58 = shadow_weight_fp_6_7;
+        _zz__zz_when_Fp16Ops_l78_58_1 = pe_weight_fp_6_7;
+        _zz_accum_int_6_4 = shadow_weight_int_6_7;
+        _zz_accum_int_6_5 = pe_weight_int_6_7;
+        _zz__zz_when_Fp16Ops_l78_61 = shadow_weight_fp_7_7;
+        _zz__zz_when_Fp16Ops_l78_61_1 = pe_weight_fp_7_7;
+        _zz_accum_int_7_4 = shadow_weight_int_7_7;
+        _zz_accum_int_7_5 = pe_weight_int_7_7;
       end
     endcase
   end
@@ -49518,112 +49852,112 @@ module MacArrayV2 (
   assign MODE_FP16 = 2'b10;
   always @(*) begin
     act_int4 = 8'h0;
-    if(when_MacArrayV2_l116) begin
+    if(when_MacArrayV2_l122) begin
       act_int4 = {{4{_zz_act_int4[3]}}, _zz_act_int4};
     end
-    if(when_MacArrayV2_l116_1) begin
+    if(when_MacArrayV2_l122_1) begin
       act_int4 = {{4{_zz_act_int4_1[3]}}, _zz_act_int4_1};
     end
-    if(when_MacArrayV2_l116_2) begin
+    if(when_MacArrayV2_l122_2) begin
       act_int4 = {{4{_zz_act_int4_2[3]}}, _zz_act_int4_2};
     end
-    if(when_MacArrayV2_l116_3) begin
+    if(when_MacArrayV2_l122_3) begin
       act_int4 = {{4{_zz_act_int4_3[3]}}, _zz_act_int4_3};
     end
-    if(when_MacArrayV2_l116_4) begin
+    if(when_MacArrayV2_l122_4) begin
       act_int4 = {{4{_zz_act_int4_4[3]}}, _zz_act_int4_4};
     end
-    if(when_MacArrayV2_l116_5) begin
+    if(when_MacArrayV2_l122_5) begin
       act_int4 = {{4{_zz_act_int4_5[3]}}, _zz_act_int4_5};
     end
-    if(when_MacArrayV2_l116_6) begin
+    if(when_MacArrayV2_l122_6) begin
       act_int4 = {{4{_zz_act_int4_6[3]}}, _zz_act_int4_6};
     end
-    if(when_MacArrayV2_l116_7) begin
+    if(when_MacArrayV2_l122_7) begin
       act_int4 = {{4{_zz_act_int4_7[3]}}, _zz_act_int4_7};
     end
   end
 
-  assign when_MacArrayV2_l116 = (colCnt == 3'b000);
-  assign when_MacArrayV2_l116_1 = (colCnt == 3'b001);
-  assign when_MacArrayV2_l116_2 = (colCnt == 3'b010);
-  assign when_MacArrayV2_l116_3 = (colCnt == 3'b011);
-  assign when_MacArrayV2_l116_4 = (colCnt == 3'b100);
-  assign when_MacArrayV2_l116_5 = (colCnt == 3'b101);
-  assign when_MacArrayV2_l116_6 = (colCnt == 3'b110);
-  assign when_MacArrayV2_l116_7 = (colCnt == 3'b111);
+  assign when_MacArrayV2_l122 = (colCnt == 3'b000);
+  assign when_MacArrayV2_l122_1 = (colCnt == 3'b001);
+  assign when_MacArrayV2_l122_2 = (colCnt == 3'b010);
+  assign when_MacArrayV2_l122_3 = (colCnt == 3'b011);
+  assign when_MacArrayV2_l122_4 = (colCnt == 3'b100);
+  assign when_MacArrayV2_l122_5 = (colCnt == 3'b101);
+  assign when_MacArrayV2_l122_6 = (colCnt == 3'b110);
+  assign when_MacArrayV2_l122_7 = (colCnt == 3'b111);
   always @(*) begin
     act_int8 = 8'h0;
-    if(when_MacArrayV2_l132) begin
+    if(when_MacArrayV2_l138) begin
       act_int8 = io_activations[7 : 0];
     end
-    if(when_MacArrayV2_l132_1) begin
+    if(when_MacArrayV2_l138_1) begin
       act_int8 = io_activations[15 : 8];
     end
-    if(when_MacArrayV2_l132_2) begin
+    if(when_MacArrayV2_l138_2) begin
       act_int8 = io_activations[23 : 16];
     end
-    if(when_MacArrayV2_l132_3) begin
+    if(when_MacArrayV2_l138_3) begin
       act_int8 = io_activations[31 : 24];
     end
-    if(when_MacArrayV2_l132_4) begin
+    if(when_MacArrayV2_l138_4) begin
       act_int8 = io_activations[39 : 32];
     end
-    if(when_MacArrayV2_l132_5) begin
+    if(when_MacArrayV2_l138_5) begin
       act_int8 = io_activations[47 : 40];
     end
-    if(when_MacArrayV2_l132_6) begin
+    if(when_MacArrayV2_l138_6) begin
       act_int8 = io_activations[55 : 48];
     end
-    if(when_MacArrayV2_l132_7) begin
+    if(when_MacArrayV2_l138_7) begin
       act_int8 = io_activations[63 : 56];
     end
   end
 
-  assign when_MacArrayV2_l132 = (colCnt == 3'b000);
-  assign when_MacArrayV2_l132_1 = (colCnt == 3'b001);
-  assign when_MacArrayV2_l132_2 = (colCnt == 3'b010);
-  assign when_MacArrayV2_l132_3 = (colCnt == 3'b011);
-  assign when_MacArrayV2_l132_4 = (colCnt == 3'b100);
-  assign when_MacArrayV2_l132_5 = (colCnt == 3'b101);
-  assign when_MacArrayV2_l132_6 = (colCnt == 3'b110);
-  assign when_MacArrayV2_l132_7 = (colCnt == 3'b111);
+  assign when_MacArrayV2_l138 = (colCnt == 3'b000);
+  assign when_MacArrayV2_l138_1 = (colCnt == 3'b001);
+  assign when_MacArrayV2_l138_2 = (colCnt == 3'b010);
+  assign when_MacArrayV2_l138_3 = (colCnt == 3'b011);
+  assign when_MacArrayV2_l138_4 = (colCnt == 3'b100);
+  assign when_MacArrayV2_l138_5 = (colCnt == 3'b101);
+  assign when_MacArrayV2_l138_6 = (colCnt == 3'b110);
+  assign when_MacArrayV2_l138_7 = (colCnt == 3'b111);
   always @(*) begin
     act_fp16 = 16'h0;
-    if(when_MacArrayV2_l141) begin
+    if(when_MacArrayV2_l147) begin
       act_fp16 = io_activations[15 : 0];
     end
-    if(when_MacArrayV2_l141_1) begin
+    if(when_MacArrayV2_l147_1) begin
       act_fp16 = io_activations[31 : 16];
     end
-    if(when_MacArrayV2_l141_2) begin
+    if(when_MacArrayV2_l147_2) begin
       act_fp16 = io_activations[47 : 32];
     end
-    if(when_MacArrayV2_l141_3) begin
+    if(when_MacArrayV2_l147_3) begin
       act_fp16 = io_activations[63 : 48];
     end
-    if(when_MacArrayV2_l141_4) begin
+    if(when_MacArrayV2_l147_4) begin
       act_fp16 = io_activations[79 : 64];
     end
-    if(when_MacArrayV2_l141_5) begin
+    if(when_MacArrayV2_l147_5) begin
       act_fp16 = io_activations[95 : 80];
     end
-    if(when_MacArrayV2_l141_6) begin
+    if(when_MacArrayV2_l147_6) begin
       act_fp16 = io_activations[111 : 96];
     end
-    if(when_MacArrayV2_l141_7) begin
+    if(when_MacArrayV2_l147_7) begin
       act_fp16 = io_activations[127 : 112];
     end
   end
 
-  assign when_MacArrayV2_l141 = (colCnt == 3'b000);
-  assign when_MacArrayV2_l141_1 = (colCnt == 3'b001);
-  assign when_MacArrayV2_l141_2 = (colCnt == 3'b010);
-  assign when_MacArrayV2_l141_3 = (colCnt == 3'b011);
-  assign when_MacArrayV2_l141_4 = (colCnt == 3'b100);
-  assign when_MacArrayV2_l141_5 = (colCnt == 3'b101);
-  assign when_MacArrayV2_l141_6 = (colCnt == 3'b110);
-  assign when_MacArrayV2_l141_7 = (colCnt == 3'b111);
+  assign when_MacArrayV2_l147 = (colCnt == 3'b000);
+  assign when_MacArrayV2_l147_1 = (colCnt == 3'b001);
+  assign when_MacArrayV2_l147_2 = (colCnt == 3'b010);
+  assign when_MacArrayV2_l147_3 = (colCnt == 3'b011);
+  assign when_MacArrayV2_l147_4 = (colCnt == 3'b100);
+  assign when_MacArrayV2_l147_5 = (colCnt == 3'b101);
+  assign when_MacArrayV2_l147_6 = (colCnt == 3'b110);
+  assign when_MacArrayV2_l147_7 = (colCnt == 3'b111);
   assign act_int = ((lat_mode == MODE_W4A8) ? act_int8 : act_int4);
   assign _zz_when_Fp16Ops_l78_1 = accum_int_0[31];
   assign _zz_when_Fp16Ops_l398 = (_zz_when_Fp16Ops_l78_1 ? _zz__zz_when_Fp16Ops_l398 : accum_int_0);
@@ -50745,8 +51079,10 @@ module MacArrayV2 (
   assign when_Fp16Ops_l82_7 = (_zz_when_Fp16Ops_l80_30 || _zz_when_Fp16Ops_l80_31);
   assign when_Fp16Ops_l84_7 = (_zz_when_Fp16Ops_l80_28 || _zz_when_Fp16Ops_l80_29);
   assign dequant_fp16_7 = _zz_dequant_fp16_7;
-  assign when_MacArrayV2_l184 = (! io_accum);
-  assign when_MacArrayV2_l202 = (lat_mode == MODE_FP16);
+  assign when_MacArrayV2_l190 = (! io_accum);
+  assign when_MacArrayV2_l209 = (lat_mode == MODE_FP16);
+  assign _zz_pe_weight_fp_0_0 = io_weights[15 : 0];
+  assign when_MacArrayV2_l211 = (! activeBuf);
   assign _zz_1 = ({7'd0,1'b1} <<< rowCnt);
   assign _zz_2 = _zz_1[0];
   assign _zz_3 = _zz_1[1];
@@ -50756,7 +51092,6 @@ module MacArrayV2 (
   assign _zz_7 = _zz_1[5];
   assign _zz_8 = _zz_1[6];
   assign _zz_9 = _zz_1[7];
-  assign _zz_pe_weight_fp_0_0 = io_weights[15 : 0];
   assign _zz_10 = ({7'd0,1'b1} <<< rowCnt);
   assign _zz_11 = _zz_10[0];
   assign _zz_12 = _zz_10[1];
@@ -50767,30 +51102,63 @@ module MacArrayV2 (
   assign _zz_17 = _zz_10[6];
   assign _zz_18 = _zz_10[7];
   assign _zz_pe_weight_int_0_0 = {{4{_zz__zz_pe_weight_int_0_0[3]}}, _zz__zz_pe_weight_int_0_0};
-  assign when_MacArrayV2_l202_1 = (lat_mode == MODE_FP16);
+  assign when_MacArrayV2_l218 = (! activeBuf);
+  assign _zz_19 = ({7'd0,1'b1} <<< rowCnt);
+  assign _zz_20 = _zz_19[0];
+  assign _zz_21 = _zz_19[1];
+  assign _zz_22 = _zz_19[2];
+  assign _zz_23 = _zz_19[3];
+  assign _zz_24 = _zz_19[4];
+  assign _zz_25 = _zz_19[5];
+  assign _zz_26 = _zz_19[6];
+  assign _zz_27 = _zz_19[7];
+  assign _zz_28 = ({7'd0,1'b1} <<< rowCnt);
+  assign _zz_29 = _zz_28[0];
+  assign _zz_30 = _zz_28[1];
+  assign _zz_31 = _zz_28[2];
+  assign _zz_32 = _zz_28[3];
+  assign _zz_33 = _zz_28[4];
+  assign _zz_34 = _zz_28[5];
+  assign _zz_35 = _zz_28[6];
+  assign _zz_36 = _zz_28[7];
+  assign when_MacArrayV2_l209_1 = (lat_mode == MODE_FP16);
   assign _zz_pe_weight_fp_0_1 = io_weights[31 : 16];
+  assign when_MacArrayV2_l211_1 = (! activeBuf);
   assign _zz_pe_weight_int_0_1 = {{4{_zz__zz_pe_weight_int_0_1[3]}}, _zz__zz_pe_weight_int_0_1};
-  assign when_MacArrayV2_l202_2 = (lat_mode == MODE_FP16);
+  assign when_MacArrayV2_l218_1 = (! activeBuf);
+  assign when_MacArrayV2_l209_2 = (lat_mode == MODE_FP16);
   assign _zz_pe_weight_fp_0_2 = io_weights[47 : 32];
+  assign when_MacArrayV2_l211_2 = (! activeBuf);
   assign _zz_pe_weight_int_0_2 = {{4{_zz__zz_pe_weight_int_0_2[3]}}, _zz__zz_pe_weight_int_0_2};
-  assign when_MacArrayV2_l202_3 = (lat_mode == MODE_FP16);
+  assign when_MacArrayV2_l218_2 = (! activeBuf);
+  assign when_MacArrayV2_l209_3 = (lat_mode == MODE_FP16);
   assign _zz_pe_weight_fp_0_3 = io_weights[63 : 48];
+  assign when_MacArrayV2_l211_3 = (! activeBuf);
   assign _zz_pe_weight_int_0_3 = {{4{_zz__zz_pe_weight_int_0_3[3]}}, _zz__zz_pe_weight_int_0_3};
-  assign when_MacArrayV2_l202_4 = (lat_mode == MODE_FP16);
+  assign when_MacArrayV2_l218_3 = (! activeBuf);
+  assign when_MacArrayV2_l209_4 = (lat_mode == MODE_FP16);
   assign _zz_pe_weight_fp_0_4 = io_weights[79 : 64];
+  assign when_MacArrayV2_l211_4 = (! activeBuf);
   assign _zz_pe_weight_int_0_4 = {{4{_zz__zz_pe_weight_int_0_4[3]}}, _zz__zz_pe_weight_int_0_4};
-  assign when_MacArrayV2_l202_5 = (lat_mode == MODE_FP16);
+  assign when_MacArrayV2_l218_4 = (! activeBuf);
+  assign when_MacArrayV2_l209_5 = (lat_mode == MODE_FP16);
   assign _zz_pe_weight_fp_0_5 = io_weights[95 : 80];
+  assign when_MacArrayV2_l211_5 = (! activeBuf);
   assign _zz_pe_weight_int_0_5 = {{4{_zz__zz_pe_weight_int_0_5[3]}}, _zz__zz_pe_weight_int_0_5};
-  assign when_MacArrayV2_l202_6 = (lat_mode == MODE_FP16);
+  assign when_MacArrayV2_l218_5 = (! activeBuf);
+  assign when_MacArrayV2_l209_6 = (lat_mode == MODE_FP16);
   assign _zz_pe_weight_fp_0_6 = io_weights[111 : 96];
+  assign when_MacArrayV2_l211_6 = (! activeBuf);
   assign _zz_pe_weight_int_0_6 = {{4{_zz__zz_pe_weight_int_0_6[3]}}, _zz__zz_pe_weight_int_0_6};
-  assign when_MacArrayV2_l202_7 = (lat_mode == MODE_FP16);
+  assign when_MacArrayV2_l218_6 = (! activeBuf);
+  assign when_MacArrayV2_l209_7 = (lat_mode == MODE_FP16);
   assign _zz_pe_weight_fp_0_7 = io_weights[127 : 112];
+  assign when_MacArrayV2_l211_7 = (! activeBuf);
   assign _zz_pe_weight_int_0_7 = {{4{_zz__zz_pe_weight_int_0_7[3]}}, _zz__zz_pe_weight_int_0_7};
-  assign when_MacArrayV2_l211 = (rowCnt == 3'b111);
-  assign when_MacArrayV2_l224 = (lat_mode == MODE_FP16);
-  assign _zz_when_Fp16Ops_l78_40 = _zz__zz_when_Fp16Ops_l78_40;
+  assign when_MacArrayV2_l218_7 = (! activeBuf);
+  assign when_MacArrayV2_l226 = (rowCnt == 3'b111);
+  assign when_MacArrayV2_l240 = (lat_mode == MODE_FP16);
+  assign _zz_when_Fp16Ops_l78_40 = (activeBuf ? _zz__zz_when_Fp16Ops_l78_40 : _zz__zz_when_Fp16Ops_l78_40_1);
   assign _zz_when_Fp16Ops_l78_41 = (((_zz_when_Fp16Ops_l78_40[14 : 10] == 5'h0) && (_zz_when_Fp16Ops_l78_40[9 : 0] != 10'h0)) ? {_zz_when_Fp16Ops_l78_40[15],15'h0} : _zz_when_Fp16Ops_l78_40);
   assign _zz_when_Fp16Ops_l78_42 = (((act_fp16[14 : 10] == 5'h0) && (act_fp16[9 : 0] != 10'h0)) ? {act_fp16[15],15'h0} : act_fp16);
   assign _zz_when_Fp16Ops_l188_1 = (_zz_when_Fp16Ops_l78_41[15] ^ _zz_when_Fp16Ops_l78_42[15]);
@@ -51079,8 +51447,8 @@ module MacArrayV2 (
   assign when_Fp16Ops_l308 = ($signed(_zz_when_Fp16Ops_l306) <= $signed(8'h0));
   assign when_Fp16Ops_l174 = (when_Fp16Ops_l180 && when_Fp16Ops_l182);
   assign when_Fp16Ops_l184 = (when_Fp16Ops_l186 && when_Fp16Ops_l188);
-  assign when_MacArrayV2_l224_1 = (lat_mode == MODE_FP16);
-  assign _zz_when_Fp16Ops_l78_43 = _zz__zz_when_Fp16Ops_l78_43;
+  assign when_MacArrayV2_l240_1 = (lat_mode == MODE_FP16);
+  assign _zz_when_Fp16Ops_l78_43 = (activeBuf ? _zz__zz_when_Fp16Ops_l78_43 : _zz__zz_when_Fp16Ops_l78_43_1);
   assign _zz_when_Fp16Ops_l78_44 = (((_zz_when_Fp16Ops_l78_43[14 : 10] == 5'h0) && (_zz_when_Fp16Ops_l78_43[9 : 0] != 10'h0)) ? {_zz_when_Fp16Ops_l78_43[15],15'h0} : _zz_when_Fp16Ops_l78_43);
   assign _zz_when_Fp16Ops_l78_45 = (((act_fp16[14 : 10] == 5'h0) && (act_fp16[9 : 0] != 10'h0)) ? {act_fp16[15],15'h0} : act_fp16);
   assign _zz_when_Fp16Ops_l188_5 = (_zz_when_Fp16Ops_l78_44[15] ^ _zz_when_Fp16Ops_l78_45[15]);
@@ -51369,8 +51737,8 @@ module MacArrayV2 (
   assign when_Fp16Ops_l308_1 = ($signed(_zz_when_Fp16Ops_l306_1) <= $signed(8'h0));
   assign when_Fp16Ops_l174_1 = (when_Fp16Ops_l180_1 && when_Fp16Ops_l182_1);
   assign when_Fp16Ops_l184_1 = (when_Fp16Ops_l186_1 && when_Fp16Ops_l188_1);
-  assign when_MacArrayV2_l224_2 = (lat_mode == MODE_FP16);
-  assign _zz_when_Fp16Ops_l78_46 = _zz__zz_when_Fp16Ops_l78_46;
+  assign when_MacArrayV2_l240_2 = (lat_mode == MODE_FP16);
+  assign _zz_when_Fp16Ops_l78_46 = (activeBuf ? _zz__zz_when_Fp16Ops_l78_46 : _zz__zz_when_Fp16Ops_l78_46_1);
   assign _zz_when_Fp16Ops_l78_47 = (((_zz_when_Fp16Ops_l78_46[14 : 10] == 5'h0) && (_zz_when_Fp16Ops_l78_46[9 : 0] != 10'h0)) ? {_zz_when_Fp16Ops_l78_46[15],15'h0} : _zz_when_Fp16Ops_l78_46);
   assign _zz_when_Fp16Ops_l78_48 = (((act_fp16[14 : 10] == 5'h0) && (act_fp16[9 : 0] != 10'h0)) ? {act_fp16[15],15'h0} : act_fp16);
   assign _zz_when_Fp16Ops_l188_9 = (_zz_when_Fp16Ops_l78_47[15] ^ _zz_when_Fp16Ops_l78_48[15]);
@@ -51659,8 +52027,8 @@ module MacArrayV2 (
   assign when_Fp16Ops_l308_2 = ($signed(_zz_when_Fp16Ops_l306_2) <= $signed(8'h0));
   assign when_Fp16Ops_l174_2 = (when_Fp16Ops_l180_2 && when_Fp16Ops_l182_2);
   assign when_Fp16Ops_l184_2 = (when_Fp16Ops_l186_2 && when_Fp16Ops_l188_2);
-  assign when_MacArrayV2_l224_3 = (lat_mode == MODE_FP16);
-  assign _zz_when_Fp16Ops_l78_49 = _zz__zz_when_Fp16Ops_l78_49;
+  assign when_MacArrayV2_l240_3 = (lat_mode == MODE_FP16);
+  assign _zz_when_Fp16Ops_l78_49 = (activeBuf ? _zz__zz_when_Fp16Ops_l78_49 : _zz__zz_when_Fp16Ops_l78_49_1);
   assign _zz_when_Fp16Ops_l78_50 = (((_zz_when_Fp16Ops_l78_49[14 : 10] == 5'h0) && (_zz_when_Fp16Ops_l78_49[9 : 0] != 10'h0)) ? {_zz_when_Fp16Ops_l78_49[15],15'h0} : _zz_when_Fp16Ops_l78_49);
   assign _zz_when_Fp16Ops_l78_51 = (((act_fp16[14 : 10] == 5'h0) && (act_fp16[9 : 0] != 10'h0)) ? {act_fp16[15],15'h0} : act_fp16);
   assign _zz_when_Fp16Ops_l188_13 = (_zz_when_Fp16Ops_l78_50[15] ^ _zz_when_Fp16Ops_l78_51[15]);
@@ -51949,8 +52317,8 @@ module MacArrayV2 (
   assign when_Fp16Ops_l308_3 = ($signed(_zz_when_Fp16Ops_l306_3) <= $signed(8'h0));
   assign when_Fp16Ops_l174_3 = (when_Fp16Ops_l180_3 && when_Fp16Ops_l182_3);
   assign when_Fp16Ops_l184_3 = (when_Fp16Ops_l186_3 && when_Fp16Ops_l188_3);
-  assign when_MacArrayV2_l224_4 = (lat_mode == MODE_FP16);
-  assign _zz_when_Fp16Ops_l78_52 = _zz__zz_when_Fp16Ops_l78_52;
+  assign when_MacArrayV2_l240_4 = (lat_mode == MODE_FP16);
+  assign _zz_when_Fp16Ops_l78_52 = (activeBuf ? _zz__zz_when_Fp16Ops_l78_52 : _zz__zz_when_Fp16Ops_l78_52_1);
   assign _zz_when_Fp16Ops_l78_53 = (((_zz_when_Fp16Ops_l78_52[14 : 10] == 5'h0) && (_zz_when_Fp16Ops_l78_52[9 : 0] != 10'h0)) ? {_zz_when_Fp16Ops_l78_52[15],15'h0} : _zz_when_Fp16Ops_l78_52);
   assign _zz_when_Fp16Ops_l78_54 = (((act_fp16[14 : 10] == 5'h0) && (act_fp16[9 : 0] != 10'h0)) ? {act_fp16[15],15'h0} : act_fp16);
   assign _zz_when_Fp16Ops_l188_17 = (_zz_when_Fp16Ops_l78_53[15] ^ _zz_when_Fp16Ops_l78_54[15]);
@@ -52239,8 +52607,8 @@ module MacArrayV2 (
   assign when_Fp16Ops_l308_4 = ($signed(_zz_when_Fp16Ops_l306_4) <= $signed(8'h0));
   assign when_Fp16Ops_l174_4 = (when_Fp16Ops_l180_4 && when_Fp16Ops_l182_4);
   assign when_Fp16Ops_l184_4 = (when_Fp16Ops_l186_4 && when_Fp16Ops_l188_4);
-  assign when_MacArrayV2_l224_5 = (lat_mode == MODE_FP16);
-  assign _zz_when_Fp16Ops_l78_55 = _zz__zz_when_Fp16Ops_l78_55;
+  assign when_MacArrayV2_l240_5 = (lat_mode == MODE_FP16);
+  assign _zz_when_Fp16Ops_l78_55 = (activeBuf ? _zz__zz_when_Fp16Ops_l78_55 : _zz__zz_when_Fp16Ops_l78_55_1);
   assign _zz_when_Fp16Ops_l78_56 = (((_zz_when_Fp16Ops_l78_55[14 : 10] == 5'h0) && (_zz_when_Fp16Ops_l78_55[9 : 0] != 10'h0)) ? {_zz_when_Fp16Ops_l78_55[15],15'h0} : _zz_when_Fp16Ops_l78_55);
   assign _zz_when_Fp16Ops_l78_57 = (((act_fp16[14 : 10] == 5'h0) && (act_fp16[9 : 0] != 10'h0)) ? {act_fp16[15],15'h0} : act_fp16);
   assign _zz_when_Fp16Ops_l188_21 = (_zz_when_Fp16Ops_l78_56[15] ^ _zz_when_Fp16Ops_l78_57[15]);
@@ -52529,8 +52897,8 @@ module MacArrayV2 (
   assign when_Fp16Ops_l308_5 = ($signed(_zz_when_Fp16Ops_l306_5) <= $signed(8'h0));
   assign when_Fp16Ops_l174_5 = (when_Fp16Ops_l180_5 && when_Fp16Ops_l182_5);
   assign when_Fp16Ops_l184_5 = (when_Fp16Ops_l186_5 && when_Fp16Ops_l188_5);
-  assign when_MacArrayV2_l224_6 = (lat_mode == MODE_FP16);
-  assign _zz_when_Fp16Ops_l78_58 = _zz__zz_when_Fp16Ops_l78_58;
+  assign when_MacArrayV2_l240_6 = (lat_mode == MODE_FP16);
+  assign _zz_when_Fp16Ops_l78_58 = (activeBuf ? _zz__zz_when_Fp16Ops_l78_58 : _zz__zz_when_Fp16Ops_l78_58_1);
   assign _zz_when_Fp16Ops_l78_59 = (((_zz_when_Fp16Ops_l78_58[14 : 10] == 5'h0) && (_zz_when_Fp16Ops_l78_58[9 : 0] != 10'h0)) ? {_zz_when_Fp16Ops_l78_58[15],15'h0} : _zz_when_Fp16Ops_l78_58);
   assign _zz_when_Fp16Ops_l78_60 = (((act_fp16[14 : 10] == 5'h0) && (act_fp16[9 : 0] != 10'h0)) ? {act_fp16[15],15'h0} : act_fp16);
   assign _zz_when_Fp16Ops_l188_25 = (_zz_when_Fp16Ops_l78_59[15] ^ _zz_when_Fp16Ops_l78_60[15]);
@@ -52819,8 +53187,8 @@ module MacArrayV2 (
   assign when_Fp16Ops_l308_6 = ($signed(_zz_when_Fp16Ops_l306_6) <= $signed(8'h0));
   assign when_Fp16Ops_l174_6 = (when_Fp16Ops_l180_6 && when_Fp16Ops_l182_6);
   assign when_Fp16Ops_l184_6 = (when_Fp16Ops_l186_6 && when_Fp16Ops_l188_6);
-  assign when_MacArrayV2_l224_7 = (lat_mode == MODE_FP16);
-  assign _zz_when_Fp16Ops_l78_61 = _zz__zz_when_Fp16Ops_l78_61;
+  assign when_MacArrayV2_l240_7 = (lat_mode == MODE_FP16);
+  assign _zz_when_Fp16Ops_l78_61 = (activeBuf ? _zz__zz_when_Fp16Ops_l78_61 : _zz__zz_when_Fp16Ops_l78_61_1);
   assign _zz_when_Fp16Ops_l78_62 = (((_zz_when_Fp16Ops_l78_61[14 : 10] == 5'h0) && (_zz_when_Fp16Ops_l78_61[9 : 0] != 10'h0)) ? {_zz_when_Fp16Ops_l78_61[15],15'h0} : _zz_when_Fp16Ops_l78_61);
   assign _zz_when_Fp16Ops_l78_63 = (((act_fp16[14 : 10] == 5'h0) && (act_fp16[9 : 0] != 10'h0)) ? {act_fp16[15],15'h0} : act_fp16);
   assign _zz_when_Fp16Ops_l188_29 = (_zz_when_Fp16Ops_l78_62[15] ^ _zz_when_Fp16Ops_l78_63[15]);
@@ -53109,17 +53477,17 @@ module MacArrayV2 (
   assign when_Fp16Ops_l308_7 = ($signed(_zz_when_Fp16Ops_l306_7) <= $signed(8'h0));
   assign when_Fp16Ops_l174_7 = (when_Fp16Ops_l180_7 && when_Fp16Ops_l182_7);
   assign when_Fp16Ops_l184_7 = (when_Fp16Ops_l186_7 && when_Fp16Ops_l188_7);
-  assign when_MacArrayV2_l236 = (colCnt == 3'b111);
-  assign when_MacArrayV2_l239 = (14'h0 < kRemain);
-  assign when_MacArrayV2_l267 = (lat_mode == MODE_FP16);
-  assign when_MacArrayV2_l267_1 = (lat_mode == MODE_FP16);
-  assign when_MacArrayV2_l267_2 = (lat_mode == MODE_FP16);
-  assign when_MacArrayV2_l267_3 = (lat_mode == MODE_FP16);
-  assign when_MacArrayV2_l267_4 = (lat_mode == MODE_FP16);
-  assign when_MacArrayV2_l267_5 = (lat_mode == MODE_FP16);
-  assign when_MacArrayV2_l267_6 = (lat_mode == MODE_FP16);
-  assign when_MacArrayV2_l267_7 = (lat_mode == MODE_FP16);
-  assign when_MacArrayV2_l274 = ((lat_mode == MODE_FP16) && (! lat_outmode));
+  assign when_MacArrayV2_l254 = (colCnt == 3'b111);
+  assign when_MacArrayV2_l257 = (14'h0 < kRemain);
+  assign when_MacArrayV2_l286 = (lat_mode == MODE_FP16);
+  assign when_MacArrayV2_l286_1 = (lat_mode == MODE_FP16);
+  assign when_MacArrayV2_l286_2 = (lat_mode == MODE_FP16);
+  assign when_MacArrayV2_l286_3 = (lat_mode == MODE_FP16);
+  assign when_MacArrayV2_l286_4 = (lat_mode == MODE_FP16);
+  assign when_MacArrayV2_l286_5 = (lat_mode == MODE_FP16);
+  assign when_MacArrayV2_l286_6 = (lat_mode == MODE_FP16);
+  assign when_MacArrayV2_l286_7 = (lat_mode == MODE_FP16);
+  assign when_MacArrayV2_l293 = ((lat_mode == MODE_FP16) && (! lat_outmode));
   assign io_done = done_reg;
   assign io_busy = busy_reg;
   assign io_result_raw = {{{{{{{result_raw_reg_7,result_raw_reg_6},result_raw_reg_5},result_raw_reg_4},result_raw_reg_3},result_raw_reg_2},result_raw_reg_1},result_raw_reg_0};
@@ -53261,6 +53629,135 @@ module MacArrayV2 (
       pe_weight_fp_7_5 <= 16'h0;
       pe_weight_fp_7_6 <= 16'h0;
       pe_weight_fp_7_7 <= 16'h0;
+      shadow_weight_int_0_0 <= 8'h0;
+      shadow_weight_int_0_1 <= 8'h0;
+      shadow_weight_int_0_2 <= 8'h0;
+      shadow_weight_int_0_3 <= 8'h0;
+      shadow_weight_int_0_4 <= 8'h0;
+      shadow_weight_int_0_5 <= 8'h0;
+      shadow_weight_int_0_6 <= 8'h0;
+      shadow_weight_int_0_7 <= 8'h0;
+      shadow_weight_int_1_0 <= 8'h0;
+      shadow_weight_int_1_1 <= 8'h0;
+      shadow_weight_int_1_2 <= 8'h0;
+      shadow_weight_int_1_3 <= 8'h0;
+      shadow_weight_int_1_4 <= 8'h0;
+      shadow_weight_int_1_5 <= 8'h0;
+      shadow_weight_int_1_6 <= 8'h0;
+      shadow_weight_int_1_7 <= 8'h0;
+      shadow_weight_int_2_0 <= 8'h0;
+      shadow_weight_int_2_1 <= 8'h0;
+      shadow_weight_int_2_2 <= 8'h0;
+      shadow_weight_int_2_3 <= 8'h0;
+      shadow_weight_int_2_4 <= 8'h0;
+      shadow_weight_int_2_5 <= 8'h0;
+      shadow_weight_int_2_6 <= 8'h0;
+      shadow_weight_int_2_7 <= 8'h0;
+      shadow_weight_int_3_0 <= 8'h0;
+      shadow_weight_int_3_1 <= 8'h0;
+      shadow_weight_int_3_2 <= 8'h0;
+      shadow_weight_int_3_3 <= 8'h0;
+      shadow_weight_int_3_4 <= 8'h0;
+      shadow_weight_int_3_5 <= 8'h0;
+      shadow_weight_int_3_6 <= 8'h0;
+      shadow_weight_int_3_7 <= 8'h0;
+      shadow_weight_int_4_0 <= 8'h0;
+      shadow_weight_int_4_1 <= 8'h0;
+      shadow_weight_int_4_2 <= 8'h0;
+      shadow_weight_int_4_3 <= 8'h0;
+      shadow_weight_int_4_4 <= 8'h0;
+      shadow_weight_int_4_5 <= 8'h0;
+      shadow_weight_int_4_6 <= 8'h0;
+      shadow_weight_int_4_7 <= 8'h0;
+      shadow_weight_int_5_0 <= 8'h0;
+      shadow_weight_int_5_1 <= 8'h0;
+      shadow_weight_int_5_2 <= 8'h0;
+      shadow_weight_int_5_3 <= 8'h0;
+      shadow_weight_int_5_4 <= 8'h0;
+      shadow_weight_int_5_5 <= 8'h0;
+      shadow_weight_int_5_6 <= 8'h0;
+      shadow_weight_int_5_7 <= 8'h0;
+      shadow_weight_int_6_0 <= 8'h0;
+      shadow_weight_int_6_1 <= 8'h0;
+      shadow_weight_int_6_2 <= 8'h0;
+      shadow_weight_int_6_3 <= 8'h0;
+      shadow_weight_int_6_4 <= 8'h0;
+      shadow_weight_int_6_5 <= 8'h0;
+      shadow_weight_int_6_6 <= 8'h0;
+      shadow_weight_int_6_7 <= 8'h0;
+      shadow_weight_int_7_0 <= 8'h0;
+      shadow_weight_int_7_1 <= 8'h0;
+      shadow_weight_int_7_2 <= 8'h0;
+      shadow_weight_int_7_3 <= 8'h0;
+      shadow_weight_int_7_4 <= 8'h0;
+      shadow_weight_int_7_5 <= 8'h0;
+      shadow_weight_int_7_6 <= 8'h0;
+      shadow_weight_int_7_7 <= 8'h0;
+      shadow_weight_fp_0_0 <= 16'h0;
+      shadow_weight_fp_0_1 <= 16'h0;
+      shadow_weight_fp_0_2 <= 16'h0;
+      shadow_weight_fp_0_3 <= 16'h0;
+      shadow_weight_fp_0_4 <= 16'h0;
+      shadow_weight_fp_0_5 <= 16'h0;
+      shadow_weight_fp_0_6 <= 16'h0;
+      shadow_weight_fp_0_7 <= 16'h0;
+      shadow_weight_fp_1_0 <= 16'h0;
+      shadow_weight_fp_1_1 <= 16'h0;
+      shadow_weight_fp_1_2 <= 16'h0;
+      shadow_weight_fp_1_3 <= 16'h0;
+      shadow_weight_fp_1_4 <= 16'h0;
+      shadow_weight_fp_1_5 <= 16'h0;
+      shadow_weight_fp_1_6 <= 16'h0;
+      shadow_weight_fp_1_7 <= 16'h0;
+      shadow_weight_fp_2_0 <= 16'h0;
+      shadow_weight_fp_2_1 <= 16'h0;
+      shadow_weight_fp_2_2 <= 16'h0;
+      shadow_weight_fp_2_3 <= 16'h0;
+      shadow_weight_fp_2_4 <= 16'h0;
+      shadow_weight_fp_2_5 <= 16'h0;
+      shadow_weight_fp_2_6 <= 16'h0;
+      shadow_weight_fp_2_7 <= 16'h0;
+      shadow_weight_fp_3_0 <= 16'h0;
+      shadow_weight_fp_3_1 <= 16'h0;
+      shadow_weight_fp_3_2 <= 16'h0;
+      shadow_weight_fp_3_3 <= 16'h0;
+      shadow_weight_fp_3_4 <= 16'h0;
+      shadow_weight_fp_3_5 <= 16'h0;
+      shadow_weight_fp_3_6 <= 16'h0;
+      shadow_weight_fp_3_7 <= 16'h0;
+      shadow_weight_fp_4_0 <= 16'h0;
+      shadow_weight_fp_4_1 <= 16'h0;
+      shadow_weight_fp_4_2 <= 16'h0;
+      shadow_weight_fp_4_3 <= 16'h0;
+      shadow_weight_fp_4_4 <= 16'h0;
+      shadow_weight_fp_4_5 <= 16'h0;
+      shadow_weight_fp_4_6 <= 16'h0;
+      shadow_weight_fp_4_7 <= 16'h0;
+      shadow_weight_fp_5_0 <= 16'h0;
+      shadow_weight_fp_5_1 <= 16'h0;
+      shadow_weight_fp_5_2 <= 16'h0;
+      shadow_weight_fp_5_3 <= 16'h0;
+      shadow_weight_fp_5_4 <= 16'h0;
+      shadow_weight_fp_5_5 <= 16'h0;
+      shadow_weight_fp_5_6 <= 16'h0;
+      shadow_weight_fp_5_7 <= 16'h0;
+      shadow_weight_fp_6_0 <= 16'h0;
+      shadow_weight_fp_6_1 <= 16'h0;
+      shadow_weight_fp_6_2 <= 16'h0;
+      shadow_weight_fp_6_3 <= 16'h0;
+      shadow_weight_fp_6_4 <= 16'h0;
+      shadow_weight_fp_6_5 <= 16'h0;
+      shadow_weight_fp_6_6 <= 16'h0;
+      shadow_weight_fp_6_7 <= 16'h0;
+      shadow_weight_fp_7_0 <= 16'h0;
+      shadow_weight_fp_7_1 <= 16'h0;
+      shadow_weight_fp_7_2 <= 16'h0;
+      shadow_weight_fp_7_3 <= 16'h0;
+      shadow_weight_fp_7_4 <= 16'h0;
+      shadow_weight_fp_7_5 <= 16'h0;
+      shadow_weight_fp_7_6 <= 16'h0;
+      shadow_weight_fp_7_7 <= 16'h0;
+      activeBuf <= 1'b0;
       accum_int_0 <= 32'h0;
       accum_int_1 <= 32'h0;
       accum_int_2 <= 32'h0;
@@ -53323,7 +53820,7 @@ module MacArrayV2 (
             lat_accum <= io_accum;
             lat_outmode <= io_output_mode;
             kRemain <= io_kCount;
-            if(when_MacArrayV2_l184) begin
+            if(when_MacArrayV2_l190) begin
               accum_int_0 <= 32'h0;
               accum_fp_0 <= 16'h0;
               accum_int_1 <= 32'h0;
@@ -53348,415 +53845,847 @@ module MacArrayV2 (
         end
         State_LOAD_WEIGHT : begin
           busy_reg <= 1'b1;
-          if(when_MacArrayV2_l202) begin
-            if(_zz_2) begin
-              pe_weight_fp_0_0 <= _zz_pe_weight_fp_0_0;
-            end
-            if(_zz_3) begin
-              pe_weight_fp_1_0 <= _zz_pe_weight_fp_0_0;
-            end
-            if(_zz_4) begin
-              pe_weight_fp_2_0 <= _zz_pe_weight_fp_0_0;
-            end
-            if(_zz_5) begin
-              pe_weight_fp_3_0 <= _zz_pe_weight_fp_0_0;
-            end
-            if(_zz_6) begin
-              pe_weight_fp_4_0 <= _zz_pe_weight_fp_0_0;
-            end
-            if(_zz_7) begin
-              pe_weight_fp_5_0 <= _zz_pe_weight_fp_0_0;
-            end
-            if(_zz_8) begin
-              pe_weight_fp_6_0 <= _zz_pe_weight_fp_0_0;
-            end
-            if(_zz_9) begin
-              pe_weight_fp_7_0 <= _zz_pe_weight_fp_0_0;
-            end
-          end else begin
-            if(_zz_11) begin
-              pe_weight_int_0_0 <= _zz_pe_weight_int_0_0;
-            end
-            if(_zz_12) begin
-              pe_weight_int_1_0 <= _zz_pe_weight_int_0_0;
-            end
-            if(_zz_13) begin
-              pe_weight_int_2_0 <= _zz_pe_weight_int_0_0;
-            end
-            if(_zz_14) begin
-              pe_weight_int_3_0 <= _zz_pe_weight_int_0_0;
-            end
-            if(_zz_15) begin
-              pe_weight_int_4_0 <= _zz_pe_weight_int_0_0;
-            end
-            if(_zz_16) begin
-              pe_weight_int_5_0 <= _zz_pe_weight_int_0_0;
-            end
-            if(_zz_17) begin
-              pe_weight_int_6_0 <= _zz_pe_weight_int_0_0;
-            end
-            if(_zz_18) begin
-              pe_weight_int_7_0 <= _zz_pe_weight_int_0_0;
-            end
-          end
-          if(when_MacArrayV2_l202_1) begin
-            if(_zz_2) begin
-              pe_weight_fp_0_1 <= _zz_pe_weight_fp_0_1;
-            end
-            if(_zz_3) begin
-              pe_weight_fp_1_1 <= _zz_pe_weight_fp_0_1;
-            end
-            if(_zz_4) begin
-              pe_weight_fp_2_1 <= _zz_pe_weight_fp_0_1;
-            end
-            if(_zz_5) begin
-              pe_weight_fp_3_1 <= _zz_pe_weight_fp_0_1;
-            end
-            if(_zz_6) begin
-              pe_weight_fp_4_1 <= _zz_pe_weight_fp_0_1;
-            end
-            if(_zz_7) begin
-              pe_weight_fp_5_1 <= _zz_pe_weight_fp_0_1;
-            end
-            if(_zz_8) begin
-              pe_weight_fp_6_1 <= _zz_pe_weight_fp_0_1;
-            end
-            if(_zz_9) begin
-              pe_weight_fp_7_1 <= _zz_pe_weight_fp_0_1;
+          if(when_MacArrayV2_l209) begin
+            if(when_MacArrayV2_l211) begin
+              if(_zz_2) begin
+                shadow_weight_fp_0_0 <= _zz_pe_weight_fp_0_0;
+              end
+              if(_zz_3) begin
+                shadow_weight_fp_1_0 <= _zz_pe_weight_fp_0_0;
+              end
+              if(_zz_4) begin
+                shadow_weight_fp_2_0 <= _zz_pe_weight_fp_0_0;
+              end
+              if(_zz_5) begin
+                shadow_weight_fp_3_0 <= _zz_pe_weight_fp_0_0;
+              end
+              if(_zz_6) begin
+                shadow_weight_fp_4_0 <= _zz_pe_weight_fp_0_0;
+              end
+              if(_zz_7) begin
+                shadow_weight_fp_5_0 <= _zz_pe_weight_fp_0_0;
+              end
+              if(_zz_8) begin
+                shadow_weight_fp_6_0 <= _zz_pe_weight_fp_0_0;
+              end
+              if(_zz_9) begin
+                shadow_weight_fp_7_0 <= _zz_pe_weight_fp_0_0;
+              end
+            end else begin
+              if(_zz_11) begin
+                pe_weight_fp_0_0 <= _zz_pe_weight_fp_0_0;
+              end
+              if(_zz_12) begin
+                pe_weight_fp_1_0 <= _zz_pe_weight_fp_0_0;
+              end
+              if(_zz_13) begin
+                pe_weight_fp_2_0 <= _zz_pe_weight_fp_0_0;
+              end
+              if(_zz_14) begin
+                pe_weight_fp_3_0 <= _zz_pe_weight_fp_0_0;
+              end
+              if(_zz_15) begin
+                pe_weight_fp_4_0 <= _zz_pe_weight_fp_0_0;
+              end
+              if(_zz_16) begin
+                pe_weight_fp_5_0 <= _zz_pe_weight_fp_0_0;
+              end
+              if(_zz_17) begin
+                pe_weight_fp_6_0 <= _zz_pe_weight_fp_0_0;
+              end
+              if(_zz_18) begin
+                pe_weight_fp_7_0 <= _zz_pe_weight_fp_0_0;
+              end
             end
           end else begin
-            if(_zz_11) begin
-              pe_weight_int_0_1 <= _zz_pe_weight_int_0_1;
-            end
-            if(_zz_12) begin
-              pe_weight_int_1_1 <= _zz_pe_weight_int_0_1;
-            end
-            if(_zz_13) begin
-              pe_weight_int_2_1 <= _zz_pe_weight_int_0_1;
-            end
-            if(_zz_14) begin
-              pe_weight_int_3_1 <= _zz_pe_weight_int_0_1;
-            end
-            if(_zz_15) begin
-              pe_weight_int_4_1 <= _zz_pe_weight_int_0_1;
-            end
-            if(_zz_16) begin
-              pe_weight_int_5_1 <= _zz_pe_weight_int_0_1;
-            end
-            if(_zz_17) begin
-              pe_weight_int_6_1 <= _zz_pe_weight_int_0_1;
-            end
-            if(_zz_18) begin
-              pe_weight_int_7_1 <= _zz_pe_weight_int_0_1;
+            if(when_MacArrayV2_l218) begin
+              if(_zz_20) begin
+                shadow_weight_int_0_0 <= _zz_pe_weight_int_0_0;
+              end
+              if(_zz_21) begin
+                shadow_weight_int_1_0 <= _zz_pe_weight_int_0_0;
+              end
+              if(_zz_22) begin
+                shadow_weight_int_2_0 <= _zz_pe_weight_int_0_0;
+              end
+              if(_zz_23) begin
+                shadow_weight_int_3_0 <= _zz_pe_weight_int_0_0;
+              end
+              if(_zz_24) begin
+                shadow_weight_int_4_0 <= _zz_pe_weight_int_0_0;
+              end
+              if(_zz_25) begin
+                shadow_weight_int_5_0 <= _zz_pe_weight_int_0_0;
+              end
+              if(_zz_26) begin
+                shadow_weight_int_6_0 <= _zz_pe_weight_int_0_0;
+              end
+              if(_zz_27) begin
+                shadow_weight_int_7_0 <= _zz_pe_weight_int_0_0;
+              end
+            end else begin
+              if(_zz_29) begin
+                pe_weight_int_0_0 <= _zz_pe_weight_int_0_0;
+              end
+              if(_zz_30) begin
+                pe_weight_int_1_0 <= _zz_pe_weight_int_0_0;
+              end
+              if(_zz_31) begin
+                pe_weight_int_2_0 <= _zz_pe_weight_int_0_0;
+              end
+              if(_zz_32) begin
+                pe_weight_int_3_0 <= _zz_pe_weight_int_0_0;
+              end
+              if(_zz_33) begin
+                pe_weight_int_4_0 <= _zz_pe_weight_int_0_0;
+              end
+              if(_zz_34) begin
+                pe_weight_int_5_0 <= _zz_pe_weight_int_0_0;
+              end
+              if(_zz_35) begin
+                pe_weight_int_6_0 <= _zz_pe_weight_int_0_0;
+              end
+              if(_zz_36) begin
+                pe_weight_int_7_0 <= _zz_pe_weight_int_0_0;
+              end
             end
           end
-          if(when_MacArrayV2_l202_2) begin
-            if(_zz_2) begin
-              pe_weight_fp_0_2 <= _zz_pe_weight_fp_0_2;
-            end
-            if(_zz_3) begin
-              pe_weight_fp_1_2 <= _zz_pe_weight_fp_0_2;
-            end
-            if(_zz_4) begin
-              pe_weight_fp_2_2 <= _zz_pe_weight_fp_0_2;
-            end
-            if(_zz_5) begin
-              pe_weight_fp_3_2 <= _zz_pe_weight_fp_0_2;
-            end
-            if(_zz_6) begin
-              pe_weight_fp_4_2 <= _zz_pe_weight_fp_0_2;
-            end
-            if(_zz_7) begin
-              pe_weight_fp_5_2 <= _zz_pe_weight_fp_0_2;
-            end
-            if(_zz_8) begin
-              pe_weight_fp_6_2 <= _zz_pe_weight_fp_0_2;
-            end
-            if(_zz_9) begin
-              pe_weight_fp_7_2 <= _zz_pe_weight_fp_0_2;
+          if(when_MacArrayV2_l209_1) begin
+            if(when_MacArrayV2_l211_1) begin
+              if(_zz_2) begin
+                shadow_weight_fp_0_1 <= _zz_pe_weight_fp_0_1;
+              end
+              if(_zz_3) begin
+                shadow_weight_fp_1_1 <= _zz_pe_weight_fp_0_1;
+              end
+              if(_zz_4) begin
+                shadow_weight_fp_2_1 <= _zz_pe_weight_fp_0_1;
+              end
+              if(_zz_5) begin
+                shadow_weight_fp_3_1 <= _zz_pe_weight_fp_0_1;
+              end
+              if(_zz_6) begin
+                shadow_weight_fp_4_1 <= _zz_pe_weight_fp_0_1;
+              end
+              if(_zz_7) begin
+                shadow_weight_fp_5_1 <= _zz_pe_weight_fp_0_1;
+              end
+              if(_zz_8) begin
+                shadow_weight_fp_6_1 <= _zz_pe_weight_fp_0_1;
+              end
+              if(_zz_9) begin
+                shadow_weight_fp_7_1 <= _zz_pe_weight_fp_0_1;
+              end
+            end else begin
+              if(_zz_11) begin
+                pe_weight_fp_0_1 <= _zz_pe_weight_fp_0_1;
+              end
+              if(_zz_12) begin
+                pe_weight_fp_1_1 <= _zz_pe_weight_fp_0_1;
+              end
+              if(_zz_13) begin
+                pe_weight_fp_2_1 <= _zz_pe_weight_fp_0_1;
+              end
+              if(_zz_14) begin
+                pe_weight_fp_3_1 <= _zz_pe_weight_fp_0_1;
+              end
+              if(_zz_15) begin
+                pe_weight_fp_4_1 <= _zz_pe_weight_fp_0_1;
+              end
+              if(_zz_16) begin
+                pe_weight_fp_5_1 <= _zz_pe_weight_fp_0_1;
+              end
+              if(_zz_17) begin
+                pe_weight_fp_6_1 <= _zz_pe_weight_fp_0_1;
+              end
+              if(_zz_18) begin
+                pe_weight_fp_7_1 <= _zz_pe_weight_fp_0_1;
+              end
             end
           end else begin
-            if(_zz_11) begin
-              pe_weight_int_0_2 <= _zz_pe_weight_int_0_2;
-            end
-            if(_zz_12) begin
-              pe_weight_int_1_2 <= _zz_pe_weight_int_0_2;
-            end
-            if(_zz_13) begin
-              pe_weight_int_2_2 <= _zz_pe_weight_int_0_2;
-            end
-            if(_zz_14) begin
-              pe_weight_int_3_2 <= _zz_pe_weight_int_0_2;
-            end
-            if(_zz_15) begin
-              pe_weight_int_4_2 <= _zz_pe_weight_int_0_2;
-            end
-            if(_zz_16) begin
-              pe_weight_int_5_2 <= _zz_pe_weight_int_0_2;
-            end
-            if(_zz_17) begin
-              pe_weight_int_6_2 <= _zz_pe_weight_int_0_2;
-            end
-            if(_zz_18) begin
-              pe_weight_int_7_2 <= _zz_pe_weight_int_0_2;
+            if(when_MacArrayV2_l218_1) begin
+              if(_zz_20) begin
+                shadow_weight_int_0_1 <= _zz_pe_weight_int_0_1;
+              end
+              if(_zz_21) begin
+                shadow_weight_int_1_1 <= _zz_pe_weight_int_0_1;
+              end
+              if(_zz_22) begin
+                shadow_weight_int_2_1 <= _zz_pe_weight_int_0_1;
+              end
+              if(_zz_23) begin
+                shadow_weight_int_3_1 <= _zz_pe_weight_int_0_1;
+              end
+              if(_zz_24) begin
+                shadow_weight_int_4_1 <= _zz_pe_weight_int_0_1;
+              end
+              if(_zz_25) begin
+                shadow_weight_int_5_1 <= _zz_pe_weight_int_0_1;
+              end
+              if(_zz_26) begin
+                shadow_weight_int_6_1 <= _zz_pe_weight_int_0_1;
+              end
+              if(_zz_27) begin
+                shadow_weight_int_7_1 <= _zz_pe_weight_int_0_1;
+              end
+            end else begin
+              if(_zz_29) begin
+                pe_weight_int_0_1 <= _zz_pe_weight_int_0_1;
+              end
+              if(_zz_30) begin
+                pe_weight_int_1_1 <= _zz_pe_weight_int_0_1;
+              end
+              if(_zz_31) begin
+                pe_weight_int_2_1 <= _zz_pe_weight_int_0_1;
+              end
+              if(_zz_32) begin
+                pe_weight_int_3_1 <= _zz_pe_weight_int_0_1;
+              end
+              if(_zz_33) begin
+                pe_weight_int_4_1 <= _zz_pe_weight_int_0_1;
+              end
+              if(_zz_34) begin
+                pe_weight_int_5_1 <= _zz_pe_weight_int_0_1;
+              end
+              if(_zz_35) begin
+                pe_weight_int_6_1 <= _zz_pe_weight_int_0_1;
+              end
+              if(_zz_36) begin
+                pe_weight_int_7_1 <= _zz_pe_weight_int_0_1;
+              end
             end
           end
-          if(when_MacArrayV2_l202_3) begin
-            if(_zz_2) begin
-              pe_weight_fp_0_3 <= _zz_pe_weight_fp_0_3;
-            end
-            if(_zz_3) begin
-              pe_weight_fp_1_3 <= _zz_pe_weight_fp_0_3;
-            end
-            if(_zz_4) begin
-              pe_weight_fp_2_3 <= _zz_pe_weight_fp_0_3;
-            end
-            if(_zz_5) begin
-              pe_weight_fp_3_3 <= _zz_pe_weight_fp_0_3;
-            end
-            if(_zz_6) begin
-              pe_weight_fp_4_3 <= _zz_pe_weight_fp_0_3;
-            end
-            if(_zz_7) begin
-              pe_weight_fp_5_3 <= _zz_pe_weight_fp_0_3;
-            end
-            if(_zz_8) begin
-              pe_weight_fp_6_3 <= _zz_pe_weight_fp_0_3;
-            end
-            if(_zz_9) begin
-              pe_weight_fp_7_3 <= _zz_pe_weight_fp_0_3;
+          if(when_MacArrayV2_l209_2) begin
+            if(when_MacArrayV2_l211_2) begin
+              if(_zz_2) begin
+                shadow_weight_fp_0_2 <= _zz_pe_weight_fp_0_2;
+              end
+              if(_zz_3) begin
+                shadow_weight_fp_1_2 <= _zz_pe_weight_fp_0_2;
+              end
+              if(_zz_4) begin
+                shadow_weight_fp_2_2 <= _zz_pe_weight_fp_0_2;
+              end
+              if(_zz_5) begin
+                shadow_weight_fp_3_2 <= _zz_pe_weight_fp_0_2;
+              end
+              if(_zz_6) begin
+                shadow_weight_fp_4_2 <= _zz_pe_weight_fp_0_2;
+              end
+              if(_zz_7) begin
+                shadow_weight_fp_5_2 <= _zz_pe_weight_fp_0_2;
+              end
+              if(_zz_8) begin
+                shadow_weight_fp_6_2 <= _zz_pe_weight_fp_0_2;
+              end
+              if(_zz_9) begin
+                shadow_weight_fp_7_2 <= _zz_pe_weight_fp_0_2;
+              end
+            end else begin
+              if(_zz_11) begin
+                pe_weight_fp_0_2 <= _zz_pe_weight_fp_0_2;
+              end
+              if(_zz_12) begin
+                pe_weight_fp_1_2 <= _zz_pe_weight_fp_0_2;
+              end
+              if(_zz_13) begin
+                pe_weight_fp_2_2 <= _zz_pe_weight_fp_0_2;
+              end
+              if(_zz_14) begin
+                pe_weight_fp_3_2 <= _zz_pe_weight_fp_0_2;
+              end
+              if(_zz_15) begin
+                pe_weight_fp_4_2 <= _zz_pe_weight_fp_0_2;
+              end
+              if(_zz_16) begin
+                pe_weight_fp_5_2 <= _zz_pe_weight_fp_0_2;
+              end
+              if(_zz_17) begin
+                pe_weight_fp_6_2 <= _zz_pe_weight_fp_0_2;
+              end
+              if(_zz_18) begin
+                pe_weight_fp_7_2 <= _zz_pe_weight_fp_0_2;
+              end
             end
           end else begin
-            if(_zz_11) begin
-              pe_weight_int_0_3 <= _zz_pe_weight_int_0_3;
-            end
-            if(_zz_12) begin
-              pe_weight_int_1_3 <= _zz_pe_weight_int_0_3;
-            end
-            if(_zz_13) begin
-              pe_weight_int_2_3 <= _zz_pe_weight_int_0_3;
-            end
-            if(_zz_14) begin
-              pe_weight_int_3_3 <= _zz_pe_weight_int_0_3;
-            end
-            if(_zz_15) begin
-              pe_weight_int_4_3 <= _zz_pe_weight_int_0_3;
-            end
-            if(_zz_16) begin
-              pe_weight_int_5_3 <= _zz_pe_weight_int_0_3;
-            end
-            if(_zz_17) begin
-              pe_weight_int_6_3 <= _zz_pe_weight_int_0_3;
-            end
-            if(_zz_18) begin
-              pe_weight_int_7_3 <= _zz_pe_weight_int_0_3;
+            if(when_MacArrayV2_l218_2) begin
+              if(_zz_20) begin
+                shadow_weight_int_0_2 <= _zz_pe_weight_int_0_2;
+              end
+              if(_zz_21) begin
+                shadow_weight_int_1_2 <= _zz_pe_weight_int_0_2;
+              end
+              if(_zz_22) begin
+                shadow_weight_int_2_2 <= _zz_pe_weight_int_0_2;
+              end
+              if(_zz_23) begin
+                shadow_weight_int_3_2 <= _zz_pe_weight_int_0_2;
+              end
+              if(_zz_24) begin
+                shadow_weight_int_4_2 <= _zz_pe_weight_int_0_2;
+              end
+              if(_zz_25) begin
+                shadow_weight_int_5_2 <= _zz_pe_weight_int_0_2;
+              end
+              if(_zz_26) begin
+                shadow_weight_int_6_2 <= _zz_pe_weight_int_0_2;
+              end
+              if(_zz_27) begin
+                shadow_weight_int_7_2 <= _zz_pe_weight_int_0_2;
+              end
+            end else begin
+              if(_zz_29) begin
+                pe_weight_int_0_2 <= _zz_pe_weight_int_0_2;
+              end
+              if(_zz_30) begin
+                pe_weight_int_1_2 <= _zz_pe_weight_int_0_2;
+              end
+              if(_zz_31) begin
+                pe_weight_int_2_2 <= _zz_pe_weight_int_0_2;
+              end
+              if(_zz_32) begin
+                pe_weight_int_3_2 <= _zz_pe_weight_int_0_2;
+              end
+              if(_zz_33) begin
+                pe_weight_int_4_2 <= _zz_pe_weight_int_0_2;
+              end
+              if(_zz_34) begin
+                pe_weight_int_5_2 <= _zz_pe_weight_int_0_2;
+              end
+              if(_zz_35) begin
+                pe_weight_int_6_2 <= _zz_pe_weight_int_0_2;
+              end
+              if(_zz_36) begin
+                pe_weight_int_7_2 <= _zz_pe_weight_int_0_2;
+              end
             end
           end
-          if(when_MacArrayV2_l202_4) begin
-            if(_zz_2) begin
-              pe_weight_fp_0_4 <= _zz_pe_weight_fp_0_4;
-            end
-            if(_zz_3) begin
-              pe_weight_fp_1_4 <= _zz_pe_weight_fp_0_4;
-            end
-            if(_zz_4) begin
-              pe_weight_fp_2_4 <= _zz_pe_weight_fp_0_4;
-            end
-            if(_zz_5) begin
-              pe_weight_fp_3_4 <= _zz_pe_weight_fp_0_4;
-            end
-            if(_zz_6) begin
-              pe_weight_fp_4_4 <= _zz_pe_weight_fp_0_4;
-            end
-            if(_zz_7) begin
-              pe_weight_fp_5_4 <= _zz_pe_weight_fp_0_4;
-            end
-            if(_zz_8) begin
-              pe_weight_fp_6_4 <= _zz_pe_weight_fp_0_4;
-            end
-            if(_zz_9) begin
-              pe_weight_fp_7_4 <= _zz_pe_weight_fp_0_4;
+          if(when_MacArrayV2_l209_3) begin
+            if(when_MacArrayV2_l211_3) begin
+              if(_zz_2) begin
+                shadow_weight_fp_0_3 <= _zz_pe_weight_fp_0_3;
+              end
+              if(_zz_3) begin
+                shadow_weight_fp_1_3 <= _zz_pe_weight_fp_0_3;
+              end
+              if(_zz_4) begin
+                shadow_weight_fp_2_3 <= _zz_pe_weight_fp_0_3;
+              end
+              if(_zz_5) begin
+                shadow_weight_fp_3_3 <= _zz_pe_weight_fp_0_3;
+              end
+              if(_zz_6) begin
+                shadow_weight_fp_4_3 <= _zz_pe_weight_fp_0_3;
+              end
+              if(_zz_7) begin
+                shadow_weight_fp_5_3 <= _zz_pe_weight_fp_0_3;
+              end
+              if(_zz_8) begin
+                shadow_weight_fp_6_3 <= _zz_pe_weight_fp_0_3;
+              end
+              if(_zz_9) begin
+                shadow_weight_fp_7_3 <= _zz_pe_weight_fp_0_3;
+              end
+            end else begin
+              if(_zz_11) begin
+                pe_weight_fp_0_3 <= _zz_pe_weight_fp_0_3;
+              end
+              if(_zz_12) begin
+                pe_weight_fp_1_3 <= _zz_pe_weight_fp_0_3;
+              end
+              if(_zz_13) begin
+                pe_weight_fp_2_3 <= _zz_pe_weight_fp_0_3;
+              end
+              if(_zz_14) begin
+                pe_weight_fp_3_3 <= _zz_pe_weight_fp_0_3;
+              end
+              if(_zz_15) begin
+                pe_weight_fp_4_3 <= _zz_pe_weight_fp_0_3;
+              end
+              if(_zz_16) begin
+                pe_weight_fp_5_3 <= _zz_pe_weight_fp_0_3;
+              end
+              if(_zz_17) begin
+                pe_weight_fp_6_3 <= _zz_pe_weight_fp_0_3;
+              end
+              if(_zz_18) begin
+                pe_weight_fp_7_3 <= _zz_pe_weight_fp_0_3;
+              end
             end
           end else begin
-            if(_zz_11) begin
-              pe_weight_int_0_4 <= _zz_pe_weight_int_0_4;
-            end
-            if(_zz_12) begin
-              pe_weight_int_1_4 <= _zz_pe_weight_int_0_4;
-            end
-            if(_zz_13) begin
-              pe_weight_int_2_4 <= _zz_pe_weight_int_0_4;
-            end
-            if(_zz_14) begin
-              pe_weight_int_3_4 <= _zz_pe_weight_int_0_4;
-            end
-            if(_zz_15) begin
-              pe_weight_int_4_4 <= _zz_pe_weight_int_0_4;
-            end
-            if(_zz_16) begin
-              pe_weight_int_5_4 <= _zz_pe_weight_int_0_4;
-            end
-            if(_zz_17) begin
-              pe_weight_int_6_4 <= _zz_pe_weight_int_0_4;
-            end
-            if(_zz_18) begin
-              pe_weight_int_7_4 <= _zz_pe_weight_int_0_4;
+            if(when_MacArrayV2_l218_3) begin
+              if(_zz_20) begin
+                shadow_weight_int_0_3 <= _zz_pe_weight_int_0_3;
+              end
+              if(_zz_21) begin
+                shadow_weight_int_1_3 <= _zz_pe_weight_int_0_3;
+              end
+              if(_zz_22) begin
+                shadow_weight_int_2_3 <= _zz_pe_weight_int_0_3;
+              end
+              if(_zz_23) begin
+                shadow_weight_int_3_3 <= _zz_pe_weight_int_0_3;
+              end
+              if(_zz_24) begin
+                shadow_weight_int_4_3 <= _zz_pe_weight_int_0_3;
+              end
+              if(_zz_25) begin
+                shadow_weight_int_5_3 <= _zz_pe_weight_int_0_3;
+              end
+              if(_zz_26) begin
+                shadow_weight_int_6_3 <= _zz_pe_weight_int_0_3;
+              end
+              if(_zz_27) begin
+                shadow_weight_int_7_3 <= _zz_pe_weight_int_0_3;
+              end
+            end else begin
+              if(_zz_29) begin
+                pe_weight_int_0_3 <= _zz_pe_weight_int_0_3;
+              end
+              if(_zz_30) begin
+                pe_weight_int_1_3 <= _zz_pe_weight_int_0_3;
+              end
+              if(_zz_31) begin
+                pe_weight_int_2_3 <= _zz_pe_weight_int_0_3;
+              end
+              if(_zz_32) begin
+                pe_weight_int_3_3 <= _zz_pe_weight_int_0_3;
+              end
+              if(_zz_33) begin
+                pe_weight_int_4_3 <= _zz_pe_weight_int_0_3;
+              end
+              if(_zz_34) begin
+                pe_weight_int_5_3 <= _zz_pe_weight_int_0_3;
+              end
+              if(_zz_35) begin
+                pe_weight_int_6_3 <= _zz_pe_weight_int_0_3;
+              end
+              if(_zz_36) begin
+                pe_weight_int_7_3 <= _zz_pe_weight_int_0_3;
+              end
             end
           end
-          if(when_MacArrayV2_l202_5) begin
-            if(_zz_2) begin
-              pe_weight_fp_0_5 <= _zz_pe_weight_fp_0_5;
-            end
-            if(_zz_3) begin
-              pe_weight_fp_1_5 <= _zz_pe_weight_fp_0_5;
-            end
-            if(_zz_4) begin
-              pe_weight_fp_2_5 <= _zz_pe_weight_fp_0_5;
-            end
-            if(_zz_5) begin
-              pe_weight_fp_3_5 <= _zz_pe_weight_fp_0_5;
-            end
-            if(_zz_6) begin
-              pe_weight_fp_4_5 <= _zz_pe_weight_fp_0_5;
-            end
-            if(_zz_7) begin
-              pe_weight_fp_5_5 <= _zz_pe_weight_fp_0_5;
-            end
-            if(_zz_8) begin
-              pe_weight_fp_6_5 <= _zz_pe_weight_fp_0_5;
-            end
-            if(_zz_9) begin
-              pe_weight_fp_7_5 <= _zz_pe_weight_fp_0_5;
+          if(when_MacArrayV2_l209_4) begin
+            if(when_MacArrayV2_l211_4) begin
+              if(_zz_2) begin
+                shadow_weight_fp_0_4 <= _zz_pe_weight_fp_0_4;
+              end
+              if(_zz_3) begin
+                shadow_weight_fp_1_4 <= _zz_pe_weight_fp_0_4;
+              end
+              if(_zz_4) begin
+                shadow_weight_fp_2_4 <= _zz_pe_weight_fp_0_4;
+              end
+              if(_zz_5) begin
+                shadow_weight_fp_3_4 <= _zz_pe_weight_fp_0_4;
+              end
+              if(_zz_6) begin
+                shadow_weight_fp_4_4 <= _zz_pe_weight_fp_0_4;
+              end
+              if(_zz_7) begin
+                shadow_weight_fp_5_4 <= _zz_pe_weight_fp_0_4;
+              end
+              if(_zz_8) begin
+                shadow_weight_fp_6_4 <= _zz_pe_weight_fp_0_4;
+              end
+              if(_zz_9) begin
+                shadow_weight_fp_7_4 <= _zz_pe_weight_fp_0_4;
+              end
+            end else begin
+              if(_zz_11) begin
+                pe_weight_fp_0_4 <= _zz_pe_weight_fp_0_4;
+              end
+              if(_zz_12) begin
+                pe_weight_fp_1_4 <= _zz_pe_weight_fp_0_4;
+              end
+              if(_zz_13) begin
+                pe_weight_fp_2_4 <= _zz_pe_weight_fp_0_4;
+              end
+              if(_zz_14) begin
+                pe_weight_fp_3_4 <= _zz_pe_weight_fp_0_4;
+              end
+              if(_zz_15) begin
+                pe_weight_fp_4_4 <= _zz_pe_weight_fp_0_4;
+              end
+              if(_zz_16) begin
+                pe_weight_fp_5_4 <= _zz_pe_weight_fp_0_4;
+              end
+              if(_zz_17) begin
+                pe_weight_fp_6_4 <= _zz_pe_weight_fp_0_4;
+              end
+              if(_zz_18) begin
+                pe_weight_fp_7_4 <= _zz_pe_weight_fp_0_4;
+              end
             end
           end else begin
-            if(_zz_11) begin
-              pe_weight_int_0_5 <= _zz_pe_weight_int_0_5;
-            end
-            if(_zz_12) begin
-              pe_weight_int_1_5 <= _zz_pe_weight_int_0_5;
-            end
-            if(_zz_13) begin
-              pe_weight_int_2_5 <= _zz_pe_weight_int_0_5;
-            end
-            if(_zz_14) begin
-              pe_weight_int_3_5 <= _zz_pe_weight_int_0_5;
-            end
-            if(_zz_15) begin
-              pe_weight_int_4_5 <= _zz_pe_weight_int_0_5;
-            end
-            if(_zz_16) begin
-              pe_weight_int_5_5 <= _zz_pe_weight_int_0_5;
-            end
-            if(_zz_17) begin
-              pe_weight_int_6_5 <= _zz_pe_weight_int_0_5;
-            end
-            if(_zz_18) begin
-              pe_weight_int_7_5 <= _zz_pe_weight_int_0_5;
+            if(when_MacArrayV2_l218_4) begin
+              if(_zz_20) begin
+                shadow_weight_int_0_4 <= _zz_pe_weight_int_0_4;
+              end
+              if(_zz_21) begin
+                shadow_weight_int_1_4 <= _zz_pe_weight_int_0_4;
+              end
+              if(_zz_22) begin
+                shadow_weight_int_2_4 <= _zz_pe_weight_int_0_4;
+              end
+              if(_zz_23) begin
+                shadow_weight_int_3_4 <= _zz_pe_weight_int_0_4;
+              end
+              if(_zz_24) begin
+                shadow_weight_int_4_4 <= _zz_pe_weight_int_0_4;
+              end
+              if(_zz_25) begin
+                shadow_weight_int_5_4 <= _zz_pe_weight_int_0_4;
+              end
+              if(_zz_26) begin
+                shadow_weight_int_6_4 <= _zz_pe_weight_int_0_4;
+              end
+              if(_zz_27) begin
+                shadow_weight_int_7_4 <= _zz_pe_weight_int_0_4;
+              end
+            end else begin
+              if(_zz_29) begin
+                pe_weight_int_0_4 <= _zz_pe_weight_int_0_4;
+              end
+              if(_zz_30) begin
+                pe_weight_int_1_4 <= _zz_pe_weight_int_0_4;
+              end
+              if(_zz_31) begin
+                pe_weight_int_2_4 <= _zz_pe_weight_int_0_4;
+              end
+              if(_zz_32) begin
+                pe_weight_int_3_4 <= _zz_pe_weight_int_0_4;
+              end
+              if(_zz_33) begin
+                pe_weight_int_4_4 <= _zz_pe_weight_int_0_4;
+              end
+              if(_zz_34) begin
+                pe_weight_int_5_4 <= _zz_pe_weight_int_0_4;
+              end
+              if(_zz_35) begin
+                pe_weight_int_6_4 <= _zz_pe_weight_int_0_4;
+              end
+              if(_zz_36) begin
+                pe_weight_int_7_4 <= _zz_pe_weight_int_0_4;
+              end
             end
           end
-          if(when_MacArrayV2_l202_6) begin
-            if(_zz_2) begin
-              pe_weight_fp_0_6 <= _zz_pe_weight_fp_0_6;
-            end
-            if(_zz_3) begin
-              pe_weight_fp_1_6 <= _zz_pe_weight_fp_0_6;
-            end
-            if(_zz_4) begin
-              pe_weight_fp_2_6 <= _zz_pe_weight_fp_0_6;
-            end
-            if(_zz_5) begin
-              pe_weight_fp_3_6 <= _zz_pe_weight_fp_0_6;
-            end
-            if(_zz_6) begin
-              pe_weight_fp_4_6 <= _zz_pe_weight_fp_0_6;
-            end
-            if(_zz_7) begin
-              pe_weight_fp_5_6 <= _zz_pe_weight_fp_0_6;
-            end
-            if(_zz_8) begin
-              pe_weight_fp_6_6 <= _zz_pe_weight_fp_0_6;
-            end
-            if(_zz_9) begin
-              pe_weight_fp_7_6 <= _zz_pe_weight_fp_0_6;
+          if(when_MacArrayV2_l209_5) begin
+            if(when_MacArrayV2_l211_5) begin
+              if(_zz_2) begin
+                shadow_weight_fp_0_5 <= _zz_pe_weight_fp_0_5;
+              end
+              if(_zz_3) begin
+                shadow_weight_fp_1_5 <= _zz_pe_weight_fp_0_5;
+              end
+              if(_zz_4) begin
+                shadow_weight_fp_2_5 <= _zz_pe_weight_fp_0_5;
+              end
+              if(_zz_5) begin
+                shadow_weight_fp_3_5 <= _zz_pe_weight_fp_0_5;
+              end
+              if(_zz_6) begin
+                shadow_weight_fp_4_5 <= _zz_pe_weight_fp_0_5;
+              end
+              if(_zz_7) begin
+                shadow_weight_fp_5_5 <= _zz_pe_weight_fp_0_5;
+              end
+              if(_zz_8) begin
+                shadow_weight_fp_6_5 <= _zz_pe_weight_fp_0_5;
+              end
+              if(_zz_9) begin
+                shadow_weight_fp_7_5 <= _zz_pe_weight_fp_0_5;
+              end
+            end else begin
+              if(_zz_11) begin
+                pe_weight_fp_0_5 <= _zz_pe_weight_fp_0_5;
+              end
+              if(_zz_12) begin
+                pe_weight_fp_1_5 <= _zz_pe_weight_fp_0_5;
+              end
+              if(_zz_13) begin
+                pe_weight_fp_2_5 <= _zz_pe_weight_fp_0_5;
+              end
+              if(_zz_14) begin
+                pe_weight_fp_3_5 <= _zz_pe_weight_fp_0_5;
+              end
+              if(_zz_15) begin
+                pe_weight_fp_4_5 <= _zz_pe_weight_fp_0_5;
+              end
+              if(_zz_16) begin
+                pe_weight_fp_5_5 <= _zz_pe_weight_fp_0_5;
+              end
+              if(_zz_17) begin
+                pe_weight_fp_6_5 <= _zz_pe_weight_fp_0_5;
+              end
+              if(_zz_18) begin
+                pe_weight_fp_7_5 <= _zz_pe_weight_fp_0_5;
+              end
             end
           end else begin
-            if(_zz_11) begin
-              pe_weight_int_0_6 <= _zz_pe_weight_int_0_6;
-            end
-            if(_zz_12) begin
-              pe_weight_int_1_6 <= _zz_pe_weight_int_0_6;
-            end
-            if(_zz_13) begin
-              pe_weight_int_2_6 <= _zz_pe_weight_int_0_6;
-            end
-            if(_zz_14) begin
-              pe_weight_int_3_6 <= _zz_pe_weight_int_0_6;
-            end
-            if(_zz_15) begin
-              pe_weight_int_4_6 <= _zz_pe_weight_int_0_6;
-            end
-            if(_zz_16) begin
-              pe_weight_int_5_6 <= _zz_pe_weight_int_0_6;
-            end
-            if(_zz_17) begin
-              pe_weight_int_6_6 <= _zz_pe_weight_int_0_6;
-            end
-            if(_zz_18) begin
-              pe_weight_int_7_6 <= _zz_pe_weight_int_0_6;
+            if(when_MacArrayV2_l218_5) begin
+              if(_zz_20) begin
+                shadow_weight_int_0_5 <= _zz_pe_weight_int_0_5;
+              end
+              if(_zz_21) begin
+                shadow_weight_int_1_5 <= _zz_pe_weight_int_0_5;
+              end
+              if(_zz_22) begin
+                shadow_weight_int_2_5 <= _zz_pe_weight_int_0_5;
+              end
+              if(_zz_23) begin
+                shadow_weight_int_3_5 <= _zz_pe_weight_int_0_5;
+              end
+              if(_zz_24) begin
+                shadow_weight_int_4_5 <= _zz_pe_weight_int_0_5;
+              end
+              if(_zz_25) begin
+                shadow_weight_int_5_5 <= _zz_pe_weight_int_0_5;
+              end
+              if(_zz_26) begin
+                shadow_weight_int_6_5 <= _zz_pe_weight_int_0_5;
+              end
+              if(_zz_27) begin
+                shadow_weight_int_7_5 <= _zz_pe_weight_int_0_5;
+              end
+            end else begin
+              if(_zz_29) begin
+                pe_weight_int_0_5 <= _zz_pe_weight_int_0_5;
+              end
+              if(_zz_30) begin
+                pe_weight_int_1_5 <= _zz_pe_weight_int_0_5;
+              end
+              if(_zz_31) begin
+                pe_weight_int_2_5 <= _zz_pe_weight_int_0_5;
+              end
+              if(_zz_32) begin
+                pe_weight_int_3_5 <= _zz_pe_weight_int_0_5;
+              end
+              if(_zz_33) begin
+                pe_weight_int_4_5 <= _zz_pe_weight_int_0_5;
+              end
+              if(_zz_34) begin
+                pe_weight_int_5_5 <= _zz_pe_weight_int_0_5;
+              end
+              if(_zz_35) begin
+                pe_weight_int_6_5 <= _zz_pe_weight_int_0_5;
+              end
+              if(_zz_36) begin
+                pe_weight_int_7_5 <= _zz_pe_weight_int_0_5;
+              end
             end
           end
-          if(when_MacArrayV2_l202_7) begin
-            if(_zz_2) begin
-              pe_weight_fp_0_7 <= _zz_pe_weight_fp_0_7;
-            end
-            if(_zz_3) begin
-              pe_weight_fp_1_7 <= _zz_pe_weight_fp_0_7;
-            end
-            if(_zz_4) begin
-              pe_weight_fp_2_7 <= _zz_pe_weight_fp_0_7;
-            end
-            if(_zz_5) begin
-              pe_weight_fp_3_7 <= _zz_pe_weight_fp_0_7;
-            end
-            if(_zz_6) begin
-              pe_weight_fp_4_7 <= _zz_pe_weight_fp_0_7;
-            end
-            if(_zz_7) begin
-              pe_weight_fp_5_7 <= _zz_pe_weight_fp_0_7;
-            end
-            if(_zz_8) begin
-              pe_weight_fp_6_7 <= _zz_pe_weight_fp_0_7;
-            end
-            if(_zz_9) begin
-              pe_weight_fp_7_7 <= _zz_pe_weight_fp_0_7;
+          if(when_MacArrayV2_l209_6) begin
+            if(when_MacArrayV2_l211_6) begin
+              if(_zz_2) begin
+                shadow_weight_fp_0_6 <= _zz_pe_weight_fp_0_6;
+              end
+              if(_zz_3) begin
+                shadow_weight_fp_1_6 <= _zz_pe_weight_fp_0_6;
+              end
+              if(_zz_4) begin
+                shadow_weight_fp_2_6 <= _zz_pe_weight_fp_0_6;
+              end
+              if(_zz_5) begin
+                shadow_weight_fp_3_6 <= _zz_pe_weight_fp_0_6;
+              end
+              if(_zz_6) begin
+                shadow_weight_fp_4_6 <= _zz_pe_weight_fp_0_6;
+              end
+              if(_zz_7) begin
+                shadow_weight_fp_5_6 <= _zz_pe_weight_fp_0_6;
+              end
+              if(_zz_8) begin
+                shadow_weight_fp_6_6 <= _zz_pe_weight_fp_0_6;
+              end
+              if(_zz_9) begin
+                shadow_weight_fp_7_6 <= _zz_pe_weight_fp_0_6;
+              end
+            end else begin
+              if(_zz_11) begin
+                pe_weight_fp_0_6 <= _zz_pe_weight_fp_0_6;
+              end
+              if(_zz_12) begin
+                pe_weight_fp_1_6 <= _zz_pe_weight_fp_0_6;
+              end
+              if(_zz_13) begin
+                pe_weight_fp_2_6 <= _zz_pe_weight_fp_0_6;
+              end
+              if(_zz_14) begin
+                pe_weight_fp_3_6 <= _zz_pe_weight_fp_0_6;
+              end
+              if(_zz_15) begin
+                pe_weight_fp_4_6 <= _zz_pe_weight_fp_0_6;
+              end
+              if(_zz_16) begin
+                pe_weight_fp_5_6 <= _zz_pe_weight_fp_0_6;
+              end
+              if(_zz_17) begin
+                pe_weight_fp_6_6 <= _zz_pe_weight_fp_0_6;
+              end
+              if(_zz_18) begin
+                pe_weight_fp_7_6 <= _zz_pe_weight_fp_0_6;
+              end
             end
           end else begin
-            if(_zz_11) begin
-              pe_weight_int_0_7 <= _zz_pe_weight_int_0_7;
-            end
-            if(_zz_12) begin
-              pe_weight_int_1_7 <= _zz_pe_weight_int_0_7;
-            end
-            if(_zz_13) begin
-              pe_weight_int_2_7 <= _zz_pe_weight_int_0_7;
-            end
-            if(_zz_14) begin
-              pe_weight_int_3_7 <= _zz_pe_weight_int_0_7;
-            end
-            if(_zz_15) begin
-              pe_weight_int_4_7 <= _zz_pe_weight_int_0_7;
-            end
-            if(_zz_16) begin
-              pe_weight_int_5_7 <= _zz_pe_weight_int_0_7;
-            end
-            if(_zz_17) begin
-              pe_weight_int_6_7 <= _zz_pe_weight_int_0_7;
-            end
-            if(_zz_18) begin
-              pe_weight_int_7_7 <= _zz_pe_weight_int_0_7;
+            if(when_MacArrayV2_l218_6) begin
+              if(_zz_20) begin
+                shadow_weight_int_0_6 <= _zz_pe_weight_int_0_6;
+              end
+              if(_zz_21) begin
+                shadow_weight_int_1_6 <= _zz_pe_weight_int_0_6;
+              end
+              if(_zz_22) begin
+                shadow_weight_int_2_6 <= _zz_pe_weight_int_0_6;
+              end
+              if(_zz_23) begin
+                shadow_weight_int_3_6 <= _zz_pe_weight_int_0_6;
+              end
+              if(_zz_24) begin
+                shadow_weight_int_4_6 <= _zz_pe_weight_int_0_6;
+              end
+              if(_zz_25) begin
+                shadow_weight_int_5_6 <= _zz_pe_weight_int_0_6;
+              end
+              if(_zz_26) begin
+                shadow_weight_int_6_6 <= _zz_pe_weight_int_0_6;
+              end
+              if(_zz_27) begin
+                shadow_weight_int_7_6 <= _zz_pe_weight_int_0_6;
+              end
+            end else begin
+              if(_zz_29) begin
+                pe_weight_int_0_6 <= _zz_pe_weight_int_0_6;
+              end
+              if(_zz_30) begin
+                pe_weight_int_1_6 <= _zz_pe_weight_int_0_6;
+              end
+              if(_zz_31) begin
+                pe_weight_int_2_6 <= _zz_pe_weight_int_0_6;
+              end
+              if(_zz_32) begin
+                pe_weight_int_3_6 <= _zz_pe_weight_int_0_6;
+              end
+              if(_zz_33) begin
+                pe_weight_int_4_6 <= _zz_pe_weight_int_0_6;
+              end
+              if(_zz_34) begin
+                pe_weight_int_5_6 <= _zz_pe_weight_int_0_6;
+              end
+              if(_zz_35) begin
+                pe_weight_int_6_6 <= _zz_pe_weight_int_0_6;
+              end
+              if(_zz_36) begin
+                pe_weight_int_7_6 <= _zz_pe_weight_int_0_6;
+              end
             end
           end
-          if(when_MacArrayV2_l211) begin
+          if(when_MacArrayV2_l209_7) begin
+            if(when_MacArrayV2_l211_7) begin
+              if(_zz_2) begin
+                shadow_weight_fp_0_7 <= _zz_pe_weight_fp_0_7;
+              end
+              if(_zz_3) begin
+                shadow_weight_fp_1_7 <= _zz_pe_weight_fp_0_7;
+              end
+              if(_zz_4) begin
+                shadow_weight_fp_2_7 <= _zz_pe_weight_fp_0_7;
+              end
+              if(_zz_5) begin
+                shadow_weight_fp_3_7 <= _zz_pe_weight_fp_0_7;
+              end
+              if(_zz_6) begin
+                shadow_weight_fp_4_7 <= _zz_pe_weight_fp_0_7;
+              end
+              if(_zz_7) begin
+                shadow_weight_fp_5_7 <= _zz_pe_weight_fp_0_7;
+              end
+              if(_zz_8) begin
+                shadow_weight_fp_6_7 <= _zz_pe_weight_fp_0_7;
+              end
+              if(_zz_9) begin
+                shadow_weight_fp_7_7 <= _zz_pe_weight_fp_0_7;
+              end
+            end else begin
+              if(_zz_11) begin
+                pe_weight_fp_0_7 <= _zz_pe_weight_fp_0_7;
+              end
+              if(_zz_12) begin
+                pe_weight_fp_1_7 <= _zz_pe_weight_fp_0_7;
+              end
+              if(_zz_13) begin
+                pe_weight_fp_2_7 <= _zz_pe_weight_fp_0_7;
+              end
+              if(_zz_14) begin
+                pe_weight_fp_3_7 <= _zz_pe_weight_fp_0_7;
+              end
+              if(_zz_15) begin
+                pe_weight_fp_4_7 <= _zz_pe_weight_fp_0_7;
+              end
+              if(_zz_16) begin
+                pe_weight_fp_5_7 <= _zz_pe_weight_fp_0_7;
+              end
+              if(_zz_17) begin
+                pe_weight_fp_6_7 <= _zz_pe_weight_fp_0_7;
+              end
+              if(_zz_18) begin
+                pe_weight_fp_7_7 <= _zz_pe_weight_fp_0_7;
+              end
+            end
+          end else begin
+            if(when_MacArrayV2_l218_7) begin
+              if(_zz_20) begin
+                shadow_weight_int_0_7 <= _zz_pe_weight_int_0_7;
+              end
+              if(_zz_21) begin
+                shadow_weight_int_1_7 <= _zz_pe_weight_int_0_7;
+              end
+              if(_zz_22) begin
+                shadow_weight_int_2_7 <= _zz_pe_weight_int_0_7;
+              end
+              if(_zz_23) begin
+                shadow_weight_int_3_7 <= _zz_pe_weight_int_0_7;
+              end
+              if(_zz_24) begin
+                shadow_weight_int_4_7 <= _zz_pe_weight_int_0_7;
+              end
+              if(_zz_25) begin
+                shadow_weight_int_5_7 <= _zz_pe_weight_int_0_7;
+              end
+              if(_zz_26) begin
+                shadow_weight_int_6_7 <= _zz_pe_weight_int_0_7;
+              end
+              if(_zz_27) begin
+                shadow_weight_int_7_7 <= _zz_pe_weight_int_0_7;
+              end
+            end else begin
+              if(_zz_29) begin
+                pe_weight_int_0_7 <= _zz_pe_weight_int_0_7;
+              end
+              if(_zz_30) begin
+                pe_weight_int_1_7 <= _zz_pe_weight_int_0_7;
+              end
+              if(_zz_31) begin
+                pe_weight_int_2_7 <= _zz_pe_weight_int_0_7;
+              end
+              if(_zz_32) begin
+                pe_weight_int_3_7 <= _zz_pe_weight_int_0_7;
+              end
+              if(_zz_33) begin
+                pe_weight_int_4_7 <= _zz_pe_weight_int_0_7;
+              end
+              if(_zz_34) begin
+                pe_weight_int_5_7 <= _zz_pe_weight_int_0_7;
+              end
+              if(_zz_35) begin
+                pe_weight_int_6_7 <= _zz_pe_weight_int_0_7;
+              end
+              if(_zz_36) begin
+                pe_weight_int_7_7 <= _zz_pe_weight_int_0_7;
+              end
+            end
+          end
+          if(when_MacArrayV2_l226) begin
             rowCnt <= 3'b000;
             colCnt <= 3'b000;
             state_3 <= State_COMPUTE;
@@ -53766,50 +54695,51 @@ module MacArrayV2 (
         end
         State_COMPUTE : begin
           busy_reg <= 1'b1;
-          if(when_MacArrayV2_l224) begin
+          if(when_MacArrayV2_l240) begin
             accum_fp_0 <= _zz_accum_fp_0;
           end else begin
             accum_int_0 <= ($signed(accum_int_0) + $signed(_zz_accum_int_0));
           end
-          if(when_MacArrayV2_l224_1) begin
+          if(when_MacArrayV2_l240_1) begin
             accum_fp_1 <= _zz_accum_fp_1;
           end else begin
             accum_int_1 <= ($signed(accum_int_1) + $signed(_zz_accum_int_1));
           end
-          if(when_MacArrayV2_l224_2) begin
+          if(when_MacArrayV2_l240_2) begin
             accum_fp_2 <= _zz_accum_fp_2;
           end else begin
             accum_int_2 <= ($signed(accum_int_2) + $signed(_zz_accum_int_2));
           end
-          if(when_MacArrayV2_l224_3) begin
+          if(when_MacArrayV2_l240_3) begin
             accum_fp_3 <= _zz_accum_fp_3;
           end else begin
             accum_int_3 <= ($signed(accum_int_3) + $signed(_zz_accum_int_3));
           end
-          if(when_MacArrayV2_l224_4) begin
+          if(when_MacArrayV2_l240_4) begin
             accum_fp_4 <= _zz_accum_fp_4;
           end else begin
             accum_int_4 <= ($signed(accum_int_4) + $signed(_zz_accum_int_4));
           end
-          if(when_MacArrayV2_l224_5) begin
+          if(when_MacArrayV2_l240_5) begin
             accum_fp_5 <= _zz_accum_fp_5;
           end else begin
             accum_int_5 <= ($signed(accum_int_5) + $signed(_zz_accum_int_5));
           end
-          if(when_MacArrayV2_l224_6) begin
+          if(when_MacArrayV2_l240_6) begin
             accum_fp_6 <= _zz_accum_fp_6;
           end else begin
             accum_int_6 <= ($signed(accum_int_6) + $signed(_zz_accum_int_6));
           end
-          if(when_MacArrayV2_l224_7) begin
+          if(when_MacArrayV2_l240_7) begin
             accum_fp_7 <= _zz_accum_fp_7;
           end else begin
             accum_int_7 <= ($signed(accum_int_7) + $signed(_zz_accum_int_7));
           end
-          if(when_MacArrayV2_l236) begin
+          if(when_MacArrayV2_l254) begin
             colCnt <= 3'b000;
-            if(when_MacArrayV2_l239) begin
+            if(when_MacArrayV2_l257) begin
               kRemain <= (kRemain - 14'h0001);
+              activeBuf <= (! activeBuf);
               rowCnt <= 3'b000;
               state_3 <= State_LOAD_WEIGHT;
             end else begin
@@ -53836,47 +54766,47 @@ module MacArrayV2 (
           state_3 <= State_DONE;
         end
         default : begin
-          if(when_MacArrayV2_l267) begin
+          if(when_MacArrayV2_l286) begin
             result_raw_reg_0 <= {16'h0,accum_fp_0};
           end else begin
             result_raw_reg_0 <= accum_int_0;
           end
-          if(when_MacArrayV2_l267_1) begin
+          if(when_MacArrayV2_l286_1) begin
             result_raw_reg_1 <= {16'h0,accum_fp_1};
           end else begin
             result_raw_reg_1 <= accum_int_1;
           end
-          if(when_MacArrayV2_l267_2) begin
+          if(when_MacArrayV2_l286_2) begin
             result_raw_reg_2 <= {16'h0,accum_fp_2};
           end else begin
             result_raw_reg_2 <= accum_int_2;
           end
-          if(when_MacArrayV2_l267_3) begin
+          if(when_MacArrayV2_l286_3) begin
             result_raw_reg_3 <= {16'h0,accum_fp_3};
           end else begin
             result_raw_reg_3 <= accum_int_3;
           end
-          if(when_MacArrayV2_l267_4) begin
+          if(when_MacArrayV2_l286_4) begin
             result_raw_reg_4 <= {16'h0,accum_fp_4};
           end else begin
             result_raw_reg_4 <= accum_int_4;
           end
-          if(when_MacArrayV2_l267_5) begin
+          if(when_MacArrayV2_l286_5) begin
             result_raw_reg_5 <= {16'h0,accum_fp_5};
           end else begin
             result_raw_reg_5 <= accum_int_5;
           end
-          if(when_MacArrayV2_l267_6) begin
+          if(when_MacArrayV2_l286_6) begin
             result_raw_reg_6 <= {16'h0,accum_fp_6};
           end else begin
             result_raw_reg_6 <= accum_int_6;
           end
-          if(when_MacArrayV2_l267_7) begin
+          if(when_MacArrayV2_l286_7) begin
             result_raw_reg_7 <= {16'h0,accum_fp_7};
           end else begin
             result_raw_reg_7 <= accum_int_7;
           end
-          if(when_MacArrayV2_l274) begin
+          if(when_MacArrayV2_l293) begin
             result_fp16_reg_0 <= accum_fp_0;
             result_fp16_reg_1 <= accum_fp_1;
             result_fp16_reg_2 <= accum_fp_2;

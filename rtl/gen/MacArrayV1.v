@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : MacArrayV1
-// Git hash  : 9fc12ebb9825a41796d46ae8f0b59b80398afb2d
+// Git hash  : bedfae7549fc6939b4891f5c382f73aa3d3c8402
 
 `timescale 1ns/1ps
 
@@ -15,6 +15,7 @@ module MacArrayV1 (
   input  wire          io_scale_load,
   input  wire [13:0]   io_kCount,
   input  wire          io_weightWr,
+  input  wire          io_weightWrToShadow,
   output wire          io_done,
   output wire          io_busy,
   output wire [255:0]  io_result_raw,
@@ -2507,9 +2508,9 @@ module MacArrayV1 (
   reg        [15:0]   result_fp16_reg_7;
   reg                 done_reg;
   reg                 busy_reg;
-  wire                when_MacArrayV1_l218;
-  wire                when_MacArrayV1_l232;
-  wire                when_MacArrayV1_l235;
+  wire                when_MacArrayV1_l219;
+  wire                when_MacArrayV1_l233;
+  wire                when_MacArrayV1_l236;
   wire       [15:0]   _zz_when_Fp16Ops_l186_6;
   wire       [15:0]   _zz_when_Fp16Ops_l188_6;
   reg        [15:0]   _zz_accum_fp_0;
@@ -2558,7 +2559,7 @@ module MacArrayV1 (
   wire                when_Fp16Ops_l308_7;
   wire                when_Fp16Ops_l174_7;
   wire                when_Fp16Ops_l184_7;
-  wire                when_MacArrayV1_l235_1;
+  wire                when_MacArrayV1_l236_1;
   wire       [15:0]   _zz_when_Fp16Ops_l186_7;
   wire       [15:0]   _zz_when_Fp16Ops_l188_7;
   reg        [15:0]   _zz_accum_fp_1;
@@ -2607,7 +2608,7 @@ module MacArrayV1 (
   wire                when_Fp16Ops_l308_8;
   wire                when_Fp16Ops_l174_8;
   wire                when_Fp16Ops_l184_8;
-  wire                when_MacArrayV1_l235_2;
+  wire                when_MacArrayV1_l236_2;
   wire       [15:0]   _zz_when_Fp16Ops_l186_8;
   wire       [15:0]   _zz_when_Fp16Ops_l188_8;
   reg        [15:0]   _zz_accum_fp_2;
@@ -2656,7 +2657,7 @@ module MacArrayV1 (
   wire                when_Fp16Ops_l308_9;
   wire                when_Fp16Ops_l174_9;
   wire                when_Fp16Ops_l184_9;
-  wire                when_MacArrayV1_l235_3;
+  wire                when_MacArrayV1_l236_3;
   wire       [15:0]   _zz_when_Fp16Ops_l186_9;
   wire       [15:0]   _zz_when_Fp16Ops_l188_9;
   reg        [15:0]   _zz_accum_fp_3;
@@ -2705,7 +2706,7 @@ module MacArrayV1 (
   wire                when_Fp16Ops_l308_10;
   wire                when_Fp16Ops_l174_10;
   wire                when_Fp16Ops_l184_10;
-  wire                when_MacArrayV1_l235_4;
+  wire                when_MacArrayV1_l236_4;
   wire       [15:0]   _zz_when_Fp16Ops_l186_10;
   wire       [15:0]   _zz_when_Fp16Ops_l188_10;
   reg        [15:0]   _zz_accum_fp_4;
@@ -2754,7 +2755,7 @@ module MacArrayV1 (
   wire                when_Fp16Ops_l308_11;
   wire                when_Fp16Ops_l174_11;
   wire                when_Fp16Ops_l184_11;
-  wire                when_MacArrayV1_l235_5;
+  wire                when_MacArrayV1_l236_5;
   wire       [15:0]   _zz_when_Fp16Ops_l186_11;
   wire       [15:0]   _zz_when_Fp16Ops_l188_11;
   reg        [15:0]   _zz_accum_fp_5;
@@ -2803,7 +2804,7 @@ module MacArrayV1 (
   wire                when_Fp16Ops_l308_12;
   wire                when_Fp16Ops_l174_12;
   wire                when_Fp16Ops_l184_12;
-  wire                when_MacArrayV1_l235_6;
+  wire                when_MacArrayV1_l236_6;
   wire       [15:0]   _zz_when_Fp16Ops_l186_12;
   wire       [15:0]   _zz_when_Fp16Ops_l188_12;
   reg        [15:0]   _zz_accum_fp_6;
@@ -2852,7 +2853,7 @@ module MacArrayV1 (
   wire                when_Fp16Ops_l308_13;
   wire                when_Fp16Ops_l174_13;
   wire                when_Fp16Ops_l184_13;
-  wire                when_MacArrayV1_l235_7;
+  wire                when_MacArrayV1_l236_7;
   wire       [15:0]   _zz_when_Fp16Ops_l186_13;
   wire       [15:0]   _zz_when_Fp16Ops_l188_13;
   reg        [15:0]   _zz_accum_fp_7;
@@ -2901,15 +2902,15 @@ module MacArrayV1 (
   wire                when_Fp16Ops_l308_14;
   wire                when_Fp16Ops_l174_14;
   wire                when_Fp16Ops_l184_14;
-  wire                when_MacArrayV1_l265;
-  wire                when_MacArrayV1_l265_1;
-  wire                when_MacArrayV1_l265_2;
-  wire                when_MacArrayV1_l265_3;
-  wire                when_MacArrayV1_l265_4;
-  wire                when_MacArrayV1_l265_5;
-  wire                when_MacArrayV1_l265_6;
-  wire                when_MacArrayV1_l265_7;
-  wire                when_MacArrayV1_l272;
+  wire                when_MacArrayV1_l266;
+  wire                when_MacArrayV1_l266_1;
+  wire                when_MacArrayV1_l266_2;
+  wire                when_MacArrayV1_l266_3;
+  wire                when_MacArrayV1_l266_4;
+  wire                when_MacArrayV1_l266_5;
+  wire                when_MacArrayV1_l266_6;
+  wire                when_MacArrayV1_l266_7;
+  wire                when_MacArrayV1_l273;
 
   assign _zz__zz_dot_int_0 = lat_weights[3 : 0];
   assign _zz__zz_dot_int_0_1 = lat_weights[7 : 4];
@@ -7633,9 +7634,9 @@ module MacArrayV1 (
   assign when_Fp16Ops_l82_15 = (_zz_when_Fp16Ops_l80_62 || _zz_when_Fp16Ops_l80_63);
   assign when_Fp16Ops_l84_15 = (_zz_when_Fp16Ops_l80_60 || _zz_when_Fp16Ops_l80_61);
   assign dequant_fp16_7 = _zz_dequant_fp16_7;
-  assign when_MacArrayV1_l218 = (! io_accum);
-  assign when_MacArrayV1_l232 = (lat_mode == MODE_FP16);
-  assign when_MacArrayV1_l235 = (fp_row_idx == 3'b000);
+  assign when_MacArrayV1_l219 = (! io_accum);
+  assign when_MacArrayV1_l233 = (lat_mode == MODE_FP16);
+  assign when_MacArrayV1_l236 = (fp_row_idx == 3'b000);
   assign _zz_when_Fp16Ops_l186_6 = (((accum_fp_0[14 : 10] == 5'h0) && (accum_fp_0[9 : 0] != 10'h0)) ? {accum_fp_0[15],15'h0} : accum_fp_0);
   assign _zz_when_Fp16Ops_l188_6 = (((fp_dot_result[14 : 10] == 5'h0) && (fp_dot_result[9 : 0] != 10'h0)) ? {fp_dot_result[15],15'h0} : fp_dot_result);
   assign _zz_when_Fp16Ops_l175_14 = _zz_when_Fp16Ops_l186_6[15];
@@ -7854,7 +7855,7 @@ module MacArrayV1 (
   assign when_Fp16Ops_l308_7 = ($signed(_zz_when_Fp16Ops_l306_6) <= $signed(8'h0));
   assign when_Fp16Ops_l174_7 = (when_Fp16Ops_l180_7 && when_Fp16Ops_l182_7);
   assign when_Fp16Ops_l184_7 = (when_Fp16Ops_l186_7 && when_Fp16Ops_l188_7);
-  assign when_MacArrayV1_l235_1 = (fp_row_idx == 3'b001);
+  assign when_MacArrayV1_l236_1 = (fp_row_idx == 3'b001);
   assign _zz_when_Fp16Ops_l186_7 = (((accum_fp_1[14 : 10] == 5'h0) && (accum_fp_1[9 : 0] != 10'h0)) ? {accum_fp_1[15],15'h0} : accum_fp_1);
   assign _zz_when_Fp16Ops_l188_7 = (((fp_dot_result[14 : 10] == 5'h0) && (fp_dot_result[9 : 0] != 10'h0)) ? {fp_dot_result[15],15'h0} : fp_dot_result);
   assign _zz_when_Fp16Ops_l175_16 = _zz_when_Fp16Ops_l186_7[15];
@@ -8073,7 +8074,7 @@ module MacArrayV1 (
   assign when_Fp16Ops_l308_8 = ($signed(_zz_when_Fp16Ops_l306_7) <= $signed(8'h0));
   assign when_Fp16Ops_l174_8 = (when_Fp16Ops_l180_8 && when_Fp16Ops_l182_8);
   assign when_Fp16Ops_l184_8 = (when_Fp16Ops_l186_8 && when_Fp16Ops_l188_8);
-  assign when_MacArrayV1_l235_2 = (fp_row_idx == 3'b010);
+  assign when_MacArrayV1_l236_2 = (fp_row_idx == 3'b010);
   assign _zz_when_Fp16Ops_l186_8 = (((accum_fp_2[14 : 10] == 5'h0) && (accum_fp_2[9 : 0] != 10'h0)) ? {accum_fp_2[15],15'h0} : accum_fp_2);
   assign _zz_when_Fp16Ops_l188_8 = (((fp_dot_result[14 : 10] == 5'h0) && (fp_dot_result[9 : 0] != 10'h0)) ? {fp_dot_result[15],15'h0} : fp_dot_result);
   assign _zz_when_Fp16Ops_l175_18 = _zz_when_Fp16Ops_l186_8[15];
@@ -8292,7 +8293,7 @@ module MacArrayV1 (
   assign when_Fp16Ops_l308_9 = ($signed(_zz_when_Fp16Ops_l306_8) <= $signed(8'h0));
   assign when_Fp16Ops_l174_9 = (when_Fp16Ops_l180_9 && when_Fp16Ops_l182_9);
   assign when_Fp16Ops_l184_9 = (when_Fp16Ops_l186_9 && when_Fp16Ops_l188_9);
-  assign when_MacArrayV1_l235_3 = (fp_row_idx == 3'b011);
+  assign when_MacArrayV1_l236_3 = (fp_row_idx == 3'b011);
   assign _zz_when_Fp16Ops_l186_9 = (((accum_fp_3[14 : 10] == 5'h0) && (accum_fp_3[9 : 0] != 10'h0)) ? {accum_fp_3[15],15'h0} : accum_fp_3);
   assign _zz_when_Fp16Ops_l188_9 = (((fp_dot_result[14 : 10] == 5'h0) && (fp_dot_result[9 : 0] != 10'h0)) ? {fp_dot_result[15],15'h0} : fp_dot_result);
   assign _zz_when_Fp16Ops_l175_20 = _zz_when_Fp16Ops_l186_9[15];
@@ -8511,7 +8512,7 @@ module MacArrayV1 (
   assign when_Fp16Ops_l308_10 = ($signed(_zz_when_Fp16Ops_l306_9) <= $signed(8'h0));
   assign when_Fp16Ops_l174_10 = (when_Fp16Ops_l180_10 && when_Fp16Ops_l182_10);
   assign when_Fp16Ops_l184_10 = (when_Fp16Ops_l186_10 && when_Fp16Ops_l188_10);
-  assign when_MacArrayV1_l235_4 = (fp_row_idx == 3'b100);
+  assign when_MacArrayV1_l236_4 = (fp_row_idx == 3'b100);
   assign _zz_when_Fp16Ops_l186_10 = (((accum_fp_4[14 : 10] == 5'h0) && (accum_fp_4[9 : 0] != 10'h0)) ? {accum_fp_4[15],15'h0} : accum_fp_4);
   assign _zz_when_Fp16Ops_l188_10 = (((fp_dot_result[14 : 10] == 5'h0) && (fp_dot_result[9 : 0] != 10'h0)) ? {fp_dot_result[15],15'h0} : fp_dot_result);
   assign _zz_when_Fp16Ops_l175_22 = _zz_when_Fp16Ops_l186_10[15];
@@ -8730,7 +8731,7 @@ module MacArrayV1 (
   assign when_Fp16Ops_l308_11 = ($signed(_zz_when_Fp16Ops_l306_10) <= $signed(8'h0));
   assign when_Fp16Ops_l174_11 = (when_Fp16Ops_l180_11 && when_Fp16Ops_l182_11);
   assign when_Fp16Ops_l184_11 = (when_Fp16Ops_l186_11 && when_Fp16Ops_l188_11);
-  assign when_MacArrayV1_l235_5 = (fp_row_idx == 3'b101);
+  assign when_MacArrayV1_l236_5 = (fp_row_idx == 3'b101);
   assign _zz_when_Fp16Ops_l186_11 = (((accum_fp_5[14 : 10] == 5'h0) && (accum_fp_5[9 : 0] != 10'h0)) ? {accum_fp_5[15],15'h0} : accum_fp_5);
   assign _zz_when_Fp16Ops_l188_11 = (((fp_dot_result[14 : 10] == 5'h0) && (fp_dot_result[9 : 0] != 10'h0)) ? {fp_dot_result[15],15'h0} : fp_dot_result);
   assign _zz_when_Fp16Ops_l175_24 = _zz_when_Fp16Ops_l186_11[15];
@@ -8949,7 +8950,7 @@ module MacArrayV1 (
   assign when_Fp16Ops_l308_12 = ($signed(_zz_when_Fp16Ops_l306_11) <= $signed(8'h0));
   assign when_Fp16Ops_l174_12 = (when_Fp16Ops_l180_12 && when_Fp16Ops_l182_12);
   assign when_Fp16Ops_l184_12 = (when_Fp16Ops_l186_12 && when_Fp16Ops_l188_12);
-  assign when_MacArrayV1_l235_6 = (fp_row_idx == 3'b110);
+  assign when_MacArrayV1_l236_6 = (fp_row_idx == 3'b110);
   assign _zz_when_Fp16Ops_l186_12 = (((accum_fp_6[14 : 10] == 5'h0) && (accum_fp_6[9 : 0] != 10'h0)) ? {accum_fp_6[15],15'h0} : accum_fp_6);
   assign _zz_when_Fp16Ops_l188_12 = (((fp_dot_result[14 : 10] == 5'h0) && (fp_dot_result[9 : 0] != 10'h0)) ? {fp_dot_result[15],15'h0} : fp_dot_result);
   assign _zz_when_Fp16Ops_l175_26 = _zz_when_Fp16Ops_l186_12[15];
@@ -9168,7 +9169,7 @@ module MacArrayV1 (
   assign when_Fp16Ops_l308_13 = ($signed(_zz_when_Fp16Ops_l306_12) <= $signed(8'h0));
   assign when_Fp16Ops_l174_13 = (when_Fp16Ops_l180_13 && when_Fp16Ops_l182_13);
   assign when_Fp16Ops_l184_13 = (when_Fp16Ops_l186_13 && when_Fp16Ops_l188_13);
-  assign when_MacArrayV1_l235_7 = (fp_row_idx == 3'b111);
+  assign when_MacArrayV1_l236_7 = (fp_row_idx == 3'b111);
   assign _zz_when_Fp16Ops_l186_13 = (((accum_fp_7[14 : 10] == 5'h0) && (accum_fp_7[9 : 0] != 10'h0)) ? {accum_fp_7[15],15'h0} : accum_fp_7);
   assign _zz_when_Fp16Ops_l188_13 = (((fp_dot_result[14 : 10] == 5'h0) && (fp_dot_result[9 : 0] != 10'h0)) ? {fp_dot_result[15],15'h0} : fp_dot_result);
   assign _zz_when_Fp16Ops_l175_28 = _zz_when_Fp16Ops_l186_13[15];
@@ -9387,15 +9388,15 @@ module MacArrayV1 (
   assign when_Fp16Ops_l308_14 = ($signed(_zz_when_Fp16Ops_l306_13) <= $signed(8'h0));
   assign when_Fp16Ops_l174_14 = (when_Fp16Ops_l180_14 && when_Fp16Ops_l182_14);
   assign when_Fp16Ops_l184_14 = (when_Fp16Ops_l186_14 && when_Fp16Ops_l188_14);
-  assign when_MacArrayV1_l265 = (lat_mode == MODE_FP16);
-  assign when_MacArrayV1_l265_1 = (lat_mode == MODE_FP16);
-  assign when_MacArrayV1_l265_2 = (lat_mode == MODE_FP16);
-  assign when_MacArrayV1_l265_3 = (lat_mode == MODE_FP16);
-  assign when_MacArrayV1_l265_4 = (lat_mode == MODE_FP16);
-  assign when_MacArrayV1_l265_5 = (lat_mode == MODE_FP16);
-  assign when_MacArrayV1_l265_6 = (lat_mode == MODE_FP16);
-  assign when_MacArrayV1_l265_7 = (lat_mode == MODE_FP16);
-  assign when_MacArrayV1_l272 = ((lat_mode == MODE_FP16) && (! lat_outmode));
+  assign when_MacArrayV1_l266 = (lat_mode == MODE_FP16);
+  assign when_MacArrayV1_l266_1 = (lat_mode == MODE_FP16);
+  assign when_MacArrayV1_l266_2 = (lat_mode == MODE_FP16);
+  assign when_MacArrayV1_l266_3 = (lat_mode == MODE_FP16);
+  assign when_MacArrayV1_l266_4 = (lat_mode == MODE_FP16);
+  assign when_MacArrayV1_l266_5 = (lat_mode == MODE_FP16);
+  assign when_MacArrayV1_l266_6 = (lat_mode == MODE_FP16);
+  assign when_MacArrayV1_l266_7 = (lat_mode == MODE_FP16);
+  assign when_MacArrayV1_l273 = ((lat_mode == MODE_FP16) && (! lat_outmode));
   assign io_done = done_reg;
   assign io_busy = busy_reg;
   assign io_result_raw = {{{{{{{result_raw_reg_7,result_raw_reg_6},result_raw_reg_5},result_raw_reg_4},result_raw_reg_3},result_raw_reg_2},result_raw_reg_1},result_raw_reg_0};
@@ -9470,7 +9471,7 @@ module MacArrayV1 (
             lat_outmode <= io_output_mode;
             lat_weights <= io_weights;
             lat_acts <= io_activations;
-            if(when_MacArrayV1_l218) begin
+            if(when_MacArrayV1_l219) begin
               accum_int_0 <= 32'h0;
               accum_fp_0 <= 16'h0;
               accum_int_1 <= 32'h0;
@@ -9493,29 +9494,29 @@ module MacArrayV1 (
           end
       end else if((state == ST_COMPUTE)) begin
           busy_reg <= 1'b1;
-          if(when_MacArrayV1_l232) begin
-            if(when_MacArrayV1_l235) begin
+          if(when_MacArrayV1_l233) begin
+            if(when_MacArrayV1_l236) begin
               accum_fp_0 <= _zz_accum_fp_0;
             end
-            if(when_MacArrayV1_l235_1) begin
+            if(when_MacArrayV1_l236_1) begin
               accum_fp_1 <= _zz_accum_fp_1;
             end
-            if(when_MacArrayV1_l235_2) begin
+            if(when_MacArrayV1_l236_2) begin
               accum_fp_2 <= _zz_accum_fp_2;
             end
-            if(when_MacArrayV1_l235_3) begin
+            if(when_MacArrayV1_l236_3) begin
               accum_fp_3 <= _zz_accum_fp_3;
             end
-            if(when_MacArrayV1_l235_4) begin
+            if(when_MacArrayV1_l236_4) begin
               accum_fp_4 <= _zz_accum_fp_4;
             end
-            if(when_MacArrayV1_l235_5) begin
+            if(when_MacArrayV1_l236_5) begin
               accum_fp_5 <= _zz_accum_fp_5;
             end
-            if(when_MacArrayV1_l235_6) begin
+            if(when_MacArrayV1_l236_6) begin
               accum_fp_6 <= _zz_accum_fp_6;
             end
-            if(when_MacArrayV1_l235_7) begin
+            if(when_MacArrayV1_l236_7) begin
               accum_fp_7 <= _zz_accum_fp_7;
             end
           end else begin
@@ -9545,47 +9546,47 @@ module MacArrayV1 (
           result_fp16_reg_7 <= dequant_fp16_7;
           state <= ST_DONE;
       end else if((state == ST_DONE)) begin
-          if(when_MacArrayV1_l265) begin
+          if(when_MacArrayV1_l266) begin
             result_raw_reg_0 <= {16'h0,accum_fp_0};
           end else begin
             result_raw_reg_0 <= accum_int_0;
           end
-          if(when_MacArrayV1_l265_1) begin
+          if(when_MacArrayV1_l266_1) begin
             result_raw_reg_1 <= {16'h0,accum_fp_1};
           end else begin
             result_raw_reg_1 <= accum_int_1;
           end
-          if(when_MacArrayV1_l265_2) begin
+          if(when_MacArrayV1_l266_2) begin
             result_raw_reg_2 <= {16'h0,accum_fp_2};
           end else begin
             result_raw_reg_2 <= accum_int_2;
           end
-          if(when_MacArrayV1_l265_3) begin
+          if(when_MacArrayV1_l266_3) begin
             result_raw_reg_3 <= {16'h0,accum_fp_3};
           end else begin
             result_raw_reg_3 <= accum_int_3;
           end
-          if(when_MacArrayV1_l265_4) begin
+          if(when_MacArrayV1_l266_4) begin
             result_raw_reg_4 <= {16'h0,accum_fp_4};
           end else begin
             result_raw_reg_4 <= accum_int_4;
           end
-          if(when_MacArrayV1_l265_5) begin
+          if(when_MacArrayV1_l266_5) begin
             result_raw_reg_5 <= {16'h0,accum_fp_5};
           end else begin
             result_raw_reg_5 <= accum_int_5;
           end
-          if(when_MacArrayV1_l265_6) begin
+          if(when_MacArrayV1_l266_6) begin
             result_raw_reg_6 <= {16'h0,accum_fp_6};
           end else begin
             result_raw_reg_6 <= accum_int_6;
           end
-          if(when_MacArrayV1_l265_7) begin
+          if(when_MacArrayV1_l266_7) begin
             result_raw_reg_7 <= {16'h0,accum_fp_7};
           end else begin
             result_raw_reg_7 <= accum_int_7;
           end
-          if(when_MacArrayV1_l272) begin
+          if(when_MacArrayV1_l273) begin
             result_fp16_reg_0 <= accum_fp_0;
             result_fp16_reg_1 <= accum_fp_1;
             result_fp16_reg_2 <= accum_fp_2;

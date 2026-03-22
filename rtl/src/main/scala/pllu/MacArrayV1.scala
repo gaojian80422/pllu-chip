@@ -36,6 +36,7 @@ case class MacArrayV1(cfg: PlluConfig) extends Component {
     val scale_load  = in  Bool()          // 加载 scale 脉冲
     val kCount      = in  UInt(14 bits)   // k 迭代次数 (V1 不使用, 保持接口兼容)
     val weightWr    = in  Bool()          // 权重写使能 (V1 不使用, 保持接口兼容)
+    val weightWrToShadow = in Bool()     // shadow写使能 (V1 不使用, 保持接口兼容)
     val done        = out Bool()          // 计算完成
     val busy        = out Bool()          // 正在计算
     val result_raw  = out Bits(256 bits)  // 8xINT32 原始累加结果
