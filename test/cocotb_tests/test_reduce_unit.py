@@ -616,3 +616,86 @@ async def test_pq_nan_inf(dut):
             f"idx={got_idx3}")
 
     dut._log.info("test_pq_nan_inf PASSED")
+
+
+# ---------------------------------------------------------------------------
+# T85: 随机数据30轮
+# ---------------------------------------------------------------------------
+
+@cocotb.test()
+async def test_random_data_30_rounds(dut):
+    """T85: 随机数据30轮 — 全6种 ReduceOp, 随机 length 和数据
+
+    每轮生成随机 FP16 数据和随机 length (1-8), 对所有 6 种操作
+    (SUM, MAX, MIN, ARGMAX, ARGMIN, PREFIX_SUM) 进行 RTL vs Python
+    仿真器对比。固定 seed 确保可重复。
+    """
+    await reset_reduce(dut)
+
+    rng = np.random.default_rng(42)
+
+    for trial in range(30):
+        length = int(rng.integers(1, 9))
+        # 随机 FP16 值, 范围 [-50, 50], 避免 NaN/Inf
+        raw_vals = rng.uniform(-50.0, 50.0, size=8).astype(np.float16)
+        # 确保无 NaN/Inf
+        raw_vals = np.where(np.isfinite(raw_vals), raw_vals,
+                            np.float16(0.0))
+        data_full = raw_vals.copy()
+        data_used = data_full[:length]
+
+        for op in [ReduceOp.SUM, ReduceOp.MAX, ReduceOp.MIN,
+                   ReduceOp.ARGMAX, ReduceOp.ARGMIN, ReduceOp.PREFIX_SUM]:
+            result_val, prefix_val = await drive_and_sample(
+                dut, op=int(op), length=int(length),
+                data_int128=array_to_int128(data_full)
+            )
+            value_bits, got_idx = parse_result(result_val)
+            got_val = bits_to_fp16(value_bits)
+
+            # Python 参考
+            ref = reduce_execute(int(op), data_used)
+
+            if op == ReduceOp.SUM:
+                ref_val = float(ref[0])
+                if not (np.isnan(got_val) and np.isnan(ref_val)):
+                    err = abs(got_val - ref_val)
+                    tol = max(abs(ref_val) * 1e-2, 0.2)
+                    assert err <= tol, (
+                        f"trial={trial} SUM len={length}: "
+                        f"RTL={got_val} ref={ref_val} err={err}\ndata={data_used}"
+                    )
+                continue
+
+            if op == ReduceOp.PREFIX_SUM:
+                prefix = int128_to_array(prefix_val)
+                ref_prefix = ref[0]
+                for j in range(length):
+                    err = abs(float(prefix[j]) - float(ref_prefix[j]))
+                    tol = max(abs(float(ref_prefix[j])) * 1e-2, 0.2)
+                    assert err <= tol, (
+                        f"trial={trial} PREFIX_SUM len={length} idx={j}: "
+                        f"RTL={prefix[j]} ref={ref_prefix[j]}\ndata={data_used}"
+                    )
+                continue
+
+            if op in (ReduceOp.MAX, ReduceOp.MIN):
+                ref_val = float(ref[0])
+                assert abs(got_val - ref_val) < 0.1 or (
+                    np.isnan(got_val) and np.isnan(ref_val)
+                ), (
+                    f"trial={trial} {op.name} len={length}: "
+                    f"RTL={got_val:.4f} ref={ref_val:.4f}\ndata={data_used}"
+                )
+            elif op in (ReduceOp.ARGMAX, ReduceOp.ARGMIN):
+                ref_idx, ref_val = ref
+                assert got_idx == ref_idx, (
+                    f"trial={trial} {op.name} len={length}: "
+                    f"RTL idx={got_idx} ref idx={ref_idx}\ndata={data_used}"
+                )
+                assert abs(got_val - float(ref_val)) < 0.1, (
+                    f"trial={trial} {op.name} len={length}: "
+                    f"RTL val={got_val:.4f} ref val={float(ref_val):.4f}"
+                )
+
+    dut._log.info("test_random_data_30_rounds PASSED (30 trials x 6 ops)")

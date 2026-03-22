@@ -144,3 +144,60 @@ async def test_counter_decrements(dut):
 
     assert int(dut.io_timeout.value) == 0, \
         f"128周期后（计数器约127） timeout应为0，实际={int(dut.io_timeout.value)}"
+
+
+# ---------------------------------------------------------------------------
+# T92: 精确超时周期验证
+# ---------------------------------------------------------------------------
+@cocotb.test()
+async def test_exact_timeout_cycles(dut):
+    """T92: 精确超时周期验证
+
+    WatchdogSim width=8, maxVal=255。
+    复位后计数器=255, 每周期减1, 第255周期时计数器=0, timeout拉高。
+
+    精确验证:
+      - 第254周期: timeout=0 (计数器=1)
+      - 第255周期: timeout=1 (计数器=0)
+    """
+    cocotb.start_soon(Clock(dut.clk, 10, units="ns").start())
+    await reset_dut(dut)
+
+    dut.io_reload.value = 0
+
+    # 运行 254 周期, 计数器应为 255-254=1, timeout=0
+    for _ in range(254):
+        await RisingEdge(dut.clk)
+
+    timeout_at_254 = int(dut.io_timeout.value)
+    assert timeout_at_254 == 0, (
+        f"第254周期(计数器=1) timeout应为0, 实际={timeout_at_254}"
+    )
+
+    # 再运行 1 周期 (总计255), 计数器=0, timeout=1
+    await RisingEdge(dut.clk)
+
+    timeout_at_255 = int(dut.io_timeout.value)
+    assert timeout_at_255 == 1, (
+        f"第255周期(计数器=0) timeout应为1, 实际={timeout_at_255}"
+    )
+
+    # 验证: timeout 后喂狗可以清除超时
+    dut.io_reload.value = 1
+    await RisingEdge(dut.clk)
+    dut.io_reload.value = 0
+    await RisingEdge(dut.clk)
+
+    # 喂狗后 timeout 应回到 0 (计数器重载为255)
+    timeout_after_reload = int(dut.io_timeout.value)
+    assert timeout_after_reload == 0, (
+        f"喂狗后 timeout应回到0, 实际={timeout_after_reload}"
+    )
+
+    # 再次验证: 运行 10 周期不超时
+    for _ in range(10):
+        await RisingEdge(dut.clk)
+    assert int(dut.io_timeout.value) == 0, \
+        "喂狗重载后10周期 timeout应为0"
+
+    cocotb.log.info("test_exact_timeout_cycles PASSED")

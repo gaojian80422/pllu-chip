@@ -831,3 +831,80 @@ async def test_lut_reciprocal_out_of_range(dut):
                     f"CLAMP lane {i}: input={ai}, got {r}, expected={expected}")
 
     dut._log.info("test_lut_reciprocal_out_of_range PASSED")
+
+
+# ---------------------------------------------------------------------------
+# T83: 全操作码随机50轮 vs sim.vec
+# ---------------------------------------------------------------------------
+
+@cocotb.test()
+async def test_all_ops_random_50_rounds(dut):
+    """T83: 全操作码随机50轮 vs sim.vec
+
+    覆盖所有 VecOp 操作码 (ADD, SUB, MUL, MAX, MIN, ABS, NEG,
+    SELECT, GATHER, SCATTER, CLAMP, SCALE),
+    每轮生成随机 FP16 输入数据, 对比 RTL 和 Python sim.vec 结果。
+    对于 bit-exact 操作 (NEG, ABS, MAX, MIN, SELECT, GATHER, SCATTER)
+    要求完全一致; 对于 ADD/SUB/MUL/SCALE 允许微小误差。
+    固定 seed 确保可重复。
+    """
+    rng = np.random.default_rng(42)
+
+    # 分两组: bit-exact 操作和允许误差操作
+    bitexact_ops = [VecOp.NEG, VecOp.ABS, VecOp.MAX, VecOp.MIN, VecOp.SELECT]
+    arith_ops = [VecOp.ADD, VecOp.SUB, VecOp.MUL]
+    # GATHER/SCATTER 需要特殊构造的索引
+    # SCALE/CLAMP 需要特殊构造的 b 输入
+
+    for trial in range(50):
+        a = rng.uniform(-10.0, 10.0, size=8).astype(np.float16)
+        b = rng.uniform(-10.0, 10.0, size=8).astype(np.float16)
+
+        # --- Bit-exact 操作 ---
+        for op in bitexact_ops:
+            result = await run_vec_op(dut, op, a, b)
+            expected = vec_execute(op, a, b)
+            np.testing.assert_array_equal(result, expected,
+                err_msg=f"trial={trial} op={op.name}")
+
+        # --- 算术操作 (允许误差) ---
+        for op in arith_ops:
+            result = await run_vec_op(dut, op, a, b)
+            expected = vec_execute(op, a, b)
+            assert_fp16_close(result, expected,
+                f"trial={trial} {op.name}", atol=np.float16(0.02))
+
+        # --- GATHER: 使用有效索引 ---
+        idx_arr = rng.integers(0, 8, size=8).astype(np.float16)
+        result_g = await run_vec_op(dut, VecOp.GATHER, a, idx_arr)
+        expected_g = vec_execute(VecOp.GATHER, a, idx_arr)
+        np.testing.assert_array_equal(result_g, expected_g,
+            err_msg=f"trial={trial} GATHER")
+
+        # --- SCATTER: 使用有效索引 ---
+        result_s = await run_vec_op(dut, VecOp.SCATTER, a, idx_arr)
+        expected_s = vec_execute(VecOp.SCATTER, a, idx_arr)
+        np.testing.assert_array_equal(result_s, expected_s,
+            err_msg=f"trial={trial} SCATTER")
+
+        # --- SCALE: b[0] 为标量因子 ---
+        scale_b = np.zeros(8, dtype=np.float16)
+        scale_b[0] = np.float16(rng.uniform(-2.0, 2.0))
+        result_sc = await run_vec_op(dut, VecOp.SCALE, a, scale_b)
+        expected_sc = vec_execute(VecOp.SCALE, a, scale_b)
+        assert_fp16_close(result_sc, expected_sc,
+            f"trial={trial} SCALE", atol=np.float16(0.05))
+
+        # --- CLAMP: b[0]=low, b[1]=high ---
+        lo = np.float16(rng.uniform(-5.0, 0.0))
+        hi = np.float16(rng.uniform(0.0, 5.0))
+        clamp_b = np.zeros(8, dtype=np.float16)
+        clamp_b[0] = lo
+        clamp_b[1] = hi
+        result_cl, has_x = await run_vec_op_safe(dut, VecOp.CLAMP, a, clamp_b)
+        if not has_x:
+            expected_cl = vec_execute(VecOp.CLAMP, a, clamp_b)
+            np.testing.assert_array_equal(result_cl, expected_cl,
+                err_msg=f"trial={trial} CLAMP")
+
+    dut._log.info("test_all_ops_random_50_rounds PASSED (50 trials x 11 ops)")

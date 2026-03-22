@@ -694,6 +694,68 @@ async def test_random_1d_transfers_50_rounds(dut):
 
 
 # ---------------------------------------------------------------------------
+# T86: 随机参数50轮数据一致性
+# ---------------------------------------------------------------------------
+@cocotb.test()
+async def test_random_params_50_rounds(dut):
+    """T86: 随机参数50轮数据一致性
+
+    与 test_random_1d_transfers_50_rounds 的区别:
+    此测试验证数据一致性 — 检查 L1 写入数据是否等于 DRAM 读出数据。
+    每轮使用不同的随机 128-bit 测试数据，验证传输的数据内容正确。
+    固定 seed 确保可重复。
+    """
+    import random
+    rng = random.Random(84)  # 不同于 T13 的 seed
+
+    await reset_dut(dut)
+
+    await write_base_reg(dut, 0, 0x10000000)
+    await write_base_reg(dut, 1, 0x20000000)
+    await write_base_reg(dut, 2, 0x30000000)
+
+    for round_idx in range(50):
+        src_off = rng.randint(0, 0xFF)
+        dst_addr = rng.randint(0, 0xFF)
+        length = rng.randint(1, 4)  # 短传输, 方便数据验证
+        base_sel = rng.randint(0, 2)
+        direction = 0  # DRAM→L1 (最容易验证数据)
+        test_data = rng.getrandbits(128)
+
+        # 配置 grant 和读数据
+        dut.io_dramGrant.value = 1
+        dut.io_l1Grant.value = 1
+        dut.io_dramRdData.value = test_data
+
+        await submit_dma_req(dut, src_off, dst_addr, length, base_sel, direction)
+
+        # 跟踪传输, 验证 L1 写入数据
+        l1_writes = 0
+        data_match = True
+
+        for _ in range(200):
+            await RisingEdge(dut.clk)
+            if int(dut.io_l1Req.value) == 1 and int(dut.io_l1Wr.value) == 1:
+                l1_writes += 1
+                wr_data = int(dut.io_l1WrData.value)
+                if wr_data != test_data:
+                    data_match = False
+            if int(dut.io_busy.value) == 0 and l1_writes > 0:
+                break
+
+        assert l1_writes == length, (
+            f"轮 {round_idx}: L1写次数 {l1_writes} != 预期 {length}"
+        )
+        assert data_match, (
+            f"轮 {round_idx}: L1写入数据与DRAM读出数据不一致"
+        )
+
+        await wait_idle(dut, max_cycles=50)
+
+    dut._log.info("test_random_params_50_rounds PASSED (50 轮数据一致性)")
+
+
+# ---------------------------------------------------------------------------
 # T14: 随机 2D 传输 30 轮
 # ---------------------------------------------------------------------------
 @cocotb.test()

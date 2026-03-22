@@ -804,3 +804,74 @@ async def test_dequant_denormal_output(dut):
                 f"lane {i}: tiny scale dequant 应产生极小值, got {r}")
 
     dut._log.info("test_dequant_denormal_output PASSED")
+
+
+# ---------------------------------------------------------------------------
+# T82: 随机矩阵 3 精度 20 轮 bit-exact vs sim.mac
+# ---------------------------------------------------------------------------
+
+@cocotb.test()
+async def test_random_3modes_20_rounds(dut):
+    """T82: 随机矩阵3精度20轮 bit-exact vs sim.mac
+
+    每轮随机生成权重和激活数据，依次测试 W4A4、W4A8、FP16 三种精度模式,
+    与 Python sim.mac.MacArray 参考实现 bit-exact 比较。
+    固定 seed 确保可重复。
+    """
+    cocotb.start_soon(Clock(dut.clk, 2, unit="ns").start())
+
+    rng = np.random.default_rng(42)
+
+    for trial in range(20):
+        # --- W4A4 ---
+        await reset_dut(dut)
+        w4 = rng.integers(-8, 8, size=(8, 8)).astype(np.int8)
+        a4 = rng.integers(-8, 8, size=8).astype(np.int8)
+
+        raw_rtl, _ = await run_mac_int(dut, mode=0, weights_8x8=w4, acts_8=a4)
+
+        sim = SimMacArray()
+        sim.mode = MacMode.W4A4
+        sim.accum_mode = False
+        sim.output_dequant = False
+        expected = sim.compute(w4.reshape(1, 8, 8), a4.reshape(1, 8), k_count=1)
+
+        for i in range(8):
+            assert raw_rtl[i] == int(expected[i]), (
+                f"W4A4 trial={trial} lane {i}: RTL={raw_rtl[i]}, sim={int(expected[i])}")
+
+        # --- W4A8 ---
+        await reset_dut(dut)
+        a8 = rng.integers(-128, 128, size=8).astype(np.int8)
+
+        raw_rtl, _ = await run_mac_int(dut, mode=1, weights_8x8=w4, acts_8=a8)
+
+        sim2 = SimMacArray()
+        sim2.mode = MacMode.W4A8
+        sim2.accum_mode = False
+        sim2.output_dequant = False
+        expected2 = sim2.compute(w4.reshape(1, 8, 8), a8.reshape(1, 8), k_count=1)
+
+        for i in range(8):
+            assert raw_rtl[i] == int(expected2[i]), (
+                f"W4A8 trial={trial} lane {i}: RTL={raw_rtl[i]}, sim={int(expected2[i])}")
+
+        # --- FP16 ---
+        await reset_dut(dut)
+        w_fp16 = rng.uniform(-2.0, 2.0, size=(8, 8)).astype(np.float16)
+        a_fp16 = rng.uniform(-2.0, 2.0, size=8).astype(np.float16)
+
+        result_fp16 = await run_mac_fp16_matmul(dut, w_fp16, a_fp16)
+
+        sim3 = SimMacArray()
+        sim3.mode = MacMode.FP16
+        sim3.accum_mode = False
+        sim3.output_dequant = False
+        expected3 = sim3.compute(
+            w_fp16.reshape(1, 8, 8), a_fp16.reshape(1, 8), k_count=1
+        )
+
+        assert_fp16_close(result_fp16, expected3, f"FP16 trial={trial}",
+                          atol=1.0, rtol=0.1)
+
+    dut._log.info("test_random_3modes_20_rounds PASSED (20 trials x 3 modes)")

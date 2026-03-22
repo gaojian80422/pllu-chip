@@ -524,3 +524,67 @@ async def test_nan_inf_input_clamp(dut):
     # 实际硬件中, NaN/Inf 的 FP16 比较会产生确定性的结果 (0 或 1)。
 
     dut._log.info("test_nan_inf_input_clamp PASSED")
+
+
+# ---------------------------------------------------------------------------
+# T84: 6函数随机100轮精度
+# ---------------------------------------------------------------------------
+
+@cocotb.test()
+async def test_6_functions_random_100_rounds(dut):
+    """T84: 6函数随机100轮精度验证
+
+    对 SiLU, Sigmoid, GELU, Exp, Tanh, Reciprocal 6种激活函数,
+    各随机采样100个输入点, 与 Python 仿真器对比 LUT 查表结果。
+    每种函数重新加载表。固定 seed 确保可重复。
+    """
+    from sim.lut import (make_gelu_table, make_exp_table,
+                         make_tanh_table, make_reciprocal_table)
+
+    cocotb.start_soon(Clock(dut.clk, 2, unit="ns").start())
+
+    rng = np.random.default_rng(42)
+
+    # 6种函数: (表生成函数, 名称)
+    table_makers = [
+        (make_silu_table, "SiLU"),
+        (make_sigmoid_table, "Sigmoid"),
+        (make_gelu_table, "GELU"),
+        (make_exp_table, "Exp"),
+        (make_tanh_table, "Tanh"),
+        (make_reciprocal_table, "Reciprocal"),
+    ]
+
+    for make_fn, fn_name in table_makers:
+        await reset_dut(dut)
+
+        table_vals, r_min, r_max = make_fn()
+        table_fp16 = np.asarray(table_vals, dtype=np.float16)
+        await load_table(dut, table_fp16, r_min, r_max)
+
+        sim = SimLutUnit()
+        sim.load_table(table_fp16, r_min, r_max)
+
+        # 生成100个随机输入 (在有效范围内)
+        r_min_f = float(r_min)
+        r_max_f = float(r_max)
+        xs = rng.uniform(r_min_f, r_max_f, size=100).astype(np.float32)
+
+        max_err = 0.0
+        for x in xs:
+            rtl_out = await lut_lookup(dut, x)
+            sim_out = float(sim.lookup(np.array([x], dtype=np.float32))[0])
+
+            err = abs(rtl_out - sim_out)
+            max_err = max(max_err, err)
+
+            # FP16 LUT 插值精度容限: atol=0.15 或 rtol=10%
+            ok = err <= 0.15 or (abs(sim_out) > 0.01 and err / abs(sim_out) < 0.1)
+            assert ok, (
+                f"{fn_name} x={x:.4f}: RTL={rtl_out:.4f}, sim={sim_out:.4f}, "
+                f"err={err:.4f}"
+            )
+
+        dut._log.info(f"{fn_name}: 100 points PASSED (max_err={max_err:.4f})")
+
+    dut._log.info("test_6_functions_random_100_rounds PASSED (6 functions x 100 points)")

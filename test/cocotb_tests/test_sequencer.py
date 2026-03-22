@@ -794,3 +794,59 @@ async def test_l2_store_v_data_guard(dut):
         if int(dut.io_halted.value) == 1:
             break
     assert int(dut.io_halted.value) == 1, "Should be halted after l2_done"
+
+
+# ==================== P2 新增: 随机算术指令 vs Python 仿真器 ====================
+
+@cocotb.test()
+async def test_random_arithmetic_vs_sim(dut):
+    """T81: 随机算术指令序列 vs Python仿真器
+
+    使用固定 seed 生成随机的 LOAD_IMM / ADD_R / SUB_R / MUL_R / AND_R / OR_R
+    指令序列，在 RTL 和 Python 仿真器中分别执行，比较最终寄存器状态。
+    20 轮随机测试。
+    """
+    import random
+    rng = random.Random(42)
+
+    arith_ops = [Opcode.ADD_R, Opcode.SUB_R, Opcode.MUL_R,
+                 Opcode.AND_R, Opcode.OR_R]
+
+    for trial in range(20):
+        await reset_dut(dut)
+
+        prog_insts = []
+
+        # 先加载 4 个随机立即数到 R3-R6
+        for reg in range(3, 7):
+            imm_val = rng.randint(-8000, 8000)
+            prog_insts.append(Instruction(Opcode.LOAD_IMM, dst=reg, imm=imm_val))
+
+        # 再执行 6 条随机算术指令, 目标 R7-R12
+        for reg in range(7, 13):
+            op = rng.choice(arith_ops)
+            src1 = rng.randint(3, 12)
+            src2 = rng.randint(3, 12)
+            prog_insts.append(Instruction(op, dst=reg, src1=src1, src2=src2))
+
+        prog_insts.append(Instruction(Opcode.HALT))
+        prog = [encode(i) for i in prog_insts]
+
+        # Python 仿真器执行
+        sim = SimSequencer()
+        sim.load_program(prog)
+        sim.run()
+
+        # RTL 执行
+        await load_iram(dut, prog)
+        await start_and_wait(dut, max_cycles=500)
+
+        # 对比所有寄存器
+        for i in range(16):
+            sim_val = int(sim.regs[i])
+            rtl_val = read_reg(dut, i)
+            assert sim_val == rtl_val, (
+                f"trial={trial} R{i} mismatch: sim={sim_val}, rtl={rtl_val}"
+            )
+
+    dut._log.info("test_random_arithmetic_vs_sim PASSED (20 trials)")

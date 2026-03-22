@@ -417,3 +417,169 @@ async def test_pllu_error_detection(dut):
         assert error_i == 0, (
             f"PLLU[{i}] 执行正常程序后 plluError_{i} 应为 0, 实际 {error_i}"
         )
+
+
+# ==================== P2 新增测试 ====================
+
+@cocotb.test()
+async def test_single_pllu_error_isolation(dut):
+    """T75: 单PLLU error不影响其余 — PLLU[0]执行非法指令, 其余正常执行并产生正确结果
+
+    与 test_pllu_error_detection 的区别:
+      此测试额外验证其他 PLLU 的寄存器结果正确,
+      证明一个 PLLU 的 error 完全隔离，不会影响其他 PLLU 的计算。
+    """
+    await reset_cluster(dut)
+
+    halt = make_inst(Opcode.HALT)
+
+    # PLLU[0]: 非法指令 → error + halt
+    illegal_inst = 0xFC000000  # opcode=0x3F (RESERVED)
+    await load_program_cluster(dut, 0, [illegal_inst])
+
+    # PLLU[1]: LOAD_IMM R3,11 → ADD_R R3,R3,R3 → HALT → R3=22
+    prog1 = [
+        make_inst(Opcode.LOAD_IMM, dst=3, imm=11),
+        make_inst(Opcode.ADD_R, dst=3, src1=3, src2=3),
+        halt,
+    ]
+    await load_program_cluster(dut, 1, prog1)
+
+    # PLLU[2]: LOAD_IMM R3,33 → HALT → R3=33
+    prog2 = [
+        make_inst(Opcode.LOAD_IMM, dst=3, imm=33),
+        halt,
+    ]
+    await load_program_cluster(dut, 2, prog2)
+
+    # PLLU[3]: LOAD_IMM R3,44 → HALT → R3=44
+    prog3 = [
+        make_inst(Opcode.LOAD_IMM, dst=3, imm=44),
+        halt,
+    ]
+    await load_program_cluster(dut, 3, prog3)
+
+    # 启动所有 PLLU
+    await start_pllus(dut, 0xF)
+    await wait_all_halted(dut, mask=0xF, max_cycles=500)
+
+    # PLLU[0] 应有 error
+    error_0 = int(dut.io_plluError_0.value)
+    assert error_0 != 0, f"PLLU[0] 执行非法指令后 error 应非零, 实际 {error_0}"
+
+    # 其他 PLLU 不应有 error, 且寄存器结果正确
+    expected_r3 = {1: 22, 2: 33, 3: 44}
+    for pllu_id, exp_val in expected_r3.items():
+        error_i = int(getattr(dut, f"io_plluError_{pllu_id}").value)
+        assert error_i == 0, (
+            f"PLLU[{pllu_id}] error 应为 0 (不受 PLLU[0] 影响), 实际 {error_i}"
+        )
+        val = await read_debug_reg_cluster(dut, pllu_id, 3)
+        assert val == exp_val, (
+            f"PLLU[{pllu_id}] R3 应为 {exp_val}, 实际 {val} — error 隔离失败"
+        )
+
+
+@cocotb.test()
+async def test_partial_pllu_startup(dut):
+    """T78: 部分PLLU启动(mask控制) — 仅启动 PLLU[0] 和 PLLU[2], 验证 PLLU[1/3] 不受影响
+
+    PlluCluster 通过 io_plluStart 的 4-bit 掩码选择性启动 PLLU。
+    未启动的 PLLU 应保持 idle 状态 (halted=0, busy=1)。
+    """
+    await reset_cluster(dut)
+
+    halt = make_inst(Opcode.HALT)
+
+    # 仅向 PLLU[0] 和 PLLU[2] 加载程序
+    prog0 = [
+        make_inst(Opcode.LOAD_IMM, dst=3, imm=55),
+        halt,
+    ]
+    await load_program_cluster(dut, 0, prog0)
+
+    prog2 = [
+        make_inst(Opcode.LOAD_IMM, dst=3, imm=77),
+        halt,
+    ]
+    await load_program_cluster(dut, 2, prog2)
+
+    # 仅启动 PLLU[0] 和 PLLU[2] (mask=0b0101=0x5)
+    await start_pllus(dut, 0x5)
+
+    # 等待 PLLU[0] 和 PLLU[2] halted
+    await wait_all_halted(dut, mask=0x5, max_cycles=500)
+
+    halted = int(dut.io_plluHalted.value)
+
+    # PLLU[0] 和 PLLU[2] 应 halted (bit 0 和 bit 2)
+    assert (halted & 0x5) == 0x5, (
+        f"PLLU[0] 和 PLLU[2] 应 halted, halted=0x{halted:X}"
+    )
+
+    # PLLU[1] 和 PLLU[3] 未启动, 仍应处于 idle 态 (halted=0)
+    assert (halted & 0xA) == 0x0, (
+        f"PLLU[1] 和 PLLU[3] 未启动, 应保持 idle (halted=0), "
+        f"但 halted=0x{halted:X}"
+    )
+
+    # 验证已启动 PLLU 的寄存器正确
+    val0 = await read_debug_reg_cluster(dut, 0, 3)
+    assert val0 == 55, f"PLLU[0] R3 应为 55, 实际 {val0}"
+
+    val2 = await read_debug_reg_cluster(dut, 2, 3)
+    assert val2 == 77, f"PLLU[2] R3 应为 77, 实际 {val2}"
+
+
+@cocotb.test()
+async def test_debug_pllu_running_state(dut):
+    """T79: debug bridge读取运行中PLLU — 在PLLU执行死循环时, debug端口仍可读寄存器
+
+    验证:
+    1. PLLU[0] 执行死循环 (BRANCH 0), 保持 running 状态
+    2. PLLU[1] 加载并执行 LOAD_IMM R3,42 → HALT
+    3. 在 PLLU[0] 运行期间, 通过 debug 读 PLLU[1] R3=42
+    4. 在 PLLU[0] 运行期间, 通过 debug 读 PLLU[0] R3 不崩溃
+    """
+    await reset_cluster(dut)
+
+    # PLLU[0]: LOAD_IMM R3,11 → BRANCH 回自身 (死循环)
+    # BRANCH imm=1 → pc = 1 (回到自身, 因为 BRANCH 在地址 1)
+    prog0 = [
+        make_inst(Opcode.LOAD_IMM, dst=3, imm=11),
+        make_inst(Opcode.BRANCH, imm=1),  # 跳转到地址 1 (死循环)
+    ]
+    await load_program_cluster(dut, 0, prog0)
+
+    # PLLU[1]: LOAD_IMM R3,42 → HALT
+    halt = make_inst(Opcode.HALT)
+    prog1 = [
+        make_inst(Opcode.LOAD_IMM, dst=3, imm=42),
+        halt,
+    ]
+    await load_program_cluster(dut, 1, prog1)
+
+    # 启动 PLLU[0] 和 PLLU[1]
+    await start_pllus(dut, 0x3)
+
+    # 等待 PLLU[1] halted (PLLU[0] 不会 halt)
+    await wait_all_halted(dut, mask=0x2, max_cycles=500)
+
+    # PLLU[0] 应仍在运行 (not halted)
+    halted = int(dut.io_plluHalted.value)
+    assert (halted & 0x1) == 0, (
+        f"PLLU[0] 应在运行 (死循环, halted=0), 实际 halted=0x{halted:X}"
+    )
+
+    # 在 PLLU[0] 运行时, debug 读 PLLU[1] R3
+    val1 = await read_debug_reg_cluster(dut, 1, 3)
+    assert val1 == 42, (
+        f"运行中 debug 读 PLLU[1] R3 应为 42, 实际 {val1}"
+    )
+
+    # 在 PLLU[0] 运行时, debug 读 PLLU[0] R3 (不应崩溃)
+    val0 = await read_debug_reg_cluster(dut, 0, 3)
+    # PLLU[0] 已经执行了 LOAD_IMM R3,11, R3 应为 11
+    assert val0 == 11, (
+        f"运行中 debug 读 PLLU[0] R3 应为 11, 实际 {val0}"
+    )
