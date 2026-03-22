@@ -228,3 +228,114 @@ class TestPlluWriterRoundtrip:
         assert len(loaded.programs) == 2
         assert loaded.programs[0].instructions == [0x00000001]
         assert loaded.programs[1].instructions == [0x00000002, 0x00000003]
+
+
+# ============================================================
+# deploy.json 生成测试
+# ============================================================
+
+from pllu_compiler.backend.deploy_gen import generate_deploy_config
+
+
+class TestDeployGen:
+    """generate_deploy_config 测试"""
+
+    def test_single_tile_deploy(self):
+        """单 Tile 模式：tile_assignments 长度为 1，覆盖全部层"""
+        config = generate_deploy_config(
+            model_name="test_model",
+            num_tiles=1,
+            num_layers=32,
+            quant_type="w4a4",
+            max_seq_len=4096,
+        )
+
+        assignments = config["distribution"]["tile_assignments"]
+        assert len(assignments) == 1, (
+            f"单 Tile 应有 1 个 tile_assignment，实际 {len(assignments)}"
+        )
+        # 应覆盖全部 32 层：[0, 31]
+        assert assignments[0]["tile_id"] == 0
+        assert assignments[0]["layers"] == [0, 31]
+        assert assignments[0]["pllu_file"] == "model.pllu"
+
+        # 验证顶层字段存在
+        assert config["target"]["num_tiles"] == 1
+        assert config["distribution"]["strategy"] == "single_tile"
+        assert config["inference"]["quant_type"] == "w4a4"
+        assert config["pp_communication"]["enabled"] is False
+
+    def test_multi_tile_pp(self):
+        """多 Tile PP: 4 Tiles × 32 层 → 每 Tile 8 层
+
+        期望切分结果：
+          Tile 0: [0, 7]
+          Tile 1: [8, 15]
+          Tile 2: [16, 23]
+          Tile 3: [24, 31]
+        """
+        config = generate_deploy_config(
+            model_name="llama_32b",
+            num_tiles=4,
+            num_layers=32,
+            quant_type="w4a8",
+            max_seq_len=2048,
+        )
+
+        assignments = config["distribution"]["tile_assignments"]
+        assert len(assignments) == 4, (
+            f"4 Tile 应有 4 个 tile_assignment，实际 {len(assignments)}"
+        )
+
+        # 验证各 Tile 的层范围
+        expected_ranges = [
+            (0, [0, 7]),
+            (1, [8, 15]),
+            (2, [16, 23]),
+            (3, [24, 31]),
+        ]
+        for tile_id, expected_layers in expected_ranges:
+            a = assignments[tile_id]
+            assert a["tile_id"] == tile_id, (
+                f"assignments[{tile_id}].tile_id={a['tile_id']}，期望 {tile_id}"
+            )
+            assert a["layers"] == expected_layers, (
+                f"Tile {tile_id} 层范围={a['layers']}，期望 {expected_layers}"
+            )
+            # 多 Tile 时每个 pllu_file 应带 tile id 后缀
+            assert a["pllu_file"] == f"model_tile{tile_id}.pllu"
+
+        # 验证 PP 通信配置已启用
+        pp = config["pp_communication"]
+        assert pp["enabled"] is True
+        assert pp["pipeline_depth"] == 4
+        # topology 应有 3 条边：0→1, 1→2, 2→3
+        topology = pp["topology"]
+        assert len(topology) == 3
+        assert topology[0] == {"src_tile": 0, "dst_tile": 1}
+        assert topology[2] == {"src_tile": 2, "dst_tile": 3}
+
+        # 验证量化类型
+        assert config["inference"]["quant_type"] == "w4a8"
+        assert config["distribution"]["strategy"] == "pipeline_parallel"
+
+    def test_uneven_split(self):
+        """不能整除时：ceil 切分，最后一个 Tile 层数可以更少"""
+        config = generate_deploy_config(
+            model_name="odd_layers",
+            num_tiles=3,
+            num_layers=10,  # 10 / 3 = 3.33 → ceil = 4
+        )
+        assignments = config["distribution"]["tile_assignments"]
+        assert len(assignments) == 3
+        # Tile 0: [0, 3], Tile 1: [4, 7], Tile 2: [8, 9]（最后不足 4 层）
+        assert assignments[0]["layers"] == [0, 3]
+        assert assignments[1]["layers"] == [4, 7]
+        assert assignments[2]["layers"] == [8, 9]  # 只有 2 层
+
+    def test_invalid_inputs(self):
+        """非法参数应抛出 ValueError"""
+        with pytest.raises(ValueError):
+            generate_deploy_config("m", 0, 32)   # num_tiles=0
+        with pytest.raises(ValueError):
+            generate_deploy_config("m", 1, 0)    # num_layers=0
