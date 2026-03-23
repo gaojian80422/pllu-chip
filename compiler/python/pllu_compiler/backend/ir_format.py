@@ -1,6 +1,7 @@
-"""PlluLow IR 格式转换器
+"""PlluLow / PlluHigh IR 格式转换器
 
-在简单文本格式（pllu_low.load_imm 3, 42）和 MLIR Module 之间双向转换。
+在简单文本格式（pllu_low.load_imm 3, 42 或 pllu_high.gemm 1, 64, 64, 2）
+和 MLIR Module 之间双向转换。
 用于 Pipeline shim 模式：旧 Pass 使用简单格式，新管线内部使用 Module。
 """
 
@@ -8,6 +9,149 @@ import re
 from mlir.ir import Context, Module, IntegerAttr, StringAttr
 
 from pllu_compiler.backend.isa_encoder import _OP_FIELDS
+
+
+# ============================================================
+# PlluHigh op 字段 schema（字段名 + 类型）
+# 从 pllu/dialects/pllu_high.py 各 op 的 build() 签名提取
+# 类型：_i32_attr → "i32", _str_attr → "str", _f32_attr → "f32"
+# ============================================================
+
+_HIGH_OP_FIELDS = {
+    # 计算密集类
+    "pllu_high.gemm": [
+        ("m", "i32"), ("k", "i32"), ("n", "i32"), ("precision", "i32"),
+    ],
+    "pllu_high.attention": [
+        ("num_heads", "i32"), ("num_kv_heads", "i32"),
+        ("head_dim", "i32"), ("max_seq_len", "i32"), ("mode", "str"),
+    ],
+    "pllu_high.ffn": [
+        ("ffn_dim", "i32"), ("activation", "str"), ("has_gate", "i32"),
+    ],
+    "pllu_high.moe_ffn": [
+        ("num_experts", "i32"), ("top_k", "i32"),
+        ("ffn_dim", "i32"), ("activation", "str"),
+    ],
+    # 归一化类
+    "pllu_high.layer_norm": [
+        ("hidden_dim", "i32"), ("eps", "f32"),
+        ("num_pllus", "i32"), ("l2_temp_base", "i32"),
+    ],
+    "pllu_high.rms_norm": [
+        ("hidden_dim", "i32"), ("eps", "f32"),
+        ("num_pllus", "i32"), ("l2_temp_base", "i32"),
+    ],
+    # 激活类
+    "pllu_high.softmax": [],
+    "pllu_high.activation": [("func_name", "str")],
+    # 逐元素类
+    "pllu_high.elementwise": [("op", "str")],
+    "pllu_high.rope": [("head_dim", "i32"), ("rope_dim", "i32")],
+    # 归约类
+    "pllu_high.reduce": [("op", "str"), ("length", "i32")],
+    "pllu_high.topk": [("k", "i32")],
+    # 数据移动类
+    "pllu_high.dma_load": [("base_sel", "i32"), ("direction", "i32")],
+    "pllu_high.dma_store": [("base_sel", "i32"), ("direction", "i32")],
+    "pllu_high.all_gather": [("num_pllus", "i32"), ("l2_temp_base", "i32")],
+    "pllu_high.swap_buffer": [],
+    # 控制类
+    "pllu_high.barrier": [("mask", "i32")],
+    "pllu_high.layer_loop": [("num_layers", "i32")],
+    "pllu_high.cond_branch": [("condition", "str")],
+    "pllu_high.quantize": [("quant_type", "str"), ("scale_type", "str")],
+    # 特殊：halt / nop 可能出现在测试中
+    "pllu_high.halt": [],
+    "pllu_high.nop": [],
+}
+
+
+def _split_high_args(args_str):
+    """分割 PlluHigh 参数，正确处理引号内的逗号
+
+    例：'11008, "silu", 1' → ['11008', '"silu"', '1']
+    """
+    args = []
+    current = ""
+    in_quotes = False
+    for ch in args_str:
+        if ch == '"':
+            in_quotes = not in_quotes
+            current += ch
+        elif ch == ',' and not in_quotes:
+            args.append(current.strip())
+            current = ""
+        else:
+            current += ch
+    if current.strip():
+        args.append(current.strip())
+    return args
+
+
+def _simple_high_line_to_generic(line):
+    """将单行 PlluHigh 简单格式转为通用汇编格式
+
+    'pllu_high.gemm 1, 64, 64, 2'
+    → '"pllu_high.gemm"() {m = 1 : i32, k = 64 : i32, n = 64 : i32, precision = 2 : i32} : () -> ()'
+
+    'pllu_high.activation "silu"'
+    → '"pllu_high.activation"() {func_name = "silu"} : () -> ()'
+
+    非 pllu_high 行原样返回。
+    """
+    code_part = re.sub(r'//.*$', '', line).rstrip()
+    if not code_part.strip():
+        return code_part
+
+    m = re.match(r'^(\s*)(pllu_high\.\w+)\s*(.*?)\s*$', code_part)
+    if not m:
+        return code_part
+
+    indent, op_name, args_str = m.group(1), m.group(2), m.group(3)
+    fields = _HIGH_OP_FIELDS.get(op_name, [])
+
+    raw_args = _split_high_args(args_str) if args_str else []
+
+    attrs = []
+    for i, (field_name, field_type) in enumerate(fields):
+        if i >= len(raw_args):
+            break
+        raw_val = raw_args[i].strip()
+        if field_type == "i32":
+            attrs.append(f'{field_name} = {int(raw_val)} : i32')
+        elif field_type == "str":
+            val = raw_val.strip('"').strip("'")
+            attrs.append(f'{field_name} = "{val}"')
+        elif field_type == "f32":
+            attrs.append(f'{field_name} = {float(raw_val):.6e} : f32')
+
+    attr_str = f' {{{", ".join(attrs)}}}' if attrs else ''
+    return f'{indent}"{op_name}"(){attr_str} : () -> ()'
+
+
+def simple_high_ir_to_module(ctx, ir_text):
+    """将 PlluHigh 简单格式 IR 文本转为 MLIR Module
+
+    将每行 'pllu_high.<op> arg1, arg2, ...' 转为通用汇编格式
+    '"pllu_high.<op>"() {field1 = val1 : i32, ...} : () -> ()'
+    然后用 Module.parse 解析。
+
+    Args:
+        ctx: MLIR Context（需 allow_unregistered_dialects = True）
+        ir_text: PlluHigh 简单格式 IR 文本
+
+    Returns:
+        MLIR Module 对象
+    """
+    lines = ir_text.splitlines()
+    output = []
+    for line in lines:
+        converted = _simple_high_line_to_generic(line)
+        output.append(converted)
+    generic_ir = "\n".join(output)
+    with ctx:
+        return Module.parse(generic_ir, ctx)
 
 
 def simple_ir_to_module(ctx, ir_text):

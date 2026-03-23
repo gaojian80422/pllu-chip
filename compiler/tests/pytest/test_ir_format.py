@@ -1,8 +1,10 @@
 """IR 格式转换器测试
 
-覆盖：simple_ir_to_module + module_to_simple_ir 往返一致性
+覆盖：
+  - simple_ir_to_module + module_to_simple_ir 往返一致性
+  - simple_high_ir_to_module PlluHigh 文本 → Module 转换
 """
-from mlir.ir import Context
+from mlir.ir import Context, IntegerAttr, StringAttr, FloatAttr, F32Type
 
 
 def make_ctx():
@@ -177,3 +179,181 @@ class TestModuleToSimpleIr:
         codes_original = encode_pllu_low_ir(original)
         codes_roundtrip = encode_pllu_low_ir(roundtrip)
         assert codes_original == codes_roundtrip
+
+
+# ============================================================
+# PlluHigh 简单文本 → Module 转换器测试
+# ============================================================
+
+class TestSimpleHighIrToModule:
+    """PlluHigh 简单格式文本 → MLIR Module"""
+
+    def test_swap_buffer_no_args(self):
+        """无参数 op（swap_buffer）正确转换"""
+        from pllu_compiler.backend.ir_format import simple_high_ir_to_module
+
+        ctx = make_ctx()
+        ir = '''func.func @t() {
+            pllu_high.swap_buffer
+            return
+        }'''
+        mod = simple_high_ir_to_module(ctx, ir)
+        func_op = mod.body.operations[0]
+        ops = [op for op in func_op.regions[0].blocks[0].operations
+               if str(op.name).startswith("pllu_high.")]
+        assert len(ops) == 1
+        assert str(ops[0].name) == "pllu_high.swap_buffer"
+
+    def test_gemm_i32_attrs(self):
+        """gemm 全 i32 属性正确解析"""
+        from pllu_compiler.backend.ir_format import simple_high_ir_to_module
+
+        ctx = make_ctx()
+        ir = '''func.func @t() {
+            pllu_high.gemm 1, 64, 64, 2
+            return
+        }'''
+        mod = simple_high_ir_to_module(ctx, ir)
+        func_op = mod.body.operations[0]
+        for op in func_op.regions[0].blocks[0].operations:
+            if str(op.name) == "pllu_high.gemm":
+                assert IntegerAttr(op.attributes["m"]).value == 1
+                assert IntegerAttr(op.attributes["k"]).value == 64
+                assert IntegerAttr(op.attributes["n"]).value == 64
+                assert IntegerAttr(op.attributes["precision"]).value == 2
+
+    def test_activation_str_attr(self):
+        """activation 字符串属性正确解析"""
+        from pllu_compiler.backend.ir_format import simple_high_ir_to_module
+
+        ctx = make_ctx()
+        ir = '''func.func @t() {
+            pllu_high.activation "silu"
+            return
+        }'''
+        mod = simple_high_ir_to_module(ctx, ir)
+        func_op = mod.body.operations[0]
+        for op in func_op.regions[0].blocks[0].operations:
+            if str(op.name) == "pllu_high.activation":
+                assert StringAttr(op.attributes["func_name"]).value == "silu"
+
+    def test_layer_norm_mixed_types(self):
+        """layer_norm 混合类型（i32 + f32）正确解析"""
+        from pllu_compiler.backend.ir_format import simple_high_ir_to_module
+
+        ctx = make_ctx()
+        ir = '''func.func @t() {
+            pllu_high.layer_norm 4096, 1e-5, 64, 0
+            return
+        }'''
+        mod = simple_high_ir_to_module(ctx, ir)
+        func_op = mod.body.operations[0]
+        for op in func_op.regions[0].blocks[0].operations:
+            if str(op.name) == "pllu_high.layer_norm":
+                assert IntegerAttr(op.attributes["hidden_dim"]).value == 4096
+                eps = FloatAttr(op.attributes["eps"]).value
+                assert abs(eps - 1e-5) < 1e-10
+                assert IntegerAttr(op.attributes["num_pllus"]).value == 64
+                assert IntegerAttr(op.attributes["l2_temp_base"]).value == 0
+
+    def test_ffn_mixed_args(self):
+        """ffn 混合参数（i32 + str + i32）正确解析"""
+        from pllu_compiler.backend.ir_format import simple_high_ir_to_module
+
+        ctx = make_ctx()
+        ir = '''func.func @t() {
+            pllu_high.ffn 11008, "silu", 1
+            return
+        }'''
+        mod = simple_high_ir_to_module(ctx, ir)
+        func_op = mod.body.operations[0]
+        for op in func_op.regions[0].blocks[0].operations:
+            if str(op.name) == "pllu_high.ffn":
+                assert IntegerAttr(op.attributes["ffn_dim"]).value == 11008
+                assert StringAttr(op.attributes["activation"]).value == "silu"
+                assert IntegerAttr(op.attributes["has_gate"]).value == 1
+
+    def test_barrier_i32_attr(self):
+        """barrier 单个 i32 属性"""
+        from pllu_compiler.backend.ir_format import simple_high_ir_to_module
+
+        ctx = make_ctx()
+        ir = '''func.func @t() {
+            pllu_high.barrier 15
+            return
+        }'''
+        mod = simple_high_ir_to_module(ctx, ir)
+        func_op = mod.body.operations[0]
+        for op in func_op.regions[0].blocks[0].operations:
+            if str(op.name) == "pllu_high.barrier":
+                assert IntegerAttr(op.attributes["mask"]).value == 15
+
+    def test_multi_ops_sequence(self):
+        """多个 PlluHigh ops 按序解析"""
+        from pllu_compiler.backend.ir_format import simple_high_ir_to_module
+
+        ctx = make_ctx()
+        ir = '''func.func @test() {
+            pllu_high.gemm 1, 64, 64, 2
+            pllu_high.activation "silu"
+            pllu_high.barrier 0
+            pllu_high.swap_buffer
+            return
+        }'''
+        mod = simple_high_ir_to_module(ctx, ir)
+        func_op = mod.body.operations[0]
+        ops = [op for op in func_op.regions[0].blocks[0].operations
+               if str(op.name).startswith("pllu_high.")]
+        assert len(ops) == 4
+        assert str(ops[0].name) == "pllu_high.gemm"
+        assert str(ops[1].name) == "pllu_high.activation"
+        assert str(ops[2].name) == "pllu_high.barrier"
+        assert str(ops[3].name) == "pllu_high.swap_buffer"
+
+    def test_attention_str_mode(self):
+        """attention 含 str 类型 mode 参数"""
+        from pllu_compiler.backend.ir_format import simple_high_ir_to_module
+
+        ctx = make_ctx()
+        ir = '''func.func @t() {
+            pllu_high.attention 32, 8, 128, 2048, "decode"
+            return
+        }'''
+        mod = simple_high_ir_to_module(ctx, ir)
+        func_op = mod.body.operations[0]
+        for op in func_op.regions[0].blocks[0].operations:
+            if str(op.name) == "pllu_high.attention":
+                assert IntegerAttr(op.attributes["num_heads"]).value == 32
+                assert StringAttr(op.attributes["mode"]).value == "decode"
+
+    def test_quantize_dual_str(self):
+        """quantize 双字符串属性"""
+        from pllu_compiler.backend.ir_format import simple_high_ir_to_module
+
+        ctx = make_ctx()
+        ir = '''func.func @t() {
+            pllu_high.quantize "w4a4", "per_channel"
+            return
+        }'''
+        mod = simple_high_ir_to_module(ctx, ir)
+        func_op = mod.body.operations[0]
+        for op in func_op.regions[0].blocks[0].operations:
+            if str(op.name) == "pllu_high.quantize":
+                assert StringAttr(op.attributes["quant_type"]).value == "w4a4"
+                assert StringAttr(op.attributes["scale_type"]).value == "per_channel"
+
+    def test_reduce_str_and_i32(self):
+        """reduce 混合 str + i32 属性"""
+        from pllu_compiler.backend.ir_format import simple_high_ir_to_module
+
+        ctx = make_ctx()
+        ir = '''func.func @t() {
+            pllu_high.reduce "sum", 8
+            return
+        }'''
+        mod = simple_high_ir_to_module(ctx, ir)
+        func_op = mod.body.operations[0]
+        for op in func_op.regions[0].blocks[0].operations:
+            if str(op.name) == "pllu_high.reduce":
+                assert StringAttr(op.attributes["op"]).value == "sum"
+                assert IntegerAttr(op.attributes["length"]).value == 8
