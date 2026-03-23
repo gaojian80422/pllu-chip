@@ -37,3 +37,4 @@ test_coverage_report.json
 compiler/.venv312/
 compiler/build/
 compile_commands.json
+compiler/.venv311/

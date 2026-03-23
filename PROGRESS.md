@@ -2,35 +2,34 @@
 
 ## 当前状态
 
-**全量测试全绿** — sim(1359) + compiler(494) + cocotb(348) = 2201 tests, 0 failed
+**torch-mlir 路径 + E2E 验证完成** — sim(1359) + compiler(504) + cocotb(348) = 2211 tests, 0 failed
 
-linalg_to_pllu_high 已适配 torch-mlir 实际输出，支持 RoPE/batch_matmul/SiLU 2-op 等 pattern。4 个 torch-mlir 端到端集成测试通过（venv311）。
+Python 3.11 统一环境。torch-mlir 直接路径可用（PyTorch → linalg → PlluHigh → .pllu）。Qwen2.5-0.5B 单层 torch-mlir export 成功，linalg_to_pllu_high 部分匹配（GQA attention pattern 待扩展）。
 
 ## 下一步
 
-- Task 9: TorchMlirImporter 实现
-- 真实模型覆盖(Llama/Qwen/Phi) + 多PLLU分配
+- GQA attention 的 reshape/transpose pattern 扩展（19 个未匹配 linalg.generic op）
+- 完整 Qwen 单层编译通过后，仿真器执行 + 精度对比
+- linalg 级优化（Phase 4）
 - 40 个 skipped 测试需 RTL 环境; FPGA 验证待板子
 
 ## 待解决问题
 
-（无）
+- **P1**: Qwen decoder layer 的 GQA attention 产生的 reshape/transpose linalg.generic pattern 未覆盖（test_real_model_e2e.py 中 xfail）
 
 ## 已完成
 
-- linalg_to_pllu_high 适配 torch-mlir: RoPE pattern + batch_matmul + SiLU 2-op + broadcast + 7 新 passthrough ops, 40 tests (含 4 torch-mlir E2E)
-- 环境统一: Python 3.12 venv（sim+compiler+cocotb共用），批量 cocotb 脚本改 Python（scripts/run_cocotb_all.py）
+- torch-mlir E2E: TorchMlirImporter + CLI .pt 路由更新 + 合成模型编译验证 + Qwen config/weights 提取
+- Qwen2.5-0.5B: config 提取正确(896/14/2/64/4864), 24层权重提取正确, 单层 torch-mlir trace 成功(59MB IR)
+- linalg_to_pllu_high: matmul/batch_matmul/elementwise/silu/rms_norm/softmax/rope 全 pattern, 40 tests
+- compile_high_module_to_pllu: Module 入口, 共享 _run_high_pipeline
+- module_to_simple_high_ir: PlluHigh Module → 简单格式文本
+- numpy Transformer 参考实现: transformer_layer_ref + 10 自测
+- 环境切换: Python 3.11 venv + torch-mlir + transformers, 零 regression
+- 环境统一: Python 3.12→3.11, cocotb 脚本改 Python
 - MacArrayV2修复: 测试harness适配V2逐行加载+双缓冲接口, 14/14 PASS
-- 测试清理: 删除test_mlir_bindings.py(51测试)+清理pllu_mlir_ext依赖(22测试)+修复6个IR格式bug, 79→0 failed
-- 重构Step 8: 4个PlluLow Pass清理为Module薄包装, 删除shim+_normalize_ir
-- 重构Step 7: fuse_operators_module + specialize_prefill_decode_module, Pipeline全链路Module化
-- 重构Step 4: PlluHigh转换器 + lowering_module(20 op), Pipeline Module链路, 29 new tests
-- 重构Step 5-6: peephole/schedule/regalloc/verify Module版, shim全移除, 20 new tests
-- 重构Step 2-3: encode_module + ir_format转换器 + Pipeline shim, 18 new tests
-- 重构Step 0-1: ABI验证 + PlluLow/PlluHigh Python wrapper(62 ops), 34 tests
-- 重构设计: 注册式Dialect + Python函数式Pass + 8步shim迁移, spec review通过
-- MLIR Python bindings环境: Python 3.12 venv + mlir-python-bindings 22.0
-- 编译器Phase 1-4: 448 tests
+- 重构Step 0-8: MLIR Pass 全链路 Module 化
+- 编译器Phase 1-4: 504 tests
 - 深度验证Phase 0.5-12: 1359 tests
 - FPGA前+RTL全量: 47个SpinalHDL模块, 367 cocotb, 12 BMC, 覆盖率97%
 - 仿真器+ISA: 42条指令, 10 Step, .pllu加载器, SoC三层分离
