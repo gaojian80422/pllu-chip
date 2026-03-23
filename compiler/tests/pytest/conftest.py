@@ -2,6 +2,16 @@
 import sys
 from pathlib import Path
 
-# 确保 sim 和 compiler 都可导入
-sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "python"))
+_project_root = str(Path(__file__).resolve().parents[3])
+_compiler_python = str(Path(__file__).resolve().parents[2] / "python")
+
+# compiler/python/ → pllu_compiler 和 pllu 包
+if _compiler_python not in sys.path:
+    sys.path.insert(0, _compiler_python)
+
+# 项目根目录 → sim 包（仅在 sim 不可导入时添加）
+try:
+    import sim  # noqa: F401
+except ImportError:
+    if _project_root not in sys.path:
+        sys.path.insert(0, _project_root)
