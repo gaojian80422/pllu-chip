@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : L1Sram
-// Git hash  : 40ff922d14b2a5d20492fdd6b224e4d85659e9f0
+// Git hash  : b8ff5bdd9a21195a427a3531279c7dd655f57ede
 
 `timescale 1ns/1ps
 
@@ -57,6 +57,7 @@ module L1Sram (
   reg                 _zz_1;
   reg        [2:0]    slotCounter;
   reg                 activeBuf;
+  reg                 seqRmwPending;
   wire                macSlot;
   wire                dmaWrSlot;
   wire                sharedSlot;
@@ -74,14 +75,13 @@ module L1Sram (
   reg        [9:0]    _zz_sramAddr_1;
   reg        [9:0]    _zz_sramAddr_2;
   reg        [9:0]    _zz_sramAddr_3;
-  reg                 seqRmwPending;
   reg        [5:0]    seqRmwAddr;
   reg        [2:0]    seqRmwSlice;
   reg        [15:0]   seqRmwData;
-  wire                when_L1Sram_l200;
+  wire                when_L1Sram_l204;
   reg        [9:0]    _zz_seqRmwAddr;
   reg        [127:0]  _zz_sramWrData;
-  wire                when_L1Sram_l226;
+  wire                when_L1Sram_l230;
   reg        [9:0]    _zz_sramAddr_4;
   reg        [2:0]    seqSliceIdx;
   reg [127:0] mem [0:63];
@@ -117,10 +117,10 @@ module L1Sram (
   initial begin
     `ifndef SYNTHESIS
       `ifdef FORMAL
-        assume(reset); // L1Sram.scala:L252
+        assume(reset); // L1Sram.scala:L256
       `else
         if(!reset) begin
-          $display("ERROR "); // L1Sram.scala:L252
+          $display("ERROR "); // L1Sram.scala:L256
         end
       `endif
     `endif
@@ -156,7 +156,7 @@ module L1Sram (
   assign dmaInSharedSlot = (sharedSlot && io_dmaReq);
   assign dmaGrantReg = (((dmaWrSlot && io_dmaReq) && io_dmaWr) || dmaInSharedSlot);
   assign seqGrantReg = ((sharedSlot && (! io_dmaReq)) && (io_seqRdReq || io_seqWrReq));
-  assign dbgGrantReg = (dbgSlot && io_dbgRdReq);
+  assign dbgGrantReg = ((dbgSlot && io_dbgRdReq) && (! seqRmwPending));
   assign io_macGrant = macGrantReg;
   assign io_dmaGrant = dmaGrantReg;
   assign io_seqGrant = seqGrantReg;
@@ -181,7 +181,7 @@ module L1Sram (
     if(seqRmwPending) begin
       sramAddr = seqRmwAddr;
     end
-    if(when_L1Sram_l226) begin
+    if(when_L1Sram_l230) begin
       sramAddr = _zz_sramAddr_4[9 : 4];
     end
   end
@@ -204,7 +204,7 @@ module L1Sram (
     if(seqRmwPending) begin
       sramWrEn = 1'b1;
     end
-    if(when_L1Sram_l226) begin
+    if(when_L1Sram_l230) begin
       sramWrEn = 1'b1;
     end
   end
@@ -221,7 +221,7 @@ module L1Sram (
     if(seqRmwPending) begin
       sramWrData = _zz_sramWrData;
     end
-    if(when_L1Sram_l226) begin
+    if(when_L1Sram_l230) begin
       sramWrData = io_seqWrVecData;
     end
   end
@@ -247,7 +247,7 @@ module L1Sram (
   end
 
   assign sramRdData = mem_spinal_port0;
-  assign when_L1Sram_l200 = (seqGrantReg && io_seqWrReq);
+  assign when_L1Sram_l204 = (seqGrantReg && io_seqWrReq);
   always @(*) begin
     _zz_seqRmwAddr = io_seqAddr;
     _zz_seqRmwAddr[9] = (io_seqAddr[9] ^ activeBuf);
@@ -283,7 +283,7 @@ module L1Sram (
     endcase
   end
 
-  assign when_L1Sram_l226 = (io_seqWrVec && seqGrantReg);
+  assign when_L1Sram_l230 = (io_seqWrVec && seqGrantReg);
   always @(*) begin
     _zz_sramAddr_4 = io_seqAddr;
     _zz_sramAddr_4[9] = (io_seqAddr[9] ^ activeBuf);
@@ -304,7 +304,7 @@ module L1Sram (
       if(io_swap) begin
         activeBuf <= (! activeBuf);
       end
-      if(when_L1Sram_l200) begin
+      if(when_L1Sram_l204) begin
         seqRmwPending <= 1'b1;
       end
       if(seqRmwPending) begin
@@ -312,10 +312,10 @@ module L1Sram (
       end
       `ifndef SYNTHESIS
         `ifdef FORMAL
-          assert((_zz_4 <= 5'h01)); // L1Sram.scala:L257
+          assert((_zz_4 <= 5'h01)); // L1Sram.scala:L261
         `else
           if(!(_zz_4 <= 5'h01)) begin
-            $display("FAILURE "); // L1Sram.scala:L257
+            $display("FAILURE "); // L1Sram.scala:L261
             $finish;
           end
         `endif
@@ -323,10 +323,10 @@ module L1Sram (
       if(macGrantReg) begin
         `ifndef SYNTHESIS
           `ifdef FORMAL
-            assert(((((slotCounter == 3'b000) || (slotCounter == 3'b001)) || (slotCounter == 3'b010)) || (slotCounter == 3'b100))); // L1Sram.scala:L261
+            assert(((((slotCounter == 3'b000) || (slotCounter == 3'b001)) || (slotCounter == 3'b010)) || (slotCounter == 3'b100))); // L1Sram.scala:L265
           `else
             if(!((((slotCounter == 3'b000) || (slotCounter == 3'b001)) || (slotCounter == 3'b010)) || (slotCounter == 3'b100))) begin
-              $display("FAILURE "); // L1Sram.scala:L261
+              $display("FAILURE "); // L1Sram.scala:L265
               $finish;
             end
           `endif
@@ -335,10 +335,10 @@ module L1Sram (
       if(dmaGrantReg) begin
         `ifndef SYNTHESIS
           `ifdef FORMAL
-            assert((((slotCounter == 3'b011) || (slotCounter == 3'b101)) || (slotCounter == 3'b110))); // L1Sram.scala:L266
+            assert((((slotCounter == 3'b011) || (slotCounter == 3'b101)) || (slotCounter == 3'b110))); // L1Sram.scala:L270
           `else
             if(!(((slotCounter == 3'b011) || (slotCounter == 3'b101)) || (slotCounter == 3'b110))) begin
-              $display("FAILURE "); // L1Sram.scala:L266
+              $display("FAILURE "); // L1Sram.scala:L270
               $finish;
             end
           `endif
@@ -347,10 +347,10 @@ module L1Sram (
       if(seqGrantReg) begin
         `ifndef SYNTHESIS
           `ifdef FORMAL
-            assert((slotCounter == 3'b110)); // L1Sram.scala:L271
+            assert((slotCounter == 3'b110)); // L1Sram.scala:L275
           `else
             if(!(slotCounter == 3'b110)) begin
-              $display("FAILURE "); // L1Sram.scala:L271
+              $display("FAILURE "); // L1Sram.scala:L275
               $finish;
             end
           `endif
@@ -359,10 +359,10 @@ module L1Sram (
       if(dbgGrantReg) begin
         `ifndef SYNTHESIS
           `ifdef FORMAL
-            assert((slotCounter == 3'b111)); // L1Sram.scala:L276
+            assert((slotCounter == 3'b111)); // L1Sram.scala:L280
           `else
             if(!(slotCounter == 3'b111)) begin
-              $display("FAILURE "); // L1Sram.scala:L276
+              $display("FAILURE "); // L1Sram.scala:L280
               $finish;
             end
           `endif
@@ -370,10 +370,10 @@ module L1Sram (
       end
       `ifndef SYNTHESIS
         `ifdef FORMAL
-          assert((slotCounter <= 3'b111)); // L1Sram.scala:L280
+          assert((slotCounter <= 3'b111)); // L1Sram.scala:L284
         `else
           if(!(slotCounter <= 3'b111)) begin
-            $display("FAILURE "); // L1Sram.scala:L280
+            $display("FAILURE "); // L1Sram.scala:L284
             $finish;
           end
         `endif
@@ -382,7 +382,7 @@ module L1Sram (
   end
 
   always @(posedge clk) begin
-    if(when_L1Sram_l200) begin
+    if(when_L1Sram_l204) begin
       seqRmwAddr <= _zz_seqRmwAddr[9 : 4];
       seqRmwSlice <= io_seqAddr[3 : 1];
       seqRmwData <= io_seqWrData;
