@@ -420,3 +420,195 @@ class TestIrStillValid:
         new_ir, _ = schedule_instructions(ir)
         mod = pllu_mlir_ext.PlluModule()
         assert mod.parse(new_ir), f"调度后 IR 无法解析:\n{new_ir}"
+
+
+# ============================================================
+# Module 版指令调度测试
+# ============================================================
+
+class TestScheduleModule:
+    """schedule_instructions_module 的 Module 接口测试"""
+
+    def _parse(self, ir_text):
+        from mlir.ir import Context, Module
+        ctx = Context()
+        ctx.allow_unregistered_dialects = True
+        return Module.parse(ir_text, ctx)
+
+    def test_no_hazard(self):
+        """无冒险：不插入 NOP"""
+        from pllu_compiler.passes.inst_scheduling import schedule_instructions_module
+        mod = self._parse('''
+            func.func @t() {
+                "pllu_low.load_imm"() {dst = 3 : i32, imm = 10 : i32} : () -> ()
+                "pllu_low.halt"() : () -> ()
+                return
+            }
+        ''')
+        new_mod, report = schedule_instructions_module(mod)
+        assert report.nops_inserted == 0
+        assert report.total_instructions_before == 2
+        assert report.total_instructions_after == 2
+
+    def test_branch_delay_slot(self):
+        """BRANCH 后插入 1 NOP"""
+        from pllu_compiler.passes.inst_scheduling import schedule_instructions_module
+        from pllu_compiler.backend.isa_encoder import encode_module
+        from sim.isa import decode, Opcode
+        mod = self._parse('''
+            func.func @t() {
+                "pllu_low.branch"() {imm = 2 : i32} : () -> ()
+                "pllu_low.halt"() : () -> ()
+                return
+            }
+        ''')
+        new_mod, report = schedule_instructions_module(mod)
+        assert report.nops_inserted >= 1
+        codes = encode_module(new_mod)
+        opcodes = [decode(c).opcode for c in codes]
+        assert Opcode.NOP in opcodes
+
+    def test_branch_if_delay_slot(self):
+        """BRANCH_IF 后插入 1 NOP"""
+        from pllu_compiler.passes.inst_scheduling import schedule_instructions_module
+        mod = self._parse('''
+            func.func @t() {
+                "pllu_low.branch_if"() {src1 = 3 : i32, imm = 2 : i32} : () -> ()
+                "pllu_low.add_r"() {dst = 5 : i32, src1 = 3 : i32, src2 = 4 : i32} : () -> ()
+                "pllu_low.halt"() : () -> ()
+                return
+            }
+        ''')
+        new_mod, report = schedule_instructions_module(mod)
+        assert report.nops_inserted >= 1
+
+    def test_loop_end_delay_slot(self):
+        """LOOP_END 后插入 1 NOP"""
+        from pllu_compiler.passes.inst_scheduling import schedule_instructions_module
+        mod = self._parse('''
+            func.func @t() {
+                "pllu_low.loop_start"() {imm = 5 : i32} : () -> ()
+                "pllu_low.nop"() : () -> ()
+                "pllu_low.loop_end"() : () -> ()
+                "pllu_low.load_imm"() {dst = 3 : i32, imm = 42 : i32} : () -> ()
+                "pllu_low.halt"() : () -> ()
+                return
+            }
+        ''')
+        new_mod, report = schedule_instructions_module(mod)
+        assert report.nops_inserted >= 1
+
+    def test_existing_nop_not_duplicated(self):
+        """BRANCH 后已有 NOP 时不重复插入"""
+        from pllu_compiler.passes.inst_scheduling import schedule_instructions_module
+        mod = self._parse('''
+            func.func @t() {
+                "pllu_low.branch"() {imm = 2 : i32} : () -> ()
+                "pllu_low.nop"() : () -> ()
+                "pllu_low.halt"() : () -> ()
+                return
+            }
+        ''')
+        new_mod, report = schedule_instructions_module(mod)
+        assert report.nops_inserted == 0
+
+    def test_vec_op_stall(self):
+        """VEC_OP 后紧接读其输出，需插 1 NOP"""
+        from pllu_compiler.passes.inst_scheduling import schedule_instructions_module
+        mod = self._parse('''
+            func.func @t() {
+                "pllu_low.vec_op"() {dst = 5 : i32, src1 = 3 : i32, src2 = 4 : i32, imm = 0 : i32} : () -> ()
+                "pllu_low.add_r"() {dst = 6 : i32, src1 = 5 : i32, src2 = 3 : i32} : () -> ()
+                "pllu_low.halt"() : () -> ()
+                return
+            }
+        ''')
+        new_mod, report = schedule_instructions_module(mod)
+        assert report.nops_inserted >= 1
+
+    def test_lut_exec_stall(self):
+        """LUT_EXEC 后紧接读其输出，需插 2 NOP"""
+        from pllu_compiler.passes.inst_scheduling import schedule_instructions_module
+        mod = self._parse('''
+            func.func @t() {
+                "pllu_low.lut_exec"() {dst = 5 : i32, src1 = 3 : i32, imm = 8 : i32} : () -> ()
+                "pllu_low.vec_op"() {dst = 6 : i32, src1 = 5 : i32, src2 = 4 : i32, imm = 0 : i32} : () -> ()
+                "pllu_low.halt"() : () -> ()
+                return
+            }
+        ''')
+        new_mod, report = schedule_instructions_module(mod)
+        assert report.nops_inserted >= 2
+
+    def test_idempotent(self):
+        """已调度的 Module 再次调度不插入额外 NOP"""
+        from pllu_compiler.passes.inst_scheduling import schedule_instructions_module
+        mod = self._parse('''
+            func.func @t() {
+                "pllu_low.branch"() {imm = 2 : i32} : () -> ()
+                "pllu_low.halt"() : () -> ()
+                return
+            }
+        ''')
+        mod1, report1 = schedule_instructions_module(mod)
+        mod2, report2 = schedule_instructions_module(mod1)
+        assert report2.nops_inserted == 0
+
+    def test_matches_text_version(self):
+        """Module 版本编码结果与文本版本一致"""
+        from pllu_compiler.passes.inst_scheduling import (
+            schedule_instructions, schedule_instructions_module,
+        )
+        from pllu_compiler.backend.ir_format import simple_ir_to_module
+        from pllu_compiler.backend.isa_encoder import encode_module, encode_pllu_low_ir
+        from mlir.ir import Context
+
+        ir = '''func.func @t() {
+            pllu_low.branch 2
+            pllu_low.load_imm 3, 10
+            pllu_low.halt
+            return
+        }'''
+        text_result, text_report = schedule_instructions(ir)
+        text_codes = encode_pllu_low_ir(text_result)
+
+        ctx = Context()
+        ctx.allow_unregistered_dialects = True
+        mod = simple_ir_to_module(ctx, ir)
+        new_mod, mod_report = schedule_instructions_module(mod)
+        mod_codes = encode_module(new_mod)
+
+        assert text_report.nops_inserted == mod_report.nops_inserted
+        assert text_codes == mod_codes
+
+    def test_matches_text_version_complex(self):
+        """复杂场景下 Module 版与文本版编码一致"""
+        from pllu_compiler.passes.inst_scheduling import (
+            schedule_instructions, schedule_instructions_module,
+        )
+        from pllu_compiler.backend.ir_format import simple_ir_to_module
+        from pllu_compiler.backend.isa_encoder import encode_module, encode_pllu_low_ir
+        from mlir.ir import Context
+
+        ir = '''func.func @t() {
+            pllu_low.vec_op 5, 3, 4, 0
+            pllu_low.lut_exec 6, 5, 8
+            pllu_low.add_r 7, 6, 3
+            pllu_low.loop_start 3
+            pllu_low.nop
+            pllu_low.loop_end
+            pllu_low.load_imm 8, 42
+            pllu_low.halt
+            return
+        }'''
+        text_result, text_report = schedule_instructions(ir)
+        text_codes = encode_pllu_low_ir(text_result)
+
+        ctx = Context()
+        ctx.allow_unregistered_dialects = True
+        mod = simple_ir_to_module(ctx, ir)
+        new_mod, mod_report = schedule_instructions_module(mod)
+        mod_codes = encode_module(new_mod)
+
+        assert text_report.nops_inserted == mod_report.nops_inserted
+        assert text_codes == mod_codes
