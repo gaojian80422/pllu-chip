@@ -2,13 +2,12 @@
 
 ## 当前状态
 
-**MLIR Pass 重构 Step 0-8 完成** — Pipeline 全链路 Module 化，旧文本代码清理完成
+**MLIR Pass 重构 Step 0-8 完成** — Pipeline 全链路 Module 化 + 旧代码清理
 
-编译器 Phase 1-4 完成。重构完成: 7个Pass文本函数→Module薄包装, 删除2260行文本解析代码。
+编译器 Phase 1-4 完成。重构完成: Pipeline 全 Module，4个PlluLow Pass清理为薄包装（-1100行），3个PlluHigh Pass保留旧实现。79 failed(全预存) / 418 passed / 1 xfail。
 
 ## 下一步
 - 真实模型覆盖(Llama/Qwen/Phi) + 多PLLU分配
-- prefill_decode 薄包装输出格式修复（24 tests, str(module) vs simple format）
 - 40 个 skipped 测试需 RTL 环境; FPGA 验证待板子
 
 ## 待解决问题
@@ -17,7 +16,7 @@
 
 ## 已完成
 
-- 重构Step 8: 旧Pass文本函数→Module薄包装(7个), 删除2260行文本解析/规则代码, ir_format增加inline多op支持
+- 重构Step 8: peephole/inst_scheduling/regalloc/static_verify 清理为Module薄包装, 删除shim函数+_normalize_ir, Rule 4 xfail; operator_fusion/prefill_decode/lowering 保留旧实现
 - 重构Step 7: fuse_operators_module(passthrough) + specialize_prefill_decode_module, Pipeline全链路Module化
 - 重构Step 4: PlluHigh simple→Module转换器 + lowering_module(20 op映射), Pipeline使用Module链路, 29 new tests
 - 重构Step 5-6: peephole_module(6规则+固定点) + schedule_instructions_module(5条冒险规则) + allocate_registers_module + verify_module, Pipeline shim全部移除, 20 new tests
