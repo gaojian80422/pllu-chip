@@ -466,3 +466,60 @@ class TestReturnValue:
         _, report = allocate_registers(ir)
         assert report.total_instructions == 2
         assert 3 in report.registers_used
+
+
+class TestRegAllocModule:
+    """allocate_registers_module 的 Module 接口测试"""
+
+    def _parse(self, ir_text):
+        from mlir.ir import Context, Module
+        ctx = Context()
+        ctx.allow_unregistered_dialects = True
+        return Module.parse(ir_text, ctx)
+
+    def test_empty_function(self):
+        from pllu_compiler.passes.regalloc import allocate_registers_module
+        mod = self._parse('func.func @t() { return }')
+        report = allocate_registers_module(mod)
+        assert report.total_instructions == 0
+        assert report.peak_live_registers == 0
+
+    def test_basic_register_usage(self):
+        from pllu_compiler.passes.regalloc import allocate_registers_module
+        mod = self._parse('''
+            func.func @t() {
+                "pllu_low.load_imm"() {dst = 3 : i32, imm = 10 : i32} : () -> ()
+                "pllu_low.load_imm"() {dst = 4 : i32, imm = 20 : i32} : () -> ()
+                "pllu_low.add_r"() {dst = 5 : i32, src1 = 3 : i32, src2 = 4 : i32} : () -> ()
+                "pllu_low.halt"() : () -> ()
+                return
+            }
+        ''')
+        report = allocate_registers_module(mod)
+        assert report.total_instructions == 4
+        assert {3, 4, 5}.issubset(report.registers_used)
+        assert report.peak_live_registers >= 2
+
+    def test_matches_text_version(self):
+        """Module 版本结果与文本版本一致"""
+        from pllu_compiler.passes.regalloc import allocate_registers, allocate_registers_module
+        from pllu_compiler.backend.ir_format import simple_ir_to_module
+        from mlir.ir import Context
+
+        ir = '''func.func @t() {
+            pllu_low.load_imm 3, 10
+            pllu_low.load_imm 4, 20
+            pllu_low.add_r 5, 3, 4
+            pllu_low.halt
+            return
+        }'''
+        _, text_report = allocate_registers(ir)
+        ctx = Context()
+        ctx.allow_unregistered_dialects = True
+        mod = simple_ir_to_module(ctx, ir)
+        mod_report = allocate_registers_module(mod)
+
+        assert text_report.total_instructions == mod_report.total_instructions
+        assert text_report.registers_used == mod_report.registers_used
+        assert text_report.peak_live_registers == mod_report.peak_live_registers
+        assert text_report.spill_count == mod_report.spill_count

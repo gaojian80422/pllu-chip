@@ -508,3 +508,83 @@ def allocate_registers(low_ir: str) -> tuple[str, RegAllocReport]:
 
     # Phase 4：不修改 IR，原样返回
     return low_ir, report
+
+
+def allocate_registers_module(module) -> RegAllocReport:
+    """对 MLIR Module 执行寄存器分配分析（不修改 Module）
+
+    与 allocate_registers 功能相同，但直接从 MLIR Module 读取 op 属性。
+    内部复用 _compute_liveness, _compute_peak_pressure, _check_constraints。
+    """
+    from mlir.ir import IntegerAttr
+
+    # 构造与 _extract_instructions 兼容的指令列表
+    instructions = []
+    idx = 0
+    for func_op in module.body.operations:
+        for op in func_op.regions[0].blocks[0].operations:
+            op_name = str(op.name)
+            if not op_name.startswith("pllu_low."):
+                continue
+            mnemonic = op_name.split(".", 1)[1]
+
+            # 按 _OP_FIELDS 顺序构造 args（与 _parse_inst_line 格式一致）
+            fields = _OP_FIELDS.get(op_name, [])
+            args = []
+            for field in fields:
+                try:
+                    args.append(IntegerAttr(op.attributes[field]).value)
+                except (KeyError, IndexError):
+                    args.append(0)
+
+            instructions.append({
+                "op": op_name,
+                "mnemonic": mnemonic,
+                "args": args,
+                "idx": idx,
+            })
+            idx += 1
+
+    total = len(instructions)
+    if total == 0:
+        return RegAllocReport(
+            total_instructions=0, registers_used=set(),
+            peak_live_registers=0, spill_count=0, issues=[],
+        )
+
+    # 复用现有分析函数
+    liveness = _compute_liveness(instructions)
+
+    regs_used = set()
+    for reg in liveness:
+        if _GP_REG_MIN <= reg <= _GP_REG_MAX:
+            regs_used.add(reg)
+
+    peak = _compute_peak_pressure(instructions, liveness)
+
+    spill_count = 0
+    spill_issues = []
+    if peak > 10:
+        gp_liveness = [
+            (reg, info) for reg, info in liveness.items()
+            if _GP_REG_MIN <= reg <= _GP_REG_MAX
+        ]
+        gp_liveness.sort(
+            key=lambda x: x[1]["last_use"] - x[1]["first_def"],
+            reverse=True,
+        )
+        spill_count = peak - 10
+        for reg, info in gp_liveness[:spill_count]:
+            spill_issues.append(
+                f"spill candidate R{reg} (live [{info['first_def']}, {info['last_use']}])"
+            )
+
+    issues = _check_constraints(instructions, liveness) + spill_issues
+
+    return RegAllocReport(
+        total_instructions=total,
+        registers_used=regs_used,
+        peak_live_registers=peak,
+        spill_count=spill_count,
+        issues=issues,
+    )
