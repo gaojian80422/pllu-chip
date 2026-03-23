@@ -150,7 +150,7 @@ class StoreL1Op:
 
 class LoadL1VOp:
     """L1 SRAM 向量加载：VRF ← L1[R[src1]]"""
-    OPERATION_NAME = "pllu_low.load_l1v"
+    OPERATION_NAME = "pllu_low.load_l1_v"
 
     @staticmethod
     def build(dst, src1):
