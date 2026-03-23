@@ -295,3 +295,23 @@ def count_fusions(high_ir: str) -> dict[str, int]:
     _, body_lines, _ = _split_func_body(high_ir)
     _, stats = _apply_fusion_rules(body_lines)
     return stats
+
+
+# ============================================================
+# Module 版算子融合
+# ============================================================
+
+def fuse_operators_module(module):
+    """Module 版算子融合 — 当前直接返回（融合标记在 Module 中暂不表示）
+
+    文本版通过注释行注入融合标记，但 lowering_module 不消费这些标记
+    （它逐个遍历 PlluHigh op 并 1:1 映射为 PlluLow ops）。
+    后续可通过 op 属性实现真正的融合优化。
+
+    Args:
+        module: 包含 pllu_high.* ops 的 MLIR Module
+
+    Returns:
+        原 Module（未修改）
+    """
+    return module
