@@ -17,8 +17,8 @@ from pathlib import Path
 
 from mlir.ir import Context
 from pllu import register_pllu_dialects
-from pllu_compiler.passes.operator_fusion import fuse_operators
-from pllu_compiler.passes.prefill_decode import specialize_prefill_decode
+from pllu_compiler.passes.operator_fusion import fuse_operators_module
+from pllu_compiler.passes.prefill_decode import specialize_prefill_decode_module
 from pllu_compiler.passes.lowering import lowering_module
 from pllu_compiler.passes.peephole import peephole_module
 from pllu_compiler.passes.inst_scheduling import schedule_instructions_module
@@ -85,16 +85,17 @@ def compile_high_ir_to_pllu(
         写出的 CompilerModel（包含编码后的指令列表）
     """
     output_path = Path(output_path)
-
-    # --- PlluHigh 文本 Pass（保持不变）---
-    fused_ir = fuse_operators(high_ir)
-    mode = prefill_decode_mode if prefill_decode_mode in ("decode", "prefill") else "decode"
-    variants = specialize_prefill_decode(fused_ir, mode=mode)
-    specialized_ir = variants.get(mode, fused_ir)
-
-    # --- PlluHigh → Module → lowering_module → PlluLow Module ---
     ctx = _make_ctx()
-    high_module = simple_high_ir_to_module(ctx, specialized_ir)
+
+    # --- PlluHigh 文本 → Module ---
+    high_module = simple_high_ir_to_module(ctx, high_ir)
+
+    # --- PlluHigh Module Pass ---
+    high_module = fuse_operators_module(high_module)
+    mode = prefill_decode_mode if prefill_decode_mode in ("decode", "prefill") else "decode"
+    high_module = specialize_prefill_decode_module(high_module, mode=mode)
+
+    # --- Lowering: PlluHigh Module → PlluLow Module ---
     module = lowering_module(high_module)
 
     module = peephole_module(module)
