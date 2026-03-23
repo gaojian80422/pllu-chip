@@ -12,7 +12,6 @@
 
 ## 待解决问题
 
-- MacArrayV2 cocotb 测试 11/14 FAIL（RTL 输出全零，与 Python 版本无关）
 - 统一环境使用 `source compiler/.venv312/bin/activate && unset PYTHONPATH`
 
 ## 已完成
