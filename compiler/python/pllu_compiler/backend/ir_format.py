@@ -272,6 +272,57 @@ def module_to_simple_ir(module):
     return "\n".join(lines)
 
 
+def module_to_simple_high_ir(module) -> str:
+    """将包含 PlluHigh ops 的 MLIR Module 转为简单格式文本。
+
+    遍历 Module 中第一个 func.func 内的 PlluHigh ops，
+    按 _HIGH_OP_FIELDS 定义的字段顺序输出位置参数。
+    与 simple_high_ir_to_module() 构成双向转换对。
+
+    Args:
+        module: MLIR Module 对象（含 PlluHigh ops）
+
+    Returns:
+        简单格式 IR 文本字符串（每行一个 op）
+    """
+    lines = []
+    func_op = None
+    for op in module.body.operations:
+        if op.operation.name == "func.func":
+            func_op = op
+            break
+    if func_op is None:
+        return ""
+
+    block = func_op.regions[0].blocks[0]
+    for op in block.operations:
+        op_name = str(op.name)
+        if op_name == "func.return":
+            continue
+        if op_name not in _HIGH_OP_FIELDS:
+            lines.append(f"# unknown: {op_name}")
+            continue
+
+        fields = _HIGH_OP_FIELDS[op_name]
+        parts = []
+        for fname, ftype in fields:
+            attr = op.attributes[fname]
+            if ftype == "i32":
+                # 格式如 "256 : i32"，取冒号前的值
+                parts.append(str(int(str(attr).split(":")[0].strip())))
+            elif ftype == "f32":
+                # 格式如 "9.99999974E-6 : f32"，取冒号前的值（保留 MLIR 表示）
+                parts.append(str(attr).split(":")[0].strip())
+            elif ftype == "str":
+                # StringAttr 格式如 '"silu"'，取不带引号的字符串值
+                parts.append(StringAttr(attr).value)
+            else:
+                parts.append(str(attr))
+        lines.append(f"{op_name} {', '.join(parts)}" if parts else op_name)
+
+    return "\n".join(lines)
+
+
 def _expand_inline_ops(line):
     """将包含多个 pllu_low op 的单行拆分为多行
 

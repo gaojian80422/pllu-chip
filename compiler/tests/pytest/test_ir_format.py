@@ -357,3 +357,73 @@ class TestSimpleHighIrToModule:
             if str(op.name) == "pllu_high.reduce":
                 assert StringAttr(op.attributes["op"]).value == "sum"
                 assert IntegerAttr(op.attributes["length"]).value == 8
+
+
+# ============================================================
+# PlluHigh Module → 简单文本转换器测试
+# ============================================================
+
+class TestModuleToSimpleHighIr:
+    """MLIR Module (PlluHigh ops) → 简单格式文本"""
+
+    def test_gemm_roundtrip(self):
+        """gemm 简单 IR → Module → 简单 IR 往返一致"""
+        from pllu_compiler.backend.ir_format import (
+            simple_high_ir_to_module, module_to_simple_high_ir,
+        )
+
+        ctx = make_ctx()
+        ir = '''func.func @t() {
+            pllu_high.gemm 1, 64, 64, 2
+            return
+        }'''
+        mod = simple_high_ir_to_module(ctx, ir)
+        result = module_to_simple_high_ir(mod)
+        assert "pllu_high.gemm 1, 64, 64, 2" in result
+
+    def test_rms_norm_roundtrip(self):
+        """rms_norm 简单 IR → Module → 简单 IR 往返一致
+
+        注：f32 精度损失：1e-05 → 9.99999974E-6（MLIR float32 表示）。
+        检查 op 名和整数参数，不检查 f32 字面量。
+        """
+        from pllu_compiler.backend.ir_format import (
+            simple_high_ir_to_module, module_to_simple_high_ir,
+        )
+
+        ctx = make_ctx()
+        ir = '''func.func @t() {
+            pllu_high.rms_norm 256, 1e-05, 64, 30720
+            return
+        }'''
+        mod = simple_high_ir_to_module(ctx, ir)
+        result = module_to_simple_high_ir(mod)
+        assert "pllu_high.rms_norm" in result
+        # i32 字段精确匹配
+        assert "256" in result
+        assert "64" in result
+        assert "30720" in result
+        # f32 字段存在（MLIR 表示为 9.99999974E-6）
+        assert "E-6" in result or "e-6" in result or "1e-0" in result
+
+    def test_multi_op_roundtrip(self):
+        """多个 op (rms_norm + gemm + activation + halt) 往返一致"""
+        from pllu_compiler.backend.ir_format import (
+            simple_high_ir_to_module, module_to_simple_high_ir,
+        )
+
+        ctx = make_ctx()
+        ir = '''func.func @test() {
+            pllu_high.rms_norm 256, 1e-05, 64, 30720
+            pllu_high.gemm 1, 64, 64, 2
+            pllu_high.activation "silu"
+            pllu_high.halt
+            return
+        }'''
+        mod = simple_high_ir_to_module(ctx, ir)
+        result = module_to_simple_high_ir(mod)
+        assert "pllu_high.rms_norm" in result
+        assert "pllu_high.gemm 1, 64, 64, 2" in result
+        assert "pllu_high.activation" in result
+        assert "silu" in result
+        assert "pllu_high.halt" in result
