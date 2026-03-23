@@ -47,35 +47,30 @@ def _make_ctx():
 # 编译管线入口
 # ============================================================
 
-def compile_high_ir_to_pllu(
-    high_ir: str,
+def _run_high_pipeline(
+    high_module,
     output_path: Path,
-    model_name: str = "compiled",
-    quant_type: int = 2,
-    prefill_decode_mode: str = "decode",
+    model_name: str,
+    quant_type: int,
+    prefill_decode_mode: str,
 ) -> CompilerModel:
-    """PlluHigh IR → 融合 → 特化 → lower → encode → .pllu
+    """PlluHigh Module → pass 管线 → .pllu（共享内部逻辑）
 
     Args:
-        high_ir:              包含 pllu_high.* ops 的 MLIR 文本
+        high_module:          已解析的 PlluHigh MLIR Module
         output_path:          输出 .pllu 文件路径
         model_name:           写入 header 的模型名称
         quant_type:           量化类型（0=W4A4, 1=W4A8, 2=FP16）
         prefill_decode_mode:  特化模式（"decode"/"prefill"/"both"），默认 "decode"
-                              "both" 时编译 decode 变体（prefill 需单独调用）
 
     Returns:
         写出的 CompilerModel（包含编码后的指令列表）
     """
     output_path = Path(output_path)
-    ctx = _make_ctx()
-
-    # --- PlluHigh 文本 → Module ---
-    high_module = simple_high_ir_to_module(ctx, high_ir)
+    mode = prefill_decode_mode if prefill_decode_mode in ("decode", "prefill") else "decode"
 
     # --- PlluHigh Module Pass ---
     high_module = fuse_operators_module(high_module)
-    mode = prefill_decode_mode if prefill_decode_mode in ("decode", "prefill") else "decode"
     high_module = specialize_prefill_decode_module(high_module, mode=mode)
 
     # --- Lowering: PlluHigh Module → PlluLow Module ---
@@ -85,7 +80,7 @@ def compile_high_ir_to_pllu(
     module, _sched_report = schedule_instructions_module(module)
     _reg_report = allocate_registers_module(module)
 
-    # 验证（只读分析，直接用 Module 版）
+    # 验证（只读分析）
     verify_result = verify_module(module)
     for issue in verify_result.issues:
         if issue.level == "error":
@@ -101,6 +96,57 @@ def compile_high_ir_to_pllu(
     )
     PlluWriter.write(model, output_path)
     return model
+
+
+def compile_high_ir_to_pllu(
+    high_ir: str,
+    output_path: Path,
+    model_name: str = "compiled",
+    quant_type: int = 2,
+    prefill_decode_mode: str = "decode",
+) -> CompilerModel:
+    """PlluHigh IR 文本 → 融合 → 特化 → lower → encode → .pllu
+
+    Args:
+        high_ir:              包含 pllu_high.* ops 的 MLIR 文本
+        output_path:          输出 .pllu 文件路径
+        model_name:           写入 header 的模型名称
+        quant_type:           量化类型（0=W4A4, 1=W4A8, 2=FP16）
+        prefill_decode_mode:  特化模式（"decode"/"prefill"/"both"），默认 "decode"
+                              "both" 时编译 decode 变体（prefill 需单独调用）
+
+    Returns:
+        写出的 CompilerModel（包含编码后的指令列表）
+    """
+    ctx = _make_ctx()
+    high_module = simple_high_ir_to_module(ctx, high_ir)
+    return _run_high_pipeline(high_module, output_path, model_name,
+                               quant_type, prefill_decode_mode)
+
+
+def compile_high_module_to_pllu(
+    high_module,
+    output_path: Path,
+    model_name: str = "compiled",
+    quant_type: int = 2,
+    prefill_decode_mode: str = "decode",
+) -> CompilerModel:
+    """PlluHigh MLIR Module → 融合 → 特化 → lower → encode → .pllu
+
+    torch-mlir 路径使用此入口，跳过文本解析阶段。
+
+    Args:
+        high_module:          已构建的 PlluHigh MLIR Module（mlir.ir.Module）
+        output_path:          输出 .pllu 文件路径
+        model_name:           写入 header 的模型名称
+        quant_type:           量化类型（0=W4A4, 1=W4A8, 2=FP16）
+        prefill_decode_mode:  特化模式（"decode"/"prefill"/"both"），默认 "decode"
+
+    Returns:
+        写出的 CompilerModel（包含编码后的指令列表）
+    """
+    return _run_high_pipeline(high_module, output_path, model_name,
+                               quant_type, prefill_decode_mode)
 
 
 def compile_low_ir_to_pllu(

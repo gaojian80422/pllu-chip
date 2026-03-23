@@ -368,3 +368,42 @@ class TestSimRegression:
             inst = Instruction(op)
             result = encode(inst)
             assert isinstance(result, int), f"{op.name} encode 结果应为 int"
+
+
+# ============================================================
+# Test 6: compile_high_module_to_pllu — Module 入口与文本入口等价
+# ============================================================
+
+class TestCompileHighModule:
+    def test_module_entry_matches_text_entry(self):
+        """Module 入口与文本入口产生完全相同的指令序列"""
+        from pllu_compiler.passes.compile_pipeline import (
+            compile_high_ir_to_pllu,
+            compile_high_module_to_pllu,
+        )
+        from pllu_compiler.backend.ir_format import simple_high_ir_to_module
+        from pllu import register_pllu_dialects
+        from mlir.ir import Context
+        import tempfile, pathlib
+
+        high_ir = '''func.func @gemm() {
+            pllu_high.gemm 1, 64, 64, 2
+            pllu_high.halt
+            return
+        }'''
+
+        with tempfile.TemporaryDirectory() as tmp:
+            out_text = pathlib.Path(tmp) / "text.pllu"
+            out_module = pathlib.Path(tmp) / "module.pllu"
+
+            model_text = compile_high_ir_to_pllu(high_ir, out_text)
+
+            with Context() as ctx:
+                ctx.allow_unregistered_dialects = True
+                register_pllu_dialects(ctx)
+                high_module = simple_high_ir_to_module(ctx, high_ir)
+            model_module = compile_high_module_to_pllu(high_module, out_module)
+
+            assert model_text.programs[0].instructions == model_module.programs[0].instructions
+            assert out_text.exists()
+            assert out_module.exists()
