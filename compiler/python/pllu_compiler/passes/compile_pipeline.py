@@ -20,7 +20,7 @@ from pllu import register_pllu_dialects
 from pllu_compiler.passes.operator_fusion import fuse_operators
 from pllu_compiler.passes.prefill_decode import specialize_prefill_decode
 from pllu_compiler.passes.lowering import lower_high_to_low
-from pllu_compiler.passes.peephole import peephole_optimize
+from pllu_compiler.passes.peephole import peephole_module
 from pllu_compiler.passes.inst_scheduling import schedule_instructions_module
 from pllu_compiler.passes.regalloc import allocate_registers_module
 from pllu_compiler.passes.static_verify import verify_module
@@ -95,7 +95,7 @@ def compile_high_ir_to_pllu(
     ctx = _make_ctx()
     module = simple_ir_to_module(ctx, low_ir)
 
-    module = _shim_pass(peephole_optimize, module, ctx)
+    module = peephole_module(module)
     module, _sched_report = schedule_instructions_module(module)
     _reg_report = allocate_registers_module(module)
 
