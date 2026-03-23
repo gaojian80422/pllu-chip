@@ -415,3 +415,197 @@ class TestCompilePipeline:
             assert tile.pllus[0].sequencer.regs[5] == 42
         finally:
             path.unlink(missing_ok=True)
+
+
+# ============================================================
+# TestModuleEncoder — Module 对象编码测试
+# ============================================================
+
+class TestModuleEncoder:
+    """encode_module 的单元测试（MLIR Module → 32-bit 机器码）"""
+
+    def _parse(self, ir_text):
+        """解析通用汇编格式 IR 为 Module"""
+        from mlir.ir import Context, Module
+        ctx = Context()
+        ctx.allow_unregistered_dialects = True
+        return Module.parse(ir_text, ctx)
+
+    def test_encode_halt_module(self):
+        """单条 HALT → opcode 正确"""
+        from pllu_compiler.backend.isa_encoder import encode_module
+        from sim.isa import Opcode
+
+        mod = self._parse('''
+            func.func @t() {
+                "pllu_low.halt"() : () -> ()
+                return
+            }
+        ''')
+        codes = encode_module(mod)
+        assert len(codes) == 1
+        assert (codes[0] >> 26) == Opcode.HALT
+
+    def test_encode_load_imm_module(self):
+        """LOAD_IMM — dst 和 imm 字段正确"""
+        from pllu_compiler.backend.isa_encoder import encode_module
+        from sim.isa import decode
+
+        mod = self._parse('''
+            func.func @t() {
+                "pllu_low.load_imm"() {dst = 3 : i32, imm = 42 : i32} : () -> ()
+                "pllu_low.halt"() : () -> ()
+                return
+            }
+        ''')
+        codes = encode_module(mod)
+        assert len(codes) == 2
+        inst = decode(codes[0])
+        assert inst.dst == 3
+        assert inst.imm == 42
+
+    def test_encode_mac_start_module(self):
+        """MAC_START — src1/src2/imm 三字段"""
+        from pllu_compiler.backend.isa_encoder import encode_module
+        from sim.isa import decode, Opcode
+
+        mod = self._parse('''
+            func.func @t() {
+                "pllu_low.mac_start"() {src1 = 8 : i32, src2 = 9 : i32, imm = 64 : i32} : () -> ()
+                return
+            }
+        ''')
+        codes = encode_module(mod)
+        inst = decode(codes[0])
+        assert inst.opcode == Opcode.MAC_START
+        assert inst.src1 == 8
+        assert inst.src2 == 9
+        assert inst.imm == 64
+
+    def test_encode_store_l1_module(self):
+        """STORE_L1 — src2 在第一位（特殊字段顺序）"""
+        from pllu_compiler.backend.isa_encoder import encode_module
+        from sim.isa import decode, Opcode
+
+        mod = self._parse('''
+            func.func @t() {
+                "pllu_low.store_l1"() {src2 = 6 : i32, src1 = 3 : i32, imm = 8 : i32} : () -> ()
+                return
+            }
+        ''')
+        codes = encode_module(mod)
+        inst = decode(codes[0])
+        assert inst.opcode == Opcode.STORE_L1
+        assert inst.src2 == 6
+        assert inst.src1 == 3
+        assert inst.imm == 8
+
+    def test_encode_sequence_module(self):
+        """多指令序列编码 → 解码往返一致"""
+        from pllu_compiler.backend.isa_encoder import encode_module
+        from sim.isa import decode, Opcode
+
+        mod = self._parse('''
+            func.func @gemm() {
+                "pllu_low.mac_config"() {imm = 2 : i32} : () -> ()
+                "pllu_low.load_imm"() {dst = 8 : i32, imm = 0 : i32} : () -> ()
+                "pllu_low.load_imm"() {dst = 9 : i32, imm = 16 : i32} : () -> ()
+                "pllu_low.mac_start"() {src1 = 8 : i32, src2 = 9 : i32, imm = 1 : i32} : () -> ()
+                "pllu_low.swap_buffer"() : () -> ()
+                "pllu_low.halt"() : () -> ()
+                return
+            }
+        ''')
+        codes = encode_module(mod)
+        assert len(codes) == 6
+        opcodes = [decode(c).opcode for c in codes]
+        assert opcodes == [
+            Opcode.MAC_CONFIG, Opcode.LOAD_IMM, Opcode.LOAD_IMM,
+            Opcode.MAC_START, Opcode.SWAP_BUFFER, Opcode.HALT,
+        ]
+
+    def test_encode_no_attr_ops_module(self):
+        """无属性 op（nop/halt/swap_buffer/dma_wait/loop_end）编码正确"""
+        from pllu_compiler.backend.isa_encoder import encode_module
+        from sim.isa import decode, Opcode
+
+        mod = self._parse('''
+            func.func @t() {
+                "pllu_low.nop"() : () -> ()
+                "pllu_low.swap_buffer"() : () -> ()
+                "pllu_low.dma_wait"() : () -> ()
+                "pllu_low.loop_end"() : () -> ()
+                "pllu_low.halt"() : () -> ()
+                return
+            }
+        ''')
+        codes = encode_module(mod)
+        assert len(codes) == 5
+        opcodes = [decode(c).opcode for c in codes]
+        assert opcodes == [
+            Opcode.NOP, Opcode.SWAP_BUFFER, Opcode.DMA_WAIT,
+            Opcode.LOOP_END, Opcode.HALT,
+        ]
+
+    def test_encode_vec_op_4_fields_module(self):
+        """VEC_OP — 4 字段 op（dst/src1/src2/imm）"""
+        from pllu_compiler.backend.isa_encoder import encode_module
+        from sim.isa import decode, Opcode
+
+        mod = self._parse('''
+            func.func @t() {
+                "pllu_low.vec_op"() {dst = 5 : i32, src1 = 3 : i32, src2 = 4 : i32, imm = 0 : i32} : () -> ()
+                return
+            }
+        ''')
+        codes = encode_module(mod)
+        inst = decode(codes[0])
+        assert inst.opcode == Opcode.VEC_OP
+        assert inst.dst == 5
+        assert inst.src1 == 3
+        assert inst.src2 == 4
+        assert inst.imm == 0
+
+    def test_encode_load_l1_v_naming_fix(self):
+        """LOAD_L1_V — 验证命名修复后编码正确"""
+        from pllu_compiler.backend.isa_encoder import encode_module
+        from sim.isa import decode, Opcode
+
+        mod = self._parse('''
+            func.func @t() {
+                "pllu_low.load_l1_v"() {dst = 3 : i32, src1 = 5 : i32} : () -> ()
+                return
+            }
+        ''')
+        codes = encode_module(mod)
+        inst = decode(codes[0])
+        assert inst.opcode == Opcode.LOAD_L1_V
+        assert inst.dst == 3
+        assert inst.src1 == 5
+
+    def test_encode_module_matches_text_encoder(self):
+        """Module 编码结果与文本编码结果一致"""
+        from pllu_compiler.backend.isa_encoder import encode_module, encode_pllu_low_ir
+
+        simple_ir = '''func.func @t() {
+            pllu_low.load_imm 3, 10
+            pllu_low.load_imm 4, 20
+            pllu_low.add_r 5, 3, 4
+            pllu_low.halt
+            return
+        }'''
+        text_codes = encode_pllu_low_ir(simple_ir)
+
+        generic_ir = '''
+            func.func @t() {
+                "pllu_low.load_imm"() {dst = 3 : i32, imm = 10 : i32} : () -> ()
+                "pllu_low.load_imm"() {dst = 4 : i32, imm = 20 : i32} : () -> ()
+                "pllu_low.add_r"() {dst = 5 : i32, src1 = 3 : i32, src2 = 4 : i32} : () -> ()
+                "pllu_low.halt"() : () -> ()
+                return
+            }
+        '''
+        mod = self._parse(generic_ir)
+        module_codes = encode_module(mod)
+
+        assert text_codes == module_codes

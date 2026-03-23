@@ -276,3 +276,46 @@ def encode_pllu_low_ir(low_ir: str) -> list[int]:
         words.append(encode(inst))
 
     return words
+
+
+# ============================================================
+# Module 对象编码函数
+# ============================================================
+
+def encode_module(module) -> list[int]:
+    """将 MLIR Module 中的 PlluLow ops 编码为 32-bit 机器码列表
+
+    与 encode_pllu_low_ir（文本版）功能相同，但直接读取 MLIR Operation 属性，
+    无需正则解析。每个 pllu_low.* op 读取 dst/src1/src2/imm 四个可选 i32 属性。
+
+    Args:
+        module: 包含 pllu_low.* ops 的 MLIR Module 对象
+
+    Returns:
+        list[int]：每条指令对应一个 32-bit 无符号整数
+    """
+    from sim.isa import Instruction, encode as isa_encode
+    from mlir.ir import IntegerAttr
+
+    op_map = _build_op_map()
+    words = []
+
+    for func_op in module.body.operations:
+        for block in func_op.regions[0].blocks:
+            for op in block.operations:
+                op_name = str(op.name)
+                if op_name not in op_map:
+                    continue
+
+                opcode = op_map[op_name]
+                kwargs = {"dst": 0, "src1": 0, "src2": 0, "imm": 0}
+                for field in ("dst", "src1", "src2", "imm"):
+                    try:
+                        kwargs[field] = IntegerAttr(op.attributes[field]).value
+                    except (KeyError, IndexError):
+                        pass
+
+                inst = Instruction(opcode=opcode, **kwargs)
+                words.append(isa_encode(inst))
+
+    return words
