@@ -2,33 +2,33 @@
 
 ## 当前状态
 
-**MLIR Pass 重构 Step 0-8 完成 + 测试全绿** — Pipeline 全链路 Module 化，447 passed / 0 failed
+**全量测试全绿** — sim(1359) + compiler(448) + cocotb(348) = 2155 tests, 0 failed
 
-编译器 Phase 1-4 完成。重构完成: Pipeline 全 Module，旧 pllu_mlir_ext 依赖彻底清除。
+统一 Python 3.12 venv 环境。MLIR Pass 重构完成，Pipeline 全链路 Module 化。MacArrayV2 cocotb 14/14 修复。
 
 ## 下一步
+
 - 真实模型覆盖(Llama/Qwen/Phi) + 多PLLU分配
 - 40 个 skipped 测试需 RTL 环境; FPGA 验证待板子
 
 ## 待解决问题
 
-- 统一环境使用 `source compiler/.venv312/bin/activate && unset PYTHONPATH`
+（无）
 
 ## 已完成
 
-- 重构Step 8: peephole/inst_scheduling/regalloc/static_verify 清理为Module薄包装, 删除shim函数+_normalize_ir, Rule 4 xfail; operator_fusion/prefill_decode/lowering 保留旧实现
-- 重构Step 7: fuse_operators_module(passthrough) + specialize_prefill_decode_module, Pipeline全链路Module化
-- 重构Step 4: PlluHigh simple→Module转换器 + lowering_module(20 op映射), Pipeline使用Module链路, 29 new tests
-- 重构Step 5-6: peephole_module(6规则+固定点) + schedule_instructions_module(5条冒险规则) + allocate_registers_module + verify_module, Pipeline shim全部移除, 20 new tests
-- 重构Step 2-3: encode_module(Module直接编码) + ir_format(simple↔Module转换器) + Pipeline shim(lowering后Module流转), 18 new tests
-- 重构Step 0-1: ABI验证(5项全通过) + PlluLow 42 ops + PlluHigh 20 ops Python wrapper类(build/isa/属性getter), 34 tests, conftest.py PYTHONPATH修复
-- 重构设计: 注册式Dialect + Python函数式Pass(Module→Module) + 8步shim迁移, spec review通过
-- MLIR Python bindings环境: Python 3.12 venv + mlir-python-bindings 22.0 (mlir-wheels), 官方API验证通过
-- 编译器Phase 4: RegisterAlloc+InstructionScheduling+管线集成9步Pass, 398 tests
-- 编译器Phase 3: Peephole(6规则)+StaticVerify(7+5)+OperatorFusion(4规则)+PrefillDecode, 336 tests
-- 编译器Phase 2: ONNX/PyTorch前端+lowering(20算子)+ISA编码器+compile_pipeline, 222 tests
-- 编译器Phase 1: CompilerModel+PlluWriter+RoPE/LUT/权重+GGUF+CLI+双Dialect TableGen+pybind11, 119 tests
-- 编译器设计: PlluHigh+PlluLow双Dialect, 15 Pass, 三路径, 2轮spec review
-- 深度验证Phase 0.5-12全量: 504→1359 tests(+855), 详见devlog/findings/
+- 环境统一: Python 3.12 venv（sim+compiler+cocotb共用），批量 cocotb 脚本改 Python（scripts/run_cocotb_all.py）
+- MacArrayV2修复: 测试harness适配V2逐行加载+双缓冲接口, 14/14 PASS
+- 测试清理: 删除test_mlir_bindings.py(51测试)+清理pllu_mlir_ext依赖(22测试)+修复6个IR格式bug, 79→0 failed
+- 重构Step 8: 4个PlluLow Pass清理为Module薄包装, 删除shim+_normalize_ir
+- 重构Step 7: fuse_operators_module + specialize_prefill_decode_module, Pipeline全链路Module化
+- 重构Step 4: PlluHigh转换器 + lowering_module(20 op), Pipeline Module链路, 29 new tests
+- 重构Step 5-6: peephole/schedule/regalloc/verify Module版, shim全移除, 20 new tests
+- 重构Step 2-3: encode_module + ir_format转换器 + Pipeline shim, 18 new tests
+- 重构Step 0-1: ABI验证 + PlluLow/PlluHigh Python wrapper(62 ops), 34 tests
+- 重构设计: 注册式Dialect + Python函数式Pass + 8步shim迁移, spec review通过
+- MLIR Python bindings环境: Python 3.12 venv + mlir-python-bindings 22.0
+- 编译器Phase 1-4: 448 tests
+- 深度验证Phase 0.5-12: 1359 tests
 - FPGA前+RTL全量: 47个SpinalHDL模块, 367 cocotb, 12 BMC, 覆盖率97%
 - 仿真器+ISA: 42条指令, 10 Step, .pllu加载器, SoC三层分离

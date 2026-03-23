@@ -228,3 +228,11 @@ MLIR Pass 重构依赖 mlir-wheels 与自定义 Dialect ABI 兼容。在写任�
 - `LoadImmOp.dst(op)` 读 `IntegerAttr(op.attributes["dst"]).value`
 
 零 C++ 编译依赖，42+20 个 op 全覆盖，测试 34/34 通过。代价是 op 在 IR 文本中必须用 generic assembly 格式（双引号包裹），但对编译器功能无影响。
+
+## RTL V1→V2 升级时测试 harness 同步
+
+MacArrayV2 从 V1 的单周期计算改为多周期流水线（LOAD_WEIGHT 8 cycles + 双缓冲），但测试 harness 未同步更新。导致 11/14 测试输出全零而长期未发现（3 个通过的测试用了宽松断言）。教训：RTL 接口变更时，检查清单应包括：(1) 测试 harness 的时序驱动是否匹配新 FSM；(2) 所有测试的断言是否足够严格——宽松断言会掩盖根本性问题。
+
+## 跨 Python 版本统一的验证策略
+
+将 sim + compiler + cocotb 从 Python 3.10 迁移到 3.12 统一 venv 前，必须三层全量验证：(1) pytest sim/test/ — 1359 pass；(2) pytest compiler/tests/pytest/ — 448 pass；(3) cocotb 双仿真器全量 — 348 pass。三层结果与 3.10 baseline 逐模块对比，确认零 regression 后才切换。批量 cocotb 脚本用 Python（非 bash）避免 zsh/bash 兼容问题。

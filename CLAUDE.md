@@ -104,7 +104,7 @@ PROGRESS.md 是状态快照，不是 devlog 副本。
 
 ```bash
 # 激活环境（所有测试前必须执行）
-source compiler/.venv312/bin/activate && unset PYTHONPATH
+source compiler/.venv312/bin/activate
 
 # 仿真器 + 编译器测试（1807 tests）
 python -m pytest sim/test/ compiler/tests/pytest/ -v

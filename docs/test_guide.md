@@ -17,7 +17,7 @@
 
 ```bash
 # 激活统一环境（Python 3.12 venv，sim + compiler + cocotb 共用）
-source compiler/.venv312/bin/activate && unset PYTHONPATH
+source compiler/.venv312/bin/activate
 
 # 全量运行（sim + compiler）
 python -m pytest sim/test/ compiler/tests/pytest/ -v
@@ -133,7 +133,7 @@ make TOPLEVEL=MacArray MODULE=test_mac_array SIM=icarus
 ### 批量运行脚本
 
 ```bash
-source compiler/.venv312/bin/activate && unset PYTHONPATH
+source compiler/.venv312/bin/activate
 
 # 双仿真器全量（38 模块 × 2）
 python scripts/run_cocotb_all.py
