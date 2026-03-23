@@ -2,12 +2,13 @@
 
 ## 当前状态
 
-**全量测试全绿** — sim(1359) + compiler(448) + cocotb(348) = 2155 tests, 0 failed
+**全量测试全绿** — sim(1359) + compiler(494) + cocotb(348) = 2201 tests, 0 failed
 
-统一 Python 3.12 venv 环境。MLIR Pass 重构完成，Pipeline 全链路 Module 化。MacArrayV2 cocotb 14/14 修复。
+linalg_to_pllu_high 已适配 torch-mlir 实际输出，支持 RoPE/batch_matmul/SiLU 2-op 等 pattern。4 个 torch-mlir 端到端集成测试通过（venv311）。
 
 ## 下一步
 
+- Task 9: TorchMlirImporter 实现
 - 真实模型覆盖(Llama/Qwen/Phi) + 多PLLU分配
 - 40 个 skipped 测试需 RTL 环境; FPGA 验证待板子
 
@@ -17,6 +18,7 @@
 
 ## 已完成
 
+- linalg_to_pllu_high 适配 torch-mlir: RoPE pattern + batch_matmul + SiLU 2-op + broadcast + 7 新 passthrough ops, 40 tests (含 4 torch-mlir E2E)
 - 环境统一: Python 3.12 venv（sim+compiler+cocotb共用），批量 cocotb 脚本改 Python（scripts/run_cocotb_all.py）
 - MacArrayV2修复: 测试harness适配V2逐行加载+双缓冲接口, 14/14 PASS
 - 测试清理: 删除test_mlir_bindings.py(51测试)+清理pllu_mlir_ext依赖(22测试)+修复6个IR格式bug, 79→0 failed
