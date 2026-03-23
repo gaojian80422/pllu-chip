@@ -10,16 +10,22 @@
 
 ## 下一步
 
-- 仿真器精度验证: 仿真输出 vs numpy/HuggingFace 参考
-- linalg 级优化（Phase 4）
+- **P0 阻塞**: 编译器 lowering pass 需要真实硬件级代码生成（见下方待解决问题）
+- 修复后: 仿真器精度验证 (仿真输出 vs numpy/HuggingFace 参考)
 - 40 个 skipped 测试需 RTL 环境; FPGA 验证待板子
 
-## 待解决问题
+## 待解决问题（lowering 代码生成）
 
-- **P2**: 编译器不生成初始数据 DMA 指令，推理驱动需 Python 预加载 L1 数据
-- **P2**: R9 寄存器复用冲突 — 已用预加载 LUT 表绕过, 编译器需生成不同地址 slot
-- **P2**: MAC k_count=896 需 114KB 权重超出 L1 32KB, 需 DMA 流式加载
-- **P3**: Qwen 推理性能实测 ~5s/token (MAC 已优化批量矩阵乘)
+当前 Qwen 全链路跑通但输出无意义，根因是 lowering pass 的代码生成不匹配真实硬件约束:
+
+- **P1 K维分块**: MAC k_count=896 需 112KB 权重，L1 只有 32KB。lowering 需生成 K 维分块循环（每次加载 K_tile 块权重到 L1，累加多次 MAC_START）
+- **P1 M维分块**: MAC 8×8 每次输出 8 元素，但 local_dim=14。需要 ceil(14/8)=2 次 MAC 调用
+- **P1 L1 slot 分配**: 当前所有投影共用 L1 地址 0（R8=0）。7 个投影需要不同 slot，或分时复用+DMA 流水
+- **P2 寄存器复用**: R9 同时用于 LUT 地址和 MAC 输入地址，导致冲突。已用预加载 LUT 绕过
+- **P2 DMA 指令生成**: lowering 不生成权重 DMA（DRAM→L1），当前由 Python 预加载绕过
+
+核心文件: `compiler/python/pllu_compiler/passes/lowering.py`（最复杂的 pass，878 行测试）
+硬件约束参考: `docs/hardware_spec.md` §4.1(MAC)、§4.5(L1 SRAM)、§5(DMA)
 
 ## 已完成
 
