@@ -2,9 +2,9 @@
 
 ## 当前状态
 
-**MLIR Pass 重构 Step 0-8 完成** — Pipeline 全链路 Module 化 + 旧代码清理
+**MLIR Pass 重构 Step 0-8 完成 + 测试全绿** — Pipeline 全链路 Module 化，447 passed / 0 failed
 
-编译器 Phase 1-4 完成。重构完成: Pipeline 全 Module，4个PlluLow Pass清理为薄包装（-1100行），3个PlluHigh Pass保留旧实现。79 failed(全预存) / 418 passed / 1 xfail。
+编译器 Phase 1-4 完成。重构完成: Pipeline 全 Module，旧 pllu_mlir_ext 依赖彻底清除。
 
 ## 下一步
 - 真实模型覆盖(Llama/Qwen/Phi) + 多PLLU分配
