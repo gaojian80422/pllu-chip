@@ -1,8 +1,11 @@
 """
-numpy Transformer 参考实现自测。
+numpy Transformer 参考实现自测 + 合成模型 E2E 测试。
 
 验证 reference/transformer_ref.py 的各个算子和完整层的正确性。
 这些测试是 E2E 验证的基础：确保参考实现本身无误。
+
+TestSyntheticModelE2E 验证 torch-mlir 路径能编译合成模型到 .pllu，
+并验证 numpy 参考实现对同配置输入产出有效输出。
 """
 
 import numpy as np
@@ -155,3 +158,117 @@ class TestReferenceImpl:
         out2 = transformer_layer_ref(x, weights, cfg, position=5)
 
         np.testing.assert_array_equal(out1, out2, err_msg="相同输入下两次结果应完全相同")
+
+
+# ---------------------------------------------------------------------------
+# TestSyntheticModelE2E
+# ---------------------------------------------------------------------------
+
+
+def _has_torch_mlir():
+    try:
+        import torch_mlir  # noqa: F401
+        return True
+    except ImportError:
+        return False
+
+
+@pytest.mark.skipif(not _has_torch_mlir(), reason="torch-mlir not installed")
+class TestSyntheticModelE2E:
+    """合成模型 E2E: torch-mlir 路径编译 + numpy 参考验证。"""
+
+    def test_torch_mlir_compile_linear(self):
+        """torch-mlir: simple Linear → compile → .pllu"""
+        import torch
+        import tempfile
+        from pathlib import Path
+        from pllu_compiler.frontend.torch_mlir_importer import TorchMlirImporter
+        from pllu_compiler.passes.compile_pipeline import compile_high_module_to_pllu
+
+        model = torch.nn.Linear(256, 256, bias=False).eval()
+        x = torch.randn(1, 256)
+
+        importer = TorchMlirImporter(model, x)
+        high_module, _ = importer.import_model()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "linear.pllu"
+            result = compile_high_module_to_pllu(high_module, out)
+            assert out.exists()
+
+        assert len(result.programs[0].instructions) > 0
+
+    def test_torch_mlir_compile_rmsnorm_linear(self):
+        """torch-mlir: RMSNorm+Linear → compile → .pllu"""
+        import torch
+        import tempfile
+        from pathlib import Path
+        from pllu_compiler.frontend.torch_mlir_importer import TorchMlirImporter
+        from pllu_compiler.passes.compile_pipeline import compile_high_module_to_pllu
+
+        class SmallModel(torch.nn.Module):
+            def __init__(self):
+                super().__init__()
+                self.norm = torch.nn.RMSNorm(256)
+                self.proj = torch.nn.Linear(256, 256, bias=False)
+            def forward(self, x):
+                return self.proj(self.norm(x))
+
+        model = SmallModel().eval()
+        x = torch.randn(1, 256)
+
+        importer = TorchMlirImporter(model, x)
+        high_module, compiler_model = importer.import_model()
+
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "norm_linear.pllu"
+            result = compile_high_module_to_pllu(high_module, out)
+            assert out.exists()
+
+        assert len(result.programs[0].instructions) > 0
+
+    def test_numpy_reference_synthetic_config(self):
+        """numpy reference produces finite output for synthetic config"""
+        cfg = TransformerConfig(
+            hidden_dim=256, num_heads=4, num_kv_heads=2,
+            head_dim=64, ffn_dim=512,
+        )
+        rng = np.random.RandomState(42)
+        weights = TransformerWeights(
+            attn_norm=np.ones(256, dtype=np.float16),
+            q_proj=rng.randn(256, 256).astype(np.float16) * 0.02,
+            k_proj=rng.randn(128, 256).astype(np.float16) * 0.02,
+            v_proj=rng.randn(128, 256).astype(np.float16) * 0.02,
+            o_proj=rng.randn(256, 256).astype(np.float16) * 0.02,
+            ffn_norm=np.ones(256, dtype=np.float16),
+            gate_proj=rng.randn(512, 256).astype(np.float16) * 0.02,
+            up_proj=rng.randn(512, 256).astype(np.float16) * 0.02,
+            down_proj=rng.randn(256, 512).astype(np.float16) * 0.02,
+        )
+        x = rng.randn(256).astype(np.float16) * 0.1
+        out = transformer_layer_ref(x, weights, cfg, position=0)
+        assert out.shape == (256,)
+        assert np.all(np.isfinite(out))
+
+    def test_numpy_reference_deterministic_10rounds(self):
+        """numpy reference: 10 rounds of random weights, all produce finite output"""
+        cfg = TransformerConfig(
+            hidden_dim=256, num_heads=4, num_kv_heads=2,
+            head_dim=64, ffn_dim=512,
+        )
+        for seed in range(10):
+            rng = np.random.RandomState(seed)
+            weights = TransformerWeights(
+                attn_norm=np.ones(256, dtype=np.float16),
+                q_proj=rng.randn(256, 256).astype(np.float16) * 0.02,
+                k_proj=rng.randn(128, 256).astype(np.float16) * 0.02,
+                v_proj=rng.randn(128, 256).astype(np.float16) * 0.02,
+                o_proj=rng.randn(256, 256).astype(np.float16) * 0.02,
+                ffn_norm=np.ones(256, dtype=np.float16),
+                gate_proj=rng.randn(512, 256).astype(np.float16) * 0.02,
+                up_proj=rng.randn(512, 256).astype(np.float16) * 0.02,
+                down_proj=rng.randn(256, 512).astype(np.float16) * 0.02,
+            )
+            x = rng.randn(256).astype(np.float16) * 0.1
+            out = transformer_layer_ref(x, weights, cfg, position=0)
+            assert np.all(np.isfinite(out)), f"Non-finite output at seed {seed}"
