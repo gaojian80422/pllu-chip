@@ -87,11 +87,16 @@ declare_mlir_python_extension(PlluPythonExtension
 )
 ```
 
-### 2.4 兼容性
+### 2.4 兼容性（关键风险）
 
-- C++ Dialect 编译链接 apt 的 LLVM 19.1.1
-- mlir-python-bindings (mlir-wheels) 基于 LLVM trunk 但 ABI 兼容 19.x
-- 如不兼容，备选方案: 从 LLVM 源码构建 Python bindings（系统资源足够: 40GB 磁盘 + 32GB 内存）
+C++ Dialect 链接 apt 的 LLVM 19.1.1 静态库，而 mlir-python-bindings (mlir-wheels) 自带 `libMLIR*.so`。两者在同一 Python 进程中加载可能符号冲突。
+
+**Step 0 环境验证**必须在任何实现工作前完成：
+1. 构建自定义 Dialect `.so`，在 `.venv312` 中 `import` 测试
+2. 同时 `from mlir.ir import Context` + 加载自定义 Dialect，验证无 segfault
+3. 如果冲突，**改为从源码构建 MLIR Python bindings**（60-120min，系统资源足够: 40GB 磁盘 + 32GB 内存），确保自定义 Dialect 和 Python bindings 链接同一 LLVM
+
+这是本次重构的**单一最大技术风险**。
 
 ### 2.5 安装
 
@@ -132,16 +137,19 @@ def regalloc_pass(module: Module) -> RegAllocReport:
     return report
 ```
 
-### 3.2 六个 Pass 的重构方式
+### 3.2 七个 Pass 的重构方式
+
+**范围说明**: 本文档覆盖当前已实现的 7 个 Pass。原始设计 spec 中的 15 个 Pass 中，PatternMatch/GenericLowering/ModelValidation 已融入 OnnxImporter，DistributionPass/MemoryPlanningPass/TilingPass/DmaSchedulingPass/InstructionSelectionPass 尚未实现，不在本次重构范围内。
 
 | Pass | 当前（文本） | 重构后（MLIR API） |
 |------|-------------|-------------------|
 | **lowering** | 正则匹配 op 名 + 文本生成 | `isinstance(op, pllu_high.GemmOp)` 类型匹配 + OpBuilder 构造 PlluLow 序列 |
 | **peephole** | 文本行列表模式匹配 | 遍历 Block 内相邻 op，`op.attributes` 读值，`op.erase()` 删除 + 插入新 op |
 | **inst_scheduling** | 文本行插入 NOP 字符串 | `block.operations` 遍历 + `NopOp()` 插入 |
-| **regalloc** | 正则提取寄存器号 | `IntegerAttr(op.attributes["dst"]).value` 直接读 |
+| **regalloc** | 正则提取寄存器号 | `IntegerAttr(op.attributes["dst"]).value` 直接读，返回 `tuple[Module, RegAllocReport]` |
 | **static_verify** | 正则计数 | `len(list(block.operations))` + 属性值范围检查 |
 | **operator_fusion** | 文本注释标记 | 相邻 op pattern 检测 + 合并为带 fused 属性的新 op |
+| **prefill_decode** | 文本函数名替换 + 行插入 | Module 遍历 + FuncOp 克隆/修改 + op 插入 |
 
 ### 3.3 IR 修改模式
 
@@ -250,24 +258,31 @@ def compile(high_ir_text: str, output: Path):
 
 按依赖关系从底层向上，每步保持测试通过：
 
-| Step | 内容 | 验收标准 |
-|------|------|---------|
-| 1 | Python Dialect bindings 构建 | `from pllu.dialects.pllu_low import NopOp` 成功 |
-| 2 | ISA 编码器重构 | Module → encode → decode 往返正确 |
-| 3 | compile_pipeline 重构 | PlluHigh IR → Module → .pllu → sim |
-| 4 | lowering pass 重构 | PlluHigh Module → PlluLow Module，51 lowering 测试通过 |
-| 5 | peephole pass 重构 | 6 条优化规则在 MLIR API 下正确 |
-| 6 | inst_scheduling + regalloc + static_verify | 延迟槽/寄存器/静态检查通过 |
-| 7 | operator_fusion + prefill_decode | 融合标记和双版本特化 |
-| 8 | 清理 — 删除 pllu_mlir_ext + 文本处理旧代码 | 全部测试通过，无旧代码 |
+| Step | 内容 | 验收标准 | 依赖 |
+|------|------|---------|------|
+| 0 | 环境验证 — ABI 兼容性 | 同一 Python 进程加载 mlir + 自定义 Dialect .so 无冲突 | 无 |
+| 1 | Python Dialect bindings 构建 | `from pllu.dialects.pllu_low import NopOp` 成功 + 42 ops 全部 roundtrip + 所有 I32Attr 可编程读取 | Step 0 |
+| 2 | ISA 编码器重构 | Module → encode → decode 往返正确（注意: `str(op.name)` 获取 op 名字符串） | Step 1 |
+| 3 | compile_pipeline 重构 — **shim 模式** | 管线用 Module 流转，旧 Pass 通过 `str(module)` / `Module.parse()` shim 包装调用 | Step 2 |
+| 4 | lowering pass 重构 | PlluHigh Module → PlluLow Module，移除 shim | Step 3 |
+| 5 | peephole pass 重构 | 6 条优化规则移除 shim | Step 4 |
+| 6 | inst_scheduling + regalloc + static_verify | 移除 shim | Step 5 |
+| 7 | operator_fusion + prefill_decode | 移除 shim | Step 3 |
+| 8 | 清理 — 删除 shim + pllu_mlir_ext + 旧代码 | 398 测试全通过，无旧代码 | Step 4-7 |
+
+**Step 3 Shim 模式说明**：Pipeline 内部用 `Module` 流转，但旧 Pass 仍是 `str → str` 接口。每次调用旧 Pass 前 `ir_text = str(module)`，调用后 `module = Module.parse(result_text)`。这样 Step 3 不需要等所有 Pass 重构完，而是先建立新管线框架，再逐步移除 shim。
+
+**Step 0 环境验证说明**：在同一 Python 进程中同时 `import mlir`（mlir-wheels）和加载自定义 PlluDialect `.so`（链接 apt LLVM 19），验证无符号冲突。如果失败，改为从 LLVM 源码构建全部 Python bindings。
 
 ### 4.2 测试策略
 
 **现有 398 测试全部保留，适配后继续通过。**
 
 需要的适配：
-- **IR 格式**：注册式 Dialect 格式 `pllu_low.nop` 替代 unregistered 的 `"pllu_low.nop"() : () -> ()`
+- **IR 格式**：注册式 Dialect 格式 `pllu_low.nop` 替代 unregistered 的 `"pllu_low.nop"() : () -> ()`。用自动化脚本批量替换测试中的 IR 字符串（`sed` 或 Python 脚本处理约 390 个测试函数中的 IR 字面量）。
 - **Pass 接口**：`str → str` 改为 `Module → Module`，测试先 parse 再调用
+- **regalloc 返回值**：统一为 `tuple[Module, RegAllocReport]`，保持现有调用约定
+- **op.name 类型**：MLIR Python API 中 `op.name` 返回 `OperationName`，需 `str(op.name)` 转为字符串
 - **新增测试**：每个 Step 增加 MLIR API 特有测试（类型检查、属性安全）
 
 ### 4.3 清理范围
