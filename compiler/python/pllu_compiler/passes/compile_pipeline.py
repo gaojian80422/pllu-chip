@@ -22,8 +22,8 @@ from pllu_compiler.passes.prefill_decode import specialize_prefill_decode
 from pllu_compiler.passes.lowering import lower_high_to_low
 from pllu_compiler.passes.peephole import peephole_optimize
 from pllu_compiler.passes.inst_scheduling import schedule_instructions
-from pllu_compiler.passes.regalloc import allocate_registers
-from pllu_compiler.passes.static_verify import verify_pllu_low_ir
+from pllu_compiler.passes.regalloc import allocate_registers_module
+from pllu_compiler.passes.static_verify import verify_module
 from pllu_compiler.backend.isa_encoder import encode_module
 from pllu_compiler.backend.ir_format import simple_ir_to_module, module_to_simple_ir
 from pllu_compiler.common.model import CompilerModel, CompilerHeader, CompilerProgram
@@ -97,11 +97,10 @@ def compile_high_ir_to_pllu(
 
     module = _shim_pass(peephole_optimize, module, ctx)
     module, _sched_report = _shim_pass_with_report(schedule_instructions, module, ctx)
-    module, _reg_report = _shim_pass_with_report(allocate_registers, module, ctx)
+    _reg_report = allocate_registers_module(module)
 
-    # 验证（只读分析，不修改 Module，直接用文本版）
-    verify_ir = module_to_simple_ir(module)
-    verify_result = verify_pllu_low_ir(verify_ir)
+    # 验证（只读分析，直接用 Module 版）
+    verify_result = verify_module(module)
     for issue in verify_result.issues:
         if issue.level == "error":
             import sys
