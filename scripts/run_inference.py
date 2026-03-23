@@ -1,0 +1,620 @@
+#!/usr/bin/env python3
+"""PLLU 推理驱动: 加载编译产物, 在仿真器中执行 token-by-token 推理。
+
+用法:
+    # 先编译 tiny 模型
+    unset PYTHONPATH && source compiler/.venv311/bin/activate
+    python scripts/compile_model.py --model tiny --output /tmp/tiny_compiled/
+
+    # 执行推理
+    python scripts/run_inference.py --model-dir /tmp/tiny_compiled/ --prompt "hi" --max-tokens 3
+
+工作流:
+  1. 加载 .pllu (微程序), weights.bin, embed.npy, lm_head.npy, metadata.json
+  2. 初始化 Tile 仿真器 (8 PLLUs for tiny, 64 for full model)
+  3. Token 循环: embed → 写入 L1 → tile.run() → 读 L1 → LM Head → 采样
+  4. 输出生成文本
+
+注意:
+  编译器产出的微程序是自治的 (LOOP_START/LOOP_END 包裹多层)。
+  推理驱动负责:
+    - 初始化寄存器 (R1=pllu_id, R2=position, R3-R5=L1 slot 指针)
+    - 预加载权重到 L1 (DMA 或直接写入)
+    - 预加载 LUT 表到 L1
+    - 每 token 写入 embedding 数据到 L1
+    - 运行后从 L1 读取隐状态
+"""
+
+import argparse
+import json
+import struct
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+
+# 确保项目根目录在 sys.path
+_PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(_PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(_PROJECT_ROOT))
+
+from sim.tile import Tile
+from sim.isa import decode, Opcode
+from sim.lut import make_silu_table
+
+
+# ============================================================
+# .pllu 文件解析 (仅提取微程序 + RoPE, 跳过权重段)
+# ============================================================
+
+def load_pllu_program(pllu_path: Path) -> dict:
+    """解析 .pllu 文件, 提取微程序和 RoPE 表。
+
+    不使用 PlluModelLoader (它会尝试解析权重段, 但编译产物中
+    权重是独立文件 weights.bin, .pllu 中可能没有权重数据)。
+
+    Returns:
+        dict with keys:
+            header: dict of model params
+            instructions: list[int] (32-bit ISA words)
+            cos_table: ndarray or None
+            sin_table: ndarray or None
+    """
+    data = pllu_path.read_bytes()
+    if len(data) < 256:
+        raise ValueError(f".pllu 文件过小: {len(data)} < 256 bytes")
+
+    # Header
+    magic = data[0:4]
+    if magic != b"PLLU":
+        raise ValueError(f"无效 magic: {magic!r}")
+
+    model_name = data[6:70].split(b"\x00", 1)[0].decode("utf-8")
+    (num_layers, hidden_dim, num_heads, num_kv_heads,
+     head_dim) = struct.unpack_from("<5H", data, 70)
+    ffn_dim, vocab_size = struct.unpack_from("<II", data, 80)
+    quant_type = data[88]
+    rope_dim, = struct.unpack_from("<H", data, 92)
+    max_seq_len, = struct.unpack_from("<I", data, 94)
+
+    header = {
+        "model_name": model_name,
+        "num_layers": num_layers,
+        "hidden_dim": hidden_dim,
+        "num_heads": num_heads,
+        "num_kv_heads": num_kv_heads,
+        "head_dim": head_dim,
+        "ffn_dim": ffn_dim,
+        "vocab_size": vocab_size,
+        "quant_type": quant_type,
+        "rope_dim": rope_dim,
+        "max_seq_len": max_seq_len,
+    }
+
+    # Microprogram
+    offset = 256
+    num_programs, = struct.unpack_from("<H", data, offset)
+    offset += 2
+
+    instructions = []
+    for _ in range(num_programs):
+        prog_type = data[offset]
+        offset += 1
+        length, = struct.unpack_from("<H", data, offset)
+        offset += 2
+        insts = list(struct.unpack_from(f"<{length}I", data, offset))
+        offset += length * 4
+        if not instructions:  # 取第一个程序
+            instructions = insts
+
+    # RoPE tables
+    cos_table = None
+    sin_table = None
+    if rope_dim > 0 and max_seq_len > 0:
+        table_size = max_seq_len * rope_dim
+        if offset + table_size * 4 <= len(data):  # cos + sin
+            cos_table = np.frombuffer(
+                data, dtype=np.float16, count=table_size, offset=offset,
+            ).reshape(max_seq_len, rope_dim).copy()
+            offset += table_size * 2
+            sin_table = np.frombuffer(
+                data, dtype=np.float16, count=table_size, offset=offset,
+            ).reshape(max_seq_len, rope_dim).copy()
+            offset += table_size * 2
+
+    return {
+        "header": header,
+        "instructions": instructions,
+        "cos_table": cos_table,
+        "sin_table": sin_table,
+    }
+
+
+# ============================================================
+# 编译产物加载
+# ============================================================
+
+def load_compiled_model(model_dir: Path) -> dict:
+    """加载编译输出目录中的全部产物。
+
+    Returns:
+        dict with keys: meta, instructions, cos_table, sin_table,
+                       weights, embed, lm_head, layer_params
+    """
+    model_dir = Path(model_dir)
+
+    meta = json.loads((model_dir / "metadata.json").read_text())
+    pllu_data = load_pllu_program(model_dir / "model.pllu")
+    weights = (model_dir / "weights.bin").read_bytes()
+    embed = np.load(model_dir / "embed.npy")
+    lm_head = np.load(model_dir / "lm_head.npy")
+    layer_params = (model_dir / "layer_params.bin").read_bytes()
+
+    return {
+        "meta": meta,
+        "instructions": pllu_data["instructions"],
+        "cos_table": pllu_data["cos_table"],
+        "sin_table": pllu_data["sin_table"],
+        "weights": weights,
+        "embed": embed,
+        "lm_head": lm_head,
+        "layer_params": layer_params,
+    }
+
+
+# ============================================================
+# L1 布局常量 (编译器寄存器约定)
+# ============================================================
+
+# 编译器固定的寄存器 → L1 slot 映射:
+#   R3 = slot 3  (residual src1)
+#   R4 = slot 4  (residual src2 / MAC result)
+#   R5 = slot 5  (main data: 输入/输出向量)
+#   R8 = slot 0  (权重基址, LOAD_IMM 8, 0)
+#   R9 = slot 16 (激活输入, LOAD_IMM 9, 16)
+# L1 地址 = slot * 16 bytes
+#
+# 注: MAC_START 使用 R8(weight_addr) 和 R9(input_addr) 的值作为 slot 号,
+#     然后乘以 16 得到 L1 字节地址。
+
+SLOT_RESIDUAL_1 = 3    # R3 指向的 slot
+SLOT_RESIDUAL_2 = 4    # R4 指向的 slot
+SLOT_DATA = 5          # R5 指向的 slot: 主要输入/输出数据
+SLOT_WEIGHT_BASE = 0   # R8=0: MAC 权重起始地址
+SLOT_ACT_INPUT = 16    # R9=16: MAC 激活输入地址
+SLOT_LUT_TABLE = 9     # SET_LUT 使用 R9=9: LUT 表数据地址
+
+# L1 字节地址
+ADDR_DATA = SLOT_DATA * 16          # 0x0050
+ADDR_RESIDUAL_1 = SLOT_RESIDUAL_1 * 16  # 0x0030
+ADDR_RESIDUAL_2 = SLOT_RESIDUAL_2 * 16  # 0x0040
+ADDR_WEIGHT = SLOT_WEIGHT_BASE * 16     # 0x0000
+ADDR_ACT = SLOT_ACT_INPUT * 16          # 0x0100
+ADDR_LUT = SLOT_LUT_TABLE * 16          # 0x0090
+ADDR_LAYER_PARAMS = 0x7E00              # 层参数表固定地址
+
+
+# ============================================================
+# LUT 表生成
+# ============================================================
+
+def make_lut_l1_data(table: np.ndarray, range_min: float,
+                     range_max: float) -> bytes:
+    """将 LUT 表打包为 L1 存储格式: range_min(2B) + range_max(2B) + entries(N*2B)。"""
+    header = np.array([range_min, range_max], dtype=np.float16)
+    full = np.concatenate([header, table.astype(np.float16)])
+    return full.tobytes()
+
+
+def make_rsqrt_lut_data(n_entries: int = 256,
+                        range_min: float = 0.001,
+                        range_max: float = 100.0) -> bytes:
+    """生成 reciprocal sqrt LUT 的 L1 数据 (用于 RMSNorm)。"""
+    x = np.linspace(range_min, range_max, n_entries, dtype=np.float32)
+    y = (1.0 / np.sqrt(x + 1e-6)).astype(np.float16)
+    return make_lut_l1_data(y, range_min, range_max)
+
+
+# ============================================================
+# Tile 初始化
+# ============================================================
+
+def setup_tile(model: dict) -> Tile:
+    """初始化 Tile 仿真器并加载微程序。"""
+    meta = model["meta"]
+    hidden_dim = meta["hidden_dim"]
+
+    num_pllus = 8 if meta["model_name"] == "tiny" else 64
+    rows = 2 if num_pllus == 8 else 8
+    cols = 4 if num_pllus == 8 else 8
+    dram_size = max(len(model["weights"]) + 1024 * 1024, 4 * 1024 * 1024)
+
+    tile = Tile(rows, cols, dram_size=dram_size)
+
+    # 1. 写权重到 DRAM
+    tile.dram_write_block(0, model["weights"])
+
+    # 2. 加载微程序到所有 PLLU IRAM
+    tile.load_program(model["instructions"])
+
+    # 3. 写 R1=pllu_id
+    tile.write_pllu_ids()
+
+    # 4. 写层参数表到各 PLLU 的 L1 (0x7E00)
+    for pllu in tile.pllus:
+        pllu.l1.write_block(ADDR_LAYER_PARAMS, model["layer_params"])
+
+    # 5. RoPE 表写入 L2
+    if model["cos_table"] is not None:
+        rope_bytes = (model["cos_table"].astype(np.float16).tobytes()
+                      + model["sin_table"].astype(np.float16).tobytes())
+        tile.l2.write_block(0x700000, rope_bytes)
+
+    return tile
+
+
+def prepare_pllu_l1(tile: Tile, model: dict, embedding: np.ndarray,
+                    position: int) -> None:
+    """为一次 token 推理准备各 PLLU 的 L1 数据。
+
+    准备内容:
+      - 输入 embedding 分片 → L1[SLOT_DATA]
+      - 残差连接初值 → L1[SLOT_RESIDUAL]
+      - 权重从 DRAM 加载到 L1 (简化: 直接写入, 不走 DMA 指令)
+      - LUT 表 → L1[SLOT_LUT]
+      - 设置寄存器 R2=position, R3/R4/R5=slot 地址
+    """
+    meta = model["meta"]
+    hidden_dim = meta["hidden_dim"]
+    ffn_dim = meta["ffn_dim"]
+    num_pllus = len(tile.pllus)
+    local_dim = hidden_dim // num_pllus  # 每 PLLU 处理的元素数
+
+    # 解析权重 (FP16, 按层拼接)
+    weights_all = np.frombuffer(model["weights"], dtype=np.float16)
+    num_layers = meta["num_layers"]
+    weight_per_layer = len(weights_all) // num_layers if num_layers > 0 else 0
+
+    # 生成 LUT 表 (rsqrt 用于 RMSNorm, silu 用于激活)
+    rsqrt_lut_bytes = make_rsqrt_lut_data()
+    silu_table, silu_min, silu_max = make_silu_table()
+    silu_lut_bytes = make_lut_l1_data(silu_table, silu_min, silu_max)
+
+    for i, pllu in enumerate(tile.pllus):
+        # 重置 L1 状态 (清零计算侧低 32KB)
+        pllu.l1.data[:] = 0
+
+        # --- 输入数据 ---
+        start = i * local_dim
+        end = start + local_dim
+        local_embed = embedding[start:end].astype(np.float16)
+
+        # 写数据到两个 buffer (SWAP_BUFFER 后第二次循环仍可读)
+        embed_bytes = local_embed.tobytes()
+        for is_dma in (False, True):
+            # 写到 SLOT_DATA (R5 指向)
+            pllu.l1.write_block(ADDR_DATA, embed_bytes, is_dma=is_dma)
+
+            # 残差初值 (R3, R4): 初始化为输入 embedding
+            pllu.l1.write_block(ADDR_RESIDUAL_1, embed_bytes, is_dma=is_dma)
+            pllu.l1.write_block(ADDR_RESIDUAL_2, embed_bytes, is_dma=is_dma)
+
+        # --- 权重 (简化: 权重直接写入 L1 两个 buffer) ---
+        # MAC_START 从 L1[R8*16] 读权重, R8 由 LOAD_IMM 设为 0
+        if weight_per_layer > 0:
+            layer0_weights = weights_all[:weight_per_layer]
+            max_weight_bytes = min(len(layer0_weights) * 2, 0x7000)
+            weight_bytes = layer0_weights[:max_weight_bytes // 2].astype(np.float16).tobytes()
+            for is_dma in (False, True):
+                pllu.l1.write_block(ADDR_WEIGHT, weight_bytes, is_dma=is_dma)
+
+        # --- LUT 表 ---
+        # SET_LUT 从 L1[R9*16] 读表。R9 在不同指令处有不同值:
+        #   - 第一次 SET_LUT (RMSNorm): R9 由固件初始化 (设为 SLOT_LUT_TABLE=9)
+        #   - 第二次 SET_LUT (SiLU): R9 已被 LOAD_IMM 设为 16
+        # 写入两个 buffer (SWAP_BUFFER 后仍可访问):
+        for is_dma in (False, True):
+            pllu.l1.write_block(ADDR_LUT, rsqrt_lut_bytes, is_dma=is_dma)
+            pllu.l1.write_block(SLOT_ACT_INPUT * 16, silu_lut_bytes, is_dma=is_dma)
+
+        # --- 寄存器初始化 ---
+        pllu.sequencer.regs[2] = position          # R2 = current_position
+        pllu.sequencer.regs[3] = SLOT_RESIDUAL_1   # R3 = residual slot 1
+        pllu.sequencer.regs[4] = SLOT_RESIDUAL_2   # R4 = residual slot 2
+        pllu.sequencer.regs[5] = SLOT_DATA          # R5 = data slot
+        pllu.sequencer.regs[9] = SLOT_LUT_TABLE     # R9 = LUT 表地址 (首次 SET_LUT)
+
+        # 重置 sequencer 状态 (PC=0, not halted)
+        pllu.sequencer.pc = 0
+        pllu.sequencer.halted = False
+        pllu.sequencer.stalled = False
+        pllu.sequencer.stall_reason = None
+        pllu.sequencer._loop_stack.clear()
+        pllu.sequencer.cycle_count = 0
+
+    # 重置 barrier
+    tile.barrier.reset()
+
+
+# ============================================================
+# 单 token 推理
+# ============================================================
+
+def run_single_token(tile: Tile, model: dict, embedding: np.ndarray,
+                     position: int) -> tuple:
+    """执行单 token 推理。
+
+    Returns:
+        (hidden_state, cycles, elapsed_seconds)
+    """
+    meta = model["meta"]
+    hidden_dim = meta["hidden_dim"]
+    num_pllus = len(tile.pllus)
+    local_dim = hidden_dim // num_pllus
+
+    # 准备 L1
+    prepare_pllu_l1(tile, model, embedding, position)
+
+    # 执行
+    t0 = time.time()
+    cycles = tile.run(max_cycles=10_000_000)
+    elapsed = time.time() - t0
+
+    # 检查执行状态
+    all_halted = all(p.sequencer.halted for p in tile.pllus)
+    if not all_halted:
+        not_halted = [i for i, p in enumerate(tile.pllus)
+                      if not p.sequencer.halted]
+        stall_info = []
+        for idx in not_halted[:4]:
+            p = tile.pllus[idx]
+            pc = p.sequencer.pc
+            stall = p.sequencer.stall_reason
+            stall_info.append(f"PLLU[{idx}] pc={pc} stall={stall}")
+        print(f"  [warn] 超时! 未 HALT 的 PLLU: {not_halted[:8]}...",
+              file=sys.stderr)
+        for s in stall_info:
+            print(f"    {s}", file=sys.stderr)
+
+    # 读取输出: 从各 PLLU 的 L1 SLOT_DATA 读取 hidden state
+    output_parts = []
+    for i, pllu in enumerate(tile.pllus):
+        raw = pllu.l1.read_block(ADDR_DATA, local_dim * 2)  # FP16 = 2B/元素
+        output_parts.append(np.frombuffer(raw, dtype=np.float16).copy())
+
+    hidden = np.concatenate(output_parts)
+    return hidden, cycles, elapsed
+
+
+# ============================================================
+# 调试工具
+# ============================================================
+
+def dump_program(instructions: list) -> None:
+    """打印微程序反汇编。"""
+    print(f"\n微程序 ({len(instructions)} 条指令):")
+    for i, word in enumerate(instructions):
+        inst = decode(word)
+        print(f"  [{i:3d}] 0x{word:08X}  {inst.opcode.name:15s} "
+              f"dst=R{inst.dst} src1=R{inst.src1} src2=R{inst.src2} imm={inst.imm}")
+    print()
+
+
+def dry_run(tile: Tile, model: dict) -> tuple:
+    """空数据试运行, 验证微程序能正确执行到 HALT。
+
+    与 prepare_pllu_l1 类似但使用零数据, 仍然加载 LUT 表 (避免除零错误)。
+    """
+    # 生成 LUT 数据
+    rsqrt_lut_bytes = make_rsqrt_lut_data()
+    silu_table, silu_min, silu_max = make_silu_table()
+    silu_lut_bytes = make_lut_l1_data(silu_table, silu_min, silu_max)
+
+    for i, pllu in enumerate(tile.pllus):
+        pllu.sequencer.pc = 0
+        pllu.sequencer.halted = False
+        pllu.sequencer.stalled = False
+        pllu.sequencer.stall_reason = None
+        pllu.sequencer._loop_stack.clear()
+        pllu.sequencer.cycle_count = 0
+        pllu.sequencer.regs[2] = 0
+        pllu.sequencer.regs[3] = SLOT_RESIDUAL_1
+        pllu.sequencer.regs[4] = SLOT_RESIDUAL_2
+        pllu.sequencer.regs[5] = SLOT_DATA
+        pllu.sequencer.regs[9] = SLOT_LUT_TABLE  # SET_LUT 需要
+
+        # 写 LUT 表到 L1 两个 buffer (SWAP_BUFFER 后仍可访问)
+        pllu.l1.write_block(ADDR_LUT, rsqrt_lut_bytes, is_dma=False)
+        pllu.l1.write_block(ADDR_LUT, rsqrt_lut_bytes, is_dma=True)
+        pllu.l1.write_block(SLOT_ACT_INPUT * 16, silu_lut_bytes, is_dma=False)
+        pllu.l1.write_block(SLOT_ACT_INPUT * 16, silu_lut_bytes, is_dma=True)
+
+    tile.barrier.reset()
+    cycles = tile.run(max_cycles=100_000)
+    all_halted = all(p.sequencer.halted for p in tile.pllus)
+    return cycles, all_halted
+
+
+# ============================================================
+# 生成入口
+# ============================================================
+
+def generate(model_dir: str, prompt: str, max_tokens: int,
+             tokenizer_name: str = None, verbose: bool = False) -> list:
+    """主推理循环。
+
+    Args:
+        model_dir: 编译产物目录路径
+        prompt: 输入提示文本
+        max_tokens: 最大生成 token 数
+        tokenizer_name: HuggingFace tokenizer 名称 (可选)
+        verbose: 是否打印详细信息
+
+    Returns:
+        生成的 token ID 列表
+    """
+    # 1. 加载
+    print(f"[inference] 加载编译产物: {model_dir}")
+    model = load_compiled_model(Path(model_dir))
+    meta = model["meta"]
+
+    hidden_dim = meta["hidden_dim"]
+    vocab_size = meta["vocab_size"]
+    num_pllus = 8 if meta["model_name"] == "tiny" else 64
+
+    print(f"[inference] 模型: {meta['model_name']}, "
+          f"hidden={hidden_dim}, layers={meta['num_layers']}, "
+          f"vocab={vocab_size}, PLLUs={num_pllus}")
+    print(f"[inference] 微程序: {len(model['instructions'])} 条指令")
+
+    if verbose:
+        dump_program(model["instructions"])
+
+    # 2. Tokenizer
+    tokenizer = None
+    if tokenizer_name:
+        try:
+            from transformers import AutoTokenizer
+            tokenizer = AutoTokenizer.from_pretrained(tokenizer_name)
+            prompt_tokens = tokenizer.encode(prompt)
+        except ImportError:
+            print("[inference] transformers 未安装, 使用字符编码", file=sys.stderr)
+            prompt_tokens = [ord(c) % vocab_size for c in prompt]
+    else:
+        # 简单字符编码 (tiny model)
+        prompt_tokens = [ord(c) % vocab_size for c in prompt]
+
+    print(f"[inference] 提示: '{prompt}' -> tokens: {prompt_tokens}")
+
+    # 3. 初始化 Tile
+    print(f"[inference] 初始化仿真器 ({num_pllus} PLLUs, {meta['num_layers']} 层)...")
+    tile = setup_tile(model)
+
+    # 4. Dry run: 验证微程序正常执行
+    print("[inference] 试运行 (验证微程序执行)...")
+    dry_cycles, dry_halted = dry_run(tile, model)
+    print(f"[inference]   试运行: {dry_cycles} cycles, "
+          f"{'OK (HALT)' if dry_halted else 'TIMEOUT (未 HALT)'}")
+
+    if not dry_halted:
+        # 分析为什么没有 HALT
+        for i, pllu in enumerate(tile.pllus[:4]):
+            pc = pllu.sequencer.pc
+            stall = pllu.sequencer.stall_reason
+            halted = pllu.sequencer.halted
+            print(f"[inference]   PLLU[{i}]: pc={pc}, halted={halted}, "
+                  f"stall={stall}", file=sys.stderr)
+        print("[inference]   继续推理 (可能产出无意义结果)...", file=sys.stderr)
+
+    # 5. 重新初始化 Tile (dry run 已修改状态)
+    tile = setup_tile(model)
+
+    # 6. Token 循环
+    print("\n[inference] 开始推理:")
+    generated_tokens = []
+    next_token = None
+
+    total_prefill_cycles = 0
+    total_decode_cycles = 0
+
+    for pos in range(len(prompt_tokens) + max_tokens):
+        if pos < len(prompt_tokens):
+            current_token = prompt_tokens[pos]
+            phase = "prefill"
+        else:
+            if next_token is None:
+                break
+            current_token = next_token
+            phase = "decode"
+
+        # Embedding 查表
+        embedding = model["embed"][current_token].astype(np.float16)
+
+        # 运行一个 token
+        hidden, cycles, elapsed = run_single_token(tile, model, embedding, pos)
+
+        # 统计
+        if phase == "prefill":
+            total_prefill_cycles += cycles
+        else:
+            total_decode_cycles += cycles
+
+        # LM Head (numpy matmul)
+        logits = hidden.astype(np.float32) @ model["lm_head"].astype(np.float32).T
+        next_token = int(np.argmax(logits))
+
+        # 输出
+        if phase == "decode":
+            generated_tokens.append(next_token)
+            if tokenizer:
+                text = tokenizer.decode([next_token])
+            else:
+                text = chr(next_token) if 32 <= next_token < 128 else f"[{next_token}]"
+            print(text, end="", flush=True)
+
+            # EOS 检测
+            if tokenizer and next_token == getattr(tokenizer, "eos_token_id", None):
+                break
+
+        if verbose or (pos < len(prompt_tokens)):
+            sys.stderr.flush()
+            sys.stdout.flush()
+            print(f"  [{phase}] pos={pos} token={current_token} "
+                  f"cycles={cycles} time={elapsed:.2f}s "
+                  f"next={next_token}",
+                  file=sys.stderr, flush=True)
+
+    # 7. 总结
+    print(f"\n\n[inference] 生成 {len(generated_tokens)} tokens")
+    print(f"[inference] Prefill: {total_prefill_cycles} cycles "
+          f"({len(prompt_tokens)} tokens)")
+    if generated_tokens:
+        avg_decode = total_decode_cycles / len(generated_tokens)
+        print(f"[inference] Decode: {total_decode_cycles} cycles "
+              f"({len(generated_tokens)} tokens, avg={avg_decode:.0f} cycles/token)")
+
+    return generated_tokens
+
+
+# ============================================================
+# CLI
+# ============================================================
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="PLLU-T1 推理驱动: 在仿真器中执行 token-by-token 推理",
+    )
+    parser.add_argument(
+        "--model-dir", required=True, type=Path,
+        help="编译产物目录 (含 model.pllu, weights.bin, embed.npy 等)",
+    )
+    parser.add_argument(
+        "--tokenizer", default=None,
+        help="HuggingFace tokenizer 名称 (可选, 不指定则用字符编码)",
+    )
+    parser.add_argument(
+        "--prompt", default="hello",
+        help="输入提示文本 (默认: hello)",
+    )
+    parser.add_argument(
+        "--max-tokens", type=int, default=5,
+        help="最大生成 token 数 (默认: 5)",
+    )
+    parser.add_argument(
+        "--verbose", "-v", action="store_true",
+        help="打印详细信息 (微程序反汇编等)",
+    )
+    args = parser.parse_args()
+
+    generate(
+        model_dir=str(args.model_dir),
+        prompt=args.prompt,
+        max_tokens=args.max_tokens,
+        tokenizer_name=args.tokenizer,
+        verbose=args.verbose,
+    )
+
+
+if __name__ == "__main__":
+    main()
