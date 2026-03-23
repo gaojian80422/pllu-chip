@@ -313,6 +313,14 @@ def compile_hf(model_id: str, output_dir: Path) -> None:
     num_layers = config.num_hidden_layers
     vocab_size = config.vocab_size
     max_seq_len = getattr(config, "max_position_embeddings", 2048)
+    # 限制 max_seq_len 以适应 L2 RoPE 区域 (512KB = 262144B)
+    # RoPE 表大小 = 2 * max_seq_len * rope_dim * 2B
+    rope_dim = hidden_size // safe_heads
+    max_rope_bytes = 512 * 1024  # L2 RoPE 区域 512KB
+    max_seq_for_l2 = max_rope_bytes // (2 * rope_dim * 2)
+    if max_seq_len > max_seq_for_l2:
+        print(f"[compile] 限制 max_seq_len: {max_seq_len} → {max_seq_for_l2} (L2 RoPE 区域 512KB)")
+        max_seq_len = max_seq_for_l2
     model_type = getattr(config, "model_type", "unknown")
 
     header = CompilerHeader(
