@@ -556,3 +556,51 @@ def verify_pllu_low_ir(low_ir: str, target: str = "asic") -> VerifyResult:
     passed = not any(issue.level == "error" for issue in issues)
 
     return VerifyResult(passed=passed, issues=issues)
+
+
+def verify_module(module, target: str = "asic") -> VerifyResult:
+    """对 MLIR Module 执行静态验证（Module 版）
+
+    与 verify_pllu_low_ir 功能相同，但直接从 MLIR Module 读取 op 属性，
+    无需正则解析。所有 _check_* 函数原样复用。
+    """
+    from mlir.ir import IntegerAttr
+    from pllu_compiler.backend.isa_encoder import _OP_FIELDS
+
+    # 构造与 _parse_ops 相同格式的 ops 列表
+    ops = []
+    idx = 0
+    for func_op in module.body.operations:
+        for op in func_op.regions[0].blocks[0].operations:
+            op_name = str(op.name)
+            if not op_name.startswith("pllu_low."):
+                continue
+            # 按 _OP_FIELDS 定义的顺序构造位置参数列表
+            fields = _OP_FIELDS.get(op_name, [])
+            args = []
+            for field in fields:
+                try:
+                    args.append(IntegerAttr(op.attributes[field]).value)
+                except (KeyError, IndexError):
+                    args.append(0)
+            ops.append((op_name, args, idx))
+            idx += 1
+
+    issues: list[VerifyIssue] = []
+
+    _check_v1_iram(ops, target, issues)
+    _check_v2_registers(ops, issues)
+    _check_v3_loop_nesting(ops, issues)
+    _check_v4_barrier_reachability(ops, issues)
+    _check_v5_dma_pairing(ops, issues)
+    _check_v6_imm_range(ops, issues)
+    _check_v7_branch_range(ops, issues)
+
+    _check_w1_fp16_overflow(ops, issues)
+    _check_w2_scatter(ops, issues)
+    _check_w3_argmax_dst(ops, issues)
+    _check_w4_near_limit(ops, issues)
+    _check_w5_no_halt(ops, issues)
+
+    passed = not any(issue.level == "error" for issue in issues)
+    return VerifyResult(passed=passed, issues=issues)

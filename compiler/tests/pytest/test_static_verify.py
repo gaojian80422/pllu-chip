@@ -629,3 +629,64 @@ class TestStaticVerify:
         v1_asic = [i for i in result_asic.issues if i.code == "V1"]
         assert len(v1_default) == 0, "默认 asic，129 条应通过"
         assert len(v1_asic) == 0, "显式 asic，129 条应通过"
+
+
+class TestVerifyModule:
+    """verify_module 的 Module 接口测试"""
+
+    def _parse(self, ir_text):
+        from mlir.ir import Context, Module
+        ctx = Context()
+        ctx.allow_unregistered_dialects = True
+        return Module.parse(ir_text, ctx)
+
+    def test_valid_program(self):
+        from pllu_compiler.passes.static_verify import verify_module
+        mod = self._parse('''
+            func.func @t() {
+                "pllu_low.load_imm"() {dst = 3 : i32, imm = 10 : i32} : () -> ()
+                "pllu_low.halt"() : () -> ()
+                return
+            }
+        ''')
+        result = verify_module(mod)
+        assert result.passed
+
+    def test_no_halt_warning(self):
+        """W5: 无 HALT 指令应产生 warning"""
+        from pllu_compiler.passes.static_verify import verify_module
+        mod = self._parse('''
+            func.func @t() {
+                "pllu_low.nop"() : () -> ()
+                return
+            }
+        ''')
+        result = verify_module(mod)
+        assert result.passed  # warning 不影响 passed
+        w5_issues = [i for i in result.issues if i.code == "W5"]
+        assert len(w5_issues) == 1
+
+    def test_matches_text_version(self):
+        """Module 版本结果与文本版本一致"""
+        from pllu_compiler.passes.static_verify import verify_pllu_low_ir, verify_module
+        from pllu_compiler.backend.ir_format import simple_ir_to_module
+        from mlir.ir import Context
+
+        ir = '''func.func @t() {
+            pllu_low.load_imm 3, 10
+            pllu_low.load_imm 4, 20
+            pllu_low.add_r 5, 3, 4
+            pllu_low.halt
+            return
+        }'''
+        text_result = verify_pllu_low_ir(ir)
+        ctx = Context()
+        ctx.allow_unregistered_dialects = True
+        mod = simple_ir_to_module(ctx, ir)
+        mod_result = verify_module(mod)
+
+        assert text_result.passed == mod_result.passed
+        assert len(text_result.issues) == len(mod_result.issues)
+        for t_issue, m_issue in zip(text_result.issues, mod_result.issues):
+            assert t_issue.code == m_issue.code
+            assert t_issue.level == m_issue.level
