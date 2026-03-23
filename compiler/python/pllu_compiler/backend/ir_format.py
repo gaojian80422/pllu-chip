@@ -213,6 +213,9 @@ def simple_ir_to_module(ctx, ir_text):
     '"pllu_low.<op>"() {field1 = val1 : i32, ...} : () -> ()'
     然后用 Module.parse 解析。
 
+    支持单行多 op 格式（如 'pllu_low.nop pllu_low.halt return'），
+    通过在 pllu_low. 边界处拆分为独立行。
+
     Args:
         ctx: MLIR Context（需 allow_unregistered_dialects = True）
         ir_text: 简单格式 IR 文本
@@ -223,8 +226,11 @@ def simple_ir_to_module(ctx, ir_text):
     lines = ir_text.splitlines()
     output = []
     for line in lines:
-        converted = _simple_line_to_generic(line)
-        output.append(converted)
+        # 拆分单行多 op（如 "{ pllu_low.nop pllu_low.halt return }"）
+        expanded = _expand_inline_ops(line)
+        for sub_line in expanded:
+            converted = _simple_line_to_generic(sub_line)
+            output.append(converted)
     generic_ir = "\n".join(output)
     with ctx:
         return Module.parse(generic_ir, ctx)
@@ -264,6 +270,75 @@ def module_to_simple_ir(module):
                 lines.append("    return")
         lines.append("}")
     return "\n".join(lines)
+
+
+def _expand_inline_ops(line):
+    """将包含多个 pllu_low op 的单行拆分为多行
+
+    处理格式如: 'func.func @test() { pllu_low.nop pllu_low.halt return }'
+    拆分为:
+      'func.func @test() {'
+      '    pllu_low.nop'
+      '    pllu_low.halt'
+      '    return'
+      '}'
+
+    若行中不含多个 pllu_low op 则直接返回原行。
+    """
+    # 去掉注释
+    code_part = re.sub(r'//.*$', '', line).rstrip()
+    stripped = code_part.strip()
+
+    # 检测是否包含多个 pllu_low. 且在同一行内（有 { 或 return 等结构特征）
+    pllu_count = len(re.findall(r'pllu_low\.', stripped))
+    if pllu_count <= 1 and 'pllu_low.' not in stripped:
+        return [line]
+
+    # 处理 "func.func @name() { pllu_low.a pllu_low.b return }" 格式
+    # 按 { 和 } 以及 pllu_low. 边界拆分
+    func_m = re.match(r'^(.*?func\.func\s+@\w+\s*\(\s*\)\s*\{)\s*(.*?)\s*(\})\s*$', stripped)
+    if func_m:
+        header = func_m.group(1)
+        body = func_m.group(2)
+        footer = func_m.group(3)
+
+        result = [header]
+        # 拆分 body 中的 ops
+        tokens = re.split(r'(?=pllu_low\.)', body)
+        for tok in tokens:
+            tok = tok.strip()
+            if not tok:
+                continue
+            if tok == 'return':
+                result.append('    return')
+            elif tok.endswith('return'):
+                # "pllu_low.halt return" 格式
+                parts = tok.rsplit('return', 1)
+                op_part = parts[0].strip()
+                if op_part:
+                    result.append(f'    {op_part}')
+                result.append('    return')
+            else:
+                result.append(f'    {tok}')
+        # 如果 body 中包含 "return" 但不在最后一个 token
+        if 'return' not in body:
+            result.append('    return')
+        result.append(footer)
+        return result
+
+    # 如果不匹配 func 格式但有多个 pllu_low ops，按边界拆分
+    if pllu_count > 1:
+        indent_m = re.match(r'^(\s*)', line)
+        indent = indent_m.group(1) if indent_m else '    '
+        tokens = re.split(r'(?=pllu_low\.)', stripped)
+        result = []
+        for tok in tokens:
+            tok = tok.strip()
+            if tok:
+                result.append(f'{indent}{tok}')
+        return result if result else [line]
+
+    return [line]
 
 
 def _simple_line_to_generic(line):

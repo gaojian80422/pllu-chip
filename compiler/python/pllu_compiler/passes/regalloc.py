@@ -25,7 +25,6 @@ PLLU-T1 寄存器约定（来源: hardware_spec.md §关键设计约束 #16）�
   C5: LOOP_END 后紧跟寄存器写指令，产生单写端口竞争警告
 """
 
-import re
 import dataclasses
 from typing import Optional
 
@@ -133,76 +132,6 @@ _OP_FIELDS = {
     "pllu_low.vec_op":       ["dst", "src1", "src2", "imm"],
     "pllu_low.dma_req_2d":   ["dst", "src1", "src2", "imm"],
 }
-
-
-# ============================================================
-# IR 解析工具（与 peephole.py 方式一致）
-# ============================================================
-
-def _parse_inst_line(line: str) -> Optional[dict]:
-    """解析单行 pllu_low 指令，返回结构化字典或 None。
-
-    返回格式：
-      {
-        "op":       str,        # 完整 op 名 "pllu_low.xxx"
-        "mnemonic": str,        # 助记符 "xxx"
-        "args":     list[int],  # 解析出的整数参数列表
-        "raw":      str,        # 原始行
-      }
-    非 pllu_low 行（return, func 声明, 空行, 注释）返回 None。
-    """
-    # 剥离行内注释
-    clean = re.sub(r'//.*$', '', line).strip()
-    if not clean or not clean.startswith('pllu_low.'):
-        return None
-
-    m = re.match(r'^(pllu_low\.(\w+))\s*(.*?)\s*$', clean)
-    if not m:
-        return None
-
-    op = m.group(1)
-    mnemonic = m.group(2)
-    args_str = m.group(3).strip()
-
-    args = []
-    if args_str:
-        for tok in re.split(r'[\s,]+', args_str):
-            tok = tok.strip()
-            if tok:
-                try:
-                    args.append(int(tok))
-                except ValueError:
-                    # 字符串属性（如 "add"），忽略
-                    pass
-
-    return {"op": op, "mnemonic": mnemonic, "args": args, "raw": line.strip()}
-
-
-def _extract_instructions(low_ir: str) -> list[dict]:
-    """从 PlluLow IR 文本按行顺序提取所有指令。
-
-    支持单行多 op 格式（用 pllu_low. 为分隔符拆分）。
-    返回指令字典列表，每条含 idx（0-based 行号）字段。
-    """
-    instructions = []
-    idx = 0
-    for raw_line in low_ir.splitlines():
-        # 去注释后按 pllu_low. 边界拆分（支持单行多指令格式）
-        clean = re.sub(r'//.*$', '', raw_line).strip()
-        if not clean:
-            continue
-        tokens = re.split(r'(?=pllu_low\.)', clean)
-        for tok in tokens:
-            tok = tok.strip()
-            if not tok:
-                continue
-            inst = _parse_inst_line(tok)
-            if inst is not None:
-                inst["idx"] = idx
-                instructions.append(inst)
-                idx += 1
-
-    return instructions
 
 
 def _get_reg_fields(inst: dict) -> tuple[Optional[int], list[int]]:
@@ -424,90 +353,15 @@ def _check_constraints(instructions: list[dict], liveness: dict) -> list[str]:
 # ============================================================
 
 def allocate_registers(low_ir: str) -> tuple[str, RegAllocReport]:
-    """对 PlluLow IR 执行寄存器分配分析。
-
-    Phase 4 策略：分析 + 验证，不自动插入 spill 代码。
-
-    Args:
-        low_ir: PlluLow IR 文本（func.func @name() { ... } 包装格式）
-
-    Returns:
-        (new_ir, report)
-          new_ir:   与输入相同的 IR（Phase 4 不修改 IR，仅做分析）
-          report:   RegAllocReport 包含活跃性分析与约束检查结果
-
-    活跃性分析方法：线性扫描
-      - 正向扫描所有指令，记录每个寄存器的定义点和使用点
-      - 活跃区间 = [first_def, last_use]（闭区间，指令序号）
-      - 峰值压力 = 最大时刻同时活跃的 R3–R12 数量
-
-    溢出判断：峰值 > 10 时标记 spill 候选（活跃区间最长者）
-      Phase 4 只记录 spill_count=候选数，不插入实际 spill 代码
-    """
-    # 步骤 1：解析 IR，提取指令序列
-    instructions = _extract_instructions(low_ir)
-    total = len(instructions)
-
-    if total == 0:
-        return low_ir, RegAllocReport(
-            total_instructions=0,
-            registers_used=set(),
-            peak_live_registers=0,
-            spill_count=0,
-            issues=[],
-        )
-
-    # 步骤 2：活跃性分析
-    liveness = _compute_liveness(instructions)
-
-    # 步骤 3：统计使用的通用寄存器集合
-    regs_used: set[int] = set()
-    for reg in liveness:
-        if _GP_REG_MIN <= reg <= _GP_REG_MAX:
-            regs_used.add(reg)
-
-    # 步骤 4：计算峰值寄存器压力
-    peak = _compute_peak_pressure(instructions, liveness)
-
-    # 步骤 5：溢出分析（Phase 4 只报告不修复）
-    spill_count = 0
-    spill_issues = []
-    if peak > 10:
-        # 找活跃区间最长的通用寄存器作为溢出候选
-        gp_liveness = [
-            (reg, info)
-            for reg, info in liveness.items()
-            if _GP_REG_MIN <= reg <= _GP_REG_MAX
-        ]
-        # 按活跃区间长度降序排列
-        gp_liveness.sort(
-            key=lambda x: x[1]["last_use"] - x[1]["first_def"],
-            reverse=True
-        )
-        overflow = peak - 10
-        spill_count = overflow
-        candidates = [f"R{reg}" for reg, _ in gp_liveness[:overflow]]
-        spill_issues.append(
-            f"[SPILL] 峰值寄存器压力 {peak} > 10，需溢出 {overflow} 个寄存器；"
-            f"候选（活跃区间最长）: {', '.join(candidates)}"
-        )
-
-    # 步骤 6：约束检查
-    constraint_issues = _check_constraints(instructions, liveness)
-
-    # 合并所有问题
-    all_issues = constraint_issues + spill_issues
-
-    report = RegAllocReport(
-        total_instructions=total,
-        registers_used=regs_used,
-        peak_live_registers=peak,
-        spill_count=spill_count,
-        issues=all_issues,
-    )
-
-    # Phase 4：不修改 IR，原样返回
-    return low_ir, report
+    """对 PlluLow IR 执行寄存器分配分析（文本接口，内部调用 Module 版）"""
+    from mlir.ir import Context
+    from pllu import register_pllu_dialects
+    from pllu_compiler.backend.ir_format import simple_ir_to_module
+    ctx = Context()
+    register_pllu_dialects(ctx)
+    module = simple_ir_to_module(ctx, low_ir)
+    report = allocate_registers_module(module)
+    return low_ir, report  # 不修改 IR，原样返回
 
 
 def allocate_registers_module(module) -> RegAllocReport:

@@ -11,7 +11,6 @@
 参考: hardware_spec.md §5.7b (PlluLow 指令编码), §4.5 (IRAM 约束)
 """
 
-import re
 import dataclasses
 from typing import Optional
 
@@ -120,49 +119,6 @@ _SCATTER_OP_CODE = 9
 # argmax=2, argmin 在 hardware_spec 中映射 reduce_op imm[2:0]=2（复用）
 # 此处仅检查 argmax（argmin 若存在另有编码）
 _REDUCE_ARGMAX_CODE = 2
-
-
-# ============================================================
-# IR 文本解析
-# ============================================================
-
-def _parse_ops(ir_text: str) -> list[tuple[str, list[int], int]]:
-    """从 PlluLow IR 文本解析所有 pllu_low.* op
-
-    返回：[(op_name, [arg0, arg1, ...], line_no), ...]
-      - op_name: 形如 "pllu_low.halt"
-      - args: 所有整数参数（顺序即 IR 文本顺序）
-      - line_no: 源行号（从 1 开始，用于报错定位）
-
-    解析策略与 isa_encoder 一致：
-      - 支持每行多个 op（用 pllu_low. 前缀分割）
-      - 忽略行内注释（// ...）
-      - 忽略非 pllu_low. 前缀的行（func.func / return 等）
-    """
-    results = []
-    for raw_lineno, raw_line in enumerate(ir_text.splitlines(), start=1):
-        # 去掉行内注释
-        line = re.sub(r'//.*$', '', raw_line).strip()
-        if not line:
-            continue
-        # 将一行中连续的多个 pllu_low. op 拆分
-        tokens = re.split(r'(?=pllu_low\.)', line)
-        for tok in tokens:
-            tok = tok.strip()
-            if not tok.startswith("pllu_low."):
-                continue
-            m = re.match(r'^(pllu_low\.\w+)\s*(.*?)\s*$', tok)
-            if not m:
-                continue
-            op_name = m.group(1)
-            args_str = m.group(2).strip()
-            args = []
-            if args_str:
-                # 用正则提取所有整数（含负号），忽略非数字字符（如 return、}）
-                for m_num in re.finditer(r'-?\d+', args_str):
-                    args.append(int(m_num.group()))
-            results.append((op_name, args, raw_lineno))
-    return results
 
 
 # ============================================================
@@ -504,58 +460,14 @@ def _check_w5_no_halt(ops: list, issues: list):
 # ============================================================
 
 def verify_pllu_low_ir(low_ir: str, target: str = "asic") -> VerifyResult:
-    """对 PlluLow IR 文本执行静态验证
-
-    Args:
-        low_ir:  包含 pllu_low.* 指令的 MLIR 文本（PlluLow 方言）
-        target:  目标平台，"asic"（默认）或 "fpga"
-
-    Returns:
-        VerifyResult:
-          - passed: 无 error 级别问题则为 True（warning 不影响）
-          - issues: 所有发现的问题列表（V1-V7 error，W1-W5 warning）
-
-    检查项（7 项 error）：
-      V1  IRAM 容量      asic ≤ 256，fpga ≤ 128
-      V2  寄存器活跃集   峰值 ≤ 10 通用寄存器（R3-R12）
-      V3  循环嵌套       ≤ 3 级
-      V4  Barrier 可达性 barrier 前不能有可能跳过它的 branch_if
-      V5  DMA 配对       dma_req_2d 前一条必须是 dma_req
-      V6  立即数范围     14-bit 有符号 [-8192, 8191]
-      V7  分支范围       PC+imm 在 [0, total_ops)
-
-    警告项（5 项 warning）：
-      W1  FP16 累加溢出风险（mac_config 精度=2 且 mac_start k>16）
-      W2  SCATTER 指令存在（可能有重复索引未定义行为）
-      W3  ARGMAX/ARGMIN dst > 11（dst+1 会冲突循环寄存器）
-      W4  指令数 > 230（接近 IRAM 上限）
-      W5  无 HALT 指令
-    """
-    # 步骤 1：解析所有 pllu_low.* op
-    ops = _parse_ops(low_ir)
-
-    issues: list[VerifyIssue] = []
-
-    # 步骤 2：执行 7 项 error 检查
-    _check_v1_iram(ops, target, issues)
-    _check_v2_registers(ops, issues)
-    _check_v3_loop_nesting(ops, issues)
-    _check_v4_barrier_reachability(ops, issues)
-    _check_v5_dma_pairing(ops, issues)
-    _check_v6_imm_range(ops, issues)
-    _check_v7_branch_range(ops, issues)
-
-    # 步骤 3：执行 5 项 warning 检查
-    _check_w1_fp16_overflow(ops, issues)
-    _check_w2_scatter(ops, issues)
-    _check_w3_argmax_dst(ops, issues)
-    _check_w4_near_limit(ops, issues)
-    _check_w5_no_halt(ops, issues)
-
-    # 步骤 4：判断是否通过（无 error 则通过）
-    passed = not any(issue.level == "error" for issue in issues)
-
-    return VerifyResult(passed=passed, issues=issues)
+    """对 PlluLow IR 文本执行静态验证（文本接口，内部调用 Module 版）"""
+    from mlir.ir import Context
+    from pllu import register_pllu_dialects
+    from pllu_compiler.backend.ir_format import simple_ir_to_module
+    ctx = Context()
+    register_pllu_dialects(ctx)
+    module = simple_ir_to_module(ctx, low_ir)
+    return verify_module(module, target)
 
 
 def verify_module(module, target: str = "asic") -> VerifyResult:
