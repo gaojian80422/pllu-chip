@@ -45,7 +45,7 @@ module {
         assert "1, 64, 64" in result_ir
 
     def test_unrecognized_op_raises(self):
-        """未知 op 应报错"""
+        """未知 op 应报错（使用 math.log 作为不支持的 body op）"""
         from pllu_compiler.passes.linalg_to_pllu_high import (
             linalg_to_pllu_high, UnmatchedLinalgOpsError,
         )
@@ -54,18 +54,18 @@ module {
 
         linalg_ir = """\
 module {
-  func.func @main(%arg0: tensor<1x8xf16>) -> tensor<1x8xf16> {
-    %init = tensor.empty() : tensor<1x8xf16>
+  func.func @main(%arg0: tensor<1x8xf32>) -> tensor<1x8xf32> {
+    %init = tensor.empty() : tensor<1x8xf32>
     %0 = linalg.generic {
       indexing_maps = [affine_map<(d0, d1) -> (d0, d1)>,
                        affine_map<(d0, d1) -> (d0, d1)>],
       iterator_types = ["parallel", "parallel"]
-    } ins(%arg0 : tensor<1x8xf16>) outs(%init : tensor<1x8xf16>) {
-    ^bb0(%a: f16, %out: f16):
-      %neg = arith.negf %a : f16
-      linalg.yield %neg : f16
-    } -> tensor<1x8xf16>
-    return %0 : tensor<1x8xf16>
+    } ins(%arg0 : tensor<1x8xf32>) outs(%init : tensor<1x8xf32>) {
+    ^bb0(%a: f32, %out: f32):
+      %r = math.log %a : f32
+      linalg.yield %r : f32
+    } -> tensor<1x8xf32>
+    return %0 : tensor<1x8xf32>
   }
 }
 """
@@ -1246,3 +1246,204 @@ class TestTorchMlirIntegration:
             result_ir = module_to_simple_high_ir(result)
 
         assert "pllu_high.rope" in result_ir
+
+
+class TestPrecisionCastPassthrough:
+    """精度转换（truncf/extf）应被静默跳过，不生成 PlluHigh op。"""
+
+    def test_truncf_passthrough(self):
+        """arith.truncf (f32→f16) 应被跳过"""
+        ir = _run_pass("""\
+module {
+  func.func @main(%arg0: tensor<1x8xf32>) -> tensor<1x8xf16> {
+    %init = tensor.empty() : tensor<1x8xf16>
+    %0 = linalg.generic {
+      indexing_maps = [affine_map<(d0, d1) -> (d0, d1)>,
+                       affine_map<(d0, d1) -> (d0, d1)>],
+      iterator_types = ["parallel", "parallel"]
+    } ins(%arg0 : tensor<1x8xf32>) outs(%init : tensor<1x8xf16>) {
+    ^bb0(%a: f32, %out: f16):
+      %r = arith.truncf %a : f32 to f16
+      linalg.yield %r : f16
+    } -> tensor<1x8xf16>
+    return %0 : tensor<1x8xf16>
+  }
+}
+""")
+        # truncf 被跳过，只应有 halt
+        assert "pllu_high.halt" in ir
+        assert "pllu_high.gemm" not in ir
+        assert "pllu_high.elementwise" not in ir
+
+    def test_extf_passthrough(self):
+        """arith.extf (f16→f32) 应被跳过"""
+        ir = _run_pass("""\
+module {
+  func.func @main(%arg0: tensor<1x8xf16>) -> tensor<1x8xf32> {
+    %init = tensor.empty() : tensor<1x8xf32>
+    %0 = linalg.generic {
+      indexing_maps = [affine_map<(d0, d1) -> (d0, d1)>,
+                       affine_map<(d0, d1) -> (d0, d1)>],
+      iterator_types = ["parallel", "parallel"]
+    } ins(%arg0 : tensor<1x8xf16>) outs(%init : tensor<1x8xf32>) {
+    ^bb0(%a: f16, %out: f32):
+      %r = arith.extf %a : f16 to f32
+      linalg.yield %r : f32
+    } -> tensor<1x8xf32>
+    return %0 : tensor<1x8xf32>
+  }
+}
+""")
+        assert "pllu_high.halt" in ir
+        assert "pllu_high.gemm" not in ir
+        assert "pllu_high.elementwise" not in ir
+
+    def test_truncf_between_matmuls(self):
+        """matmul + truncf + matmul → 两个 gemm，truncf 被跳过"""
+        ir = _run_pass("""\
+module {
+  func.func @main(%arg0: tensor<1x8xf32>, %w1: tensor<8x8xf16>,
+                   %w2: tensor<8x8xf16>) -> tensor<1x8xf16> {
+    %init0 = tensor.empty() : tensor<1x8xf32>
+    %m1 = linalg.matmul ins(%arg0, %w1 : tensor<1x8xf32>, tensor<8x8xf16>)
+                         outs(%init0 : tensor<1x8xf32>) -> tensor<1x8xf32>
+    %init_cast = tensor.empty() : tensor<1x8xf16>
+    %cast = linalg.generic {
+      indexing_maps = [affine_map<(d0, d1) -> (d0, d1)>,
+                       affine_map<(d0, d1) -> (d0, d1)>],
+      iterator_types = ["parallel", "parallel"]
+    } ins(%m1 : tensor<1x8xf32>) outs(%init_cast : tensor<1x8xf16>) {
+    ^bb0(%a: f32, %out: f16):
+      %r = arith.truncf %a : f32 to f16
+      linalg.yield %r : f16
+    } -> tensor<1x8xf16>
+    %init1 = tensor.empty() : tensor<1x8xf16>
+    %m2 = linalg.matmul ins(%cast, %w2 : tensor<1x8xf16>, tensor<8x8xf16>)
+                         outs(%init1 : tensor<1x8xf16>) -> tensor<1x8xf16>
+    return %m2 : tensor<1x8xf16>
+  }
+}
+""")
+        assert ir.count("pllu_high.gemm") == 2
+
+
+class TestPrecomputePassthrough:
+    """主机预计算 op（cos/sin/fpowi）应被跳过。"""
+
+    def test_cos_passthrough(self):
+        """math.cos 应被跳过（RoPE 预计算）"""
+        ir = _run_pass("""\
+module {
+  func.func @main(%arg0: tensor<1x64xf32>) -> tensor<1x64xf32> {
+    %init = tensor.empty() : tensor<1x64xf32>
+    %0 = linalg.generic {
+      indexing_maps = [affine_map<(d0, d1) -> (d0, d1)>,
+                       affine_map<(d0, d1) -> (d0, d1)>],
+      iterator_types = ["parallel", "parallel"]
+    } ins(%arg0 : tensor<1x64xf32>) outs(%init : tensor<1x64xf32>) {
+    ^bb0(%a: f32, %out: f32):
+      %r = math.cos %a : f32
+      linalg.yield %r : f32
+    } -> tensor<1x64xf32>
+    return %0 : tensor<1x64xf32>
+  }
+}
+""")
+        assert "pllu_high.halt" in ir
+        assert "pllu_high.elementwise" not in ir
+
+    def test_sin_passthrough(self):
+        """math.sin 应被跳过（RoPE 预计算）"""
+        ir = _run_pass("""\
+module {
+  func.func @main(%arg0: tensor<1x64xf32>) -> tensor<1x64xf32> {
+    %init = tensor.empty() : tensor<1x64xf32>
+    %0 = linalg.generic {
+      indexing_maps = [affine_map<(d0, d1) -> (d0, d1)>,
+                       affine_map<(d0, d1) -> (d0, d1)>],
+      iterator_types = ["parallel", "parallel"]
+    } ins(%arg0 : tensor<1x64xf32>) outs(%init : tensor<1x64xf32>) {
+    ^bb0(%a: f32, %out: f32):
+      %r = math.sin %a : f32
+      linalg.yield %r : f32
+    } -> tensor<1x64xf32>
+    return %0 : tensor<1x64xf32>
+  }
+}
+""")
+        assert "pllu_high.halt" in ir
+        assert "pllu_high.elementwise" not in ir
+
+    def test_fpowi_passthrough(self):
+        """math.fpowi 应被跳过（RMSNorm x^2 被复合 op 吸收）"""
+        ir = _run_pass("""\
+module {
+  func.func @main(%arg0: tensor<1x8xf32>) -> tensor<1x8xf32> {
+    %init = tensor.empty() : tensor<1x8xf32>
+    %c2 = arith.constant 2 : i64
+    %0 = linalg.generic {
+      indexing_maps = [affine_map<(d0, d1) -> (d0, d1)>,
+                       affine_map<(d0, d1) -> (d0, d1)>],
+      iterator_types = ["parallel", "parallel"]
+    } ins(%arg0 : tensor<1x8xf32>) outs(%init : tensor<1x8xf32>) {
+    ^bb0(%a: f32, %out: f32):
+      %r = math.fpowi %a, %c2 : f32, i64
+      linalg.yield %r : f32
+    } -> tensor<1x8xf32>
+    return %0 : tensor<1x8xf32>
+  }
+}
+""")
+        assert "pllu_high.halt" in ir
+        assert "pllu_high.elementwise" not in ir
+
+
+class TestNegfElementwise:
+    """arith.negf 应匹配为 elementwise neg op。"""
+
+    def test_negf_elementwise(self):
+        """arith.negf → pllu_high.elementwise neg"""
+        ir = _run_pass("""\
+module {
+  func.func @main(%arg0: tensor<1x8xf16>) -> tensor<1x8xf16> {
+    %init = tensor.empty() : tensor<1x8xf16>
+    %0 = linalg.generic {
+      indexing_maps = [affine_map<(d0, d1) -> (d0, d1)>,
+                       affine_map<(d0, d1) -> (d0, d1)>],
+      iterator_types = ["parallel", "parallel"]
+    } ins(%arg0 : tensor<1x8xf16>) outs(%init : tensor<1x8xf16>) {
+    ^bb0(%a: f16, %out: f16):
+      %r = arith.negf %a : f16
+      linalg.yield %r : f16
+    } -> tensor<1x8xf16>
+    return %0 : tensor<1x8xf16>
+  }
+}
+""")
+        assert "pllu_high.elementwise" in ir
+        assert "neg" in ir
+
+    def test_negf_with_matmul(self):
+        """matmul + negf → gemm + elementwise neg"""
+        ir = _run_pass("""\
+module {
+  func.func @main(%arg0: tensor<1x8xf16>, %w: tensor<8x8xf16>) -> tensor<1x8xf16> {
+    %init0 = tensor.empty() : tensor<1x8xf16>
+    %m = linalg.matmul ins(%arg0, %w : tensor<1x8xf16>, tensor<8x8xf16>)
+                        outs(%init0 : tensor<1x8xf16>) -> tensor<1x8xf16>
+    %init1 = tensor.empty() : tensor<1x8xf16>
+    %neg = linalg.generic {
+      indexing_maps = [affine_map<(d0, d1) -> (d0, d1)>,
+                       affine_map<(d0, d1) -> (d0, d1)>],
+      iterator_types = ["parallel", "parallel"]
+    } ins(%m : tensor<1x8xf16>) outs(%init1 : tensor<1x8xf16>) {
+    ^bb0(%a: f16, %out: f16):
+      %r = arith.negf %a : f16
+      linalg.yield %r : f16
+    } -> tensor<1x8xf16>
+    return %neg : tensor<1x8xf16>
+  }
+}
+""")
+        assert "pllu_high.gemm" in ir
+        assert "pllu_high.elementwise" in ir

@@ -7,9 +7,12 @@
      再回退到单 op pattern（matmul、elementwise）
 
 已实现 pattern:
-  - 单 op: matmul/batch_matmul, elementwise(add/mul/sub), activation(silu)
+  - 单 op: matmul/batch_matmul, elementwise(add/mul/sub/neg), activation(silu)
   - 复合: rms_norm (3-7 op), softmax (3-7 op), silu_2op (sigmoid+mul),
           rope (6-8 op: extract_slice → muls → sub/add → concat)
+  - passthrough（不生成 PlluHigh op）:
+      broadcast（identity body）, precision_cast（truncf/extf）,
+      precompute（cos/sin/fpowi）
 
 torch-mlir 实际输出与手工 IR 的主要差异:
   - linalg.batch_matmul 替代 linalg.matmul（3D tensor）
@@ -21,6 +24,9 @@ torch-mlir 实际输出与手工 IR 的主要差异:
   - SiLU 拆分为 sigmoid(generic) + mul(generic) 两步
   - RoPE 使用 extract_slice + concat
   - broadcast（identity body linalg.generic）用于权重维度扩展
+  - 精度转换: arith.truncf(f32→f16) / arith.extf(f16→f32) 混合精度中间步骤
+  - 预计算: math.cos/sin（RoPE）、math.fpowi（RMSNorm x^2）
+  - 一元 negf: RoPE 旋转中的符号翻转
 """
 
 from mlir import ir
@@ -116,10 +122,13 @@ def _match_matmul(op) -> dict | None:
 
 
 def _match_generic_elementwise(op) -> dict | None:
-    """匹配 linalg.generic 逐元素操作。
+    """匹配 linalg.generic 逐元素操作（二元和一元）。
 
     匹配条件：linalg.generic body 中只有一个 arith op（不算 linalg.yield），
-    且该 arith op 是 addf/mulf/subf 之一。
+    且该 arith op 是已知的逐元素操作。
+
+    支持的二元操作: addf(add), mulf(mul), subf(sub)
+    支持的一元操作: negf(neg) — 用于 RoPE 中的符号翻转
 
     Args:
         op: MLIR Operation
@@ -142,6 +151,7 @@ def _match_generic_elementwise(op) -> dict | None:
             "arith.addf": "add",
             "arith.mulf": "mul",
             "arith.subf": "sub",
+            "arith.negf": "neg",
         }
         if arith_ops[0] in mapping:
             return {"op": mapping[arith_ops[0]]}
@@ -251,6 +261,63 @@ def _match_generic_divf(op) -> bool:
         if str(bop.name) != "linalg.yield"
     ]
     return len(body_ops) == 1 and body_ops[0] == "arith.divf"
+
+
+def _match_generic_precision_cast(op) -> bool:
+    """匹配精度转换 pattern: body 只含 arith.truncf 或 arith.extf。
+
+    torch-mlir 在混合精度计算中插入 f32↔f16 转换。例如：
+    - RMSNorm 内部用 f32 计算后 truncf 回 f16
+    - matmul 输入需要 extf 从 f16 扩展到 f32
+    - attention score softmax 后 truncf 回 f16
+
+    PLLU 硬件原生 FP16，这些精度转换在 PlluHigh 层面无需显式表示，
+    硬件 dequant 管线自动处理精度对齐。
+
+    Args:
+        op: MLIR Operation
+
+    Returns:
+        True 如果匹配精度转换 pattern，否则 False
+    """
+    if str(op.name) != "linalg.generic":
+        return False
+    if len(op.regions) == 0:
+        return False
+    body = op.regions[0].blocks[0]
+    body_ops = [
+        str(bop.name)
+        for bop in body.operations
+        if str(bop.name) != "linalg.yield"
+    ]
+    return len(body_ops) == 1 and body_ops[0] in ("arith.truncf", "arith.extf")
+
+
+def _match_generic_precompute(op) -> bool:
+    """匹配主机预计算 pattern: body 只含 math.cos、math.sin 或 math.fpowi。
+
+    这些操作在 PLLU 芯片上不由硬件执行，而是在编译时或加载时预计算：
+    - math.cos / math.sin: RoPE 位置编码的 cos/sin 值，
+      由编译器预计算后存入 .pllu 文件，加载时 DMA 到 L2（见 hardware_spec 约束 15）
+    - math.fpowi: RMSNorm 中的 x^2 步骤，被 RMSNorm 复合 pattern 语义吸收
+
+    Args:
+        op: MLIR Operation
+
+    Returns:
+        True 如果匹配预计算 pattern，否则 False
+    """
+    if str(op.name) != "linalg.generic":
+        return False
+    if len(op.regions) == 0:
+        return False
+    body = op.regions[0].blocks[0]
+    body_ops = [
+        str(bop.name)
+        for bop in body.operations
+        if str(bop.name) not in ("linalg.yield", "arith.constant")
+    ]
+    return len(body_ops) == 1 and body_ops[0] in ("math.cos", "math.sin", "math.fpowi")
 
 
 # ============================================================
@@ -689,6 +756,16 @@ def linalg_to_pllu_high(linalg_module: ir.Module) -> ir.Module:
 
         # broadcast/identity generic（torch-mlir 权重维度扩展等）
         if _match_generic_broadcast(f["op"]):
+            i += 1  # 跳过，不生成 PlluHigh op
+            continue
+
+        # 精度转换（truncf f32→f16, extf f16→f32）— PLLU 原生 FP16，跳过
+        if _match_generic_precision_cast(f["op"]):
+            i += 1  # 跳过，不生成 PlluHigh op
+            continue
+
+        # 主机预计算（cos/sin/fpowi）— 编译时预计算或被复合 op 语义吸收
+        if _match_generic_precompute(f["op"]):
             i += 1  # 跳过，不生成 PlluHigh op
             continue
 
