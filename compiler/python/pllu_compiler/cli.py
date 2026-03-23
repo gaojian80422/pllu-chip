@@ -8,7 +8,7 @@
 支持的输入格式:
     .gguf  — GGUF 量化模型（Phase 1 骨架实现）
     .onnx  — ONNX 模型（opset 23+，decoder-only Transformer）
-    .pt    — PyTorch 模型（nn.Module，通过 torch.onnx.export 中转）
+    .pt    — PyTorch 模型（nn.Module，通过 torch-mlir 直接路径）
 
 输出:
     model.pllu          — PLLU 微程序 + 权重二进制
@@ -73,8 +73,11 @@ def main() -> None:
     # --- 导入模型 ---
     # 根据文件格式选择不同的导入路径：
     #   .gguf  → GgufImporter（直接返回 CompilerModel，不经过 IR 阶段）
-    #   .onnx  → OnnxImporter → compile_high_ir_to_pllu（经过 PlluHigh IR）
-    #   .pt    → TorchImporter → compile_high_ir_to_pllu（先转 ONNX 再处理）
+    #   .onnx  → OnnxImporter → compile_high_ir_to_pllu（文本 IR 管线）
+    #   .pt    → TorchImporter → compile_high_module_to_pllu（Module 管线，torch-mlir 直接路径）
+
+    _use_ir_pipeline = False      # .onnx 文本 IR 管线
+    _use_module_pipeline = False  # .pt  Module 管线
 
     if input_path.suffix == ".gguf":
         # GGUF 路径：Phase 1 骨架，直接返回 CompilerModel
@@ -84,25 +87,24 @@ def main() -> None:
         except ValueError as e:
             print(f"[错误] 导入 GGUF 失败: {e}", file=sys.stderr)
             sys.exit(1)
-        _use_ir_pipeline = False
 
-    elif input_path.suffix in (".onnx", ".pt"):
-        # ONNX / PyTorch 路径：经过 PlluHigh IR → lowering → ISA 编码
+    elif input_path.suffix == ".onnx":
+        # ONNX 路径：文本 IR 管线
         _use_ir_pipeline = True
         try:
-            if input_path.suffix == ".onnx":
-                from pllu_compiler.frontend.onnx_importer import OnnxImporter
-                importer = OnnxImporter(input_path)
-            else:
-                from pllu_compiler.frontend.torch_importer import TorchImporter as _TI
-                # TorchImporter 用静态方法，先包一层
-                class _OnnxAdapter:
-                    def import_model(self_inner):  # noqa: N805
-                        return _TI.import_model(input_path)
-                importer = _OnnxAdapter()
-
-            _high_ir, _compiler_model_meta = importer.import_model()
+            from pllu_compiler.frontend.onnx_importer import OnnxImporter
+            _high_ir, _compiler_model_meta = OnnxImporter(input_path).import_model()
         except (FileNotFoundError, RuntimeError, ImportError) as e:
+            print(f"[错误] 导入模型失败: {e}", file=sys.stderr)
+            sys.exit(1)
+
+    elif input_path.suffix == ".pt":
+        # PyTorch 路径：Module 管线（torch-mlir 直接路径）
+        _use_module_pipeline = True
+        try:
+            from pllu_compiler.frontend.torch_importer import TorchImporter
+            _high_module, _compiler_model_meta = TorchImporter.import_model(input_path)
+        except (FileNotFoundError, RuntimeError, ImportError, TypeError) as e:
             print(f"[错误] 导入模型失败: {e}", file=sys.stderr)
             sys.exit(1)
 
@@ -126,22 +128,40 @@ def main() -> None:
         pllu_output = output_path
 
     # --- 写出 .pllu ---
+    quant_map = {"w4a4": 0, "w4a8": 1, "fp16": 2}
+    quant_int = quant_map.get(args.quant, 2)
+    model_name = input_path.stem
+
     if _use_ir_pipeline:
-        # ONNX/PT 路径：通过 compile_pipeline 写出
+        # ONNX 路径：文本 IR 管线
         from pllu_compiler.passes.compile_pipeline import compile_high_ir_to_pllu
-        quant_map = {"w4a4": 0, "w4a8": 1, "fp16": 2}
-        quant_type_int = quant_map.get(args.quant, 2)
         try:
             model = compile_high_ir_to_pllu(
                 _high_ir,
                 pllu_output,
-                model_name=input_path.stem,
-                quant_type=quant_type_int,
+                model_name=model_name,
+                quant_type=quant_int,
             )
             print(f"[完成] .pllu 已写出: {pllu_output}")
         except Exception as e:
             print(f"[错误] 编译失败: {e}", file=sys.stderr)
             sys.exit(1)
+
+    elif _use_module_pipeline:
+        # PyTorch 路径：Module 管线（torch-mlir 直接路径）
+        from pllu_compiler.passes.compile_pipeline import compile_high_module_to_pllu
+        try:
+            model = compile_high_module_to_pllu(
+                _high_module,
+                pllu_output,
+                model_name=model_name,
+                quant_type=quant_int,
+            )
+            print(f"[完成] .pllu 已写出: {pllu_output}")
+        except Exception as e:
+            print(f"[错误] 编译失败: {e}", file=sys.stderr)
+            sys.exit(1)
+
     else:
         # GGUF 路径：直接写出（model 已是 CompilerModel）
         from pllu_compiler.backend.pllu_writer import PlluWriter
