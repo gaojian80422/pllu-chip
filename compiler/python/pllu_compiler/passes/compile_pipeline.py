@@ -5,16 +5,18 @@
   → 算子融合（OperatorFusionPass）
   → Prefill/Decode 特化（PrefillDecodeSpecPass）
   → lowering（PlluHigh → PlluLow）
-  → Peephole 优化（冗余消除）
-  → 指令调度（延迟槽 + stall 规避）
-  → 寄存器分配分析
+  → Peephole 优化（冗余消除）          ← shim
+  → 指令调度（延迟槽 + stall 规避）    ← shim
+  → 寄存器分配分析                     ← shim
   → 静态验证（7 项检查 + 5 项警告）
-  → ISA 编码（PlluLow → 32-bit 机器码）
+  → ISA 编码（Module → 32-bit 机器码）
   → .pllu 文件输出
 """
 
 from pathlib import Path
 
+from mlir.ir import Context
+from pllu import register_pllu_dialects
 from pllu_compiler.passes.operator_fusion import fuse_operators
 from pllu_compiler.passes.prefill_decode import specialize_prefill_decode
 from pllu_compiler.passes.lowering import lower_high_to_low
@@ -22,10 +24,43 @@ from pllu_compiler.passes.peephole import peephole_optimize
 from pllu_compiler.passes.inst_scheduling import schedule_instructions
 from pllu_compiler.passes.regalloc import allocate_registers
 from pllu_compiler.passes.static_verify import verify_pllu_low_ir
-from pllu_compiler.backend.isa_encoder import encode_pllu_low_ir
+from pllu_compiler.backend.isa_encoder import encode_module
+from pllu_compiler.backend.ir_format import simple_ir_to_module, module_to_simple_ir
 from pllu_compiler.common.model import CompilerModel, CompilerHeader, CompilerProgram
 from pllu_compiler.backend.pllu_writer import PlluWriter
 
+
+# ============================================================
+# Shim 辅助函数
+# ============================================================
+
+def _make_ctx():
+    """创建允许未注册 dialect 的 MLIR Context"""
+    ctx = Context()
+    register_pllu_dialects(ctx)
+    return ctx
+
+
+def _shim_pass(pass_fn, module, ctx):
+    """将 str→str 旧 Pass 包装为 Module→Module
+
+    Module → simple text → pass_fn → simple text → Module
+    """
+    ir_text = module_to_simple_ir(module)
+    result_text = pass_fn(ir_text)
+    return simple_ir_to_module(ctx, result_text)
+
+
+def _shim_pass_with_report(pass_fn, module, ctx):
+    """将 str→(str, Report) 旧 Pass 包装为 Module→(Module, Report)"""
+    ir_text = module_to_simple_ir(module)
+    result_text, report = pass_fn(ir_text)
+    return simple_ir_to_module(ctx, result_text), report
+
+
+# ============================================================
+# 编译管线入口
+# ============================================================
 
 def compile_high_ir_to_pllu(
     high_ir: str,
@@ -49,48 +84,37 @@ def compile_high_ir_to_pllu(
     """
     output_path = Path(output_path)
 
-    # step1: 算子融合（PlluHigh → PlluHigh，注入融合标记注释）
+    # --- PlluHigh 文本 Pass（保持不变）---
     fused_ir = fuse_operators(high_ir)
-
-    # step2: Prefill/Decode 特化（选择 decode 或 prefill 变体）
-    # 管线默认编译 decode 变体（单 token 推理路径）
     mode = prefill_decode_mode if prefill_decode_mode in ("decode", "prefill") else "decode"
     variants = specialize_prefill_decode(fused_ir, mode=mode)
-    # 取第一个变体（decode 或 prefill）送入 lowering
     specialized_ir = variants.get(mode, fused_ir)
-
-    # step3: PlluHigh → PlluLow
     low_ir = lower_high_to_low(specialized_ir)
 
-    # step4: Peephole 优化（冗余消除 + 常量折叠 + 强度削减）
-    low_ir = peephole_optimize(low_ir)
+    # --- PlluLow Module 流转（shim 模式）---
+    ctx = _make_ctx()
+    module = simple_ir_to_module(ctx, low_ir)
 
-    # step5: 指令调度（延迟槽填充 + stall 规避）
-    low_ir, _sched_report = schedule_instructions(low_ir)
+    module = _shim_pass(peephole_optimize, module, ctx)
+    module, _sched_report = _shim_pass_with_report(schedule_instructions, module, ctx)
+    module, _reg_report = _shim_pass_with_report(allocate_registers, module, ctx)
 
-    # step6: 寄存器分配分析（检查约束，不修改 IR）
-    low_ir, _reg_report = allocate_registers(low_ir)
-
-    # step7: 静态验证（7 项检查 + 5 项警告）
-    verify_result = verify_pllu_low_ir(low_ir)
-    # 警告不阻塞，错误记录但不中断（lowering 生成的 IR 可能有良性违规）
+    # 验证（只读分析，不修改 Module，直接用文本版）
+    verify_ir = module_to_simple_ir(module)
+    verify_result = verify_pllu_low_ir(verify_ir)
     for issue in verify_result.issues:
         if issue.level == "error":
             import sys
             print(f"[verify] {issue.code}: {issue.message}", file=sys.stderr)
 
-    # step8: PlluLow → 32-bit 机器码列表
-    instructions = encode_pllu_low_ir(low_ir)
+    # Module → 机器码
+    instructions = encode_module(module)
 
-    # step3: 封装为 CompilerModel
     model = CompilerModel(
         header=CompilerHeader(model_name=model_name, quant_type=quant_type),
         programs=[CompilerProgram(prog_type=0, instructions=instructions)],
     )
-
-    # step4: 写出 .pllu 文件
     PlluWriter.write(model, output_path)
-
     return model
 
 
@@ -115,16 +139,13 @@ def compile_low_ir_to_pllu(
     """
     output_path = Path(output_path)
 
-    # step1: PlluLow → 32-bit 机器码列表
-    instructions = encode_pllu_low_ir(low_ir)
+    ctx = _make_ctx()
+    module = simple_ir_to_module(ctx, low_ir)
+    instructions = encode_module(module)
 
-    # step2: 封装为 CompilerModel
     model = CompilerModel(
         header=CompilerHeader(model_name=model_name, quant_type=quant_type),
         programs=[CompilerProgram(prog_type=0, instructions=instructions)],
     )
-
-    # step3: 写出 .pllu 文件
     PlluWriter.write(model, output_path)
-
     return model
