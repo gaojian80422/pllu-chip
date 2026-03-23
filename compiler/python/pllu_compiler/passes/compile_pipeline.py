@@ -21,7 +21,7 @@ from pllu_compiler.passes.operator_fusion import fuse_operators
 from pllu_compiler.passes.prefill_decode import specialize_prefill_decode
 from pllu_compiler.passes.lowering import lower_high_to_low
 from pllu_compiler.passes.peephole import peephole_optimize
-from pllu_compiler.passes.inst_scheduling import schedule_instructions
+from pllu_compiler.passes.inst_scheduling import schedule_instructions_module
 from pllu_compiler.passes.regalloc import allocate_registers_module
 from pllu_compiler.passes.static_verify import verify_module
 from pllu_compiler.backend.isa_encoder import encode_module
@@ -96,7 +96,7 @@ def compile_high_ir_to_pllu(
     module = simple_ir_to_module(ctx, low_ir)
 
     module = _shim_pass(peephole_optimize, module, ctx)
-    module, _sched_report = _shim_pass_with_report(schedule_instructions, module, ctx)
+    module, _sched_report = schedule_instructions_module(module)
     _reg_report = allocate_registers_module(module)
 
     # 验证（只读分析，直接用 Module 版）
