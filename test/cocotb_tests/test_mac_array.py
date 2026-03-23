@@ -16,7 +16,9 @@ RTL 端口 (来自 MacArray.v, SpinalHDL 生成):
     io_result_raw    [255:0]    8xINT32 原始累加结果
     io_result_fp16   [127:0]    8xFP16 dequant 结果
 
-FSM: IDLE -> (start) -> COMPUTE (1 cycle) -> [DEQUANT (1 cycle)] -> DONE (1 cycle) -> IDLE
+FSM: IDLE -> (start) -> LOAD_WEIGHT (8 cycles) -> COMPUTE (8 cycles) -> [DEQUANT] -> DONE -> IDLE
+
+V2 LOAD_WEIGHT 阶段: 每周期加载 1 行权重 (rowCnt 0-7), 外部需逐行更新 io_weights。
 
 测试:
   - test_fp16_identity: identity 矩阵 x 向量 = 向量
@@ -92,6 +94,24 @@ def pack_int4_weights(weights_8x8):
     return int.from_bytes(data, 'little')
 
 
+def pack_int4_weights_row(row_8):
+    """打包单行 8 个 INT4 权重为 32-bit (在 256-bit 的低位)
+
+    row_8: (8,) int array, 每个值在 [-8, 7]
+    打包格式: byte = { col_odd[3:0], col_even[3:0] }
+    4 bytes = 32 bits
+    """
+    data = bytearray(4)
+    for col in range(8):
+        v = int(row_8[col]) & 0xF
+        byte_idx = col // 2
+        if col % 2 == 0:
+            data[byte_idx] |= (v & 0xF)
+        else:
+            data[byte_idx] |= ((v & 0xF) << 4)
+    return int.from_bytes(data, 'little')
+
+
 def pack_int4_activations(acts_8):
     """打包 8 个 INT4 激活值为 32-bit (在 128-bit 的低位)
 
@@ -142,6 +162,9 @@ async def reset_dut(dut):
     dut.io_activations.value = 0
     dut.io_scale_data.value = 0
     dut.io_scale_load.value = 0
+    dut.io_kCount.value = 0
+    dut.io_weightWr.value = 0
+    dut.io_weightWrToShadow.value = 0
 
     dut.reset.value = 1
     await RisingEdge(dut.clk)
@@ -160,9 +183,63 @@ async def wait_done(dut, timeout=20):
     raise TimeoutError("MacArray: done signal timeout")
 
 
+async def feed_weight_rows_int(dut, weights_8x8):
+    """在 LOAD_WEIGHT 阶段逐行喂入 INT4 权重 (8 周期)
+
+    进入时: FSM 刚转入 LOAD_WEIGHT, io.weights 已设为 row 0
+    退出时: 8 行权重全部加载完毕, FSM 转入 COMPUTE
+    """
+    for row in range(1, 8):
+        await RisingEdge(dut.clk)  # rowCnt=row-1 读取当前 io.weights
+        dut.io_weights.value = pack_int4_weights_row(weights_8x8[row])
+    await RisingEdge(dut.clk)  # rowCnt=7 读取 row 7, 转入 COMPUTE
+
+
+async def feed_weight_rows_fp16(dut, weights_8x8_fp16):
+    """在 LOAD_WEIGHT 阶段逐行喂入 FP16 权重 (8 周期)"""
+    for row in range(1, 8):
+        await RisingEdge(dut.clk)
+        dut.io_weights.value = pack_fp16_weights_row(weights_8x8_fp16[row], row)
+    await RisingEdge(dut.clk)
+
+
+async def _clear_weight_buffers(dut, mode):
+    """清空双缓冲: kCount=1 零权重, 两轮后两个缓冲区均为零。
+
+    这确保无论 activeBuf 当前状态如何, 后续的 kCount=1
+    计算的第一轮 COMPUTE 读到的活跃缓冲区始终为零。
+    """
+    dut.io_mode.value = mode
+    dut.io_accum.value = 0
+    dut.io_output_mode.value = 0
+    dut.io_activations.value = 0
+    dut.io_kCount.value = 1
+    dut.io_weights.value = 0
+    dut.io_start.value = 1
+    await RisingEdge(dut.clk)
+    dut.io_start.value = 0
+
+    # 两轮 LOAD_WEIGHT(8) + COMPUTE(8) = 32 周期, 然后 DONE
+    await wait_done(dut, timeout=40)
+
+
 async def run_mac_int(dut, mode, weights_8x8, acts_8, accum=False,
                       output_mode=0, expect_done=True):
-    """执行一次 W4A4/W4A8 MAC 计算
+    """执行一次 W4A4/W4A8 MAC 计算 (V2 双缓冲逐行加载)
+
+    V2 双缓冲机制:
+      LOAD_WEIGHT 写入非活跃缓冲区, COMPUTE 从活跃缓冲区读取。
+      复位后 activeBuf=0, 活跃=pe(空), 非活跃=shadow。
+
+    非累加 (accum=False): 先清空两个缓冲区, 再 kCount=1 两轮:
+      第一轮: LOAD_WEIGHT→非活跃(实际权重), COMPUTE←活跃(空)=0。swap。
+      第二轮: LOAD_WEIGHT→非活跃(dummy), COMPUTE←活跃(实际权重)=正确。
+      结果 = 0 + correct = correct。
+
+    续累加 (accum=True): kCount=0, 单轮。
+      活跃缓冲区已有正确权重 (由之前的 accum=False 调用的第二轮加载)。
+      LOAD_WEIGHT→非活跃(dummy), COMPUTE←活跃(已有权重)。
+      不 swap, 状态保持。
 
     Args:
         mode: 0=W4A4, 1=W4A8
@@ -174,23 +251,65 @@ async def run_mac_int(dut, mode, weights_8x8, acts_8, accum=False,
     Returns:
         (result_raw_int32[8], result_fp16[8])
     """
-    w_packed = pack_int4_weights(weights_8x8)
     if mode == 0:
         a_packed = pack_int4_activations(acts_8)
     else:
         a_packed = pack_int8_activations(acts_8)
 
-    dut.io_mode.value = mode
-    dut.io_accum.value = int(accum)
-    dut.io_output_mode.value = output_mode
-    dut.io_weights.value = w_packed
-    dut.io_activations.value = a_packed
-    dut.io_start.value = 1
-    await RisingEdge(dut.clk)
-    dut.io_start.value = 0
+    if not accum:
+        # 非累加: 先清空双缓冲, 确保活跃缓冲区为零
+        await _clear_weight_buffers(dut, mode)
 
-    if expect_done:
-        await wait_done(dut)
+        # 设置模式和控制信号
+        dut.io_mode.value = mode
+        dut.io_accum.value = 0
+        dut.io_output_mode.value = output_mode
+        dut.io_activations.value = a_packed
+        dut.io_kCount.value = 1
+
+        # 设置第一行权重并 pulse start
+        dut.io_weights.value = pack_int4_weights_row(weights_8x8[0])
+        dut.io_start.value = 1
+        await RisingEdge(dut.clk)  # IDLE → LOAD_WEIGHT
+        dut.io_start.value = 0
+
+        # 第一轮 LOAD_WEIGHT: 非活跃 ← 实际权重 (8 周期)
+        await feed_weight_rows_int(dut, weights_8x8)
+
+        # 第一轮 COMPUTE: 活跃(空) → accum=0 (8 周期), swap activeBuf
+        for _ in range(8):
+            await RisingEdge(dut.clk)
+
+        # 第二轮 LOAD_WEIGHT: 非活跃 ← dummy (8 周期)
+        dut.io_weights.value = 0
+        for _ in range(8):
+            await RisingEdge(dut.clk)
+
+        # 第二轮 COMPUTE + DEQUANT/DONE
+        if expect_done:
+            await wait_done(dut, timeout=30)
+    else:
+        # 续累加: kCount=0, 单轮
+        # 活跃缓冲区已有正确权重
+        dut.io_mode.value = mode
+        dut.io_accum.value = 1
+        dut.io_output_mode.value = output_mode
+        dut.io_activations.value = a_packed
+        dut.io_kCount.value = 0
+
+        # LOAD_WEIGHT: 非活跃 ← dummy (不影响本轮 COMPUTE)
+        dut.io_weights.value = 0
+        dut.io_start.value = 1
+        await RisingEdge(dut.clk)  # IDLE → LOAD_WEIGHT
+        dut.io_start.value = 0
+
+        # LOAD_WEIGHT: 8 周期 (喂零)
+        for _ in range(8):
+            await RisingEdge(dut.clk)
+
+        # COMPUTE: 活跃缓冲区(正确权重) + DEQUANT/DONE
+        if expect_done:
+            await wait_done(dut, timeout=30)
 
     raw_val = dut.io_result_raw.value.to_unsigned()
     fp16_val = dut.io_result_fp16.value.to_unsigned()
@@ -198,29 +317,49 @@ async def run_mac_int(dut, mode, weights_8x8, acts_8, accum=False,
 
 
 async def run_mac_fp16_matmul(dut, weights_8x8_fp16, acts_8_fp16, accum_first=False):
-    """执行 FP16 8x8 矩阵乘 (8 次 start, 每次一行)
+    """执行 FP16 8x8 矩阵乘 (V2 双缓冲: 清空+kCount=1 两轮)
+
+    V2 双缓冲同 run_mac_int: 先清空缓冲区, 再两轮计算。
 
     Args:
         weights_8x8_fp16: (8, 8) float16 矩阵
         acts_8_fp16: (8,) float16 向量
+        accum_first: True=保留之前的累加值
 
     Returns:
         result_fp16[8]
     """
-    for row in range(8):
-        w_row = weights_8x8_fp16[row]
-        w_packed = pack_fp16_weights_row(w_row, row)
-        a_packed = pack_fp16_vec(acts_8_fp16)
+    a_packed = pack_fp16_vec(acts_8_fp16)
 
-        dut.io_mode.value = 2  # FP16
-        dut.io_accum.value = 1 if (row > 0 or accum_first) else 0
-        dut.io_output_mode.value = 0  # RAW
-        dut.io_weights.value = w_packed
-        dut.io_activations.value = a_packed
-        dut.io_start.value = 1
+    # 清空双缓冲 (FP16 模式)
+    await _clear_weight_buffers(dut, mode=2)
+
+    dut.io_mode.value = 2  # FP16
+    dut.io_accum.value = 1 if accum_first else 0
+    dut.io_output_mode.value = 0  # RAW
+    dut.io_activations.value = a_packed
+    dut.io_kCount.value = 1  # 2 轮
+
+    # 设置第一行权重并 pulse start
+    dut.io_weights.value = pack_fp16_weights_row(weights_8x8_fp16[0], 0)
+    dut.io_start.value = 1
+    await RisingEdge(dut.clk)  # IDLE → LOAD_WEIGHT
+    dut.io_start.value = 0
+
+    # 第一轮 LOAD_WEIGHT: 非活跃 ← 实际权重 (8 周期)
+    await feed_weight_rows_fp16(dut, weights_8x8_fp16)
+
+    # 第一轮 COMPUTE: 活跃(空) → FP16 accum=0 (8 周期), swap
+    for _ in range(8):
         await RisingEdge(dut.clk)
-        dut.io_start.value = 0
-        await wait_done(dut)
+
+    # 第二轮 LOAD_WEIGHT: 非活跃 ← dummy (8 周期)
+    dut.io_weights.value = 0
+    for _ in range(8):
+        await RisingEdge(dut.clk)
+
+    # 第二轮 COMPUTE + DONE
+    await wait_done(dut, timeout=30)
 
     fp16_val = dut.io_result_fp16.value.to_unsigned()
     return unpack_fp16_vec(fp16_val)
