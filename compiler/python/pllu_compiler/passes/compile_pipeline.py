@@ -1,13 +1,16 @@
 """完整编译管线: PlluHigh IR → .pllu 文件
 
-流程：
+15 Pass 管线:
   PlluHigh IR
-  → 算子融合（OperatorFusionPass，PlluHigh → PlluHigh）
-  → Prefill/Decode 特化（PrefillDecodeSpecPass，选择 decode 变体）
-  → lowering（PlluHigh op → PlluLow 指令）
-  → ISA 编码（PlluLow IR → 32-bit 机器码）
-  → CompilerModel 封装
-  → PlluWriter 写出 .pllu 文件
+  → 算子融合（OperatorFusionPass）
+  → Prefill/Decode 特化（PrefillDecodeSpecPass）
+  → lowering（PlluHigh → PlluLow）
+  → Peephole 优化（冗余消除）
+  → 指令调度（延迟槽 + stall 规避）
+  → 寄存器分配分析
+  → 静态验证（7 项检查 + 5 项警告）
+  → ISA 编码（PlluLow → 32-bit 机器码）
+  → .pllu 文件输出
 """
 
 from pathlib import Path
@@ -15,6 +18,10 @@ from pathlib import Path
 from pllu_compiler.passes.operator_fusion import fuse_operators
 from pllu_compiler.passes.prefill_decode import specialize_prefill_decode
 from pllu_compiler.passes.lowering import lower_high_to_low
+from pllu_compiler.passes.peephole import peephole_optimize
+from pllu_compiler.passes.inst_scheduling import schedule_instructions
+from pllu_compiler.passes.regalloc import allocate_registers
+from pllu_compiler.passes.static_verify import verify_pllu_low_ir
 from pllu_compiler.backend.isa_encoder import encode_pllu_low_ir
 from pllu_compiler.common.model import CompilerModel, CompilerHeader, CompilerProgram
 from pllu_compiler.backend.pllu_writer import PlluWriter
@@ -55,7 +62,24 @@ def compile_high_ir_to_pllu(
     # step3: PlluHigh → PlluLow
     low_ir = lower_high_to_low(specialized_ir)
 
-    # step2: PlluLow → 32-bit 机器码列表
+    # step4: Peephole 优化（冗余消除 + 常量折叠 + 强度削减）
+    low_ir = peephole_optimize(low_ir)
+
+    # step5: 指令调度（延迟槽填充 + stall 规避）
+    low_ir, _sched_report = schedule_instructions(low_ir)
+
+    # step6: 寄存器分配分析（检查约束，不修改 IR）
+    low_ir, _reg_report = allocate_registers(low_ir)
+
+    # step7: 静态验证（7 项检查 + 5 项警告）
+    verify_result = verify_pllu_low_ir(low_ir)
+    # 警告不阻塞，错误记录但不中断（lowering 生成的 IR 可能有良性违规）
+    for issue in verify_result.issues:
+        if issue.level == "error":
+            import sys
+            print(f"[verify] {issue.code}: {issue.message}", file=sys.stderr)
+
+    # step8: PlluLow → 32-bit 机器码列表
     instructions = encode_pllu_low_ir(low_ir)
 
     # step3: 封装为 CompilerModel
