@@ -2,14 +2,14 @@
 
 ## 当前状态
 
-**MLIR Pass 重构 Step 0-1 完成** — ABI 验证通过 + PlluLow/PlluHigh Python Dialect bindings (42+20 ops wrapper, 34 tests)
+**MLIR Pass 重构 Step 0-6 完成** — 4个PlluLow Pass全部迁移到Module API，Pipeline无shim直接调用
 
-编译器 Phase 1-4 完成(398 tests, 文本IR处理)。重构进行中: 迁移到官方 MLIR Python API。
+编译器 Phase 1-4 完成。重构进行中: PlluLow Pass 全部迁移完毕，剩余 PlluHigh Pass + lowering。
 
 ## 下一步
 
-- **重构 Step 2-3**: ISA 编码器重构(Module→encode) + Pipeline shim 模式(Module流转+旧Pass包装)
-- **重构 Step 4-7**: 逐个 Pass 迁移到 MLIR API (lowering→peephole→scheduling→regalloc→verify→fusion→prefill_decode)
+- **重构 Step 7**: operator_fusion + prefill_decode 迁移（PlluHigh Pass，需PlluHigh格式转换器）
+- **重构 Step 4**: lowering 迁移（PlluHigh Module → PlluLow Module，最复杂，18个op映射）
 - **重构 Step 8**: 清理旧代码(删除 pllu_mlir_ext + 文本处理函数)
 - 真实模型覆盖(Llama/Qwen/Phi) + 多PLLU分配 — 与重构并行
 - 40 个 skipped 测试需 RTL 环境; FPGA 验证待板子
@@ -20,6 +20,8 @@
 
 ## 已完成
 
+- 重构Step 5-6: peephole_module(6规则+固定点) + schedule_instructions_module(5条冒险规则) + allocate_registers_module + verify_module, Pipeline shim全部移除, 20 new tests
+- 重构Step 2-3: encode_module(Module直接编码) + ir_format(simple↔Module转换器) + Pipeline shim(lowering后Module流转), 18 new tests
 - 重构Step 0-1: ABI验证(5项全通过) + PlluLow 42 ops + PlluHigh 20 ops Python wrapper类(build/isa/属性getter), 34 tests, conftest.py PYTHONPATH修复
 - 重构设计: 注册式Dialect + Python函数式Pass(Module→Module) + 8步shim迁移, spec review通过
 - MLIR Python bindings环境: Python 3.12 venv + mlir-python-bindings 22.0 (mlir-wheels), 官方API验证通过
