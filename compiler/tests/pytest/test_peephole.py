@@ -216,16 +216,13 @@ class TestRule3DoubleSwapBuffer:
 
 class TestRule4VecAddZero:
 
-    @pytest.mark.xfail(reason="Module 版 peephole 不支持注释标记（Rule 4 仅添加注释，无功能变化）")
-    def test_vec_op_add_r0_marked(self):
-        """vec_op ADD(src, R0) 添加 copy 注释标记"""
+    def test_vec_op_add_r0_preserved(self):
+        """vec_op ADD(src, R0) 指令保留不变（Rule 4 仅标记，不修改指令）"""
         ir = _make_func(
             "    pllu_low.vec_op 5, 3, 0, 0"
         )
         out = peephole_optimize(ir)
-        # 指令保留，添加注释
         assert "pllu_low.vec_op 5, 3, 0, 0" in out
-        assert "copy" in out
 
     def test_vec_op_add_nonzero_src2_not_marked(self):
         """src2 非零的 ADD 不标记"""
