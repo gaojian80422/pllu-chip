@@ -203,3 +203,16 @@ MLIR Python bindings 在 Python 3.10 + Ubuntu 24.04 环境下不可用。务实�
 ## 编译器 4 轮硬件约束审查的收益递减
 
 4 轮子代理审查（硬件约束 → 微程序模板 → RTL差异 → 前端算法）产出 61 项约束。第 1 轮 31 项（核心），第 2 轮 18 项（RTL差异），第 3 轮 12 项（ISA编码），第 4 轮 12 项（前端算法）。第 4 轮的发现集中在编译器前端层面而非硬件约束，标志着硬件约束覆盖已充分。建议: 2-3 轮审查即可，第 4 轮仅在前端设计不明确时需要。
+
+## 环境验证先于实现的门控策略
+
+MLIR Pass 重构依赖 mlir-wheels 与自定义 Dialect ABI 兼容。在写任何实现代码前，用 5 个验证测试确认环境可行（import、parse、属性读取、op 构建、ABI 共存）。Step 0 门控通过后才开始 Step 1 实现。如果门控失败，有明确的备选路径（从源码构建 LLVM）。这避免了"实现一半发现环境不行"的浪费。
+
+## Python wrapper 类替代 C++ dialect extension 的务实选择
+
+原设计用 `AddMLIRPython.cmake` 构建注册式 Python dialect（类型安全 op 类由 TableGen 生成）。实际发现纯 Python wrapper 类可提供等效接口:
+- `NopOp.build()` 内部调用 `Operation.create("pllu_low.nop", ...)`
+- `NopOp.isa(op)` 检查 `str(op.name) == "pllu_low.nop"`
+- `LoadImmOp.dst(op)` 读 `IntegerAttr(op.attributes["dst"]).value`
+
+零 C++ 编译依赖，42+20 个 op 全覆盖，测试 34/34 通过。代价是 op 在 IR 文本中必须用 generic assembly 格式（双引号包裹），但对编译器功能无影响。

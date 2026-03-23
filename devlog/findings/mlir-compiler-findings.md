@@ -50,3 +50,17 @@ GGUF 是权重包（无计算图），直接模板选择 + 权重重打包 → .
 
 ### D3: prog_type=4 扩展
 为 Dense Prefill 新增 prog_type=4，是对 dev_guide.md §8 的正式扩展。Prefill 微程序从 L1 参数表读 seq_len。
+
+## 重构阶段发现
+
+### F8: PYTHONPATH 环境变量污染 venv
+系统设置了 `PYTHONPATH=/usr/local/lib/python3.10/site-packages`，导致 Python 3.12 venv 中 `import numpy` 加载 3.10 版本的 C 扩展而崩溃。解决: 运行编译器测试前必须 `unset PYTHONPATH`，或在测试入口清理 sys.path。
+
+### F9: mlir-wheels 与 apt LLVM 19 ABI 兼容
+mlir-python-bindings 22.0 (mlir-wheels) 与 apt libmlir-19-dev 在同一 Python 3.12 进程中共存无冲突。`allow_unregistered_dialects` 模式下自定义 op 的 parse/build/属性读取全部正常。无需从源码编译 LLVM。
+
+### F10: unregistered dialect IR 格式限制
+`Module.parse()` + `allow_unregistered_dialects` 只支持 generic assembly format: op 名必须用双引号包裹 (`"pllu_low.nop"() : () -> ()`)，不支持自定义语法。`Operation.create()` 构建 op 不受此限制。这意味着测试中的 IR 字符串需要用 generic 格式。
+
+### D4: Python wrapper 类替代 C++ Python dialect extension
+原计划用 `AddMLIRPython.cmake` 构建 C++ Python dialect extension，但这需要与 mlir-wheels ABI 完全匹配且构建复杂。改用纯 Python wrapper 类 + `Operation.create()`，提供等效的类型安全接口（build/isa/属性getter），零 C++ 依赖。
