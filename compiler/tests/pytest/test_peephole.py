@@ -518,3 +518,97 @@ class TestPeepholeComprehensive:
         # 应被折叠为 load_imm 5, 32
         assert "pllu_low.load_imm 5, 32" in out
         assert "pllu_low.mul_r" not in out
+
+
+# ============================================================
+# Module 版 Peephole 测试
+# ============================================================
+
+class TestPeepholeModule:
+    def _parse(self, ir_text):
+        from mlir.ir import Context, Module
+        ctx = Context()
+        ctx.allow_unregistered_dialects = True
+        return Module.parse(ir_text, ctx)
+
+    def test_no_optimization(self):
+        """无可优化内容：原样返回"""
+        from pllu_compiler.passes.peephole import peephole_module
+        from pllu_compiler.backend.isa_encoder import encode_module
+        mod = self._parse('''
+            func.func @t() {
+                "pllu_low.load_imm"() {dst = 3 : i32, imm = 10 : i32} : () -> ()
+                "pllu_low.halt"() : () -> ()
+                return
+            }
+        ''')
+        result = peephole_module(mod)
+        # 无优化，指令数不变
+        assert len(encode_module(result)) == 2
+
+    def test_redundant_mac_config(self):
+        """Rule 2: 冗余 mac_config 消除"""
+        from pllu_compiler.passes.peephole import peephole_module
+        from pllu_compiler.backend.isa_encoder import encode_module
+        from sim.isa import decode, Opcode
+        mod = self._parse('''
+            func.func @t() {
+                "pllu_low.mac_config"() {imm = 2 : i32} : () -> ()
+                "pllu_low.nop"() : () -> ()
+                "pllu_low.mac_config"() {imm = 2 : i32} : () -> ()
+                "pllu_low.halt"() : () -> ()
+                return
+            }
+        ''')
+        result = peephole_module(mod)
+        codes = encode_module(result)
+        # 第二条 mac_config 被删除
+        mac_configs = [c for c in codes if decode(c).opcode == Opcode.MAC_CONFIG]
+        assert len(mac_configs) == 1
+
+    def test_constant_fold(self):
+        """Rule 6: add_r 两个常量折叠为 load_imm"""
+        from pllu_compiler.passes.peephole import peephole_module
+        from pllu_compiler.backend.isa_encoder import encode_module
+        from sim.isa import decode, Opcode
+        mod = self._parse('''
+            func.func @t() {
+                "pllu_low.load_imm"() {dst = 3 : i32, imm = 10 : i32} : () -> ()
+                "pllu_low.load_imm"() {dst = 4 : i32, imm = 5 : i32} : () -> ()
+                "pllu_low.add_r"() {dst = 5 : i32, src1 = 3 : i32, src2 = 4 : i32} : () -> ()
+                "pllu_low.halt"() : () -> ()
+                return
+            }
+        ''')
+        result = peephole_module(mod)
+        codes = encode_module(result)
+        # add_r 被折叠为 load_imm 5, 15
+        opcodes = [decode(c).opcode for c in codes]
+        assert Opcode.ADD_R not in opcodes
+        # 应该有 3 条 load_imm (R3=10, R4=5, R5=15) + halt
+        assert opcodes.count(Opcode.LOAD_IMM) == 3
+
+    def test_matches_text_version(self):
+        """Module 版本编码结果与文本版本一致"""
+        from pllu_compiler.passes.peephole import peephole_optimize, peephole_module
+        from pllu_compiler.backend.ir_format import simple_ir_to_module
+        from pllu_compiler.backend.isa_encoder import encode_module, encode_pllu_low_ir
+        from mlir.ir import Context
+
+        ir = '''func.func @t() {
+            pllu_low.mac_config 2
+            pllu_low.load_imm 3, 10
+            pllu_low.mac_config 2
+            pllu_low.halt
+            return
+        }'''
+        text_result = peephole_optimize(ir)
+        text_codes = encode_pllu_low_ir(text_result)
+
+        ctx = Context()
+        ctx.allow_unregistered_dialects = True
+        mod = simple_ir_to_module(ctx, ir)
+        result = peephole_module(mod)
+        mod_codes = encode_module(result)
+
+        assert text_codes == mod_codes
