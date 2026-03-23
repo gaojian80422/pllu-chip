@@ -52,8 +52,13 @@ PROGRESS.md 是状态快照，不是 devlog 副本。
 
 ## 技术栈
 
-- Python 3.10+, numpy, pytest
-- 后续阶段: SpinalHDL (Scala), Verilator, cocotb
+- **仿真器/测试**: Python 3.10+, numpy, pytest
+- **RTL**: SpinalHDL (Scala 2.12, sbt), Verilator, cocotb, SymbiYosys
+- **编译器**: Python 3.12 (venv: `compiler/.venv312/`), LLVM/MLIR 19.1.1
+  - MLIR Python bindings: `mlir-python-bindings` (预编译 wheel, mlir-wheels 社区项目)
+  - MLIR C++ Dialect: TableGen/ODS + pybind11, CMake 构建 (`compiler/build/`)
+  - 前端依赖: onnx 1.20+ (opset 25), torch 2.10+ (CPU)
+  - 编译器测试: `python -m pytest compiler/tests/pytest/ -v` (需先 `source compiler/.venv312/bin/activate`)
 
 ## 架构速览
 
@@ -94,11 +99,21 @@ PROGRESS.md 是状态快照，不是 devlog 副本。
 ## 运行测试
 
 ```bash
+# 仿真器测试
 cd pllu-chip
 python3 -m venv venv
 source venv/bin/activate
 pip install -e ".[dev]"
 pytest sim/test/ -v
+
+# 编译器测试
+source compiler/.venv312/bin/activate
+python -m pytest compiler/tests/pytest/ -v
+
+# 编译器MLIR构建 (首次需要)
+cd compiler/build
+cmake .. -G Ninja -DMLIR_DIR=/usr/lib/llvm-19/lib/cmake/mlir -DLLVM_DIR=/usr/lib/llvm-19/lib/cmake/llvm -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+ninja
 ```
 
 详见 docs/test_guide.md 获取完整命令参考(随机种子、RTL双仿真器映射表、形式验证、静态检查、覆盖率收集)

@@ -29,8 +29,11 @@ vivado*.log
 *.hex
 test/cocotb_tests/results.xml
 test/cocotb_tests/sim_build/
-.claude/
+.claude/worktrees
 .coverage
 compile_commands.json
 compiler/.cache/
 test_coverage_report.json
+compiler/.venv312/
+compiler/build/
+compile_commands.json

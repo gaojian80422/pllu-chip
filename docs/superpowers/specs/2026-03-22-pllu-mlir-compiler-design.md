@@ -714,17 +714,18 @@ compiler/
 
 ## 9. 依赖版本
 
-| 工具 | 版本 | 用途 |
-|------|------|------|
-| LLVM/MLIR | 19.x | Dialect定义, Pass基础设施 |
-| ONNX | opset 23+ | 高级算子 (Attention/RotaryEmbedding) |
-| onnx-mlir | latest (LLVM 19) | ONNX → tosa/linalg |
-| PyTorch | 2.6.x | torch.export |
-| torch-mlir | 匹配 PT 2.6 + LLVM 19 | PyTorch → linalg |
-| pybind11 | 2.12+ | C++/Python桥接 |
-| Python | 3.10+ | 主要实现语言 |
-| numpy | 1.24+ | 数值计算 |
-| pytest | 7.0+ | 测试框架 |
+| 工具 | 版本 | 用途 | 安装方式 |
+|------|------|------|---------|
+| LLVM/MLIR | 19.1.1 | Dialect定义, Pass基础设施 | apt: libmlir-19-dev + mlir-19-tools |
+| MLIR Python bindings | 22.0.0 (mlir-wheels) | 官方IR/Pass/Dialect Python API | pip: mlir-python-bindings (需Python 3.12+) |
+| Python | 3.12.3 | 编译器主要实现语言 | venv: compiler/.venv312/ |
+| ONNX | 1.20.1 (opset 25) | 模型格式解析 | pip: onnx |
+| PyTorch | 2.10.0+cpu | torch.onnx.export | pip: torch (CPU wheel) |
+| pybind11 | 3.0.2 | C++ Dialect → Python桥接 | pip + apt |
+| numpy | 2.1.2 | 数值计算 | pip (随mlir-python-bindings) |
+| pytest | 7.0+ | 测试框架 | pip |
+
+注: onnx-mlir 和 torch-mlir 暂不使用。ONNX 前端直接用 onnx Python 库解析图，PyTorch 前端通过 torch.onnx.export 转 ONNX 后复用 ONNX 前端。
 
 ## 10. 测试策略
 
