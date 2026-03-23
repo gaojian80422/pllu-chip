@@ -235,4 +235,21 @@ MacArrayV2 从 V1 的单周期计算改为多周期流水线（LOAD_WEIGHT 8 cyc
 
 ## 跨 Python 版本统一的验证策略
 
-将 sim + compiler + cocotb 从 Python 3.10 迁移到 3.12 统一 venv 前，必须三层全量验证：(1) pytest sim/test/ — 1359 pass；(2) pytest compiler/tests/pytest/ — 448 pass；(3) cocotb 双仿真器全量 — 348 pass。三层结果与 3.10 baseline 逐模块对比，确认零 regression 后才切换。批量 cocotb 脚本用 Python（非 bash）避免 zsh/bash 兼容问题。
+将 sim + compiler + cocotb 从 Python 3.10 迁移到 3.12 统一 venv 前，必须三层全量验证：(1) pytest sim/test/ — 1359 pass；(2) pytest compiler/tests/pytest/ — 448 pass；(3) cocotb 双仿真器全量 — 348 pass。三层结果与 3.10 baseline 逐模块对比，确认零 regression 后才切换。批量 cocotb 脚本用 Python（非 bash）避免 zsh/bash 兼容问题。后续从 3.12 切到 3.11（torch-mlir 需要）同样流程，零 regression。
+
+## torch-mlir 集成: 诊断先于修复
+
+面对 Qwen 单层 19 个未匹配 op，正确做法是先**诊断分类**再修复，而非逐个猜测。一次诊断运行（打印所有未匹配 op 的 body_ops 特征）发现 19 个 op 分为 3 类：14 精度转换 + 3 预计算 + 2 一元运算。全部通过 passthrough 或简单 matcher 解决，无需复杂的注意力 pattern 识别。**未匹配 op 的数量不代表复杂度。**
+
+## E2E 集成: 从"能跑"到"正确"的距离比想象中远
+
+编译器产出的微程序能在仿真器中执行并 HALT，但输出正确需要:
+1. 数据初始化（LUT 表、权重、寄存器）必须由推理驱动预加载
+2. L1 slot 分配必须匹配硬件约束（32KB 双缓冲）
+3. MAC 分块必须适配实际维度（k > L1 容量时需分块循环）
+
+这三点都是**编译器代码生成**的职责，不应由推理驱动绕过。临时绕过可以验证全链路，但最终必须在 lowering pass 中正确生成。教训：先用 workaround 跑通全链路验证架构，再回头修编译器。
+
+## Python 仿真器性能: numpy 批量化是关键
+
+逐元素 Python 循环的 FP16 MAC（k=896×8 lane = 7168 次乘加）耗时 >5 分钟/token。改用 numpy.matmul 批量计算后 ~5 秒/token（100x 加速）。仿真器瓶颈是 Python 循环开销不是算法复杂度。对于大 K 值操作，优先用 numpy 向量化。
