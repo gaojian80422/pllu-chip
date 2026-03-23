@@ -4,12 +4,13 @@
 采用模式匹配方式：逐 op 扫描，匹配已知 pattern 则生成对应 PlluHigh op，
 未知 op 收集后统一抛出 UnmatchedLinalgOpsError。
 
-Phase 1 仅实现 matmul pattern，后续 Task 逐步添加 elementwise/norm/softmax/rope。
+已实现 pattern: matmul, elementwise(add/mul/sub), activation(silu)。
+后续 Task 逐步添加 norm/softmax/rope。
 """
 
 from mlir import ir
 from pllu import register_pllu_dialects
-from pllu.dialects.pllu_high import GemmOp
+from pllu.dialects.pllu_high import GemmOp, ElementwiseOp, ActivationOp
 
 
 class UnmatchedLinalgOpsError(Exception):
@@ -74,6 +75,66 @@ def _match_matmul(op) -> dict | None:
         return None
 
 
+def _match_generic_elementwise(op) -> dict | None:
+    """匹配 linalg.generic 逐元素操作。
+
+    匹配条件：linalg.generic body 中只有一个 arith op（不算 linalg.yield），
+    且该 arith op 是 addf/mulf/subf 之一。
+
+    Args:
+        op: MLIR Operation
+
+    Returns:
+        包含 op 名称映射的字典（如 {"op": "add"}），或 None（不匹配时）
+    """
+    if str(op.name) != "linalg.generic":
+        return None
+    if len(op.regions) == 0:
+        return None
+    body = op.regions[0].blocks[0]
+    arith_ops = [
+        str(bop.name)
+        for bop in body.operations
+        if str(bop.name) != "linalg.yield"
+    ]
+    if len(arith_ops) == 1:
+        mapping = {
+            "arith.addf": "add",
+            "arith.mulf": "mul",
+            "arith.subf": "sub",
+        }
+        if arith_ops[0] in mapping:
+            return {"op": mapping[arith_ops[0]]}
+    return None
+
+
+def _match_generic_silu(op) -> bool:
+    """匹配 SiLU 激活 pattern: linalg.generic body 包含 sigmoid 分解。
+
+    SiLU(x) = x * sigmoid(x) = x * (1 / (1 + exp(-x)))
+    分解为 5 个 arith/math op: negf, exp, addf, divf, mulf。
+    允许 body 中额外包含 arith.constant（如常数 1.0）。
+
+    Args:
+        op: MLIR Operation
+
+    Returns:
+        True 如果匹配 SiLU pattern，否则 False
+    """
+    if str(op.name) != "linalg.generic":
+        return False
+    if len(op.regions) == 0:
+        return False
+    body = op.regions[0].blocks[0]
+    body_ops = {
+        str(bop.name)
+        for bop in body.operations
+        if str(bop.name) not in ("linalg.yield", "arith.constant")
+    }
+    expected = {"arith.negf", "math.exp", "arith.addf", "arith.divf", "arith.mulf"}
+    return body_ops == expected
+
+
 def linalg_to_pllu_high(linalg_module: ir.Module) -> ir.Module:
     """将 linalg-on-tensors MLIR Module 转换为 PlluHigh MLIR Module。
 
@@ -119,6 +180,16 @@ def linalg_to_pllu_high(linalg_module: ir.Module) -> ir.Module:
             matched_ops.append(("gemm", matmul))
             continue
 
+        # SiLU 需在 elementwise 之前检查（SiLU body 也是 linalg.generic）
+        if _match_generic_silu(op):
+            matched_ops.append(("activation_silu", {}))
+            continue
+
+        ew = _match_generic_elementwise(op)
+        if ew is not None:
+            matched_ops.append(("elementwise", ew))
+            continue
+
         # 未匹配的 op
         unmatched_ops.append(op_name)
 
@@ -153,6 +224,10 @@ def linalg_to_pllu_high(linalg_module: ir.Module) -> ir.Module:
                                 m=params["m"], k=params["k"],
                                 n=params["n"], precision=2,
                             )
+                        elif op_type == "elementwise":
+                            ElementwiseOp.build(params["op"])
+                        elif op_type == "activation_silu":
+                            ActivationOp.build("silu")
                     ir.Operation.create("pllu_high.halt")
                     ir.Operation.create("func.return")
 
