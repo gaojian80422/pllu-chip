@@ -26,4 +26,7 @@ add_definitions(${LLVM_DEFINITIONS})
 
 add_subdirectory(include/pllu/Dialect/PlluLow)
 add_subdirectory(lib/Dialect/PlluLow)
+# PlluHigh Dialect — 算子级 IR，位于 PlluLow 之上
+add_subdirectory(include/pllu/Dialect/PlluHigh)
+add_subdirectory(lib/Dialect/PlluHigh)
 add_subdirectory(tools)
