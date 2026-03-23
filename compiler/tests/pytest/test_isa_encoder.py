@@ -73,7 +73,10 @@ class TestIsaEncoder:
         from pllu_compiler.backend.isa_encoder import encode_pllu_low_ir
         from sim.isa import decode, Opcode
 
-        ir = 'func.func @t() { pllu_low.mac_config 2 return }'
+        ir = '''func.func @t() {
+    pllu_low.mac_config 2
+    return
+}'''
         codes = encode_pllu_low_ir(ir)
         assert len(codes) == 1
         inst = decode(codes[0])
@@ -99,7 +102,10 @@ class TestIsaEncoder:
         from pllu_compiler.backend.isa_encoder import encode_pllu_low_ir
         from sim.isa import decode, Opcode
 
-        ir = 'func.func @t() { pllu_low.add_r 5, 3, 4 return }'
+        ir = '''func.func @t() {
+    pllu_low.add_r 5, 3, 4
+    return
+}'''
         codes = encode_pllu_low_ir(ir)
         inst = decode(codes[0])
         assert inst.opcode == Opcode.ADD_R
@@ -134,7 +140,10 @@ class TestIsaEncoder:
         from pllu_compiler.backend.isa_encoder import encode_pllu_low_ir
         from sim.isa import decode, Opcode
 
-        ir = 'func.func @t() { pllu_low.dma_req 3, 4, 256 return }'
+        ir = '''func.func @t() {
+    pllu_low.dma_req 3, 4, 256
+    return
+}'''
         codes = encode_pllu_low_ir(ir)
         inst = decode(codes[0])
         assert inst.opcode == Opcode.DMA_REQ
@@ -212,7 +221,10 @@ class TestIsaEncoder:
         from sim.isa import decode, Opcode
 
         # imm = 0 | (8 << 3) = 64，但 lowering.py 用的是 _encode_reduce_imm("sum", 8) = 0|(8<<3)=64
-        ir = 'func.func @t() { pllu_low.reduce_op 6, 5, 64 return }'
+        ir = '''func.func @t() {
+    pllu_low.reduce_op 6, 5, 64
+    return
+}'''
         codes = encode_pllu_low_ir(ir)
         inst = decode(codes[0])
         assert inst.opcode == Opcode.REDUCE_OP
@@ -225,7 +237,10 @@ class TestIsaEncoder:
         from pllu_compiler.backend.isa_encoder import encode_pllu_low_ir
         from sim.isa import decode, Opcode
 
-        ir = 'func.func @t() { pllu_low.lut_exec 10, 5, 8 return }'
+        ir = '''func.func @t() {
+    pllu_low.lut_exec 10, 5, 8
+    return
+}'''
         codes = encode_pllu_low_ir(ir)
         inst = decode(codes[0])
         assert inst.opcode == Opcode.LUT_EXEC
@@ -238,7 +253,10 @@ class TestIsaEncoder:
         from pllu_compiler.backend.isa_encoder import encode_pllu_low_ir
         from sim.isa import decode, Opcode
 
-        ir = 'func.func @t() { pllu_low.store_l1 6, 3, 8 return }'
+        ir = '''func.func @t() {
+    pllu_low.store_l1 6, 3, 8
+    return
+}'''
         codes = encode_pllu_low_ir(ir)
         inst = decode(codes[0])
         assert inst.opcode == Opcode.STORE_L1
