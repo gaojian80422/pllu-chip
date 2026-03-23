@@ -56,11 +56,13 @@ PROGRESS.md 是状态快照，不是 devlog 副本。
 
 - **仿真器/测试**: Python 3.10+, numpy, pytest
 - **RTL**: SpinalHDL (Scala 2.12, sbt), Verilator, cocotb, SymbiYosys
-- **编译器**: Python 3.12 (venv: `compiler/.venv312/`), LLVM/MLIR 19.1.1
+- **编译器**: Python 3.11 (venv: `compiler/.venv311/`), LLVM/MLIR 19.1.1
   - MLIR Python bindings: `mlir-python-bindings` (预编译 wheel, mlir-wheels 社区项目)
   - MLIR C++ Dialect: TableGen/ODS + pybind11, CMake 构建 (`compiler/build/`)
-  - 前端依赖: onnx 1.20+ (opset 25), torch 2.10+ (CPU)
-  - 编译器测试: `python -m pytest compiler/tests/pytest/ -v` (需先 `source compiler/.venv312/bin/activate`)
+  - 前端依赖: onnx 1.20+ (opset 25), torch 2.12+ (CPU nightly), torch-mlir (nightly)
+  - HuggingFace: transformers 4.40+ (真实模型 E2E 测试)
+  - 编译器测试: `python -m pytest compiler/tests/pytest/ -v` (需先 `source compiler/.venv311/bin/activate`)
+  - **注意**: 激活 venv 前需 `unset PYTHONPATH` 以避免系统 3.10 site-packages 干扰
 
 ## 架构速览
 
@@ -100,11 +102,12 @@ PROGRESS.md 是状态快照，不是 devlog 副本。
 
 ## 运行测试
 
-**统一环境：Python 3.12 venv**（sim + compiler + cocotb 全部使用同一环境）
+**统一环境：Python 3.11 venv**（sim + compiler + cocotb 全部使用同一环境）
 
 ```bash
 # 激活环境（所有测试前必须执行）
-source compiler/.venv312/bin/activate
+unset PYTHONPATH  # 避免系统 3.10 site-packages 干扰
+source compiler/.venv311/bin/activate
 
 # 仿真器 + 编译器测试（1807 tests）
 python -m pytest sim/test/ compiler/tests/pytest/ -v

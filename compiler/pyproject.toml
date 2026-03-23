@@ -5,11 +5,16 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "pllu-compiler"
 version = "0.1.0"
-requires-python = ">=3.10"
+requires-python = ">=3.10,<3.13"
 dependencies = ["numpy>=1.24"]
 
 [project.optional-dependencies]
 dev = ["pytest>=7.0"]
+torch = [
+    "torch>=2.6",
+    "torch-mlir",
+    "transformers>=4.40",
+]
 
 [project.scripts]
 pllu-compile = "pllu_compiler.cli:main"
