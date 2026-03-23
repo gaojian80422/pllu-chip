@@ -5,9 +5,9 @@
   → 算子融合（OperatorFusionPass）
   → Prefill/Decode 特化（PrefillDecodeSpecPass）
   → lowering（PlluHigh → PlluLow）
-  → Peephole 优化（冗余消除）          ← shim
-  → 指令调度（延迟槽 + stall 规避）    ← shim
-  → 寄存器分配分析                     ← shim
+  → Peephole 优化（冗余消除）
+  → 指令调度（延迟槽 + stall 规避）
+  → 寄存器分配分析
   → 静态验证（7 项检查 + 5 项警告）
   → ISA 编码（Module → 32-bit 机器码）
   → .pllu 文件输出
@@ -26,14 +26,14 @@ from pllu_compiler.passes.regalloc import allocate_registers_module
 from pllu_compiler.passes.static_verify import verify_module
 from pllu_compiler.backend.isa_encoder import encode_module
 from pllu_compiler.backend.ir_format import (
-    simple_ir_to_module, simple_high_ir_to_module, module_to_simple_ir,
+    simple_ir_to_module, simple_high_ir_to_module,
 )
 from pllu_compiler.common.model import CompilerModel, CompilerHeader, CompilerProgram
 from pllu_compiler.backend.pllu_writer import PlluWriter
 
 
 # ============================================================
-# Shim 辅助函数
+# 辅助函数
 # ============================================================
 
 def _make_ctx():
@@ -41,23 +41,6 @@ def _make_ctx():
     ctx = Context()
     register_pllu_dialects(ctx)
     return ctx
-
-
-def _shim_pass(pass_fn, module, ctx):
-    """将 str→str 旧 Pass 包装为 Module→Module
-
-    Module → simple text → pass_fn → simple text → Module
-    """
-    ir_text = module_to_simple_ir(module)
-    result_text = pass_fn(ir_text)
-    return simple_ir_to_module(ctx, result_text)
-
-
-def _shim_pass_with_report(pass_fn, module, ctx):
-    """将 str→(str, Report) 旧 Pass 包装为 Module→(Module, Report)"""
-    ir_text = module_to_simple_ir(module)
-    result_text, report = pass_fn(ir_text)
-    return simple_ir_to_module(ctx, result_text), report
 
 
 # ============================================================

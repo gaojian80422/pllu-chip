@@ -10,14 +10,7 @@
 """
 
 import re
-import sys
-import os
 from typing import Optional
-
-# 将 build/lib/Bindings 加入路径（用于 pretty-print 规范化输入）
-_BUILD_BINDINGS = os.path.abspath(
-    os.path.join(os.path.dirname(__file__), '..', '..', '..', 'build', 'lib', 'Bindings')
-)
 
 
 # ============================================================
@@ -140,23 +133,6 @@ _OP_FIELDS = {
 # IR 文本解析工具
 # ============================================================
 
-def _normalize_ir(low_ir: str) -> str:
-    """用 pllu_mlir_ext pretty-print 规范化 IR 文本（可选）
-
-    如果 bindings 不可用，直接返回原始文本。
-    规范化保证每条指令单独一行，便于正则解析。
-    """
-    try:
-        sys.path.insert(0, _BUILD_BINDINGS)
-        import pllu_mlir_ext
-        mod = pllu_mlir_ext.PlluModule()
-        if mod.parse(low_ir):
-            return mod.to_string()
-    except Exception:
-        pass
-    return low_ir
-
-
 def _extract_pllu_low_ops(ir_text: str) -> list[tuple[str, list[int]]]:
     """从 IR 文本中按行顺序提取所有 pllu_low.* op 及其参数
 
@@ -256,16 +232,13 @@ def encode_pllu_low_ir(low_ir: str) -> list[int]:
     """
     from sim.isa import encode
 
-    # step1: 规范化 IR 格式
-    normalized = _normalize_ir(low_ir)
-
-    # step2: 构造 op 映射表（延迟导入）
+    # step1: 构造 op 映射表（延迟导入）
     op_map = _build_op_map()
 
-    # step3: 提取所有 pllu_low.* op 及参数
-    ops = _extract_pllu_low_ops(normalized)
+    # step2: 提取所有 pllu_low.* op 及参数
+    ops = _extract_pllu_low_ops(low_ir)
 
-    # step4: 逐条构造 Instruction 并编码
+    # step3: 逐条构造 Instruction 并编码
     words = []
     for op_name, args in ops:
         inst = _build_instruction(op_name, args, op_map)
