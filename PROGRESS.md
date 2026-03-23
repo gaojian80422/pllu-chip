@@ -2,14 +2,13 @@
 
 ## 当前状态
 
-**MLIR Pass 重构 Step 0-6 完成** — 4个PlluLow Pass全部迁移到Module API，Pipeline无shim直接调用
+**MLIR Pass 重构 Step 0-6 + Step 4 完成** — PlluHigh→PlluLow 全链路 Module API，Pipeline 仅剩 fusion/prefill_decode 为文本
 
-编译器 Phase 1-4 完成。重构进行中: PlluLow Pass 全部迁移完毕，剩余 PlluHigh Pass + lowering。
+编译器 Phase 1-4 完成。重构接近尾声: lowering + 4个PlluLow Pass 全部 Module 化。
 
 ## 下一步
 
-- **重构 Step 7**: operator_fusion + prefill_decode 迁移（PlluHigh Pass，需PlluHigh格式转换器）
-- **重构 Step 4**: lowering 迁移（PlluHigh Module → PlluLow Module，最复杂，18个op映射）
+- **重构 Step 7**: operator_fusion + prefill_decode 迁移（PlluHigh Module→Module，最后两个文本Pass）
 - **重构 Step 8**: 清理旧代码(删除 pllu_mlir_ext + 文本处理函数)
 - 真实模型覆盖(Llama/Qwen/Phi) + 多PLLU分配 — 与重构并行
 - 40 个 skipped 测试需 RTL 环境; FPGA 验证待板子
@@ -20,6 +19,7 @@
 
 ## 已完成
 
+- 重构Step 4: PlluHigh simple→Module转换器 + lowering_module(20 op映射), Pipeline使用Module链路, 29 new tests
 - 重构Step 5-6: peephole_module(6规则+固定点) + schedule_instructions_module(5条冒险规则) + allocate_registers_module + verify_module, Pipeline shim全部移除, 20 new tests
 - 重构Step 2-3: encode_module(Module直接编码) + ir_format(simple↔Module转换器) + Pipeline shim(lowering后Module流转), 18 new tests
 - 重构Step 0-1: ABI验证(5项全通过) + PlluLow 42 ops + PlluHigh 20 ops Python wrapper类(build/isa/属性getter), 34 tests, conftest.py PYTHONPATH修复
