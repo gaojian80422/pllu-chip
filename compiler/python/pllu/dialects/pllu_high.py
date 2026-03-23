@@ -1,0 +1,669 @@
+"""
+PlluHigh Dialect Python wrapper — 20 个高级 op
+
+每个 op 类提供：
+  - OPERATION_NAME: 操作符完整名称字符串
+  - build(**kwargs): 静态方法，使用 Operation.create() 构造 op
+  - isa(op): 静态方法，检查 op 是否属于该类型
+  - 属性 getter 静态方法（i32/str/float 三种类型）
+"""
+
+from mlir.ir import (
+    Operation,
+    IntegerAttr,
+    IntegerType,
+    StringAttr,
+    FloatAttr,
+    F32Type,
+)
+
+
+# ============================================================
+# 公共辅助函数
+# ============================================================
+
+def _i32():
+    """返回 i32 整数类型"""
+    return IntegerType.get_signless(32)
+
+
+def _i32_attr(val):
+    """构造 i32 整数属性"""
+    return IntegerAttr.get(_i32(), int(val))
+
+
+def _str_attr(val):
+    """构造字符串属性"""
+    return StringAttr.get(str(val))
+
+
+def _f32_attr(val):
+    """构造 f32 浮点属性"""
+    return FloatAttr.get(F32Type.get(), float(val))
+
+
+def _get_i32(op, name, default=0):
+    """从 op 属性中读取 i32 整数值，失败时返回 default"""
+    try:
+        return IntegerAttr(op.attributes[name]).value
+    except (KeyError, IndexError):
+        return default
+
+
+def _get_str(op, name, default=""):
+    """从 op 属性中读取字符串值，失败时返回 default"""
+    try:
+        return StringAttr(op.attributes[name]).value
+    except (KeyError, IndexError):
+        return default
+
+
+def _get_f32(op, name, default=0.0):
+    """从 op 属性中读取 f32 浮点值，失败时返回 default"""
+    try:
+        return FloatAttr(op.attributes[name]).value
+    except (KeyError, IndexError):
+        return default
+
+
+# ============================================================
+# 计算密集类（4个）
+# ============================================================
+
+class GemmOp:
+    """通用矩阵乘法（General Matrix Multiply）"""
+    OPERATION_NAME = "pllu_high.gemm"
+
+    @staticmethod
+    def build(m, k, n, precision):
+        """构造 gemm op，precision: 0=W4A4, 1=W4A8, 2=FP16"""
+        return Operation.create(
+            GemmOp.OPERATION_NAME,
+            attributes={
+                "m": _i32_attr(m),
+                "k": _i32_attr(k),
+                "n": _i32_attr(n),
+                "precision": _i32_attr(precision),
+            },
+        )
+
+    @staticmethod
+    def isa(op):
+        return str(op.name) == GemmOp.OPERATION_NAME
+
+    @staticmethod
+    def m(op) -> int:
+        return _get_i32(op, "m")
+
+    @staticmethod
+    def k(op) -> int:
+        return _get_i32(op, "k")
+
+    @staticmethod
+    def n(op) -> int:
+        return _get_i32(op, "n")
+
+    @staticmethod
+    def precision(op) -> int:
+        return _get_i32(op, "precision")
+
+
+class AttentionOp:
+    """Multi-Head Attention（支持 GQA）"""
+    OPERATION_NAME = "pllu_high.attention"
+
+    @staticmethod
+    def build(num_heads, num_kv_heads, head_dim, max_seq_len, mode):
+        """构造 attention op，mode 为字符串（decode/prefill）或整数"""
+        # mode 可以是 str 也可以是 int，统一转 i32 存储
+        return Operation.create(
+            AttentionOp.OPERATION_NAME,
+            attributes={
+                "num_heads": _i32_attr(num_heads),
+                "num_kv_heads": _i32_attr(num_kv_heads),
+                "head_dim": _i32_attr(head_dim),
+                "max_seq_len": _i32_attr(max_seq_len),
+                "mode": _str_attr(str(mode)),
+            },
+        )
+
+    @staticmethod
+    def isa(op):
+        return str(op.name) == AttentionOp.OPERATION_NAME
+
+    @staticmethod
+    def num_heads(op) -> int:
+        return _get_i32(op, "num_heads")
+
+    @staticmethod
+    def num_kv_heads(op) -> int:
+        return _get_i32(op, "num_kv_heads")
+
+    @staticmethod
+    def head_dim(op) -> int:
+        return _get_i32(op, "head_dim")
+
+    @staticmethod
+    def max_seq_len(op) -> int:
+        return _get_i32(op, "max_seq_len")
+
+    @staticmethod
+    def mode(op) -> str:
+        return _get_str(op, "mode")
+
+
+class FfnOp:
+    """Feed-Forward Network（含 SwiGLU/GeLU 等激活）"""
+    OPERATION_NAME = "pllu_high.ffn"
+
+    @staticmethod
+    def build(ffn_dim, activation, has_gate):
+        """构造 ffn op，activation 为字符串（silu/gelu/relu）"""
+        return Operation.create(
+            FfnOp.OPERATION_NAME,
+            attributes={
+                "ffn_dim": _i32_attr(ffn_dim),
+                "activation": _str_attr(activation),
+                "has_gate": _i32_attr(has_gate),
+            },
+        )
+
+    @staticmethod
+    def isa(op):
+        return str(op.name) == FfnOp.OPERATION_NAME
+
+    @staticmethod
+    def ffn_dim(op) -> int:
+        return _get_i32(op, "ffn_dim")
+
+    @staticmethod
+    def activation(op) -> str:
+        return _get_str(op, "activation")
+
+    @staticmethod
+    def has_gate(op) -> int:
+        return _get_i32(op, "has_gate")
+
+
+class MoeFfnOp:
+    """Mixture of Experts FFN"""
+    OPERATION_NAME = "pllu_high.moe_ffn"
+
+    @staticmethod
+    def build(num_experts, top_k, ffn_dim, activation):
+        return Operation.create(
+            MoeFfnOp.OPERATION_NAME,
+            attributes={
+                "num_experts": _i32_attr(num_experts),
+                "top_k": _i32_attr(top_k),
+                "ffn_dim": _i32_attr(ffn_dim),
+                "activation": _str_attr(activation),
+            },
+        )
+
+    @staticmethod
+    def isa(op):
+        return str(op.name) == MoeFfnOp.OPERATION_NAME
+
+    @staticmethod
+    def num_experts(op) -> int:
+        return _get_i32(op, "num_experts")
+
+    @staticmethod
+    def top_k(op) -> int:
+        return _get_i32(op, "top_k")
+
+    @staticmethod
+    def ffn_dim(op) -> int:
+        return _get_i32(op, "ffn_dim")
+
+    @staticmethod
+    def activation(op) -> str:
+        return _get_str(op, "activation")
+
+
+# ============================================================
+# 归一化类（2个）
+# ============================================================
+
+class LayerNormOp:
+    """Layer Normalization（含 eps 浮点精度参数）"""
+    OPERATION_NAME = "pllu_high.layer_norm"
+
+    @staticmethod
+    def build(hidden_dim, eps, num_pllus, l2_temp_base):
+        """构造 layer_norm op，eps 为浮点数"""
+        return Operation.create(
+            LayerNormOp.OPERATION_NAME,
+            attributes={
+                "hidden_dim": _i32_attr(hidden_dim),
+                "eps": _f32_attr(eps),
+                "num_pllus": _i32_attr(num_pllus),
+                "l2_temp_base": _i32_attr(l2_temp_base),
+            },
+        )
+
+    @staticmethod
+    def isa(op):
+        return str(op.name) == LayerNormOp.OPERATION_NAME
+
+    @staticmethod
+    def hidden_dim(op) -> int:
+        return _get_i32(op, "hidden_dim")
+
+    @staticmethod
+    def eps(op) -> float:
+        return _get_f32(op, "eps")
+
+    @staticmethod
+    def num_pllus(op) -> int:
+        return _get_i32(op, "num_pllus")
+
+    @staticmethod
+    def l2_temp_base(op) -> int:
+        return _get_i32(op, "l2_temp_base")
+
+
+class RmsNormOp:
+    """RMS Normalization（LLaMA 使用，无减均值步骤）"""
+    OPERATION_NAME = "pllu_high.rms_norm"
+
+    @staticmethod
+    def build(hidden_dim, eps, num_pllus, l2_temp_base=0):
+        """构造 rms_norm op，eps 为浮点数"""
+        return Operation.create(
+            RmsNormOp.OPERATION_NAME,
+            attributes={
+                "hidden_dim": _i32_attr(hidden_dim),
+                "eps": _f32_attr(eps),
+                "num_pllus": _i32_attr(num_pllus),
+                "l2_temp_base": _i32_attr(l2_temp_base),
+            },
+        )
+
+    @staticmethod
+    def isa(op):
+        return str(op.name) == RmsNormOp.OPERATION_NAME
+
+    @staticmethod
+    def hidden_dim(op) -> int:
+        return _get_i32(op, "hidden_dim")
+
+    @staticmethod
+    def eps(op) -> float:
+        return _get_f32(op, "eps")
+
+    @staticmethod
+    def num_pllus(op) -> int:
+        return _get_i32(op, "num_pllus")
+
+    @staticmethod
+    def l2_temp_base(op) -> int:
+        return _get_i32(op, "l2_temp_base")
+
+
+# ============================================================
+# 激活类（2个）
+# ============================================================
+
+class SoftmaxOp:
+    """Softmax 激活，无属性"""
+    OPERATION_NAME = "pllu_high.softmax"
+
+    @staticmethod
+    def build():
+        return Operation.create(SoftmaxOp.OPERATION_NAME)
+
+    @staticmethod
+    def isa(op):
+        return str(op.name) == SoftmaxOp.OPERATION_NAME
+
+
+class ActivationOp:
+    """通用激活函数（由 func_name 字符串指定）"""
+    OPERATION_NAME = "pllu_high.activation"
+
+    @staticmethod
+    def build(func_name):
+        """构造激活 op，func_name: silu/gelu/relu/sigmoid 等"""
+        return Operation.create(
+            ActivationOp.OPERATION_NAME,
+            attributes={"func_name": _str_attr(func_name)},
+        )
+
+    @staticmethod
+    def isa(op):
+        return str(op.name) == ActivationOp.OPERATION_NAME
+
+    @staticmethod
+    def func_name(op) -> str:
+        return _get_str(op, "func_name")
+
+
+# ============================================================
+# 逐元素类（2个）
+# ============================================================
+
+class ElementwiseOp:
+    """逐元素操作（add/mul/div 等，由 op 字符串指定）"""
+    OPERATION_NAME = "pllu_high.elementwise"
+
+    @staticmethod
+    def build(op_name):
+        """构造 elementwise op，op_name: add/mul/sub/div 等"""
+        return Operation.create(
+            ElementwiseOp.OPERATION_NAME,
+            attributes={"op": _str_attr(op_name)},
+        )
+
+    @staticmethod
+    def isa(op):
+        return str(op.name) == ElementwiseOp.OPERATION_NAME
+
+    @staticmethod
+    def op_name(op) -> str:
+        return _get_str(op, "op")
+
+
+class RopeOp:
+    """Rotary Position Embedding（RoPE）"""
+    OPERATION_NAME = "pllu_high.rope"
+
+    @staticmethod
+    def build(head_dim, rope_dim):
+        return Operation.create(
+            RopeOp.OPERATION_NAME,
+            attributes={
+                "head_dim": _i32_attr(head_dim),
+                "rope_dim": _i32_attr(rope_dim),
+            },
+        )
+
+    @staticmethod
+    def isa(op):
+        return str(op.name) == RopeOp.OPERATION_NAME
+
+    @staticmethod
+    def head_dim(op) -> int:
+        return _get_i32(op, "head_dim")
+
+    @staticmethod
+    def rope_dim(op) -> int:
+        return _get_i32(op, "rope_dim")
+
+
+# ============================================================
+# 归约类（2个）
+# ============================================================
+
+class ReduceHighOp:
+    """高级归约操作（op 字符串 + length 长度），避免与 pllu_low.ReduceOpOp 混淆"""
+    OPERATION_NAME = "pllu_high.reduce"
+
+    @staticmethod
+    def build(op_name, length):
+        """构造 reduce op，op_name: sum/max/argmax/prefix_scan"""
+        return Operation.create(
+            ReduceHighOp.OPERATION_NAME,
+            attributes={
+                "op": _str_attr(op_name),
+                "length": _i32_attr(length),
+            },
+        )
+
+    @staticmethod
+    def isa(op):
+        return str(op.name) == ReduceHighOp.OPERATION_NAME
+
+    @staticmethod
+    def op_name(op) -> str:
+        return _get_str(op, "op")
+
+    @staticmethod
+    def length(op) -> int:
+        return _get_i32(op, "length")
+
+
+class TopkOp:
+    """Top-K 采样（用于 LLM 输出层）"""
+    OPERATION_NAME = "pllu_high.topk"
+
+    @staticmethod
+    def build(k):
+        return Operation.create(
+            TopkOp.OPERATION_NAME,
+            attributes={"k": _i32_attr(k)},
+        )
+
+    @staticmethod
+    def isa(op):
+        return str(op.name) == TopkOp.OPERATION_NAME
+
+    @staticmethod
+    def k(op) -> int:
+        return _get_i32(op, "k")
+
+
+# ============================================================
+# 数据移动类（4个）
+# ============================================================
+
+class DmaLoadHighOp:
+    """高级 DMA 加载（L2 → L1，base_sel 指定基地址寄存器）"""
+    OPERATION_NAME = "pllu_high.dma_load"
+
+    @staticmethod
+    def build(base_sel, direction):
+        return Operation.create(
+            DmaLoadHighOp.OPERATION_NAME,
+            attributes={
+                "base_sel": _i32_attr(base_sel),
+                "direction": _i32_attr(direction),
+            },
+        )
+
+    @staticmethod
+    def isa(op):
+        return str(op.name) == DmaLoadHighOp.OPERATION_NAME
+
+    @staticmethod
+    def base_sel(op) -> int:
+        return _get_i32(op, "base_sel")
+
+    @staticmethod
+    def direction(op) -> int:
+        return _get_i32(op, "direction")
+
+
+class DmaStoreHighOp:
+    """高级 DMA 存储（L1 → L2）"""
+    OPERATION_NAME = "pllu_high.dma_store"
+
+    @staticmethod
+    def build(base_sel, direction):
+        return Operation.create(
+            DmaStoreHighOp.OPERATION_NAME,
+            attributes={
+                "base_sel": _i32_attr(base_sel),
+                "direction": _i32_attr(direction),
+            },
+        )
+
+    @staticmethod
+    def isa(op):
+        return str(op.name) == DmaStoreHighOp.OPERATION_NAME
+
+    @staticmethod
+    def base_sel(op) -> int:
+        return _get_i32(op, "base_sel")
+
+    @staticmethod
+    def direction(op) -> int:
+        return _get_i32(op, "direction")
+
+
+class AllGatherOp:
+    """All-Gather 集合通信（多 PLLU 数据聚合）"""
+    OPERATION_NAME = "pllu_high.all_gather"
+
+    @staticmethod
+    def build(num_pllus, l2_temp_base):
+        return Operation.create(
+            AllGatherOp.OPERATION_NAME,
+            attributes={
+                "num_pllus": _i32_attr(num_pllus),
+                "l2_temp_base": _i32_attr(l2_temp_base),
+            },
+        )
+
+    @staticmethod
+    def isa(op):
+        return str(op.name) == AllGatherOp.OPERATION_NAME
+
+    @staticmethod
+    def num_pllus(op) -> int:
+        return _get_i32(op, "num_pllus")
+
+    @staticmethod
+    def l2_temp_base(op) -> int:
+        return _get_i32(op, "l2_temp_base")
+
+
+class SwapBufferHighOp:
+    """高级双缓冲交换，无属性"""
+    OPERATION_NAME = "pllu_high.swap_buffer"
+
+    @staticmethod
+    def build():
+        return Operation.create(SwapBufferHighOp.OPERATION_NAME)
+
+    @staticmethod
+    def isa(op):
+        return str(op.name) == SwapBufferHighOp.OPERATION_NAME
+
+
+# ============================================================
+# 控制类（4个）
+# ============================================================
+
+class BarrierHighOp:
+    """高级 Barrier 同步（mask 指定参与 PLLU 集合）"""
+    OPERATION_NAME = "pllu_high.barrier"
+
+    @staticmethod
+    def build(mask):
+        return Operation.create(
+            BarrierHighOp.OPERATION_NAME,
+            attributes={"mask": _i32_attr(mask)},
+        )
+
+    @staticmethod
+    def isa(op):
+        return str(op.name) == BarrierHighOp.OPERATION_NAME
+
+    @staticmethod
+    def mask(op) -> int:
+        return _get_i32(op, "mask")
+
+
+class LayerLoopOp:
+    """层循环控制（自主执行 num_layers 层，不需 RISC-V 介入）"""
+    OPERATION_NAME = "pllu_high.layer_loop"
+
+    @staticmethod
+    def build(num_layers):
+        return Operation.create(
+            LayerLoopOp.OPERATION_NAME,
+            attributes={"num_layers": _i32_attr(num_layers)},
+        )
+
+    @staticmethod
+    def isa(op):
+        return str(op.name) == LayerLoopOp.OPERATION_NAME
+
+    @staticmethod
+    def num_layers(op) -> int:
+        return _get_i32(op, "num_layers")
+
+
+class CondBranchOp:
+    """条件分支（condition 为字符串条件描述）"""
+    OPERATION_NAME = "pllu_high.cond_branch"
+
+    @staticmethod
+    def build(condition):
+        return Operation.create(
+            CondBranchOp.OPERATION_NAME,
+            attributes={"condition": _str_attr(condition)},
+        )
+
+    @staticmethod
+    def isa(op):
+        return str(op.name) == CondBranchOp.OPERATION_NAME
+
+    @staticmethod
+    def condition(op) -> str:
+        return _get_str(op, "condition")
+
+
+class QuantizeOp:
+    """量化操作（quant_type + scale_type 双字符串属性）"""
+    OPERATION_NAME = "pllu_high.quantize"
+
+    @staticmethod
+    def build(quant_type, scale_type):
+        """构造 quantize op，quant_type: w4a4/w4a8/fp16, scale_type: per_channel/per_tensor"""
+        return Operation.create(
+            QuantizeOp.OPERATION_NAME,
+            attributes={
+                "quant_type": _str_attr(quant_type),
+                "scale_type": _str_attr(scale_type),
+            },
+        )
+
+    @staticmethod
+    def isa(op):
+        return str(op.name) == QuantizeOp.OPERATION_NAME
+
+    @staticmethod
+    def quant_type(op) -> str:
+        return _get_str(op, "quant_type")
+
+    @staticmethod
+    def scale_type(op) -> str:
+        return _get_str(op, "scale_type")
+
+
+# ============================================================
+# 全局映射表
+# ============================================================
+
+ALL_OPS = {cls.OPERATION_NAME: cls for cls in [
+    # 计算密集
+    GemmOp,
+    AttentionOp,
+    FfnOp,
+    MoeFfnOp,
+    # 归一化
+    LayerNormOp,
+    RmsNormOp,
+    # 激活
+    SoftmaxOp,
+    ActivationOp,
+    # 逐元素
+    ElementwiseOp,
+    RopeOp,
+    # 归约
+    ReduceHighOp,
+    TopkOp,
+    # 数据移动
+    DmaLoadHighOp,
+    DmaStoreHighOp,
+    AllGatherOp,
+    SwapBufferHighOp,
+    # 控制
+    BarrierHighOp,
+    LayerLoopOp,
+    CondBranchOp,
+    QuantizeOp,
+]}
