@@ -19,13 +19,15 @@ from mlir.ir import Context
 from pllu import register_pllu_dialects
 from pllu_compiler.passes.operator_fusion import fuse_operators
 from pllu_compiler.passes.prefill_decode import specialize_prefill_decode
-from pllu_compiler.passes.lowering import lower_high_to_low
+from pllu_compiler.passes.lowering import lowering_module
 from pllu_compiler.passes.peephole import peephole_module
 from pllu_compiler.passes.inst_scheduling import schedule_instructions_module
 from pllu_compiler.passes.regalloc import allocate_registers_module
 from pllu_compiler.passes.static_verify import verify_module
 from pllu_compiler.backend.isa_encoder import encode_module
-from pllu_compiler.backend.ir_format import simple_ir_to_module, module_to_simple_ir
+from pllu_compiler.backend.ir_format import (
+    simple_ir_to_module, simple_high_ir_to_module, module_to_simple_ir,
+)
 from pllu_compiler.common.model import CompilerModel, CompilerHeader, CompilerProgram
 from pllu_compiler.backend.pllu_writer import PlluWriter
 
@@ -89,11 +91,11 @@ def compile_high_ir_to_pllu(
     mode = prefill_decode_mode if prefill_decode_mode in ("decode", "prefill") else "decode"
     variants = specialize_prefill_decode(fused_ir, mode=mode)
     specialized_ir = variants.get(mode, fused_ir)
-    low_ir = lower_high_to_low(specialized_ir)
 
-    # --- PlluLow Module 流转（shim 模式）---
+    # --- PlluHigh → Module → lowering_module → PlluLow Module ---
     ctx = _make_ctx()
-    module = simple_ir_to_module(ctx, low_ir)
+    high_module = simple_high_ir_to_module(ctx, specialized_ir)
+    module = lowering_module(high_module)
 
     module = peephole_module(module)
     module, _sched_report = schedule_instructions_module(module)

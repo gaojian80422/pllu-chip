@@ -89,28 +89,12 @@ def _split_high_args(args_str):
     return args
 
 
-def _simple_high_line_to_generic(line):
-    """将单行 PlluHigh 简单格式转为通用汇编格式
+def _format_high_op(op_name, args_str):
+    """将 PlluHigh op 名和参数转为通用汇编格式片段
 
-    'pllu_high.gemm 1, 64, 64, 2'
-    → '"pllu_high.gemm"() {m = 1 : i32, k = 64 : i32, n = 64 : i32, precision = 2 : i32} : () -> ()'
-
-    'pllu_high.activation "silu"'
-    → '"pllu_high.activation"() {func_name = "silu"} : () -> ()'
-
-    非 pllu_high 行原样返回。
+    返回: '"pllu_high.gemm"() {m = 1 : i32, ...} : () -> ()'
     """
-    code_part = re.sub(r'//.*$', '', line).rstrip()
-    if not code_part.strip():
-        return code_part
-
-    m = re.match(r'^(\s*)(pllu_high\.\w+)\s*(.*?)\s*$', code_part)
-    if not m:
-        return code_part
-
-    indent, op_name, args_str = m.group(1), m.group(2), m.group(3)
     fields = _HIGH_OP_FIELDS.get(op_name, [])
-
     raw_args = _split_high_args(args_str) if args_str else []
 
     attrs = []
@@ -127,7 +111,75 @@ def _simple_high_line_to_generic(line):
             attrs.append(f'{field_name} = {float(raw_val):.6e} : f32')
 
     attr_str = f' {{{", ".join(attrs)}}}' if attrs else ''
-    return f'{indent}"{op_name}"(){attr_str} : () -> ()'
+    return f'"{op_name}"(){attr_str} : () -> ()'
+
+
+def _simple_high_line_to_generic(line):
+    """将单行中所有 PlluHigh op 转为通用汇编格式
+
+    支持两种情况：
+    1. 独立行：'pllu_high.gemm 1, 64, 64, 2' → 直接转换
+    2. 嵌入行：'func.func @t() { pllu_high.swap_buffer return }' → 替换内嵌的 op
+
+    非 pllu_high 行原样返回。
+    """
+    code_part = re.sub(r'//.*$', '', line).rstrip()
+    if not code_part.strip():
+        return code_part
+
+    if 'pllu_high.' not in code_part:
+        return code_part
+
+    # 独立行：整行就是一个 pllu_high op（可能有缩进）
+    # 但不能是嵌入行（含 return 或 } 在 args 中）
+    m = re.match(r'^(\s*)(pllu_high\.\w+)\s*(.*?)\s*$', code_part)
+    if m:
+        indent, op_name, args_str = m.group(1), m.group(2), m.group(3)
+        # 如果 args 部分包含 return 或 }，说明是嵌入行格式
+        if 'return' not in args_str and '}' not in args_str:
+            return f'{indent}{_format_high_op(op_name, args_str)}'
+
+    # 嵌入行：找出所有 pllu_high.XXX 的位置，逐个替换
+    # 策略：找到所有 pllu_high. 的起始位置，提取每个 op 及其参数
+    op_positions = [m.start() for m in re.finditer(r'pllu_high\.\w+', code_part)]
+    if not op_positions:
+        return code_part
+
+    # 确定每个 op 的范围：从当前 op 开始到下一个 op 开始前（或 return 或 } 处）
+    fragments = []
+    last_end = 0
+    for idx, pos in enumerate(op_positions):
+        # 添加 op 前的非 pllu_high 文本（保留空格）
+        between = code_part[last_end:pos]
+        if not between and fragments:
+            between = ' '  # 确保连续 op 之间有空格
+        fragments.append(between)
+
+        # 提取 op 名称
+        op_m = re.match(r'(pllu_high\.\w+)', code_part[pos:])
+        op_name = op_m.group(1)
+        args_start = pos + len(op_name)
+
+        # 确定参数结束位置
+        if idx + 1 < len(op_positions):
+            args_end = op_positions[idx + 1]
+        else:
+            # 最后一个 op：参数到 return / } / 行尾
+            rest = code_part[args_start:]
+            # 找 return 或 } 的位置
+            end_m = re.search(r'\s+return\b|\s*}', rest)
+            args_end = args_start + end_m.start() if end_m else len(code_part)
+
+        args_str = code_part[args_start:args_end].strip().rstrip(',').strip()
+        fragments.append(_format_high_op(op_name, args_str))
+        last_end = args_end
+
+    # 添加剩余文本（return } 等）
+    remaining = code_part[last_end:]
+    if remaining and not remaining[0].isspace() and fragments:
+        fragments.append(' ')
+    fragments.append(remaining)
+    return ''.join(fragments)
 
 
 def simple_high_ir_to_module(ctx, ir_text):
