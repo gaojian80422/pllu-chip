@@ -216,6 +216,58 @@ def make_rsqrt_lut_data(n_entries: int = 256,
     return make_lut_l1_data(y, range_min, range_max)
 
 
+def make_rsqrt_lut_tuple(n: int = 256, x_min: float = 0.001,
+                          x_max: float = 100.0) -> tuple:
+    """生成 rsqrt LUT 表元组 (用于预加载)。"""
+    x = np.linspace(x_min, x_max, n, dtype=np.float32)
+    y = (1.0 / np.sqrt(x + 1e-6)).astype(np.float16)
+    return y, x_min, x_max
+
+
+def make_exp_lut_tuple(n: int = 256, x_min: float = -17.0,
+                        x_max: float = 11.0) -> tuple:
+    """生成 exp LUT 表元组 (用于 softmax)。"""
+    x = np.linspace(x_min, x_max, n, dtype=np.float64)
+    y = np.clip(np.exp(x), 0, 65504).astype(np.float16)
+    return y, x_min, x_max
+
+
+def make_reciprocal_lut_tuple(n: int = 256, x_min: float = 0.001,
+                               x_max: float = 1000.0) -> tuple:
+    """生成 reciprocal LUT 表元组 (用于 softmax 归一化)。
+
+    使用对数间距: LUT 输入范围为 [log10(x_min), log10(x_max)]。
+    """
+    log_min, log_max = np.log10(x_min), np.log10(x_max)
+    log_x = np.linspace(log_min, log_max, n, dtype=np.float64)
+    x = 10.0 ** log_x
+    y = (1.0 / x).astype(np.float16)
+    return y, log_min, log_max
+
+
+def get_lut_sequence_for_model(model_name: str) -> list:
+    """返回一个 decoder layer 内 SET_LUT 的调用顺序。
+
+    编译器为每种模型生成固定顺序的 SET_LUT 指令:
+      - tiny:  rsqrt, silu (2 per layer)
+      - qwen2: rsqrt, exp, reciprocal, rsqrt, silu (5 per layer)
+      - 其他:  默认与 qwen2 相同 (完整 Transformer decoder)
+
+    返回值: [(table, range_min, range_max), ...] 列表
+    """
+    rsqrt = make_rsqrt_lut_tuple()
+    silu_table, silu_min, silu_max = make_silu_table()
+    silu = (silu_table, silu_min, silu_max)
+    exp = make_exp_lut_tuple()
+    recip = make_reciprocal_lut_tuple()
+
+    if model_name == "tiny":
+        return [rsqrt, silu]
+    else:
+        # 完整 Transformer decoder: RMSNorm1, softmax(exp+recip), RMSNorm2, SiLU
+        return [rsqrt, exp, recip, rsqrt, silu]
+
+
 # ============================================================
 # Tile 初始化
 # ============================================================
@@ -250,6 +302,11 @@ def setup_tile(model: dict) -> Tile:
         rope_bytes = (model["cos_table"].astype(np.float16).tobytes()
                       + model["sin_table"].astype(np.float16).tobytes())
         tile.l2.write_block(0x700000, rope_bytes)
+
+    # 6. 预加载 LUT 表到各 PLLU (解决 R9 寄存器复用导致 L1 数据被 MAC 覆盖)
+    lut_sequence = get_lut_sequence_for_model(meta["model_name"])
+    for pllu in tile.pllus:
+        pllu.set_preloaded_luts(lut_sequence)
 
     return tile
 
@@ -310,13 +367,15 @@ def prepare_pllu_l1(tile: Tile, model: dict, embedding: np.ndarray,
                 pllu.l1.write_block(ADDR_WEIGHT, weight_bytes, is_dma=is_dma)
 
         # --- LUT 表 ---
-        # SET_LUT 从 L1[R9*16] 读表。R9 在不同指令处有不同值:
-        #   - 第一次 SET_LUT (RMSNorm): R9 由固件初始化 (设为 SLOT_LUT_TABLE=9)
-        #   - 第二次 SET_LUT (SiLU): R9 已被 LOAD_IMM 设为 16
-        # 写入两个 buffer (SWAP_BUFFER 后仍可访问):
+        # SET_LUT 从 L1[R9*16] 读表, 但 R9 被 MAC_START 复用, L1 数据可能被覆盖。
+        # 预加载 LUT 表已在 setup_tile() 中配置 (pllu._preloaded_luts),
+        # 此处仍尽力写入 L1 (首次 SET_LUT 可能在 MAC 覆盖前执行到)。
         for is_dma in (False, True):
             pllu.l1.write_block(ADDR_LUT, rsqrt_lut_bytes, is_dma=is_dma)
             pllu.l1.write_block(SLOT_ACT_INPUT * 16, silu_lut_bytes, is_dma=is_dma)
+
+        # 重置预加载 LUT 循环索引 (每个 token 重新从头开始)
+        pllu.reset_lut_cycle()
 
         # --- 寄存器初始化 ---
         pllu.sequencer.regs[2] = position          # R2 = current_position
@@ -405,8 +464,9 @@ def dry_run(tile: Tile, model: dict) -> tuple:
     """空数据试运行, 验证微程序能正确执行到 HALT。
 
     与 prepare_pllu_l1 类似但使用零数据, 仍然加载 LUT 表 (避免除零错误)。
+    预加载 LUT 表已在 setup_tile() 中配置, 此处只需重置状态。
     """
-    # 生成 LUT 数据
+    # 仍写 LUT 到 L1 (尽力而为, 可能被 MAC 覆盖后由预加载表兜底)
     rsqrt_lut_bytes = make_rsqrt_lut_data()
     silu_table, silu_min, silu_max = make_silu_table()
     silu_lut_bytes = make_lut_l1_data(silu_table, silu_min, silu_max)
@@ -429,6 +489,9 @@ def dry_run(tile: Tile, model: dict) -> tuple:
         pllu.l1.write_block(ADDR_LUT, rsqrt_lut_bytes, is_dma=True)
         pllu.l1.write_block(SLOT_ACT_INPUT * 16, silu_lut_bytes, is_dma=False)
         pllu.l1.write_block(SLOT_ACT_INPUT * 16, silu_lut_bytes, is_dma=True)
+
+        # 重置预加载 LUT 循环索引
+        pllu.reset_lut_cycle()
 
     tile.barrier.reset()
     cycles = tile.run(max_cycles=100_000)

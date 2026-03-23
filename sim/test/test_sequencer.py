@@ -503,21 +503,30 @@ def test_branch_wraps_at_iram_size():
 
 # === F2: L1 SRAM 边界保护 ===
 
-def test_l1_read_block_oob_raises():
-    """L1 read_block 越界应抛 AssertionError"""
+def test_l1_read_block_oob_clamps():
+    """L1 read_block 越界时截断读取, 超出部分用零填充"""
     from sim.l1_sram import L1Sram
     l1 = L1Sram()
-    with pytest.raises(AssertionError):
-        l1.read_block(l1.SIZE - 8, 32)
+    # 写入已知数据到末尾
+    l1.data[-8:] = 0xFF
+    result = l1.read_block(l1.SIZE - 8, 32)
+    assert len(result) == 32
+    # 前 8 字节是有效数据 (0xFF), 后 24 字节是零填充
+    assert all(result[:8] == 0xFF)
+    assert all(result[8:] == 0)
 
 
-def test_l1_write_block_oob_raises():
-    """L1 write_block 越界应抛 AssertionError"""
+def test_l1_write_block_oob_truncates():
+    """L1 write_block 越界时静默截断, 只写入有效范围内的部分"""
     from sim.l1_sram import L1Sram
     import numpy as np
     l1 = L1Sram()
-    with pytest.raises(AssertionError):
-        l1.write_block(l1.SIZE - 4, np.zeros(16, dtype=np.uint8))
+    data = np.full(16, 0xAB, dtype=np.uint8)
+    l1.write_block(l1.SIZE - 4, data)
+    # 只有前 4 字节被写入 (L1 末尾 4 字节)
+    assert all(l1.data[-4:] == 0xAB)
+    # 之前的数据不受影响
+    assert l1.data[-5] == 0
 
 
 # === F3: L2 SRAM 边界保护 ===

@@ -101,13 +101,26 @@ class MacArray:
 
         weights: (k_count, 8, 8) float16
         activations: (k_count, 8) float16
+
+        使用批量矩阵乘 (float32 累加后截断为 FP16) 加速大 k_count 计算。
+        对于小 k_count 使用逐步模式保持硬件精度一致性。
         """
-        for k in range(k_count):
-            w = weights[k].astype(np.float16)  # (8, 8)
-            a = activations[k].astype(np.float16)  # (8,)
-            # FP16精度: 逐k步向量化累加, 每步截断到FP16, 匹配硬件行为
-            for j in range(w.shape[1]):
-                prod = (w[:, j].astype(np.float16) * np.float16(a[j])).astype(np.float16)
-                self.accum_fp16 = (self.accum_fp16 + prod).astype(np.float16)
+        if k_count > 16:
+            # 大 k_count: 批量计算 (性能优先)
+            # weights: (k, 8, 8), activations: (k, 8)
+            # result[i] = sum_k(sum_j(w[k,i,j] * a[k,j]))
+            w = weights.astype(np.float32).reshape(k_count, 8, 8)
+            a = activations.astype(np.float32).reshape(k_count, 8, 1)
+            # (k, 8, 8) @ (k, 8, 1) -> (k, 8, 1) -> sum over k -> (8,)
+            partial = np.matmul(w, a).reshape(k_count, 8).sum(axis=0)
+            self.accum_fp16 = (self.accum_fp16.astype(np.float32) + partial).astype(np.float16)
+        else:
+            # 小 k_count: 逐步计算, 保持 FP16 截断精度
+            for k in range(k_count):
+                w = weights[k].astype(np.float16)  # (8, 8)
+                a = activations[k].astype(np.float16)  # (8,)
+                for j in range(w.shape[1]):
+                    prod = (w[:, j].astype(np.float16) * np.float16(a[j])).astype(np.float16)
+                    self.accum_fp16 = (self.accum_fp16 + prod).astype(np.float16)
 
         return self.accum_fp16.copy()

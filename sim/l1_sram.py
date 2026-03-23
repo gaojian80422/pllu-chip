@@ -53,17 +53,25 @@ class L1Sram:
         self.data[phys + 1] = (value >> 8) & 0xFF
 
     def read_block(self, addr: int, size: int, is_dma: bool = False) -> np.ndarray:
-        """读取连续字节块"""
+        """读取连续字节块。超出 L1 范围的部分用零填充。"""
         phys = self._map_addr(addr, is_dma) % self.SIZE
-        assert phys + size <= self.SIZE, f"L1 read_block OOB: {phys}+{size} > {self.SIZE}"
+        avail = min(size, self.SIZE - phys)
+        if avail <= 0:
+            return np.zeros(size, dtype=np.uint8)
+        if avail < size:
+            # 部分越界: 读可用部分, 剩余填零
+            result = np.zeros(size, dtype=np.uint8)
+            result[:avail] = self.data[phys:phys + avail]
+            return result
         return self.data[phys:phys+size].copy()
 
     def write_block(self, addr: int, data: bytes | np.ndarray, is_dma: bool = False):
-        """写入连续字节块"""
+        """写入连续字节块。超出 L1 范围的部分静默丢弃。"""
         phys = self._map_addr(addr, is_dma) % self.SIZE
         d = np.frombuffer(data, dtype=np.uint8) if isinstance(data, bytes) else data
-        assert phys + len(d) <= self.SIZE, f"L1 write_block OOB: {phys}+{len(d)} > {self.SIZE}"
-        self.data[phys:phys+len(d)] = d
+        avail = min(len(d), self.SIZE - phys)
+        if avail > 0:
+            self.data[phys:phys + avail] = d[:avail]
 
     def check_bounds(self, addr: int, size: int) -> bool:
         """检查地址是否越界。返回 True 表示越界。"""

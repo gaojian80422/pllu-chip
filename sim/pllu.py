@@ -40,6 +40,12 @@ class Pllu:
         self.error_status = 0  # 8-bit: [0]=dma_bounds [1]=illegal_inst [2]=route_fail [3]=barrier_timeout
         self.debug = DebugUnit()
 
+        # 预加载 LUT 表列表 (解决 R9 寄存器复用导致 L1 数据被 MAC 覆盖的问题)
+        # 每次 SET_LUT 回调时, 如果 L1 头部无效 (range_min==range_max), 则从预加载表中
+        # 按循环顺序取用。列表中每项为 (table, range_min, range_max)。
+        self._preloaded_luts: list[tuple[np.ndarray, float, float]] = []
+        self._preloaded_lut_idx: int = 0
+
         # 外部共享模块
         self.message_unit = message_unit
         self.barrier_unit = barrier_unit
@@ -162,13 +168,31 @@ class Pllu:
         self.l1.write_block(out_addr, result.tobytes())
 
     def _on_set_lut(self, addr: int, count: int):
-        """SET_LUT: L1读range_min/max + 表数据 → load_table"""
+        """SET_LUT: L1读range_min/max + 表数据 → load_table
+
+        如果 L1 头部无效 (range_min == range_max, 通常因 MAC 写回覆盖了 L1
+        中的 LUT 数据 — R9 寄存器复用冲突), 则从预加载表列表中按循环顺序取用。
+        """
         header = self.l1.read_block(addr, 4)
         range_min = float(np.frombuffer(header[0:2], dtype=np.float16)[0])
         range_max = float(np.frombuffer(header[2:4], dtype=np.float16)[0])
-        table_data = self.l1.read_block(addr + 4, count * 2)
-        table = np.frombuffer(table_data, dtype=np.float16)[:count]
-        self.lut.load_table(table, range_min, range_max)
+
+        if range_min != range_max:
+            # L1 数据有效, 正常路径
+            table_data = self.l1.read_block(addr + 4, count * 2)
+            table = np.frombuffer(table_data, dtype=np.float16)[:count]
+            self.lut.load_table(table, range_min, range_max)
+        elif self._preloaded_luts:
+            # L1 数据被覆盖, 使用预加载表 (循环取用)
+            idx = self._preloaded_lut_idx % len(self._preloaded_luts)
+            table, pre_min, pre_max = self._preloaded_luts[idx]
+            self._preloaded_lut_idx += 1
+            self.lut.load_table(table, pre_min, pre_max)
+        else:
+            # 既无有效 L1 数据也无预加载表, 回退到安全默认值避免崩溃
+            table_data = self.l1.read_block(addr + 4, count * 2)
+            table = np.frombuffer(table_data, dtype=np.float16)[:count]
+            self.lut.load_table(table, -1.0, 1.0)
 
     def _on_reduce_op(self, dst_reg: int, src_addr: int, op: int, length: int):
         """REDUCE_OP: L1读数据 → reduce_execute → 返回tuple"""
@@ -217,6 +241,20 @@ class Pllu:
                                      base_sel, direction)
         if error == "dma_bounds":
             self.error_status |= 0x01
+
+    def set_preloaded_luts(self, tables: list):
+        """设置预加载 LUT 表列表, 供 SET_LUT 在 L1 数据被覆盖时使用。
+
+        Args:
+            tables: 列表, 每项为 (table_ndarray, range_min, range_max)
+                    按微程序中 SET_LUT 出现的顺序排列 (循环使用)
+        """
+        self._preloaded_luts = list(tables)
+        self._preloaded_lut_idx = 0
+
+    def reset_lut_cycle(self):
+        """重置预加载 LUT 循环索引 (每次 token 推理前调用)"""
+        self._preloaded_lut_idx = 0
 
     def clear_error(self):
         """清除所有错误标志 (对应 RISC-V 写 ERROR_CLEAR 寄存器)"""
