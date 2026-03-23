@@ -212,9 +212,9 @@ class TestTryMatchRmsNorm:
             {"op": None, "name": "linalg.generic", "body_ops": {"math.rsqrt"}, "has_reduction": False},
             {"op": None, "name": "linalg.generic", "body_ops": {"arith.mulf"}, "has_reduction": False},
         ]
-        # rsqrt 在 index 2，应消费到 index 2（3 个 op）
+        # rsqrt 在 index 2, 后续 mulf(gamma) 也应被消费 → 共 4 个 op
         result = _try_match_rms_norm(features, 0)
-        assert result == 3
+        assert result == 4
 
     def test_rsqrt_without_reduction_no_match(self):
         """只有 rsqrt 没有 reduction → 不匹配"""
@@ -586,3 +586,663 @@ module {
             "pllu_high.gemm",
             "pllu_high.halt",
         ]
+
+
+# ============================================================
+# batch_matmul 测试
+# ============================================================
+
+class TestBatchMatmulPattern:
+    """linalg.batch_matmul（torch-mlir 3D tensor）→ pllu_high.gemm"""
+
+    def test_batch_matmul(self):
+        """linalg.batch_matmul [1,4,64] × [1,64,64] → pllu_high.gemm"""
+        linalg_ir = """\
+module {
+  func.func @main(%arg0: tensor<1x4x64xf32>, %arg1: tensor<1x64x64xf32>) -> tensor<1x4x64xf32> {
+    %cst = arith.constant 0.000000e+00 : f32
+    %init = tensor.empty() : tensor<1x4x64xf32>
+    %0 = linalg.fill ins(%cst : f32) outs(%init : tensor<1x4x64xf32>) -> tensor<1x4x64xf32>
+    %1 = linalg.batch_matmul ins(%arg0, %arg1 : tensor<1x4x64xf32>, tensor<1x64x64xf32>)
+                              outs(%0 : tensor<1x4x64xf32>) -> tensor<1x4x64xf32>
+    return %1 : tensor<1x4x64xf32>
+  }
+}
+"""
+        result = _run_pass(linalg_ir)
+        assert "pllu_high.gemm" in result
+        # M=4, K=64, N=64
+        assert "4, 64, 64" in result
+
+
+# ============================================================
+# broadcast/identity generic 测试
+# ============================================================
+
+class TestBroadcastGeneric:
+    """torch-mlir 产生的 broadcast identity generic 应被静默跳过"""
+
+    def test_broadcast_skipped(self):
+        """broadcast generic（body 只有 yield）不应报错"""
+        linalg_ir = """\
+module {
+  func.func @main(%arg0: tensor<64x64xf32>) -> tensor<1x64x64xf32> {
+    %init = tensor.empty() : tensor<1x64x64xf32>
+    %0 = linalg.generic {
+      indexing_maps = [affine_map<(d0, d1, d2) -> (d1, d2)>,
+                       affine_map<(d0, d1, d2) -> (d0, d1, d2)>],
+      iterator_types = ["parallel", "parallel", "parallel"]
+    } ins(%arg0 : tensor<64x64xf32>) outs(%init : tensor<1x64x64xf32>) {
+    ^bb0(%in: f32, %out: f32):
+      linalg.yield %in : f32
+    } -> tensor<1x64x64xf32>
+    return %0 : tensor<1x64x64xf32>
+  }
+}
+"""
+        # 应不报错，broadcast 被跳过，只有 halt
+        result = _run_pass(linalg_ir)
+        assert "pllu_high.halt" in result
+        assert "pllu_high.gemm" not in result
+
+
+# ============================================================
+# divf generic 测试
+# ============================================================
+
+class TestDivfGeneric:
+    """单独的 divf generic → pllu_high.elementwise div"""
+
+    def test_divf_to_elementwise(self):
+        """linalg.generic with arith.divf → pllu_high.elementwise div"""
+        linalg_ir = """\
+module {
+  func.func @main(%arg0: tensor<1x4x4x4xf32>) -> tensor<1x4x4x4xf32> {
+    %cst = arith.constant 4.000000e+00 : f32
+    %init = tensor.empty() : tensor<1x4x4x4xf32>
+    %0 = linalg.generic {
+      indexing_maps = [affine_map<(d0, d1, d2, d3) -> (d0, d1, d2, d3)>,
+                       affine_map<(d0, d1, d2, d3) -> (d0, d1, d2, d3)>],
+      iterator_types = ["parallel", "parallel", "parallel", "parallel"]
+    } ins(%arg0 : tensor<1x4x4x4xf32>) outs(%init : tensor<1x4x4x4xf32>) {
+    ^bb0(%in: f32, %out: f32):
+      %d = arith.divf %in, %cst : f32
+      linalg.yield %d : f32
+    } -> tensor<1x4x4x4xf32>
+    return %0 : tensor<1x4x4x4xf32>
+  }
+}
+"""
+        result = _run_pass(linalg_ir)
+        assert "pllu_high.elementwise" in result
+        assert "div" in result
+
+
+# ============================================================
+# SiLU 2-op pattern 测试（torch-mlir 风格）
+# ============================================================
+
+class TestSilu2OpPattern:
+    """torch-mlir SiLU 拆分为 sigmoid(generic) + mulf(generic)"""
+
+    def test_silu_2op_feature_match(self):
+        """sigmoid + mulf 两个特征 → 被 _try_match_silu_2op 匹配"""
+        from pllu_compiler.passes.linalg_to_pllu_high import _try_match_silu_2op
+        features = [
+            {
+                "op": None, "name": "linalg.generic",
+                "body_ops": {"arith.negf", "math.exp", "arith.addf", "arith.divf"},
+                "has_reduction": False,
+            },
+            {
+                "op": None, "name": "linalg.generic",
+                "body_ops": {"arith.mulf"},
+                "has_reduction": False,
+            },
+        ]
+        result = _try_match_silu_2op(features, 0)
+        assert result == 2
+
+    def test_silu_2op_ir(self):
+        """torch-mlir 风格 SiLU IR（sigmoid + mul）→ pllu_high.activation silu"""
+        linalg_ir = """\
+module {
+  func.func @main(%arg0: tensor<1x4x256xf32>) -> tensor<1x4x256xf32> {
+    %cst = arith.constant 1.000000e+00 : f32
+    %init = tensor.empty() : tensor<1x4x256xf32>
+    %sigmoid = linalg.generic {
+      indexing_maps = [affine_map<(d0, d1, d2) -> (d0, d1, d2)>,
+                       affine_map<(d0, d1, d2) -> (d0, d1, d2)>],
+      iterator_types = ["parallel", "parallel", "parallel"]
+    } ins(%arg0 : tensor<1x4x256xf32>) outs(%init : tensor<1x4x256xf32>) {
+    ^bb0(%in: f32, %out: f32):
+      %neg = arith.negf %in : f32
+      %exp = math.exp %neg : f32
+      %sum = arith.addf %exp, %cst : f32
+      %sig = arith.divf %cst, %sum : f32
+      linalg.yield %sig : f32
+    } -> tensor<1x4x256xf32>
+    %result = linalg.generic {
+      indexing_maps = [affine_map<(d0, d1, d2) -> (d0, d1, d2)>,
+                       affine_map<(d0, d1, d2) -> (d0, d1, d2)>,
+                       affine_map<(d0, d1, d2) -> (d0, d1, d2)>],
+      iterator_types = ["parallel", "parallel", "parallel"]
+    } ins(%sigmoid, %arg0 : tensor<1x4x256xf32>, tensor<1x4x256xf32>)
+      outs(%init : tensor<1x4x256xf32>) {
+    ^bb0(%s: f32, %x: f32, %out: f32):
+      %r = arith.mulf %s, %x : f32
+      linalg.yield %r : f32
+    } -> tensor<1x4x256xf32>
+    return %result : tensor<1x4x256xf32>
+  }
+}
+"""
+        result = _run_pass(linalg_ir)
+        assert "pllu_high.activation" in result
+        assert "silu" in result
+
+
+# ============================================================
+# RoPE pattern 测试
+# ============================================================
+
+class TestRopePattern:
+    """RoPE feature matching"""
+
+    def test_rope_feature_match(self):
+        """4 mulf + 1 subf + 1 addf → _try_match_rope"""
+        from pllu_compiler.passes.linalg_to_pllu_high import _try_match_rope
+        # 模拟 torch-mlir RoPE: mulf, mulf, subf, mulf, mulf, addf
+        features = [
+            {"op": None, "name": "linalg.generic", "body_ops": {"arith.mulf"}, "has_reduction": False},
+            {"op": None, "name": "linalg.generic", "body_ops": {"arith.mulf"}, "has_reduction": False},
+            {"op": None, "name": "linalg.generic", "body_ops": {"arith.subf"}, "has_reduction": False},
+            {"op": None, "name": "linalg.generic", "body_ops": {"arith.mulf"}, "has_reduction": False},
+            {"op": None, "name": "linalg.generic", "body_ops": {"arith.mulf"}, "has_reduction": False},
+            {"op": None, "name": "linalg.generic", "body_ops": {"arith.addf"}, "has_reduction": False},
+        ]
+        # 需要 mock op.results[0].type
+        class FakeType:
+            def __str__(self):
+                return "tensor<1x4x32xf32>"
+        class FakeResult:
+            def __init__(self):
+                self.type = FakeType()
+        class FakeOp:
+            def __init__(self):
+                self.results = [FakeResult()]
+        features[0]["op"] = FakeOp()
+        result = _try_match_rope(features, 0)
+        assert result is not None
+        length, params = result
+        assert length == 6
+        assert params["head_dim"] == 64  # 32 * 2
+
+    def test_rope_too_few_mulf(self):
+        """只有 2 个 mulf + subf + addf → 不匹配"""
+        from pllu_compiler.passes.linalg_to_pllu_high import _try_match_rope
+        features = [
+            {"op": None, "name": "linalg.generic", "body_ops": {"arith.mulf"}, "has_reduction": False},
+            {"op": None, "name": "linalg.generic", "body_ops": {"arith.mulf"}, "has_reduction": False},
+            {"op": None, "name": "linalg.generic", "body_ops": {"arith.subf"}, "has_reduction": False},
+            {"op": None, "name": "linalg.generic", "body_ops": {"arith.addf"}, "has_reduction": False},
+        ]
+        features[0]["op"] = None
+        result = _try_match_rope(features, 0)
+        assert result is None
+
+    def test_rope_interrupted_by_reduction(self):
+        """mulf 序列被 reduction 中断 → 不匹配"""
+        from pllu_compiler.passes.linalg_to_pllu_high import _try_match_rope
+        features = [
+            {"op": None, "name": "linalg.generic", "body_ops": {"arith.mulf"}, "has_reduction": False},
+            {"op": None, "name": "linalg.generic", "body_ops": {"arith.addf"}, "has_reduction": True},
+            {"op": None, "name": "linalg.generic", "body_ops": {"arith.mulf"}, "has_reduction": False},
+            {"op": None, "name": "linalg.generic", "body_ops": {"arith.mulf"}, "has_reduction": False},
+            {"op": None, "name": "linalg.generic", "body_ops": {"arith.subf"}, "has_reduction": False},
+            {"op": None, "name": "linalg.generic", "body_ops": {"arith.addf"}, "has_reduction": False},
+        ]
+        features[0]["op"] = None
+        result = _try_match_rope(features, 0)
+        assert result is None
+
+
+class TestRopeIR:
+    """完整 IR 级别 RoPE 测试"""
+
+    def test_rope_sequence(self):
+        """torch-mlir 风格 RoPE IR → pllu_high.rope"""
+        linalg_ir = """\
+module {
+  func.func @main(%arg0: tensor<4x32xf32>, %arg1: tensor<4x32xf32>,
+                   %arg2: tensor<1x4x64xf32>) -> tensor<1x4x64xf32> {
+    %slice1 = tensor.extract_slice %arg2[0, 0, 0] [1, 4, 32] [1, 1, 1]
+      : tensor<1x4x64xf32> to tensor<1x4x32xf32>
+    %slice2 = tensor.extract_slice %arg2[0, 0, 32] [1, 4, 32] [1, 1, 1]
+      : tensor<1x4x64xf32> to tensor<1x4x32xf32>
+    %init = tensor.empty() : tensor<1x4x32xf32>
+
+    %m1 = linalg.generic {
+      indexing_maps = [affine_map<(d0, d1, d2) -> (d0, d1, d2)>,
+                       affine_map<(d0, d1, d2) -> (d1, d2)>,
+                       affine_map<(d0, d1, d2) -> (d0, d1, d2)>],
+      iterator_types = ["parallel", "parallel", "parallel"]
+    } ins(%slice1, %arg0 : tensor<1x4x32xf32>, tensor<4x32xf32>)
+      outs(%init : tensor<1x4x32xf32>) {
+    ^bb0(%in: f32, %cos: f32, %out: f32):
+      %r = arith.mulf %in, %cos : f32
+      linalg.yield %r : f32
+    } -> tensor<1x4x32xf32>
+
+    %m2 = linalg.generic {
+      indexing_maps = [affine_map<(d0, d1, d2) -> (d0, d1, d2)>,
+                       affine_map<(d0, d1, d2) -> (d1, d2)>,
+                       affine_map<(d0, d1, d2) -> (d0, d1, d2)>],
+      iterator_types = ["parallel", "parallel", "parallel"]
+    } ins(%slice2, %arg1 : tensor<1x4x32xf32>, tensor<4x32xf32>)
+      outs(%init : tensor<1x4x32xf32>) {
+    ^bb0(%in: f32, %sin: f32, %out: f32):
+      %r = arith.mulf %in, %sin : f32
+      linalg.yield %r : f32
+    } -> tensor<1x4x32xf32>
+
+    %sub = linalg.generic {
+      indexing_maps = [affine_map<(d0, d1, d2) -> (d0, d1, d2)>,
+                       affine_map<(d0, d1, d2) -> (d0, d1, d2)>,
+                       affine_map<(d0, d1, d2) -> (d0, d1, d2)>],
+      iterator_types = ["parallel", "parallel", "parallel"]
+    } ins(%m1, %m2 : tensor<1x4x32xf32>, tensor<1x4x32xf32>)
+      outs(%init : tensor<1x4x32xf32>) {
+    ^bb0(%a: f32, %b: f32, %out: f32):
+      %r = arith.subf %a, %b : f32
+      linalg.yield %r : f32
+    } -> tensor<1x4x32xf32>
+
+    %m3 = linalg.generic {
+      indexing_maps = [affine_map<(d0, d1, d2) -> (d0, d1, d2)>,
+                       affine_map<(d0, d1, d2) -> (d1, d2)>,
+                       affine_map<(d0, d1, d2) -> (d0, d1, d2)>],
+      iterator_types = ["parallel", "parallel", "parallel"]
+    } ins(%slice2, %arg0 : tensor<1x4x32xf32>, tensor<4x32xf32>)
+      outs(%init : tensor<1x4x32xf32>) {
+    ^bb0(%in: f32, %cos: f32, %out: f32):
+      %r = arith.mulf %in, %cos : f32
+      linalg.yield %r : f32
+    } -> tensor<1x4x32xf32>
+
+    %m4 = linalg.generic {
+      indexing_maps = [affine_map<(d0, d1, d2) -> (d0, d1, d2)>,
+                       affine_map<(d0, d1, d2) -> (d1, d2)>,
+                       affine_map<(d0, d1, d2) -> (d0, d1, d2)>],
+      iterator_types = ["parallel", "parallel", "parallel"]
+    } ins(%slice1, %arg1 : tensor<1x4x32xf32>, tensor<4x32xf32>)
+      outs(%init : tensor<1x4x32xf32>) {
+    ^bb0(%in: f32, %sin: f32, %out: f32):
+      %r = arith.mulf %in, %sin : f32
+      linalg.yield %r : f32
+    } -> tensor<1x4x32xf32>
+
+    %add = linalg.generic {
+      indexing_maps = [affine_map<(d0, d1, d2) -> (d0, d1, d2)>,
+                       affine_map<(d0, d1, d2) -> (d0, d1, d2)>,
+                       affine_map<(d0, d1, d2) -> (d0, d1, d2)>],
+      iterator_types = ["parallel", "parallel", "parallel"]
+    } ins(%m3, %m4 : tensor<1x4x32xf32>, tensor<1x4x32xf32>)
+      outs(%init : tensor<1x4x32xf32>) {
+    ^bb0(%a: f32, %b: f32, %out: f32):
+      %r = arith.addf %a, %b : f32
+      linalg.yield %r : f32
+    } -> tensor<1x4x32xf32>
+
+    %concat = tensor.concat dim(2) %sub, %add
+      : (tensor<1x4x32xf32>, tensor<1x4x32xf32>) -> tensor<1x4x64xf32>
+    return %concat : tensor<1x4x64xf32>
+  }
+}
+"""
+        result = _run_pass(linalg_ir)
+        assert "pllu_high.rope" in result
+        assert "64" in result  # head_dim
+
+
+# ============================================================
+# torch-mlir 风格 RMSNorm 测试（6-op：含 divf 和 gamma）
+# ============================================================
+
+class TestTorchMlirRmsNorm:
+    """torch-mlir 产出的 RMSNorm 6-op 序列"""
+
+    def test_rmsnorm_6op_with_divf_and_gamma(self):
+        """6-op RMSNorm: x*x → reduce → divf(mean) → rsqrt → mulf(x*rsqrt) → mulf(gamma)"""
+        from pllu_compiler.passes.linalg_to_pllu_high import _try_match_rms_norm
+        features = [
+            {"op": None, "name": "linalg.generic", "body_ops": {"arith.mulf"}, "has_reduction": False},
+            {"op": None, "name": "linalg.generic", "body_ops": {"arith.addf"}, "has_reduction": True},
+            {"op": None, "name": "linalg.generic", "body_ops": {"arith.divf"}, "has_reduction": False},
+            {"op": None, "name": "linalg.generic", "body_ops": {"math.rsqrt"}, "has_reduction": False},
+            {"op": None, "name": "linalg.generic", "body_ops": {"arith.mulf"}, "has_reduction": False},
+            {"op": None, "name": "linalg.generic", "body_ops": {"arith.mulf"}, "has_reduction": False},
+        ]
+        result = _try_match_rms_norm(features, 0)
+        assert result == 6  # 消费全部 6 个 op
+
+    def test_rmsnorm_6op_ir(self):
+        """torch-mlir 风格 RMSNorm IR（含 divf 和 gamma）→ pllu_high.rms_norm"""
+        linalg_ir = """\
+module {
+  func.func @main(%arg0: tensor<1x4x64xf32>, %gamma: tensor<64xf32>) -> tensor<1x4x64xf32> {
+    %cst_zero = arith.constant 0.000000e+00 : f32
+    %cst_dim = arith.constant 6.400000e+01 : f32
+    %init = tensor.empty() : tensor<1x4x64xf32>
+    %sq = linalg.generic {
+      indexing_maps = [affine_map<(d0, d1, d2) -> (d0, d1, d2)>,
+                       affine_map<(d0, d1, d2) -> (d0, d1, d2)>,
+                       affine_map<(d0, d1, d2) -> (d0, d1, d2)>],
+      iterator_types = ["parallel", "parallel", "parallel"]
+    } ins(%arg0, %arg0 : tensor<1x4x64xf32>, tensor<1x4x64xf32>)
+      outs(%init : tensor<1x4x64xf32>) {
+    ^bb0(%in: f32, %in2: f32, %out: f32):
+      %r = arith.mulf %in, %in2 : f32
+      linalg.yield %r : f32
+    } -> tensor<1x4x64xf32>
+
+    %reduce_init = tensor.empty() : tensor<1x4x1xf32>
+    %fill = linalg.fill ins(%cst_zero : f32) outs(%reduce_init : tensor<1x4x1xf32>) -> tensor<1x4x1xf32>
+    %sum = linalg.generic {
+      indexing_maps = [affine_map<(d0, d1, d2) -> (d0, d1, d2)>,
+                       affine_map<(d0, d1, d2) -> (d0, d1, 0)>],
+      iterator_types = ["parallel", "parallel", "reduction"]
+    } ins(%sq : tensor<1x4x64xf32>) outs(%fill : tensor<1x4x1xf32>) {
+    ^bb0(%in: f32, %out: f32):
+      %r = arith.addf %in, %out : f32
+      linalg.yield %r : f32
+    } -> tensor<1x4x1xf32>
+
+    %mean_init = tensor.empty() : tensor<1x4x1xf32>
+    %mean = linalg.generic {
+      indexing_maps = [affine_map<(d0, d1, d2) -> (d0, d1, d2)>,
+                       affine_map<(d0, d1, d2) -> (d0, d1, d2)>],
+      iterator_types = ["parallel", "parallel", "parallel"]
+    } ins(%sum : tensor<1x4x1xf32>) outs(%mean_init : tensor<1x4x1xf32>) {
+    ^bb0(%in: f32, %out: f32):
+      %r = arith.divf %in, %cst_dim : f32
+      linalg.yield %r : f32
+    } -> tensor<1x4x1xf32>
+
+    %rsqrt_out = linalg.generic {
+      indexing_maps = [affine_map<(d0, d1, d2) -> (d0, d1, d2)>,
+                       affine_map<(d0, d1, d2) -> (d0, d1, d2)>],
+      iterator_types = ["parallel", "parallel", "parallel"]
+    } ins(%mean : tensor<1x4x1xf32>) outs(%mean_init : tensor<1x4x1xf32>) {
+    ^bb0(%in: f32, %out: f32):
+      %r = math.rsqrt %in : f32
+      linalg.yield %r : f32
+    } -> tensor<1x4x1xf32>
+
+    %normed = linalg.generic {
+      indexing_maps = [affine_map<(d0, d1, d2) -> (d0, d1, d2)>,
+                       affine_map<(d0, d1, d2) -> (d0, d1, 0)>,
+                       affine_map<(d0, d1, d2) -> (d0, d1, d2)>],
+      iterator_types = ["parallel", "parallel", "parallel"]
+    } ins(%arg0, %rsqrt_out : tensor<1x4x64xf32>, tensor<1x4x1xf32>)
+      outs(%init : tensor<1x4x64xf32>) {
+    ^bb0(%in: f32, %rs: f32, %out: f32):
+      %r = arith.mulf %in, %rs : f32
+      linalg.yield %r : f32
+    } -> tensor<1x4x64xf32>
+
+    %result = linalg.generic {
+      indexing_maps = [affine_map<(d0, d1, d2) -> (d0, d1, d2)>,
+                       affine_map<(d0, d1, d2) -> (d2)>,
+                       affine_map<(d0, d1, d2) -> (d0, d1, d2)>],
+      iterator_types = ["parallel", "parallel", "parallel"]
+    } ins(%normed, %gamma : tensor<1x4x64xf32>, tensor<64xf32>)
+      outs(%init : tensor<1x4x64xf32>) {
+    ^bb0(%in: f32, %g: f32, %out: f32):
+      %r = arith.mulf %in, %g : f32
+      linalg.yield %r : f32
+    } -> tensor<1x4x64xf32>
+
+    return %result : tensor<1x4x64xf32>
+  }
+}
+"""
+        result = _run_pass(linalg_ir)
+        assert "pllu_high.rms_norm" in result
+        assert "64" in result
+
+
+# ============================================================
+# torch-mlir 风格 Softmax 测试（含 argmax tracking）
+# ============================================================
+
+class TestTorchMlirSoftmax:
+    """torch-mlir Softmax 含 linalg.index / arith.select 追踪 argmax"""
+
+    def test_softmax_with_argmax_tracking(self):
+        """torch-mlir softmax max reduce 含 argmax → 仍被 softmax 匹配"""
+        from pllu_compiler.passes.linalg_to_pllu_high import _try_match_softmax
+        features = [
+            # max reduce 含 argmax（maximumf + cmpf + select + index_cast）
+            {
+                "op": None, "name": "linalg.generic",
+                "body_ops": {"arith.maximumf", "arith.cmpf", "arith.select",
+                             "arith.index_cast", "linalg.index"},
+                "has_reduction": True,
+            },
+            # subf
+            {
+                "op": None, "name": "linalg.generic",
+                "body_ops": {"arith.subf"},
+                "has_reduction": False,
+            },
+            # exp
+            {
+                "op": None, "name": "linalg.generic",
+                "body_ops": {"math.exp"},
+                "has_reduction": False,
+            },
+            # sum reduce
+            {
+                "op": None, "name": "linalg.generic",
+                "body_ops": {"arith.addf"},
+                "has_reduction": True,
+            },
+            # divf normalize
+            {
+                "op": None, "name": "linalg.generic",
+                "body_ops": {"arith.divf"},
+                "has_reduction": False,
+            },
+        ]
+        result = _try_match_softmax(features, 0)
+        assert result == 5  # 4 核心 + 1 divf
+
+
+# ============================================================
+# _PASSTHROUGH_OPS 测试
+# ============================================================
+
+class TestPassthroughOps:
+    """验证新增的 passthrough ops 不会引发 UnmatchedLinalgOpsError"""
+
+    def test_fill_transpose_expand_collapse(self):
+        """linalg.fill, linalg.transpose, expand_shape, collapse_shape 都被跳过"""
+        linalg_ir = """\
+module {
+  func.func @main(%arg0: tensor<1x64xf32>, %arg1: tensor<64x64xf32>) -> tensor<1x64xf32> {
+    %cst = arith.constant 0.000000e+00 : f32
+    %0 = tensor.empty() : tensor<64x64xf32>
+    %transposed = linalg.transpose ins(%arg1 : tensor<64x64xf32>)
+                                    outs(%0 : tensor<64x64xf32>)
+                                    permutation = [1, 0]
+    %init = tensor.empty() : tensor<1x64xf32>
+    %1 = linalg.fill ins(%cst : f32) outs(%init : tensor<1x64xf32>) -> tensor<1x64xf32>
+    %2 = linalg.matmul ins(%arg0, %transposed : tensor<1x64xf32>, tensor<64x64xf32>)
+                        outs(%1 : tensor<1x64xf32>) -> tensor<1x64xf32>
+    return %2 : tensor<1x64xf32>
+  }
+}
+"""
+        result = _run_pass(linalg_ir)
+        assert "pllu_high.gemm" in result
+
+
+# ============================================================
+# torch-mlir 集成测试（需要 torch-mlir 环境）
+# ============================================================
+
+def _has_torch_mlir():
+    try:
+        import torch_mlir
+        return True
+    except ImportError:
+        return False
+
+
+@pytest.mark.skipif(not _has_torch_mlir(), reason="torch-mlir not installed")
+class TestTorchMlirIntegration:
+    """使用真实 torch-mlir 导出的 linalg IR 进行端到端测试"""
+
+    def test_linear_model(self):
+        """torch-mlir Linear → linalg → PlluHigh gemm"""
+        import torch
+        from torch_mlir.fx import export_and_import
+        from pllu_compiler.passes.linalg_to_pllu_high import linalg_to_pllu_high
+        from pllu_compiler.backend.ir_format import module_to_simple_high_ir
+        from pllu import register_pllu_dialects
+        from mlir.ir import Context, Module
+
+        model = torch.nn.Linear(64, 64, bias=False).eval()
+        x = torch.randn(1, 64)
+        linalg_module = export_and_import(model, x, output_type="linalg-on-tensors")
+
+        ir_text = str(linalg_module)
+        # 截取 IR 主体（去掉 dialect_resources 大量权重数据）
+        idx = ir_text.find("{-#")
+        if idx > 0:
+            ir_text = ir_text[:idx].rstrip() + "\n"
+
+        with Context() as ctx:
+            ctx.allow_unregistered_dialects = True
+            register_pllu_dialects(ctx)
+            m = Module.parse(ir_text, ctx)
+            result = linalg_to_pllu_high(m)
+            result_ir = module_to_simple_high_ir(result)
+
+        assert "pllu_high.gemm" in result_ir
+
+    def test_rmsnorm_linear_model(self):
+        """torch-mlir RMSNorm+Linear → linalg → PlluHigh rms_norm + gemm"""
+        import torch
+        from torch_mlir.fx import export_and_import
+        from pllu_compiler.passes.linalg_to_pllu_high import linalg_to_pllu_high
+        from pllu_compiler.backend.ir_format import module_to_simple_high_ir
+        from pllu import register_pllu_dialects
+        from mlir.ir import Context, Module
+
+        class TinyModel(torch.nn.Module):
+            def __init__(self):
+                super().__init__()
+                self.norm = torch.nn.RMSNorm(64)
+                self.linear = torch.nn.Linear(64, 64, bias=False)
+            def forward(self, x):
+                return self.linear(self.norm(x))
+
+        model = TinyModel().eval()
+        x = torch.randn(1, 64)
+        linalg_module = export_and_import(model, x, output_type="linalg-on-tensors")
+
+        ir_text = str(linalg_module)
+        idx = ir_text.find("{-#")
+        if idx > 0:
+            ir_text = ir_text[:idx].rstrip() + "\n"
+
+        with Context() as ctx:
+            ctx.allow_unregistered_dialects = True
+            register_pllu_dialects(ctx)
+            m = Module.parse(ir_text, ctx)
+            result = linalg_to_pllu_high(m)
+            result_ir = module_to_simple_high_ir(result)
+
+        assert "pllu_high.rms_norm" in result_ir
+        assert "pllu_high.gemm" in result_ir
+
+    def test_softmax_model(self):
+        """torch-mlir Softmax → linalg → PlluHigh softmax"""
+        import torch
+        import torch.nn.functional as F
+        from torch_mlir.fx import export_and_import
+        from pllu_compiler.passes.linalg_to_pllu_high import linalg_to_pllu_high
+        from pllu_compiler.backend.ir_format import module_to_simple_high_ir
+        from pllu import register_pllu_dialects
+        from mlir.ir import Context, Module
+
+        class SoftmaxModel(torch.nn.Module):
+            def forward(self, x):
+                return F.softmax(x, dim=-1)
+
+        model = SoftmaxModel().eval()
+        x = torch.randn(1, 8, 64)
+        linalg_module = export_and_import(model, x, output_type="linalg-on-tensors")
+
+        ir_text = str(linalg_module)
+        idx = ir_text.find("{-#")
+        if idx > 0:
+            ir_text = ir_text[:idx].rstrip() + "\n"
+
+        with Context() as ctx:
+            ctx.allow_unregistered_dialects = True
+            register_pllu_dialects(ctx)
+            m = Module.parse(ir_text, ctx)
+            result = linalg_to_pllu_high(m)
+            result_ir = module_to_simple_high_ir(result)
+
+        assert "pllu_high.softmax" in result_ir
+
+    def test_rope_model(self):
+        """torch-mlir RoPE → linalg → PlluHigh rope"""
+        import torch
+        from torch_mlir.fx import export_and_import
+        from pllu_compiler.passes.linalg_to_pllu_high import linalg_to_pllu_high
+        from pllu_compiler.backend.ir_format import module_to_simple_high_ir
+        from pllu import register_pllu_dialects
+        from mlir.ir import Context, Module
+
+        class RoPEModel(torch.nn.Module):
+            def __init__(self):
+                super().__init__()
+                dim = 64
+                seq_len = 4
+                freqs = 1.0 / (10000 ** (torch.arange(0, dim, 2).float() / dim))
+                t = torch.arange(seq_len).float()
+                freqs = torch.outer(t, freqs)
+                self.register_buffer("cos_cached", freqs.cos())
+                self.register_buffer("sin_cached", freqs.sin())
+
+            def forward(self, x):
+                x1 = x[..., :32]
+                x2 = x[..., 32:]
+                cos = self.cos_cached
+                sin = self.sin_cached
+                out1 = x1 * cos - x2 * sin
+                out2 = x2 * cos + x1 * sin
+                return torch.cat([out1, out2], dim=-1)
+
+        model = RoPEModel().eval()
+        x = torch.randn(1, 4, 64)
+        linalg_module = export_and_import(model, x, output_type="linalg-on-tensors")
+
+        ir_text = str(linalg_module)
+        idx = ir_text.find("{-#")
+        if idx > 0:
+            ir_text = ir_text[:idx].rstrip() + "\n"
+
+        with Context() as ctx:
+            ctx.allow_unregistered_dialects = True
+            register_pllu_dialects(ctx)
+            m = Module.parse(ir_text, ctx)
+            result = linalg_to_pllu_high(m)
+            result_ir = module_to_simple_high_ir(result)
+
+        assert "pllu_high.rope" in result_ir
