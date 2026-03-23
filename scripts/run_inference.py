@@ -269,6 +269,106 @@ def get_lut_sequence_for_model(model_name: str) -> list:
 
 
 # ============================================================
+# 权重分片 (per-PLLU tensor parallel)
+# ============================================================
+
+def _describe_layer_weights(meta: dict) -> list:
+    """返回单层权重的描述列表: [(name, shape), ...] 按 sorted key 排列。
+
+    weights.bin 由 _export_weights_fp16 按 sorted(state_dict.keys()) 导出,
+    仅包含 layer_prefix.N.* 的参数。不同模型架构有不同的权重集合。
+
+    Returns:
+        [(param_name, (dim0, dim1, ...)), ...] 排序后列表
+    """
+    model_name = meta["model_name"]
+    hidden = meta["hidden_dim"]
+    ffn = meta["ffn_dim"]
+    num_kv_heads = meta.get("num_kv_heads", meta.get("num_heads", 1))
+    head_dim = meta.get("head_dim", hidden // max(meta.get("num_heads", 1), 1))
+    kv_dim = num_kv_heads * head_dim
+
+    if model_name == "tiny":
+        # TinyTransformerLayer: norm + gate_proj + down_proj
+        # sorted keys: down_proj.weight, gate_proj.weight, norm.weight
+        return [
+            ("down_proj.weight", (hidden, ffn)),
+            ("gate_proj.weight", (ffn, hidden)),
+            ("norm.weight", (hidden,)),
+        ]
+    else:
+        # Qwen2/通用 Transformer decoder layer
+        # sorted keys under layers.N.:
+        return [
+            ("input_layernorm.weight", (hidden,)),
+            ("mlp.down_proj.weight", (hidden, ffn)),
+            ("mlp.gate_proj.weight", (ffn, hidden)),
+            ("mlp.up_proj.weight", (ffn, hidden)),
+            ("post_attention_layernorm.weight", (hidden,)),
+            ("self_attn.k_proj.bias", (kv_dim,)),
+            ("self_attn.k_proj.weight", (kv_dim, hidden)),
+            ("self_attn.o_proj.weight", (hidden, hidden)),
+            ("self_attn.q_proj.bias", (hidden,)),
+            ("self_attn.q_proj.weight", (hidden, hidden)),
+            ("self_attn.v_proj.bias", (kv_dim,)),
+            ("self_attn.v_proj.weight", (kv_dim, hidden)),
+        ]
+
+
+def _slice_layer_weights_for_pllu(
+    layer_weights: np.ndarray,
+    meta: dict,
+    pllu_id: int,
+    num_pllus: int,
+) -> np.ndarray:
+    """从完整单层权重中提取 PLLU i 的分片。
+
+    按每个权重矩阵的输出维度 (第 0 维) 切片:
+      PLLU i 获取行 [i * local_out : (i+1) * local_out]
+
+    Args:
+        layer_weights: 单层全部权重, FP16 flat array
+        meta: 模型元数据
+        pllu_id: PLLU 编号 (0..num_pllus-1)
+        num_pllus: PLLU 总数
+
+    Returns:
+        该 PLLU 的权重切片, FP16 flat array
+    """
+    weight_desc = _describe_layer_weights(meta)
+    offset = 0
+    slices = []
+
+    for name, shape in weight_desc:
+        n_elements = 1
+        for d in shape:
+            n_elements *= d
+        param = layer_weights[offset:offset + n_elements]
+        offset += n_elements
+
+        if len(shape) == 1:
+            # 1D 参数 (norm weight, bias): 按输出维度分片
+            out_dim = shape[0]
+            local = out_dim // num_pllus
+            start = pllu_id * local
+            end = start + local
+            slices.append(param[start:end])
+        elif len(shape) == 2:
+            # 2D 权重 [out_dim, in_dim]: 按行 (输出维度) 切片
+            out_dim, in_dim = shape
+            local_out = out_dim // num_pllus
+            w = param.reshape(out_dim, in_dim)
+            start = pllu_id * local_out
+            end = start + local_out
+            slices.append(w[start:end].flatten())
+        else:
+            # 其他维度: 不分片 (不应出现)
+            slices.append(param)
+
+    return np.concatenate(slices)
+
+
+# ============================================================
 # Tile 初始化
 # ============================================================
 
@@ -316,22 +416,30 @@ def prepare_pllu_l1(tile: Tile, model: dict, embedding: np.ndarray,
     """为一次 token 推理准备各 PLLU 的 L1 数据。
 
     准备内容:
-      - 输入 embedding 分片 → L1[SLOT_DATA]
+      - 输入 embedding 分片 → L1[SLOT_DATA] (每 PLLU 获取 local_dim 个元素)
       - 残差连接初值 → L1[SLOT_RESIDUAL]
-      - 权重从 DRAM 加载到 L1 (简化: 直接写入, 不走 DMA 指令)
+      - 权重分片: 每 PLLU 获取对应行切片写入 L1 (tensor parallel)
       - LUT 表 → L1[SLOT_LUT]
       - 设置寄存器 R2=position, R3/R4/R5=slot 地址
+
+    权重分片策略:
+      对于 [out_dim, in_dim] 的权重矩阵, PLLU i 获取行:
+        [i * out_dim/num_pllus : (i+1) * out_dim/num_pllus]
+      1D 参数 (norm weight, bias) 同理按输出维度分片。
     """
     meta = model["meta"]
     hidden_dim = meta["hidden_dim"]
     ffn_dim = meta["ffn_dim"]
     num_pllus = len(tile.pllus)
-    local_dim = hidden_dim // num_pllus  # 每 PLLU 处理的元素数
+    local_dim = hidden_dim // num_pllus  # 每 PLLU 处理的 hidden 元素数
 
     # 解析权重 (FP16, 按层拼接)
-    weights_all = np.frombuffer(model["weights"], dtype=np.float16)
+    weights_all = np.frombuffer(model["weights"], dtype=np.float16).copy()
     num_layers = meta["num_layers"]
     weight_per_layer = len(weights_all) // num_layers if num_layers > 0 else 0
+
+    # 预切片: 提取 layer 0 的权重并为每个 PLLU 分片
+    layer0_weights = weights_all[:weight_per_layer] if weight_per_layer > 0 else None
 
     # 生成 LUT 表 (rsqrt 用于 RMSNorm, silu 用于激活)
     rsqrt_lut_bytes = make_rsqrt_lut_data()
@@ -339,10 +447,10 @@ def prepare_pllu_l1(tile: Tile, model: dict, embedding: np.ndarray,
     silu_lut_bytes = make_lut_l1_data(silu_table, silu_min, silu_max)
 
     for i, pllu in enumerate(tile.pllus):
-        # 重置 L1 状态 (清零计算侧低 32KB)
+        # 重置 L1 状态 (清零全部 64KB)
         pllu.l1.data[:] = 0
 
-        # --- 输入数据 ---
+        # --- 输入数据: 按 PLLU 分片 ---
         start = i * local_dim
         end = start + local_dim
         local_embed = embedding[start:end].astype(np.float16)
@@ -357,12 +465,16 @@ def prepare_pllu_l1(tile: Tile, model: dict, embedding: np.ndarray,
             pllu.l1.write_block(ADDR_RESIDUAL_1, embed_bytes, is_dma=is_dma)
             pllu.l1.write_block(ADDR_RESIDUAL_2, embed_bytes, is_dma=is_dma)
 
-        # --- 权重 (简化: 权重直接写入 L1 两个 buffer) ---
+        # --- 权重分片: 每 PLLU 获取自己的行切片 ---
         # MAC_START 从 L1[R8*16] 读权重, R8 由 LOAD_IMM 设为 0
-        if weight_per_layer > 0:
-            layer0_weights = weights_all[:weight_per_layer]
-            max_weight_bytes = min(len(layer0_weights) * 2, 0x7000)
-            weight_bytes = layer0_weights[:max_weight_bytes // 2].astype(np.float16).tobytes()
+        if layer0_weights is not None:
+            pllu_weights = _slice_layer_weights_for_pllu(
+                layer0_weights, meta, pllu_id=i, num_pllus=num_pllus,
+            )
+            max_weight_bytes = min(len(pllu_weights) * 2, 0x7000)
+            weight_bytes = pllu_weights[:max_weight_bytes // 2].astype(
+                np.float16,
+            ).tobytes()
             for is_dma in (False, True):
                 pllu.l1.write_block(ADDR_WEIGHT, weight_bytes, is_dma=is_dma)
 

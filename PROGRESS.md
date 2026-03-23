@@ -2,15 +2,14 @@
 
 ## 当前状态
 
-**Qwen2.5-0.5B 仿真器执行跑通** — Tiny + Qwen 全链路可运行（编译→仿真→输出 token）
+**权重 per-PLLU 分片完成** — 每个 PLLU 加载各自的权重行切片 (tensor parallel)
 
 - 全量测试: sim(1359) + compiler(~519) + cocotb(348) ≈ 2226 tests, 0 failed
-- Tiny 模型: 54 cycles/token, 23 条指令, 0.01s/token
-- Qwen2.5-0.5B: 2018 cycles/token, 81 条指令, ~5s/token (功能正确, 输出因权重未分片暂无意义)
+- Tiny 模型: 54 cycles/token, 8 PLLUs 各获取 local_dim=8 权重切片
+- Qwen2.5-0.5B: 2018 cycles/token, 64 PLLUs 各获取 local_dim=14 权重切片
 
 ## 下一步
 
-- 权重按 PLLU 分片加载 (当前所有 PLLU 加载相同权重, 且 MAC k=896 超出 L1)
 - 仿真器精度验证: 仿真输出 vs numpy/HuggingFace 参考
 - linalg 级优化（Phase 4）
 - 40 个 skipped 测试需 RTL 环境; FPGA 验证待板子
@@ -24,6 +23,7 @@
 
 ## 已完成
 
+- 权重 per-PLLU 分片: 推理驱动按输出维度行切片, embedding/bias 同步分片
 - Qwen 仿真器执行: LUT 预加载 + L1 OOB 安全处理 + MAC 批量优化
 - E2E 推理 demo: compile_model.py + run_inference.py + tiny 模型全链路跑通
 - program_assembler: 单层指令→多层 loop 微程序组装 + 层参数表生成
