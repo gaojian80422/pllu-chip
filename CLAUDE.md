@@ -98,17 +98,21 @@ PROGRESS.md 是状态快照，不是 devlog 副本。
 
 ## 运行测试
 
-```bash
-# 仿真器测试
-cd pllu-chip
-python3 -m venv venv
-source venv/bin/activate
-pip install -e ".[dev]"
-pytest sim/test/ -v
+**统一环境：Python 3.12 venv**（sim + compiler + cocotb 全部使用同一环境）
 
-# 编译器测试
-source compiler/.venv312/bin/activate
-python -m pytest compiler/tests/pytest/ -v
+```bash
+# 激活环境（所有测试前必须执行）
+source compiler/.venv312/bin/activate && unset PYTHONPATH
+
+# 仿真器 + 编译器测试（1807 tests）
+python -m pytest sim/test/ compiler/tests/pytest/ -v
+
+# RTL cocotb 测试（单模块）
+cd test/cocotb_tests
+make SIM=verilator TOPLEVEL=Sequencer MODULE=test_sequencer
+
+# RTL cocotb 批量测试（38 模块 × 双仿真器）
+python scripts/run_cocotb_all.py
 
 # 编译器MLIR构建 (首次需要)
 cd compiler/build

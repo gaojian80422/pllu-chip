@@ -16,11 +16,14 @@
 ### 基本命令
 
 ```bash
-# 激活虚拟环境
-source venv/bin/activate
+# 激活统一环境（Python 3.12 venv，sim + compiler + cocotb 共用）
+source compiler/.venv312/bin/activate && unset PYTHONPATH
 
-# 全量运行
-pytest sim/test/ -v
+# 全量运行（sim + compiler）
+python -m pytest sim/test/ compiler/tests/pytest/ -v
+
+# 仅 sim
+python -m pytest sim/test/ -v
 
 # 运行指定测试文件
 pytest sim/test/test_mac_array.py -v
@@ -130,70 +133,19 @@ make TOPLEVEL=MacArray MODULE=test_mac_array SIM=icarus
 ### 批量运行脚本
 
 ```bash
-cd test/cocotb_tests
-RTL_TESTS=(
-  "BarrierTreeSim:test_barrier_tree"
-  "MacArray:test_mac_array"
-  "VecAlu:test_vec_alu"
-  "ReduceUnit:test_reduce_unit"
-  "LutUnit:test_lut_unit"
-  "PriorityQueue:test_priority_queue"
-  "Sequencer:test_sequencer"
-  "Sequencer:test_seq_integration"
-  "SeqLoopStack:test_seq_loopstack"
-  "SeqRegFile:test_seq_regfile"
-  "FeedbackMux:test_feedback_mux"
-  "L1Sram:test_l1_sram"
-  "L2SramSim:test_l2_sram"
-  "DmaControllerSim:test_dma_controller"
-  "DmaRequestArbiter:test_dma_arbiter"
-  "MsgFifo:test_msg_fifo"
-  "MsgInterface:test_msg_interface"
-  "MeshInterconnect:test_mesh_interconnect"
-  "AsyncFifo:test_async_fifo"
-  "MmioDecoder:test_mmio_decoder"
-  "AxiLite4SimpleArbiter:test_axi4_arbiter"
-  "Axi4ToAxiLite4:test_axi4_to_axilite4"
-  "AxiCdcBridge:test_axi_cdc_bridge"
-  "AxiInterconnectSim:test_axi_interconnect"
-  "PlluL2Bridge:test_pllu_l2_bridge"
-  "PlluUnit:test_pllu_unit"
-  "PlluCluster:test_pllu_cluster"
-  "PlluDebugBridgeSim:test_pllu_debug_bridge"
-  "RiscvSramSim:test_riscv_sram"
-  "RiscvSubsystem:test_riscv_subsystem"
-  "GlobalCtrlSim:test_global_ctrl"
-  "GpioCtrl:test_gpio_ctrl"
-  "InterruptCtrl:test_interrupt_ctrl"
-  "SpiFlashCtrl:test_spi_flash_ctrl"
-  "TimerCtrl:test_timer_ctrl"
-  "UartCtrl:test_uart_ctrl"
-  "TempAlert:test_temp_alert"
-  "WatchdogSim:test_watchdog"
-)
+source compiler/.venv312/bin/activate && unset PYTHONPATH
 
-V_PASS=0; V_FAIL=0; I_PASS=0; I_FAIL=0
-VFAILED=""; IFAILED=""
-for entry in "${RTL_TESTS[@]}"; do
-  TOP="${entry%%:*}"; MOD="${entry##*:}"
-  rm -rf sim_build results.xml
-  if make TOPLEVEL="$TOP" MODULE="$MOD" SIM=verilator 2>&1 | tail -3; then
-    ((V_PASS++))
-  else
-    VFAILED="$VFAILED $MOD"; ((V_FAIL++))
-  fi
-  rm -rf sim_build results.xml
-  if make TOPLEVEL="$TOP" MODULE="$MOD" SIM=icarus 2>&1 | tail -3; then
-    ((I_PASS++))
-  else
-    IFAILED="$IFAILED $MOD"; ((I_FAIL++))
-  fi
-done
-echo "=== RTL cocotb 汇总 ==="
-echo "Verilator: PASS=$V_PASS FAIL=$V_FAIL"
-echo "Icarus:    PASS=$I_PASS FAIL=$I_FAIL"
-[ -n "$VFAILED" ] && echo "Verilator失败: $VFAILED"
-[ -n "$IFAILED" ] && echo "Icarus失败:    $IFAILED"
+# 双仿真器全量（38 模块 × 2）
+python scripts/run_cocotb_all.py
+
+# 仅 Verilator
+python scripts/run_cocotb_all.py --sim verilator
+
+# 仅 Icarus
+python scripts/run_cocotb_all.py --sim icarus
+
+# 单模块
+python scripts/run_cocotb_all.py --module test_sequencer
 ```
 
 ### 两种仿真器的差异

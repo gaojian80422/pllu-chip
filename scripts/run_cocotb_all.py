@@ -1,0 +1,144 @@
+#!/usr/bin/env python3
+"""RTL cocotb 全量测试 — 双仿真器（Verilator + Icarus）
+
+用法：
+    source compiler/.venv312/bin/activate && unset PYTHONPATH
+    python scripts/run_cocotb_all.py                  # 双仿真器
+    python scripts/run_cocotb_all.py --sim verilator  # 仅 Verilator
+    python scripts/run_cocotb_all.py --sim icarus     # 仅 Icarus
+    python scripts/run_cocotb_all.py --module test_sequencer  # 单模块
+"""
+
+import argparse
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+# TOPLEVEL → MODULE 映射表（来源: docs/test_guide.md）
+MODULES = [
+    ("test_async_fifo", "AsyncFifo"),
+    ("test_axi4_arbiter", "AxiLite4SimpleArbiter"),
+    ("test_axi4_to_axilite4", "Axi4ToAxiLite4"),
+    ("test_axi_cdc_bridge", "AxiCdcBridge"),
+    ("test_axi_interconnect", "AxiInterconnectSim"),
+    ("test_barrier_tree", "BarrierTreeSim"),
+    ("test_dma_arbiter", "DmaRequestArbiter"),
+    ("test_dma_controller", "DmaControllerSim"),
+    ("test_feedback_mux", "FeedbackMux"),
+    ("test_global_ctrl", "GlobalCtrlSim"),
+    ("test_gpio_ctrl", "GpioCtrl"),
+    ("test_interrupt_ctrl", "InterruptCtrl"),
+    ("test_l1_sram", "L1Sram"),
+    ("test_l2_sram", "L2SramSim"),
+    ("test_lut_unit", "LutUnit"),
+    ("test_mac_array", "MacArrayV2"),
+    ("test_mesh_interconnect", "MeshInterconnect"),
+    ("test_mmio_decoder", "MmioDecoder"),
+    ("test_msg_fifo", "MsgFifo"),
+    ("test_msg_interface", "MsgInterface"),
+    ("test_pllu_cluster", "PlluCluster"),
+    ("test_pllu_debug_bridge", "PlluDebugBridgeSim"),
+    ("test_pllu_l2_bridge", "PlluL2Bridge"),
+    ("test_pllu_unit", "PlluUnit"),
+    ("test_priority_queue", "PriorityQueue"),
+    ("test_reduce_unit", "ReduceUnit"),
+    ("test_riscv_sram", "RiscvSramSim"),
+    ("test_riscv_subsystem", "RiscvSubsystem"),
+    ("test_seq_integration", "Sequencer"),
+    ("test_seq_loopstack", "SeqLoopStack"),
+    ("test_seq_regfile", "SeqRegFile"),
+    ("test_sequencer", "Sequencer"),
+    ("test_spi_flash_ctrl", "SpiFlashCtrl"),
+    ("test_temp_alert", "TempAlert"),
+    ("test_timer_ctrl", "TimerCtrl"),
+    ("test_uart_ctrl", "UartCtrl"),
+    ("test_vec_alu", "VecAlu"),
+    ("test_watchdog", "WatchdogSim"),
+]
+
+COCOTB_DIR = Path(__file__).resolve().parent.parent / "test" / "cocotb_tests"
+TIMEOUT = 300  # 秒
+
+
+def run_one(mod: str, top: str, sim: str) -> tuple[int, int, bool]:
+    """运行单个模块测试，返回 (pass_count, fail_count, timed_out)"""
+    for f in ["sim_build", "results.xml"]:
+        p = COCOTB_DIR / f
+        if p.exists():
+            if p.is_dir():
+                shutil.rmtree(p)
+            else:
+                p.unlink()
+
+    try:
+        r = subprocess.run(
+            ["make", f"SIM={sim}", f"TOPLEVEL={top}", f"MODULE={mod}"],
+            capture_output=True, text=True, timeout=TIMEOUT, cwd=COCOTB_DIR,
+        )
+        out = r.stdout + r.stderr
+        m = re.search(r"TESTS=(\d+)\s+PASS=(\d+)\s+FAIL=(\d+)", out)
+        if m:
+            return int(m.group(2)), int(m.group(3)), False
+        return 0, 1, False
+    except subprocess.TimeoutExpired:
+        return 0, 0, True
+
+
+def main():
+    parser = argparse.ArgumentParser(description="RTL cocotb 全量测试")
+    parser.add_argument("--sim", choices=["verilator", "icarus", "both"],
+                        default="both", help="仿真器（默认 both）")
+    parser.add_argument("--module", help="只跑指定模块（如 test_sequencer）")
+    args = parser.parse_args()
+
+    sims = ["verilator", "icarus"] if args.sim == "both" else [args.sim]
+
+    if args.module:
+        modules = [(m, t) for m, t in MODULES if m == args.module]
+        if not modules:
+            print(f"未知模块: {args.module}")
+            sys.exit(1)
+    else:
+        modules = MODULES
+
+    all_ok = True
+    for sim in sims:
+        print(f"\n{'='*60}")
+        print(f"  {sim.upper()} — {len(modules)} 模块")
+        print(f"{'='*60}")
+
+        mod_pass = mod_fail = total_p = total_f = 0
+        failures = []
+
+        for mod, top in modules:
+            p, f, timeout = run_one(mod, top, sim)
+            total_p += p
+            total_f += f
+
+            if timeout:
+                mod_fail += 1
+                failures.append(f"{mod}(timeout)")
+                print(f"  TMOUT {mod:30s} ({top}) >{TIMEOUT}s")
+            elif f == 0:
+                mod_pass += 1
+                print(f"  PASS  {mod:30s} ({top}) {p} tests")
+            else:
+                mod_fail += 1
+                failures.append(f"{mod}({f}fail)")
+                print(f"  FAIL  {mod:30s} ({top}) {p}/{p+f} pass, {f} fail")
+                all_ok = False
+
+        print(f"\n--- {sim} 汇总 ---")
+        print(f"模块: PASS={mod_pass}  FAIL={mod_fail}  / {mod_pass+mod_fail}")
+        print(f"测试: PASS={total_p}  FAIL={total_f}")
+        if failures:
+            print(f"失败: {', '.join(failures)}")
+
+    sys.exit(0 if all_ok else 1)
+
+
+if __name__ == "__main__":
+    main()
