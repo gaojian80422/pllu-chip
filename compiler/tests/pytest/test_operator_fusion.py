@@ -262,29 +262,17 @@ class TestOperatorFusion:
         # 应包含 func.func 结构
         assert 'func.func @' in low_ir
 
-    def test_ir_still_parseable_by_bindings(self):
-        """融合后 IR 中的 pllu_high ops 能被 pllu_mlir_ext 解析（若可用）"""
-        import os
-        bindings_dir = os.path.abspath(
-            os.path.join(os.path.dirname(__file__), '..', '..', 'build', 'lib', 'Bindings')
-        )
-
+    def test_ir_still_parseable(self):
+        """融合后 IR 仍可被 MLIR Python API 解析"""
         from pllu_compiler.passes.operator_fusion import fuse_operators
-        fused = fuse_operators(_GEMM_ACT_IR)
+        from pllu_compiler.backend.ir_format import simple_high_ir_to_module
+        from mlir.ir import Context
 
-        try:
-            import sys
-            sys.path.insert(0, bindings_dir)
-            import pllu_mlir_ext
-            mod = pllu_mlir_ext.PlluModule()
-            # 融合后 IR 含注释行，MLIR 解析器应忽略注释
-            # 若解析失败也不算测试失败（bindings 环境限制）
-            result = mod.parse(fused)
-            # 只要不抛异常即可
-        except ImportError:
-            pytest.skip("pllu_mlir_ext bindings 不可用，跳过")
-        except Exception:
-            pytest.skip("pllu_mlir_ext 解析异常，跳过（非测试目标）")
+        fused = fuse_operators(_GEMM_ACT_IR)
+        ctx = Context()
+        ctx.allow_unregistered_dialects = True
+        mod = simple_high_ir_to_module(ctx, fused)
+        assert mod is not None
 
     # ------ 融合统计注释 ------
 
