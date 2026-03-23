@@ -1,0 +1,463 @@
+#!/usr/bin/env python3
+"""离线编译脚本: 将模型编译为 .pllu + 权重 + 嵌入表，供推理驱动使用。
+
+支持两种模型来源:
+  --model tiny          内置微型模型 (hidden=64, 2层, 验证编译管线)
+  --model Qwen/Qwen2.5-0.5B  HuggingFace 真实模型
+
+输出文件:
+  output_dir/
+    model.pllu          ← 组装后的多层循环微程序
+    weights.bin         ← 所有层权重拼接 (FP16)
+    embed.npy           ← embedding 表 [vocab, hidden] FP16
+    lm_head.npy         ← LM Head 权重 [vocab, hidden] FP16
+    layer_params.bin    ← L1 层参数表 (256B)
+    metadata.json       ← 模型配置
+
+用法:
+    unset PYTHONPATH && source compiler/.venv311/bin/activate
+    python scripts/compile_model.py --model tiny --output /tmp/tiny_compiled/
+    python scripts/compile_model.py --model Qwen/Qwen2.5-0.5B --output /tmp/qwen_compiled/
+"""
+
+import argparse
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+# 确保项目根目录在 sys.path 中 (sim 包需要)
+_PROJECT_ROOT = str(Path(__file__).resolve().parent.parent)
+if _PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, _PROJECT_ROOT)
+
+import numpy as np
+import torch
+
+# 编译器组件（延迟导入中的依赖关系由 venv 保证）
+from pllu_compiler.frontend.torch_mlir_importer import TorchMlirImporter
+from pllu_compiler.passes.compile_pipeline import compile_high_module_to_pllu
+from pllu_compiler.backend.program_assembler import (
+    assemble_inference_program,
+    generate_layer_param_table,
+)
+from pllu_compiler.backend.rope_gen import generate_rope_tables
+from pllu_compiler.common.model import (
+    CompilerModel,
+    CompilerHeader,
+    CompilerProgram,
+)
+from pllu_compiler.backend.pllu_writer import PlluWriter
+
+# 项目根目录
+ROOT = Path(__file__).resolve().parent.parent
+
+
+# ============================================================
+# Tiny 模型定义
+# ============================================================
+
+class TinyTransformerLayer(torch.nn.Module):
+    """极简 Transformer 层: RMSNorm → Linear → SiLU → Linear。
+
+    不包含完整 attention (避免 GQA pattern 未覆盖的问题)，
+    目的是验证编译管线: torch-mlir → PlluHigh → PlluLow → ISA → .pllu。
+    """
+
+    def __init__(self, hidden_dim: int, ffn_dim: int):
+        super().__init__()
+        self.norm = torch.nn.RMSNorm(hidden_dim)
+        self.gate_proj = torch.nn.Linear(hidden_dim, ffn_dim, bias=False)
+        self.down_proj = torch.nn.Linear(ffn_dim, hidden_dim, bias=False)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        h = self.norm(x)
+        h = torch.nn.functional.silu(self.gate_proj(h))
+        return x + self.down_proj(h)
+
+
+class TinyModel(torch.nn.Module):
+    """微型模型: embedding + 若干 TinyTransformerLayer + lm_head。
+
+    仅用于验证编译管线，不追求真实推理能力。
+    config 参数通过属性暴露，模拟 HuggingFace 模型结构。
+    """
+
+    def __init__(
+        self,
+        hidden_dim: int = 64,
+        num_heads: int = 4,
+        num_kv_heads: int = 2,
+        head_dim: int = 16,
+        ffn_dim: int = 128,
+        num_layers: int = 2,
+        vocab_size: int = 256,
+        max_seq_len: int = 512,
+    ):
+        super().__init__()
+        self.hidden_dim = hidden_dim
+        self.num_heads = num_heads
+        self.num_kv_heads = num_kv_heads
+        self.head_dim = head_dim
+        self.ffn_dim = ffn_dim
+        self.num_layers = num_layers
+        self.vocab_size = vocab_size
+        self.max_seq_len = max_seq_len
+
+        self.embed_tokens = torch.nn.Embedding(vocab_size, hidden_dim)
+        self.layers = torch.nn.ModuleList([
+            TinyTransformerLayer(hidden_dim, ffn_dim)
+            for _ in range(num_layers)
+        ])
+        self.lm_head = torch.nn.Linear(hidden_dim, vocab_size, bias=False)
+
+    def get_single_layer(self) -> TinyTransformerLayer:
+        """返回第一层（供 torch-mlir 编译单层）。"""
+        return self.layers[0]
+
+    def make_header(self) -> CompilerHeader:
+        """构造 CompilerHeader。"""
+        return CompilerHeader(
+            model_name="tiny",
+            num_layers=self.num_layers,
+            hidden_dim=self.hidden_dim,
+            num_heads=self.num_heads,
+            num_kv_heads=self.num_kv_heads,
+            head_dim=self.head_dim,
+            ffn_dim=self.ffn_dim,
+            vocab_size=self.vocab_size,
+            quant_type=2,  # FP16
+            rope_dim=self.head_dim,
+            max_seq_len=self.max_seq_len,
+        )
+
+
+# ============================================================
+# 编译核心流程
+# ============================================================
+
+def _compile_single_layer(layer: torch.nn.Module, hidden_dim: int) -> list[int]:
+    """编译单层: torch-mlir → PlluHigh → PlluLow → ISA 指令列表。
+
+    参数:
+        layer:      torch.nn.Module (单层)
+        hidden_dim: 隐藏维度，用于构造示例输入
+
+    返回:
+        32-bit ISA 指令列表
+    """
+    layer = layer.eval()
+    x = torch.randn(1, hidden_dim)
+
+    importer = TorchMlirImporter(layer, x)
+    high_module, _ = importer.import_model()
+
+    with tempfile.TemporaryDirectory() as tmp:
+        out_path = Path(tmp) / "layer.pllu"
+        result = compile_high_module_to_pllu(high_module, out_path)
+
+    return result.programs[0].instructions
+
+
+def _export_weights_fp16(model: torch.nn.Module, layer_prefix: str = "layers") -> bytes:
+    """导出所有层权重为拼接的 FP16 二进制。
+
+    按层序号排列，层内按 state_dict 顺序。
+    仅包含 decoder 层权重（匹配 layer_prefix.N.* 的参数）。
+
+    返回:
+        拼接的 FP16 权重字节流
+    """
+    buf = bytearray()
+    state = model.state_dict()
+    for name in sorted(state.keys()):
+        if f"{layer_prefix}." in name:
+            tensor = state[name].detach().cpu().to(torch.float16).numpy()
+            buf.extend(tensor.tobytes())
+    return bytes(buf)
+
+
+def _export_embedding(model: torch.nn.Module) -> np.ndarray:
+    """导出 embedding 表为 [vocab, hidden] FP16 ndarray。"""
+    embed = model.embed_tokens.weight.detach().cpu().to(torch.float16).numpy()
+    return embed
+
+
+def _export_lm_head(model: torch.nn.Module) -> np.ndarray:
+    """导出 LM Head 权重为 [vocab, hidden] FP16 ndarray。"""
+    lm_head = model.lm_head.weight.detach().cpu().to(torch.float16).numpy()
+    return lm_head
+
+
+def _build_metadata(header: CompilerHeader, num_instructions: int) -> dict:
+    """构造 metadata.json 字典。"""
+    return {
+        "model_name": header.model_name,
+        "num_layers": header.num_layers,
+        "hidden_dim": header.hidden_dim,
+        "num_heads": header.num_heads,
+        "num_kv_heads": header.num_kv_heads,
+        "head_dim": header.head_dim,
+        "ffn_dim": header.ffn_dim,
+        "vocab_size": header.vocab_size,
+        "quant_type": header.quant_type,
+        "rope_dim": header.rope_dim,
+        "max_seq_len": header.max_seq_len,
+        "num_instructions_per_layer": num_instructions,
+    }
+
+
+# ============================================================
+# Tiny 模型编译
+# ============================================================
+
+def compile_tiny(output_dir: Path) -> None:
+    """编译内置微型模型。"""
+    print("[compile] 构建 tiny 模型 (hidden=64, heads=4, kv_heads=2, "
+          "head_dim=16, ffn=128, layers=2, vocab=256)")
+
+    model = TinyModel().eval()
+    header = model.make_header()
+
+    # 1. 编译单层
+    print("[compile] 编译单层 (torch-mlir → PlluHigh → PlluLow → ISA)...")
+    single_layer_insts = _compile_single_layer(model.get_single_layer(), model.hidden_dim)
+    print(f"[compile] 单层产出 {len(single_layer_insts)} 条指令")
+
+    # 2. 组装多层循环微程序
+    print(f"[compile] 组装 {model.num_layers} 层循环微程序...")
+    program_insts = assemble_inference_program(single_layer_insts, model.num_layers)
+    print(f"[compile] 微程序共 {len(program_insts)} 条指令 "
+          f"(含 LOOP_START/END, BARRIER, SWAP_BUFFER, HALT)")
+
+    # 3. 生成 RoPE 表
+    print("[compile] 生成 RoPE cos/sin 预计算表...")
+    cos_table, sin_table = generate_rope_tables(
+        max_seq_len=model.max_seq_len,
+        head_dim=model.head_dim,
+        rope_dim=model.head_dim,
+    )
+
+    # 4. 写出 model.pllu
+    compiler_model = CompilerModel(
+        header=header,
+        programs=[CompilerProgram(prog_type=0, instructions=program_insts)],
+        cos_table=cos_table,
+        sin_table=sin_table,
+    )
+    pllu_path = output_dir / "model.pllu"
+    PlluWriter.write(compiler_model, pllu_path)
+    print(f"[compile] 写出 {pllu_path} ({pllu_path.stat().st_size} bytes)")
+
+    # 5. 导出权重
+    weights_bin = _export_weights_fp16(model)
+    weights_path = output_dir / "weights.bin"
+    weights_path.write_bytes(weights_bin)
+    print(f"[compile] 写出 {weights_path} ({len(weights_bin)} bytes)")
+
+    # 6. 导出 embedding 表
+    embed = _export_embedding(model)
+    embed_path = output_dir / "embed.npy"
+    np.save(embed_path, embed)
+    print(f"[compile] 写出 {embed_path} ({embed.shape}, {embed.dtype})")
+
+    # 7. 导出 LM Head
+    lm_head = _export_lm_head(model)
+    lm_head_path = output_dir / "lm_head.npy"
+    np.save(lm_head_path, lm_head)
+    print(f"[compile] 写出 {lm_head_path} ({lm_head.shape}, {lm_head.dtype})")
+
+    # 8. 生成层参数表
+    weight_size_per_layer = len(weights_bin) // model.num_layers if model.num_layers > 0 else 0
+    layer_params = generate_layer_param_table(
+        num_layers=model.num_layers,
+        weight_base=0,
+        weight_size_per_layer=weight_size_per_layer,
+    )
+    params_path = output_dir / "layer_params.bin"
+    params_path.write_bytes(layer_params)
+    print(f"[compile] 写出 {params_path} ({len(layer_params)} bytes)")
+
+    # 9. 写出 metadata.json
+    metadata = _build_metadata(header, len(single_layer_insts))
+    meta_path = output_dir / "metadata.json"
+    meta_path.write_text(json.dumps(metadata, indent=2, ensure_ascii=False) + "\n")
+    print(f"[compile] 写出 {meta_path}")
+
+    print(f"\n[compile] 完成! 输出目录: {output_dir}")
+
+
+# ============================================================
+# HuggingFace 模型编译
+# ============================================================
+
+def compile_hf(model_id: str, output_dir: Path) -> None:
+    """编译 HuggingFace 模型 (如 Qwen/Qwen2.5-0.5B)。"""
+    from transformers import AutoModelForCausalLM
+
+    print(f"[compile] 加载 HuggingFace 模型: {model_id}")
+    hf_model = AutoModelForCausalLM.from_pretrained(
+        model_id,
+        torch_dtype=torch.float16,
+        attn_implementation="eager",
+    )
+    hf_model.eval()
+
+    config = hf_model.config
+    num_heads = config.num_attention_heads
+    hidden_size = config.hidden_size
+    safe_heads = max(num_heads, 1)
+    head_dim = hidden_size // safe_heads
+    num_kv_heads = getattr(config, "num_key_value_heads", num_heads)
+    ffn_dim = getattr(config, "intermediate_size", 0)
+    num_layers = config.num_hidden_layers
+    vocab_size = config.vocab_size
+    max_seq_len = getattr(config, "max_position_embeddings", 2048)
+    model_type = getattr(config, "model_type", "unknown")
+
+    header = CompilerHeader(
+        model_name=model_type,
+        num_layers=num_layers,
+        hidden_dim=hidden_size,
+        num_heads=num_heads,
+        num_kv_heads=num_kv_heads,
+        head_dim=head_dim,
+        ffn_dim=ffn_dim,
+        vocab_size=vocab_size,
+        quant_type=2,  # FP16
+        rope_dim=head_dim,
+        max_seq_len=max_seq_len,
+    )
+
+    print(f"[compile] 模型配置: hidden={hidden_size}, heads={num_heads}, "
+          f"kv_heads={num_kv_heads}, head_dim={head_dim}, ffn={ffn_dim}, "
+          f"layers={num_layers}, vocab={vocab_size}")
+
+    # 包装单层 + rotary_emb 供 torch-mlir trace
+    layer = hf_model.model.layers[0].eval()
+    rotary_emb = hf_model.model.rotary_emb
+
+    class QwenLayerWrapper(torch.nn.Module):
+        """简化包装: 只接受 hidden_states，内部计算 position_embeddings。"""
+        def __init__(self, decoder_layer, rotary):
+            super().__init__()
+            self.decoder_layer = decoder_layer
+            self.rotary = rotary
+
+        def forward(self, hidden_states):
+            position_ids = torch.zeros(
+                1, hidden_states.shape[1],
+                dtype=torch.long, device=hidden_states.device,
+            )
+            cos_sin = self.rotary(hidden_states, position_ids)
+            return self.decoder_layer(
+                hidden_states, position_embeddings=cos_sin,
+            )
+
+    wrapper = QwenLayerWrapper(layer, rotary_emb).eval()
+
+    # 1. 编译单层
+    print("[compile] 编译单层 (torch-mlir → PlluHigh → PlluLow → ISA)...")
+    x = torch.randn(1, 1, hidden_size, dtype=torch.float16)
+
+    importer = TorchMlirImporter(wrapper, x)
+    high_module, _ = importer.import_model()
+
+    with tempfile.TemporaryDirectory() as tmp:
+        out_path = Path(tmp) / "layer.pllu"
+        result = compile_high_module_to_pllu(high_module, out_path)
+
+    single_layer_insts = result.programs[0].instructions
+    print(f"[compile] 单层产出 {len(single_layer_insts)} 条指令")
+
+    # 2. 组装多层循环微程序
+    print(f"[compile] 组装 {num_layers} 层循环微程序...")
+    program_insts = assemble_inference_program(single_layer_insts, num_layers)
+    print(f"[compile] 微程序共 {len(program_insts)} 条指令")
+
+    # 3. 生成 RoPE 表
+    print("[compile] 生成 RoPE cos/sin 预计算表...")
+    cos_table, sin_table = generate_rope_tables(
+        max_seq_len=max_seq_len,
+        head_dim=head_dim,
+        rope_dim=head_dim,
+    )
+
+    # 4. 写出 model.pllu
+    compiler_model = CompilerModel(
+        header=header,
+        programs=[CompilerProgram(prog_type=0, instructions=program_insts)],
+        cos_table=cos_table,
+        sin_table=sin_table,
+    )
+    pllu_path = output_dir / "model.pllu"
+    PlluWriter.write(compiler_model, pllu_path)
+    print(f"[compile] 写出 {pllu_path} ({pllu_path.stat().st_size} bytes)")
+
+    # 5. 导出层权重
+    weights_bin = _export_weights_fp16(hf_model, layer_prefix="model.layers")
+    weights_path = output_dir / "weights.bin"
+    weights_path.write_bytes(weights_bin)
+    print(f"[compile] 写出 {weights_path} ({len(weights_bin)} bytes)")
+
+    # 6. 导出 embedding 表
+    embed = hf_model.model.embed_tokens.weight.detach().cpu().to(torch.float16).numpy()
+    embed_path = output_dir / "embed.npy"
+    np.save(embed_path, embed)
+    print(f"[compile] 写出 {embed_path} ({embed.shape}, {embed.dtype})")
+
+    # 7. 导出 LM Head
+    lm_head = hf_model.lm_head.weight.detach().cpu().to(torch.float16).numpy()
+    lm_head_path = output_dir / "lm_head.npy"
+    np.save(lm_head_path, lm_head)
+    print(f"[compile] 写出 {lm_head_path} ({lm_head.shape}, {lm_head.dtype})")
+
+    # 8. 生成层参数表
+    weight_size_per_layer = len(weights_bin) // num_layers if num_layers > 0 else 0
+    layer_params = generate_layer_param_table(
+        num_layers=num_layers,
+        weight_base=0,
+        weight_size_per_layer=weight_size_per_layer,
+    )
+    params_path = output_dir / "layer_params.bin"
+    params_path.write_bytes(layer_params)
+    print(f"[compile] 写出 {params_path} ({len(layer_params)} bytes)")
+
+    # 9. 写出 metadata.json
+    metadata = _build_metadata(header, len(single_layer_insts))
+    meta_path = output_dir / "metadata.json"
+    meta_path.write_text(json.dumps(metadata, indent=2, ensure_ascii=False) + "\n")
+    print(f"[compile] 写出 {meta_path}")
+
+    print(f"\n[compile] 完成! 输出目录: {output_dir}")
+
+
+# ============================================================
+# CLI 入口
+# ============================================================
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="PLLU-T1 离线模型编译器: 将模型编译为 .pllu + 权重文件",
+    )
+    parser.add_argument(
+        "--model", required=True,
+        help="模型来源: 'tiny' (内置微型模型) 或 HuggingFace model ID (如 Qwen/Qwen2.5-0.5B)",
+    )
+    parser.add_argument(
+        "--output", required=True, type=Path,
+        help="输出目录路径",
+    )
+    args = parser.parse_args()
+
+    output_dir = args.output.resolve()
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    if args.model == "tiny":
+        compile_tiny(output_dir)
+    else:
+        compile_hf(args.model, output_dir)
+
+
+if __name__ == "__main__":
+    main()
