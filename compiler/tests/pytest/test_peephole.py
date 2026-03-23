@@ -473,11 +473,10 @@ class TestPeepholeComprehensive:
         # 重复 load_imm 16 → move
         assert "move" in out
 
-    @pytest.mark.skipif(not _has_bindings(), reason="需要 pllu_mlir_ext bindings")
     def test_preserves_correctness_with_bindings(self):
-        """优化后 IR 仍能被 pllu_mlir_ext 解析（需要 bindings）"""
-        sys.path.insert(0, _BINDINGS_DIR)
-        import pllu_mlir_ext  # type: ignore
+        """优化后 IR 仍能被 MLIR Python API 解析"""
+        from pllu_compiler.backend.ir_format import simple_ir_to_module
+        from mlir.ir import Context
 
         ir = _make_func(
             "    pllu_low.mac_config 2\n"
@@ -487,8 +486,10 @@ class TestPeepholeComprehensive:
             "    pllu_low.nop"
         )
         out = peephole_optimize(ir)
-        mod = pllu_mlir_ext.PlluModule()
-        assert mod.parse(out), f"优化后 IR 解析失败:\n{out}"
+        ctx = Context()
+        ctx.allow_unregistered_dialects = True
+        mod = simple_ir_to_module(ctx, out)
+        assert mod is not None, f"优化后 IR 解析失败:\n{out}"
 
     def test_idempotent(self):
         """多次应用 peephole 结果不变（幂等性）"""

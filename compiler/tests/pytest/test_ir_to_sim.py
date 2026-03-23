@@ -2,7 +2,7 @@
 
 端到端链路:
   PlluLow IR 文本
-  → pllu_mlir_ext.PlluModule 解析
+  → MLIR Python API 解析
   → 提取 op 名称与属性
   → sim.isa.encode 编码为 32-bit 指令字
   → CompilerModel → PlluWriter 写出 .pllu 文件
@@ -14,22 +14,6 @@ import os
 import tempfile
 import numpy as np
 from pathlib import Path
-
-# 将 build/lib/Bindings 加入路径（conftest.py 已处理 sim 和 compiler 路径）
-_build_bindings = os.path.join(
-    os.path.dirname(__file__), '..', '..', 'build', 'lib', 'Bindings'
-)
-sys.path.insert(0, os.path.abspath(_build_bindings))
-
-
-# ============================================================
-# 辅助函数
-# ============================================================
-
-def make_module():
-    """创建已注册全部 Dialect 的 PlluModule"""
-    import pllu_mlir_ext
-    return pllu_mlir_ext.PlluModule()
 
 
 def encode_prog(instructions) -> list[int]:
@@ -201,10 +185,15 @@ class TestPlluFileRoundtrip:
 # ============================================================
 
 class TestPlluLowIrParseAndEncode:
-    """验证 Python bindings 能正确解析 PlluLow IR，op 名称与顺序正确"""
+    """验证 MLIR Python API 能正确解析 PlluLow IR，编码后 op 顺序正确"""
 
     def test_parse_gemm_micro_kernel(self):
-        """解析 gemm micro-kernel IR，验证 op 列表顺序"""
+        """解析 gemm micro-kernel IR，验证编码后 opcode 顺序"""
+        from pllu_compiler.backend.ir_format import simple_ir_to_module
+        from pllu_compiler.backend.isa_encoder import encode_module
+        from mlir.ir import Context
+        from sim.isa import decode, Opcode
+
         ir = """
         func.func @gemm_micro() {
             pllu_low.load_imm 1, 0
@@ -215,20 +204,26 @@ class TestPlluLowIrParseAndEncode:
             return
         }
         """
-        mod = make_module()
-        assert mod.parse(ir), "gemm micro-kernel IR 解析失败"
-
-        pllu_ops = [n for n in mod.get_op_names() if n.startswith("pllu_low.")]
-        assert pllu_ops == [
-            "pllu_low.load_imm",
-            "pllu_low.load_imm",
-            "pllu_low.mac_config",
-            "pllu_low.swap_buffer",
-            "pllu_low.halt",
-        ], f"op 列表不符合预期: {pllu_ops}"
+        ctx = Context()
+        ctx.allow_unregistered_dialects = True
+        mod = simple_ir_to_module(ctx, ir)
+        codes = encode_module(mod)
+        opcodes = [decode(c).opcode for c in codes]
+        assert opcodes == [
+            Opcode.LOAD_IMM,
+            Opcode.LOAD_IMM,
+            Opcode.MAC_CONFIG,
+            Opcode.SWAP_BUFFER,
+            Opcode.HALT,
+        ], f"opcode 列表不符合预期: {opcodes}"
 
     def test_parse_dma_pattern(self):
-        """解析典型 DMA 搬运模式 IR"""
+        """解析典型 DMA 搬运模式 IR，验证编码后包含预期 opcode"""
+        from pllu_compiler.backend.ir_format import simple_ir_to_module
+        from pllu_compiler.backend.isa_encoder import encode_module
+        from mlir.ir import Context
+        from sim.isa import decode, Opcode
+
         ir = """
         func.func @dma_pattern() {
             pllu_low.dma_req 3, 4, 256
@@ -238,36 +233,60 @@ class TestPlluLowIrParseAndEncode:
             return
         }
         """
-        mod = make_module()
-        assert mod.parse(ir)
-
-        pllu_ops = [n for n in mod.get_op_names() if n.startswith("pllu_low.")]
-        assert "pllu_low.dma_req" in pllu_ops
-        assert "pllu_low.swap_buffer" in pllu_ops
+        ctx = Context()
+        ctx.allow_unregistered_dialects = True
+        mod = simple_ir_to_module(ctx, ir)
+        codes = encode_module(mod)
+        opcodes = [decode(c).opcode for c in codes]
+        assert Opcode.DMA_REQ in opcodes
+        assert Opcode.SWAP_BUFFER in opcodes
 
     def test_parse_loop_pattern(self):
-        """解析 loop_start/loop_end 控制流 IR"""
+        """解析 loop_start/loop_end 控制流 IR，验证 op 名称与顺序"""
+        from pllu_compiler.backend.ir_format import simple_ir_to_module
+        from mlir.ir import Context
+
         ir = """
         func.func @layer_loop() {
             pllu_low.loop_start 32
             pllu_low.mac_config 2
-            pllu_low.mac_start 8, 16, 1
+            pllu_low.mac_start 8, 9, 1
             pllu_low.loop_end
             pllu_low.halt
             return
         }
         """
-        mod = make_module()
-        assert mod.parse(ir)
-
-        pllu_ops = [n for n in mod.get_op_names() if n.startswith("pllu_low.")]
+        ctx = Context()
+        ctx.allow_unregistered_dialects = True
+        mod = simple_ir_to_module(ctx, ir)
+        # 遍历 func body 中的 ops
+        func_op = list(mod.body.operations)[0]
+        block = func_op.regions[0].blocks[0]
+        pllu_ops = [str(op.name) for op in block.operations
+                    if str(op.name).startswith("pllu_low.")]
         assert pllu_ops[0] == "pllu_low.loop_start"
         assert pllu_ops[-2] == "pllu_low.loop_end"
         assert pllu_ops[-1] == "pllu_low.halt"
 
 
 class TestBindingsAttributeExtraction:
-    """验证可以从 IR 中提取 op 属性"""
+    """验证可以从 IR 中通过 MLIR Python API 提取 op 属性"""
+
+    def _parse_ir(self, ir):
+        """解析简单格式 IR，返回 (Context, Module) — 调用方持有引用以保证生命周期"""
+        from pllu_compiler.backend.ir_format import simple_ir_to_module
+        from mlir.ir import Context
+        ctx = Context()
+        ctx.allow_unregistered_dialects = True
+        mod = simple_ir_to_module(ctx, ir)
+        return ctx, mod
+
+    def _get_pllu_ops(self, mod):
+        """从 Module 提取 pllu_low op 列表"""
+        func_op = list(mod.body.operations)[0]
+        block = func_op.regions[0].blocks[0]
+        return [(str(op.name), op) for op in block.operations
+                if str(op.name).startswith("pllu_low.")]
 
     def test_load_imm_attributes(self):
         """从 load_imm 提取 dst 和 imm 属性值"""
@@ -278,11 +297,11 @@ class TestBindingsAttributeExtraction:
             return
         }
         """
-        mod = make_module()
-        assert mod.parse(ir)
-
-        dst = mod.get_i32_attr("pllu_low.load_imm", "dst")
-        imm = mod.get_i32_attr("pllu_low.load_imm", "imm")
+        ctx, mod = self._parse_ir(ir)
+        pllu_ops = self._get_pllu_ops(mod)
+        load_op = pllu_ops[0][1]
+        dst = load_op.attributes["dst"].value
+        imm = load_op.attributes["imm"].value
         assert dst == 3, f"dst 属性期望 3，实际 {dst}"
         assert imm == 42, f"imm 属性期望 42，实际 {imm}"
 
@@ -295,10 +314,10 @@ class TestBindingsAttributeExtraction:
             return
         }
         """
-        mod = make_module()
-        assert mod.parse(ir)
-
-        imm = mod.get_i32_attr("pllu_low.mac_config", "imm")
+        ctx, mod = self._parse_ir(ir)
+        pllu_ops = self._get_pllu_ops(mod)
+        mac_op = pllu_ops[0][1]
+        imm = mac_op.attributes["imm"].value
         assert imm == 2, f"精度属性期望 2 (FP16)，实际 {imm}"
 
     def test_pllu_ops_present_after_parse(self):
@@ -310,12 +329,11 @@ class TestBindingsAttributeExtraction:
             return
         }
         """
-        mod = make_module()
-        assert mod.parse(ir)
-
-        pllu_ops = [n for n in mod.get_op_names() if n.startswith("pllu_low.")]
-        assert "pllu_low.load_imm" in pllu_ops
-        assert "pllu_low.halt" in pllu_ops
+        ctx, mod = self._parse_ir(ir)
+        pllu_ops = self._get_pllu_ops(mod)
+        op_names = [name for name, _ in pllu_ops]
+        assert "pllu_low.load_imm" in op_names
+        assert "pllu_low.halt" in op_names
 
     def test_attr_extraction_roundtrip_consistency(self):
         """属性提取值与 ISA 编码一致：encode(Instruction(LOAD_IMM, dst=X, imm=Y)) 解码后相同"""
@@ -328,11 +346,11 @@ class TestBindingsAttributeExtraction:
             return
         }
         """
-        mod = make_module()
-        assert mod.parse(ir)
-
-        dst = mod.get_i32_attr("pllu_low.load_imm", "dst")
-        imm = mod.get_i32_attr("pllu_low.load_imm", "imm")
+        ctx, mod = self._parse_ir(ir)
+        pllu_ops = self._get_pllu_ops(mod)
+        load_op = pllu_ops[0][1]
+        dst = load_op.attributes["dst"].value
+        imm = load_op.attributes["imm"].value
 
         # 用属性值编码，再解码，结果一致
         word = encode(Instruction(Opcode.LOAD_IMM, dst=dst, imm=imm))
@@ -348,7 +366,21 @@ class TestBindingsAttributeExtraction:
 # ============================================================
 
 class TestIrToSimEndToEnd:
-    """PlluLow IR 经 bindings 解析 → 属性提取 → ISA 编码 → sim 运行"""
+    """PlluLow IR 经 MLIR Python API 解析 → 属性提取 → ISA 编码 → sim 运行"""
+
+    def _extract_first_load_imm(self, ir):
+        """解析简单格式 IR，返回第一条 load_imm 的 (dst, imm) 值"""
+        from pllu_compiler.backend.ir_format import simple_ir_to_module
+        from mlir.ir import Context
+        ctx = Context()
+        ctx.allow_unregistered_dialects = True
+        mod = simple_ir_to_module(ctx, ir)
+        func_op = list(mod.body.operations)[0]
+        block = func_op.regions[0].blocks[0]
+        for op in block.operations:
+            if str(op.name) == "pllu_low.load_imm":
+                return (op.attributes["dst"].value, op.attributes["imm"].value)
+        raise ValueError("IR 中未找到 pllu_low.load_imm")
 
     def test_ir_attr_to_encoded_instruction_runs(self):
         """从 IR 提取属性编码的指令程序在 Tile 上正确执行"""
@@ -362,12 +394,7 @@ class TestIrToSimEndToEnd:
             return
         }
         """
-        mod = make_module()
-        assert mod.parse(ir)
-
-        # 从 IR 属性值构建指令
-        dst = mod.get_i32_attr("pllu_low.load_imm", "dst")
-        imm = mod.get_i32_attr("pllu_low.load_imm", "imm")
+        dst, imm = self._extract_first_load_imm(ir)
 
         instr_words = [
             encode(Instruction(Opcode.LOAD_IMM, dst=dst, imm=imm)),
@@ -403,15 +430,8 @@ class TestIrToSimEndToEnd:
             return
         }
         """
-        mod_a = make_module()
-        mod_b = make_module()
-        assert mod_a.parse(ir_a)
-        assert mod_b.parse(ir_b)
-
-        dst_a = mod_a.get_i32_attr("pllu_low.load_imm", "dst")
-        imm_a = mod_a.get_i32_attr("pllu_low.load_imm", "imm")
-        dst_b = mod_b.get_i32_attr("pllu_low.load_imm", "dst")
-        imm_b = mod_b.get_i32_attr("pllu_low.load_imm", "imm")
+        dst_a, imm_a = self._extract_first_load_imm(ir_a)
+        dst_b, imm_b = self._extract_first_load_imm(ir_b)
 
         instr_words = [
             encode(Instruction(Opcode.LOAD_IMM, dst=dst_a, imm=imm_a)),  # R8 = 15

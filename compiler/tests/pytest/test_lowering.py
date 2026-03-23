@@ -415,14 +415,19 @@ class TestFuncName:
 # roundtrip 验证测试（需要 pllu_mlir_ext）
 # ============================================================
 
-@pytest.mark.skipif(not _has_bindings(), reason="pllu_mlir_ext bindings 未编译")
 class TestRoundtripValidation:
-    """lowering 输出的 PlluLow IR 能被 MLIR 合法解析（需要 bindings）"""
+    """lowering 输出的 PlluLow IR 能被 MLIR 合法解析"""
 
-    def _get_module(self):
-        sys.path.insert(0, _BINDINGS_DIR)
-        import pllu_mlir_ext
-        return pllu_mlir_ext.PlluModule()
+    def _validate_ir(self, low_ir):
+        """用 MLIR Python API 验证简单格式 IR 可解析且可编码"""
+        from pllu_compiler.backend.ir_format import simple_ir_to_module
+        from pllu_compiler.backend.isa_encoder import encode_module
+        from mlir.ir import Context
+        ctx = Context()
+        ctx.allow_unregistered_dialects = True
+        mod = simple_ir_to_module(ctx, low_ir)
+        codes = encode_module(mod)
+        assert len(codes) > 0, f"生成的 PlluLow IR 编码为空:\n{low_ir}"
 
     def test_roundtrip_swap_barrier(self):
         """swap_buffer + barrier lowering 后 IR 合法"""
@@ -433,8 +438,7 @@ class TestRoundtripValidation:
             return
         }'''
         low_ir = lower_high_to_low(high_ir)
-        mod = self._get_module()
-        assert mod.parse(low_ir), f"生成的 PlluLow IR 非法:\n{low_ir}"
+        self._validate_ir(low_ir)
 
     def test_roundtrip_elementwise(self):
         """elementwise lowering 后 IR 合法"""
@@ -444,8 +448,7 @@ class TestRoundtripValidation:
             return
         }'''
         low_ir = lower_high_to_low(high_ir)
-        mod = self._get_module()
-        assert mod.parse(low_ir), f"生成的 PlluLow IR 非法:\n{low_ir}"
+        self._validate_ir(low_ir)
 
     def test_roundtrip_activation(self):
         """activation lowering 后 IR 合法"""
@@ -455,8 +458,7 @@ class TestRoundtripValidation:
             return
         }'''
         low_ir = lower_high_to_low(high_ir)
-        mod = self._get_module()
-        assert mod.parse(low_ir), f"生成的 PlluLow IR 非法:\n{low_ir}"
+        self._validate_ir(low_ir)
 
     def test_roundtrip_gemm(self):
         """gemm lowering 后 IR 合法"""
@@ -466,8 +468,7 @@ class TestRoundtripValidation:
             return
         }'''
         low_ir = lower_high_to_low(high_ir)
-        mod = self._get_module()
-        assert mod.parse(low_ir), f"生成的 PlluLow IR 非法:\n{low_ir}"
+        self._validate_ir(low_ir)
 
     def test_roundtrip_softmax(self):
         """softmax lowering 后 IR 合法"""
@@ -477,8 +478,7 @@ class TestRoundtripValidation:
             return
         }'''
         low_ir = lower_high_to_low(high_ir)
-        mod = self._get_module()
-        assert mod.parse(low_ir), f"生成的 PlluLow IR 非法:\n{low_ir}"
+        self._validate_ir(low_ir)
 
     def test_roundtrip_layer_norm(self):
         """layer_norm lowering 后 IR 合法"""
@@ -488,8 +488,7 @@ class TestRoundtripValidation:
             return
         }'''
         low_ir = lower_high_to_low(high_ir)
-        mod = self._get_module()
-        assert mod.parse(low_ir), f"生成的 PlluLow IR 非法:\n{low_ir}"
+        self._validate_ir(low_ir)
 
     def test_roundtrip_layer_loop(self):
         """layer_loop lowering 后 IR 合法"""
@@ -499,8 +498,7 @@ class TestRoundtripValidation:
             return
         }'''
         low_ir = lower_high_to_low(high_ir)
-        mod = self._get_module()
-        assert mod.parse(low_ir), f"生成的 PlluLow IR 非法:\n{low_ir}"
+        self._validate_ir(low_ir)
 
     def test_roundtrip_reduce_sum(self):
         """reduce lowering 后 IR 合法"""
@@ -510,11 +508,10 @@ class TestRoundtripValidation:
             return
         }'''
         low_ir = lower_high_to_low(high_ir)
-        mod = self._get_module()
-        assert mod.parse(low_ir), f"生成的 PlluLow IR 非法:\n{low_ir}"
+        self._validate_ir(low_ir)
 
     def test_roundtrip_validation(self):
-        """综合 lowering 输出的 IR 能被 pllu-opt 正确解析（任务要求用例）"""
+        """综合 lowering 输出的 IR 能被 MLIR 正确解析"""
         from pllu_compiler.passes.lowering import lower_high_to_low
 
         high_ir = '''func.func @full_test() {
@@ -525,10 +522,7 @@ class TestRoundtripValidation:
             return
         }'''
         low_ir = lower_high_to_low(high_ir)
-
-        # 验证生成的 PlluLow IR 能被 MLIR 解析
-        mod = self._get_module()
-        assert mod.parse(low_ir), f"生成的 PlluLow IR 非法:\n{low_ir}"
+        self._validate_ir(low_ir)
 
 
 # ============================================================

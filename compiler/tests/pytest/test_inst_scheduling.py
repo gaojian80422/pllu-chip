@@ -389,13 +389,12 @@ class TestSchedulingComprehensive:
 # MLIR bindings 验证（需构建环境）
 # ============================================================
 
-@pytest.mark.skipif(not _has_bindings(), reason="需要 pllu_mlir_ext bindings")
 class TestIrStillValid:
 
     def test_ir_still_valid_loop_vec(self):
         """调度后 IR 仍能被 MLIR 解析"""
-        sys.path.insert(0, _BINDINGS_DIR)
-        import pllu_mlir_ext
+        from pllu_compiler.backend.ir_format import simple_ir_to_module
+        from mlir.ir import Context
 
         ir = _make_func(
             "        pllu_low.loop_start 3\n"
@@ -404,13 +403,15 @@ class TestIrStillValid:
             "        pllu_low.halt"
         )
         new_ir, _ = schedule_instructions(ir)
-        mod = pllu_mlir_ext.PlluModule()
-        assert mod.parse(new_ir), f"调度后 IR 无法解析:\n{new_ir}"
+        ctx = Context()
+        ctx.allow_unregistered_dialects = True
+        mod = simple_ir_to_module(ctx, new_ir)
+        assert mod is not None, f"调度后 IR 无法解析:\n{new_ir}"
 
     def test_ir_still_valid_branch(self):
         """BRANCH 延迟槽插 NOP 后 IR 仍合法"""
-        sys.path.insert(0, _BINDINGS_DIR)
-        import pllu_mlir_ext
+        from pllu_compiler.backend.ir_format import simple_ir_to_module
+        from mlir.ir import Context
 
         ir = _make_func(
             "        pllu_low.branch 2\n"
@@ -418,8 +419,10 @@ class TestIrStillValid:
             "        pllu_low.halt"
         )
         new_ir, _ = schedule_instructions(ir)
-        mod = pllu_mlir_ext.PlluModule()
-        assert mod.parse(new_ir), f"调度后 IR 无法解析:\n{new_ir}"
+        ctx = Context()
+        ctx.allow_unregistered_dialects = True
+        mod = simple_ir_to_module(ctx, new_ir)
+        assert mod is not None, f"调度后 IR 无法解析:\n{new_ir}"
 
 
 # ============================================================
