@@ -1661,15 +1661,33 @@ module {{
         gemm_lines = [l for l in lines if l.startswith("pllu_high.gemm")]
         assert len(gemm_lines) == 2  # attention 内部生成 2 个 gemm
 
-        # 第一个 gemm（Q@K^T）: m=512, k=64, n=1, precision=2, m_symbolic=2, k_symbolic=0
-        assert "512, 64, 1, 2, 2, 0" in gemm_lines[0]
-        # 第二个 gemm（scores@V）: m=1, k=512, n=64, precision=2, m_symbolic=0, k_symbolic=2
-        assert "1, 512, 64, 2, 0, 2" in gemm_lines[1]
+        # 第一个 gemm（Q@K^T）: m=512, k=64, n=1, precision=2, m_symbolic=2, k_symbolic=0,
+        #   dma_direction=2, dma_base_sel=1
+        assert "512, 64, 1, 2, 2, 0, 2, 1" in gemm_lines[0]
+        # 第二个 gemm（scores@V）: m=1, k=512, n=64, precision=2, m_symbolic=0, k_symbolic=2,
+        #   dma_direction=2, dma_base_sel=1
+        assert "1, 512, 64, 2, 0, 2, 2, 1" in gemm_lines[1]
 
         # softmax 带 length_symbolic=2
         softmax_lines = [l for l in lines if l.startswith("pllu_high.softmax")]
         assert len(softmax_lines) == 1
         assert "2" in softmax_lines[0]  # length_symbolic=2
+
+        # 验证 dma_store_result 带 kv_store 属性（K→L2 kv_store=1, V→L2 kv_store=2）
+        dsr_lines = [l for l in lines if l.startswith("pllu_high.dma_store_result")]
+        assert len(dsr_lines) == 2
+        # 格式: src_addr, dst_offset, size, base_sel, kv_store
+        # K store: kv_store=1 → 末尾 "... 1"
+        assert dsr_lines[0].endswith(", 1")  # kv_store=1
+        # V store: kv_store=2 → 末尾 "... 2"
+        assert dsr_lines[1].endswith(", 2")  # kv_store=2
+
+        # 验证 input_load 带 kv_read 属性（K-cache kv_read=1, V-cache kv_read=2）
+        il_lines = [l for l in lines if l.startswith("pllu_high.input_load")]
+        assert len(il_lines) == 2
+        # 格式: l2_offset, size, kv_read
+        assert il_lines[0].endswith(", 1")  # kv_read=1 (K-cache)
+        assert il_lines[1].endswith(", 2")  # kv_read=2 (V-cache)
 
     def test_no_model_config_fallback(self):
         """model_config=None 时 batch_matmul fallback 为普通 GemmOp"""

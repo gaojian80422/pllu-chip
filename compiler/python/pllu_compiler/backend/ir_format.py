@@ -22,6 +22,7 @@ _HIGH_OP_FIELDS = {
     "pllu_high.gemm": [
         ("m", "i32"), ("k", "i32"), ("n", "i32"), ("precision", "i32"),
         ("m_symbolic", "i32"), ("k_symbolic", "i32"),
+        ("dma_direction", "i32"), ("dma_base_sel", "i32"),
     ],
     "pllu_high.attention": [
         ("num_heads", "i32"), ("num_kv_heads", "i32"),
@@ -58,9 +59,9 @@ _HIGH_OP_FIELDS = {
     "pllu_high.all_gather": [("num_pllus", "i32"), ("l2_temp_base", "i32")],
     "pllu_high.dma_store_result": [
         ("src_addr", "i32"), ("dst_offset", "i32"),
-        ("size", "i32"), ("base_sel", "i32"),
+        ("size", "i32"), ("base_sel", "i32"), ("kv_store", "i32"),
     ],
-    "pllu_high.input_load": [("l2_offset", "i32"), ("size", "i32")],
+    "pllu_high.input_load": [("l2_offset", "i32"), ("size", "i32"), ("kv_read", "i32")],
     "pllu_high.swap_buffer": [],
     # 控制类
     "pllu_high.barrier": [("mask", "i32")],

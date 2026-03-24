@@ -919,23 +919,23 @@ def linalg_to_pllu_high(linalg_module: ir.Module,
                             ms = params["max_seq_len"]
                             nkv = params["num_kv_heads"]
                             kv_dim = nkv * hd
-                            # KV cache store（占位地址）
+                            # KV cache store (L1→L2, 地址由 lowering 从参数表 + R10 计算)
                             DmaStoreResultOp.build(
                                 src_addr=0, dst_offset=0,
-                                size=kv_dim * 2, base_sel=1)
+                                size=kv_dim * 2, base_sel=1, kv_store=1)  # K → L2
                             DmaStoreResultOp.build(
                                 src_addr=0, dst_offset=0,
-                                size=kv_dim * 2, base_sel=1)
-                            # K_cache load + Q@K^T（动态 M）
-                            InputLoadOp.build(l2_offset=0, size=8 * hd * 2)
+                                size=kv_dim * 2, base_sel=1, kv_store=2)  # V → L2
+                            # K_cache load + Q@K^T（动态 M, L2→L1 via KV base）
+                            InputLoadOp.build(l2_offset=0, size=8 * hd * 2, kv_read=1)
                             GemmOp.build(m=ms, k=hd, n=1, precision=2,
-                                         m_symbolic=2)
+                                         m_symbolic=2, dma_direction=2, dma_base_sel=1)
                             # Softmax（动态长度）
                             SoftmaxOp.build(length_symbolic=2)
-                            # V_cache load + scores@V（动态 K）
-                            InputLoadOp.build(l2_offset=0, size=8 * hd * 2)
+                            # V_cache load + scores@V（动态 K, L2→L1 via KV base）
+                            InputLoadOp.build(l2_offset=0, size=8 * hd * 2, kv_read=2)
                             GemmOp.build(m=1, k=ms, n=hd, precision=2,
-                                         k_symbolic=2)
+                                         k_symbolic=2, dma_direction=2, dma_base_sel=1)
                     ir.Operation.create("pllu_high.halt")
                     ir.Operation.create("func.return")
 
