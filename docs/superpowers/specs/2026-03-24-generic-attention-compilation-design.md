@@ -26,18 +26,19 @@
 
 **入口 1: ONNX** — `Attention` / `RotaryEmbedding` 等 opset 23+ 高级算子天然带语义，frontend 直接展开为通用 PlluHigh ops。
 
-**入口 2: torch-mlir (组件化 trace)** — 不把整层一次性送入 torch-mlir。而是分组件 trace，每个组件用最合适的工具：
+**入口 2: torch-mlir (整层 trace + attention 图模式匹配)** — 整个 decoder layer 送入 torch-mlir，产出 linalg-on-tensors IR。torch-mlir 会将 SDPA 分解为 linalg 原语（`batch_matmul → scale → softmax → batch_matmul`），这是正常行为。`linalg_to_pllu_high` pattern matcher 负责从分解后的 linalg 原语中**重建 attention 语义**，与 RMSNorm/SiLU/RoPE 等 pattern 使用同一套滑动窗口匹配框架：
 
-| 组件 | 工具 | 原因 |
-|------|------|------|
-| Linear 投影 (q/k/v/o/gate/up/down) | torch-mlir | 干净的 linalg.matmul → GemmOp |
-| RMSNorm | torch-mlir | 已有完整 pattern matching |
-| SiLU / 激活函数 | torch-mlir | 已有 matcher |
-| Attention 控制流 (KV cache 读写、Q@K^T、softmax、scores@V) | **frontend 直接生成** | torch-mlir 会碎片化 SDPA，无法保留语义 |
+| linalg 模式 | 匹配结果 | 已有/新增 |
+|-------------|---------|----------|
+| matmul/batch_matmul（标准投影） | GemmOp | 已有 |
+| mulf + addf_reduce + rsqrt + mulf | RmsNormOp | 已有 |
+| sigmoid_pattern + mulf | ActivationOp("silu") | 已有 |
+| mulf×4 + subf + addf | RopeOp | 已有 |
+| **bmm + divf/mulf(scale) + softmax_pattern + bmm** | **GemmOp(m_symbolic) + SoftmaxOp(length_symbolic) + GemmOp(k_symbolic) + 数据搬运 Op** | **新增** |
 
-Frontend 根据 model config（num_heads, head_dim, max_seq_len 等）将各组件的 PlluHigh IR 拼装为完整层 IR。Attention 控制流部分直接生成 GemmOp(m_symbolic/k_symbolic) + SoftmaxOp(length_symbolic) + 数据搬运 Op，零 pattern matching。
+这是 AI 编译器处理 PyTorch 前端的标准做法（TVM/XLA/torch.compile 均采用分解后图模式匹配重建 attention 语义）。换模型时无需修改 pattern matcher——所有 attention 变体（MHA/GQA/MQA）分解后的 linalg 模式相同，差异仅在 tensor shape（由 model config 推导）。
 
-**探测结论**: torch-mlir `export_and_import(output_type="linalg-on-tensors")` 无论是否传 decomposition_table，都自动将 SDPA 分解为 linalg 原语。SDPA 无法在 linalg 层级保留（详见 `devlog/findings/sdpa-probe-findings.md`）。
+**探测结论**: torch-mlir `export_and_import(output_type="linalg-on-tensors")` 无论是否传 decomposition_table，都自动将 SDPA 分解为 linalg 原语。SDPA 无法在 linalg 层级保留（详见 `devlog/findings/sdpa-probe-findings.md`）。因此 attention 图模式匹配是 PyTorch 路径的必要机制。
 
 两条路径的 model config 来源：
 - ONNX: 从模型 metadata 提取
@@ -105,9 +106,14 @@ lowering 中 `_lower_softmax` 检测 `length_symbolic`：非零时生成 CMP_R +
 
 ## Frontend 展开逻辑
 
-Frontend 采用**组件化 trace + 拼装**策略。各 Linear 投影和 norm 通过 torch-mlir 独立 trace 得到 GemmOp/RmsNormOp；attention 控制流（KV cache 读写、动态 matmul、softmax）由 frontend 根据 model config 直接生成 PlluHigh ops。最终将所有组件的 IR 按层结构拼装。
+Frontend 采用**整层 trace + 图模式匹配**策略。整个 decoder layer 通过 torch-mlir 一次性 trace 为 linalg IR，`linalg_to_pllu_high` pattern matcher 识别所有算子模式（包括分解后的 SDPA attention 子图）并转换为 PlluHigh ops。
 
-注意：数据搬运 Op（InputLoadOp、DmaStoreResultOp）由 frontend 在 attention 序列中显式插入，因为 attention 的数据流（L2 KV cache）不同于标准 GemmOp（DRAM 权重），dma_insertion pass 无法自动推导。这是 frontend 的合法职责。
+Attention 子图匹配到后，pattern matcher 根据 model config（num_kv_heads, head_dim, max_seq_len）：
+1. 将 attention matmul 转为带符号维度的 GemmOp(m_symbolic/k_symbolic)
+2. 将 attention softmax 转为 SoftmaxOp(length_symbolic)
+3. 插入 KV cache 数据搬运 Op（InputLoadOp、DmaStoreResultOp）
+
+注意：数据搬运 Op（InputLoadOp、DmaStoreResultOp）由 pattern matcher 在识别到 attention 子图时插入，因为 attention 的数据流（L2 KV cache）不同于标准 GemmOp（DRAM 权重），dma_insertion pass 无法自动推导。这是 frontend "算子图分析" 的合法职责（符合 CLAUDE.md 分层原则）。
 
 ```
 # 1. Q/K/V 投影 (标准 GemmOp，dma_insertion 自动插入 DRAM→L1 权重 DMA)

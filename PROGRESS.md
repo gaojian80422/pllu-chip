@@ -10,11 +10,11 @@
 
 ## 下一步
 
-**Chunk 2 剩余: 组件化 trace + layer IR 拼装**
+**Chunk 2 剩余: attention 图模式匹配**
 
-- 创建 layer IR builder：把 torch-mlir trace 出的各组件 IR（Linear/norm）和 frontend 直接生成的 attention 控制流 IR 拼装为完整层
-- torch-mlir importer 重构：从"整层一次性 trace"改为"分组件 trace"
-- SDPA 无法保留（探测确认），attention 控制流由 frontend 根据 model config 直接生成
+- 在 `linalg_to_pllu_high.py` 新增 attention composite pattern：识别分解后的 `bmm→scale→softmax→bmm` 子图
+- 匹配到 attention 后输出：GemmOp(m_symbolic) + SoftmaxOp(length_symbolic) + GemmOp(k_symbolic) + 数据搬运 Op
+- 方案变更：从"组件化 trace + 拼装"改为"整层 trace + 图模式匹配重建 attention 语义"（标准 AI 编译器做法）
 
 **Chunk 3: FFN 完整化 + Tokenizer + E2E**
 
