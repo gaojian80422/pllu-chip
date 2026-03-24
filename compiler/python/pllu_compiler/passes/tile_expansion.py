@@ -9,11 +9,15 @@ K 维策略（不再全展开）:
   - K_tiles≥3: prologue + TileLoopOp(dim="k", count=K_tiles-2)
                + 循环体 TiledGemmOp + TileLoopEndOp + epilogue
 """
-from mlir.ir import Module, InsertionPoint, IntegerAttr, IntegerType, Location
+from mlir.ir import Module, InsertionPoint, IntegerAttr, IntegerType, StringAttr, Location
 
 
 def _i32_attr(val):
     return IntegerAttr.get(IntegerType.get_signless(32), int(val))
+
+
+def _str_attr(val):
+    return StringAttr.get(str(val))
 
 from pllu.dialects.pllu_high import (
     GemmOp, TileLoopOp, TileLoopEndOp, TiledGemmOp, StoreTileResultOp,
@@ -58,6 +62,42 @@ def _expand_gemm(op, ip: InsertionPoint, proj_counter: list):
     precision = GemmOp.precision(op)
     proj_idx = proj_counter[0]
     proj_counter[0] += 1
+
+    k_symbolic = _get_tile_attr(op, "k_symbolic")
+    m_symbolic = _get_tile_attr(op, "m_symbolic")
+
+    # --- 符号维度: 不展开为 prologue/loop/epilogue ---
+    # 生成单个 TiledGemmOp + symbolic_reg 标记，op_lowering 生成动态循环
+    if k_symbolic > 0:
+        with ip:
+            gemm = TiledGemmOp.build(
+                m_offset=0, k_offset=0,
+                m_size=m_remainder if m_tiles == 1 else m_tile,
+                k_size=k_tile,
+                precision=precision,
+                is_first_k=1, is_last_k=1,
+                proj_idx=proj_idx,
+            )
+            gemm.attributes["symbolic_reg"] = _i32_attr(k_symbolic)
+            gemm.attributes["symbolic_dim"] = _str_attr("k")
+        return
+
+    if m_symbolic > 0:
+        with ip:
+            k_size = k_remainder if k_tiles == 1 else k_tile
+            gemm = TiledGemmOp.build(
+                m_offset=0, k_offset=0,
+                m_size=m_tile,
+                k_size=k_size,
+                precision=precision,
+                is_first_k=1, is_last_k=1,
+                proj_idx=proj_idx,
+            )
+            gemm.attributes["symbolic_reg"] = _i32_attr(m_symbolic)
+            gemm.attributes["symbolic_dim"] = _str_attr("m")
+        return
+
+    # --- 静态维度: 正常展开 (现有逻辑不变) ---
 
     # M 外层循环（硬件循环，体内用寄存器运算 m_offset）
     if m_tiles > 1:

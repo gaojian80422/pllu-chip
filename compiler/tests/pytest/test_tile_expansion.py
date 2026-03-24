@@ -549,3 +549,70 @@ class TestSymbolicTileAttrs:
         op = list(result.body.operations)[0]
         assert IntegerAttr(op.attributes["tile.k_symbolic"]).value == 0
         assert IntegerAttr(op.attributes["tile.m_symbolic"]).value == 0
+
+
+# ============================================================
+# 符号维度展开 (动态循环)
+# ============================================================
+
+class TestSymbolicExpansion:
+    """symbolic > 0 时生成带 symbolic_reg 标记的 TiledGemmOp"""
+
+    def test_k_symbolic_no_tile_loop(self):
+        """k_symbolic > 0 时不生成 TileLoopOp(dim=k)，即使 k 很大需要多块"""
+        from pllu_compiler.passes.tile_analysis import tile_analysis_pass
+        from pllu_compiler.passes.tile_expansion import tile_expansion_pass
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                # k=4096 在静态下会产生 K-loop (k_tiles>=3)
+                GemmOp.build(m=1, k=4096, n=64, precision=2, k_symbolic=2)
+        mod = tile_analysis_pass(mod)
+        mod = tile_expansion_pass(mod)
+        k_loops = [op for op in mod.body.operations
+                   if TileLoopOp.isa(op) and TileLoopOp.dim(op) == "k"]
+        assert len(k_loops) == 0
+
+    def test_k_symbolic_has_symbolic_reg(self):
+        """k_symbolic > 0 时 TiledGemmOp 携带 symbolic_reg 属性"""
+        from pllu_compiler.passes.tile_analysis import tile_analysis_pass
+        from pllu_compiler.passes.tile_expansion import tile_expansion_pass
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                GemmOp.build(m=1, k=4096, n=64, precision=2, k_symbolic=2)
+        mod = tile_analysis_pass(mod)
+        mod = tile_expansion_pass(mod)
+        gemms = [op for op in mod.body.operations if TiledGemmOp.isa(op)]
+        assert len(gemms) >= 1
+        assert IntegerAttr(gemms[0].attributes["symbolic_reg"]).value == 2
+
+    def test_static_gemm_no_symbolic_reg(self):
+        """k_symbolic=0 的 GemmOp 展开后无 symbolic_reg (对比: 同 k=4096 但静态)"""
+        from pllu_compiler.passes.tile_analysis import tile_analysis_pass
+        from pllu_compiler.passes.tile_expansion import tile_expansion_pass
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                GemmOp.build(m=1, k=4096, n=64, precision=2)  # 静态，应有 K-loop
+        mod = tile_analysis_pass(mod)
+        mod = tile_expansion_pass(mod)
+        gemms = [op for op in mod.body.operations if TiledGemmOp.isa(op)]
+        for g in gemms:
+            assert "symbolic_reg" not in g.attributes
+
+    def test_m_symbolic_has_symbolic_reg(self):
+        """m_symbolic > 0 时 TiledGemmOp 携带 symbolic_reg + symbolic_dim=m"""
+        from pllu_compiler.passes.tile_analysis import tile_analysis_pass
+        from pllu_compiler.passes.tile_expansion import tile_expansion_pass
+        from mlir.ir import StringAttr
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                GemmOp.build(m=512, k=64, n=1, precision=2, m_symbolic=2)
+        mod = tile_analysis_pass(mod)
+        mod = tile_expansion_pass(mod)
+        gemms = [op for op in mod.body.operations if TiledGemmOp.isa(op)]
+        assert len(gemms) >= 1
+        assert IntegerAttr(gemms[0].attributes["symbolic_reg"]).value == 2
+        assert StringAttr(gemms[0].attributes["symbolic_dim"]).value == "m"
