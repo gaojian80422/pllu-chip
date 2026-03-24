@@ -245,10 +245,24 @@ class TestPlluHighBindings:
             assert ActivationOp.isa(op)
             assert ActivationOp.func_name(op) == "silu"
 
-    def test_all_28_ops_have_build(self):
-        """ALL_OPS 映射表包含 28 个 op (20 原始 + 8 tiling/DMA)，每个有 build/isa"""
+    def test_input_load_op_roundtrip(self):
+        """InputLoadOp: L2→L1 input load per K-tile"""
+        from pllu.dialects.pllu_high import InputLoadOp
+        ctx = make_ctx()
+        with ctx, Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                op = InputLoadOp.build(l2_offset=0, size=1024)
+            ops = list(mod.body.operations)
+            assert len(ops) == 1
+            assert InputLoadOp.isa(ops[0])
+            assert InputLoadOp.l2_offset(ops[0]) == 0
+            assert InputLoadOp.size(ops[0]) == 1024
+
+    def test_all_29_ops_have_build(self):
+        """ALL_OPS 映射表包含 29 个 op (20 原始 + 8 tiling/DMA + 1 InputLoad)，每个有 build/isa"""
         from pllu.dialects.pllu_high import ALL_OPS
-        assert len(ALL_OPS) == 28, f"期望 28 个 op，实际 {len(ALL_OPS)} 个"
+        assert len(ALL_OPS) == 29, f"期望 29 个 op，实际 {len(ALL_OPS)} 个"
         for name, cls in ALL_OPS.items():
             assert hasattr(cls, "build"), f"{name} 缺少 build 方法"
             assert hasattr(cls, "isa"), f"{name} 缺少 isa 方法"

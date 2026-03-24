@@ -903,6 +903,33 @@ class DmaStoreResultOp:
         return _get_i32(op, "base_sel")
 
 
+class InputLoadOp:
+    """L2→L1 输入向量加载 (per K-tile, 用于分布式 matmul)"""
+    OPERATION_NAME = "pllu_high.input_load"
+
+    @staticmethod
+    def build(l2_offset, size):
+        return Operation.create(
+            InputLoadOp.OPERATION_NAME,
+            attributes={
+                "l2_offset": _i32_attr(l2_offset),
+                "size": _i32_attr(size),
+            },
+        )
+
+    @staticmethod
+    def isa(op):
+        return str(op.name) == InputLoadOp.OPERATION_NAME
+
+    @staticmethod
+    def l2_offset(op) -> int:
+        return _get_i32(op, "l2_offset")
+
+    @staticmethod
+    def size(op) -> int:
+        return _get_i32(op, "size")
+
+
 # ============================================================
 # 全局映射表
 # ============================================================
@@ -944,4 +971,5 @@ ALL_OPS = {cls.OPERATION_NAME: cls for cls in [
     DmaPrefetchHighOp,
     DmaWaitHighOp,
     DmaStoreResultOp,
+    InputLoadOp,
 ]}
