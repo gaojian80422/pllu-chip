@@ -48,7 +48,7 @@ def linalg_to_pllu_high(linalg_module: ir.Module,
 
 ### _match_matmul 改动
 
-返回值增加 `"batched": True/False`：
+返回值增加 `"batched"` 和 `"batch_dim"` 字段（向后兼容，现有调用点只读 m/k/n，新字段不影响）：
 
 ```python
 # linalg.matmul → {"m": M, "k": K, "n": N, "batched": False}
@@ -63,17 +63,32 @@ def linalg_to_pllu_high(linalg_module: ir.Module,
 def _match_attention(features, start, model_config):
     """匹配 batch_matmul → scale → softmax → batch_matmul 模式。
 
+    内部对每个候选 op 调用 _match_matmul(features[i]["op"]) 提取维度信息，
+    结合 model_config 验证形状。features 列表已过滤 passthrough ops
+    （_PASSTHROUGH_OPS 在 _collect_op_features 阶段被跳过），
+    所以匹配时直接按 index 顺序向后扫描即可。
+
     返回: (consumed_ops, attention_info) 或 None
     """
 ```
 
 **匹配流程**：
-1. `features[start]` 是 `batch_matmul` 且 `batch_dim == num_heads`
-2. 跳过中间的 passthrough ops（tensor reshape 等）
-3. 找到 scale op（divf 或 mulf，值接近 1/√head_dim）
-4. 找到 softmax pattern（已有 `_match_softmax_window` 可复用）
-5. 找到第二个 `batch_matmul`，`batch_dim == num_heads`
-6. 形状验证：第一个 bmm 的 K 维 = head_dim，第二个 bmm 的 N 维 = head_dim
+1. `features[start]` 调用 `_match_matmul` → 确认 `batched=True` 且 `batch_dim == num_heads`
+2. 找到 scale op：`linalg.generic` body 含单个 `arith.divf` 或 `arith.mulf`。scale 常量通过 `arith.constant` 提取（torch-mlir 将 1/√head_dim 内联为 body 中的 `arith.constant`），验证值：`abs(val - 1/sqrt(head_dim)) < 0.01` 或 `abs(val - sqrt(head_dim)) < 0.1`（divf vs mulf）。若 scale 已融入 bmm（某些 torch-mlir 版本），则 skip。
+3. 找到 softmax pattern（复用已有 `_try_match_softmax_window`）
+4. 找到第二个 `batch_matmul`，`_match_matmul` 确认 `batched=True` 且 `batch_dim == num_heads`
+5. 形状验证：第一个 bmm 的 K 维 = head_dim，第二个 bmm 的 N 维 = head_dim
+
+**GemmOp 维度映射说明**：
+
+Q@K^T 在数学上是 `Q[1, head_dim] × K_cache^T[head_dim, seq_len] = [1, seq_len]`。但 PLLU MAC 阵列按 `C[M,N] = A[M,K] × B[K,N]` 工作，我们将其建模为"遍历 seq_len 个 K_cache 向量，每个与 Q 做 head_dim 维点积"：
+
+| Attention 操作 | GemmOp 映射 | M | K | N | 符号维 |
+|---------------|------------|---|---|---|-------|
+| Q @ K_cache^T | 遍历 cache 行 × Q | max_seq (动态) | head_dim | 1 | m_symbolic=R2 |
+| scores @ V_cache | 1 × 加权求和 V | 1 | max_seq (动态) | head_dim | k_symbolic=R2 |
+
+这是 MAC 硬件映射的惯用转置，M-loop 的 tile_expansion 据此生成正确的动态循环。
 
 **匹配输出**（PlluHigh ops 序列）：
 
@@ -114,19 +129,22 @@ attention pattern 消耗的 ops 内部已包含 softmax，不会与独立的 sof
 
 ### 修复方案
 
-**权重传递**：gamma 打包进每层权重的固定 slot，参数表中增加 gamma 的 DRAM offset。`dma_insertion` pass 按 RmsNormOp 自动插入 DRAM→L1 DMA（与 GemmOp 权重加载方式一致）。
+**权重传递**：gamma 打包进每层权重的固定 slot，参数表中增加 gamma 的 DRAM offset。`dma_insertion` pass 新增对 RmsNormOp 的处理（与 GemmOp 类似：扫描到 RmsNormOp 时插入 DRAM→L1 DMA）。
 
-**lowering 改动**：在 `_lower_rms_norm` 末尾追加 gamma 逐元素乘法：
+**lowering 改动**：在 `_lower_rms_norm` 末尾追加 gamma 逐元素乘法。hidden_dim（如 896）远大于 VEC ALU 8-lane 宽度，需要循环处理：
 
 ```
 现有末尾：VecOp R5 = x × rsqrt (SCALE broadcast mul)
-新增：
-  DMA_REQ (gamma DRAM→L1)
+新增（循环 hidden_dim / 8 次）：
+  DMA_REQ (gamma chunk DRAM→L1)    # 每次加载 8×FP16 = 16B
   DMA_WAIT
-  VecOp R5 = R5 × gamma_vec (逐元素 MUL)
+  VecOp R5 = R5 × gamma_chunk      # 逐 8-lane 元素乘法 (MUL op_code=2)
+  # 移动到下一个 8-lane chunk
 ```
 
-**RmsNormOp 无改动**：已有 `hidden_dim` 属性，lowering 据此知道 gamma 长度。
+实际实现中，gamma 可以一次性 DMA 到 L1 scratch 区域，然后 VEC MUL 逐 chunk 处理（与现有 RMSNorm 的 reduce 循环类似）。
+
+**RmsNormOp 无改动**：已有 `hidden_dim` 属性，lowering 据此知道 gamma 长度和循环次数。
 
 ---
 
@@ -151,7 +169,7 @@ matmul (gate_proj) → silu_pattern → matmul (up_proj) → mulf (gate*up) → 
 - `mulf` → ElementwiseOp("mul")
 - `matmul` → GemmOp（down_proj）
 
-需确认 torch-mlir 对 gate/up 并行路径的序列化顺序。如果顺序不固定，在 FFN 匹配中增加顺序容错。
+Gate/up 并行路径的序列化顺序可能不固定（torch-mlir FX graph 序列化依赖拓扑排序），但这不影响正确性：两条路径都产出相同的 GemmOp，element-wise mul 是交换律操作，不需要区分哪个是 gate 哪个是 up。
 
 ---
 
@@ -172,16 +190,19 @@ matmul (gate_proj) → silu_pattern → matmul (up_proj) → mulf (gate*up) → 
 
 ### E2E 推理流程
 
+Embedding lookup 和 lm_head matmul 在 RISC-V (numpy) 上执行（vocab_size=151936 过大不适合 PLLU）。Prefill（处理 prompt 多 token 填充 KV cache）暂不实现，首版 E2E 每次只处理单 token（decode-only），prompt 逐 token 顺序处理。
+
 ```
 token_ids = tokenizer.encode(prompt)
-for pos in range(len(token_ids), max_gen):
-    hidden = embedding[token_id]              # [hidden_dim] FP16
+for pos, token_id in enumerate(token_ids + generated):
+    hidden = embedding[token_id]              # RISC-V: [hidden_dim] FP16
     for layer in range(num_layers):
-        set R2 = pos for all PLLUs
-        run_pllu_program(hidden, layer_weights)
-    logits = lm_head @ hidden                 # [vocab_size]
+        set R2 = pos for all PLLUs            # RISC-V MMIO
+        run_pllu_program(hidden, layer_weights)  # PLLU 执行
+    logits = lm_head @ hidden                 # RISC-V: [vocab_size]
     next_token = argmax(logits)
-    print(tokenizer.decode(next_token), end="", flush=True)
+    if pos >= len(token_ids) - 1:             # 生成阶段
+        print(tokenizer.decode(next_token), end="", flush=True)
 ```
 
 ### 精度验证
@@ -200,3 +221,5 @@ for pos in range(len(token_ids), max_gen):
 5. **SwiGLU 端到端**：gate*up*down 三投影编译 + 仿真验证
 6. **全量回归**：2091+ tests 全部通过
 7. **Qwen E2E**：文本生成语义连贯
+8. **Attention 负面测试**：batch_dim != num_heads 的 batch_matmul 不被误匹配；缺少 softmax 的不完整 attention 模式 gracefully fallback
+9. **不完整 attention 模式 fallback**：两个 batch_matmul 之间无 softmax 时，各自独立匹配为普通 GemmOp
