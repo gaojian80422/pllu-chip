@@ -245,10 +245,10 @@ class TestPlluHighBindings:
             assert ActivationOp.isa(op)
             assert ActivationOp.func_name(op) == "silu"
 
-    def test_all_20_ops_have_build(self):
-        """ALL_OPS 映射表包含且仅包含 20 个 op，每个 op 有 build/isa 方法"""
+    def test_all_28_ops_have_build(self):
+        """ALL_OPS 映射表包含 28 个 op (20 原始 + 8 tiling/DMA)，每个有 build/isa"""
         from pllu.dialects.pllu_high import ALL_OPS
-        assert len(ALL_OPS) == 20, f"期望 20 个 op，实际 {len(ALL_OPS)} 个"
+        assert len(ALL_OPS) == 28, f"期望 28 个 op，实际 {len(ALL_OPS)} 个"
         for name, cls in ALL_OPS.items():
             assert hasattr(cls, "build"), f"{name} 缺少 build 方法"
             assert hasattr(cls, "isa"), f"{name} 缺少 isa 方法"
@@ -410,11 +410,11 @@ class TestCrossDialect:
         assert pllu_high is not None
 
     def test_all_ops_count(self):
-        """两个 dialect 总共 62 个 op"""
+        """两个 dialect 总共 70 个 op (42 low + 28 high)"""
         from pllu.dialects.pllu_low import ALL_OPS as LOW_OPS
         from pllu.dialects.pllu_high import ALL_OPS as HIGH_OPS
         assert len(LOW_OPS) == 42
-        assert len(HIGH_OPS) == 20
+        assert len(HIGH_OPS) == 28
 
     def test_no_name_collision(self):
         """两个 dialect 的 op 名称无冲突"""
