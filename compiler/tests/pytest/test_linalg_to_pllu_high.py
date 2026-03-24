@@ -1447,3 +1447,67 @@ module {
 """)
         assert "pllu_high.gemm" in ir
         assert "pllu_high.elementwise" in ir
+
+
+class TestBatchMatmulField:
+    """_match_matmul 返回 batched 字段"""
+
+    def test_matmul_not_batched(self):
+        """linalg.matmul 返回 batched=False"""
+        from pllu_compiler.passes.linalg_to_pllu_high import _match_matmul
+        from pllu import register_pllu_dialects
+        from mlir.ir import Context, Module
+
+        ir_text = """\
+module {
+  func.func @f(%a: tensor<1x64xf16>, %b: tensor<64x8xf16>) -> tensor<1x8xf16> {
+    %init = tensor.empty() : tensor<1x8xf16>
+    %0 = linalg.matmul ins(%a, %b : tensor<1x64xf16>, tensor<64x8xf16>)
+                        outs(%init : tensor<1x8xf16>) -> tensor<1x8xf16>
+    return %0 : tensor<1x8xf16>
+  }
+}"""
+        with Context() as ctx:
+            ctx.allow_unregistered_dialects = True
+            register_pllu_dialects(ctx)
+            mod = Module.parse(ir_text, ctx)
+            func = list(mod.body.operations)[0]
+            ops = [op for op in func.regions[0].blocks[0].operations
+                   if str(op.name) == "linalg.matmul"]
+            result = _match_matmul(ops[0])
+        assert result is not None
+        assert result["batched"] is False
+        assert "batch_dim" not in result
+        assert result["m"] == 1
+        assert result["k"] == 64
+        assert result["n"] == 8
+
+    def test_batch_matmul_batched(self):
+        """linalg.batch_matmul 返回 batched=True + batch_dim"""
+        from pllu_compiler.passes.linalg_to_pllu_high import _match_matmul
+        from pllu import register_pllu_dialects
+        from mlir.ir import Context, Module
+
+        ir_text = """\
+module {
+  func.func @f(%a: tensor<16x1x64xf16>, %b: tensor<16x64x512xf16>) -> tensor<16x1x512xf16> {
+    %init = tensor.empty() : tensor<16x1x512xf16>
+    %0 = linalg.batch_matmul ins(%a, %b : tensor<16x1x64xf16>, tensor<16x64x512xf16>)
+                              outs(%init : tensor<16x1x512xf16>) -> tensor<16x1x512xf16>
+    return %0 : tensor<16x1x512xf16>
+  }
+}"""
+        with Context() as ctx:
+            ctx.allow_unregistered_dialects = True
+            register_pllu_dialects(ctx)
+            mod = Module.parse(ir_text, ctx)
+            func = list(mod.body.operations)[0]
+            ops = [op for op in func.regions[0].blocks[0].operations
+                   if str(op.name) == "linalg.batch_matmul"]
+            result = _match_matmul(ops[0])
+        assert result is not None
+        assert result["batched"] is True
+        assert result["batch_dim"] == 16
+        assert result["m"] == 1
+        assert result["k"] == 64
+        assert result["n"] == 512

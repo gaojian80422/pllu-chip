@@ -102,7 +102,7 @@ def _match_matmul(op) -> dict | None:
             m, n = dims
             inp_dims = _parse_tensor_dims(str(op.operands[0].type))
             k = inp_dims[1] if len(inp_dims) == 2 else 0
-            return {"m": m, "k": k, "n": n}
+            return {"m": m, "k": k, "n": n, "batched": False}
         except (IndexError, ValueError):
             return None
     elif op_name == "linalg.batch_matmul":
@@ -112,10 +112,10 @@ def _match_matmul(op) -> dict | None:
             if len(dims) != 3:
                 return None
             # batch_matmul: [B, M, N], A=[B, M, K]
-            _, m, n = dims
+            b, m, n = dims
             inp_dims = _parse_tensor_dims(str(op.operands[0].type))
             k = inp_dims[2] if len(inp_dims) == 3 else 0
-            return {"m": m, "k": k, "n": n}
+            return {"m": m, "k": k, "n": n, "batched": True, "batch_dim": b}
         except (IndexError, ValueError):
             return None
     return None
