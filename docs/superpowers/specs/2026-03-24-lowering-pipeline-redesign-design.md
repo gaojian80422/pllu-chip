@@ -94,9 +94,9 @@ K_tile_max 受两个硬件约束的较小值限制：
 2. **DMA 传输约束**: 单次 DMA_REQ 最大 1023×16B = 16368B（imm[9:0] 为 10-bit）
 
 ```
-L1_HALF = 32KB
-L1_RESERVED = LUT(3584B) + 中间结果(4KB) + 激活缓冲(4KB)
-L1_WEIGHT_BUDGET = L1_HALF - L1_RESERVED = 21248B
+L1_HALF = 32768B (32KB)
+L1_RESERVED = LUT(3584B) + 激活缓冲(4096B) + 输出缓冲(4096B) + 层参数表(512B) = 12288B
+L1_WEIGHT_BUDGET = 32768 - 12288 = 20480B
 
 DMA_MAX_BYTES = 1023 × 16 = 16368B
 
@@ -233,7 +233,7 @@ l1_slots = {
 class L1Layout:
     total_half: int = 32 * 1024
     layer_param_size: int = 512
-    lut_size: int = 3584              # 0xE00，LUT 256条目 × 14B
+    lut_size: int = 3584              # 0xE00，可容纳 ~6 张 LUT 表 (每张 256条目×2B + header)
     dma_max_bytes: int = 1023 * 16    # DMA_REQ imm[9:0] 上限
     # weight_budget 取 min(可用空间, dma_max_bytes)
     # 剩余空间自动分配给激活和输出
@@ -339,8 +339,10 @@ mac_start R8, R9, k_size
 **tile_loop:**
 ```
 // 硬件 LOOP_START 只接受 imm，自动选最内层空闲 LC (R13/R14/R15)
-// do-while 语义: imm=0 执行 1 次，imm=N-1 执行 N 次
-loop_start (count - 1)    // tile_loop {count=2} → LOOP_START 1
+// 仿真器行为 (权威): LOOP_START N 执行循环体 N 次 (N≥1)
+// 注: 硬件规格 §3.2 中 "imm=0 执行 1 次" 和 "LOOP_START 31 执行 32 层" 存在矛盾，
+//      以仿真器实现为准，后续需同步修正硬件规格文档
+loop_start count          // tile_loop {count=2} → LOOP_START 2
   ...body...
 loop_end                  // LC-1, 若>0跳回 LOOP_START 后一条
 ```
