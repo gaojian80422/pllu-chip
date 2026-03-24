@@ -134,8 +134,7 @@ def _lower_tiled_gemm(op, ip):
                 ParamTableLayout.STEP_UNITS_BASE, proj_idx)
             lo.LoadL1Op.build(7, 3, weight_offset_slot)   # R7 = DRAM 偏移
             lo.LoadL1Op.build(12, 3, step_slot)            # R12 = step
-            lo.LoadImmOp.build(8, weight_addr >> 4)        # R8 = MAC 权重地址
-            lo.LoadImmOp.build(9, act_addr >> 4)           # R9 = MAC 激活地址
+            # R8/R9 由 init 序列设定，全层复用，prologue 不重复
 
         lo.MacConfigOp.build(mac_imm)
 
@@ -174,7 +173,7 @@ def _lower_dma_load_weight(op, ip):
     direction = 0  # DRAM → L1
     dma_imm = (length_units & 0x3FF) | ((base_sel & 0x3) << 10) | ((direction & 0x3) << 12)
     with ip:
-        lo.DmaReqOp.build(7, 4, dma_imm)
+        lo.DmaReqOp.build(7, 8, dma_imm)  # R7=src, R8=dst (权重L1地址)
 
 
 def _lower_dma_prefetch(op, ip):
@@ -190,7 +189,7 @@ def _lower_dma_prefetch(op, ip):
     dma_imm = (length_units & 0x3FF) | ((base_sel & 0x3) << 10) | ((direction & 0x3) << 12)
     with ip:
         lo.AddROp.build(7, 7, 12)    # R7 += R12 (DMA 偏移递增)
-        lo.DmaReqOp.build(7, 4, dma_imm)
+        lo.DmaReqOp.build(7, 8, dma_imm)  # R7=src, R8=dst (权重L1地址)
 
 
 def _lower_dma_store_result(op, ip):
@@ -424,21 +423,18 @@ def _needs_gemm_init(ops_to_lower) -> bool:
 
 
 def _emit_init_sequence(ip, first_gemm_op):
-    """在第一个 op 前生成参数表基地址和 R4 初始化指令
+    """在第一个 op 前生成 R8/R9 初始化指令
 
-    R3 = 0x3F00 (参数表基地址，load_l1 以 2B 为单位)
-    0x3F00 = 16128 > 8191，超出 14-bit signed → load_imm 0x1F80 + shl_r 1
-
-    R4 = L1 权重目标地址 (从第一个 TiledGemmOp 的 l1.weight_addr 获取)
+    R3 = 参数表基地址 0x3F00 — 由 RISC-V 启动时预设（和 R1=pllu_id 同机制），
+         不在微程序中生成，省 2 条指令。
+    R8 = MAC 权重 L1 地址 = DMA 目标地址（合并 R4 和 R8，省 1 条）
+    R9 = MAC 激活 L1 地址
     """
     with ip:
-        # R3 = 参数表基地址 0x3F00 (= 0x7E00 / 2)
-        lo.LoadImmOp.build(3, 0x1F80)   # 0x3F00 >> 1
-        lo.ShlROp.build(3, 3, 1)        # R3 <<= 1 → 0x3F00
-
-        # R4 = L1 权重目标地址
         weight_addr = _get_l1(first_gemm_op, "weight_addr")
-        lo.LoadImmOp.build(4, weight_addr >> 4)
+        act_addr = _get_l1(first_gemm_op, "activation_addr")
+        lo.LoadImmOp.build(8, weight_addr >> 4)  # R8 = 权重地址 (MAC + DMA 共用)
+        lo.LoadImmOp.build(9, act_addr >> 4)      # R9 = 激活地址
 
 
 def op_lowering_pass(module: Module) -> Module:

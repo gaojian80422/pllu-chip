@@ -67,7 +67,7 @@ class TestInitialization:
     """初始化序列: load_imm R3 + shl_r R3 + load_imm R4"""
 
     def test_init_emitted_when_gemm_present(self):
-        """有 TiledGemmOp 时应生成 R3 初始化 (load_imm + shl_r)"""
+        """有 TiledGemmOp 时应生成 R8/R9 初始化 (R3 由 RISC-V 预设)"""
         from pllu_compiler.passes.op_lowering import op_lowering_pass
         with _make_ctx(), Location.unknown():
             mod = Module.create()
@@ -75,25 +75,19 @@ class TestInitialization:
             _make_gemm_op(ip, is_first_k=1, is_last_k=1)
         result = op_lowering_pass(mod)
         names = _names(result)
-        # 初始化: load_imm R3 + shl_r R3 + load_imm R4
         assert LoadImmOp.OPERATION_NAME in names
-        assert ShlROp.OPERATION_NAME in names
-        # 验证 R3 初始化值
+        # R3 不再由微程序初始化 (由 RISC-V 预设)
+        assert ShlROp.OPERATION_NAME not in names
+        # 验证 R8 初始化 (权重地址)
         ops = _ops_list(result)
         first_load = ops[0]
         assert LoadImmOp.isa(first_load)
-        assert LoadImmOp.dst(first_load) == 3
-        assert LoadImmOp.imm(first_load) == 0x1F80  # 0x3F00 >> 1
-        shl = ops[1]
-        assert ShlROp.isa(shl)
-        assert ShlROp.dst(shl) == 3
-        assert ShlROp.src1(shl) == 3
-        assert ShlROp.imm(shl) == 1
-        # R4 初始化
-        r4_load = ops[2]
-        assert LoadImmOp.isa(r4_load)
-        assert LoadImmOp.dst(r4_load) == 4
-        assert LoadImmOp.imm(r4_load) == 0x2000 >> 4  # weight_addr >> 4
+        assert LoadImmOp.dst(first_load) == 8
+        assert LoadImmOp.imm(first_load) == 0x2000 >> 4
+        # R9 初始化 (激活地址)
+        second_load = ops[1]
+        assert LoadImmOp.isa(second_load)
+        assert LoadImmOp.dst(second_load) == 9
 
     def test_no_init_without_gemm(self):
         """无 TiledGemmOp 时不生成初始化"""
@@ -118,9 +112,9 @@ class TestInitialization:
             _make_gemm_op(ip, is_first_k=1, is_last_k=1)
         result = op_lowering_pass(mod)
         names = _names(result)
-        # load_imm R3 应该在 barrier 之前
+        # load_imm R8 应该在 barrier 之前
         assert names[0] == LoadImmOp.OPERATION_NAME
-        assert names[1] == ShlROp.OPERATION_NAME
+        assert names[1] == LoadImmOp.OPERATION_NAME  # R9
 
 
 # ============================================================
@@ -207,7 +201,7 @@ class TestTiledGemmLoopBody:
         assert MacConfigOp.imm(cfg) & (1 << 2)  # accum=1
 
     def test_middle_k_no_load_imm_r8_r9(self):
-        """中间块不再生成 load_imm R8/R9 (已由 prologue 设定)"""
+        """中间块不再生成额外 load_imm R8/R9 (init 已设定)"""
         from pllu_compiler.passes.op_lowering import op_lowering_pass
         with _make_ctx(), Location.unknown():
             mod = Module.create()
@@ -216,12 +210,11 @@ class TestTiledGemmLoopBody:
         result = op_lowering_pass(mod)
         ops = _ops_list(result)
         load_imms = [o for o in ops if LoadImmOp.isa(o)]
-        # 中间块只有初始化的 load_imm (R3, R4)，无 R8/R9
-        # 但因为 middle_k 时 _needs_gemm_init 为 True，仍有 R3/R4 init
+        # init 设 R8/R9 各 1 次，中间块不再额外生成
         r8_loads = [o for o in load_imms if LoadImmOp.dst(o) == 8]
         r9_loads = [o for o in load_imms if LoadImmOp.dst(o) == 9]
-        assert len(r8_loads) == 0
-        assert len(r9_loads) == 0
+        assert len(r8_loads) == 1  # init only
+        assert len(r9_loads) == 1  # init only
 
 
 class TestTiledGemmEpilogue:
@@ -369,7 +362,7 @@ class TestDmaLowering:
         ops = _ops_list(result)
         dma = next(o for o in ops if DmaReqOp.isa(o))
         assert DmaReqOp.src1(dma) == 7  # R7
-        assert DmaReqOp.src2(dma) == 4  # R4
+        assert DmaReqOp.src2(dma) == 8  # R8 = 权重 L1 地址 (合并 R4/R8)  # R4
 
     def test_dma_load_weight_imm_encoding(self):
         """验证 dma_req imm 编码: [9:0]=length_units, [11:10]=base_sel, [13:12]=dir"""
@@ -413,7 +406,7 @@ class TestDmaLowering:
         # 验证 dma_req 使用 R7, R4
         dma = next(o for o in ops if DmaReqOp.isa(o))
         assert DmaReqOp.src1(dma) == 7
-        assert DmaReqOp.src2(dma) == 4
+        assert DmaReqOp.src2(dma) == 8  # R8 = 权重 L1 地址 (合并 R4/R8)
 
     def test_dma_prefetch_imm_encoding(self):
         """DmaPrefetchHighOp dma_req imm 编码正确"""
