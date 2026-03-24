@@ -89,18 +89,24 @@ PlluLow Module → ISA encoder → .pllu 二进制
 
 ### 分块计算逻辑
 
+K_tile_max 受两个硬件约束的较小值限制：
+1. **L1 容量约束**: 权重数据必须放入 L1 半区可用空间
+2. **DMA 传输约束**: 单次 DMA_REQ 最大 1023×16B = 16368B（imm[9:0] 为 10-bit）
+
 ```
 L1_HALF = 32KB
-L1_RESERVED = LUT(4KB) + 中间结果(4KB) + 激活缓冲(4KB)
-L1_WEIGHT_BUDGET = L1_HALF - L1_RESERVED = 20KB
+L1_RESERVED = LUT(3584B) + 中间结果(4KB) + 激活缓冲(4KB)
+L1_WEIGHT_BUDGET = L1_HALF - L1_RESERVED = 21248B
+
+DMA_MAX_BYTES = 1023 × 16 = 16368B
 
 每 K 步权重字节数:
   W4A4/W4A8: 8 × 8 × 4bit = 32B
   FP16:      8 × 8 × 16bit = 128B
 
-K_tile_max:
-  W4A4/W4A8: 20KB / 32B = 640
-  FP16:      20KB / 128B = 160
+K_tile_max = min(L1_WEIGHT_BUDGET, DMA_MAX_BYTES) / weight_per_k_step:
+  W4A4/W4A8: min(21248, 16368) / 32 = 511
+  FP16:      min(21248, 16368) / 128 = 127
 
 M_tile = 8 (MAC 阵列宽度，固定)
 ```
@@ -120,13 +126,13 @@ M_tiles = ceil(M / M_tile)
 pllu_high.gemm {
     m = 14, k = 896, n = 1, precision = "w4a4",
     # TileAnalysis 附加:
-    tile.k_tile = 640,
-    tile.k_tiles = 2,
-    tile.k_remainder = 256,
+    tile.k_tile = 511,
+    tile.k_tiles = 2,        # ceil(896/511)
+    tile.k_remainder = 385,  # 896 - 511
     tile.m_tile = 8,
-    tile.m_tiles = 2,
-    tile.m_remainder = 6,
-    tile.weight_bytes_per_tile = 20480,
+    tile.m_tiles = 2,        # ceil(14/8)
+    tile.m_remainder = 6,    # 14 - 8
+    tile.weight_bytes_per_tile = 16352,  # 511 × 32B
 }
 ```
 
@@ -145,7 +151,7 @@ pllu_high.gemm {
 
 ### 展开示例
 
-GemmOp(M=14, K=896, precision=w4a4), tile: K_tile=640, K_tiles=2, M_tile=8, M_tiles=2:
+GemmOp(M=14, K=896, precision=w4a4), tile: K_tile=511, K_tiles=2, M_tile=8, M_tiles=2:
 
 ```
 // 展开前
@@ -153,12 +159,12 @@ pllu_high.gemm {m=14, k=896, precision="w4a4", tile.*=...}
 
 // 展开后
 pllu_high.tile_loop {dim="m", count=2, tile_size=8, remainder=6} {
-  pllu_high.tile_loop {dim="k", count=2, tile_size=640, remainder=256} {
+  pllu_high.tile_loop {dim="k", count=2, tile_size=511, remainder=385} {
     pllu_high.tiled_gemm {
       m_offset = %m_idx * 8,
-      k_offset = %k_idx * 640,
+      k_offset = %k_idx * 511,
       m_size = select(%m_idx == 1, 6, 8),
-      k_size = select(%k_idx == 1, 256, 640),
+      k_size = select(%k_idx == 1, 385, 511),
       precision = "w4a4",
       is_first_k = (%k_idx == 0),
       is_last_k = (%k_idx == 1),
@@ -199,11 +205,11 @@ pllu_high.tile_loop {dim="m", count=2, tile_size=8, remainder=6} {
 ```
 L1 半区 32KB (0x0000 - 0x7FFF)
 
-0x7E00-0x7FFF  层参数表 (固定)       512B
-0x7000-0x7DFF  LUT 表 (固定)         ~4KB
-0x2000-0x6FFF  权重缓冲              ~20KB
-0x1000-0x1FFF  激活/中间结果缓冲     ~4KB
-0x0000-0x0FFF  输出缓冲              ~4KB
+0x7E00-0x7FFF  层参数表 (固定)        512B
+0x7000-0x7DFF  LUT 表 (固定)         3584B (0xE00)
+0x2000-0x6FFF  权重缓冲             ~20KB (受 DMA 上限约束实际用 ≤16368B)
+0x1000-0x1FFF  激活/中间结果缓冲      4KB
+0x0000-0x0FFF  输出缓冲               4KB
 ```
 
 ### 分配策略: 分时复用
@@ -212,11 +218,11 @@ L1 半区 32KB (0x0000 - 0x7FFF)
 
 ```python
 l1_slots = {
-    "weight":      (0x2000, 20KB),
-    "activation":  (0x1000, 4KB),
-    "output":      (0x0000, 4KB),
-    "lut":         (0x7000, 4KB),
-    "layer_param": (0x7E00, 512B),
+    "weight":      (0x2000, 16368),  # 受 DMA 单次传输上限约束
+    "activation":  (0x1000, 4096),
+    "output":      (0x0000, 4096),
+    "lut":         (0x7000, 3584),   # 0x7000-0x7DFF = 0xE00 = 3584B
+    "layer_param": (0x7E00, 512),
 }
 ```
 
@@ -227,8 +233,9 @@ l1_slots = {
 class L1Layout:
     total_half: int = 32 * 1024
     layer_param_size: int = 512
-    lut_size: int = 4 * 1024
-    weight_budget: int = 20 * 1024  # 由 TileAnalysis 的 weight_bytes_per_tile 决定
+    lut_size: int = 3584              # 0xE00，LUT 256条目 × 14B
+    dma_max_bytes: int = 1023 * 16    # DMA_REQ imm[9:0] 上限
+    # weight_budget 取 min(可用空间, dma_max_bytes)
     # 剩余空间自动分配给激活和输出
 ```
 
@@ -323,6 +330,7 @@ PlluHigh ops → PlluLow ops 的 1:1 机械映射。此时所有分块/地址/DM
 **tiled_gemm:**
 ```
 mac_config {mode, accum=not is_first_k, dequant=is_last_k}
+mac_set_scale R_scale          // 仅当 is_last_k 且 dequant 时，设置 dequant 缩放因子
 load_imm R8, weight_addr >> 4
 load_imm R9, activation_addr >> 4
 mac_start R8, R9, k_size
@@ -330,9 +338,11 @@ mac_start R8, R9, k_size
 
 **tile_loop:**
 ```
-loop_start R13, count    // R13-R15 作循环计数器
+// 硬件 LOOP_START 只接受 imm，自动选最内层空闲 LC (R13/R14/R15)
+// do-while 语义: imm=0 执行 1 次，imm=N-1 执行 N 次
+loop_start (count - 1)    // tile_loop {count=2} → LOOP_START 1
   ...body...
-loop_end R13
+loop_end                  // LC-1, 若>0跳回 LOOP_START 后一条
 ```
 
 **dma_load / dma_prefetch:**
@@ -365,41 +375,45 @@ R7  = K 块 DRAM 偏移     R15 = 循环计数器 (层循环)
 
 ### 当前状态
 
-PlluLow 没有独立 dialect 定义，是 lowering.py 中拼接的字符串。
+PlluLow **已有完整的 MLIR dialect 定义**，位于 `compiler/python/pllu/dialects/pllu_low.py`（1200 行，42 个 op）。每个 op 提供 `build()` 静态方法（使用 `Operation.create()` 构造）、`isa()` 类型检查、属性 getter。包含 `ALL_OPS` 全局注册表。
 
-### 新建结构化 Dialect
+已有的关键 ops（直接复用，无需新增）：
+- **数据移动**: LoadImmOp, LoadL1Op, StoreL1Op, LoadL1VOp, MoveOp, L2LoadVOp, L2StoreVOp
+- **计算触发**: MacStartOp, MacConfigOp, MacSetScaleOp, VecOpOp, LutExecOp, ReduceOpOp
+- **DMA**: DmaReqOp, DmaReq2dOp, DmaWaitOp, SwapBufferOp
+- **控制流**: LoopStartOp, LoopEndOp, BranchIfOp, BranchOp, HaltOp
+- **寄存器算术**: AddROp, SubROp, MulROp, ShlROp, ShrROp, AndROp, OrROp, CmpROp
+- **同步**: BarrierOp, WaitDoneOp, WaitMsgOp, SendMsgOp
+- **配置**: SetLutOp, SetPrecOp, SetRouteOp, ConfigMsgOp
 
-```python
-# compiler/python/pllu_compiler/dialects/pllu_low.py
+### 无需新增 PlluLow Ops
 
-class PlluLowOp:
-    """所有 PlluLow ops 的基类"""
-    op_name: str
-    operands: dict[str, int]
-    attributes: dict[str, Any]
-
-# 现有 ops (从字符串升级):
-# MacConfigOp, MacStartOp, LoadImmOp, VecOpOp, SetLutOp,
-# LutExecOp, ReduceOpOp, LoopStartOp, LoopEndOp, SwapBufferOp,
-# BarrierOp, HaltOp, NopOp, DmaReqOp, DmaWaitOp, L2LoadVOp
-
-# 新增 ops:
-# AddRegOp   - 寄存器地址运算 (K 循环中更新 DRAM 偏移)
-# AddImmOp   - 立即数地址偏移 (M 循环中更新输出地址)
-```
+分块循环所需的所有低级操作已被现有 ISA 覆盖：
+- 地址运算: `AddROp` (R[dst] = R[src1] + R[src2])
+- 立即数偏移: `LoadImmOp` + `AddROp` 组合
+- 循环: `LoopStartOp(imm)` + `LoopEndOp()`
+- DMA: `DmaReqOp(src1, src2, imm)` + `DmaWaitOp()`
+- 缓冲切换: `SwapBufferOp()`
+- dequant 缩放: `MacSetScaleOp(src1)`
 
 ### ISA Encoder 适配
+
+当前 lowering.py 的文本级路径绕过了 PlluLow dialect，直接拼接字符串给 ISA encoder。新路径改为通过 MLIR API 构建 PlluLow ops，ISA encoder 需要适配：
 
 ```python
 # 保留文本解析接口 (向后兼容)
 def encode_text(line: str) -> int
 
-# 新增结构化接口
-def encode_op(op: PlluLowOp) -> int
+# 新增结构化接口 (复用现有编码逻辑)
+def encode_op(op: Operation) -> int:
+    """MLIR Operation → 32-bit 机器码"""
+    cls = ALL_OPS.get(str(op.name))
+    # 从 op.attributes 提取字段，调用现有编码函数
 
 def encode_module(module) -> list[int]:
-    if isinstance(module, PlluLowModule):
-        return [encode_op(op) for op in module.ops]
+    """统一入口，自动识别输入格式"""
+    if is_mlir_module(module):
+        return [encode_op(op) for op in walk_ops(module)]
     else:
         return [encode_text(line) for line in module.lines]
 ```
@@ -453,7 +467,7 @@ Level 1 (单元)    L1Layout, DataTransfer, PlluLowOp, 分块公式
 ### 四阶段迁移
 
 ```
-阶段 1: 新建 5 个 pass + PlluLow dialect，新路径可运行
+阶段 1: 新建 5 个 pass + PlluHigh 新 ops + ISA encoder 适配，新路径可运行
 阶段 2: 新旧路径并行，测试结果对比验证
 阶段 3: 新路径测试全部通过，切换默认路径
 阶段 4: 删除旧文本级路径
@@ -478,12 +492,15 @@ def compile_high_module_to_pllu(high_module, output_path, use_new_lowering=True)
 
 ## 文件结构
 
+注意：dialect 定义在 `compiler/python/pllu/dialects/`，pass 实现在 `compiler/python/pllu_compiler/passes/`。
+
 ```
+compiler/python/pllu/dialects/
+    pllu_high.py          # 现有，新增 tile_loop/tiled_gemm/store_tile_result/dma_load/dma_prefetch/dma_wait/dma_store ops
+                          # 注: swap_buffer 已存在 (SwapBufferHighOp)，直接复用
+    pllu_low.py           # 现有 (42 ops, 1200行)，无需修改
+
 compiler/python/pllu_compiler/
-  dialects/
-    pllu_high.py          # 现有，新增 tile_loop/tiled_gemm/store_tile_result/dma_* ops
-    pllu_low.py            # 新建，结构化 PlluLow dialect
-    data_transfer.py       # 新建，DataTransfer 抽象接口
   passes/
     lowering.py            # 现有，保留旧路径直到阶段 4
     tile_analysis.py       # 新建
@@ -494,6 +511,7 @@ compiler/python/pllu_compiler/
     lowering_pipeline.py   # 新建，组装 5 pass pipeline
   core/
     l1_layout.py           # 新建，L1 地址空间模型
+    data_transfer.py       # 新建，DataTransfer 抽象接口
 
 compiler/tests/pytest/
     test_lowering.py            # 现有，保留
