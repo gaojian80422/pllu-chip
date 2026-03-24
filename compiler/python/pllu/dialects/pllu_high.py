@@ -71,11 +71,15 @@ def _get_f32(op, name, default=0.0):
 # ============================================================
 
 class GemmOp:
-    """通用矩阵乘法（General Matrix Multiply）"""
+    """通用矩阵乘法（General Matrix Multiply）
+
+    m_symbolic/k_symbolic: 符号维度支持（0=静态, >0=运行时上界在寄存器 RN）
+    用于动态维度 matmul（如 attention 中 seq_len 运行时变化）。
+    """
     OPERATION_NAME = "pllu_high.gemm"
 
     @staticmethod
-    def build(m, k, n, precision):
+    def build(m, k, n, precision, m_symbolic=0, k_symbolic=0):
         """构造 gemm op，precision: 0=W4A4, 1=W4A8, 2=FP16"""
         return Operation.create(
             GemmOp.OPERATION_NAME,
@@ -84,6 +88,8 @@ class GemmOp:
                 "k": _i32_attr(k),
                 "n": _i32_attr(n),
                 "precision": _i32_attr(precision),
+                "m_symbolic": _i32_attr(m_symbolic),
+                "k_symbolic": _i32_attr(k_symbolic),
             },
         )
 
@@ -106,6 +112,14 @@ class GemmOp:
     @staticmethod
     def precision(op) -> int:
         return _get_i32(op, "precision")
+
+    @staticmethod
+    def m_symbolic(op) -> int:
+        return _get_i32(op, "m_symbolic")
+
+    @staticmethod
+    def k_symbolic(op) -> int:
+        return _get_i32(op, "k_symbolic")
 
 
 class AttentionOp:

@@ -236,6 +236,34 @@ class TestPlluHighBindings:
             assert GemmOp.n(op) == 4096
             assert GemmOp.precision(op) == 0
 
+    def test_gemm_symbolic_defaults(self):
+        """GemmOp symbolic 属性默认为 0"""
+        from pllu.dialects.pllu_high import GemmOp
+        ctx = make_ctx()
+        with ctx, Location.unknown():
+            op = GemmOp.build(m=1, k=64, n=8, precision=2)
+            assert GemmOp.m_symbolic(op) == 0
+            assert GemmOp.k_symbolic(op) == 0
+
+    def test_gemm_m_symbolic(self):
+        """GemmOp m_symbolic 属性读写"""
+        from pllu.dialects.pllu_high import GemmOp
+        ctx = make_ctx()
+        with ctx, Location.unknown():
+            op = GemmOp.build(m=512, k=64, n=1, precision=2, m_symbolic=2)
+            assert GemmOp.m(op) == 512
+            assert GemmOp.m_symbolic(op) == 2
+            assert GemmOp.k_symbolic(op) == 0
+
+    def test_gemm_k_symbolic(self):
+        """GemmOp k_symbolic 属性读写"""
+        from pllu.dialects.pllu_high import GemmOp
+        ctx = make_ctx()
+        with ctx, Location.unknown():
+            op = GemmOp.build(m=1, k=512, n=64, precision=2, k_symbolic=2)
+            assert GemmOp.k_symbolic(op) == 2
+            assert GemmOp.m_symbolic(op) == 0
+
     def test_activation_str_attr(self):
         """ActivationOp 字符串属性（func_name）"""
         from pllu.dialects.pllu_high import ActivationOp
