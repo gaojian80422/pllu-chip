@@ -2,19 +2,18 @@
 
 ## 当前状态
 
-**Qwen 0.5B E2E 推理: Chunk 2-3 完成 (attention 匹配 + RMSNorm gamma + KV cache init)**
+**Qwen 0.5B E2E 推理: Chunk 4 完成 (KV cache 地址生成 + RISC-V 层循环)**
 
-- 全量测试: 2102 tests (743 compiler + 1359 sim), 0 failed
+- 全量测试: 2123 tests (761 compiler + 1362 sim), 0 failed
 - Chunk 2-3 设计: `docs/superpowers/specs/2026-03-24-chunk2-3-attention-matching-e2e-design.md`
-- Chunk 2-3 计划: `docs/superpowers/plans/2026-03-24-chunk2-3-impl.md`
 
 ## 下一步
 
-**Chunk 4: Attention KV cache 地址生成 + Qwen E2E 验证**
+**Qwen E2E 验证**
 
-- attention pattern matcher 当前生成 `InputLoadOp(l2_offset=0)` / `DmaStoreResultOp(dst_offset=0)` 占位地址
-- 需要在编译时根据 model_config + L2Layout 生成正确的 KV cache L2 地址
-- 然后: Qwen 编译 + 仿真 + 精度验证 (cos_sim > 0.99)
+- 编译 Qwen 0.5B → 仿真执行 → 精度验证 (cos_sim > 0.99)
+- max_seq_len 自动截断到 512（fit L2 6MB KV cache）
+- 后续: `SET_DMA_BASE` ISA 指令恢复 PLLU 全自治层循环
 
 ## 待解决问题
 
@@ -23,7 +22,8 @@
 ## 已完成
 
 - **Chunk 1: 符号维度 + 动态循环** — GemmOp m/k_symbolic, SoftmaxOp length_symbolic, tile_expansion + op_lowering BRANCH_IF (6 tasks, 21 新测试)
-- **Chunk 2 完成: attention 图模式匹配 + RMSNorm gamma** — `_try_match_attention` (bmm+scale+softmax+bmm 三重验证), `_lower_rms_norm` gamma DMA+MUL, SwiGLU 验证通过, ParamTableLayout GAMMA_OFFSET
+- **Chunk 4: KV cache 地址生成** — DMA L2 base_sel, L2Layout kv_cache_layout, ParamTableLayout KV slots, KV store/load lowering, RISC-V 层循环驱动, R10/R11 per-token 设置, max_seq_len 自动截断
+- **Chunk 2-3: attention 匹配 + RMSNorm gamma** — `_try_match_attention` (bmm+scale+softmax+bmm 三重验证), `_lower_rms_norm` gamma DMA+MUL, SwiGLU 验证通过, ParamTableLayout GAMMA_OFFSET
 - **Chunk 2 部分: Qwen 投影 + SDPA 探测** — 7 投影配置, SDPA 无法保留确认
 - **架构重构** — 删除 3 个 attention 专用 Op, CLAUDE.md 编译器架构约束升级
 - **Task 1: 分布式 matmul** — L2Layout, InputLoadOp, DMA(L2→L1), L2 输入广播
