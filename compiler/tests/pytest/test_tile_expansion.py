@@ -509,3 +509,43 @@ class TestPerPlluMTiling:
         m_loops = [op for op in mod.body.operations
                    if TileLoopOp.isa(op) and TileLoopOp.dim(op) == "m"]
         assert len(m_loops) == 0  # n_local=8, 1 M-tile, no loop
+
+
+# ============================================================
+# 符号维度 tile 属性传递
+# ============================================================
+
+class TestSymbolicTileAttrs:
+    """tile_analysis 传递 m_symbolic/k_symbolic 到 tile.* attrs"""
+
+    def test_k_symbolic_propagated(self):
+        from pllu_compiler.passes.tile_analysis import tile_analysis_pass
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                GemmOp.build(m=1, k=512, n=64, precision=2, k_symbolic=2)
+        result = tile_analysis_pass(mod)
+        op = list(result.body.operations)[0]
+        assert IntegerAttr(op.attributes["tile.k_symbolic"]).value == 2
+        assert IntegerAttr(op.attributes["tile.m_symbolic"]).value == 0
+
+    def test_m_symbolic_propagated(self):
+        from pllu_compiler.passes.tile_analysis import tile_analysis_pass
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                GemmOp.build(m=512, k=64, n=1, precision=2, m_symbolic=2)
+        result = tile_analysis_pass(mod)
+        op = list(result.body.operations)[0]
+        assert IntegerAttr(op.attributes["tile.m_symbolic"]).value == 2
+
+    def test_static_gemm_symbolic_zero(self):
+        from pllu_compiler.passes.tile_analysis import tile_analysis_pass
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                GemmOp.build(m=1, k=64, n=8, precision=2)
+        result = tile_analysis_pass(mod)
+        op = list(result.body.operations)[0]
+        assert IntegerAttr(op.attributes["tile.k_symbolic"]).value == 0
+        assert IntegerAttr(op.attributes["tile.m_symbolic"]).value == 0

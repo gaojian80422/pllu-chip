@@ -28,6 +28,10 @@ def _attach_tile_attrs(op, k: int, m: int, precision: int, layout: L1Layout):
     op.attributes["tile.m_tiles"] = _i32_attr(m_result.m_tiles)
     op.attributes["tile.m_remainder"] = _i32_attr(m_result.m_remainder)
 
+    # 传递符号维度属性 (0=静态, >0=寄存器号)
+    op.attributes["tile.m_symbolic"] = _i32_attr(GemmOp.m_symbolic(op))
+    op.attributes["tile.k_symbolic"] = _i32_attr(GemmOp.k_symbolic(op))
+
 
 def _walk_ops(module):
     """遍历 module 中的 ops，处理 func.FuncOp 包装"""
