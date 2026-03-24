@@ -1,0 +1,51 @@
+"""L2 SRAM 地址空间常量 (8MB, 对齐 hardware_spec.md §4.6)"""
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class L2Region:
+    name: str
+    start: int
+    size: int
+
+    @property
+    def end(self) -> int:
+        return self.start + self.size
+
+
+class L2Layout:
+    """L2 地址空间模型
+
+    0x000000 - 0x0FFFFF  输入广播区 (1MB)
+    0x100000 - 0x6FFFFF  KV Cache (6MB)
+    0x700000 - 0x77FFFF  RoPE cos/sin 表 (512KB)
+    0x780000 - 0x7EFFFF  输出/临时汇聚区 (448KB)
+    0x7F0000 - 0x7FFFFF  Logits 缓冲 (64KB, RISC-V)
+    """
+    TOTAL = 8 * 1024 * 1024  # 8MB
+
+    def __init__(self):
+        self.input_base = 0x000000
+        self.input_size = 1 * 1024 * 1024
+        self.kv_cache_base = 0x100000
+        self.kv_cache_size = 6 * 1024 * 1024
+        self.rope_base = 0x700000
+        self.rope_size = 512 * 1024
+        self.output_base = 0x780000
+        self.output_size = 448 * 1024
+        self.logits_base = 0x7F0000
+        self.logits_size = 64 * 1024
+
+    def all_regions(self) -> list[L2Region]:
+        return sorted([
+            L2Region("input", self.input_base, self.input_size),
+            L2Region("kv_cache", self.kv_cache_base, self.kv_cache_size),
+            L2Region("rope", self.rope_base, self.rope_size),
+            L2Region("output", self.output_base, self.output_size),
+            L2Region("logits", self.logits_base, self.logits_size),
+        ], key=lambda r: r.start)
+
+    def pllu_output_offset(self, pllu_id: int) -> int:
+        """Per-PLLU output area offset within L2."""
+        per_pllu = self.output_size // 64
+        return self.output_base + pllu_id * per_pllu
