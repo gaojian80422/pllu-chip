@@ -10,6 +10,7 @@ from pllu.dialects.pllu_high import (
     TiledGemmOp, TileLoopOp, TileLoopEndOp,
     DmaLoadWeightOp, DmaPrefetchHighOp,
     DmaWaitHighOp, SwapBufferHighOp, ElementwiseOp,
+    InputLoadOp,
 )
 
 
@@ -341,3 +342,80 @@ class TestMultiProjection:
         # 每个投影一个 dma_load + 一个 prefetch
         assert names.count(DmaLoadWeightOp.OPERATION_NAME) == 2
         assert names.count(DmaPrefetchHighOp.OPERATION_NAME) == 2
+
+
+# ============================================================
+# InputLoadOp 插入测试 (分布式 matmul L2→L1 输入加载)
+# ============================================================
+
+class TestInputLoadInsertion:
+    """InputLoadOp 应在每个 K-tile 的权重 DMA 前插入"""
+
+    def test_k1_input_load_before_weight_load(self):
+        """单块: InputLoadOp 在 DmaLoadWeightOp 前"""
+        from pllu_compiler.passes.dma_insertion import dma_insertion_pass
+        from pllu_compiler.core.l1_layout import L1Layout
+        layout = L1Layout()
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                TiledGemmOp.build(m_offset=0, k_offset=0, m_size=8, k_size=64,
+                                  precision=2, is_first_k=1, is_last_k=1)
+        result = dma_insertion_pass(mod, layout)
+        names = _names(result)
+        assert InputLoadOp.OPERATION_NAME in names
+        il_idx = names.index(InputLoadOp.OPERATION_NAME)
+        load_idx = names.index(DmaLoadWeightOp.OPERATION_NAME)
+        assert il_idx < load_idx, "InputLoadOp must precede DmaLoadWeightOp"
+
+    def test_k1_input_load_size(self):
+        """InputLoadOp size = k_size * 2 (FP16 bytes)"""
+        from pllu_compiler.passes.dma_insertion import dma_insertion_pass
+        from pllu_compiler.core.l1_layout import L1Layout
+        layout = L1Layout()
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                TiledGemmOp.build(m_offset=0, k_offset=0, m_size=8, k_size=64,
+                                  precision=2, is_first_k=1, is_last_k=1)
+        result = dma_insertion_pass(mod, layout)
+        ops = list(result.body.operations)
+        input_loads = [op for op in ops if InputLoadOp.isa(op)]
+        assert len(input_loads) == 1
+        assert InputLoadOp.size(input_loads[0]) == 64 * 2  # FP16
+
+    def test_k2_input_load_per_tile(self):
+        """两块: 每个 K-tile 一个 InputLoadOp"""
+        from pllu_compiler.passes.dma_insertion import dma_insertion_pass
+        from pllu_compiler.core.l1_layout import L1Layout
+        layout = L1Layout()
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                TiledGemmOp.build(m_offset=0, k_offset=0, m_size=8, k_size=511,
+                                  precision=2, is_first_k=1, is_last_k=0)
+                TiledGemmOp.build(m_offset=0, k_offset=511, m_size=8, k_size=385,
+                                  precision=2, is_first_k=0, is_last_k=1)
+        result = dma_insertion_pass(mod, layout)
+        names = _names(result)
+        assert names.count(InputLoadOp.OPERATION_NAME) == 2
+
+    def test_k3_input_load_in_loop_body(self):
+        """三块: loop body 中也有 InputLoadOp"""
+        from pllu_compiler.passes.dma_insertion import dma_insertion_pass
+        from pllu_compiler.core.l1_layout import L1Layout
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                TiledGemmOp.build(m_offset=0, k_offset=0, m_size=8, k_size=400,
+                                  precision=2, is_first_k=1, is_last_k=0)
+                TileLoopOp.build(dim="k", count=1, tile_size=400, remainder=200)
+                TiledGemmOp.build(m_offset=0, k_offset=0, m_size=8, k_size=400,
+                                  precision=2, is_first_k=0, is_last_k=0)
+                TileLoopEndOp.build(dim="k")
+                TiledGemmOp.build(m_offset=0, k_offset=0, m_size=8, k_size=200,
+                                  precision=2, is_first_k=0, is_last_k=1)
+        result = dma_insertion_pass(mod, L1Layout())
+        names = _names(result)
+        # 3 tiles → 3 InputLoadOps
+        assert names.count(InputLoadOp.OPERATION_NAME) == 3

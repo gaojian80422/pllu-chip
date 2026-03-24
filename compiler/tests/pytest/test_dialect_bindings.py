@@ -424,11 +424,11 @@ class TestCrossDialect:
         assert pllu_high is not None
 
     def test_all_ops_count(self):
-        """两个 dialect 总共 70 个 op (42 low + 28 high)"""
+        """两个 dialect 总共 71 个 op (42 low + 29 high)"""
         from pllu.dialects.pllu_low import ALL_OPS as LOW_OPS
         from pllu.dialects.pllu_high import ALL_OPS as HIGH_OPS
         assert len(LOW_OPS) == 42
-        assert len(HIGH_OPS) == 28
+        assert len(HIGH_OPS) == 29
 
     def test_no_name_collision(self):
         """两个 dialect 的 op 名称无冲突"""

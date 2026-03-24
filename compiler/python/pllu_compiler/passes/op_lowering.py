@@ -219,6 +219,21 @@ def _lower_dma_prefetch(op, ip):
         lo.DmaReqOp.build(7, 8, dma_imm)  # R7=src, R8=dst (权重L1地址)
 
 
+def _lower_input_load(op, ip):
+    """InputLoadOp → DMA_REQ (L2→L1)
+
+    src = L2 输入地址 (R10), dst = L1 activation 区 (R9)
+    direction = 2 (L2→L1)
+    """
+    size = hi.InputLoadOp.size(op)
+    length_units = max(1, size // 16)
+    direction = 2  # L2→L1
+    dma_imm = (length_units & 0x3FF) | ((direction & 0x3) << 12)
+    with ip:
+        lo.DmaReqOp.build(10, 9, dma_imm)  # src=R10(L2 input), dst=R9(activation)
+        lo.DmaWaitOp.build()
+
+
 def _lower_dma_store_result(op, ip):
     """DmaStoreResultOp → load_imm(src) + load_imm(dst) + dma_req + dma_wait"""
     src_addr = hi.DmaStoreResultOp.src_addr(op)
@@ -426,6 +441,7 @@ _LOWERING_MAP = {
     hi.SwapBufferHighOp.OPERATION_NAME: _lower_simple(lambda op: lo.SwapBufferOp.build()),
     hi.StoreTileResultOp.OPERATION_NAME: _lower_store_tile_result,
     hi.DmaStoreResultOp.OPERATION_NAME: _lower_dma_store_result,
+    hi.InputLoadOp.OPERATION_NAME: _lower_input_load,
     # 现有 ops（从旧 lowering.py 移植）
     hi.ElementwiseOp.OPERATION_NAME: _lower_elementwise,
     hi.ActivationOp.OPERATION_NAME: _lower_activation,
@@ -475,6 +491,7 @@ def _emit_init_sequence(ip, first_gemm_op):
     R6 = 残差缓冲 L1 地址 = activation_start / 16
     R8 = MAC 权重 L1 地址 = DMA 目标地址
     R9 = MAC 激活 L1 地址 = output_buf
+    R10 = L2 输入广播区基地址 / 16 (InputLoadOp DMA src)
     """
     with ip:
         weight_addr = _get_l1(first_gemm_op, "weight_addr")
@@ -488,6 +505,8 @@ def _emit_init_sequence(ip, first_gemm_op):
         lo.LoadImmOp.build(8, weight_addr >> 4)
         # R9 = MAC 激活地址 = output_buf
         lo.LoadImmOp.build(9, output_addr >> 4)
+        # R10 = L2 输入广播区基地址 (0x000000 / 16 = 0)
+        lo.LoadImmOp.build(10, 0)
 
 
 def op_lowering_pass(module: Module) -> Module:

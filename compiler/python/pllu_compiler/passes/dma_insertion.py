@@ -22,6 +22,7 @@ from mlir.ir import Module, InsertionPoint, IntegerAttr, Location
 from pllu.dialects.pllu_high import (
     TiledGemmOp, TileLoopOp, TileLoopEndOp, SwapBufferHighOp,
     DmaLoadWeightOp, DmaPrefetchHighOp, DmaWaitHighOp,
+    InputLoadOp,
 )
 from pllu_compiler.core.l1_layout import L1Layout, _WEIGHT_BYTES_PER_K
 
@@ -90,10 +91,14 @@ def dma_insertion_pass(module: Module, layout: L1Layout | None = None) -> Module
             # src_offset = proj_idx（OpLowering 通过参数表转换为实际地址）
             src_offset = TiledGemmOp.proj_idx(op)
 
+            # 输入加载大小: k_size * 2 bytes (FP16 激活)
+            input_load_size = k_size * 2
+
             if in_k_loop:
-                # loop body: 前插 prefetch，后插 wait + swap
+                # loop body: 前插 input_load + prefetch，后插 wait + swap
                 ip_before = InsertionPoint(op)
                 with ip_before:
+                    InputLoadOp.build(l2_offset=0, size=input_load_size)
                     DmaPrefetchHighOp.build(
                         src_offset=src_offset, dst_addr=weight_addr,
                         size=size, base_sel=base_sel,
@@ -131,9 +136,10 @@ def dma_insertion_pass(module: Module, layout: L1Layout | None = None) -> Module
 
             elif is_first_k == 1:
                 # prologue（含单块 K_tiles=1 时 is_last_k 也为 1）:
-                # 前插 dma_load + dma_wait
+                # 前插 input_load + dma_load + dma_wait
                 ip_before = InsertionPoint(op)
                 with ip_before:
+                    InputLoadOp.build(l2_offset=0, size=input_load_size)
                     DmaLoadWeightOp.build(
                         src_offset=src_offset, dst_addr=weight_addr,
                         size=size, base_sel=base_sel,
@@ -142,9 +148,10 @@ def dma_insertion_pass(module: Module, layout: L1Layout | None = None) -> Module
 
             elif is_last_k == 1:
                 # epilogue (K_tiles>=2, 非 loop body):
-                # 前插 dma_prefetch + dma_wait + swap
+                # 前插 input_load + dma_prefetch + dma_wait + swap
                 ip_before = InsertionPoint(op)
                 with ip_before:
+                    InputLoadOp.build(l2_offset=0, size=input_load_size)
                     DmaPrefetchHighOp.build(
                         src_offset=src_offset, dst_addr=weight_addr,
                         size=size, base_sel=base_sel,
