@@ -562,7 +562,9 @@ def compile_hf(model_id: str, output_dir: Path) -> None:
 
     with tempfile.TemporaryDirectory() as tmp:
         out_path = Path(tmp) / "layer.pllu"
-        result = compile_high_module_to_pllu(high_module, out_path)
+        result = compile_high_module_to_pllu(
+            high_module, out_path, use_new_lowering=True,
+            num_pllus=64, skip_scheduling=True)
 
     single_layer_insts = result.programs[0].instructions
     print(f"[compile] 单层产出 {len(single_layer_insts)} 条指令")
@@ -649,7 +651,8 @@ def compile_hf(model_id: str, output_dir: Path) -> None:
     print(f"[compile] 写出 {params_path} ({len(layer_params)} bytes)")
 
     # 9. 写出 metadata.json
-    metadata = _build_metadata(header, len(single_layer_insts))
+    metadata = _build_metadata(header, len(single_layer_insts),
+                               use_new_lowering=True)
     # 记录 KV cache 有效 max_seq_len (可能被 L2 容量截断)
     if kv_max_seq != max_seq_len:
         metadata["kv_max_seq_len"] = kv_max_seq

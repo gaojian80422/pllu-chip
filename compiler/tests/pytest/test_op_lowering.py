@@ -459,17 +459,18 @@ class TestDmaLowering:
         assert DmaWaitOp.OPERATION_NAME in names
 
     def test_store_tile_result(self):
-        """StoreTileResultOp → load_imm + load_imm + dma_req + dma_wait"""
+        """StoreTileResultOp → l2_store_v + load_imm + add_r (计算侧 L1→L2)"""
         from pllu_compiler.passes.op_lowering import op_lowering_pass
+        from pllu.dialects.pllu_low import L2StoreVOp, AddROp
         with _make_ctx(), Location.unknown():
             mod = Module.create()
             with InsertionPoint(mod.body):
                 StoreTileResultOp.build(m_offset=8, size=6)
         result = op_lowering_pass(mod)
         names = _names(result)
-        assert names.count(LoadImmOp.OPERATION_NAME) == 2
-        assert DmaReqOp.OPERATION_NAME in names
-        assert DmaWaitOp.OPERATION_NAME in names
+        assert L2StoreVOp.OPERATION_NAME in names
+        assert names.count(LoadImmOp.OPERATION_NAME) == 1
+        assert AddROp.OPERATION_NAME in names
 
 
 # ============================================================

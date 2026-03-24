@@ -275,14 +275,31 @@ def _lower_tile_loop_end(op, ip):
             if readback_elems > 0:
                 readback_bytes = readback_elems * 2  # FP16
                 length_units = max(1, readback_bytes // 16)
-                direction = 2  # L2 → L1
-                dma_imm = (length_units & 0x3FF) | ((direction & 0x3) << 12)
                 output_addr = _LAYOUT.output_start
-                lo.LoadImmOp.build(3, output_addr >> 4)  # R3 = L1 dst
-                lo.DmaReqOp.build(14, 3, dma_imm)  # src=R14(L2 base), dst=R3(L1)
-                lo.DmaWaitOp.build()
+                output_slot = output_addr >> 4
+                # R14 在循环内被 StoreTileResult 递增，需回退到初始 L2 base
+                lo.LoadImmOp.build(4, length_units)
+                lo.SubROp.build(14, 14, 4)  # R14 -= total_stored
+
+                if length_units <= 3:
+                    # 小 readback: L2_LOAD_V 直接写计算侧（无需 SWAP_BUFFER）
+                    # R9=0=output_start/16, 第一个单元用 R9
+                    lo.L2LoadVOp.build(dst=9, src1=14, imm=0)
+                    for i in range(1, length_units):
+                        lo.LoadImmOp.build(4, output_slot + i)
+                        lo.L2LoadVOp.build(dst=4, src1=14, imm=i)
+                else:
+                    # 大 readback: DMA_REQ + SWAP_BUFFER（gate/up 等 ffn 投影）
+                    direction = 2  # L2_TO_L1
+                    rb_base_sel = 3  # L2_DIRECT
+                    rb_dma_imm = (length_units & 0x3FF) | ((rb_base_sel & 0x3) << 10) | ((direction & 0x3) << 12)
+                    lo.LoadImmOp.build(4, output_slot)
+                    lo.DmaReqOp.build(14, 4, rb_dma_imm)
+                    lo.DmaWaitOp.build()
+                    lo.SwapBufferOp.build()
+
                 # 恢复 R13 = R14 (重置写入位置)
-                lo.AddROp.build(13, 14, 0)  # R13 = R14 + R0(=0)
+                lo.AddROp.build(13, 14, 0)  # R13 = R14
 
 
 def _lower_dma_load_weight(op, ip):
@@ -426,9 +443,9 @@ def _lower_dma_store_result(op, ip):
     direction = 1  # L1 → DRAM
     dma_imm = (length_units & 0x3FF) | ((base_sel & 0x3) << 10) | ((direction & 0x3) << 12)
     with ip:
-        lo.LoadImmOp.build(3, src_addr >> 4)
-        lo.LoadImmOp.build(4, dst_offset)
-        lo.DmaReqOp.build(3, 4, dma_imm)
+        lo.LoadImmOp.build(4, src_addr >> 4)  # R4 as scratch (preserve R3=param base)
+        lo.LoadImmOp.build(12, dst_offset)
+        lo.DmaReqOp.build(4, 12, dma_imm)
         lo.DmaWaitOp.build()
 
 
@@ -441,15 +458,23 @@ def _lower_store_tile_result(op, ip):
     src_addr = _get_l1(op, "src_addr")
     size = hi.StoreTileResultOp.size(op) * 2  # FP16 = 2 bytes per element
     length_units = max(1, size // 16)
-    direction = 2  # L1 → L2 (direction=2 for L2 writes)
-    dma_imm = (length_units & 0x3FF) | ((direction & 0x3) << 12)
+    # 使用 L2_STORE_V: 直接从计算侧 L1 写入 L2（无需 SWAP_BUFFER）
+    # L2_STORE_V src2=Reg(L1 addr), src1=Reg(L2 base), imm=L2 offset
+    # 注意: src2 是寄存器索引, L1 addr = R[src2] * 16
+    l1_slot = src_addr >> 4  # L1 地址 ÷ 16
     with ip:
-        lo.LoadImmOp.build(3, src_addr >> 4)  # R3 = L1 output_start
-        lo.DmaReqOp.build(3, 13, dma_imm)     # src=R3(L1), dst=R13(L2 output)
-        lo.DmaWaitOp.build()
-        # R13 += length_units (推进 L2 输出写入位置)
+        if length_units == 1:
+            # R9 = output_start / 16 = 0, 可直接使用
+            lo.L2StoreVOp.build(src2=9, src1=14, imm=0)
+        else:
+            # 多单元: 第一个用 R9, 后续用 R4 递增
+            lo.L2StoreVOp.build(src2=9, src1=14, imm=0)
+            for i in range(1, length_units):
+                lo.LoadImmOp.build(4, l1_slot + i)
+                lo.L2StoreVOp.build(src2=4, src1=14, imm=i)
+        # R14 += length_units (推进 L2 输出写入位置)
         lo.LoadImmOp.build(4, length_units)
-        lo.AddROp.build(13, 13, 4)
+        lo.AddROp.build(14, 14, 4)
 
 
 def _lower_elementwise(op, ip):
@@ -663,6 +688,8 @@ _LOWERING_MAP = {
     hi.RmsNormOp.OPERATION_NAME: _lower_rms_norm,
     hi.LayerNormOp.OPERATION_NAME: _lower_layer_norm,
     hi.RopeOp.OPERATION_NAME: _lower_rope,
+    "pllu_high.halt": _lower_simple(lambda op: lo.HaltOp.build()),
+    "pllu_high.nop": _lower_simple(lambda op: lo.NopOp.build()),
 }
 
 
