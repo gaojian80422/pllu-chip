@@ -635,6 +635,270 @@ class QuantizeOp:
 
 
 # ============================================================
+# 分块与 DMA 类（8个）— lowering pipeline 新增
+# ============================================================
+
+class TileLoopOp:
+    """通用分块循环（dim 标识维度: "k"/"m"）"""
+    OPERATION_NAME = "pllu_high.tile_loop"
+
+    @staticmethod
+    def build(dim, count, tile_size, remainder):
+        return Operation.create(
+            TileLoopOp.OPERATION_NAME,
+            attributes={
+                "dim": _str_attr(dim),
+                "count": _i32_attr(count),
+                "tile_size": _i32_attr(tile_size),
+                "remainder": _i32_attr(remainder),
+            },
+        )
+
+    @staticmethod
+    def isa(op):
+        return str(op.name) == TileLoopOp.OPERATION_NAME
+
+    @staticmethod
+    def dim(op) -> str:
+        return _get_str(op, "dim")
+
+    @staticmethod
+    def count(op) -> int:
+        return _get_i32(op, "count")
+
+    @staticmethod
+    def tile_size(op) -> int:
+        return _get_i32(op, "tile_size")
+
+    @staticmethod
+    def remainder(op) -> int:
+        return _get_i32(op, "remainder")
+
+
+class TileLoopEndOp:
+    """分块循环结束标记（与 TileLoopOp 配对）"""
+    OPERATION_NAME = "pllu_high.tile_loop_end"
+
+    @staticmethod
+    def build(dim):
+        return Operation.create(
+            TileLoopEndOp.OPERATION_NAME,
+            attributes={"dim": _str_attr(dim)},
+        )
+
+    @staticmethod
+    def isa(op):
+        return str(op.name) == TileLoopEndOp.OPERATION_NAME
+
+    @staticmethod
+    def dim(op) -> str:
+        return _get_str(op, "dim")
+
+
+class TiledGemmOp:
+    """单 tile 的矩阵乘法（含分块上下文信息）"""
+    OPERATION_NAME = "pllu_high.tiled_gemm"
+
+    @staticmethod
+    def build(m_offset, k_offset, m_size, k_size, precision, is_first_k, is_last_k):
+        return Operation.create(
+            TiledGemmOp.OPERATION_NAME,
+            attributes={
+                "m_offset": _i32_attr(m_offset),
+                "k_offset": _i32_attr(k_offset),
+                "m_size": _i32_attr(m_size),
+                "k_size": _i32_attr(k_size),
+                "precision": _i32_attr(precision),
+                "is_first_k": _i32_attr(is_first_k),
+                "is_last_k": _i32_attr(is_last_k),
+            },
+        )
+
+    @staticmethod
+    def isa(op):
+        return str(op.name) == TiledGemmOp.OPERATION_NAME
+
+    @staticmethod
+    def m_offset(op) -> int:
+        return _get_i32(op, "m_offset")
+
+    @staticmethod
+    def k_offset(op) -> int:
+        return _get_i32(op, "k_offset")
+
+    @staticmethod
+    def m_size(op) -> int:
+        return _get_i32(op, "m_size")
+
+    @staticmethod
+    def k_size(op) -> int:
+        return _get_i32(op, "k_size")
+
+    @staticmethod
+    def precision(op) -> int:
+        return _get_i32(op, "precision")
+
+    @staticmethod
+    def is_first_k(op) -> int:
+        return _get_i32(op, "is_first_k")
+
+    @staticmethod
+    def is_last_k(op) -> int:
+        return _get_i32(op, "is_last_k")
+
+
+class StoreTileResultOp:
+    """M 块结果写回（M 循环中每块计算完成后写回中间结果）"""
+    OPERATION_NAME = "pllu_high.store_tile_result"
+
+    @staticmethod
+    def build(m_offset, size):
+        return Operation.create(
+            StoreTileResultOp.OPERATION_NAME,
+            attributes={
+                "m_offset": _i32_attr(m_offset),
+                "size": _i32_attr(size),
+            },
+        )
+
+    @staticmethod
+    def isa(op):
+        return str(op.name) == StoreTileResultOp.OPERATION_NAME
+
+    @staticmethod
+    def m_offset(op) -> int:
+        return _get_i32(op, "m_offset")
+
+    @staticmethod
+    def size(op) -> int:
+        return _get_i32(op, "size")
+
+
+class DmaLoadWeightOp:
+    """权重 DMA 加载（DRAM→L1，同步等待版本）"""
+    OPERATION_NAME = "pllu_high.dma_load_weight"
+
+    @staticmethod
+    def build(src_offset, dst_addr, size, base_sel):
+        return Operation.create(
+            DmaLoadWeightOp.OPERATION_NAME,
+            attributes={
+                "src_offset": _i32_attr(src_offset),
+                "dst_addr": _i32_attr(dst_addr),
+                "size": _i32_attr(size),
+                "base_sel": _i32_attr(base_sel),
+            },
+        )
+
+    @staticmethod
+    def isa(op):
+        return str(op.name) == DmaLoadWeightOp.OPERATION_NAME
+
+    @staticmethod
+    def src_offset(op) -> int:
+        return _get_i32(op, "src_offset")
+
+    @staticmethod
+    def dst_addr(op) -> int:
+        return _get_i32(op, "dst_addr")
+
+    @staticmethod
+    def size(op) -> int:
+        return _get_i32(op, "size")
+
+    @staticmethod
+    def base_sel(op) -> int:
+        return _get_i32(op, "base_sel")
+
+
+class DmaPrefetchHighOp:
+    """权重 DMA 异步预取（写入非活跃半区）"""
+    OPERATION_NAME = "pllu_high.dma_prefetch"
+
+    @staticmethod
+    def build(src_offset, dst_addr, size, base_sel):
+        return Operation.create(
+            DmaPrefetchHighOp.OPERATION_NAME,
+            attributes={
+                "src_offset": _i32_attr(src_offset),
+                "dst_addr": _i32_attr(dst_addr),
+                "size": _i32_attr(size),
+                "base_sel": _i32_attr(base_sel),
+            },
+        )
+
+    @staticmethod
+    def isa(op):
+        return str(op.name) == DmaPrefetchHighOp.OPERATION_NAME
+
+    @staticmethod
+    def src_offset(op) -> int:
+        return _get_i32(op, "src_offset")
+
+    @staticmethod
+    def dst_addr(op) -> int:
+        return _get_i32(op, "dst_addr")
+
+    @staticmethod
+    def size(op) -> int:
+        return _get_i32(op, "size")
+
+    @staticmethod
+    def base_sel(op) -> int:
+        return _get_i32(op, "base_sel")
+
+
+class DmaWaitHighOp:
+    """高级 DMA 等待完成，无属性"""
+    OPERATION_NAME = "pllu_high.dma_wait_high"
+
+    @staticmethod
+    def build():
+        return Operation.create(DmaWaitHighOp.OPERATION_NAME)
+
+    @staticmethod
+    def isa(op):
+        return str(op.name) == DmaWaitHighOp.OPERATION_NAME
+
+
+class DmaStoreResultOp:
+    """结果 DMA 写回（L1→L2/DRAM）"""
+    OPERATION_NAME = "pllu_high.dma_store_result"
+
+    @staticmethod
+    def build(src_addr, dst_offset, size, base_sel):
+        return Operation.create(
+            DmaStoreResultOp.OPERATION_NAME,
+            attributes={
+                "src_addr": _i32_attr(src_addr),
+                "dst_offset": _i32_attr(dst_offset),
+                "size": _i32_attr(size),
+                "base_sel": _i32_attr(base_sel),
+            },
+        )
+
+    @staticmethod
+    def isa(op):
+        return str(op.name) == DmaStoreResultOp.OPERATION_NAME
+
+    @staticmethod
+    def src_addr(op) -> int:
+        return _get_i32(op, "src_addr")
+
+    @staticmethod
+    def dst_offset(op) -> int:
+        return _get_i32(op, "dst_offset")
+
+    @staticmethod
+    def size(op) -> int:
+        return _get_i32(op, "size")
+
+    @staticmethod
+    def base_sel(op) -> int:
+        return _get_i32(op, "base_sel")
+
+
+# ============================================================
 # 全局映射表
 # ============================================================
 
@@ -666,4 +930,13 @@ ALL_OPS = {cls.OPERATION_NAME: cls for cls in [
     LayerLoopOp,
     CondBranchOp,
     QuantizeOp,
+    # 分块与 DMA（lowering pipeline 新增）
+    TileLoopOp,
+    TileLoopEndOp,
+    TiledGemmOp,
+    StoreTileResultOp,
+    DmaLoadWeightOp,
+    DmaPrefetchHighOp,
+    DmaWaitHighOp,
+    DmaStoreResultOp,
 ]}
