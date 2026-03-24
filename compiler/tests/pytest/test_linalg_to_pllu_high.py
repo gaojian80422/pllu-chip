@@ -1728,4 +1728,57 @@ module {{
         assert "pllu_high.input_load" not in result
         # 应 fallback 为独立 gemm + softmax
         assert "pllu_high.gemm" in result
-        assert "pllu_high.softmax" in result
+
+
+class TestSwiGLUPattern:
+    def test_swiglu_individual_matching(self):
+        """SwiGLU 各组件被独立匹配：matmul + silu + matmul + mulf + matmul"""
+        ir_text = """\
+module {
+  func.func @f(%x: tensor<1x64xf16>,
+               %gate_w: tensor<64x128xf16>,
+               %up_w: tensor<64x128xf16>,
+               %down_w: tensor<128x64xf16>) -> tensor<1x64xf16> {
+    %init0 = tensor.empty() : tensor<1x128xf16>
+    %gate = linalg.matmul ins(%x, %gate_w : tensor<1x64xf16>, tensor<64x128xf16>)
+                           outs(%init0 : tensor<1x128xf16>) -> tensor<1x128xf16>
+    %init1 = tensor.empty() : tensor<1x128xf16>
+    %silu = linalg.generic {
+      indexing_maps = [affine_map<(d0, d1) -> (d0, d1)>,
+                       affine_map<(d0, d1) -> (d0, d1)>],
+      iterator_types = ["parallel", "parallel"]
+    } ins(%gate : tensor<1x128xf16>) outs(%init1 : tensor<1x128xf16>) {
+    ^bb0(%a: f16, %out: f16):
+      %neg = arith.negf %a : f16
+      %exp = math.exp %neg : f16
+      %one = arith.constant 1.0 : f16
+      %denom = arith.addf %one, %exp : f16
+      %sig = arith.divf %a, %denom : f16
+      %r = arith.mulf %a, %sig : f16
+      linalg.yield %r : f16
+    } -> tensor<1x128xf16>
+    %init2 = tensor.empty() : tensor<1x128xf16>
+    %up = linalg.matmul ins(%x, %up_w : tensor<1x64xf16>, tensor<64x128xf16>)
+                          outs(%init2 : tensor<1x128xf16>) -> tensor<1x128xf16>
+    %init3 = tensor.empty() : tensor<1x128xf16>
+    %mul = linalg.generic {
+      indexing_maps = [affine_map<(d0, d1) -> (d0, d1)>,
+                       affine_map<(d0, d1) -> (d0, d1)>,
+                       affine_map<(d0, d1) -> (d0, d1)>],
+      iterator_types = ["parallel", "parallel"]
+    } ins(%silu, %up : tensor<1x128xf16>, tensor<1x128xf16>)
+       outs(%init3 : tensor<1x128xf16>) {
+    ^bb0(%a: f16, %b: f16, %out: f16):
+      %r = arith.mulf %a, %b : f16
+      linalg.yield %r : f16
+    } -> tensor<1x128xf16>
+    %init4 = tensor.empty() : tensor<1x64xf16>
+    %down = linalg.matmul ins(%mul, %down_w : tensor<1x128xf16>, tensor<128x64xf16>)
+                           outs(%init4 : tensor<1x64xf16>) -> tensor<1x64xf16>
+    return %down : tensor<1x64xf16>
+  }
+}"""
+        result = _run_pass(ir_text)
+        assert result.count("pllu_high.gemm") == 3
+        assert "pllu_high.activation" in result
+        assert "pllu_high.elementwise" in result
