@@ -42,6 +42,7 @@ from pllu_compiler.backend.program_assembler import (
     generate_layer_param_table,
 )
 from pllu_compiler.backend.rope_gen import generate_rope_tables
+from pllu_compiler.core.l1_layout import L1Layout, ParamTableLayout, _WEIGHT_BYTES_PER_K
 from pllu_compiler.common.model import (
     CompilerModel,
     CompilerHeader,
@@ -136,7 +137,8 @@ class TinyModel(torch.nn.Module):
 # 编译核心流程
 # ============================================================
 
-def _compile_single_layer(layer: torch.nn.Module, hidden_dim: int) -> list[int]:
+def _compile_single_layer(layer: torch.nn.Module, hidden_dim: int,
+                          use_new_lowering: bool = False) -> list[int]:
     """编译单层: torch-mlir → PlluHigh → PlluLow → ISA 指令列表。
 
     参数:
@@ -154,7 +156,9 @@ def _compile_single_layer(layer: torch.nn.Module, hidden_dim: int) -> list[int]:
 
     with tempfile.TemporaryDirectory() as tmp:
         out_path = Path(tmp) / "layer.pllu"
-        result = compile_high_module_to_pllu(high_module, out_path)
+        result = compile_high_module_to_pllu(
+            high_module, out_path, use_new_lowering=use_new_lowering,
+        )
 
     return result.programs[0].instructions
 
@@ -189,9 +193,10 @@ def _export_lm_head(model: torch.nn.Module) -> np.ndarray:
     return lm_head
 
 
-def _build_metadata(header: CompilerHeader, num_instructions: int) -> dict:
+def _build_metadata(header: CompilerHeader, num_instructions: int,
+                    use_new_lowering: bool = False) -> dict:
     """构造 metadata.json 字典。"""
-    return {
+    meta = {
         "model_name": header.model_name,
         "num_layers": header.num_layers,
         "hidden_dim": header.hidden_dim,
@@ -205,23 +210,120 @@ def _build_metadata(header: CompilerHeader, num_instructions: int) -> dict:
         "max_seq_len": header.max_seq_len,
         "num_instructions_per_layer": num_instructions,
     }
+    if use_new_lowering:
+        meta["lowering"] = "new"
+    return meta
+
+
+def _generate_new_param_table(projections: list[tuple[int, int]],
+                              precision: int = 2) -> bytes:
+    """为新 lowering pipeline 生成 ParamTableLayout 格式的参数表。
+
+    新 lowering 使用 "look-ahead" 方案:
+      - weight_offset[i] 存储投影 i+1 的 DRAM 起始偏移 (×16B 单位)
+      - weight_offset[0] 在第一次 DMA 后被读取，用于第二个投影的 DMA
+      - 第一个投影始终从 DRAM 偏移 0 开始 (R7 默认值)
+      - step_units[i] = K_tile * wbpk / 16 (一个 K tile 的权重字节 / 16)
+
+    Args:
+        projections: [(K, M), ...] 投影列表 (按编译器产出的 GemmOp 顺序)
+        precision:   量化类型 (0=W4A4, 1=W4A8, 2=FP16)
+
+    Returns:
+        256 字节的参数表二进制数据
+    """
+    import struct as st
+
+    layout = L1Layout()
+    wbpk = _WEIGHT_BYTES_PER_K[precision]
+    table = bytearray(ParamTableLayout.TOTAL_SIZE)
+
+    # 计算每个投影的 DRAM 偏移 (累加)
+    dram_offsets = []  # 每个投影的 DRAM 起始偏移 (字节)
+    offset = 0
+    for k, m in projections:
+        dram_offsets.append(offset)
+        offset += k * wbpk  # 投影总权重字节
+
+    for i, (k, m) in enumerate(projections):
+        kt = layout.compute_k_tiling(k, precision)
+
+        # weight_offset[i] = 下一个投影的 DRAM 起始偏移 (×16B 单位)
+        # look-ahead: 这个值在投影 i 的 DMA 完成后被读取，用于投影 i+1 的 DMA
+        if i + 1 < len(projections):
+            next_offset = dram_offsets[i + 1] // 16
+        else:
+            # 最后一个投影: 偏移不再被使用，设为当前投影基地址
+            next_offset = dram_offsets[i] // 16
+
+        st.pack_into("<H", table,
+                      ParamTableLayout.WEIGHT_OFFSET_BASE + i * 2,
+                      next_offset & 0xFFFF)
+
+        # k_tile
+        st.pack_into("<H", table,
+                      ParamTableLayout.K_TILE_BASE + i * 2,
+                      kt.k_tile)
+
+        # k_tiles_count
+        st.pack_into("<H", table,
+                      ParamTableLayout.K_TILES_COUNT_BASE + i * 2,
+                      kt.k_tiles)
+
+        # k_remainder
+        st.pack_into("<H", table,
+                      ParamTableLayout.K_REMAINDER_BASE + i * 2,
+                      kt.k_remainder)
+
+        # step_units = K_tile * wbpk / 16 (一个 K tile 的 DMA 单位数)
+        step = (kt.k_tile * wbpk) // 16
+        st.pack_into("<H", table,
+                      ParamTableLayout.STEP_UNITS_BASE + i * 2,
+                      step)
+
+    return bytes(table)
+
+
+def _get_projections_for_model(model_name: str, hidden_dim: int,
+                               ffn_dim: int) -> list[tuple[int, int]]:
+    """返回单层的投影列表 [(K, M), ...]，按编译器 GemmOp 产出顺序。
+
+    与 torch-mlir 前端产出的 GemmOp 顺序一致:
+      - tiny: gate_proj(K=hidden, M=ffn) + down_proj(K=ffn, M=hidden)
+      - qwen2: q_proj + k_proj + v_proj + o_proj + gate_proj + up_proj + down_proj
+    """
+    if model_name == "tiny":
+        return [(hidden_dim, ffn_dim), (ffn_dim, hidden_dim)]
+    else:
+        # 完整 Transformer decoder (Qwen2 等)
+        # 编译器按 torch-mlir 产出顺序:
+        #   注意力: q_proj(K=hidden, M=hidden), k_proj(K=hidden, M=kv_dim),
+        #           v_proj(K=hidden, M=kv_dim), o_proj(K=hidden, M=hidden)
+        #   FFN:    gate_proj(K=hidden, M=ffn), up_proj(K=hidden, M=ffn),
+        #           down_proj(K=ffn, M=hidden)
+        # 暂时返回 FFN 部分 (attention 路径待后续完善)
+        return [(hidden_dim, ffn_dim), (ffn_dim, hidden_dim)]
 
 
 # ============================================================
 # Tiny 模型编译
 # ============================================================
 
-def compile_tiny(output_dir: Path) -> None:
+def compile_tiny(output_dir: Path, use_new_lowering: bool = False) -> None:
     """编译内置微型模型。"""
-    print("[compile] 构建 tiny 模型 (hidden=64, heads=4, kv_heads=2, "
-          "head_dim=16, ffn=128, layers=2, vocab=256)")
+    lowering_tag = "新 lowering" if use_new_lowering else "旧 lowering"
+    print(f"[compile] 构建 tiny 模型 (hidden=64, heads=4, kv_heads=2, "
+          f"head_dim=16, ffn=128, layers=2, vocab=256) [{lowering_tag}]")
 
     model = TinyModel().eval()
     header = model.make_header()
 
     # 1. 编译单层
     print("[compile] 编译单层 (torch-mlir → PlluHigh → PlluLow → ISA)...")
-    single_layer_insts = _compile_single_layer(model.get_single_layer(), model.hidden_dim)
+    single_layer_insts = _compile_single_layer(
+        model.get_single_layer(), model.hidden_dim,
+        use_new_lowering=use_new_lowering,
+    )
     print(f"[compile] 单层产出 {len(single_layer_insts)} 条指令")
 
     # 2. 组装多层循环微程序
@@ -268,18 +370,27 @@ def compile_tiny(output_dir: Path) -> None:
     print(f"[compile] 写出 {lm_head_path} ({lm_head.shape}, {lm_head.dtype})")
 
     # 8. 生成层参数表
-    weight_size_per_layer = len(weights_bin) // model.num_layers if model.num_layers > 0 else 0
-    layer_params = generate_layer_param_table(
-        num_layers=model.num_layers,
-        weight_base=0,
-        weight_size_per_layer=weight_size_per_layer,
-    )
+    if use_new_lowering:
+        projections = _get_projections_for_model(
+            "tiny", model.hidden_dim, model.ffn_dim)
+        layer_params = _generate_new_param_table(
+            projections, precision=header.quant_type)
+        print(f"[compile] 新 lowering 参数表: {len(projections)} 个投影")
+    else:
+        weight_size_per_layer = (
+            len(weights_bin) // model.num_layers if model.num_layers > 0 else 0)
+        layer_params = generate_layer_param_table(
+            num_layers=model.num_layers,
+            weight_base=0,
+            weight_size_per_layer=weight_size_per_layer,
+        )
     params_path = output_dir / "layer_params.bin"
     params_path.write_bytes(layer_params)
     print(f"[compile] 写出 {params_path} ({len(layer_params)} bytes)")
 
     # 9. 写出 metadata.json
-    metadata = _build_metadata(header, len(single_layer_insts))
+    metadata = _build_metadata(
+        header, len(single_layer_insts), use_new_lowering=use_new_lowering)
     meta_path = output_dir / "metadata.json"
     meta_path.write_text(json.dumps(metadata, indent=2, ensure_ascii=False) + "\n")
     print(f"[compile] 写出 {meta_path}")
@@ -456,13 +567,17 @@ def main():
         "--output", required=True, type=Path,
         help="输出目录路径",
     )
+    parser.add_argument(
+        "--new-lowering", action="store_true",
+        help="使用新 5-pass lowering pipeline (DMA 自驱动权重加载)",
+    )
     args = parser.parse_args()
 
     output_dir = args.output.resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
 
     if args.model == "tiny":
-        compile_tiny(output_dir)
+        compile_tiny(output_dir, use_new_lowering=args.new_lowering)
     else:
         compile_hf(args.model, output_dir)
 

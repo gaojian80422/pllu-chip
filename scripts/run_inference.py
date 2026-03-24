@@ -194,6 +194,18 @@ ADDR_ACT = SLOT_ACT_INPUT * 16          # 0x0100
 ADDR_LUT = SLOT_LUT_TABLE * 16          # 0x0090
 ADDR_LAYER_PARAMS = 0x7E00              # 层参数表固定地址
 
+# --- 新 lowering 寄存器约定 ---
+# R3 = 参数表基地址 (0x3F00 = 0x7E00 / 2，LOAD_L1 以 2B word 寻址)
+# R8 = weight L1 地址 (由 init 序列设 LOAD_IMM R8, 0x200 → L1[0x2000])
+# R9 = activation L1 地址 (由 init 序列设 LOAD_IMM R9, 0x100 → L1[0x1000])
+# R5 = 数据/输出 (默认 0 → L1[0x0000])
+NEW_R3_PARAM_BASE = 0x3F00    # 参数表基地址 (LOAD_L1 word 寻址)
+
+
+def _is_new_lowering(model: dict) -> bool:
+    """检测编译产物是否使用新 lowering pipeline"""
+    return model.get("meta", {}).get("lowering") == "new"
+
 
 # ============================================================
 # LUT 表生成
@@ -315,6 +327,63 @@ def _describe_layer_weights(meta: dict) -> list:
         ]
 
 
+def _pack_pllu_dram_weights(
+    layer_weights: np.ndarray,
+    meta: dict,
+    pllu_id: int,
+    num_pllus: int,
+) -> bytes:
+    """为新 lowering 生成 PLLU 的 DRAM 权重数据。
+
+    新 lowering 通过 DMA 从 DRAM 加载权重到 L1，MAC 从 L1 读取。
+    每个投影的权重按 K * wbpk 字节连续存放（DMA 搬运量 = MAC 读取量）。
+    DRAM 布局: [proj0_weights | proj1_weights | ...]
+
+    MAC 格式: (k_count, 8, 8) FP16。实际权重切片 (local_out, K) 不足 8
+    行的用零填充。
+
+    Args:
+        layer_weights: 单层全部权重 FP16 flat array
+        meta: 模型元数据
+        pllu_id: PLLU 编号
+        num_pllus: PLLU 总数
+
+    Returns:
+        该 PLLU 的 DRAM 权重字节数据
+    """
+    weight_desc = _describe_layer_weights(meta)
+    wbpk = 128  # FP16: 8×8×2 bytes per K step
+    offset = 0
+    buf = bytearray()
+
+    for name, shape in weight_desc:
+        n_elements = 1
+        for d in shape:
+            n_elements *= d
+        param = layer_weights[offset:offset + n_elements]
+        offset += n_elements
+
+        if len(shape) != 2:
+            continue  # 跳过 1D 参数 (norm weight 等)
+
+        out_dim, in_dim = shape
+        local_out = out_dim // num_pllus
+        w = param.reshape(out_dim, in_dim)
+        start_row = pllu_id * local_out
+        pllu_slice = w[start_row:start_row + local_out]  # (local_out, in_dim)
+
+        # DMA 搬运量 = k_count * wbpk 字节 = in_dim * 128 字节
+        # 填充 per-PLLU 切片到 DMA 搬运量大小
+        dram_size = in_dim * wbpk  # 字节
+        dram_data = np.zeros(dram_size // 2, dtype=np.float16)  # FP16 值
+        flat_slice = pllu_slice.astype(np.float16).flatten()
+        fill = min(len(flat_slice), len(dram_data))
+        dram_data[:fill] = flat_slice[:fill]
+        buf.extend(dram_data.tobytes())
+
+    return bytes(buf)
+
+
 def _slice_layer_weights_for_pllu(
     layer_weights: np.ndarray,
     meta: dict,
@@ -376,6 +445,7 @@ def setup_tile(model: dict) -> Tile:
     """初始化 Tile 仿真器并加载微程序。"""
     meta = model["meta"]
     hidden_dim = meta["hidden_dim"]
+    new_lowering = _is_new_lowering(model)
 
     num_pllus = 8 if meta["model_name"] == "tiny" else 64
     rows = 2 if num_pllus == 8 else 8
@@ -384,8 +454,25 @@ def setup_tile(model: dict) -> Tile:
 
     tile = Tile(rows, cols, dram_size=dram_size)
 
-    # 1. 写权重到 DRAM
-    tile.dram_write_block(0, model["weights"])
+    if new_lowering:
+        # 新 lowering: 权重按 per-PLLU 分片写入 DRAM，设 DMA 基地址
+        weights_all = np.frombuffer(model["weights"], dtype=np.float16).copy()
+        num_layers = meta["num_layers"]
+        weight_per_layer = (
+            len(weights_all) // num_layers if num_layers > 0 else 0)
+        layer0_weights = weights_all[:weight_per_layer]
+
+        pllu_dram_offset = 0
+        for i, pllu in enumerate(tile.pllus):
+            dram_data = _pack_pllu_dram_weights(
+                layer0_weights, meta, pllu_id=i, num_pllus=num_pllus)
+            tile.dram_write_block(pllu_dram_offset, dram_data)
+            # 设 DMA 基地址寄存器 WEIGHT=0 → 指向该 PLLU 的权重区
+            pllu.dma.set_base(0, pllu_dram_offset)  # base_sel=0 (WEIGHT)
+            pllu_dram_offset += len(dram_data)
+    else:
+        # 旧 lowering: 写全量权重到 DRAM
+        tile.dram_write_block(0, model["weights"])
 
     # 2. 加载微程序到所有 PLLU IRAM
     tile.load_program(model["instructions"])
@@ -394,8 +481,12 @@ def setup_tile(model: dict) -> Tile:
     tile.write_pllu_ids()
 
     # 4. 写层参数表到各 PLLU 的 L1 (0x7E00)
+    # 新/旧 lowering 参数表格式不同，但都写到同一地址
     for pllu in tile.pllus:
+        # 写到两个 buffer (active 和 DMA 侧) 确保 SWAP_BUFFER 后仍可访问
         pllu.l1.write_block(ADDR_LAYER_PARAMS, model["layer_params"])
+        pllu.l1.write_block(ADDR_LAYER_PARAMS, model["layer_params"],
+                            is_dma=True)
 
     # 5. RoPE 表写入 L2
     if model["cos_table"] is not None:
@@ -415,33 +506,38 @@ def prepare_pllu_l1(tile: Tile, model: dict, embedding: np.ndarray,
                     position: int) -> None:
     """为一次 token 推理准备各 PLLU 的 L1 数据。
 
-    准备内容:
-      - 输入 embedding 分片 → L1[SLOT_DATA] (每 PLLU 获取 local_dim 个元素)
-      - 残差连接初值 → L1[SLOT_RESIDUAL]
-      - 权重分片: 每 PLLU 获取对应行切片写入 L1 (tensor parallel)
-      - LUT 表 → L1[SLOT_LUT]
-      - 设置寄存器 R2=position, R3/R4/R5=slot 地址
+    支持旧 lowering 和新 lowering 两种模式:
 
-    权重分片策略:
-      对于 [out_dim, in_dim] 的权重矩阵, PLLU i 获取行:
-        [i * out_dim/num_pllus : (i+1) * out_dim/num_pllus]
-      1D 参数 (norm weight, bias) 同理按输出维度分片。
+    旧 lowering:
+      - 输入 embedding 分片 → L1[SLOT_DATA]
+      - 残差初值 → L1[SLOT_RESIDUAL_1/2]
+      - 权重分片预加载 → L1[ADDR_WEIGHT]
+      - R3/R4/R5 = slot 地址
+
+    新 lowering:
+      - 输入 embedding 分片 → L1[0x0000] (output_start, R5=0)
+      - 参数表 → L1[0x7E00] (由 setup_tile 写入, 此处重写确保一致)
+      - 权重由 DMA 指令从 DRAM 加载 (不预加载到 L1)
+      - R3 = 0x3F00 (参数表基地址)
+      - R8/R9 由 init 序列的 LOAD_IMM 设定 (不需要推理驱动预设)
     """
     meta = model["meta"]
     hidden_dim = meta["hidden_dim"]
-    ffn_dim = meta["ffn_dim"]
     num_pllus = len(tile.pllus)
-    local_dim = hidden_dim // num_pllus  # 每 PLLU 处理的 hidden 元素数
+    local_dim = hidden_dim // num_pllus
+    new_lowering = _is_new_lowering(model)
 
-    # 解析权重 (FP16, 按层拼接)
-    weights_all = np.frombuffer(model["weights"], dtype=np.float16).copy()
-    num_layers = meta["num_layers"]
-    weight_per_layer = len(weights_all) // num_layers if num_layers > 0 else 0
+    # 旧 lowering 需要权重预加载
+    layer0_weights = None
+    if not new_lowering:
+        weights_all = np.frombuffer(model["weights"], dtype=np.float16).copy()
+        num_layers = meta["num_layers"]
+        weight_per_layer = (
+            len(weights_all) // num_layers if num_layers > 0 else 0)
+        layer0_weights = (
+            weights_all[:weight_per_layer] if weight_per_layer > 0 else None)
 
-    # 预切片: 提取 layer 0 的权重并为每个 PLLU 分片
-    layer0_weights = weights_all[:weight_per_layer] if weight_per_layer > 0 else None
-
-    # 生成 LUT 表 (rsqrt 用于 RMSNorm, silu 用于激活)
+    # LUT 表
     rsqrt_lut_bytes = make_rsqrt_lut_data()
     silu_table, silu_min, silu_max = make_silu_table()
     silu_lut_bytes = make_lut_l1_data(silu_table, silu_min, silu_max)
@@ -454,47 +550,60 @@ def prepare_pllu_l1(tile: Tile, model: dict, embedding: np.ndarray,
         start = i * local_dim
         end = start + local_dim
         local_embed = embedding[start:end].astype(np.float16)
-
-        # 写数据到两个 buffer (SWAP_BUFFER 后第二次循环仍可读)
         embed_bytes = local_embed.tobytes()
-        for is_dma in (False, True):
-            # 写到 SLOT_DATA (R5 指向)
-            pllu.l1.write_block(ADDR_DATA, embed_bytes, is_dma=is_dma)
 
-            # 残差初值 (R3, R4): 初始化为输入 embedding
-            pllu.l1.write_block(ADDR_RESIDUAL_1, embed_bytes, is_dma=is_dma)
-            pllu.l1.write_block(ADDR_RESIDUAL_2, embed_bytes, is_dma=is_dma)
-
-        # --- 权重分片: 每 PLLU 获取自己的行切片 ---
-        # MAC_START 从 L1[R8*16] 读权重, R8 由 LOAD_IMM 设为 0
-        if layer0_weights is not None:
-            pllu_weights = _slice_layer_weights_for_pllu(
-                layer0_weights, meta, pllu_id=i, num_pllus=num_pllus,
-            )
-            max_weight_bytes = min(len(pllu_weights) * 2, 0x7000)
-            weight_bytes = pllu_weights[:max_weight_bytes // 2].astype(
-                np.float16,
-            ).tobytes()
+        if new_lowering:
+            # 新 lowering: 数据写到 L1[0x0000] (output_start, R5=0)
             for is_dma in (False, True):
-                pllu.l1.write_block(ADDR_WEIGHT, weight_bytes, is_dma=is_dma)
+                pllu.l1.write_block(0x0000, embed_bytes, is_dma=is_dma)
+
+            # 参数表写到两个 buffer (SWAP_BUFFER 后仍可读)
+            pllu.l1.write_block(ADDR_LAYER_PARAMS, model["layer_params"])
+            pllu.l1.write_block(ADDR_LAYER_PARAMS, model["layer_params"],
+                                is_dma=True)
+        else:
+            # 旧 lowering: 写到 slot 地址
+            for is_dma in (False, True):
+                pllu.l1.write_block(ADDR_DATA, embed_bytes, is_dma=is_dma)
+                pllu.l1.write_block(ADDR_RESIDUAL_1, embed_bytes,
+                                    is_dma=is_dma)
+                pllu.l1.write_block(ADDR_RESIDUAL_2, embed_bytes,
+                                    is_dma=is_dma)
+
+            # 旧 lowering: 权重预加载到 L1
+            if layer0_weights is not None:
+                pllu_weights = _slice_layer_weights_for_pllu(
+                    layer0_weights, meta, pllu_id=i, num_pllus=num_pllus)
+                max_weight_bytes = min(len(pllu_weights) * 2, 0x7000)
+                weight_bytes = pllu_weights[:max_weight_bytes // 2].astype(
+                    np.float16).tobytes()
+                for is_dma in (False, True):
+                    pllu.l1.write_block(ADDR_WEIGHT, weight_bytes,
+                                        is_dma=is_dma)
 
         # --- LUT 表 ---
-        # SET_LUT 从 L1[R9*16] 读表, 但 R9 被 MAC_START 复用, L1 数据可能被覆盖。
-        # 预加载 LUT 表已在 setup_tile() 中配置 (pllu._preloaded_luts),
-        # 此处仍尽力写入 L1 (首次 SET_LUT 可能在 MAC 覆盖前执行到)。
         for is_dma in (False, True):
             pllu.l1.write_block(ADDR_LUT, rsqrt_lut_bytes, is_dma=is_dma)
-            pllu.l1.write_block(SLOT_ACT_INPUT * 16, silu_lut_bytes, is_dma=is_dma)
+            pllu.l1.write_block(SLOT_ACT_INPUT * 16, silu_lut_bytes,
+                                is_dma=is_dma)
 
-        # 重置预加载 LUT 循环索引 (每个 token 重新从头开始)
+        # 重置预加载 LUT 循环索引
         pllu.reset_lut_cycle()
 
         # --- 寄存器初始化 ---
-        pllu.sequencer.regs[2] = position          # R2 = current_position
-        pllu.sequencer.regs[3] = SLOT_RESIDUAL_1   # R3 = residual slot 1
-        pllu.sequencer.regs[4] = SLOT_RESIDUAL_2   # R4 = residual slot 2
-        pllu.sequencer.regs[5] = SLOT_DATA          # R5 = data slot
-        pllu.sequencer.regs[9] = SLOT_LUT_TABLE     # R9 = LUT 表地址 (首次 SET_LUT)
+        pllu.sequencer.regs[2] = position  # R2 = current_position
+
+        if new_lowering:
+            # 新 lowering 寄存器约定
+            pllu.sequencer.regs[3] = NEW_R3_PARAM_BASE  # R3 = 参数表基地址
+            # R4, R5 默认 0 (output_start = 0x0000)
+            # R8, R9 由 init 序列的 LOAD_IMM 设定
+        else:
+            # 旧 lowering 寄存器约定
+            pllu.sequencer.regs[3] = SLOT_RESIDUAL_1   # R3 = residual slot 1
+            pllu.sequencer.regs[4] = SLOT_RESIDUAL_2   # R4 = residual slot 2
+            pllu.sequencer.regs[5] = SLOT_DATA          # R5 = data slot
+            pllu.sequencer.regs[9] = SLOT_LUT_TABLE     # R9 = LUT 表地址
 
         # 重置 sequencer 状态 (PC=0, not halted)
         pllu.sequencer.pc = 0
@@ -548,10 +657,14 @@ def run_single_token(tile: Tile, model: dict, embedding: np.ndarray,
         for s in stall_info:
             print(f"    {s}", file=sys.stderr)
 
-    # 读取输出: 从各 PLLU 的 L1 SLOT_DATA 读取 hidden state
+    # 读取输出: 从各 PLLU 的 L1 读取 hidden state
+    # 新 lowering: 输出在 L1[0x0000] (output_start, R5=0)
+    # 旧 lowering: 输出在 L1[ADDR_DATA] (R5=SLOT_DATA)
+    new_lowering = _is_new_lowering(model)
+    output_addr = 0x0000 if new_lowering else ADDR_DATA
     output_parts = []
     for i, pllu in enumerate(tile.pllus):
-        raw = pllu.l1.read_block(ADDR_DATA, local_dim * 2)  # FP16 = 2B/元素
+        raw = pllu.l1.read_block(output_addr, local_dim * 2)  # FP16 = 2B/元素
         output_parts.append(np.frombuffer(raw, dtype=np.float16).copy())
 
     hidden = np.concatenate(output_parts)
@@ -578,6 +691,8 @@ def dry_run(tile: Tile, model: dict) -> tuple:
     与 prepare_pllu_l1 类似但使用零数据, 仍然加载 LUT 表 (避免除零错误)。
     预加载 LUT 表已在 setup_tile() 中配置, 此处只需重置状态。
     """
+    new_lowering = _is_new_lowering(model)
+
     # 仍写 LUT 到 L1 (尽力而为, 可能被 MAC 覆盖后由预加载表兜底)
     rsqrt_lut_bytes = make_rsqrt_lut_data()
     silu_table, silu_min, silu_max = make_silu_table()
@@ -591,10 +706,14 @@ def dry_run(tile: Tile, model: dict) -> tuple:
         pllu.sequencer._loop_stack.clear()
         pllu.sequencer.cycle_count = 0
         pllu.sequencer.regs[2] = 0
-        pllu.sequencer.regs[3] = SLOT_RESIDUAL_1
-        pllu.sequencer.regs[4] = SLOT_RESIDUAL_2
-        pllu.sequencer.regs[5] = SLOT_DATA
-        pllu.sequencer.regs[9] = SLOT_LUT_TABLE  # SET_LUT 需要
+
+        if new_lowering:
+            pllu.sequencer.regs[3] = NEW_R3_PARAM_BASE
+        else:
+            pllu.sequencer.regs[3] = SLOT_RESIDUAL_1
+            pllu.sequencer.regs[4] = SLOT_RESIDUAL_2
+            pllu.sequencer.regs[5] = SLOT_DATA
+            pllu.sequencer.regs[9] = SLOT_LUT_TABLE  # SET_LUT 需要
 
         # 写 LUT 表到 L1 两个 buffer (SWAP_BUFFER 后仍可访问)
         pllu.l1.write_block(ADDR_LUT, rsqrt_lut_bytes, is_dma=False)
