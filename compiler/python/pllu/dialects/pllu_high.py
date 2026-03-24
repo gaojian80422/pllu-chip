@@ -931,106 +931,6 @@ class InputLoadOp:
 
 
 # ============================================================
-# Attention 分解 ops（3个）— 分布式 attention 路径
-# ============================================================
-
-class KvCacheStoreOp:
-    """KV Cache 写入: 将当前 token 的 K/V 投影结果存到 L2 KV Cache 区"""
-    OPERATION_NAME = "pllu_high.kv_cache_store"
-
-    @staticmethod
-    def build(head_dim, num_kv_heads, layer_idx):
-        return Operation.create(
-            KvCacheStoreOp.OPERATION_NAME,
-            attributes={
-                "head_dim": _i32_attr(head_dim),
-                "num_kv_heads": _i32_attr(num_kv_heads),
-                "layer_idx": _i32_attr(layer_idx),
-            },
-        )
-
-    @staticmethod
-    def isa(op):
-        return str(op.name) == KvCacheStoreOp.OPERATION_NAME
-
-    @staticmethod
-    def head_dim(op) -> int:
-        return _get_i32(op, "head_dim")
-
-    @staticmethod
-    def num_kv_heads(op) -> int:
-        return _get_i32(op, "num_kv_heads")
-
-    @staticmethod
-    def layer_idx(op) -> int:
-        return _get_i32(op, "layer_idx")
-
-
-class AttentionScoreOp:
-    """Attention Score: Q @ K_cache^T (动态长度循环, 依赖 R2=position)"""
-    OPERATION_NAME = "pllu_high.attention_score"
-
-    @staticmethod
-    def build(head_dim, num_heads, num_kv_heads):
-        return Operation.create(
-            AttentionScoreOp.OPERATION_NAME,
-            attributes={
-                "head_dim": _i32_attr(head_dim),
-                "num_heads": _i32_attr(num_heads),
-                "num_kv_heads": _i32_attr(num_kv_heads),
-            },
-        )
-
-    @staticmethod
-    def isa(op):
-        return str(op.name) == AttentionScoreOp.OPERATION_NAME
-
-    @staticmethod
-    def head_dim(op) -> int:
-        return _get_i32(op, "head_dim")
-
-    @staticmethod
-    def num_heads(op) -> int:
-        return _get_i32(op, "num_heads")
-
-    @staticmethod
-    def num_kv_heads(op) -> int:
-        return _get_i32(op, "num_kv_heads")
-
-
-class AttentionApplyOp:
-    """Attention Apply: softmax(scores) @ V_cache (动态长度循环)"""
-    OPERATION_NAME = "pllu_high.attention_apply"
-
-    @staticmethod
-    def build(head_dim, num_heads, num_kv_heads):
-        return Operation.create(
-            AttentionApplyOp.OPERATION_NAME,
-            attributes={
-                "head_dim": _i32_attr(head_dim),
-                "num_heads": _i32_attr(num_heads),
-                "num_kv_heads": _i32_attr(num_kv_heads),
-            },
-        )
-
-    @staticmethod
-    def isa(op):
-        return str(op.name) == AttentionApplyOp.OPERATION_NAME
-
-    @staticmethod
-    def head_dim(op) -> int:
-        return _get_i32(op, "head_dim")
-
-    @staticmethod
-    def num_heads(op) -> int:
-        return _get_i32(op, "num_heads")
-
-    @staticmethod
-    def num_kv_heads(op) -> int:
-        return _get_i32(op, "num_kv_heads")
-
-
-# ============================================================
 # 全局映射表
 # ============================================================
 
@@ -1072,8 +972,4 @@ ALL_OPS = {cls.OPERATION_NAME: cls for cls in [
     DmaWaitHighOp,
     DmaStoreResultOp,
     InputLoadOp,
-    # Attention 分解 ops
-    KvCacheStoreOp,
-    AttentionScoreOp,
-    AttentionApplyOp,
 ]}

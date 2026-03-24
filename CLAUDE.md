@@ -54,10 +54,23 @@ PROGRESS.md 是状态快照，不是 devlog 副本。
 
 ## 编译器架构约束（核心，必须遵守）
 
-1. **后端禁止语义耦合**: 编译器后端（tile_analysis → tile_expansion → l1_allocation → dma_insertion → op_lowering）只关心 **op 类型 + 通用标注**，禁止包含算法特定逻辑（如"识别 attention 模式"）。语义知识留在前端。
-2. **通用标注替代专用 Op**: 如果差异只是数据来源或循环方式，用标注（如 `data_source=l2`、`dynamic_dim=k`）扩展现有 Op，不创建以算法命名的新 Op（如 ~~AttentionScoreOp~~）。判断标准：Op 名含算法名 → 大概率是错误抽象。
-3. **前端可以有模型特定逻辑**: torch-mlir importer、ONNX importer、模型配置层可以包含模型结构知识，负责生成正确的标注。
-4. **设计审查检查点**: 新增 PlluHigh Op 时，必须回答"这个 Op 能否用现有 Op + 标注表达？"如果能，不新增。
+### 分层原则
+
+| 层 | 职责 | 允许 | 禁止 |
+|----|------|------|------|
+| **PlluHigh Op** | 纯数学语义 | M/K/N/precision 等数学参数 | 数据位置、硬件寄存器、DMA 策略 |
+| **数据搬运 Op** | 显式内存操作 | 通用的 L2Load/DramLoad/L2Store | 以算法命名的搬运（如 ~~KvCacheStoreOp~~） |
+| **Lowering Pass** | 硬件决策 | 根据 op 参数决定 tiling/DMA/循环策略 | 根据"这是哪个算法"做不同处理 |
+| **Frontend** | 语义知识 | 模型结构、算子图分析、标注生成 | 生成硬件指令 |
+
+### 具体规则
+
+1. **计算 Op 纯数学**: GemmOp(m,k,n,precision) 不携带 data_source 等硬件标注。数据来自哪里由**前后的数据搬运 Op** 决定，不是 GemmOp 自身的属性。
+2. **数据搬运与计算分离**: "从 L2 加载数据"是独立的 Op（如 InputLoadOp），不是 GemmOp 的标注。Lowering pass 独立编译每个 Op。
+3. **硬件决策在 lowering**: 静态循环（LOOP_START）vs 动态循环（BRANCH_IF）、DMA 路由、寄存器分配——全部由 lowering pass 根据 op 参数推导，不由 frontend 直接指定。
+4. **禁止算法命名 Op**: Op 名不含算法名（如 ~~AttentionScoreOp~~、~~KvCacheStoreOp~~）。判断标准：把 Op 用在完全不同的算法中，名字是否还合理？
+5. **符号维度表达运行时变量**: GemmOp 的 K 维可以是符号值（运行时确定），tile_expansion 据此生成动态循环。不需要专用 Op。
+6. **设计审查检查点**: 新增 PlluHigh Op 前必须回答——(a) 能否用现有 Op + 数据搬运 Op 组合表达？(b) 名字放到其他算法中是否仍然合理？(c) 是否把硬件决策放进了 Op 定义？
 
 ## 技术栈
 

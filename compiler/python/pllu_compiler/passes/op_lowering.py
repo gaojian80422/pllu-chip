@@ -440,107 +440,6 @@ def _lower_rope(op, ip):
 
 
 # ============================================================
-# Attention ops lowering
-# ============================================================
-
-def _lower_kv_cache_store(op, ip):
-    """KvCacheStoreOp → DMA(L1→L2) KV cache 写入
-
-    地址 = KV_BASE + layer_idx * layer_stride + R2 * head_dim * 2
-    R2 = current_position (由推理驱动每 token 更新)
-    """
-    from pllu_compiler.core.l2_layout import L2Layout
-    l2 = L2Layout()
-    head_dim = hi.KvCacheStoreOp.head_dim(op)
-    num_kv_heads = hi.KvCacheStoreOp.num_kv_heads(op)
-    layer_idx = hi.KvCacheStoreOp.layer_idx(op)
-
-    # 每层 KV 大小: max_seq * num_kv_heads * head_dim * 2 (FP16) * 2 (K+V)
-    # 简化: 用固定 stride, 推理驱动负责正确的 L2 地址
-    kv_size_per_token = num_kv_heads * head_dim * 2  # FP16 bytes for K (V 类似)
-    length_units = max(1, kv_size_per_token // 16)
-    direction = 2  # L1→L2
-    dma_imm = (length_units & 0x3FF) | ((direction & 0x3) << 12)
-
-    # src = L1 output_start (MAC 输出), dst = L2 KV 区 (R15 由推理驱动设置)
-    with ip:
-        lo.LoadImmOp.build(3, _LAYOUT.output_start >> 4)  # R3 = L1 src
-        lo.DmaReqOp.build(3, 15, dma_imm)  # R15 = L2 KV 写地址
-        lo.DmaWaitOp.build()
-
-
-def _lower_attention_score(op, ip):
-    """AttentionScoreOp → 动态循环: Q @ K_cache^T
-
-    使用 CMP_R + BRANCH_IF 实现 position-dependent 循环:
-    for pos_i = 0; pos_i < R2+1; pos_i += 8:
-        DMA(L2→L1): 加载 8 个 K 向量
-        MAC: (8, head_dim) @ Q → 8 scores
-        DMA(L1→L2): 存 8 scores
-    """
-    head_dim = hi.AttentionScoreOp.head_dim(op)
-    mac_k_steps = head_dim // MAC_K_WIDTH
-
-    with ip:
-        # R15 = 循环计数器 (重用, 由推理驱动在 score 前重置)
-        lo.LoadImmOp.build(15, 0)
-        # NOP 作为循环起点标记 (BRANCH_IF 目标)
-        lo.NopOp.build()
-        # DMA L2→L1: 8 个 K 向量到 activation 区
-        kv_load_bytes = 8 * head_dim * 2  # 8 vectors × head_dim × FP16
-        length_units = max(1, kv_load_bytes // 16)
-        direction = 2  # L2→L1
-        dma_imm = (length_units & 0x3FF) | ((direction & 0x3) << 12)
-        lo.DmaReqOp.build(15, 9, dma_imm)  # src=R15(L2 K cache), dst=R9(L1)
-        lo.DmaWaitOp.build()
-        # MAC: weight(K vectors)=R8, activation(Q)=R9, k_steps=head_dim/8
-        mac_imm = 2 | (1 << 4)  # FP16 + dequant
-        lo.MacConfigOp.build(mac_imm)
-        lo.LoadImmOp.build(12, 0)  # R12 = scale addr
-        lo.MacSetScaleOp.build(12)
-        lo.MacStartOp.build(8, 9, mac_k_steps)
-        # 推进计数器: R15 += 8 (scores)
-        lo.LoadImmOp.build(4, 8)
-        lo.AddROp.build(15, 15, 4)
-        # CMP + BRANCH: if R15 < R2+1, loop
-        lo.CmpROp.build(15, 2, 0)  # compare R15 vs R2
-        lo.BranchIfOp.build(0, -10)  # LT → jump back (offset 由 assembler 修正)
-
-
-def _lower_attention_apply(op, ip):
-    """AttentionApplyOp → 动态循环: softmax(scores) @ V_cache
-
-    类似 attention_score, 但用 V cache 和 scores 做 MAC
-    """
-    head_dim = hi.AttentionApplyOp.head_dim(op)
-
-    with ip:
-        # Placeholder: 类似 score 的循环结构
-        # 实际实现需要 softmax 后的 scores 与 V cache 做 MAC
-        lo.LoadImmOp.build(15, 0)
-        lo.NopOp.build()
-        # DMA: 加载 V cache 块
-        v_load_bytes = 8 * head_dim * 2
-        length_units = max(1, v_load_bytes // 16)
-        direction = 2  # L2→L1
-        dma_imm = (length_units & 0x3FF) | ((direction & 0x3) << 12)
-        lo.DmaReqOp.build(15, 9, dma_imm)
-        lo.DmaWaitOp.build()
-        # MAC: scores × V
-        mac_k_steps = 8 // MAC_K_WIDTH  # 8 scores per block
-        mac_imm = 2 | (1 << 4)  # FP16 + dequant
-        lo.MacConfigOp.build(mac_imm)
-        lo.LoadImmOp.build(12, 0)
-        lo.MacSetScaleOp.build(12)
-        lo.MacStartOp.build(8, 9, max(1, mac_k_steps))
-        # 推进计数器
-        lo.LoadImmOp.build(4, 8)
-        lo.AddROp.build(15, 15, 4)
-        lo.CmpROp.build(15, 2, 0)
-        lo.BranchIfOp.build(0, -10)
-
-
-# ============================================================
 # 简单 lowering 辅助
 # ============================================================
 
@@ -568,10 +467,6 @@ _LOWERING_MAP = {
     hi.StoreTileResultOp.OPERATION_NAME: _lower_store_tile_result,
     hi.DmaStoreResultOp.OPERATION_NAME: _lower_dma_store_result,
     hi.InputLoadOp.OPERATION_NAME: _lower_input_load,
-    # Attention ops
-    hi.KvCacheStoreOp.OPERATION_NAME: _lower_kv_cache_store,
-    hi.AttentionScoreOp.OPERATION_NAME: _lower_attention_score,
-    hi.AttentionApplyOp.OPERATION_NAME: _lower_attention_apply,
     # 现有 ops（从旧 lowering.py 移植）
     hi.ElementwiseOp.OPERATION_NAME: _lower_elementwise,
     hi.ActivationOp.OPERATION_NAME: _lower_activation,

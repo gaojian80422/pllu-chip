@@ -259,42 +259,10 @@ class TestPlluHighBindings:
             assert InputLoadOp.l2_offset(ops[0]) == 0
             assert InputLoadOp.size(ops[0]) == 1024
 
-    def test_kv_cache_store_op_roundtrip(self):
-        """KvCacheStoreOp roundtrip"""
-        from pllu.dialects.pllu_high import KvCacheStoreOp
-        ctx = make_ctx()
-        with ctx, Location.unknown():
-            op = KvCacheStoreOp.build(head_dim=64, num_kv_heads=2, layer_idx=0)
-            assert KvCacheStoreOp.isa(op)
-            assert KvCacheStoreOp.head_dim(op) == 64
-            assert KvCacheStoreOp.num_kv_heads(op) == 2
-            assert KvCacheStoreOp.layer_idx(op) == 0
-
-    def test_attention_score_op_roundtrip(self):
-        """AttentionScoreOp roundtrip"""
-        from pllu.dialects.pllu_high import AttentionScoreOp
-        ctx = make_ctx()
-        with ctx, Location.unknown():
-            op = AttentionScoreOp.build(head_dim=64, num_heads=14, num_kv_heads=2)
-            assert AttentionScoreOp.isa(op)
-            assert AttentionScoreOp.head_dim(op) == 64
-            assert AttentionScoreOp.num_heads(op) == 14
-            assert AttentionScoreOp.num_kv_heads(op) == 2
-
-    def test_attention_apply_op_roundtrip(self):
-        """AttentionApplyOp roundtrip"""
-        from pllu.dialects.pllu_high import AttentionApplyOp
-        ctx = make_ctx()
-        with ctx, Location.unknown():
-            op = AttentionApplyOp.build(head_dim=64, num_heads=14, num_kv_heads=2)
-            assert AttentionApplyOp.isa(op)
-            assert AttentionApplyOp.head_dim(op) == 64
-            assert AttentionApplyOp.num_heads(op) == 14
-
-    def test_all_32_ops_have_build(self):
-        """ALL_OPS 映射表包含 32 个 op (20原始 + 8tiling/DMA + 1InputLoad + 3Attention)"""
+    def test_all_29_ops_have_build(self):
+        """ALL_OPS 映射表包含 29 个 op (20 原始 + 8 tiling/DMA + 1 InputLoad)"""
         from pllu.dialects.pllu_high import ALL_OPS
-        assert len(ALL_OPS) == 32, f"期望 32 个 op，实际 {len(ALL_OPS)} 个"
+        assert len(ALL_OPS) == 29, f"期望 29 个 op，实际 {len(ALL_OPS)} 个"
         for name, cls in ALL_OPS.items():
             assert hasattr(cls, "build"), f"{name} 缺少 build 方法"
             assert hasattr(cls, "isa"), f"{name} 缺少 isa 方法"
@@ -456,11 +424,11 @@ class TestCrossDialect:
         assert pllu_high is not None
 
     def test_all_ops_count(self):
-        """两个 dialect 总共 74 个 op (42 low + 32 high)"""
+        """两个 dialect 总共 71 个 op (42 low + 29 high)"""
         from pllu.dialects.pllu_low import ALL_OPS as LOW_OPS
         from pllu.dialects.pllu_high import ALL_OPS as HIGH_OPS
         assert len(LOW_OPS) == 42
-        assert len(HIGH_OPS) == 32
+        assert len(HIGH_OPS) == 29
 
     def test_no_name_collision(self):
         """两个 dialect 的 op 名称无冲突"""
