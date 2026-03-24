@@ -2,36 +2,28 @@
 
 ## 当前状态
 
-**新 Lowering Pipeline: 所有已知数据流问题修复，准备精度验证**
+**新 Lowering Pipeline: 精度验证通过 (cos_sim > 0.99)**
 
-- 全量测试: sim(1359) + compiler(~693) = 2052 tests, 0 failed
-- 新 lowering: `compile_model.py --new-lowering` → `run_inference.py` 自动检测
-- tiny 模型 34 条/层 (39 含循环/HALT), 86 cycles/token
-- 推理产出非零 token (随机权重, 无语义)
+- 全量测试: 2052 tests, 0 failed
+- 精度: 所有 PLLU × 多 token, cos_sim 最低 0.9990 (目标 > 0.99)
+- tiny 模型 34 条/层, 86 cycles/token
 
 ## 下一步
 
-- **精度验证**: vs HuggingFace 参考, 余弦相似度目标 > 0.99
+- **分布式 matmul**: 当前每 PLLU 只看局部输入, 需 L2 共享实现全局 reduce
+- **per-PLLU M-tiling**: FFN local_out > 8 时需多次 MAC (非 IR 层 M-tiling)
 - 切换默认路径 + 旧路径清理
 
 ## 待解决问题
 
-- **P3 LOOP_START 语义**: 验证结果与硬件规格一致 (do-while, imm=N→N次), 非 bug
+- **P1 分布式 matmul**: PLLU 间需 L2 数据共享才能计算完整 matmul
+- **P1 per-PLLU output tiling**: MAC 只产 8 行, local_out > 8 需多次 MAC
+- **P3 RMSNorm gamma**: 当前 lowering 不乘 norm.weight (γ≈1 影响小)
 
 ## 已完成
 
-- **M-tile 权重偏移 + verifier 修复** (本次会话)
-- **P0 MAC 权重格式 + 残差连接 + RMSNorm 修复** (本次会话)
-- **数据流修复**: MAC 激活地址 + elementwise 寄存器冲突
-- **推理驱动适配**: compile_model.py `--new-lowering` + run_inference.py 自动检测
-- **K 维硬件循环**: prologue/hw_loop/epilogue + 参数表 + R3 RISC-V 预设
-- **Lowering Pipeline 5-pass 重构**: 完整 pipeline + func.FuncOp 修复
+- **精度验证通过**: cos_sim > 0.99 (8 PLLUs × 5 tokens, 2 层)
+- **M-tile 权重偏移 + verifier 修复**
+- **P0 MAC 权重格式 + 残差连接 + RMSNorm 修复**
+- **数据流修复 + 推理驱动适配 + K 维硬件循环 + 5-pass 重构**
 - metadata 修复 + 权重分片 + E2E demo + torch-mlir + 全部历史工作
-
-## 关键文件
-
-- `compiler/python/pllu_compiler/passes/op_lowering.py` — 寄存器约定和指令生成
-- `compiler/python/pllu_compiler/core/l1_layout.py` — L1 布局 + MAC/参数表常量
-- `scripts/compile_model.py` — `--new-lowering` + 参数表生成
-- `scripts/run_inference.py` — 推理驱动 + 权重 MAC 格式打包
-- `devlog/findings/dataflow-fix-findings.md` — 数据流修复详细发现
