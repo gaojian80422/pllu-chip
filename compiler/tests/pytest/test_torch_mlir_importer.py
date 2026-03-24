@@ -82,3 +82,31 @@ class TestTorchMlirImporter:
             assert len(result.programs[0].instructions) > 0
             # .pllu 文件应已写出
             assert out.exists()
+
+
+def test_model_config_passed_to_linalg_to_pllu_high():
+    """import_model 将 model_config 传递给 linalg_to_pllu_high"""
+    from unittest.mock import patch
+    from pllu_compiler.frontend.torch_mlir_importer import TorchMlirImporter
+    import torch
+
+    class TinyModel(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.linear = torch.nn.Linear(64, 64, bias=False)
+        def forward(self, x):
+            return self.linear(x)
+
+    model = TinyModel()
+    x = torch.randn(1, 64)
+    importer = TorchMlirImporter(model, x)
+
+    with patch("pllu_compiler.frontend.torch_mlir_importer.linalg_to_pllu_high") as mock_l2p:
+        mock_l2p.return_value = None
+        try:
+            importer.import_model()
+        except Exception:
+            pass
+        assert mock_l2p.called
+        _, kwargs = mock_l2p.call_args
+        assert "model_config" in kwargs

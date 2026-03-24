@@ -131,7 +131,9 @@ class TorchMlirImporter:
             )
 
         project_module = _bridge_mlir_contexts(linalg_module)
-        pllu_high_module = linalg_to_pllu_high(project_module)
+        model_config = self._build_model_config()
+        pllu_high_module = linalg_to_pllu_high(
+            project_module, model_config=model_config)
 
         header = self._extract_config()
         weights = self._extract_weights()
@@ -141,6 +143,31 @@ class TorchMlirImporter:
             layers=weights,
             programs=[],
         )
+
+    def _build_model_config(self) -> dict | None:
+        """从模型 config 构建 attention pattern 匹配所需参数。
+
+        读取 HuggingFace 风格的 config 对象，提取 attention 相关维度。
+        若模型无 config 或无 num_attention_heads，返回 None。
+
+        返回:
+            包含 num_heads/num_kv_heads/head_dim/max_seq_len/hidden_dim 的 dict，
+            或 None（无配置时）
+        """
+        config = getattr(self.model, "config", None)
+        if config is None:
+            return None
+        num_heads = getattr(config, "num_attention_heads", 0)
+        if num_heads == 0:
+            return None
+        hidden_size = getattr(config, "hidden_size", 0)
+        return {
+            "num_heads": num_heads,
+            "num_kv_heads": getattr(config, "num_key_value_heads", num_heads),
+            "head_dim": hidden_size // max(num_heads, 1),
+            "max_seq_len": getattr(config, "max_position_embeddings", 2048),
+            "hidden_dim": hidden_size,
+        }
 
     def _extract_config(self) -> CompilerHeader:
         """从 nn.Module 的 config 属性提取模型配置。
