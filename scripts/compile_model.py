@@ -238,7 +238,8 @@ def _build_metadata(header: CompilerHeader, num_instructions: int,
 def _generate_new_param_table(projections: list[tuple[int, int]],
                               precision: int = 2,
                               num_pllus: int = 8,
-                              gamma_offsets: list[int] | None = None) -> bytes:
+                              gamma_offsets: list[int] | None = None,
+                              model_config: dict | None = None) -> bytes:
     """为新 lowering pipeline 生成 ParamTableLayout 格式的参数表。
 
     每个投影存储:
@@ -256,6 +257,9 @@ def _generate_new_param_table(projections: list[tuple[int, int]],
         num_pllus:      PLLU 数量 (用于计算 M-tiling)
         gamma_offsets:  gamma 权重的 DRAM 字节偏移列表，按 sorted key 顺序。
                         None 或空列表表示无 gamma。
+        model_config:   模型配置字典 (可选)，包含 num_kv_heads, head_dim,
+                        max_seq_len, num_layers。用于计算 KV cache 参数表条目。
+                        None 或 num_kv_heads=0 时跳过 KV 参数。
 
     Returns:
         256 字节的参数表二进制数据
@@ -321,6 +325,30 @@ def _generate_new_param_table(projections: list[tuple[int, int]],
             st.pack_into("<H", table,
                           ParamTableLayout.GAMMA_OFFSET_BASE + i * 2,
                           val & 0xFFFF)
+
+    # KV cache 参数 (attention 模型)
+    if model_config and model_config.get("num_kv_heads", 0) > 0:
+        from pllu_compiler.core.l2_layout import L2Layout
+        l2 = L2Layout()
+        kv = l2.kv_cache_layout(
+            num_kv_heads=model_config["num_kv_heads"],
+            head_dim=model_config["head_dim"],
+            max_seq_len=model_config["max_seq_len"],
+            num_layers=model_config["num_layers"])
+
+        # Per-PLLU head offset (简化：所有 PLLU 用 head 0)
+        # 实际应根据 pllu_id 分配 head，但首版 E2E 用 head 0
+        k_offset = 0  # head 0 的 K offset (×16B)
+        v_offset = kv["v_offset_units"]  # head 0 的 V offset (×16B)
+        st.pack_into("<H", table, ParamTableLayout.KV_K_HEAD_OFFSET,
+                      k_offset & 0xFFFF)
+        st.pack_into("<H", table, ParamTableLayout.KV_V_HEAD_OFFSET,
+                      v_offset & 0xFFFF)
+
+        # write_size = head_dim * 2 / 16 (DMA units, 一个 token 的 KV 数据)
+        write_size = model_config["head_dim"] * 2 // 16
+        st.pack_into("<H", table, ParamTableLayout.KV_WRITE_SIZE,
+                      write_size & 0xFFFF)
 
     return bytes(table)
 
@@ -539,9 +567,13 @@ def compile_hf(model_id: str, output_dir: Path) -> None:
     single_layer_insts = result.programs[0].instructions
     print(f"[compile] 单层产出 {len(single_layer_insts)} 条指令")
 
-    # 2. 组装多层循环微程序
-    print(f"[compile] 组装 {num_layers} 层循环微程序...")
-    program_insts = assemble_inference_program(single_layer_insts, num_layers)
+    # 2. 组装微程序: Qwen/attention 模型不包裹层循环，由 RISC-V 驱动层循环
+    if num_kv_heads > 0:
+        print(f"[compile] Attention 模型: 单层程序 (RISC-V 驱动 {num_layers} 层循环)")
+        program_insts = single_layer_insts  # 不包裹层循环
+    else:
+        print(f"[compile] 组装 {num_layers} 层循环微程序...")
+        program_insts = assemble_inference_program(single_layer_insts, num_layers)
     print(f"[compile] 微程序共 {len(program_insts)} 条指令")
 
     # 3. 生成 RoPE 表
@@ -583,19 +615,44 @@ def compile_hf(model_id: str, output_dir: Path) -> None:
     np.save(lm_head_path, lm_head)
     print(f"[compile] 写出 {lm_head_path} ({lm_head.shape}, {lm_head.dtype})")
 
-    # 8. 生成层参数表
-    weight_size_per_layer = len(weights_bin) // num_layers if num_layers > 0 else 0
-    layer_params = generate_layer_param_table(
-        num_layers=num_layers,
-        weight_base=0,
-        weight_size_per_layer=weight_size_per_layer,
-    )
+    # 8. 生成层参数表 (含 KV cache 参数)
+    projections = _get_projections_for_model(
+        model_type, hidden_size, ffn_dim,
+        num_kv_heads=num_kv_heads, head_dim=head_dim)
+    num_pllus_for_param = 64  # HF 模型使用 64 PLLU
+    # KV cache max_seq_len 受 L2 容量限制 (6MB)
+    # total_bytes = num_layers * num_kv_heads * 2 * kv_max_seq * head_dim * 2
+    from pllu_compiler.core.l2_layout import L2Layout as _L2Compile
+    _l2c = _L2Compile()
+    per_token_bytes = num_layers * num_kv_heads * 2 * head_dim * 2
+    kv_max_seq = max_seq_len
+    if per_token_bytes > 0:
+        kv_max_seq = min(max_seq_len, _l2c.kv_cache_size // per_token_bytes)
+    if kv_max_seq < max_seq_len:
+        print(f"[compile] KV cache max_seq_len: {max_seq_len} → {kv_max_seq} "
+              f"(L2 KV cache {_l2c.kv_cache_size // 1024}KB)")
+    kv_model_config = {
+        "num_kv_heads": num_kv_heads,
+        "head_dim": head_dim,
+        "max_seq_len": kv_max_seq,
+        "num_layers": num_layers,
+    }
+    layer_params = _generate_new_param_table(
+        projections, precision=header.quant_type,
+        num_pllus=num_pllus_for_param,
+        gamma_offsets=gamma_info["gamma_offsets"],
+        model_config=kv_model_config)
+    print(f"[compile] 参数表: {len(projections)} 个投影, "
+          f"KV heads={num_kv_heads}, head_dim={head_dim}")
     params_path = output_dir / "layer_params.bin"
     params_path.write_bytes(layer_params)
     print(f"[compile] 写出 {params_path} ({len(layer_params)} bytes)")
 
     # 9. 写出 metadata.json
     metadata = _build_metadata(header, len(single_layer_insts))
+    # 记录 KV cache 有效 max_seq_len (可能被 L2 容量截断)
+    if kv_max_seq != max_seq_len:
+        metadata["kv_max_seq_len"] = kv_max_seq
     meta_path = output_dir / "metadata.json"
     meta_path.write_text(json.dumps(metadata, indent=2, ensure_ascii=False) + "\n")
     print(f"[compile] 写出 {meta_path}")

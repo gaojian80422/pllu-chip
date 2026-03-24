@@ -503,7 +503,8 @@ def setup_tile(model: dict) -> Tile:
     # 仅当模型携带 attention 参数 (num_kv_heads > 0) 时初始化
     num_kv_heads = meta.get("num_kv_heads", 0)
     head_dim = meta.get("head_dim", 0)
-    max_seq_len = meta.get("max_seq_len", 0)
+    # 使用编译期截断后的 kv_max_seq_len (适配 L2 容量)
+    max_seq_len = meta.get("kv_max_seq_len", meta.get("max_seq_len", 0))
     if num_kv_heads > 0 and head_dim > 0 and max_seq_len > 0:
         from pllu_compiler.core.l2_layout import L2Layout
         _l2 = L2Layout()
@@ -515,7 +516,12 @@ def setup_tile(model: dict) -> Tile:
         zero_size = min(total_kv, _l2.kv_cache_size)
         tile.l2.write_block(_l2.kv_cache_base, bytes(zero_size))
 
-    # 7. 预加载 LUT 表到各 PLLU (解决 R9 寄存器复用导致 L1 数据被 MAC 覆盖)
+    # 7. DMA_BASE_KV: 设置 base_sel=1 为 KV cache L2 基地址 (attention 模型)
+    if num_kv_heads > 0 and head_dim > 0 and max_seq_len > 0:
+        for pllu in tile.pllus:
+            pllu.dma.set_base(1, _l2.kv_cache_base)  # DMA_BASE_KV = 0x100000
+
+    # 8. 预加载 LUT 表到各 PLLU (解决 R9 寄存器复用导致 L1 数据被 MAC 覆盖)
     lut_sequence = get_lut_sequence_for_model(meta["model_name"])
     for pllu in tile.pllus:
         pllu.set_preloaded_luts(lut_sequence)
@@ -623,6 +629,16 @@ def prepare_pllu_l1(tile: Tile, model: dict, embedding: np.ndarray,
         # --- 寄存器初始化 ---
         pllu.sequencer.regs[2] = position  # R2 = current_position
 
+        # R10/R11: KV cache 位置相关寄存器 (attention 模型)
+        head_dim = meta.get("head_dim", 0)
+        if head_dim > 0 and meta.get("num_kv_heads", 0) > 0:
+            # R10 = KV 写入位置偏移 (×16B 单位)
+            pos_write_offset = position * head_dim * 2 // 16
+            pllu.sequencer.regs[10] = pos_write_offset & 0xFFFF  # R10
+            # R11 = KV 读取长度 (×16B 单位, 包含当前 token)
+            read_length_units = (position + 1) * head_dim * 2 // 16
+            pllu.sequencer.regs[11] = read_length_units & 0xFFFF  # R11
+
         if new_lowering:
             # 新 lowering 寄存器约定
             pllu.sequencer.regs[3] = NEW_R3_PARAM_BASE  # R3 = 参数表基地址
@@ -654,27 +670,8 @@ def prepare_pllu_l1(tile: Tile, model: dict, embedding: np.ndarray,
 # 单 token 推理
 # ============================================================
 
-def run_single_token(tile: Tile, model: dict, embedding: np.ndarray,
-                     position: int) -> tuple:
-    """执行单 token 推理。
-
-    Returns:
-        (hidden_state, cycles, elapsed_seconds)
-    """
-    meta = model["meta"]
-    hidden_dim = meta["hidden_dim"]
-    num_pllus = len(tile.pllus)
-    local_dim = hidden_dim // num_pllus
-
-    # 准备 L1
-    prepare_pllu_l1(tile, model, embedding, position)
-
-    # 执行
-    t0 = time.time()
-    cycles = tile.run(max_cycles=10_000_000)
-    elapsed = time.time() - t0
-
-    # 检查执行状态
+def _check_halt_status(tile: Tile, label: str = "") -> bool:
+    """检查所有 PLLU 是否已 HALT，未 HALT 时打印诊断信息。"""
     all_halted = all(p.sequencer.halted for p in tile.pllus)
     if not all_halted:
         not_halted = [i for i, p in enumerate(tile.pllus)
@@ -685,23 +682,126 @@ def run_single_token(tile: Tile, model: dict, embedding: np.ndarray,
             pc = p.sequencer.pc
             stall = p.sequencer.stall_reason
             stall_info.append(f"PLLU[{idx}] pc={pc} stall={stall}")
-        print(f"  [warn] 超时! 未 HALT 的 PLLU: {not_halted[:8]}...",
+        prefix = f" ({label})" if label else ""
+        print(f"  [warn] 超时{prefix}! 未 HALT 的 PLLU: {not_halted[:8]}...",
               file=sys.stderr)
         for s in stall_info:
             print(f"    {s}", file=sys.stderr)
+    return all_halted
 
-    # 读取输出: 从各 PLLU 的 L1 读取 hidden state
+
+def _read_hidden_state(tile: Tile, model: dict) -> np.ndarray:
+    """从各 PLLU 的 L1 读取并拼接 hidden state。"""
+    meta = model["meta"]
+    hidden_dim = meta["hidden_dim"]
+    num_pllus = len(tile.pllus)
+    local_dim = hidden_dim // num_pllus
+    new_lowering = _is_new_lowering(model)
     # 新 lowering: 输出在 L1[0x0000] (output_start, R5=0)
     # 旧 lowering: 输出在 L1[ADDR_DATA] (R5=SLOT_DATA)
-    new_lowering = _is_new_lowering(model)
     output_addr = 0x0000 if new_lowering else ADDR_DATA
     output_parts = []
     for i, pllu in enumerate(tile.pllus):
         raw = pllu.l1.read_block(output_addr, local_dim * 2)  # FP16 = 2B/元素
         output_parts.append(np.frombuffer(raw, dtype=np.float16).copy())
+    return np.concatenate(output_parts)
 
-    hidden = np.concatenate(output_parts)
+
+def run_single_token(tile: Tile, model: dict, embedding: np.ndarray,
+                     position: int) -> tuple:
+    """执行单 token 推理。
+
+    对于 attention 模型 (num_kv_heads > 0)，RISC-V 逐层执行：
+      - 每层设置 DMA_BASE_KV = kv_cache_base + layer * layer_stride
+      - 执行单层程序 → HALT → 重置 PC → 下一层
+      - 层间数据自动传递 (输出留在 L1[0x0000])
+
+    对于非 attention 模型 (tiny 等)，保持原有逻辑：
+      - 微程序内含 LOOP_START/END 层循环，一次 run 执行所有层
+
+    Returns:
+        (hidden_state, cycles, elapsed_seconds)
+    """
+    meta = model["meta"]
+    num_kv_heads = meta.get("num_kv_heads", 0)
+    is_attention_model = num_kv_heads > 0
+
+    if is_attention_model:
+        return _run_single_token_attention(tile, model, embedding, position)
+    else:
+        return _run_single_token_simple(tile, model, embedding, position)
+
+
+def _run_single_token_simple(tile: Tile, model: dict, embedding: np.ndarray,
+                              position: int) -> tuple:
+    """非 attention 模型的单 token 推理 (原有逻辑)。"""
+    # 准备 L1
+    prepare_pllu_l1(tile, model, embedding, position)
+
+    # 执行
+    t0 = time.time()
+    cycles = tile.run(max_cycles=10_000_000)
+    elapsed = time.time() - t0
+
+    _check_halt_status(tile)
+    hidden = _read_hidden_state(tile, model)
     return hidden, cycles, elapsed
+
+
+def _run_single_token_attention(tile: Tile, model: dict, embedding: np.ndarray,
+                                 position: int) -> tuple:
+    """Attention 模型的单 token 推理: RISC-V 驱动逐层执行。"""
+    meta = model["meta"]
+    num_layers = meta["num_layers"]
+    num_kv_heads = meta["num_kv_heads"]
+    head_dim = meta["head_dim"]
+    # 使用编译期截断后的 kv_max_seq_len (适配 L2 容量)
+    kv_max_seq = meta.get("kv_max_seq_len", meta["max_seq_len"])
+
+    from pllu_compiler.core.l2_layout import L2Layout
+    l2 = L2Layout()
+    kv = l2.kv_cache_layout(
+        num_kv_heads=num_kv_heads,
+        head_dim=head_dim,
+        max_seq_len=kv_max_seq,
+        num_layers=num_layers)
+
+    # 准备 L1 (embedding 写入, 寄存器初始化)
+    prepare_pllu_l1(tile, model, embedding, position)
+
+    total_cycles = 0
+    t0 = time.time()
+
+    for layer in range(num_layers):
+        # 设 DMA_BASE_KV = kv_cache_base + layer * layer_stride
+        kv_base = l2.kv_cache_base + layer * kv["layer_stride"]
+        for pllu in tile.pllus:
+            pllu.dma.set_base(1, kv_base)
+
+        # 执行单层程序
+        cycles = tile.run(max_cycles=1_000_000)
+        total_cycles += cycles
+
+        # 检查 HALT
+        _check_halt_status(tile, label=f"layer {layer}")
+
+        # 重置 PC 和状态 (为下一层准备)
+        # 层间数据自动传递: 上一层输出留在 L1[0x0000]，下一层从同一位置读取
+        if layer < num_layers - 1:
+            for pllu in tile.pllus:
+                pllu.sequencer.pc = 0
+                pllu.sequencer.halted = False
+                pllu.sequencer.stalled = False
+                pllu.sequencer.stall_reason = None
+                pllu.sequencer._loop_stack.clear()
+                pllu.sequencer.cycle_count = 0
+                # 重置预加载 LUT 循环索引 (每层 LUT 序列重新开始)
+                pllu.reset_lut_cycle()
+            tile.barrier.reset()
+
+    elapsed = time.time() - t0
+    hidden = _read_hidden_state(tile, model)
+    return hidden, total_cycles, elapsed
 
 
 # ============================================================
