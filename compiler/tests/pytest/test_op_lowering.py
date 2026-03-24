@@ -20,6 +20,7 @@ from pllu.dialects.pllu_low import (
     MacConfigOp, MacStartOp, MacSetScaleOp, LoadImmOp, LoadL1Op, AddROp, ShlROp,
     LoopStartOp, LoopEndOp, DmaReqOp, DmaWaitOp, SwapBufferOp,
     VecOpOp, SetLutOp, LutExecOp, ReduceOpOp, BarrierOp, L2LoadVOp, StoreL1Op,
+    NopOp, CmpROp, BranchIfOp,
 )
 from pllu_compiler.core.l1_layout import ParamTableLayout
 
@@ -799,3 +800,77 @@ class TestInputLoadLowering:
         dma_ops = [o for o in ops if DmaReqOp.isa(o)]
         assert DmaReqOp.src1(dma_ops[0]) == 10  # src = R10 (L2)
         assert DmaReqOp.src2(dma_ops[0]) == 9   # dst = R9 (L1)
+
+
+# ============================================================
+# 动态循环 lowering (CMP_R + BRANCH_IF)
+# ============================================================
+
+class TestDynamicLoopLowering:
+    """symbolic_reg 标记的 TiledGemmOp → CMP_R + BRANCH_IF 动态循环"""
+
+    def _make_symbolic_gemm(self, symbolic_reg=2, k_size=64):
+        """构建带 symbolic_reg 的 TiledGemmOp"""
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            ip = InsertionPoint(mod.body)
+            gemm = _make_gemm_op(ip, k_size=k_size, is_first_k=1, is_last_k=1)
+            gemm.attributes["symbolic_reg"] = _i32_attr(symbolic_reg)
+            gemm.attributes["symbolic_dim"] = \
+                IntegerAttr.get(IntegerType.get_signless(32), 0)  # placeholder
+            # 用 StringAttr 替换
+            from mlir.ir import StringAttr
+            gemm.attributes["symbolic_dim"] = StringAttr.get("k")
+        return mod
+
+    def test_has_cmp_and_branch(self):
+        """动态 GemmOp 生成 CMP_R + BRANCH_IF"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        mod = self._make_symbolic_gemm()
+        result = op_lowering_pass(mod)
+        names = _names(result)
+        assert CmpROp.OPERATION_NAME in names, f"缺少 CMP_R, ops: {names}"
+        assert BranchIfOp.OPERATION_NAME in names, f"缺少 BRANCH_IF, ops: {names}"
+
+    def test_no_loop_start(self):
+        """动态 GemmOp 不生成 LOOP_START"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        mod = self._make_symbolic_gemm()
+        result = op_lowering_pass(mod)
+        names = _names(result)
+        assert LoopStartOp.OPERATION_NAME not in names
+
+    def test_has_mac_start(self):
+        """动态循环体内仍有 MAC_START"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        mod = self._make_symbolic_gemm()
+        result = op_lowering_pass(mod)
+        names = _names(result)
+        assert MacStartOp.OPERATION_NAME in names
+
+    def test_branch_if_uses_cmp_result(self):
+        """BRANCH_IF 的 src1 应与 CMP_R 的 dst 一致"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        mod = self._make_symbolic_gemm()
+        result = op_lowering_pass(mod)
+        ops = _ops_list(result)
+        cmp_ops = [o for o in ops if CmpROp.isa(o)]
+        branch_ops = [o for o in ops if BranchIfOp.isa(o)]
+        assert len(cmp_ops) >= 1
+        assert len(branch_ops) >= 1
+        cmp_dst = CmpROp.dst(cmp_ops[0])
+        branch_src = BranchIfOp.src1(branch_ops[0])
+        assert cmp_dst == branch_src, \
+            f"CMP_R dst={cmp_dst} != BRANCH_IF src1={branch_src}"
+
+    def test_non_symbolic_unchanged(self):
+        """无 symbolic_reg 的 TiledGemmOp 行为不变"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            ip = InsertionPoint(mod.body)
+            _make_gemm_op(ip, k_size=64, is_first_k=1, is_last_k=1)
+        result = op_lowering_pass(mod)
+        names = _names(result)
+        assert CmpROp.OPERATION_NAME not in names
+        assert BranchIfOp.OPERATION_NAME not in names

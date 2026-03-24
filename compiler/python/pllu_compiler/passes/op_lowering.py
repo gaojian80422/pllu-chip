@@ -23,7 +23,7 @@ from mlir.ir import Module, InsertionPoint, IntegerAttr, IntegerType, Location
 
 from pllu.dialects import pllu_high as hi
 from pllu.dialects import pllu_low as lo
-from pllu_compiler.core.l1_layout import ParamTableLayout, L1Layout, MAC_K_WIDTH
+from pllu_compiler.core.l1_layout import ParamTableLayout, L1Layout, MAC_K_WIDTH, _WEIGHT_BYTES_PER_K
 
 
 def _i32_attr(val):
@@ -104,6 +104,67 @@ def _encode_reduce_imm(op_name: str, length: int) -> int:
 # 单 op lowering 函数
 # ============================================================
 
+def _lower_dynamic_gemm(op, ip, symbolic_reg):
+    """符号维度 TiledGemmOp → CMP_R + BRANCH_IF 动态循环
+
+    R15 = 循环计数器, R{symbolic_reg} = 运行时上界
+    循环体: prologue 参数读取 + NOP(循环顶) + DMA + MAC + 计数器推进 + CMP + BRANCH
+    """
+    precision = hi.TiledGemmOp.precision(op)
+    k_size = hi.TiledGemmOp.k_size(op)
+    proj_idx = hi.TiledGemmOp.proj_idx(op)
+
+    mac_imm = _PRECISION_TO_MAC_IMM.get(precision, 0) | (1 << 4)  # dequant
+    mac_k_steps = k_size // MAC_K_WIDTH
+
+    with ip:
+        # Prologue: 从参数表读 DRAM 偏移和 step
+        weight_offset_slot = ParamTableLayout.slot_index(
+            ParamTableLayout.WEIGHT_OFFSET_BASE, proj_idx)
+        step_slot = ParamTableLayout.slot_index(
+            ParamTableLayout.STEP_UNITS_BASE, proj_idx)
+        lo.LoadL1Op.build(7, 3, weight_offset_slot)   # R7 = DRAM 偏移
+        lo.LoadL1Op.build(12, 3, step_slot)            # R12 = step
+
+        # R15 = 0 (循环计数器)
+        lo.LoadImmOp.build(15, 0)
+
+        # --- 循环顶部 (NOP 作为 BRANCH_IF 跳转目标) ---
+        lo.NopOp.build()
+
+        # DMA: 加载权重到 L1
+        wbpk = _WEIGHT_BYTES_PER_K[precision]
+        dma_size = k_size * wbpk
+        length_units = max(1, dma_size // 16)
+        direction = 0  # DRAM → L1
+        dma_imm = (length_units & 0x3FF) | ((direction & 0x3) << 12)
+        lo.DmaReqOp.build(7, 8, dma_imm)
+        lo.DmaWaitOp.build()
+
+        # MAC
+        lo.MacConfigOp.build(mac_imm)
+        lo.LoadImmOp.build(12, 0)   # R12 = scale addr (覆盖 step)
+        lo.MacSetScaleOp.build(12)
+        lo.MacStartOp.build(8, 9, mac_k_steps)
+
+        # 推进 DMA 偏移: R7 += step (重新加载 step)
+        lo.LoadL1Op.build(12, 3, step_slot)
+        lo.AddROp.build(7, 7, 12)
+
+        # 推进计数器: R15 += 1
+        lo.LoadImmOp.build(4, 1)
+        lo.AddROp.build(15, 15, 4)
+
+        # CMP_R: R4 = (R15 < R{symbolic_reg}) ? 1 : 0, mode=0 (LT)
+        lo.CmpROp.build(4, 15, symbolic_reg, 0)
+
+        # BRANCH_IF: if R4 != 0, jump back to NOP
+        # 指令数: NOP(1) + DMA_REQ(1) + DMA_WAIT(1) + MAC_CONFIG(1) +
+        # LOAD_IMM(1) + MAC_SET_SCALE(1) + MAC_START(1) + LOAD_L1(1) +
+        # ADD_R(1) + LOAD_IMM(1) + ADD_R(1) + CMP_R(1) = 12
+        lo.BranchIfOp.build(4, -12)
+
+
 def _lower_tiled_gemm(op, ip):
     """TiledGemmOp → 参数表读取 + MAC 配置 + MAC 启动
 
@@ -117,6 +178,12 @@ def _lower_tiled_gemm(op, ip):
       [2]   = accumulate (1 = 续累加，非首块)
       [4]   = dequant (1 = 输出 FP16，末块)
     """
+    # 检查动态循环标记
+    symbolic_reg = _get_i32(op, "symbolic_reg", 0)
+    if symbolic_reg > 0:
+        _lower_dynamic_gemm(op, ip, symbolic_reg)
+        return
+
     precision = hi.TiledGemmOp.precision(op)
     is_first_k = hi.TiledGemmOp.is_first_k(op)
     is_last_k = hi.TiledGemmOp.is_last_k(op)
