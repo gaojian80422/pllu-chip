@@ -498,7 +498,24 @@ def setup_tile(model: dict) -> Tile:
                       + model["sin_table"].astype(np.float16).tobytes())
         tile.l2.write_block(0x700000, rope_bytes)
 
-    # 6. 预加载 LUT 表到各 PLLU (解决 R9 寄存器复用导致 L1 数据被 MAC 覆盖)
+    # 6. KV cache L2 零初始化 (attention 模型)
+    # KV cache 区域: L2Layout.kv_cache_base=0x100000, size=6MB
+    # 仅当模型携带 attention 参数 (num_kv_heads > 0) 时初始化
+    num_kv_heads = meta.get("num_kv_heads", 0)
+    head_dim = meta.get("head_dim", 0)
+    max_seq_len = meta.get("max_seq_len", 0)
+    if num_kv_heads > 0 and head_dim > 0 and max_seq_len > 0:
+        from pllu_compiler.core.l2_layout import L2Layout
+        _l2 = L2Layout()
+        # K cache + V cache × num_layers，每个 token × head_dim FP16(2 字节)
+        num_layers = meta["num_layers"]
+        kv_per_layer = num_kv_heads * head_dim * max_seq_len * 2  # 字节，单 K 或 V
+        total_kv = kv_per_layer * 2 * num_layers  # K + V，所有层
+        # 不超过 L2 KV cache 区域上限
+        zero_size = min(total_kv, _l2.kv_cache_size)
+        tile.l2.write_block(_l2.kv_cache_base, bytes(zero_size))
+
+    # 7. 预加载 LUT 表到各 PLLU (解决 R9 寄存器复用导致 L1 数据被 MAC 覆盖)
     lut_sequence = get_lut_sequence_for_model(meta["model_name"])
     for pllu in tile.pllus:
         pllu.set_preloaded_luts(lut_sequence)
