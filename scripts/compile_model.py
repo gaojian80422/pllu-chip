@@ -216,49 +216,47 @@ def _build_metadata(header: CompilerHeader, num_instructions: int,
 
 
 def _generate_new_param_table(projections: list[tuple[int, int]],
-                              precision: int = 2) -> bytes:
+                              precision: int = 2,
+                              num_pllus: int = 8) -> bytes:
     """为新 lowering pipeline 生成 ParamTableLayout 格式的参数表。
 
-    新 lowering 使用 "look-ahead" 方案:
-      - weight_offset[i] 存储投影 i+1 的 DRAM 起始偏移 (×16B 单位)
-      - weight_offset[0] 在第一次 DMA 后被读取，用于第二个投影的 DMA
-      - 第一个投影始终从 DRAM 偏移 0 开始 (R7 默认值)
-      - step_units[i] = K_tile * wbpk / 16 (一个 K tile 的权重字节 / 16)
+    每个投影存储:
+      - weight_offset[i]: 投影自身的 DRAM 起始偏移 (×16B 单位)
+      - step_units[i]: 一个 K tile 的 DMA 单位数
+      - m_tile_stride[i]: M tile 间的 DRAM 步进 (×16B 单位)
 
     Args:
-        projections: [(K, M), ...] 投影列表 (按编译器产出的 GemmOp 顺序)
+        projections: [(K, M), ...] 投影列表 (M 为全局输出维度)
         precision:   量化类型 (0=W4A4, 1=W4A8, 2=FP16)
+        num_pllus:   PLLU 数量 (用于计算 M-tiling)
 
     Returns:
         256 字节的参数表二进制数据
     """
     import struct as st
+    import math
 
     layout = L1Layout()
     wbpk = _WEIGHT_BYTES_PER_K[precision]
     table = bytearray(ParamTableLayout.TOTAL_SIZE)
 
-    # 计算每个投影的 DRAM 偏移 (累加)
-    dram_offsets = []  # 每个投影的 DRAM 起始偏移 (字节)
+    # 计算每个投影的 DRAM 偏移 (累加, 含 M-tiling)
+    dram_offsets = []
     offset = 0
     for k, m in projections:
         dram_offsets.append(offset)
-        offset += k * wbpk  # 投影总权重字节
+        local_out = m // num_pllus
+        m_tiles = math.ceil(local_out / 8)
+        offset += m_tiles * k * wbpk
 
     for i, (k, m) in enumerate(projections):
         kt = layout.compute_k_tiling(k, precision)
 
-        # weight_offset[i] = 下一个投影的 DRAM 起始偏移 (×16B 单位)
-        # look-ahead: 这个值在投影 i 的 DMA 完成后被读取，用于投影 i+1 的 DMA
-        if i + 1 < len(projections):
-            next_offset = dram_offsets[i + 1] // 16
-        else:
-            # 最后一个投影: 偏移不再被使用，设为当前投影基地址
-            next_offset = dram_offsets[i] // 16
-
+        # weight_offset[i] = 投影 i 自身的 DRAM 起始偏移 (×16B 单位)
+        self_offset = dram_offsets[i] // 16
         st.pack_into("<H", table,
                       ParamTableLayout.WEIGHT_OFFSET_BASE + i * 2,
-                      next_offset & 0xFFFF)
+                      self_offset & 0xFFFF)
 
         # k_tile
         st.pack_into("<H", table,
@@ -280,6 +278,12 @@ def _generate_new_param_table(projections: list[tuple[int, int]],
         st.pack_into("<H", table,
                       ParamTableLayout.STEP_UNITS_BASE + i * 2,
                       step)
+
+        # m_tile_stride = 单个 M tile 的全 K 维 DRAM 大小 (×16B 单位)
+        m_stride = (k * wbpk) // 16
+        st.pack_into("<H", table,
+                      ParamTableLayout.M_TILE_STRIDE_BASE + i * 2,
+                      m_stride & 0xFFFF)
 
     return bytes(table)
 
@@ -373,8 +377,10 @@ def compile_tiny(output_dir: Path, use_new_lowering: bool = False) -> None:
     if use_new_lowering:
         projections = _get_projections_for_model(
             "tiny", model.hidden_dim, model.ffn_dim)
+        num_pllus = 8 if model.hidden_dim <= 128 else 64
         layer_params = _generate_new_param_table(
-            projections, precision=header.quant_type)
+            projections, precision=header.quant_type,
+            num_pllus=num_pllus)
         print(f"[compile] 新 lowering 参数表: {len(projections)} 个投影")
     else:
         weight_size_per_layer = (

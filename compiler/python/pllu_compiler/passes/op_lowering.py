@@ -133,14 +133,14 @@ def _lower_tiled_gemm(op, ip):
 
     with ip:
         if is_first_k:
-            # Prologue: 从参数表读投影 DRAM 偏移和 step
+            # Prologue: 从参数表读投影自身 DRAM 偏移和 step
             weight_offset_slot = ParamTableLayout.slot_index(
                 ParamTableLayout.WEIGHT_OFFSET_BASE, proj_idx)
             step_slot = ParamTableLayout.slot_index(
                 ParamTableLayout.STEP_UNITS_BASE, proj_idx)
-            lo.LoadL1Op.build(7, 3, weight_offset_slot)   # R7 = DRAM 偏移
+            lo.LoadL1Op.build(7, 3, weight_offset_slot)   # R7 = 投影 DRAM 基偏移
+            lo.AddROp.build(7, 7, 11)                      # R7 += R11 (M-tile 偏移)
             lo.LoadL1Op.build(12, 3, step_slot)            # R12 = step
-            # R8/R9 由 init 序列设定，全层复用，prologue 不重复
 
         lo.MacConfigOp.build(mac_imm)
 
@@ -155,15 +155,34 @@ def _lower_tiled_gemm(op, ip):
 
 
 def _lower_tile_loop(op, ip):
-    """TileLoopOp → loop_start（loop_end 由配对的 TileLoopEndOp 生成）"""
+    """TileLoopOp → loop_start (+ M-loop 初始化)
+
+    M-loop (dim="m"): 在 loop_start 前重置 R11=0 (M-tile DRAM 偏移累加器)
+    K-loop (dim="k"): 仅 loop_start
+    """
     count = hi.TileLoopOp.count(op)
+    dim = hi.TileLoopOp.dim(op)
     with ip:
+        if dim == "m":
+            lo.LoadImmOp.build(11, 0)  # R11 = 0 (重置 M-tile 偏移)
         lo.LoopStartOp.build(count)
 
 
 def _lower_tile_loop_end(op, ip):
-    """TileLoopEndOp → loop_end"""
+    """TileLoopEndOp → loop_end (+ M-loop 偏移推进)
+
+    M-loop (dim="m"): 在 loop_end 前, R11 += M-tile stride (从参数表加载)
+    K-loop (dim="k"): 仅 loop_end
+    """
+    dim = hi.TileLoopEndOp.dim(op)
     with ip:
+        if dim == "m":
+            # 推进 M-tile DRAM 偏移: R11 += m_tile_stride (从参数表加载)
+            proj_idx = _get_i32(op, "proj_idx", 0)
+            m_stride_slot = ParamTableLayout.slot_index(
+                ParamTableLayout.M_TILE_STRIDE_BASE, proj_idx)
+            lo.LoadL1Op.build(10, 3, m_stride_slot)  # R10 = m_tile_stride
+            lo.AddROp.build(11, 11, 10)               # R11 += stride
         lo.LoopEndOp.build()
 
 

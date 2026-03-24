@@ -142,11 +142,12 @@ class ParamTableLayout:
     最多支持 16 个投影/层。
     """
     MAX_PROJECTIONS = 16
-    WEIGHT_OFFSET_BASE = 0x00    # weight_dram_offset[0..15], 32B
+    WEIGHT_OFFSET_BASE = 0x00    # 投影自身 DRAM 起始偏移 [0..15], 32B
     K_TILE_BASE = 0x20           # k_tile[0..15], 32B
     K_TILES_COUNT_BASE = 0x40    # k_tiles_count[0..15], 32B
     K_REMAINDER_BASE = 0x60      # k_remainder[0..15], 32B
     STEP_UNITS_BASE = 0x80       # step_units[0..15], 32B
+    M_TILE_STRIDE_BASE = 0xA0    # M-tile DRAM stride [0..15], 32B (×16B 单位)
     TOTAL_SIZE = 256
 
     @staticmethod

@@ -289,7 +289,19 @@ def _check_v6_imm_range(ops: list, issues: list):
         if imm_pos >= len(args):
             continue  # 参数不足，跳过（其他检查负责报错）
         imm_val = args[imm_pos]
-        if not (_IMM_MIN <= imm_val <= _IMM_MAX):
+        # DMA 指令的 imm 是无符号子字段拼接 (length[9:0]|base_sel[11:10]|direction[13:12])
+        # 合法范围 0..16383，不应按有符号范围检查
+        if op_name in ("pllu_low.dma_req", "pllu_low.dma_req_2d"):
+            if not (0 <= imm_val <= 0x3FFF):
+                issues.append(VerifyIssue(
+                    level="error",
+                    code="V6",
+                    message=(
+                        f"第 {idx + 1} 条指令（{op_name}）立即数 {imm_val} "
+                        f"超出 14-bit 无符号范围 [0, 16383]"
+                    ),
+                ))
+        elif not (_IMM_MIN <= imm_val <= _IMM_MAX):
             issues.append(VerifyIssue(
                 level="error",
                 code="V6",

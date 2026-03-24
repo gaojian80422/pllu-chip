@@ -9,7 +9,11 @@ K 维策略（不再全展开）:
   - K_tiles≥3: prologue + TileLoopOp(dim="k", count=K_tiles-2)
                + 循环体 TiledGemmOp + TileLoopEndOp + epilogue
 """
-from mlir.ir import Module, InsertionPoint, IntegerAttr, Location
+from mlir.ir import Module, InsertionPoint, IntegerAttr, IntegerType, Location
+
+
+def _i32_attr(val):
+    return IntegerAttr.get(IntegerType.get_signless(32), int(val))
 
 from pllu.dialects.pllu_high import (
     GemmOp, TileLoopOp, TileLoopEndOp, TiledGemmOp, StoreTileResultOp,
@@ -126,7 +130,9 @@ def _expand_gemm(op, ip: InsertionPoint, proj_counter: list):
     if m_tiles > 1:
         with ip:
             StoreTileResultOp.build(m_offset=0, size=m_tile)
-            TileLoopEndOp.build(dim="m")
+            # 附加 proj_idx 供 op_lowering 的 M-tile stride 加载
+            end_op = TileLoopEndOp.build(dim="m")
+            end_op.attributes["proj_idx"] = _i32_attr(proj_idx)
 
 
 def tile_expansion_pass(module: Module) -> Module:
