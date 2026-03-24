@@ -33,6 +33,7 @@ from mlir import ir
 from pllu import register_pllu_dialects
 from pllu.dialects.pllu_high import (
     GemmOp, ElementwiseOp, ActivationOp, RmsNormOp, SoftmaxOp, RopeOp,
+    DmaStoreResultOp, InputLoadOp,
 )
 
 
@@ -588,6 +589,76 @@ def _try_match_silu_2op(features: list[dict], start: int) -> int | None:
     return 2
 
 
+def _try_match_attention(features: list[dict], start: int,
+                         model_config: dict) -> tuple[int, dict] | None:
+    """匹配 attention 子图: batch_matmul → scale → softmax → batch_matmul。
+
+    三重验证:
+      1. Op 类型: linalg.batch_matmul (batched=True)
+      2. 结构: bmm + 可选 scale(divf/mulf) + softmax_pattern + bmm
+      3. 形状: batch_dim == num_heads, 内维 == head_dim
+
+    Args:
+        features: 全部 op 特征列表
+        start: 起始索引
+        model_config: 模型配置字典（必须非 None）
+
+    Returns:
+        (消费的 op 数量, 参数字典) 或 None
+    """
+    num_heads = model_config["num_heads"]
+    head_dim = model_config["head_dim"]
+    max_seq = model_config["max_seq_len"]
+    num_kv_heads = model_config.get("num_kv_heads", num_heads)
+
+    # Step 1: 第一个 batch_matmul（Q@K^T）
+    bmm1 = _match_matmul(features[start]["op"])
+    if bmm1 is None or not bmm1.get("batched"):
+        return None
+    if bmm1["batch_dim"] != num_heads:
+        return None
+    if bmm1["k"] != head_dim:
+        return None
+
+    # Step 2: 向前扫描找 scale + softmax + bmm2
+    i = start + 1
+    end = min(start + 15, len(features))
+
+    # 可选 scale op（divf 或 mulf，非 reduction）
+    if i < end:
+        f = features[i]
+        if f["name"] == "linalg.generic" and not f["has_reduction"]:
+            if "arith.divf" in f["body_ops"] or "arith.mulf" in f["body_ops"]:
+                i += 1
+
+    # Step 3: softmax pattern
+    if i >= end:
+        return None
+    softmax_len = _try_match_softmax(features, i)
+    if softmax_len is None:
+        return None
+    i += softmax_len
+
+    # Step 4: 第二个 batch_matmul（scores@V）
+    if i >= len(features):
+        return None
+    bmm2 = _match_matmul(features[i]["op"])
+    if bmm2 is None or not bmm2.get("batched"):
+        return None
+    if bmm2["batch_dim"] != num_heads:
+        return None
+    if bmm2["n"] != head_dim:
+        return None
+    i += 1
+
+    consumed = i - start
+    return (consumed, {
+        "head_dim": head_dim,
+        "max_seq_len": max_seq,
+        "num_kv_heads": num_kv_heads,
+    })
+
+
 def _try_match_rope(features: list[dict], start: int) -> tuple[int, dict] | None:
     """尝试匹配 RoPE pattern。
 
@@ -667,7 +738,8 @@ def _try_match_rope(features: list[dict], start: int) -> tuple[int, dict] | None
 # 主转换函数
 # ============================================================
 
-def linalg_to_pllu_high(linalg_module: ir.Module) -> ir.Module:
+def linalg_to_pllu_high(linalg_module: ir.Module,
+                         model_config: dict | None = None) -> ir.Module:
     """将 linalg-on-tensors MLIR Module 转换为 PlluHigh MLIR Module。
 
     转换流程:
@@ -679,6 +751,9 @@ def linalg_to_pllu_high(linalg_module: ir.Module) -> ir.Module:
 
     Args:
         linalg_module: 包含 linalg/arith/math ops 的 MLIR Module
+        model_config: 模型配置字典，用于 attention 图模式匹配。
+                      包含 num_heads, num_kv_heads, head_dim, max_seq_len 等。
+                      None 时跳过 attention composite 匹配。
 
     Returns:
         新的 MLIR Module，包含 PlluHigh ops
@@ -708,7 +783,18 @@ def linalg_to_pllu_high(linalg_module: ir.Module) -> ir.Module:
     while i < len(features):
         f = features[i]
 
-        # 1. 复合 pattern 优先（RMSNorm、Softmax、SiLU 2-op、RoPE）
+        # 1. 复合 pattern 优先（attention、RMSNorm、Softmax、SiLU 2-op、RoPE）
+
+        # attention（最先匹配：包含 bmm+scale+softmax+bmm，
+        # 必须在独立 softmax 之前，否则 softmax 窗口扫描会吞掉 bmm+scale）
+        if model_config is not None:
+            attn_result = _try_match_attention(features, i, model_config)
+            if attn_result is not None:
+                attn_len, attn_params = attn_result
+                matched_ops.append(("attention", attn_params))
+                i += attn_len
+                continue
+
         rms_len = _try_match_rms_norm(features, i)
         if rms_len is not None:
             hidden_dim = _infer_hidden_dim(features[i]["op"])
@@ -828,6 +914,28 @@ def linalg_to_pllu_high(linalg_module: ir.Module) -> ir.Module:
                                 head_dim=params["head_dim"],
                                 rope_dim=params["rope_dim"],
                             )
+                        elif op_type == "attention":
+                            hd = params["head_dim"]
+                            ms = params["max_seq_len"]
+                            nkv = params["num_kv_heads"]
+                            kv_dim = nkv * hd
+                            # KV cache store（占位地址）
+                            DmaStoreResultOp.build(
+                                src_addr=0, dst_offset=0,
+                                size=kv_dim * 2, base_sel=1)
+                            DmaStoreResultOp.build(
+                                src_addr=0, dst_offset=0,
+                                size=kv_dim * 2, base_sel=1)
+                            # K_cache load + Q@K^T（动态 M）
+                            InputLoadOp.build(l2_offset=0, size=8 * hd * 2)
+                            GemmOp.build(m=ms, k=hd, n=1, precision=2,
+                                         m_symbolic=2)
+                            # Softmax（动态长度）
+                            SoftmaxOp.build(length_symbolic=2)
+                            # V_cache load + scores@V（动态 K）
+                            InputLoadOp.build(l2_offset=0, size=8 * hd * 2)
+                            GemmOp.build(m=1, k=ms, n=hd, precision=2,
+                                         k_symbolic=2)
                     ir.Operation.create("pllu_high.halt")
                     ir.Operation.create("func.return")
 

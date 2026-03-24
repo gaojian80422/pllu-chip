@@ -1511,3 +1511,221 @@ module {
         assert result["m"] == 1
         assert result["k"] == 64
         assert result["n"] == 512
+
+
+# ============================================================
+# Attention 图模式匹配测试
+# ============================================================
+
+class TestAttentionPattern:
+    """attention 子图匹配: batch_matmul → scale → softmax → batch_matmul"""
+
+    # 模型配置
+    MODEL_CONFIG = {
+        "num_heads": 16, "num_kv_heads": 2, "head_dim": 64,
+        "max_seq_len": 512, "hidden_dim": 1024,
+    }
+
+    @staticmethod
+    def _build_attention_ir(num_heads=16, head_dim=64, seq_len=512):
+        """构造 attention 子图的 linalg IR。
+
+        bmm1: [num_heads x 1 x seq_len] = [num_heads x 1 x head_dim] × [num_heads x head_dim x seq_len]
+        scale: divf (non-reduction, 3D parallel)
+        softmax: max_reduce + exp + sum_reduce + divf
+        bmm2: [num_heads x 1 x head_dim] = [num_heads x 1 x seq_len] × [num_heads x seq_len x head_dim]
+        """
+        nh = num_heads
+        hd = head_dim
+        sl = seq_len
+        return f"""\
+module {{
+  func.func @main(
+      %q: tensor<{nh}x1x{hd}xf32>,
+      %k: tensor<{nh}x{hd}x{sl}xf32>,
+      %v: tensor<{nh}x{sl}x{hd}xf32>) -> tensor<{nh}x1x{hd}xf32> {{
+    %cst = arith.constant 0.000000e+00 : f32
+    %cst_scale = arith.constant 8.000000e+00 : f32
+    %cst_ninf = arith.constant 0xFF800000 : f32
+
+    // bmm1: Q @ K^T → [nh x 1 x sl]
+    %bmm1_init = tensor.empty() : tensor<{nh}x1x{sl}xf32>
+    %bmm1_fill = linalg.fill ins(%cst : f32) outs(%bmm1_init : tensor<{nh}x1x{sl}xf32>) -> tensor<{nh}x1x{sl}xf32>
+    %bmm1 = linalg.batch_matmul ins(%q, %k : tensor<{nh}x1x{hd}xf32>, tensor<{nh}x{hd}x{sl}xf32>)
+                                 outs(%bmm1_fill : tensor<{nh}x1x{sl}xf32>) -> tensor<{nh}x1x{sl}xf32>
+
+    // scale: scores / sqrt(head_dim)
+    %scale_init = tensor.empty() : tensor<{nh}x1x{sl}xf32>
+    %scaled = linalg.generic {{
+      indexing_maps = [affine_map<(d0, d1, d2) -> (d0, d1, d2)>,
+                       affine_map<(d0, d1, d2) -> (d0, d1, d2)>],
+      iterator_types = ["parallel", "parallel", "parallel"]
+    }} ins(%bmm1 : tensor<{nh}x1x{sl}xf32>) outs(%scale_init : tensor<{nh}x1x{sl}xf32>) {{
+    ^bb0(%in: f32, %out: f32):
+      %d = arith.divf %in, %cst_scale : f32
+      linalg.yield %d : f32
+    }} -> tensor<{nh}x1x{sl}xf32>
+
+    // softmax: max_reduce
+    %max_init = tensor.empty() : tensor<{nh}x1x1xf32>
+    %max_fill = linalg.fill ins(%cst_ninf : f32) outs(%max_init : tensor<{nh}x1x1xf32>) -> tensor<{nh}x1x1xf32>
+    %max_val = linalg.generic {{
+      indexing_maps = [affine_map<(d0, d1, d2) -> (d0, d1, d2)>,
+                       affine_map<(d0, d1, d2) -> (d0, d1, 0)>],
+      iterator_types = ["parallel", "parallel", "reduction"]
+    }} ins(%scaled : tensor<{nh}x1x{sl}xf32>) outs(%max_fill : tensor<{nh}x1x1xf32>) {{
+    ^bb0(%in: f32, %out: f32):
+      %m = arith.maximumf %in, %out : f32
+      linalg.yield %m : f32
+    }} -> tensor<{nh}x1x1xf32>
+
+    // softmax: exp(x - max)
+    %exp_init = tensor.empty() : tensor<{nh}x1x{sl}xf32>
+    %exp_val = linalg.generic {{
+      indexing_maps = [affine_map<(d0, d1, d2) -> (d0, d1, d2)>,
+                       affine_map<(d0, d1, d2) -> (d0, d1, 0)>,
+                       affine_map<(d0, d1, d2) -> (d0, d1, d2)>],
+      iterator_types = ["parallel", "parallel", "parallel"]
+    }} ins(%scaled, %max_val : tensor<{nh}x1x{sl}xf32>, tensor<{nh}x1x1xf32>)
+      outs(%exp_init : tensor<{nh}x1x{sl}xf32>) {{
+    ^bb0(%x: f32, %mx: f32, %out: f32):
+      %sub = arith.subf %x, %mx : f32
+      %e = math.exp %sub : f32
+      linalg.yield %e : f32
+    }} -> tensor<{nh}x1x{sl}xf32>
+
+    // softmax: sum_reduce
+    %sum_init = tensor.empty() : tensor<{nh}x1x1xf32>
+    %sum_fill = linalg.fill ins(%cst : f32) outs(%sum_init : tensor<{nh}x1x1xf32>) -> tensor<{nh}x1x1xf32>
+    %sum_val = linalg.generic {{
+      indexing_maps = [affine_map<(d0, d1, d2) -> (d0, d1, d2)>,
+                       affine_map<(d0, d1, d2) -> (d0, d1, 0)>],
+      iterator_types = ["parallel", "parallel", "reduction"]
+    }} ins(%exp_val : tensor<{nh}x1x{sl}xf32>) outs(%sum_fill : tensor<{nh}x1x1xf32>) {{
+    ^bb0(%in: f32, %out: f32):
+      %s = arith.addf %in, %out : f32
+      linalg.yield %s : f32
+    }} -> tensor<{nh}x1x1xf32>
+
+    // softmax: div (归一化)
+    %div_init = tensor.empty() : tensor<{nh}x1x{sl}xf32>
+    %softmax = linalg.generic {{
+      indexing_maps = [affine_map<(d0, d1, d2) -> (d0, d1, d2)>,
+                       affine_map<(d0, d1, d2) -> (d0, d1, 0)>,
+                       affine_map<(d0, d1, d2) -> (d0, d1, d2)>],
+      iterator_types = ["parallel", "parallel", "parallel"]
+    }} ins(%exp_val, %sum_val : tensor<{nh}x1x{sl}xf32>, tensor<{nh}x1x1xf32>)
+      outs(%div_init : tensor<{nh}x1x{sl}xf32>) {{
+    ^bb0(%e: f32, %sv: f32, %out: f32):
+      %r = arith.divf %e, %sv : f32
+      linalg.yield %r : f32
+    }} -> tensor<{nh}x1x{sl}xf32>
+
+    // bmm2: scores @ V → [nh x 1 x hd]
+    %bmm2_init = tensor.empty() : tensor<{nh}x1x{hd}xf32>
+    %bmm2_fill = linalg.fill ins(%cst : f32) outs(%bmm2_init : tensor<{nh}x1x{hd}xf32>) -> tensor<{nh}x1x{hd}xf32>
+    %bmm2 = linalg.batch_matmul ins(%softmax, %v : tensor<{nh}x1x{sl}xf32>, tensor<{nh}x{sl}x{hd}xf32>)
+                                 outs(%bmm2_fill : tensor<{nh}x1x{hd}xf32>) -> tensor<{nh}x1x{hd}xf32>
+
+    return %bmm2 : tensor<{nh}x1x{hd}xf32>
+  }}
+}}
+"""
+
+    def test_attention_matched(self):
+        """完整 attention 子图被匹配，输出包含 symbolic GemmOp + SoftmaxOp + InputLoadOp + DmaStoreResultOp"""
+        from pllu_compiler.passes.linalg_to_pllu_high import linalg_to_pllu_high
+        from pllu_compiler.backend.ir_format import module_to_simple_high_ir
+        from pllu import register_pllu_dialects
+        from mlir.ir import Context, Module
+
+        linalg_ir = self._build_attention_ir(
+            num_heads=16, head_dim=64, seq_len=512)
+
+        with Context() as ctx:
+            ctx.allow_unregistered_dialects = True
+            register_pllu_dialects(ctx)
+            linalg_module = Module.parse(linalg_ir, ctx)
+            pllu_high_module = linalg_to_pllu_high(
+                linalg_module, model_config=self.MODEL_CONFIG)
+            result = module_to_simple_high_ir(pllu_high_module)
+
+        # 应该包含 attention 子图产出的 ops
+        assert "pllu_high.dma_store_result" in result  # KV cache store
+        assert "pllu_high.input_load" in result         # K/V cache load
+        assert "pllu_high.softmax" in result            # softmax
+
+        # 检查 GemmOp 带有非零 symbolic 维度
+        # Q@K^T: m_symbolic=2 → 位置参数格式 "512, 64, 1, 2, 2, 0"
+        lines = [l for l in result.strip().split("\n") if l.strip()]
+        gemm_lines = [l for l in lines if l.startswith("pllu_high.gemm")]
+        assert len(gemm_lines) == 2  # attention 内部生成 2 个 gemm
+
+        # 第一个 gemm（Q@K^T）: m=512, k=64, n=1, precision=2, m_symbolic=2, k_symbolic=0
+        assert "512, 64, 1, 2, 2, 0" in gemm_lines[0]
+        # 第二个 gemm（scores@V）: m=1, k=512, n=64, precision=2, m_symbolic=0, k_symbolic=2
+        assert "1, 512, 64, 2, 0, 2" in gemm_lines[1]
+
+        # softmax 带 length_symbolic=2
+        softmax_lines = [l for l in lines if l.startswith("pllu_high.softmax")]
+        assert len(softmax_lines) == 1
+        assert "2" in softmax_lines[0]  # length_symbolic=2
+
+    def test_no_model_config_fallback(self):
+        """model_config=None 时 batch_matmul fallback 为普通 GemmOp"""
+        from pllu_compiler.passes.linalg_to_pllu_high import linalg_to_pllu_high
+        from pllu_compiler.backend.ir_format import module_to_simple_high_ir
+        from pllu import register_pllu_dialects
+        from mlir.ir import Context, Module
+
+        linalg_ir = self._build_attention_ir(
+            num_heads=16, head_dim=64, seq_len=512)
+
+        with Context() as ctx:
+            ctx.allow_unregistered_dialects = True
+            register_pllu_dialects(ctx)
+            linalg_module = Module.parse(linalg_ir, ctx)
+            # model_config=None → 不匹配 attention composite
+            pllu_high_module = linalg_to_pllu_high(
+                linalg_module, model_config=None)
+            result = module_to_simple_high_ir(pllu_high_module)
+
+        # batch_matmul 应 fallback 为普通 gemm（不含 symbolic）
+        assert "pllu_high.gemm" in result
+        # softmax 被独立匹配（不是 attention composite 的一部分）
+        assert "pllu_high.softmax" in result
+        # 不应有 attention 特有的 ops
+        assert "pllu_high.dma_store_result" not in result
+        assert "pllu_high.input_load" not in result
+        # 不应有 symbolic 标记
+        assert "m_symbolic" not in result or "m_symbolic = 0" in result
+
+    def test_wrong_batch_dim_no_match(self):
+        """batch_dim != num_heads 时不匹配 attention，fallback 为独立 ops"""
+        from pllu_compiler.passes.linalg_to_pllu_high import linalg_to_pllu_high
+        from pllu_compiler.backend.ir_format import module_to_simple_high_ir
+        from pllu import register_pllu_dialects
+        from mlir.ir import Context, Module
+
+        # num_heads=16 但 IR 中 batch_dim=8（不匹配）
+        linalg_ir = self._build_attention_ir(
+            num_heads=8, head_dim=64, seq_len=512)
+        config_wrong_heads = {
+            "num_heads": 16, "num_kv_heads": 2, "head_dim": 64,
+            "max_seq_len": 512, "hidden_dim": 1024,
+        }
+
+        with Context() as ctx:
+            ctx.allow_unregistered_dialects = True
+            register_pllu_dialects(ctx)
+            linalg_module = Module.parse(linalg_ir, ctx)
+            pllu_high_module = linalg_to_pllu_high(
+                linalg_module, model_config=config_wrong_heads)
+            result = module_to_simple_high_ir(pllu_high_module)
+
+        # attention composite 不应匹配
+        assert "pllu_high.dma_store_result" not in result
+        assert "pllu_high.input_load" not in result
+        # 应 fallback 为独立 gemm + softmax
+        assert "pllu_high.gemm" in result
+        assert "pllu_high.softmax" in result

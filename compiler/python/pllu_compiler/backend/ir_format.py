@@ -21,6 +21,7 @@ _HIGH_OP_FIELDS = {
     # 计算密集类
     "pllu_high.gemm": [
         ("m", "i32"), ("k", "i32"), ("n", "i32"), ("precision", "i32"),
+        ("m_symbolic", "i32"), ("k_symbolic", "i32"),
     ],
     "pllu_high.attention": [
         ("num_heads", "i32"), ("num_kv_heads", "i32"),
@@ -43,7 +44,7 @@ _HIGH_OP_FIELDS = {
         ("num_pllus", "i32"), ("l2_temp_base", "i32"),
     ],
     # 激活类
-    "pllu_high.softmax": [],
+    "pllu_high.softmax": [("length_symbolic", "i32")],
     "pllu_high.activation": [("func_name", "str")],
     # 逐元素类
     "pllu_high.elementwise": [("op", "str")],
@@ -55,6 +56,11 @@ _HIGH_OP_FIELDS = {
     "pllu_high.dma_load": [("base_sel", "i32"), ("direction", "i32")],
     "pllu_high.dma_store": [("base_sel", "i32"), ("direction", "i32")],
     "pllu_high.all_gather": [("num_pllus", "i32"), ("l2_temp_base", "i32")],
+    "pllu_high.dma_store_result": [
+        ("src_addr", "i32"), ("dst_offset", "i32"),
+        ("size", "i32"), ("base_sel", "i32"),
+    ],
+    "pllu_high.input_load": [("l2_offset", "i32"), ("size", "i32")],
     "pllu_high.swap_buffer": [],
     # 控制类
     "pllu_high.barrier": [("mask", "i32")],
@@ -306,7 +312,10 @@ def module_to_simple_high_ir(module) -> str:
         fields = _HIGH_OP_FIELDS[op_name]
         parts = []
         for fname, ftype in fields:
-            attr = op.attributes[fname]
+            try:
+                attr = op.attributes[fname]
+            except KeyError:
+                break  # 后续可选字段不存在，停止输出
             if ftype == "i32":
                 # 格式如 "256 : i32"，取冒号前的值
                 parts.append(str(int(str(attr).split(":")[0].strip())))
