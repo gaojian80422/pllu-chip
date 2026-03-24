@@ -98,3 +98,19 @@ class TestTileCalc:
         for precision in [0, 1, 2]:
             result = layout.compute_k_tiling(4096, precision)
             assert result.weight_bytes_per_tile <= layout.dma_max_bytes
+
+
+class TestParamTableLayout:
+    def test_slot_index_weight_offset(self):
+        from pllu_compiler.core.l1_layout import ParamTableLayout
+        assert ParamTableLayout.slot_index(0x00, 0) == 0
+        assert ParamTableLayout.slot_index(0x00, 3) == 3
+
+    def test_slot_index_step_units(self):
+        from pllu_compiler.core.l1_layout import ParamTableLayout
+        assert ParamTableLayout.slot_index(0x80, 0) == 64
+        assert ParamTableLayout.slot_index(0x80, 5) == 69
+
+    def test_total_size(self):
+        from pllu_compiler.core.l1_layout import ParamTableLayout
+        assert ParamTableLayout.TOTAL_SIZE == 256

@@ -86,6 +86,17 @@ class TestTiledGemmOp:
             assert TiledGemmOp.is_last_k(op) == 1
             assert TiledGemmOp.precision(op) == 1
 
+    def test_proj_idx(self):
+        from pllu.dialects.pllu_high import TiledGemmOp
+        with _make_ctx(), Location.unknown():
+            m = Module.create()
+            with InsertionPoint(m.body):
+                op = TiledGemmOp.build(
+                    m_offset=0, k_offset=0, m_size=8, k_size=64,
+                    precision=0, is_first_k=1, is_last_k=1, proj_idx=5,
+                )
+            assert TiledGemmOp.proj_idx(op) == 5
+
 
 class TestStoreTileResultOp:
     def test_build_and_read(self):

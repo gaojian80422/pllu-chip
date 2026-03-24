@@ -124,3 +124,23 @@ class L1Layout:
             m_tiles=m_tiles,
             m_remainder=m_remainder,
         )
+
+
+class ParamTableLayout:
+    """参数表格式定义 (L1 0x7E00-0x7FFF, 256B)
+
+    所有值为 16-bit，DRAM 偏移以 ×16B 为单位。
+    最多支持 16 个投影/层。
+    """
+    MAX_PROJECTIONS = 16
+    WEIGHT_OFFSET_BASE = 0x00    # weight_dram_offset[0..15], 32B
+    K_TILE_BASE = 0x20           # k_tile[0..15], 32B
+    K_TILES_COUNT_BASE = 0x40    # k_tiles_count[0..15], 32B
+    K_REMAINDER_BASE = 0x60      # k_remainder[0..15], 32B
+    STEP_UNITS_BASE = 0x80       # step_units[0..15], 32B
+    TOTAL_SIZE = 256
+
+    @staticmethod
+    def slot_index(base: int, proj_idx: int) -> int:
+        """返回 load_l1 imm 参数（以 2B 为单位的索引）"""
+        return base // 2 + proj_idx

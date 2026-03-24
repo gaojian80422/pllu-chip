@@ -700,7 +700,7 @@ class TiledGemmOp:
     OPERATION_NAME = "pllu_high.tiled_gemm"
 
     @staticmethod
-    def build(m_offset, k_offset, m_size, k_size, precision, is_first_k, is_last_k):
+    def build(m_offset, k_offset, m_size, k_size, precision, is_first_k, is_last_k, proj_idx=0):
         return Operation.create(
             TiledGemmOp.OPERATION_NAME,
             attributes={
@@ -711,6 +711,7 @@ class TiledGemmOp:
                 "precision": _i32_attr(precision),
                 "is_first_k": _i32_attr(is_first_k),
                 "is_last_k": _i32_attr(is_last_k),
+                "proj_idx": _i32_attr(proj_idx),
             },
         )
 
@@ -745,6 +746,10 @@ class TiledGemmOp:
     @staticmethod
     def is_last_k(op) -> int:
         return _get_i32(op, "is_last_k")
+
+    @staticmethod
+    def proj_idx(op) -> int:
+        return _get_i32(op, "proj_idx")
 
 
 class StoreTileResultOp:
