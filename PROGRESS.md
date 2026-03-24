@@ -2,21 +2,30 @@
 
 ## 当前状态
 
-**Qwen 0.5B E2E 推理: Chunk 4 完成 (KV cache 地址生成 + RISC-V 层循环)**
+**Qwen 0.5B E2E: 全链路跑通，精度待调试**
 
 - 全量测试: 2123 tests (761 compiler + 1362 sim), 0 failed
-- Chunk 2-3 设计: `docs/superpowers/specs/2026-03-24-chunk2-3-attention-matching-e2e-design.md`
+- E2E 状态: 编译 77 条指令/层 → 仿真 1848 cycles/层 → tokenize/decode 正常 → **输出重复 token（数值溢出）**
+- 设计文档: `docs/superpowers/specs/2026-03-24-chunk2-3-attention-matching-e2e-design.md`
 
 ## 下一步
 
-**Qwen E2E 验证**
+**P0: Qwen E2E 精度调试**
 
-- 编译 Qwen 0.5B → 仿真执行 → 精度验证 (cos_sim > 0.99)
-- max_seq_len 自动截断到 512（fit L2 6MB KV cache）
-- 后续: `SET_DMA_BASE` ISA 指令恢复 PLLU 全自治层循环
+- FP16 overflow 在 MAC multiply 和 reduce 中，导致 NaN 传播
+- 需要逐层追踪：embedding → RMSNorm → Q/K/V proj → attention → FFN
+- 排查方向：(1) 权重格式/分片 (2) RMSNorm gamma 加载 (3) DMA 地址实际值 (4) 新 lowering 的 init 序列寄存器
+- 调试方法：单 PLLU 单层执行，打印每步中间值 vs numpy 参考
+- 详见 `devlog/findings/qwen-e2e-overflow-findings.md`
+
+**P2: 后续优化**
+
+- `SET_DMA_BASE` ISA 指令恢复 PLLU 全自治层循环
+- Prefill 优化（当前逐 token 顺序处理）
 
 ## 待解决问题
 
+- P0 Qwen E2E 数值溢出: FP16 overflow in MAC/reduce/LUT
 - P3 RoPE 地址计算超 14-bit: 需 RISC-V 预设寄存器或双指令组合
 
 ## 已完成

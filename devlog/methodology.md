@@ -282,3 +282,23 @@ MacArrayV2 从 V1 的单周期计算改为多周期流水线（LOAD_WEIGHT 8 cyc
 **判断标准**: 如果一个新 Op 的命名包含算法名（如 AttentionXxx），很可能是在后端做了不该做的语义识别。正确的抽象应该是通用能力（如 GemmOp + data_source=l2 + dynamic_dim=k）。
 
 **适用范围**: 所有编译器 Pass（tile_analysis → tile_expansion → l1_allocation → dma_insertion → op_lowering）。前端（torch-mlir importer、ONNX importer）可以有模型特定逻辑。
+
+## PyTorch 前端的标准做法：整层 trace + 图模式匹配重建语义
+
+**事件**: torch-mlir 将 SDPA 分解为 linalg 原语。最初方案是"组件化 trace"——把模型拆开，各组件独立 trace，frontend 拼装。讨论后发现这是"反向拼凑"，换模型需要改代码。
+
+**标准做法**: 整个 decoder layer 一次性送入 torch-mlir，SDPA 分解为 `batch_matmul → scale → softmax → batch_matmul`。在 `linalg_to_pllu_high` pattern matcher 中用**三重验证**识别此模式：(1) op 类型: `linalg.batch_matmul`(3D) vs `linalg.matmul`(2D)；(2) 结构: bmm+scale+softmax+bmm 四元组合；(3) model_config 形状: batch_dim=num_heads, K/N 维=head_dim。
+
+**为什么通用**: 所有 attention 变体（MHA/GQA/MQA）分解后的 linalg 模式相同（都是 bmm+softmax+bmm），差异仅在 tensor shape。换模型不改 pattern matcher 代码。
+
+**行业参照**: TVM(FuseOps)、XLA(HLO pattern)、torch.compile(Inductor) 均采用分解后图模式匹配。
+
+## RISC-V+PLLU 的地址计算分工
+
+**问题**: KV cache L2 地址需要运行时计算 `pos × head_dim × 2`，但 PLLU ISA 没有整数乘法指令。
+
+**方案**: RISC-V 有完整 32-bit 算术，每 token 已在运行（embedding+sampling）。让 RISC-V 预计算地址偏移写入 PLLU 寄存器（R10/R11），PLLU 微程序只做 LOAD_L1 + ADD_R + DMA_REQ。
+
+**原则**: 编译时能确定的参数（head_offset per PLLU）→ 参数表。运行时变化的值（position offset）→ RISC-V per-token 写寄存器。微程序不做乘法，只做加法和查表。
+
+**16-bit 溢出解决**: KV cache 跨 24 层共 6MB，单寄存器最大寻址 1MB。用 `DMA_BASE[base_sel]`（32-bit，由 RISC-V MMIO 设）+ 寄存器偏移（16-bit）组合。RISC-V 每层更新 DMA_BASE_KV，PLLU 微程序内只用 16-bit 偏移（单层内 ≤ 16K units，fit）。
