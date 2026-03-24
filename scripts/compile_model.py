@@ -163,22 +163,42 @@ def _compile_single_layer(layer: torch.nn.Module, hidden_dim: int,
     return result.programs[0].instructions
 
 
-def _export_weights_fp16(model: torch.nn.Module, layer_prefix: str = "layers") -> bytes:
-    """导出所有层权重为拼接的 FP16 二进制。
+def _export_weights_fp16(
+    model: torch.nn.Module,
+    layer_prefix: str = "layers",
+) -> tuple[bytes, dict[str, list[int]]]:
+    """导出所有层权重为拼接的 FP16 二进制，同时追踪 gamma 偏移。
 
-    按层序号排列，层内按 state_dict 顺序。
+    按层序号排列，层内按 state_dict sorted key 顺序。
     仅包含 decoder 层权重（匹配 layer_prefix.N.* 的参数）。
 
     返回:
-        拼接的 FP16 权重字节流
+        (权重字节流, gamma_info) 其中 gamma_info 为:
+          {"gamma_offsets": [offset_bytes, ...]}
+        gamma_offsets 按 sorted key 顺序记录每层的 layernorm gamma DRAM 偏移。
+        对于 Qwen: 每层 2 个 (input_layernorm, post_attention_layernorm)。
+        对于 tiny: 每层 1 个 (norm)。
     """
     buf = bytearray()
     state = model.state_dict()
+
+    # 收集第 0 层的 gamma 偏移（所有层布局相同，仅记录第 0 层）
+    gamma_offsets: list[int] = []
+    # layernorm gamma 权重的 key 后缀
+    _GAMMA_SUFFIXES = ("layernorm.weight", "norm.weight")
+
     for name in sorted(state.keys()):
         if f"{layer_prefix}." in name:
+            current_offset = len(buf)
             tensor = state[name].detach().cpu().to(torch.float16).numpy()
             buf.extend(tensor.tobytes())
-    return bytes(buf)
+
+            # 检测是否为第 0 层的 gamma 权重
+            # 匹配模式: {layer_prefix}.0.xxx.layernorm.weight 或 .norm.weight
+            if f"{layer_prefix}.0." in name and name.endswith(_GAMMA_SUFFIXES):
+                gamma_offsets.append(current_offset)
+
+    return bytes(buf), {"gamma_offsets": gamma_offsets}
 
 
 def _export_embedding(model: torch.nn.Module) -> np.ndarray:
@@ -217,7 +237,8 @@ def _build_metadata(header: CompilerHeader, num_instructions: int,
 
 def _generate_new_param_table(projections: list[tuple[int, int]],
                               precision: int = 2,
-                              num_pllus: int = 8) -> bytes:
+                              num_pllus: int = 8,
+                              gamma_offsets: list[int] | None = None) -> bytes:
     """为新 lowering pipeline 生成 ParamTableLayout 格式的参数表。
 
     每个投影存储:
@@ -225,10 +246,16 @@ def _generate_new_param_table(projections: list[tuple[int, int]],
       - step_units[i]: 一个 K tile 的 DMA 单位数
       - m_tile_stride[i]: M tile 间的 DRAM 步进 (×16B 单位)
 
+    gamma 偏移存储:
+      - gamma_offset[0]: input_layernorm gamma DRAM 偏移 (×16B 单位)
+      - gamma_offset[1]: post_attention_layernorm gamma DRAM 偏移 (×16B 单位)
+
     Args:
-        projections: [(K, M), ...] 投影列表 (M 为全局输出维度)
-        precision:   量化类型 (0=W4A4, 1=W4A8, 2=FP16)
-        num_pllus:   PLLU 数量 (用于计算 M-tiling)
+        projections:    [(K, M), ...] 投影列表 (M 为全局输出维度)
+        precision:      量化类型 (0=W4A4, 1=W4A8, 2=FP16)
+        num_pllus:      PLLU 数量 (用于计算 M-tiling)
+        gamma_offsets:  gamma 权重的 DRAM 字节偏移列表，按 sorted key 顺序。
+                        None 或空列表表示无 gamma。
 
     Returns:
         256 字节的参数表二进制数据
@@ -284,6 +311,16 @@ def _generate_new_param_table(projections: list[tuple[int, int]],
         st.pack_into("<H", table,
                       ParamTableLayout.M_TILE_STRIDE_BASE + i * 2,
                       m_stride & 0xFFFF)
+
+    # 写入 gamma DRAM 偏移 (×16B 单位)
+    if gamma_offsets:
+        for i, goff in enumerate(gamma_offsets):
+            if i >= 2:
+                break  # 最多 2 个 gamma slot
+            val = goff // 16
+            st.pack_into("<H", table,
+                          ParamTableLayout.GAMMA_OFFSET_BASE + i * 2,
+                          val & 0xFFFF)
 
     return bytes(table)
 
@@ -359,10 +396,12 @@ def compile_tiny(output_dir: Path, use_new_lowering: bool = False) -> None:
     print(f"[compile] 写出 {pllu_path} ({pllu_path.stat().st_size} bytes)")
 
     # 5. 导出权重
-    weights_bin = _export_weights_fp16(model)
+    weights_bin, gamma_info = _export_weights_fp16(model)
     weights_path = output_dir / "weights.bin"
     weights_path.write_bytes(weights_bin)
     print(f"[compile] 写出 {weights_path} ({len(weights_bin)} bytes)")
+    if gamma_info["gamma_offsets"]:
+        print(f"[compile] gamma 偏移: {gamma_info['gamma_offsets']}")
 
     # 6. 导出 embedding 表
     embed = _export_embedding(model)
@@ -383,8 +422,10 @@ def compile_tiny(output_dir: Path, use_new_lowering: bool = False) -> None:
         num_pllus = 8 if model.hidden_dim <= 128 else 64
         layer_params = _generate_new_param_table(
             projections, precision=header.quant_type,
-            num_pllus=num_pllus)
-        print(f"[compile] 新 lowering 参数表: {len(projections)} 个投影")
+            num_pllus=num_pllus,
+            gamma_offsets=gamma_info["gamma_offsets"])
+        print(f"[compile] 新 lowering 参数表: {len(projections)} 个投影, "
+              f"{len(gamma_info['gamma_offsets'])} 个 gamma")
     else:
         weight_size_per_layer = (
             len(weights_bin) // model.num_layers if model.num_layers > 0 else 0)
@@ -523,10 +564,12 @@ def compile_hf(model_id: str, output_dir: Path) -> None:
     print(f"[compile] 写出 {pllu_path} ({pllu_path.stat().st_size} bytes)")
 
     # 5. 导出层权重
-    weights_bin = _export_weights_fp16(hf_model, layer_prefix="model.layers")
+    weights_bin, gamma_info = _export_weights_fp16(hf_model, layer_prefix="model.layers")
     weights_path = output_dir / "weights.bin"
     weights_path.write_bytes(weights_bin)
     print(f"[compile] 写出 {weights_path} ({len(weights_bin)} bytes)")
+    if gamma_info["gamma_offsets"]:
+        print(f"[compile] gamma 偏移: {gamma_info['gamma_offsets']}")
 
     # 6. 导出 embedding 表
     embed = hf_model.model.embed_tokens.weight.detach().cpu().to(torch.float16).numpy()

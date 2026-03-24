@@ -148,6 +148,9 @@ class ParamTableLayout:
     K_REMAINDER_BASE = 0x60      # k_remainder[0..15], 32B
     STEP_UNITS_BASE = 0x80       # step_units[0..15], 32B
     M_TILE_STRIDE_BASE = 0xA0    # M-tile DRAM stride [0..15], 32B (×16B 单位)
+    GAMMA_OFFSET_BASE = 0xC0     # gamma DRAM offset, 4B (2 slots × 2B)
+    # slot 0: input_layernorm gamma offset (×16B 单位)
+    # slot 1: post_attention_layernorm gamma offset (×16B 单位)
     TOTAL_SIZE = 256
 
     @staticmethod
