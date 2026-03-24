@@ -1,0 +1,126 @@
+"""L1 SRAM 地址空间模型
+
+为编译器 lowering pipeline 提供 L1 布局计算：
+- 固定区域分配（LUT、层参数表、激活/输出缓冲）
+- K/M 维分块参数计算（受 L1 容量和 DMA 传输上限双重约束）
+"""
+import math
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class L1Region:
+    """L1 地址区域"""
+    name: str
+    start: int
+    size: int
+
+    @property
+    def end(self) -> int:
+        return self.start + self.size
+
+
+@dataclass(frozen=True)
+class KTileResult:
+    """K 维分块结果"""
+    k_tile: int          # 每块 K 大小（非最后块）
+    k_tiles: int         # 总块数
+    k_remainder: int     # 最后一块 K 大小
+    weight_bytes_per_tile: int  # 每块权重字节数
+
+
+@dataclass(frozen=True)
+class MTileResult:
+    """M 维分块结果"""
+    m_tile: int          # 固定 = 8 (MAC 阵列宽度)
+    m_tiles: int         # 总块数
+    m_remainder: int     # 最后一块 M 大小
+
+
+# 每 K 步的权重字节数 (8×8 MAC 阵列)
+_WEIGHT_BYTES_PER_K = {
+    0: 32,    # W4A4: 8×8×4bit = 32B
+    1: 32,    # W4A8: 同
+    2: 128,   # FP16: 8×8×16bit = 128B
+}
+
+MAC_WIDTH = 8  # MAC 阵列输出宽度
+
+
+class L1Layout:
+    """L1 SRAM 半区地址空间模型
+
+    默认布局 (32KB 半区):
+      0x0000-0x0FFF  输出缓冲        4096B
+      0x1000-0x1FFF  激活缓冲        4096B
+      0x2000-0x5FFF  权重缓冲        ≤16368B (DMA 约束)
+      0x7000-0x7DFF  LUT 表          3584B
+      0x7E00-0x7FFF  层参数表        512B
+    """
+
+    def __init__(
+        self,
+        total_half: int = 32 * 1024,
+        layer_param_size: int = 512,
+        lut_size: int = 3584,
+        output_size: int = 4096,
+        activation_size: int = 4096,
+        dma_max_bytes: int = 1023 * 16,
+    ):
+        self.total_half = total_half
+        self.layer_param_size = layer_param_size
+        self.lut_size = lut_size
+        self.output_size = output_size
+        self.activation_size = activation_size
+        self.dma_max_bytes = dma_max_bytes
+
+        # 权重预算 = min(剩余空间, DMA 上限)
+        reserved = layer_param_size + lut_size + output_size + activation_size
+        l1_available = total_half - reserved
+        self.weight_budget = min(l1_available, dma_max_bytes)
+
+        # 固定地址分配
+        self.output_start = 0x0000
+        self.activation_start = self.output_start + output_size
+        self.weight_start = self.activation_start + activation_size
+        self.lut_start = total_half - layer_param_size - lut_size
+        self.layer_param_start = total_half - layer_param_size
+
+    def all_regions(self) -> list[L1Region]:
+        """返回所有 L1 区域（按地址排序）"""
+        return sorted([
+            L1Region("output", self.output_start, self.output_size),
+            L1Region("activation", self.activation_start, self.activation_size),
+            L1Region("weight", self.weight_start, self.weight_budget),
+            L1Region("lut", self.lut_start, self.lut_size),
+            L1Region("layer_param", self.layer_param_start, self.layer_param_size),
+        ], key=lambda r: r.start)
+
+    def k_tile_max(self, precision: int) -> int:
+        """给定精度模式，返回最大 K_tile"""
+        wbpk = _WEIGHT_BYTES_PER_K[precision]
+        return self.weight_budget // wbpk
+
+    def compute_k_tiling(self, k: int, precision: int) -> KTileResult:
+        """计算 K 维分块参数"""
+        ktm = self.k_tile_max(precision)
+        wbpk = _WEIGHT_BYTES_PER_K[precision]
+        k_tile = min(k, ktm)
+        k_tiles = math.ceil(k / k_tile)
+        k_remainder = k - k_tile * (k_tiles - 1)
+        return KTileResult(
+            k_tile=k_tile,
+            k_tiles=k_tiles,
+            k_remainder=k_remainder,
+            weight_bytes_per_tile=k_tile * wbpk,
+        )
+
+    def compute_m_tiling(self, m: int) -> MTileResult:
+        """计算 M 维分块参数"""
+        m_tiles = math.ceil(m / MAC_WIDTH)
+        m_remainder = m - MAC_WIDTH * (m_tiles - 1)
+        return MTileResult(
+            m_tile=MAC_WIDTH,
+            m_tiles=m_tiles,
+            m_remainder=m_remainder,
+        )

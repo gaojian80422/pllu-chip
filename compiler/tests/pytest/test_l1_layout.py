@@ -1,0 +1,100 @@
+"""L1 地址空间模型单元测试"""
+import pytest
+from pllu_compiler.core.l1_layout import L1Layout
+
+
+class TestL1Layout:
+    """L1Layout 基本属性"""
+
+    def test_default_total_half(self):
+        layout = L1Layout()
+        assert layout.total_half == 32 * 1024
+
+    def test_weight_budget_bounded_by_dma(self):
+        """权重预算不超过 DMA 单次传输上限"""
+        layout = L1Layout()
+        assert layout.weight_budget <= layout.dma_max_bytes
+
+    def test_weight_budget_bounded_by_l1(self):
+        """权重预算不超过 L1 可用空间"""
+        layout = L1Layout()
+        l1_available = (layout.total_half - layout.layer_param_size
+                        - layout.lut_size - layout.activation_size
+                        - layout.output_size)
+        assert layout.weight_budget <= l1_available
+
+    def test_regions_no_overlap(self):
+        """所有区域地址不重叠"""
+        layout = L1Layout()
+        regions = layout.all_regions()
+        for i, a in enumerate(regions):
+            for b in regions[i + 1:]:
+                assert a.end <= b.start or b.end <= a.start, \
+                    f"区域重叠: {a.name}[{a.start:#x}-{a.end:#x}] vs {b.name}[{b.start:#x}-{b.end:#x}]"
+
+    def test_regions_within_half(self):
+        """所有区域在半区范围内"""
+        layout = L1Layout()
+        for r in layout.all_regions():
+            assert r.end <= layout.total_half, f"{r.name} 越界: {r.end:#x} > {layout.total_half:#x}"
+
+    def test_custom_l1_size(self):
+        """未来芯片 128KB L1，同时放开 DMA 上限"""
+        layout = L1Layout(total_half=64 * 1024, dma_max_bytes=64 * 1024)
+        assert layout.weight_budget > L1Layout().weight_budget
+
+
+class TestKTileMax:
+    """K_tile_max 计算"""
+
+    @pytest.mark.parametrize("precision,expected", [
+        (0, 511),   # W4A4: min(20480, 16368) / 32
+        (1, 511),   # W4A8: 同
+        (2, 127),   # FP16: min(20480, 16368) / 128
+    ])
+    def test_k_tile_max(self, precision, expected):
+        layout = L1Layout()
+        assert layout.k_tile_max(precision) == expected
+
+    def test_k_tile_max_larger_l1(self):
+        """更大 L1 时 K_tile_max 仍受 DMA 限制"""
+        layout = L1Layout(total_half=64 * 1024)
+        # DMA 上限不变，K_tile_max 不会超过 DMA 约束
+        assert layout.k_tile_max(0) == 511  # 仍受 DMA 限制
+
+
+class TestTileCalc:
+    """分块计算"""
+
+    @pytest.mark.parametrize("k,precision,expected_tiles", [
+        (64, 0, 1),      # 小 K，不分块
+        (511, 0, 1),     # 恰好等于 K_tile_max
+        (512, 0, 2),     # 刚超过 K_tile_max
+        (896, 0, 2),     # Qwen 0.5B
+        (4096, 0, 9),    # Llama 7B 规模
+        (127, 2, 1),     # FP16 恰好
+        (128, 2, 2),     # FP16 刚超过
+    ])
+    def test_k_tiling(self, k, precision, expected_tiles):
+        layout = L1Layout()
+        result = layout.compute_k_tiling(k, precision)
+        assert result.k_tiles == expected_tiles
+        assert result.k_tile * (result.k_tiles - 1) + result.k_remainder == k
+        assert result.k_remainder > 0
+        assert result.k_remainder <= result.k_tile
+
+    @pytest.mark.parametrize("m,expected_tiles", [
+        (1, 1), (8, 1), (9, 2), (14, 2), (64, 8), (128, 16),
+    ])
+    def test_m_tiling(self, m, expected_tiles):
+        layout = L1Layout()
+        result = layout.compute_m_tiling(m)
+        assert result.m_tiles == expected_tiles
+        assert result.m_tile * (result.m_tiles - 1) + result.m_remainder == m
+
+    def test_weight_bytes_per_tile(self):
+        """分块后权重大小在 DMA 上限内"""
+        layout = L1Layout()
+        for precision in [0, 1, 2]:
+            result = layout.compute_k_tiling(4096, precision)
+            assert result.weight_bytes_per_tile <= layout.dma_max_bytes
