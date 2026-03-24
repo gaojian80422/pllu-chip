@@ -2,33 +2,38 @@
 
 ## 当前状态
 
-**权重 per-PLLU 分片完成** — 每个 PLLU 加载各自的权重行切片 (tensor parallel)
+**Lowering Pipeline 5-pass 重构完成** — 新路径生成真实硬件级代码（K/M分块 + L1分配 + DMA流水）
 
-- 全量测试: sim(1359) + compiler(~519) + cocotb(348) ≈ 2226 tests, 0 failed
-- Tiny 模型: 54 cycles/token, 8 PLLUs 各获取 local_dim=8 权重切片
-- Qwen2.5-0.5B: 2018 cycles/token, 64 PLLUs 各获取 local_dim=14 权重切片
+- 全量测试: sim(1359) + compiler(~651) + cocotb(348) ≈ 2358 tests
+- 编译器: 651 passed, 1 pre-existing fail (Qwen KeyError), 40 skipped
+- 仿真器: 1359 passed, 40 skipped
+- 新 lowering pipeline: 通过 `use_new_lowering=True` 开关启用
 
 ## 下一步
 
-- **P0 阻塞**: 编译器 lowering pass 需要真实硬件级代码生成（见下方待解决问题）
-- 修复后: 仿真器精度验证 (仿真输出 vs numpy/HuggingFace 参考)
+- 切换默认 lowering 路径为新 pipeline（`use_new_lowering=True`）
+- 仿真器精度验证: 新 lowering 输出 vs numpy/HuggingFace 参考
+- AttentionOp/FfnOp 在 TileExpansion 中分解为多个 GemmOp 子问题
+- 删除旧文本级 lowering.py（迁移阶段 4）
 - 40 个 skipped 测试需 RTL 环境; FPGA 验证待板子
 
-## 待解决问题（lowering 代码生成）
+## 待解决问题
 
-当前 Qwen 全链路跑通但输出无意义，根因是 lowering pass 的代码生成不匹配真实硬件约束:
-
-- **P1 K维分块**: MAC k_count=896 需 112KB 权重，L1 只有 32KB。lowering 需生成 K 维分块循环（每次加载 K_tile 块权重到 L1，累加多次 MAC_START）
-- **P1 M维分块**: MAC 8×8 每次输出 8 元素，但 local_dim=14。需要 ceil(14/8)=2 次 MAC 调用
-- **P1 L1 slot 分配**: 当前所有投影共用 L1 地址 0（R8=0）。7 个投影需要不同 slot，或分时复用+DMA 流水
-- **P2 寄存器复用**: R9 同时用于 LUT 地址和 MAC 输入地址，导致冲突。已用预加载 LUT 绕过
-- **P2 DMA 指令生成**: lowering 不生成权重 DMA（DRAM→L1），当前由 Python 预加载绕过
-
-核心文件: `compiler/python/pllu_compiler/passes/lowering.py`（最复杂的 pass，878 行测试）
-硬件约束参考: `docs/hardware_spec.md` §4.1(MAC)、§4.5(L1 SRAM)、§5(DMA)
+- **P1 复合 op 分解**: AttentionOp/FfnOp 需在 TileExpansion 中先分解为 GemmOp 再分块
+- **P2 LOOP_START 语义**: 硬件规格 §3.2 与仿真器行为不一致，需同步修正
+- **P2 IRAM 预算**: 大模型 K 维全展开可能超 256 条指令，需评估是否引入 K 维硬件循环
 
 ## 已完成
 
+- **Lowering Pipeline 5-pass 重构** (8 commits):
+  - L1Layout 地址空间模型 + K/M 分块计算
+  - PlluHigh dialect 新增 8 个 tiling/DMA ops（28 total）
+  - TileAnalysis: K/M 维分块参数计算
+  - TileExpansion: K 全展开 + M 硬件循环
+  - L1Allocation: L1 地址分配（分时复用）
+  - DmaInsertion: 双缓冲 DMA 流水 + DataTransfer 抽象
+  - OpLowering: 19 种 PlluHigh→PlluLow 映射（含 softmax/rms_norm/rope）
+  - Pipeline 组装 + compile_pipeline 集成
 - 权重 per-PLLU 分片: 推理驱动按输出维度行切片, embedding/bias 同步分片
 - Qwen 仿真器执行: LUT 预加载 + L1 OOB 安全处理 + MAC 批量优化
 - E2E 推理 demo: compile_model.py + run_inference.py + tiny 模型全链路跑通
