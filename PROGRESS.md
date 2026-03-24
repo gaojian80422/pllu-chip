@@ -2,21 +2,23 @@
 
 ## 当前状态
 
-**Qwen 0.5B E2E 推理: Task 1-2 完成，attention 路径重新设计完成，待写实现计划**
+**Qwen 0.5B E2E 推理: Chunk 1 完成 (符号维度 + 动态循环)，Chunk 2 进行中**
 
-- 全量测试: 2070 tests, 0 failed
-- 通用 attention 设计: `docs/superpowers/specs/2026-03-24-generic-attention-compilation-design.md`
-- 旧设计/计划（Task 3-5 部分作废，attention 专用 Op 已删除）
+- 全量测试: 2091 tests, 0 failed
+- 通用 attention 设计 v3: `docs/superpowers/specs/2026-03-24-generic-attention-compilation-design.md`
+- 实现计划: `docs/superpowers/plans/2026-03-24-generic-attention-impl.md`
 
 ## 下一步
 
-**基于通用设计写新实现计划，覆盖:**
+**Chunk 2 剩余: 组件化 trace + layer IR 拼装**
 
-1. GemmOp m_symbolic/k_symbolic + SoftmaxOp length_symbolic
-2. tile_expansion 动态循环（BRANCH_IF）
-3. torch-mlir SDPA 处理 + frontend 展开
-4. FFN 完整化（RMSNorm gamma + SwiGLU）
-5. Tokenizer + CLI + Qwen E2E
+- 创建 layer IR builder：把 torch-mlir trace 出的各组件 IR（Linear/norm）和 frontend 直接生成的 attention 控制流 IR 拼装为完整层
+- torch-mlir importer 重构：从"整层一次性 trace"改为"分组件 trace"
+- SDPA 无法保留（探测确认），attention 控制流由 frontend 根据 model config 直接生成
+
+**Chunk 3: FFN 完整化 + Tokenizer + E2E**
+
+- RMSNorm gamma、SwiGLU、tokenizer、KV cache L2 管理、Qwen E2E
 
 ## 待解决问题
 
@@ -24,7 +26,10 @@
 
 ## 已完成
 
-- **Task 1: 分布式 matmul** — L2Layout, InputLoadOp, DMA(L2→L1), L2 输入广播 (7 commits)
+- **Chunk 1: 符号维度 + 动态循环** — GemmOp m/k_symbolic, SoftmaxOp length_symbolic, tile_expansion + op_lowering BRANCH_IF (6 tasks, 21 新测试)
+- **Chunk 2 部分: Qwen 投影 + SDPA 探测** — 7 投影配置, SDPA 无法保留确认
+- **架构重构** — 删除 3 个 attention 专用 Op, CLAUDE.md 编译器架构约束升级
+- **Task 1: 分布式 matmul** — L2Layout, InputLoadOp, DMA(L2→L1), L2 输入广播
 - **Task 2: Per-PLLU M-tiling** — num_pllus 驱动 n/num_pllus, M-tile DMA store + L2 readback
 - **Qwen E2E 设计 + 计划**
 - **精度验证通过**: cos_sim > 0.99 (8 PLLUs × 5 tokens, 2 层)
