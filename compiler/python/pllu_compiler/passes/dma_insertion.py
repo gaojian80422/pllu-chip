@@ -1,20 +1,29 @@
-"""Pass 4: DmaInsertion — 在 tiled_gemm 前插入 DMA ops，安排双缓冲流水
+"""Pass 4: DmaInsertion — 按 K 结构（prologue/loop/epilogue）插入 DMA ops
 
-输入: 带 l1.* 地址的 PlluHigh Module
+输入: 带 TiledGemmOp、TileLoopOp/TileLoopEndOp 的 PlluHigh Module
 输出: 插入 DMA/swap_buffer ops 后的 PlluHigh Module
 
-流水模型:
-  冷启动: dma_load → dma_wait → mac[0]
-  流水:   dma_prefetch[i+1] + mac[i] → dma_wait → swap → mac[i+1]
+K 结构 DMA 策略:
+  prologue (is_first_k=1):
+    前插 DmaLoadWeightOp + DmaWaitHighOp
+
+  loop body (TileLoopOp(dim="k") 体内, is_first_k=0, is_last_k=0):
+    前插 DmaPrefetchHighOp
+    后插 DmaWaitHighOp + SwapBufferHighOp
+
+  epilogue (is_last_k=1, K_tiles>=2):
+    前插 DmaPrefetchHighOp + DmaWaitHighOp + SwapBufferHighOp
+
+  单块 (is_first_k=1 且 is_last_k=1, K_tiles=1):
+    前插 DmaLoadWeightOp + DmaWaitHighOp（同 prologue）
 """
 from mlir.ir import Module, InsertionPoint, IntegerAttr, Location
 
 from pllu.dialects.pllu_high import (
-    TiledGemmOp, SwapBufferHighOp,
+    TiledGemmOp, TileLoopOp, TileLoopEndOp, SwapBufferHighOp,
     DmaLoadWeightOp, DmaPrefetchHighOp, DmaWaitHighOp,
 )
 from pllu_compiler.core.l1_layout import L1Layout, _WEIGHT_BYTES_PER_K
-from pllu_compiler.core.data_transfer import DramToL1Transfer
 
 
 def _get_l1_attr(op, name: str) -> int:
@@ -36,88 +45,111 @@ def _walk_ops(module: Module):
 
 
 def dma_insertion_pass(module: Module, layout: L1Layout | None = None) -> Module:
-    """遍历 module，在连续 TiledGemmOp 序列前插入 DMA 流水
+    """遍历 module，按 K 结构（prologue/loop/epilogue）插入 DMA ops
 
-    分组逻辑:
-    - 连续的 TiledGemmOp 形成一组（一个"投影"的 K 块序列）
-    - 每组起始于 is_first_k=1，结束于 is_last_k=1
-    - 每组独立生成冷启动 + 流水
+    状态机:
+    - in_k_loop: 当前位于 TileLoopOp(dim="k") 和 TileLoopEndOp(dim="k") 之间
+
+    规则:
+    - is_first_k=1 且 is_last_k=1 (K_tiles=1): 前插 dma_load + dma_wait
+    - is_first_k=1 且 is_last_k=0 (prologue):   前插 dma_load + dma_wait
+    - in_k_loop (loop body):                     前插 dma_prefetch，后插 dma_wait + swap
+    - is_last_k=1 且 不是 in_k_loop (epilogue):  前插 dma_prefetch + dma_wait + swap
     """
     if layout is None:
         layout = L1Layout()
 
-    transfer = DramToL1Transfer()
+    weight_addr = layout.weight_start
+    base_sel = 0  # WEIGHT base selector
 
-    # 收集连续的 TiledGemmOp 分组（同一投影的 K 块序列）
+    # 收集 ops 为列表，以便查找 next_op
     ops = list(_walk_ops(module))
-    groups: list[list] = []
-    current_group: list = []
 
-    for op in ops:
-        if TiledGemmOp.isa(op):
-            current_group.append(op)
-            if TiledGemmOp.is_last_k(op) == 1:
-                groups.append(current_group)
-                current_group = []
-        else:
-            if current_group:
-                groups.append(current_group)
-                current_group = []
-    # 收尾：处理未以 is_last_k=1 结束的分组（容错）
-    if current_group:
-        groups.append(current_group)
-
-    # 为每组插入 DMA 流水（在 module context 内构造新 op）
+    # 遍历插入 DMA ops（在 module context 内构造新 op）
     with module.context, Location.unknown():
-        for group in groups:
-            if not group:
+        in_k_loop = False
+
+        for i, op in enumerate(ops):
+            # 跟踪 K 循环状态
+            if TileLoopOp.isa(op) and TileLoopOp.dim(op) == "k":
+                in_k_loop = True
+                continue
+            if TileLoopEndOp.isa(op) and TileLoopEndOp.dim(op) == "k":
+                in_k_loop = False
                 continue
 
-            first_op = group[0]
-            weight_addr = layout.weight_start
-            base_sel = 0  # WEIGHT base selector
+            if not TiledGemmOp.isa(op):
+                continue
 
-            if len(group) == 1:
-                # 单块: 同步 DMA — dma_load_weight → dma_wait → tiled_gemm
-                precision = TiledGemmOp.precision(first_op)
-                k_size = TiledGemmOp.k_size(first_op)
-                wbpk = _WEIGHT_BYTES_PER_K[precision]
-                size = k_size * wbpk
-                k_offset = TiledGemmOp.k_offset(first_op)
-                src_offset = k_offset * wbpk
-                ip = InsertionPoint(first_op)
-                transfer.emit_load(ip, src_offset, weight_addr, size, base_sel)
-                transfer.emit_wait(ip)
-            else:
-                # 多块: 冷启动 + 双缓冲流水
-                precision = TiledGemmOp.precision(first_op)
-                wbpk = _WEIGHT_BYTES_PER_K[precision]
+            is_first_k = TiledGemmOp.is_first_k(op)
+            is_last_k = TiledGemmOp.is_last_k(op)
+            k_size = TiledGemmOp.k_size(op)
+            precision = TiledGemmOp.precision(op)
+            wbpk = _WEIGHT_BYTES_PER_K[precision]
+            size = k_size * wbpk
+            # src_offset = proj_idx（OpLowering 通过参数表转换为实际地址）
+            src_offset = TiledGemmOp.proj_idx(op)
 
-                # 冷启动: 同步加载第一块
-                k_size_0 = TiledGemmOp.k_size(first_op)
-                src_0 = TiledGemmOp.k_offset(first_op) * wbpk
-                ip = InsertionPoint(first_op)
-                transfer.emit_load(ip, src_0, weight_addr, k_size_0 * wbpk, base_sel)
-                transfer.emit_wait(ip)
+            if in_k_loop:
+                # loop body: 前插 prefetch，后插 wait + swap
+                ip_before = InsertionPoint(op)
+                with ip_before:
+                    DmaPrefetchHighOp.build(
+                        src_offset=src_offset, dst_addr=weight_addr,
+                        size=size, base_sel=base_sel,
+                    )
 
-                # 流水: 为 i=0..n-2，在 mac[i] 之前发起 prefetch[i+1]
-                #        在 mac[i+1] 之前插入 dma_wait + swap_buffer
-                for i in range(1, len(group)):
-                    cur_op = group[i - 1]  # mac[i-1]（预取发起点之后）
-                    next_op = group[i]      # mac[i]（等待+swap 插入点）
+                # 找 next_op 以便插入在 gemm 之后
+                # 找 ops 列表中 op 之后的第一个非 TileLoopOp/TileLoopEndOp op
+                next_real_op = None
+                for j in range(i + 1, len(ops)):
+                    candidate = ops[j]
+                    # 跳过循环标记，找到真正的下一个 op
+                    next_real_op = candidate
+                    break
 
-                    k_size_next = TiledGemmOp.k_size(next_op)
-                    src_next = TiledGemmOp.k_offset(next_op) * wbpk
-
-                    # 在当前块 MAC 开始前发起下一块的异步预取
-                    ip_cur = InsertionPoint(cur_op)
-                    transfer.emit_prefetch(ip_cur, src_next, weight_addr,
-                                           k_size_next * wbpk, base_sel)
-
-                    # 在下一块 MAC 开始前等待预取完成并交换缓冲区
-                    ip_next = InsertionPoint(next_op)
-                    transfer.emit_wait(ip_next)
-                    with ip_next:
+                if next_real_op is not None:
+                    ip_after = InsertionPoint(next_real_op)
+                    with ip_after:
+                        DmaWaitHighOp.build()
                         SwapBufferHighOp.build()
+                else:
+                    # gemm 是最后一个 op，插到 module body 末尾之前
+                    # 使用 block 中实际的下一个兄弟 op
+                    op_result = op
+                    block = op_result.parent
+                    # 找到 block 中 op 之后的操作（包括 TileLoopEndOp）
+                    block_ops = list(block.operations)
+                    op_pos = block_ops.index(op_result)
+                    if op_pos + 1 < len(block_ops):
+                        ip_after = InsertionPoint(block_ops[op_pos + 1])
+                    else:
+                        ip_after = InsertionPoint.at_block_terminator(block)
+                    with ip_after:
+                        DmaWaitHighOp.build()
+                        SwapBufferHighOp.build()
+
+            elif is_first_k == 1:
+                # prologue（含单块 K_tiles=1 时 is_last_k 也为 1）:
+                # 前插 dma_load + dma_wait
+                ip_before = InsertionPoint(op)
+                with ip_before:
+                    DmaLoadWeightOp.build(
+                        src_offset=src_offset, dst_addr=weight_addr,
+                        size=size, base_sel=base_sel,
+                    )
+                    DmaWaitHighOp.build()
+
+            elif is_last_k == 1:
+                # epilogue (K_tiles>=2, 非 loop body):
+                # 前插 dma_prefetch + dma_wait + swap
+                ip_before = InsertionPoint(op)
+                with ip_before:
+                    DmaPrefetchHighOp.build(
+                        src_offset=src_offset, dst_addr=weight_addr,
+                        size=size, base_sel=base_sel,
+                    )
+                    DmaWaitHighOp.build()
+                    SwapBufferHighOp.build()
 
     return module
