@@ -2,6 +2,12 @@
 
 输入: 带 tile.* attributes 的 PlluHigh Module (来自 TileAnalysis)
 输出: 展开后的 PlluHigh Module (含 tile_loop + tiled_gemm + store_tile_result)
+
+K 维策略（不再全展开）:
+  - K_tiles=1: 单 TiledGemmOp (is_first_k=1, is_last_k=1)
+  - K_tiles=2: prologue + epilogue（两个 TiledGemmOp，无硬件循环）
+  - K_tiles≥3: prologue + TileLoopOp(dim="k", count=K_tiles-2)
+               + 循环体 TiledGemmOp + TileLoopEndOp + epilogue
 """
 from mlir.ir import Module, InsertionPoint, IntegerAttr, Location
 
@@ -28,16 +34,16 @@ def _walk_ops(module):
             yield op
 
 
-def _expand_gemm(op, ip: InsertionPoint):
-    """将带 tile attrs 的 GemmOp 展开为 tile_loop/tile_loop_end 配对 + tiled_gemm
+def _expand_gemm(op, ip: InsertionPoint, proj_counter: list):
+    """展开 GemmOp 为 prologue + hw_loop + epilogue 结构
 
-    循环结构使用配对标记:
-      TileLoopOp(dim="m") → body → TileLoopEndOp(dim="m")
-      TileLoopOp(dim="k") → body → TileLoopEndOp(dim="k")
+    proj_counter: [int] 单元素列表，跟踪投影编号（跨 GemmOp 递增）
 
-    K 维全展开（每个 K 块有不同的 is_first_k/is_last_k/DMA 策略）。
-    M 维用 TileLoopOp/TileLoopEndOp 配对 + 单个模板 TiledGemmOp
-    （M 循环体内 ops 相同，仅 m_offset 不同，由寄存器运算处理）。
+    K 维策略:
+      K_tiles=1: 单 TiledGemmOp (is_first_k=1, is_last_k=1)
+      K_tiles=2: prologue(first_k=1) + epilogue(last_k=1)，无循环
+      K_tiles≥3: prologue + TileLoopOp(count=K_tiles-2) + 循环体 + TileLoopEndOp + epilogue
+    M 维策略: TileLoopOp/TileLoopEndOp 包裹（不变）
     """
     k_tile = _get_tile_attr(op, "k_tile")
     k_tiles = _get_tile_attr(op, "k_tiles")
@@ -46,43 +52,75 @@ def _expand_gemm(op, ip: InsertionPoint):
     m_tiles = _get_tile_attr(op, "m_tiles")
     m_remainder = _get_tile_attr(op, "m_remainder")
     precision = GemmOp.precision(op)
-
-    if m_tiles == 1 and k_tiles == 1:
-        # 无需循环，直接生成单个 TiledGemmOp
-        with ip:
-            TiledGemmOp.build(
-                m_offset=0, k_offset=0,
-                m_size=m_remainder, k_size=k_remainder,
-                precision=precision, is_first_k=1, is_last_k=1,
-            )
-        return
+    proj_idx = proj_counter[0]
+    proj_counter[0] += 1
 
     # M 外层循环（硬件循环，体内用寄存器运算 m_offset）
     if m_tiles > 1:
         with ip:
             TileLoopOp.build(dim="m", count=m_tiles, tile_size=m_tile, remainder=m_remainder)
 
-    # K 维展开（标记循环范围，体内每块独立 TiledGemmOp，各有不同 is_first_k/is_last_k）
-    if k_tiles > 1:
-        with ip:
-            TileLoopOp.build(dim="k", count=k_tiles, tile_size=k_tile, remainder=k_remainder)
+    # m_size 模板值：M 循环内用 m_tile，单块用 m_remainder
+    m_size_tpl = m_remainder if m_tiles == 1 else m_tile
 
-    for k_idx in range(k_tiles):
-        cur_k = k_remainder if k_idx == k_tiles - 1 else k_tile
+    if k_tiles == 1:
+        # 单块：prologue == epilogue，is_first_k=1 且 is_last_k=1
         with ip:
             TiledGemmOp.build(
-                m_offset=0,  # M 循环内由寄存器运算
-                k_offset=k_idx * k_tile,
-                m_size=m_tile,  # 模板值
-                k_size=cur_k,
+                m_offset=0, k_offset=0,
+                m_size=m_size_tpl, k_size=k_remainder,
                 precision=precision,
-                is_first_k=1 if k_idx == 0 else 0,
-                is_last_k=1 if k_idx == k_tiles - 1 else 0,
+                is_first_k=1, is_last_k=1,
+                proj_idx=proj_idx,
             )
 
-    if k_tiles > 1:
+    elif k_tiles == 2:
+        # 两块：prologue + epilogue，无硬件循环
         with ip:
+            TiledGemmOp.build(
+                m_offset=0, k_offset=0,
+                m_size=m_size_tpl, k_size=k_tile,
+                precision=precision,
+                is_first_k=1, is_last_k=0,
+                proj_idx=proj_idx,
+            )
+            TiledGemmOp.build(
+                m_offset=0, k_offset=k_tile,
+                m_size=m_size_tpl, k_size=k_remainder,
+                precision=precision,
+                is_first_k=0, is_last_k=1,
+                proj_idx=proj_idx,
+            )
+
+    else:
+        # K_tiles≥3：prologue + loop(K_tiles-2) + epilogue
+        with ip:
+            # Prologue
+            TiledGemmOp.build(
+                m_offset=0, k_offset=0,
+                m_size=m_size_tpl, k_size=k_tile,
+                precision=precision,
+                is_first_k=1, is_last_k=0,
+                proj_idx=proj_idx,
+            )
+            # K 硬件循环（体内 k_offset=0，由寄存器运算处理实际偏移）
+            TileLoopOp.build(dim="k", count=k_tiles - 2, tile_size=k_tile, remainder=k_remainder)
+            TiledGemmOp.build(
+                m_offset=0, k_offset=0,
+                m_size=m_size_tpl, k_size=k_tile,
+                precision=precision,
+                is_first_k=0, is_last_k=0,
+                proj_idx=proj_idx,
+            )
             TileLoopEndOp.build(dim="k")
+            # Epilogue
+            TiledGemmOp.build(
+                m_offset=0, k_offset=0,
+                m_size=m_size_tpl, k_size=k_remainder,
+                precision=precision,
+                is_first_k=0, is_last_k=1,
+                proj_idx=proj_idx,
+            )
 
     # M 块写回 + M 循环结束
     if m_tiles > 1:
@@ -92,18 +130,21 @@ def _expand_gemm(op, ip: InsertionPoint):
 
 
 def tile_expansion_pass(module: Module) -> Module:
-    """遍历 module，展开带 tile attrs 的 GemmOp"""
+    """遍历 module，展开带 tile attrs 的 GemmOp 为 prologue/loop/epilogue 结构"""
     # 收集需要展开的 ops（不能在遍历中修改）
     ops_to_expand = []
     for op in _walk_ops(module):
         if GemmOp.isa(op) and "tile.k_tiles" in op.attributes:
             ops_to_expand.append(op)
 
+    # 单计数器跨 GemmOp 递增 proj_idx
+    proj_counter = [0]
+
     # 逐个展开（在 module 的 context 内构造新 op）
     with module.context, Location.unknown():
         for op in ops_to_expand:
             ip = InsertionPoint(op)
-            _expand_gemm(op, ip)
+            _expand_gemm(op, ip, proj_counter)
             op.erase()
 
     return module
