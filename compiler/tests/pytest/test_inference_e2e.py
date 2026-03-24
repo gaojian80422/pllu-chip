@@ -87,5 +87,5 @@ class TestQwenCompileE2E:
             )
             assert result.returncode == 0, f"编译失败: {result.stderr}"
             meta = json.loads((Path(tmp) / "metadata.json").read_text())
-            assert meta["hidden_size"] == 896
+            assert meta["hidden_dim"] == 896
             assert meta["num_layers"] == 24
