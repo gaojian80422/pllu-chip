@@ -439,3 +439,73 @@ class TestNonGemmPassthrough:
         assert len(ops) == 2
         assert ElementwiseOp.isa(ops[0])
         assert SwapBufferHighOp.isa(ops[1])
+
+
+# ============================================================
+# Per-PLLU M-tiling (num_pllus 驱动)
+# ============================================================
+
+class TestPerPlluMTiling:
+    """num_pllus > 0 时，M-tiling 基于 n / num_pllus"""
+
+    def test_tile_analysis_with_num_pllus(self):
+        """tile_analysis_pass(num_pllus=64) 使 n=896 → M-tiles=2 (14/8)"""
+        from pllu_compiler.passes.tile_analysis import tile_analysis_pass
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                GemmOp.build(m=1, k=896, n=896, precision=2)
+        result = tile_analysis_pass(mod, num_pllus=64)
+        ops = list(result.body.operations)
+        assert len(ops) == 1
+        op = ops[0]
+        # n_local = 896/64 = 14, m_tiles = ceil(14/8) = 2
+        m_tiles = IntegerAttr(op.attributes["tile.m_tiles"]).value
+        m_remainder = IntegerAttr(op.attributes["tile.m_remainder"]).value
+        assert m_tiles == 2, f"expected m_tiles=2, got {m_tiles}"
+        assert m_remainder == 6, f"expected m_remainder=6, got {m_remainder}"
+
+    def test_tile_analysis_no_num_pllus(self):
+        """不传 num_pllus 时，M-tiling 基于 GemmOp.m (向后兼容)"""
+        from pllu_compiler.passes.tile_analysis import tile_analysis_pass
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                GemmOp.build(m=1, k=896, n=896, precision=2)
+        result = tile_analysis_pass(mod)
+        ops = list(result.body.operations)
+        m_tiles = IntegerAttr(ops[0].attributes["tile.m_tiles"]).value
+        assert m_tiles == 1, f"without num_pllus, m_tiles should be 1, got {m_tiles}"
+
+    def test_expansion_generates_m_loop_with_num_pllus(self):
+        """pipeline 中 num_pllus=64 产生 M-loop 包裹 K 结构"""
+        from pllu_compiler.passes.tile_analysis import tile_analysis_pass
+        from pllu_compiler.passes.tile_expansion import tile_expansion_pass
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                GemmOp.build(m=1, k=896, n=896, precision=2)
+        mod = tile_analysis_pass(mod, num_pllus=64)
+        mod = tile_expansion_pass(mod)
+        names = [str(op.name) for op in mod.body.operations]
+        # 应有 M-loop
+        assert TileLoopOp.OPERATION_NAME in names
+        m_loops = [op for op in mod.body.operations
+                   if TileLoopOp.isa(op) and TileLoopOp.dim(op) == "m"]
+        assert len(m_loops) == 1
+        assert TileLoopOp.count(m_loops[0]) == 2  # m_tiles=2
+
+    def test_small_n_no_m_loop(self):
+        """n_local <= 8 时不产生 M-loop"""
+        from pllu_compiler.passes.tile_analysis import tile_analysis_pass
+        from pllu_compiler.passes.tile_expansion import tile_expansion_pass
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                GemmOp.build(m=1, k=64, n=64, precision=2)  # n_local=64/8=8
+        mod = tile_analysis_pass(mod, num_pllus=8)
+        mod = tile_expansion_pass(mod)
+        names = [str(op.name) for op in mod.body.operations]
+        m_loops = [op for op in mod.body.operations
+                   if TileLoopOp.isa(op) and TileLoopOp.dim(op) == "m"]
+        assert len(m_loops) == 0  # n_local=8, 1 M-tile, no loop

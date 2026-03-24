@@ -39,15 +39,27 @@ def _walk_ops(module):
             yield op
 
 
-def tile_analysis_pass(module: Module, layout: L1Layout | None = None) -> Module:
-    """遍历 module 中所有 ops，为 gemm 类 ops 附加分块信息"""
+def tile_analysis_pass(module: Module, layout: L1Layout | None = None,
+                       num_pllus: int = 0) -> Module:
+    """遍历 module 中所有 ops，为 gemm 类 ops 附加分块信息
+
+    Args:
+        num_pllus: 当 > 0 时，M-tiling 基于 n/num_pllus (per-PLLU 输出行数)
+                   而非 GemmOp.m (seq_len)。用于分布式 matmul。
+    """
     if layout is None:
         layout = L1Layout()
 
     with module.context:
         for op in _walk_ops(module):
             if GemmOp.isa(op):
-                _attach_tile_attrs(op, GemmOp.k(op), GemmOp.m(op), GemmOp.precision(op), layout)
-            # AttentionOp 和 FfnOp: TileExpansion 先分解为多个 GemmOp 再分块
+                k = GemmOp.k(op)
+                precision = GemmOp.precision(op)
+                if num_pllus > 0:
+                    # 分布式 matmul: M-tiling 基于 per-PLLU 输出行数
+                    n_local = GemmOp.n(op) // num_pllus
+                    _attach_tile_attrs(op, k, n_local, precision, layout)
+                else:
+                    _attach_tile_attrs(op, k, GemmOp.m(op), precision, layout)
 
     return module

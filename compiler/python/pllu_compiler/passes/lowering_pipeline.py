@@ -17,12 +17,14 @@ from pllu_compiler.passes.dma_insertion import dma_insertion_pass
 from pllu_compiler.passes.op_lowering import op_lowering_pass
 
 
-def run_lowering_pipeline(module: Module, layout: L1Layout | None = None) -> Module:
+def run_lowering_pipeline(module: Module, layout: L1Layout | None = None,
+                          num_pllus: int = 0) -> Module:
     """5 pass lowering 管线: PlluHigh → PlluLow
 
     Args:
         module: 包含 PlluHigh ops 的 MLIR Module
         layout: L1 地址空间布局，默认使用标准 32KB 半区布局
+        num_pllus: 当 > 0 时启用分布式 matmul M-tiling (n/num_pllus)
 
     Returns:
         转换后的 PlluLow Module（同一对象，原地修改）
@@ -30,7 +32,7 @@ def run_lowering_pipeline(module: Module, layout: L1Layout | None = None) -> Mod
     if layout is None:
         layout = L1Layout()
 
-    module = tile_analysis_pass(module, layout)
+    module = tile_analysis_pass(module, layout, num_pllus=num_pllus)
     module = tile_expansion_pass(module)
     module = l1_allocation_pass(module, layout)
     module = dma_insertion_pass(module, layout)
