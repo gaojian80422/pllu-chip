@@ -105,8 +105,8 @@ DMA_MAX_BYTES = 1023 × 16 = 16368B
   FP16:      8 × 8 × 16bit = 128B
 
 K_tile_max = min(L1_WEIGHT_BUDGET, DMA_MAX_BYTES) / weight_per_k_step:
-  W4A4/W4A8: min(21248, 16368) / 32 = 511
-  FP16:      min(21248, 16368) / 128 = 127
+  W4A4/W4A8: min(20480, 16368) / 32 = 511
+  FP16:      min(20480, 16368) / 128 = 127
 
 M_tile = 8 (MAC 阵列宽度，固定)
 ```
