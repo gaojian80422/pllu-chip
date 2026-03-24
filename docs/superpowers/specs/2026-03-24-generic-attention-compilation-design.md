@@ -26,9 +26,18 @@
 
 **入口 1: ONNX** — `Attention` / `RotaryEmbedding` 等 opset 23+ 高级算子天然带语义，frontend 直接展开为通用 PlluHigh ops。
 
-**入口 2: torch-mlir** — 修改 decomposition table，不分解 `scaled_dot_product_attention`（SDPA）。importer 遇到 SDPA 时根据 model config 自行展开。其余算子（matmul、softmax、elementwise 等）继续走现有 linalg pattern matching。
+**入口 2: torch-mlir (组件化 trace)** — 不把整层一次性送入 torch-mlir。而是分组件 trace，每个组件用最合适的工具：
 
-**Fallback**: 如果 torch-mlir 无法保留未分解的 SDPA op（因为 linalg lowering 不认识它），则改为：importer 检测已分解的 SDPA 子图（matmul + softmax + matmul 序列，形状匹配 model config），在 linalg_to_pllu_high 阶段根据 model config 重组为带符号维度的 PlluHigh ops。这仍然是 frontend 层的语义决策，不涉及后端。
+| 组件 | 工具 | 原因 |
+|------|------|------|
+| Linear 投影 (q/k/v/o/gate/up/down) | torch-mlir | 干净的 linalg.matmul → GemmOp |
+| RMSNorm | torch-mlir | 已有完整 pattern matching |
+| SiLU / 激活函数 | torch-mlir | 已有 matcher |
+| Attention 控制流 (KV cache 读写、Q@K^T、softmax、scores@V) | **frontend 直接生成** | torch-mlir 会碎片化 SDPA，无法保留语义 |
+
+Frontend 根据 model config（num_heads, head_dim, max_seq_len 等）将各组件的 PlluHigh IR 拼装为完整层 IR。Attention 控制流部分直接生成 GemmOp(m_symbolic/k_symbolic) + SoftmaxOp(length_symbolic) + 数据搬运 Op，零 pattern matching。
+
+**探测结论**: torch-mlir `export_and_import(output_type="linalg-on-tensors")` 无论是否传 decomposition_table，都自动将 SDPA 分解为 linalg 原语。SDPA 无法在 linalg 层级保留（详见 `devlog/findings/sdpa-probe-findings.md`）。
 
 两条路径的 model config 来源：
 - ONNX: 从模型 metadata 提取
@@ -96,7 +105,9 @@ lowering 中 `_lower_softmax` 检测 `length_symbolic`：非零时生成 CMP_R +
 
 ## Frontend 展开逻辑
 
-torch-mlir importer 遇到 SDPA op 时，根据 model config 生成以下 PlluHigh IR 序列。注意：数据搬运 Op（InputLoadOp、DmaStoreResultOp）由 frontend 在 attention 序列中显式插入，因为 attention 的数据流（L2 KV cache）不同于标准 GemmOp（DRAM 权重），dma_insertion pass 无法自动推导。这是 frontend 的合法职责。
+Frontend 采用**组件化 trace + 拼装**策略。各 Linear 投影和 norm 通过 torch-mlir 独立 trace 得到 GemmOp/RmsNormOp；attention 控制流（KV cache 读写、动态 matmul、softmax）由 frontend 根据 model config 直接生成 PlluHigh ops。最终将所有组件的 IR 按层结构拼装。
+
+注意：数据搬运 Op（InputLoadOp、DmaStoreResultOp）由 frontend 在 attention 序列中显式插入，因为 attention 的数据流（L2 KV cache）不同于标准 GemmOp（DRAM 权重），dma_insertion pass 无法自动推导。这是 frontend 的合法职责。
 
 ```
 # 1. Q/K/V 投影 (标准 GemmOp，dma_insertion 自动插入 DRAM→L1 权重 DMA)

@@ -254,6 +254,12 @@ MacArrayV2 从 V1 的单周期计算改为多周期流水线（LOAD_WEIGHT 8 cyc
 
 逐元素 Python 循环的 FP16 MAC（k=896×8 lane = 7168 次乘加）耗时 >5 分钟/token。改用 numpy.matmul 批量计算后 ~5 秒/token（100x 加速）。仿真器瓶颈是 Python 循环开销不是算法复杂度。对于大 K 值操作，优先用 numpy 向量化。
 
+## 工具局限性：换工具而非在错误层级绕过
+
+**事件**: torch-mlir 自动分解 SDPA 为 linalg 原语，无法保留。第一反应是"在 linalg 层拼回 attention 子图"——这正是之前否定过的反向拼凑。正确做法是不把 attention 送进 torch-mlir，而是分组件 trace：Linear/norm 走 torch-mlir（擅长），attention 控制流由 frontend 直接生成（model config 已有语义）。
+
+**原则**: 当工具 X 不支持功能 Y 时，不要在 X 的输出层绕过，而是退一步问：Y 必须经过 X 吗？通常答案是"不必须"。
+
 ## 新增抽象前先检查现有抽象
 
 **事件**: 头脑风暴 attention 编译路径时，先设计了两种新的 config 格式（projection_config / data_rules），随后发现现有 model config + frontend 已有信息完全够用，不需要任何新配置。
