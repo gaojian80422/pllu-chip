@@ -49,3 +49,28 @@ class L2Layout:
         """Per-PLLU output area offset within L2."""
         per_pllu = self.output_size // 64
         return self.output_base + pllu_id * per_pllu
+
+    def kv_cache_layout(self, num_kv_heads: int, head_dim: int,
+                        max_seq_len: int, num_layers: int) -> dict:
+        """计算 KV cache 结构化布局参数。
+
+        返回字节粒度和 ×16B 单位粒度的步长，供 DMA 地址计算使用。
+        断言总字节数不超过 kv_cache_size。
+        """
+        v_offset = max_seq_len * head_dim * 2        # FP16 bytes (K-cache 大小 = V-cache 大小)
+        head_stride = 2 * v_offset                   # K + V per head
+        layer_stride = num_kv_heads * head_stride    # 每层所有 KV heads
+        total_bytes = num_layers * layer_stride
+        assert total_bytes <= self.kv_cache_size, (
+            f"KV cache {total_bytes} 超出 L2 区域 {self.kv_cache_size}"
+        )
+        return {
+            "kv_cache_base": self.kv_cache_base,
+            "v_offset": v_offset,
+            "head_stride": head_stride,
+            "layer_stride": layer_stride,
+            "total_bytes": total_bytes,
+            "v_offset_units": v_offset // 16,
+            "head_stride_units": head_stride // 16,
+            "layer_stride_units": layer_stride // 16,
+        }

@@ -114,3 +114,14 @@ class TestParamTableLayout:
     def test_total_size(self):
         from pllu_compiler.core.l1_layout import ParamTableLayout
         assert ParamTableLayout.TOTAL_SIZE == 256
+
+    def test_param_table_kv_slots(self):
+        """ParamTableLayout KV cache slots 存在"""
+        from pllu_compiler.core.l1_layout import ParamTableLayout
+        assert hasattr(ParamTableLayout, 'KV_K_HEAD_OFFSET')
+        assert hasattr(ParamTableLayout, 'KV_V_HEAD_OFFSET')
+        assert hasattr(ParamTableLayout, 'KV_WRITE_SIZE')
+        # 不与 GAMMA 重叠
+        assert ParamTableLayout.KV_K_HEAD_OFFSET >= ParamTableLayout.GAMMA_OFFSET_BASE + 4
+        # 不超过 TOTAL_SIZE
+        assert ParamTableLayout.KV_WRITE_SIZE + 2 <= ParamTableLayout.TOTAL_SIZE

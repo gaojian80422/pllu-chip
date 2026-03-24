@@ -38,3 +38,17 @@ def test_pllu_output_offset():
     # 64 PLLUs 均分 output_size
     per_pllu = l2.output_size // 64
     assert off1 - off0 == per_pllu
+
+
+def test_kv_cache_layout_qwen():
+    """Qwen 0.5B KV cache layout"""
+    l2 = L2Layout()
+    kv = l2.kv_cache_layout(num_kv_heads=2, head_dim=64, max_seq_len=512, num_layers=24)
+    assert kv["v_offset"] == 512 * 64 * 2  # 65536
+    assert kv["head_stride"] == 2 * 65536   # 131072
+    assert kv["layer_stride"] == 2 * 131072  # 262144
+    assert kv["total_bytes"] == 24 * 262144  # 6291456
+    assert kv["total_bytes"] <= l2.kv_cache_size
+    # ×16B unit 版本
+    assert kv["layer_stride_units"] == 262144 // 16  # 16384
+    assert kv["head_stride_units"] == 131072 // 16   # 8192
