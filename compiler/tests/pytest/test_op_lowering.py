@@ -81,9 +81,9 @@ class TestInitialization:
         # 验证 init 序列: R4, R6, R8, R9
         ops = _ops_list(result)
         load_imms = [o for o in ops if LoadImmOp.isa(o)]
-        assert len(load_imms) >= 4  # R4, R6, R8, R9 (+ epilogue R12)
-        dsts = [LoadImmOp.dst(o) for o in load_imms[:4]]
-        assert dsts == [4, 6, 8, 9]
+        assert len(load_imms) >= 5  # R4, R6, R8, R9, R10 (+ epilogue R12)
+        dsts = [LoadImmOp.dst(o) for o in load_imms[:5]]
+        assert dsts == [4, 6, 8, 9, 10]
         # R8 = weight_addr
         assert LoadImmOp.imm(load_imms[2]) == 0x2000 >> 4
         # R9 = output_addr
@@ -733,3 +733,69 @@ class TestMixedOps:
         assert DmaReqOp.OPERATION_NAME in names
         assert DmaWaitOp.OPERATION_NAME in names
         assert SwapBufferOp.OPERATION_NAME in names
+
+
+# ============================================================
+# InputLoadOp lowering
+# ============================================================
+
+class TestInputLoadLowering:
+    """InputLoadOp → DMA_REQ with direction=2 (L2→L1)"""
+
+    def test_input_load_generates_dma_req(self):
+        """InputLoadOp → DMA_REQ + DMA_WAIT"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        from pllu.dialects.pllu_high import InputLoadOp
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                InputLoadOp.build(l2_offset=0, size=128)
+        result = op_lowering_pass(mod)
+        names = _names(result)
+        assert DmaReqOp.OPERATION_NAME in names
+        assert DmaWaitOp.OPERATION_NAME in names
+
+    def test_input_load_direction_l2_to_l1(self):
+        """DMA_REQ imm[13:12] = 2 (L2→L1)"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        from pllu.dialects.pllu_high import InputLoadOp
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                InputLoadOp.build(l2_offset=0, size=128)
+        result = op_lowering_pass(mod)
+        ops = _ops_list(result)
+        dma_ops = [o for o in ops if DmaReqOp.isa(o)]
+        assert len(dma_ops) >= 1
+        imm = DmaReqOp.imm(dma_ops[0])
+        direction = (imm >> 12) & 0x3
+        assert direction == 2, f"direction should be 2 (L2→L1), got {direction}"
+
+    def test_input_load_length_units(self):
+        """DMA length_units = size // 16"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        from pllu.dialects.pllu_high import InputLoadOp
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                InputLoadOp.build(l2_offset=0, size=256)
+        result = op_lowering_pass(mod)
+        ops = _ops_list(result)
+        dma_ops = [o for o in ops if DmaReqOp.isa(o)]
+        imm = DmaReqOp.imm(dma_ops[0])
+        length_units = imm & 0x3FF
+        assert length_units == 256 // 16
+
+    def test_input_load_registers(self):
+        """src=R10 (L2 input base), dst=R9 (L1 activation)"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        from pllu.dialects.pllu_high import InputLoadOp
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                InputLoadOp.build(l2_offset=0, size=128)
+        result = op_lowering_pass(mod)
+        ops = _ops_list(result)
+        dma_ops = [o for o in ops if DmaReqOp.isa(o)]
+        assert DmaReqOp.src1(dma_ops[0]) == 10  # src = R10 (L2)
+        assert DmaReqOp.src2(dma_ops[0]) == 9   # dst = R9 (L1)
