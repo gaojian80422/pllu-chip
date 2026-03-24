@@ -166,7 +166,7 @@ class TestTiledGemmPrologue:
         assert len(r8_loads) == 1
         assert LoadImmOp.imm(r8_loads[0]) == 0x2000 >> 4
         assert len(r9_loads) == 1
-        assert LoadImmOp.imm(r9_loads[0]) == 0x1000 >> 4
+        assert LoadImmOp.imm(r9_loads[0]) == 0x0000 >> 4  # R9 = output_buf (MAC 激活从 output 读)
 
     def test_first_k_no_mac_set_scale(self):
         """首块非末块: 无 mac_set_scale"""

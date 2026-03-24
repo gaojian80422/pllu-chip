@@ -226,12 +226,15 @@ def _lower_store_tile_result(op, ip):
 def _lower_elementwise(op, ip):
     """ElementwiseOp → vec_op
 
-    固定寄存器约定: R5=dst, R3=src1, R4=src2
+    寄存器约定: R5=dst=src1, R6=src2 (in-place 操作)
+    注: R3 被参数表基地址占用，不能用于 VEC_OP。
+         大部分 elementwise 是残差加法 (x + residual)，
+         src1 = 当前数据(R5), src2 = 残差(R6)。
     """
-    elem_op = hi.ElementwiseOp.op_name(op)  # getter 是 op_name 不是 op
+    elem_op = hi.ElementwiseOp.op_name(op)
     op_code = _ELEM_OP_CODE.get(elem_op, 0)
     with ip:
-        lo.VecOpOp.build(5, 3, 4, op_code)
+        lo.VecOpOp.build(5, 5, 6, op_code)
 
 
 def _lower_activation(op, ip):
@@ -432,9 +435,11 @@ def _emit_init_sequence(ip, first_gemm_op):
     """
     with ip:
         weight_addr = _get_l1(first_gemm_op, "weight_addr")
-        act_addr = _get_l1(first_gemm_op, "activation_addr")
+        output_addr = _get_l1(first_gemm_op, "output_addr")
         lo.LoadImmOp.build(8, weight_addr >> 4)  # R8 = 权重地址 (MAC + DMA 共用)
-        lo.LoadImmOp.build(9, act_addr >> 4)      # R9 = 激活地址
+        lo.LoadImmOp.build(9, output_addr >> 4)  # R9 = MAC 激活地址 = output_buf
+        # 注: MAC 激活从 output_buf 读取（和 VEC/RMSNorm 输出同一位置），
+        #      不再使用独立的 activation_buf，消除数据流断裂
 
 
 def op_lowering_pass(module: Module) -> Module:
