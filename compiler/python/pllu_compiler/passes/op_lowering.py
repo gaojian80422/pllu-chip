@@ -6,6 +6,14 @@
 此 pass 是纯机械翻译，所有分块/地址/DMA 决策已由前 4 个 pass 完成。
 每个 PlluHigh op 映射为一条或多条 PlluLow ops。
 
+寄存器约定 (K 硬件循环):
+  R3  = 参数表基地址 (0x3F00, 程序开头设定一次)
+  R4  = L1 权重目标地址 (prologue 设定)
+  R7  = DMA 源偏移 (从参数表加载, 循环内 add_r 递增)
+  R8  = MAC 权重 L1 地址
+  R9  = MAC 激活 L1 地址
+  R12 = DMA step / mac_set_scale 地址 (时间分离复用)
+
 参考: hardware_spec.md §4.5 (PlluHigh op 语义), §5.7b (PlluLow 指令编码)
 """
 import sys
@@ -13,6 +21,7 @@ from mlir.ir import Module, InsertionPoint, IntegerAttr, IntegerType, Location
 
 from pllu.dialects import pllu_high as hi
 from pllu.dialects import pllu_low as lo
+from pllu_compiler.core.l1_layout import ParamTableLayout
 
 
 def _i32_attr(val):
@@ -90,7 +99,12 @@ def _encode_reduce_imm(op_name: str, length: int) -> int:
 # ============================================================
 
 def _lower_tiled_gemm(op, ip):
-    """TiledGemmOp → mac_config + [mac_set_scale] + load_imm×2 + mac_start
+    """TiledGemmOp → 参数表读取 + MAC 配置 + MAC 启动
+
+    三种变体 (由 is_first_k / is_last_k 决定):
+    - prologue (is_first_k=1): load_l1 从参数表读 DRAM 偏移和 step，设 R8/R9
+    - loop body (is_first_k=0, is_last_k=0): 仅 MAC 累加
+    - epilogue (is_last_k=1): MAC dequant + mac_set_scale
 
     mac_config imm 编码:
       [1:0] = precision (0=W4A4, 1=W4A8, 2=FP16)
@@ -101,6 +115,7 @@ def _lower_tiled_gemm(op, ip):
     is_first_k = hi.TiledGemmOp.is_first_k(op)
     is_last_k = hi.TiledGemmOp.is_last_k(op)
     k_size = hi.TiledGemmOp.k_size(op)
+    proj_idx = hi.TiledGemmOp.proj_idx(op)
     weight_addr = _get_l1(op, "weight_addr")
     act_addr = _get_l1(op, "activation_addr")
 
@@ -111,12 +126,24 @@ def _lower_tiled_gemm(op, ip):
         mac_imm |= (1 << 4)   # dequant 输出
 
     with ip:
+        if is_first_k:
+            # Prologue: 从参数表读投影 DRAM 偏移和 step
+            weight_offset_slot = ParamTableLayout.slot_index(
+                ParamTableLayout.WEIGHT_OFFSET_BASE, proj_idx)
+            step_slot = ParamTableLayout.slot_index(
+                ParamTableLayout.STEP_UNITS_BASE, proj_idx)
+            lo.LoadL1Op.build(7, 3, weight_offset_slot)   # R7 = DRAM 偏移
+            lo.LoadL1Op.build(12, 3, step_slot)            # R12 = step
+            lo.LoadImmOp.build(8, weight_addr >> 4)        # R8 = MAC 权重地址
+            lo.LoadImmOp.build(9, act_addr >> 4)           # R9 = MAC 激活地址
+
         lo.MacConfigOp.build(mac_imm)
+
         if is_last_k:
-            # dequant 前设置 scale — R12 = scale 地址寄存器（编译器约定）
+            # Epilogue: dequant — R12 覆盖为 scale 地址
+            lo.LoadImmOp.build(12, 0)  # R12 = scale addr (覆盖 step)
             lo.MacSetScaleOp.build(12)
-        lo.LoadImmOp.build(8, weight_addr >> 4)
-        lo.LoadImmOp.build(9, act_addr >> 4)
+
         lo.MacStartOp.build(8, 9, k_size)
 
 
@@ -134,36 +161,36 @@ def _lower_tile_loop_end(op, ip):
 
 
 def _lower_dma_load_weight(op, ip):
-    """DmaLoadWeightOp → load_imm(src) + load_imm(dst) + dma_req
+    """DmaLoadWeightOp → dma_req (使用 R7 和 R4)
+
+    R7 已由 TiledGemmOp prologue 通过 load_l1 从参数表加载 DRAM 偏移。
+    R4 由 pass 初始化设定为 L1 权重目标地址。
 
     dma_req imm 编码: [9:0]=length_units, [11:10]=base_sel, [13:12]=direction
     """
-    src_offset = hi.DmaLoadWeightOp.src_offset(op)
-    dst_addr = hi.DmaLoadWeightOp.dst_addr(op)
     size = hi.DmaLoadWeightOp.size(op)
     base_sel = hi.DmaLoadWeightOp.base_sel(op)
-    length_units = size // 16  # DMA 长度单位为 16B
+    length_units = max(1, size // 16)  # DMA 长度单位为 16B
     direction = 0  # DRAM → L1
     dma_imm = (length_units & 0x3FF) | ((base_sel & 0x3) << 10) | ((direction & 0x3) << 12)
     with ip:
-        lo.LoadImmOp.build(3, src_offset >> 4)
-        lo.LoadImmOp.build(4, dst_addr >> 4)
-        lo.DmaReqOp.build(3, 4, dma_imm)
+        lo.DmaReqOp.build(7, 4, dma_imm)
 
 
 def _lower_dma_prefetch(op, ip):
-    """DmaPrefetchHighOp → 同 dma_load 编码（硬件双缓冲自动映射）"""
-    src_offset = hi.DmaPrefetchHighOp.src_offset(op)
-    dst_addr = hi.DmaPrefetchHighOp.dst_addr(op)
+    """DmaPrefetchHighOp → add_r R7 偏移递增 + dma_req
+
+    循环体/epilogue 中使用：先 R7 += R12 (step)，再发起 DMA。
+    R7 = DMA 源偏移 (寄存器)，R4 = L1 权重目标 (寄存器)，R12 = step (寄存器)。
+    """
     size = hi.DmaPrefetchHighOp.size(op)
     base_sel = hi.DmaPrefetchHighOp.base_sel(op)
-    length_units = size // 16
+    length_units = max(1, size // 16)
     direction = 0  # DRAM → L1
     dma_imm = (length_units & 0x3FF) | ((base_sel & 0x3) << 10) | ((direction & 0x3) << 12)
     with ip:
-        lo.LoadImmOp.build(3, src_offset >> 4)
-        lo.LoadImmOp.build(4, dst_addr >> 4)
-        lo.DmaReqOp.build(3, 4, dma_imm)
+        lo.AddROp.build(7, 7, 12)    # R7 += R12 (DMA 偏移递增)
+        lo.DmaReqOp.build(7, 4, dma_imm)
 
 
 def _lower_dma_store_result(op, ip):
@@ -388,6 +415,32 @@ def _get_lowerable_ops(module):
 # Pass 入口
 # ============================================================
 
+def _needs_gemm_init(ops_to_lower) -> bool:
+    """检查是否存在 TiledGemmOp，决定是否需要生成初始化指令"""
+    for op in ops_to_lower:
+        if str(op.name) == hi.TiledGemmOp.OPERATION_NAME:
+            return True
+    return False
+
+
+def _emit_init_sequence(ip, first_gemm_op):
+    """在第一个 op 前生成参数表基地址和 R4 初始化指令
+
+    R3 = 0x3F00 (参数表基地址，load_l1 以 2B 为单位)
+    0x3F00 = 16128 > 8191，超出 14-bit signed → load_imm 0x1F80 + shl_r 1
+
+    R4 = L1 权重目标地址 (从第一个 TiledGemmOp 的 l1.weight_addr 获取)
+    """
+    with ip:
+        # R3 = 参数表基地址 0x3F00 (= 0x7E00 / 2)
+        lo.LoadImmOp.build(3, 0x1F80)   # 0x3F00 >> 1
+        lo.ShlROp.build(3, 3, 1)        # R3 <<= 1 → 0x3F00
+
+        # R4 = L1 权重目标地址
+        weight_addr = _get_l1(first_gemm_op, "weight_addr")
+        lo.LoadImmOp.build(4, weight_addr >> 4)
+
+
 def op_lowering_pass(module: Module) -> Module:
     """遍历 PlluHigh Module，将每个 op 映射为 PlluLow ops
 
@@ -398,9 +451,20 @@ def op_lowering_pass(module: Module) -> Module:
         同一 Module 实例，原地替换为 PlluLow ops
 
     未处理的 op（如 func.return）会保留在 IR 中并输出警告。
+
+    如果存在 TiledGemmOp，在第一个 op 前生成 R3/R4 初始化指令。
     """
     with module.context, Location.unknown():
         ops_to_lower = _get_lowerable_ops(module)
+
+        # 初始化: 如果有 gemm ops，在第一个 op 前插入 R3/R4 设定
+        if ops_to_lower and _needs_gemm_init(ops_to_lower):
+            first_gemm = next(
+                op for op in ops_to_lower
+                if str(op.name) == hi.TiledGemmOp.OPERATION_NAME
+            )
+            ip = InsertionPoint(ops_to_lower[0])
+            _emit_init_sequence(ip, first_gemm)
 
         for op in ops_to_lower:
             op_name = str(op.name)

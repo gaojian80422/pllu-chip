@@ -1,4 +1,12 @@
-"""OpLowering pass 测试 — PlluHigh ops → PlluLow ops"""
+"""OpLowering pass 测试 — PlluHigh ops → PlluLow ops
+
+测试新 K 硬件循环寄存器方案:
+- R3 = 参数表基地址 (0x3F00, 初始化)
+- R4 = L1 权重目标地址 (初始化)
+- R7 = DMA 源偏移 (load_l1 + add_r 递增)
+- R8/R9 = MAC 权重/激活地址
+- R12 = step / scale 地址 (时间分离)
+"""
 import pytest
 from mlir.ir import Context, Location, InsertionPoint, Module, IntegerAttr, IntegerType
 from pllu import register_pllu_dialects
@@ -9,10 +17,11 @@ from pllu.dialects.pllu_high import (
     BarrierHighOp, ReduceHighOp, LayerLoopOp,
 )
 from pllu.dialects.pllu_low import (
-    MacConfigOp, MacStartOp, MacSetScaleOp, LoadImmOp,
+    MacConfigOp, MacStartOp, MacSetScaleOp, LoadImmOp, LoadL1Op, AddROp, ShlROp,
     LoopStartOp, LoopEndOp, DmaReqOp, DmaWaitOp, SwapBufferOp,
     VecOpOp, SetLutOp, LutExecOp, ReduceOpOp, BarrierOp, L2LoadVOp,
 )
+from pllu_compiler.core.l1_layout import ParamTableLayout
 
 
 def _make_ctx():
@@ -36,98 +45,241 @@ def _ops_list(module):
     return list(module.body.operations)
 
 
+def _make_gemm_op(ip, m_offset=0, k_offset=0, m_size=8, k_size=64,
+                  precision=0, is_first_k=1, is_last_k=1, proj_idx=0,
+                  weight_addr=0x2000, act_addr=0x1000):
+    """构建 TiledGemmOp 并附加 l1 属性"""
+    with ip:
+        op = TiledGemmOp.build(m_offset=m_offset, k_offset=k_offset,
+                               m_size=m_size, k_size=k_size,
+                               precision=precision, is_first_k=is_first_k,
+                               is_last_k=is_last_k, proj_idx=proj_idx)
+        op.attributes["l1.weight_addr"] = _i32_attr(weight_addr)
+        op.attributes["l1.activation_addr"] = _i32_attr(act_addr)
+    return op
+
+
 # ============================================================
-# TiledGemmOp lowering
+# 初始化指令 (R3/R4 setup)
 # ============================================================
 
-class TestTiledGemmLowering:
-    """TiledGemmOp → MAC 指令序列"""
+class TestInitialization:
+    """初始化序列: load_imm R3 + shl_r R3 + load_imm R4"""
 
-    def test_first_and_last_k(self):
-        """单块(首尾): mac_config(no accum, dequant) + mac_set_scale + load_imm×2 + mac_start"""
+    def test_init_emitted_when_gemm_present(self):
+        """有 TiledGemmOp 时应生成 R3 初始化 (load_imm + shl_r)"""
         from pllu_compiler.passes.op_lowering import op_lowering_pass
         with _make_ctx(), Location.unknown():
             mod = Module.create()
-            with InsertionPoint(mod.body):
-                op = TiledGemmOp.build(m_offset=0, k_offset=0, m_size=8, k_size=64,
-                                       precision=0, is_first_k=1, is_last_k=1)
-                op.attributes["l1.weight_addr"] = _i32_attr(0x2000)
-                op.attributes["l1.activation_addr"] = _i32_attr(0x1000)
-                op.attributes["l1.output_addr"] = _i32_attr(0x0000)
+            ip = InsertionPoint(mod.body)
+            _make_gemm_op(ip, is_first_k=1, is_last_k=1)
         result = op_lowering_pass(mod)
         names = _names(result)
-        assert MacConfigOp.OPERATION_NAME in names
-        assert MacStartOp.OPERATION_NAME in names
-        # dequant 时需要 mac_set_scale
-        assert MacSetScaleOp.OPERATION_NAME in names
-        # 验证 mac_config imm: precision=0, no accum, dequant → 0 | (1<<4) = 16
+        # 初始化: load_imm R3 + shl_r R3 + load_imm R4
+        assert LoadImmOp.OPERATION_NAME in names
+        assert ShlROp.OPERATION_NAME in names
+        # 验证 R3 初始化值
         ops = _ops_list(result)
-        cfg = next(o for o in ops if MacConfigOp.isa(o))
-        assert MacConfigOp.imm(cfg) == 0 | (1 << 4)  # dequant=1, accum=0
+        first_load = ops[0]
+        assert LoadImmOp.isa(first_load)
+        assert LoadImmOp.dst(first_load) == 3
+        assert LoadImmOp.imm(first_load) == 0x1F80  # 0x3F00 >> 1
+        shl = ops[1]
+        assert ShlROp.isa(shl)
+        assert ShlROp.dst(shl) == 3
+        assert ShlROp.src1(shl) == 3
+        assert ShlROp.imm(shl) == 1
+        # R4 初始化
+        r4_load = ops[2]
+        assert LoadImmOp.isa(r4_load)
+        assert LoadImmOp.dst(r4_load) == 4
+        assert LoadImmOp.imm(r4_load) == 0x2000 >> 4  # weight_addr >> 4
 
-    def test_first_k_only(self):
-        """首块非末块: mac_config(no accum, no dequant), 无 mac_set_scale"""
+    def test_no_init_without_gemm(self):
+        """无 TiledGemmOp 时不生成初始化"""
         from pllu_compiler.passes.op_lowering import op_lowering_pass
         with _make_ctx(), Location.unknown():
             mod = Module.create()
             with InsertionPoint(mod.body):
-                op = TiledGemmOp.build(m_offset=0, k_offset=0, m_size=8, k_size=511,
-                                       precision=0, is_first_k=1, is_last_k=0)
-                op.attributes["l1.weight_addr"] = _i32_attr(0x2000)
-                op.attributes["l1.activation_addr"] = _i32_attr(0x1000)
+                ElementwiseOp.build("add")
+                BarrierHighOp.build(0)
         result = op_lowering_pass(mod)
         names = _names(result)
-        assert MacConfigOp.OPERATION_NAME in names
+        assert ShlROp.OPERATION_NAME not in names
+
+    def test_init_before_first_op(self):
+        """初始化指令在所有 lowered ops 之前"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            ip = InsertionPoint(mod.body)
+            with ip:
+                BarrierHighOp.build(0)
+            _make_gemm_op(ip, is_first_k=1, is_last_k=1)
+        result = op_lowering_pass(mod)
+        names = _names(result)
+        # load_imm R3 应该在 barrier 之前
+        assert names[0] == LoadImmOp.OPERATION_NAME
+        assert names[1] == ShlROp.OPERATION_NAME
+
+
+# ============================================================
+# TiledGemmOp lowering — prologue/loop body/epilogue
+# ============================================================
+
+class TestTiledGemmPrologue:
+    """is_first_k=1: 从参数表读 DRAM 偏移和 step，设 R8/R9"""
+
+    def test_first_k_has_load_l1(self):
+        """prologue 生成 load_l1 读参数表"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            ip = InsertionPoint(mod.body)
+            _make_gemm_op(ip, is_first_k=1, is_last_k=0, proj_idx=2)
+        result = op_lowering_pass(mod)
+        names = _names(result)
+        assert LoadL1Op.OPERATION_NAME in names
+        # 应有 2 个 load_l1: R7 (DRAM offset) + R12 (step)
+        load_l1_ops = [o for o in _ops_list(result) if LoadL1Op.isa(o)]
+        assert len(load_l1_ops) == 2
+        # R7 = DRAM offset from param table
+        assert LoadL1Op.dst(load_l1_ops[0]) == 7
+        assert LoadL1Op.src1(load_l1_ops[0]) == 3  # R3 = param base
+        expected_weight_slot = ParamTableLayout.slot_index(
+            ParamTableLayout.WEIGHT_OFFSET_BASE, 2)
+        assert LoadL1Op.imm(load_l1_ops[0]) == expected_weight_slot
+        # R12 = step
+        assert LoadL1Op.dst(load_l1_ops[1]) == 12
+        expected_step_slot = ParamTableLayout.slot_index(
+            ParamTableLayout.STEP_UNITS_BASE, 2)
+        assert LoadL1Op.imm(load_l1_ops[1]) == expected_step_slot
+
+    def test_first_k_has_load_imm_r8_r9(self):
+        """prologue 生成 load_imm R8 (weight) + R9 (activation)"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            ip = InsertionPoint(mod.body)
+            _make_gemm_op(ip, is_first_k=1, is_last_k=0,
+                          weight_addr=0x2000, act_addr=0x1000)
+        result = op_lowering_pass(mod)
+        ops = _ops_list(result)
+        load_imms = [o for o in ops if LoadImmOp.isa(o)]
+        # 初始化 (R3, R4) + prologue (R8, R9) = 至少 4 个 load_imm
+        r8_loads = [o for o in load_imms if LoadImmOp.dst(o) == 8]
+        r9_loads = [o for o in load_imms if LoadImmOp.dst(o) == 9]
+        assert len(r8_loads) == 1
+        assert LoadImmOp.imm(r8_loads[0]) == 0x2000 >> 4
+        assert len(r9_loads) == 1
+        assert LoadImmOp.imm(r9_loads[0]) == 0x1000 >> 4
+
+    def test_first_k_no_mac_set_scale(self):
+        """首块非末块: 无 mac_set_scale"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            ip = InsertionPoint(mod.body)
+            _make_gemm_op(ip, is_first_k=1, is_last_k=0)
+        result = op_lowering_pass(mod)
+        names = _names(result)
         assert MacSetScaleOp.OPERATION_NAME not in names
+
+
+class TestTiledGemmLoopBody:
+    """is_first_k=0, is_last_k=0: 仅 MAC 累加"""
 
     def test_middle_k_accumulate(self):
-        """中间块: mac_config(accum=1, no dequant), 无 mac_set_scale"""
+        """中间块: mac_config 含 accum 位，无 load_l1"""
         from pllu_compiler.passes.op_lowering import op_lowering_pass
         with _make_ctx(), Location.unknown():
             mod = Module.create()
-            with InsertionPoint(mod.body):
-                op = TiledGemmOp.build(m_offset=0, k_offset=511, m_size=8, k_size=385,
-                                       precision=0, is_first_k=0, is_last_k=0)
-                op.attributes["l1.weight_addr"] = _i32_attr(0x2000)
-                op.attributes["l1.activation_addr"] = _i32_attr(0x1000)
-                op.attributes["l1.output_addr"] = _i32_attr(0x0000)
+            ip = InsertionPoint(mod.body)
+            _make_gemm_op(ip, is_first_k=0, is_last_k=0)
         result = op_lowering_pass(mod)
         names = _names(result)
         assert MacConfigOp.OPERATION_NAME in names
         assert MacSetScaleOp.OPERATION_NAME not in names
-        # 验证 mac_config imm 含 accum 位
+        assert LoadL1Op.OPERATION_NAME not in names
+        # 验证 accum 位
         ops = _ops_list(result)
         cfg = next(o for o in ops if MacConfigOp.isa(o))
         assert MacConfigOp.imm(cfg) & (1 << 2)  # accum=1
 
-    def test_last_k_with_dequant(self):
-        """末块(非首): mac_config(accum=1, dequant=1) + mac_set_scale"""
+    def test_middle_k_no_load_imm_r8_r9(self):
+        """中间块不再生成 load_imm R8/R9 (已由 prologue 设定)"""
         from pllu_compiler.passes.op_lowering import op_lowering_pass
         with _make_ctx(), Location.unknown():
             mod = Module.create()
-            with InsertionPoint(mod.body):
-                op = TiledGemmOp.build(m_offset=0, k_offset=511, m_size=8, k_size=385,
-                                       precision=0, is_first_k=0, is_last_k=1)
-                op.attributes["l1.weight_addr"] = _i32_attr(0x2000)
-                op.attributes["l1.activation_addr"] = _i32_attr(0x1000)
+            ip = InsertionPoint(mod.body)
+            _make_gemm_op(ip, is_first_k=0, is_last_k=0)
+        result = op_lowering_pass(mod)
+        ops = _ops_list(result)
+        load_imms = [o for o in ops if LoadImmOp.isa(o)]
+        # 中间块只有初始化的 load_imm (R3, R4)，无 R8/R9
+        # 但因为 middle_k 时 _needs_gemm_init 为 True，仍有 R3/R4 init
+        r8_loads = [o for o in load_imms if LoadImmOp.dst(o) == 8]
+        r9_loads = [o for o in load_imms if LoadImmOp.dst(o) == 9]
+        assert len(r8_loads) == 0
+        assert len(r9_loads) == 0
+
+
+class TestTiledGemmEpilogue:
+    """is_last_k=1: MAC dequant + mac_set_scale"""
+
+    def test_last_k_dequant(self):
+        """末块(非首): mac_config 含 dequant 位 + mac_set_scale"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            ip = InsertionPoint(mod.body)
+            _make_gemm_op(ip, is_first_k=0, is_last_k=1)
         result = op_lowering_pass(mod)
         names = _names(result)
         assert MacSetScaleOp.OPERATION_NAME in names
-        # mac_config: precision=0, accum=1, dequant=1 → 0 | (1<<2) | (1<<4) = 20
         ops = _ops_list(result)
         cfg = next(o for o in ops if MacConfigOp.isa(o))
+        # precision=0, accum=1, dequant=1 → 0 | (1<<2) | (1<<4) = 20
         assert MacConfigOp.imm(cfg) == (1 << 2) | (1 << 4)
+
+    def test_last_k_load_imm_r12_for_scale(self):
+        """epilogue 生成 load_imm R12=0 (scale addr) 覆盖 step"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            ip = InsertionPoint(mod.body)
+            _make_gemm_op(ip, is_first_k=0, is_last_k=1)
+        result = op_lowering_pass(mod)
+        ops = _ops_list(result)
+        r12_loads = [o for o in ops if LoadImmOp.isa(o) and LoadImmOp.dst(o) == 12]
+        assert len(r12_loads) == 1
+        assert LoadImmOp.imm(r12_loads[0]) == 0
+
+    def test_first_and_last_k(self):
+        """单块(首尾): prologue + epilogue，有 load_l1 + mac_set_scale"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            ip = InsertionPoint(mod.body)
+            _make_gemm_op(ip, is_first_k=1, is_last_k=1)
+        result = op_lowering_pass(mod)
+        names = _names(result)
+        assert LoadL1Op.OPERATION_NAME in names
+        assert MacSetScaleOp.OPERATION_NAME in names
+        assert MacConfigOp.OPERATION_NAME in names
+        assert MacStartOp.OPERATION_NAME in names
+        # mac_config: precision=0, no accum, dequant=1 → 16
+        ops = _ops_list(result)
+        cfg = next(o for o in ops if MacConfigOp.isa(o))
+        assert MacConfigOp.imm(cfg) == 0 | (1 << 4)
 
     def test_mac_start_k_size(self):
         """mac_start 的 imm 应等于 k_size"""
         from pllu_compiler.passes.op_lowering import op_lowering_pass
         with _make_ctx(), Location.unknown():
             mod = Module.create()
-            with InsertionPoint(mod.body):
-                op = TiledGemmOp.build(m_offset=0, k_offset=0, m_size=8, k_size=256,
-                                       precision=0, is_first_k=1, is_last_k=1)
-                op.attributes["l1.weight_addr"] = _i32_attr(0x2000)
-                op.attributes["l1.activation_addr"] = _i32_attr(0x1000)
+            ip = InsertionPoint(mod.body)
+            _make_gemm_op(ip, k_size=256, is_first_k=1, is_last_k=1)
         result = op_lowering_pass(mod)
         ops = _ops_list(result)
         ms = next(o for o in ops if MacStartOp.isa(o))
@@ -138,11 +290,8 @@ class TestTiledGemmLowering:
         from pllu_compiler.passes.op_lowering import op_lowering_pass
         with _make_ctx(), Location.unknown():
             mod = Module.create()
-            with InsertionPoint(mod.body):
-                op = TiledGemmOp.build(m_offset=0, k_offset=0, m_size=8, k_size=64,
-                                       precision=2, is_first_k=1, is_last_k=1)
-                op.attributes["l1.weight_addr"] = _i32_attr(0x2000)
-                op.attributes["l1.activation_addr"] = _i32_attr(0x1000)
+            ip = InsertionPoint(mod.body)
+            _make_gemm_op(ip, precision=2, is_first_k=1, is_last_k=1)
         result = op_lowering_pass(mod)
         ops = _ops_list(result)
         cfg = next(o for o in ops if MacConfigOp.isa(o))
@@ -201,19 +350,26 @@ class TestTileLoopLowering:
 # ============================================================
 
 class TestDmaLowering:
-    """DMA ops → PlluLow DMA 指令"""
+    """DMA ops → PlluLow DMA 指令（新寄存器方案）"""
 
-    def test_dma_load_weight(self):
+    def test_dma_load_weight_uses_r7_r4(self):
+        """DmaLoadWeightOp → dma_req R7, R4 (无 load_imm)"""
         from pllu_compiler.passes.op_lowering import op_lowering_pass
         with _make_ctx(), Location.unknown():
             mod = Module.create()
             with InsertionPoint(mod.body):
-                DmaLoadWeightOp.build(src_offset=0, dst_addr=0x2000, size=16352, base_sel=0)
+                DmaLoadWeightOp.build(src_offset=0, dst_addr=0x2000,
+                                      size=16352, base_sel=0)
         result = op_lowering_pass(mod)
         names = _names(result)
-        # 2 × load_imm + 1 × dma_req
-        assert names.count(LoadImmOp.OPERATION_NAME) == 2
         assert DmaReqOp.OPERATION_NAME in names
+        # 新方案: 无 load_imm (R7/R4 由外部设定)
+        assert LoadImmOp.OPERATION_NAME not in names
+        # 验证 dma_req 使用 R7 和 R4
+        ops = _ops_list(result)
+        dma = next(o for o in ops if DmaReqOp.isa(o))
+        assert DmaReqOp.src1(dma) == 7  # R7
+        assert DmaReqOp.src2(dma) == 4  # R4
 
     def test_dma_load_weight_imm_encoding(self):
         """验证 dma_req imm 编码: [9:0]=length_units, [11:10]=base_sel, [13:12]=dir"""
@@ -221,8 +377,8 @@ class TestDmaLowering:
         with _make_ctx(), Location.unknown():
             mod = Module.create()
             with InsertionPoint(mod.body):
-                # 256 bytes → 16 units, base_sel=1, dir=0
-                DmaLoadWeightOp.build(src_offset=0, dst_addr=0x2000, size=256, base_sel=1)
+                DmaLoadWeightOp.build(src_offset=0, dst_addr=0x2000,
+                                      size=256, base_sel=1)
         result = op_lowering_pass(mod)
         ops = _ops_list(result)
         dma = next(o for o in ops if DmaReqOp.isa(o))
@@ -234,7 +390,8 @@ class TestDmaLowering:
         assert base_sel == 1
         assert direction == 0  # DRAM → L1
 
-    def test_dma_prefetch(self):
+    def test_dma_prefetch_has_add_r(self):
+        """DmaPrefetchHighOp → add_r R7,R7,R12 + dma_req R7,R4"""
         from pllu_compiler.passes.op_lowering import op_lowering_pass
         with _make_ctx(), Location.unknown():
             mod = Module.create()
@@ -243,8 +400,35 @@ class TestDmaLowering:
                                         size=12320, base_sel=0)
         result = op_lowering_pass(mod)
         names = _names(result)
-        assert names.count(LoadImmOp.OPERATION_NAME) == 2
+        assert AddROp.OPERATION_NAME in names
         assert DmaReqOp.OPERATION_NAME in names
+        # 无 load_imm
+        assert LoadImmOp.OPERATION_NAME not in names
+        # 验证 add_r 操作数
+        ops = _ops_list(result)
+        add_op = next(o for o in ops if AddROp.isa(o))
+        assert AddROp.dst(add_op) == 7
+        assert AddROp.src1(add_op) == 7
+        assert AddROp.src2(add_op) == 12
+        # 验证 dma_req 使用 R7, R4
+        dma = next(o for o in ops if DmaReqOp.isa(o))
+        assert DmaReqOp.src1(dma) == 7
+        assert DmaReqOp.src2(dma) == 4
+
+    def test_dma_prefetch_imm_encoding(self):
+        """DmaPrefetchHighOp dma_req imm 编码正确"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                DmaPrefetchHighOp.build(src_offset=0, dst_addr=0x2000,
+                                        size=2048, base_sel=0)
+        result = op_lowering_pass(mod)
+        ops = _ops_list(result)
+        dma = next(o for o in ops if DmaReqOp.isa(o))
+        imm = DmaReqOp.imm(dma)
+        length_units = imm & 0x3FF
+        assert length_units == 2048 // 16  # 128
 
     def test_dma_wait(self):
         from pllu_compiler.passes.op_lowering import op_lowering_pass
@@ -267,7 +451,7 @@ class TestDmaLowering:
         assert SwapBufferOp.OPERATION_NAME in names
 
     def test_dma_store_result(self):
-        """DmaStoreResultOp → load_imm + load_imm + dma_req + dma_wait"""
+        """DmaStoreResultOp → load_imm + load_imm + dma_req + dma_wait (不受寄存器方案影响)"""
         from pllu_compiler.passes.op_lowering import op_lowering_pass
         with _make_ctx(), Location.unknown():
             mod = Module.create()
@@ -295,7 +479,7 @@ class TestDmaLowering:
 
 
 # ============================================================
-# 现有 ops lowering
+# 现有 ops lowering (不受 K 硬件循环影响)
 # ============================================================
 
 class TestExistingOpsLowering:
@@ -484,12 +668,11 @@ class TestMixedOps:
         from pllu_compiler.passes.op_lowering import op_lowering_pass
         with _make_ctx(), Location.unknown():
             mod = Module.create()
-            with InsertionPoint(mod.body):
+            ip = InsertionPoint(mod.body)
+            with ip:
                 TileLoopOp.build(dim="k", count=2, tile_size=511, remainder=385)
-                op = TiledGemmOp.build(m_offset=0, k_offset=0, m_size=8, k_size=64,
-                                       precision=0, is_first_k=1, is_last_k=1)
-                op.attributes["l1.weight_addr"] = _i32_attr(0x2000)
-                op.attributes["l1.activation_addr"] = _i32_attr(0x1000)
+            _make_gemm_op(ip, is_first_k=1, is_last_k=1)
+            with ip:
                 DmaWaitHighOp.build()
                 SwapBufferHighOp.build()
                 TileLoopEndOp.build(dim="k")
@@ -511,3 +694,48 @@ class TestMixedOps:
         names = _names(result)
         for name in names:
             assert name.startswith("pllu_low."), f"非 PlluLow op: {name}"
+
+    def test_full_k_loop_structure(self):
+        """完整 K 循环: prologue + loop(body) + epilogue"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            ip = InsertionPoint(mod.body)
+            # Prologue
+            with ip:
+                DmaLoadWeightOp.build(src_offset=0, dst_addr=0x2000,
+                                      size=2048, base_sel=0)
+                DmaWaitHighOp.build()
+            _make_gemm_op(ip, k_size=128, is_first_k=1, is_last_k=0, proj_idx=0)
+            # K loop
+            with ip:
+                TileLoopOp.build(dim="k", count=6, tile_size=128, remainder=128)
+                DmaPrefetchHighOp.build(src_offset=0, dst_addr=0x2000,
+                                        size=2048, base_sel=0)
+            _make_gemm_op(ip, k_size=128, is_first_k=0, is_last_k=0, proj_idx=0)
+            with ip:
+                DmaWaitHighOp.build()
+                SwapBufferHighOp.build()
+                TileLoopEndOp.build(dim="k")
+            # Epilogue
+            with ip:
+                DmaPrefetchHighOp.build(src_offset=0, dst_addr=0x2000,
+                                        size=2048, base_sel=0)
+                DmaWaitHighOp.build()
+                SwapBufferHighOp.build()
+            _make_gemm_op(ip, k_size=128, is_first_k=0, is_last_k=1, proj_idx=0)
+
+        result = op_lowering_pass(mod)
+        names = _names(result)
+        # 无 PlluHigh ops 残留
+        for name in names:
+            assert not name.startswith("pllu_high."), f"残留 PlluHigh op: {name}"
+        # 关键指令都应存在
+        assert LoadL1Op.OPERATION_NAME in names       # prologue param table read
+        assert AddROp.OPERATION_NAME in names          # prefetch offset increment
+        assert MacSetScaleOp.OPERATION_NAME in names   # epilogue dequant
+        assert LoopStartOp.OPERATION_NAME in names
+        assert LoopEndOp.OPERATION_NAME in names
+        assert DmaReqOp.OPERATION_NAME in names
+        assert DmaWaitOp.OPERATION_NAME in names
+        assert SwapBufferOp.OPERATION_NAME in names
