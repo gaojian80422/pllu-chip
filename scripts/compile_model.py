@@ -289,24 +289,27 @@ def _generate_new_param_table(projections: list[tuple[int, int]],
 
 
 def _get_projections_for_model(model_name: str, hidden_dim: int,
-                               ffn_dim: int) -> list[tuple[int, int]]:
-    """返回单层的投影列表 [(K, M), ...]，按编译器 GemmOp 产出顺序。
+                               ffn_dim: int, num_kv_heads: int = 0,
+                               head_dim: int = 0) -> list[tuple[int, int]]:
+    """返回单层的投影列表 [(K, M), ...]，按层内 GemmOp 顺序。
 
-    与 torch-mlir 前端产出的 GemmOp 顺序一致:
-      - tiny: gate_proj(K=hidden, M=ffn) + down_proj(K=ffn, M=hidden)
-      - qwen2: q_proj + k_proj + v_proj + o_proj + gate_proj + up_proj + down_proj
+    注意力投影 + FFN 投影:
+      - tiny: gate_proj + down_proj (无 attention)
+      - qwen2 等完整 Transformer: q/k/v/o_proj + gate/up/down_proj (7 个)
     """
     if model_name == "tiny":
         return [(hidden_dim, ffn_dim), (ffn_dim, hidden_dim)]
     else:
-        # 完整 Transformer decoder (Qwen2 等)
-        # 编译器按 torch-mlir 产出顺序:
-        #   注意力: q_proj(K=hidden, M=hidden), k_proj(K=hidden, M=kv_dim),
-        #           v_proj(K=hidden, M=kv_dim), o_proj(K=hidden, M=hidden)
-        #   FFN:    gate_proj(K=hidden, M=ffn), up_proj(K=hidden, M=ffn),
-        #           down_proj(K=ffn, M=hidden)
-        # 暂时返回 FFN 部分 (attention 路径待后续完善)
-        return [(hidden_dim, ffn_dim), (ffn_dim, hidden_dim)]
+        kv_dim = num_kv_heads * head_dim if num_kv_heads > 0 else hidden_dim
+        return [
+            (hidden_dim, hidden_dim),  # q_proj
+            (hidden_dim, kv_dim),      # k_proj
+            (hidden_dim, kv_dim),      # v_proj
+            (hidden_dim, hidden_dim),  # o_proj
+            (hidden_dim, ffn_dim),     # gate_proj
+            (hidden_dim, ffn_dim),     # up_proj
+            (ffn_dim, hidden_dim),     # down_proj
+        ]
 
 
 # ============================================================
