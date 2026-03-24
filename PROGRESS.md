@@ -2,26 +2,30 @@
 
 ## 当前状态
 
-**新 Lowering Pipeline: 精度验证通过 (cos_sim > 0.99)**
+**Qwen 0.5B E2E 推理: 设计+计划完成，准备执行**
 
 - 全量测试: 2052 tests, 0 failed
-- 精度: 所有 PLLU × 多 token, cos_sim 最低 0.9990 (目标 > 0.99)
-- tiny 模型 34 条/层, 86 cycles/token
+- tiny 模型精度验证通过: cos_sim > 0.99 (全 PLLU × 多 token)
+- 设计文档: `docs/superpowers/specs/2026-03-24-qwen-e2e-inference-design.md`
+- 实现计划: `docs/superpowers/plans/2026-03-24-qwen-e2e-inference.md`
 
 ## 下一步
 
-- **分布式 matmul**: 当前每 PLLU 只看局部输入, 需 L2 共享实现全局 reduce
-- **per-PLLU M-tiling**: FFN local_out > 8 时需多次 MAC (非 IR 层 M-tiling)
-- 切换默认路径 + 旧路径清理
+**执行 Qwen E2E 推理计划 (5 Tasks):**
+
+1. **Task 1: 分布式 matmul** — L2Layout + InputLoadOp + DMA(L2→L1) + 推理驱动 L2 广播
+2. **Task 2: Per-PLLU M-tiling** — MAC 循环 + L2 输出汇聚 + readback
+3. **Task 3: Attention** — 3 新 Op (KvCacheStore/AttentionScore/AttentionApply) + KV cache + 动态循环
+4. **Task 4: FFN 完整化** — RMSNorm gamma + SwiGLU (up_proj)
+5. **Task 5: Tokenizer + CLI + Qwen E2E** — HuggingFace tokenizer + 实时文本输出
 
 ## 待解决问题
 
-- **P1 分布式 matmul**: PLLU 间需 L2 数据共享才能计算完整 matmul
-- **P1 per-PLLU output tiling**: MAC 只产 8 行, local_out > 8 需多次 MAC
-- **P3 RMSNorm gamma**: 当前 lowering 不乘 norm.weight (γ≈1 影响小)
+- P3 RoPE 地址计算超 14-bit: 需 RISC-V 预设寄存器或双指令组合
 
 ## 已完成
 
+- **Qwen E2E 设计 + 计划** (本次会话)
 - **精度验证通过**: cos_sim > 0.99 (8 PLLUs × 5 tokens, 2 层)
 - **M-tile 权重偏移 + verifier 修复**
 - **P0 MAC 权重格式 + 残差连接 + RMSNorm 修复**
