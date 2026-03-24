@@ -303,6 +303,69 @@ def test_dma_transfer_2d_l1_to_dram():
     assert writes[1][0] == 0x2000 + 64
 
 
+def test_l2_to_l1_with_base_sel():
+    """L2→L1 方向 base_sel=1 (KV) 应加 DMA_BASE[1]"""
+    from sim.l2_sram import L2Sram
+    l1 = L1Sram()
+    l2 = L2Sram()
+    # 在 L2 的 0x101000 处写入测试数据
+    test_data = np.arange(16, dtype=np.uint8)
+    l2.write_block(0x101000, test_data)
+
+    dma = DmaController(l1=l1, l2=l2)
+    dma.set_base(DmaBaseSel.KV, 0x100000)
+
+    # read_offset=0x1000, KV基地址=0x100000 => 实际L2地址 = 0x101000
+    dma.transfer(read_offset=0x1000, write_offset=0, length=16,
+                 base_sel=DmaBaseSel.KV, direction=DmaDirection.L2_TO_L1)
+
+    l1.swap_buffer()
+    result = l1.read_block(0, 16)
+    np.testing.assert_array_equal(result, test_data)
+
+
+def test_l1_to_l2_with_base_sel():
+    """L1→L2 方向 base_sel=1 (KV) 应加 DMA_BASE[1]"""
+    from sim.l2_sram import L2Sram
+    l1 = L1Sram()
+    l2 = L2Sram()
+    test_data = np.arange(16, dtype=np.uint8) + 50
+
+    # 在 L1 DMA侧写入数据
+    l1.write_block(0x200, test_data, is_dma=True)
+
+    dma = DmaController(l1=l1, l2=l2)
+    dma.set_base(DmaBaseSel.KV, 0x100000)
+
+    # write_offset=0x500, KV基地址=0x100000 => 实际L2写入地址 = 0x100500
+    dma.transfer(read_offset=0x200, write_offset=0x500, length=16,
+                 base_sel=DmaBaseSel.KV, direction=DmaDirection.L1_TO_L2)
+
+    result = l2.read_block(0x100500, 16)
+    np.testing.assert_array_equal(result, test_data)
+
+
+def test_l2_direct_no_base():
+    """base_sel=3 (L2_DIRECT) 不加基地址（向后兼容）"""
+    from sim.l2_sram import L2Sram
+    l1 = L1Sram()
+    l2 = L2Sram()
+    test_data = np.arange(16, dtype=np.uint8) + 99
+    l2.write_block(0x2000, test_data)
+
+    dma = DmaController(l1=l1, l2=l2)
+    # 即使 KV 基地址不为 0，L2_DIRECT 也不加
+    dma.set_base(DmaBaseSel.KV, 0x100000)
+
+    # base_sel=L2_DIRECT => 直接使用 read_offset=0x2000，不加基地址
+    dma.transfer(read_offset=0x2000, write_offset=0, length=16,
+                 base_sel=DmaBaseSel.L2_DIRECT, direction=DmaDirection.L2_TO_L1)
+
+    l1.swap_buffer()
+    result = l1.read_block(0, 16)
+    np.testing.assert_array_equal(result, test_data)
+
+
 def test_dma_transfer_2d_non_aligned_stride():
     """2D DMA 非对齐 stride (stride != row_width)"""
     l1 = L1Sram()

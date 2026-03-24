@@ -84,22 +84,26 @@ class DmaController:
                 self._dram_write(dram_addr, data)
 
         elif direction == DmaDirection.L2_TO_L1:
-            if self.l2 and (read_offset + length) > self.l2.SIZE:
+            # base_sel < 3 时加基地址，base_sel=3 (L2_DIRECT) 直接使用偏移
+            l2_addr = self.base_regs[base_sel] + read_offset if base_sel < 3 else read_offset
+            if self.l2 and (l2_addr + length) > self.l2.SIZE:
                 return "dma_bounds"
             if self.l1 and (write_offset + length) > self.l1.HALF:
                 return "dma_bounds"
             if self.l2 and self.l1:
-                data = self.l2.read_block(read_offset, length)
+                data = self.l2.read_block(l2_addr, length)
                 self.l1.write_block(write_offset, data, is_dma=True)
 
         elif direction == DmaDirection.L1_TO_L2:
+            # base_sel < 3 时加基地址，base_sel=3 (L2_DIRECT) 直接使用偏移
+            l2_addr = self.base_regs[base_sel] + write_offset if base_sel < 3 else write_offset
             if self.l1 and (read_offset + length) > self.l1.HALF:
                 return "dma_bounds"
-            if self.l2 and (write_offset + length) > self.l2.SIZE:
+            if self.l2 and (l2_addr + length) > self.l2.SIZE:
                 return "dma_bounds"
             if self.l1 and self.l2:
                 data = self.l1.read_block(read_offset, length, is_dma=True)
-                self.l2.write_block(write_offset, data)
+                self.l2.write_block(l2_addr, data)
 
         self.transfer_count += 1
         return None
