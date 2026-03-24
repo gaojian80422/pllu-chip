@@ -254,6 +254,17 @@ MacArrayV2 从 V1 的单周期计算改为多周期流水线（LOAD_WEIGHT 8 cyc
 
 逐元素 Python 循环的 FP16 MAC（k=896×8 lane = 7168 次乘加）耗时 >5 分钟/token。改用 numpy.matmul 批量计算后 ~5 秒/token（100x 加速）。仿真器瓶颈是 Python 循环开销不是算法复杂度。对于大 K 值操作，优先用 numpy 向量化。
 
+## 新增抽象前先检查现有抽象
+
+**事件**: 头脑风暴 attention 编译路径时，先设计了两种新的 config 格式（projection_config / data_rules），随后发现现有 model config + frontend 已有信息完全够用，不需要任何新配置。
+
+**根因**: 遇到新需求时本能反应是"加新东西"，没有先问"现有的东西够不够"。这和创建 AttentionScoreOp 是同一种思维陷阱。
+
+**检查清单**: 提出任何新抽象（Op、config 格式、pass、数据结构）前，必须先回答：
+1. 现有抽象能否直接覆盖？
+2. 现有抽象 + 小幅扩展能否覆盖？
+3. 只有两个都不行时，才引入新抽象。
+
 ## 编译器后端禁止语义耦合：通用标注替代专用 Op
 
 **事件**: Qwen attention 路径设计中创建了 `AttentionScoreOp`、`AttentionApplyOp`、`KvCacheStoreOp` 三个专用 Op，然后计划在 linalg pattern matcher 中"反向识别 attention 子图"来生成这些 Op。这是设计上的重大失误——在信息最少的底层做最难的语义识别。
