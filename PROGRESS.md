@@ -2,23 +2,18 @@
 
 ## 当前状态
 
-**Qwen 0.5B E2E 推理: Chunk 1 完成 (符号维度 + 动态循环)，Chunk 2 进行中**
+**Qwen 0.5B E2E 推理: Chunk 2 完成 (attention 匹配 + RMSNorm gamma)，Chunk 3 E2E 进行中**
 
-- 全量测试: 2091 tests, 0 failed
-- 通用 attention 设计 v3: `docs/superpowers/specs/2026-03-24-generic-attention-compilation-design.md`
-- 实现计划: `docs/superpowers/plans/2026-03-24-generic-attention-impl.md`
+- 全量测试: 2102 tests (743 compiler + 1359 sim), 0 failed
+- Chunk 2-3 设计: `docs/superpowers/specs/2026-03-24-chunk2-3-attention-matching-e2e-design.md`
+- Chunk 2-3 计划: `docs/superpowers/plans/2026-03-24-chunk2-3-impl.md`
 
 ## 下一步
 
-**Chunk 2 剩余: attention 图模式匹配**
+**Chunk 3 剩余: Tokenizer + KV cache + E2E 集成**
 
-- 在 `linalg_to_pllu_high.py` 新增 attention composite pattern：识别分解后的 `bmm→scale→softmax→bmm` 子图
-- 匹配到 attention 后输出：GemmOp(m_symbolic) + SoftmaxOp(length_symbolic) + GemmOp(k_symbolic) + 数据搬运 Op
-- 方案变更：从"组件化 trace + 拼装"改为"整层 trace + 图模式匹配重建 attention 语义"（标准 AI 编译器做法）
-
-**Chunk 3: FFN 完整化 + Tokenizer + E2E**
-
-- RMSNorm gamma、SwiGLU、tokenizer、KV cache L2 管理、Qwen E2E
+- `run_inference.py` 添加 tokenizer、KV cache L2 初始化、E2E 推理循环
+- 精度验证: 单层 cos_sim > 0.99, E2E 文本连贯
 
 ## 待解决问题
 
@@ -27,6 +22,7 @@
 ## 已完成
 
 - **Chunk 1: 符号维度 + 动态循环** — GemmOp m/k_symbolic, SoftmaxOp length_symbolic, tile_expansion + op_lowering BRANCH_IF (6 tasks, 21 新测试)
+- **Chunk 2 完成: attention 图模式匹配 + RMSNorm gamma** — `_try_match_attention` (bmm+scale+softmax+bmm 三重验证), `_lower_rms_norm` gamma DMA+MUL, SwiGLU 验证通过, ParamTableLayout GAMMA_OFFSET
 - **Chunk 2 部分: Qwen 投影 + SDPA 探测** — 7 投影配置, SDPA 无法保留确认
 - **架构重构** — 删除 3 个 attention 专用 Op, CLAUDE.md 编译器架构约束升级
 - **Task 1: 分布式 matmul** — L2Layout, InputLoadOp, DMA(L2→L1), L2 输入广播
