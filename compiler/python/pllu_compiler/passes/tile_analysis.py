@@ -32,6 +32,10 @@ def _attach_tile_attrs(op, k: int, m: int, precision: int, layout: L1Layout):
     op.attributes["tile.m_symbolic"] = _i32_attr(GemmOp.m_symbolic(op))
     op.attributes["tile.k_symbolic"] = _i32_attr(GemmOp.k_symbolic(op))
 
+    # 传递 DMA 方向属性 (用于 KV cache L2→L1 动态循环)
+    op.attributes["tile.dma_direction"] = _i32_attr(GemmOp.dma_direction(op))
+    op.attributes["tile.dma_base_sel"] = _i32_attr(GemmOp.dma_base_sel(op))
+
 
 def _walk_ops(module):
     """遍历 module 中的 ops，处理 func.FuncOp 包装"""

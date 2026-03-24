@@ -966,3 +966,197 @@ class TestRmsNormGamma:
         # op_code=2=MUL, dst=R5, src1=R5, src2=R4
         assert VecOpOp.imm(last_vec) == 2, f"最后 VecOp 应为 MUL(2), 得到 {VecOpOp.imm(last_vec)}"
         assert VecOpOp.dst(last_vec) == 5, f"gamma MUL dst 应为 R5, 得到 {VecOpOp.dst(last_vec)}"
+
+
+# ============================================================
+# KV Cache DMA lowering
+# ============================================================
+
+class TestKvCacheStoreLowering:
+    """DmaStoreResultOp kv_store > 0 → L1→L2 DMA 序列"""
+
+    def test_kv_store_generates_l1_to_l2(self):
+        """kv_store=1 时生成 LOAD_L1 + ADD_R + DMA_REQ + DMA_WAIT"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                DmaStoreResultOp.build(
+                    src_addr=0, dst_offset=0,
+                    size=128, base_sel=1, kv_store=1)
+        result = op_lowering_pass(mod)
+        names = _names(result)
+        # 应有 LOAD_L1 (参数表读取) + ADD_R (地址计算) + DMA_REQ + DMA_WAIT
+        assert LoadL1Op.OPERATION_NAME in names
+        assert AddROp.OPERATION_NAME in names
+        assert DmaReqOp.OPERATION_NAME in names
+        assert DmaWaitOp.OPERATION_NAME in names
+
+    def test_kv_store_dma_direction_is_l1_to_l2(self):
+        """kv_store DMA imm 的 direction=3 (L1→L2), base_sel=1 (KV)"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                DmaStoreResultOp.build(
+                    src_addr=0, dst_offset=0,
+                    size=128, base_sel=1, kv_store=1)
+        result = op_lowering_pass(mod)
+        dma_ops = [op for op in result.body.operations
+                   if str(op.name) == DmaReqOp.OPERATION_NAME]
+        assert len(dma_ops) >= 1
+        imm = IntegerAttr(dma_ops[0].attributes["imm"]).value
+        direction = (imm >> 12) & 0x3
+        base_sel = (imm >> 10) & 0x3
+        assert direction == 3, f"direction={direction}, expected 3 (L1→L2)"
+        assert base_sel == 1, f"base_sel={base_sel}, expected 1 (KV)"
+
+    def test_kv_store_v_cache_uses_v_head_offset(self):
+        """kv_store=2 (V cache) 使用 KV_V_HEAD_OFFSET 参数表 slot"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                DmaStoreResultOp.build(
+                    src_addr=0, dst_offset=0,
+                    size=128, base_sel=1, kv_store=2)
+        result = op_lowering_pass(mod)
+        load_l1_ops = [op for op in result.body.operations
+                       if str(op.name) == LoadL1Op.OPERATION_NAME]
+        # 第一个 LOAD_L1 应读 V head offset slot
+        expected_slot = ParamTableLayout.slot_index(
+            ParamTableLayout.KV_V_HEAD_OFFSET, 0)
+        assert any(LoadL1Op.imm(o) == expected_slot for o in load_l1_ops), \
+            f"未找到 V head offset slot={expected_slot}"
+
+    def test_non_kv_store_unchanged(self):
+        """kv_store=0 时行为不变 (L1→DRAM, direction=1)"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                DmaStoreResultOp.build(
+                    src_addr=0x100, dst_offset=0x200,
+                    size=128, base_sel=0)
+        result = op_lowering_pass(mod)
+        dma_ops = [op for op in result.body.operations
+                   if str(op.name) == DmaReqOp.OPERATION_NAME]
+        assert len(dma_ops) >= 1
+        imm = IntegerAttr(dma_ops[0].attributes["imm"]).value
+        direction = (imm >> 12) & 0x3
+        assert direction == 1, f"direction={direction}, expected 1 (L1→DRAM)"
+
+
+class TestKvCacheLoadLowering:
+    """InputLoadOp kv_read > 0 → L2→L1 DMA 序列 via KV base"""
+
+    def test_kv_read_generates_load_l1_and_dma(self):
+        """kv_read=1 时生成 LOAD_L1 (head offset) + DMA_REQ + DMA_WAIT"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        from pllu.dialects.pllu_high import InputLoadOp
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                InputLoadOp.build(l2_offset=0, size=1024, kv_read=1)
+        result = op_lowering_pass(mod)
+        names = _names(result)
+        assert LoadL1Op.OPERATION_NAME in names, "缺少 LOAD_L1 (head offset)"
+        assert DmaReqOp.OPERATION_NAME in names
+        assert DmaWaitOp.OPERATION_NAME in names
+
+    def test_kv_read_dma_direction_and_base_sel(self):
+        """kv_read DMA imm: direction=2 (L2→L1), base_sel=1 (KV)"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        from pllu.dialects.pllu_high import InputLoadOp
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                InputLoadOp.build(l2_offset=0, size=1024, kv_read=1)
+        result = op_lowering_pass(mod)
+        dma_ops = [op for op in result.body.operations
+                   if str(op.name) == DmaReqOp.OPERATION_NAME]
+        assert len(dma_ops) >= 1
+        imm = IntegerAttr(dma_ops[0].attributes["imm"]).value
+        direction = (imm >> 12) & 0x3
+        base_sel = (imm >> 10) & 0x3
+        assert direction == 2, f"direction={direction}, expected 2 (L2→L1)"
+        assert base_sel == 1, f"base_sel={base_sel}, expected 1 (KV)"
+
+    def test_kv_read_v_cache_uses_v_head_offset(self):
+        """kv_read=2 (V cache) 使用 KV_V_HEAD_OFFSET 参数表 slot"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        from pllu.dialects.pllu_high import InputLoadOp
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                InputLoadOp.build(l2_offset=0, size=1024, kv_read=2)
+        result = op_lowering_pass(mod)
+        load_l1_ops = [op for op in result.body.operations
+                       if str(op.name) == LoadL1Op.OPERATION_NAME]
+        expected_slot = ParamTableLayout.slot_index(
+            ParamTableLayout.KV_V_HEAD_OFFSET, 0)
+        assert any(LoadL1Op.imm(o) == expected_slot for o in load_l1_ops), \
+            f"未找到 V head offset slot={expected_slot}"
+
+    def test_non_kv_read_unchanged(self):
+        """kv_read=0 时行为不变 (direction=2, base_sel=0)"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        from pllu.dialects.pllu_high import InputLoadOp
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                InputLoadOp.build(l2_offset=0, size=128)
+        result = op_lowering_pass(mod)
+        dma_ops = [op for op in result.body.operations
+                   if str(op.name) == DmaReqOp.OPERATION_NAME]
+        assert len(dma_ops) >= 1
+        imm = IntegerAttr(dma_ops[0].attributes["imm"]).value
+        direction = (imm >> 12) & 0x3
+        base_sel = (imm >> 10) & 0x3
+        assert direction == 2
+        assert base_sel == 0  # 普通 L2→L1 无 KV base
+
+
+class TestDynamicGemmDmaDirection:
+    """dynamic gemm 使用 dma_direction/dma_base_sel 属性"""
+
+    def _make_symbolic_gemm_with_dma(self, dma_direction=0, dma_base_sel=0,
+                                      symbolic_reg=2, k_size=64):
+        """构建带 dma_direction/dma_base_sel 的 symbolic TiledGemmOp"""
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            ip = InsertionPoint(mod.body)
+            gemm = _make_gemm_op(ip, k_size=k_size, is_first_k=1, is_last_k=1)
+            gemm.attributes["symbolic_reg"] = _i32_attr(symbolic_reg)
+            from mlir.ir import StringAttr
+            gemm.attributes["symbolic_dim"] = StringAttr.get("k")
+            if dma_direction > 0:
+                gemm.attributes["dma_direction"] = _i32_attr(dma_direction)
+                gemm.attributes["dma_base_sel"] = _i32_attr(dma_base_sel)
+        return mod
+
+    def test_default_dma_direction_is_dram(self):
+        """无 dma_direction 属性时默认 direction=0 (DRAM→L1)"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        mod = self._make_symbolic_gemm_with_dma()
+        result = op_lowering_pass(mod)
+        ops = _ops_list(result)
+        dma_ops = [o for o in ops if DmaReqOp.isa(o)]
+        assert len(dma_ops) >= 1
+        imm = DmaReqOp.imm(dma_ops[0])
+        direction = (imm >> 12) & 0x3
+        assert direction == 0, f"默认 direction={direction}, expected 0 (DRAM→L1)"
+
+    def test_kv_dma_direction_l2_to_l1(self):
+        """dma_direction=2, dma_base_sel=1 → DMA_REQ imm 使用 L2→L1 + KV base"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        mod = self._make_symbolic_gemm_with_dma(dma_direction=2, dma_base_sel=1)
+        result = op_lowering_pass(mod)
+        ops = _ops_list(result)
+        dma_ops = [o for o in ops if DmaReqOp.isa(o)]
+        assert len(dma_ops) >= 1
+        imm = DmaReqOp.imm(dma_ops[0])
+        direction = (imm >> 12) & 0x3
+        base_sel = (imm >> 10) & 0x3
+        assert direction == 2, f"direction={direction}, expected 2 (L2→L1)"
+        assert base_sel == 1, f"base_sel={base_sel}, expected 1 (KV)"

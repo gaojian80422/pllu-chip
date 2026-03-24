@@ -65,6 +65,8 @@ def _expand_gemm(op, ip: InsertionPoint, proj_counter: list):
 
     k_symbolic = _get_tile_attr(op, "k_symbolic")
     m_symbolic = _get_tile_attr(op, "m_symbolic")
+    dma_direction = _get_tile_attr(op, "dma_direction")
+    dma_base_sel = _get_tile_attr(op, "dma_base_sel")
 
     # --- 符号维度: 不展开为 prologue/loop/epilogue ---
     # 生成单个 TiledGemmOp + symbolic_reg 标记，op_lowering 生成动态循环
@@ -80,6 +82,10 @@ def _expand_gemm(op, ip: InsertionPoint, proj_counter: list):
             )
             gemm.attributes["symbolic_reg"] = _i32_attr(k_symbolic)
             gemm.attributes["symbolic_dim"] = _str_attr("k")
+            # 传递 DMA 方向属性 (用于 KV cache 动态循环)
+            if dma_direction > 0:
+                gemm.attributes["dma_direction"] = _i32_attr(dma_direction)
+                gemm.attributes["dma_base_sel"] = _i32_attr(dma_base_sel)
         return
 
     if m_symbolic > 0:
@@ -95,6 +101,10 @@ def _expand_gemm(op, ip: InsertionPoint, proj_counter: list):
             )
             gemm.attributes["symbolic_reg"] = _i32_attr(m_symbolic)
             gemm.attributes["symbolic_dim"] = _str_attr("m")
+            # 传递 DMA 方向属性
+            if dma_direction > 0:
+                gemm.attributes["dma_direction"] = _i32_attr(dma_direction)
+                gemm.attributes["dma_base_sel"] = _i32_attr(dma_base_sel)
         return
 
     # --- 静态维度: 正常展开 (现有逻辑不变) ---

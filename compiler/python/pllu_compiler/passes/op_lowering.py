@@ -112,10 +112,18 @@ def _lower_dynamic_gemm(op, ip, symbolic_reg):
 
     R15 = 循环计数器, R{symbolic_reg} = 运行时上界
     循环体: prologue 参数读取 + NOP(循环顶) + DMA + MAC + 计数器推进 + CMP + BRANCH
+
+    dma_direction/dma_base_sel 属性控制 DMA 方向:
+      默认: direction=0 (DRAM→L1), base_sel=0 (WEIGHT)
+      KV cache: direction=2 (L2→L1), base_sel=1 (KV)
     """
     precision = hi.TiledGemmOp.precision(op)
     k_size = hi.TiledGemmOp.k_size(op)
     proj_idx = hi.TiledGemmOp.proj_idx(op)
+
+    # 读取 DMA 方向属性（默认 DRAM→L1）
+    dma_direction = _get_i32(op, "dma_direction", 0)
+    dma_base_sel = _get_i32(op, "dma_base_sel", 0)
 
     mac_imm = _PRECISION_TO_MAC_IMM.get(precision, 0) | (1 << 4)  # dequant
     mac_k_steps = k_size // MAC_K_WIDTH
@@ -135,12 +143,13 @@ def _lower_dynamic_gemm(op, ip, symbolic_reg):
         # --- 循环顶部 (NOP 作为 BRANCH_IF 跳转目标) ---
         lo.NopOp.build()
 
-        # DMA: 加载权重到 L1
+        # DMA: 加载权重/KV数据到 L1
         wbpk = _WEIGHT_BYTES_PER_K[precision]
         dma_size = k_size * wbpk
         length_units = max(1, dma_size // 16)
-        direction = 0  # DRAM → L1
-        dma_imm = (length_units & 0x3FF) | ((direction & 0x3) << 12)
+        dma_imm = ((length_units & 0x3FF)
+                   | ((dma_base_sel & 0x3) << 10)
+                   | ((dma_direction & 0x3) << 12))
         lo.DmaReqOp.build(7, 8, dma_imm)
         lo.DmaWaitOp.build()
 
@@ -314,7 +323,16 @@ def _lower_input_load(op, ip):
 
     src = L2 输入地址 (R10), dst = L1 activation 区 (R9)
     direction = 2 (L2→L1)
+
+    kv_read > 0 时走 KV cache 加载路径
     """
+    kv_read = hi.InputLoadOp.kv_read(op)
+
+    if kv_read > 0:
+        _lower_kv_load(op, ip, kv_read)
+        return
+
+    # 原有逻辑: L2→L1 (分布式 matmul 输入加载)
     size = hi.InputLoadOp.size(op)
     length_units = max(1, size // 16)
     direction = 2  # L2→L1
@@ -324,14 +342,88 @@ def _lower_input_load(op, ip):
         lo.DmaWaitOp.build()
 
 
+def _lower_kv_store(op, ip, kv_type):
+    """KV cache store: L1[output] → L2[KV_BASE + head_offset + pos_offset]
+
+    kv_type: 1=K cache, 2=V cache
+
+    生成指令:
+      LOAD_L1 R12, R3, param_kv_head_offset   # Per-PLLU head 偏移
+      ADD_R   R12, R12, R10                    # + pos_write_offset (R10 由 RISC-V 设)
+      LOAD_L1 R4, R3, param_kv_write_size     # DMA 长度 (从参数表)
+      DMA_REQ R5, R12, imm(dir=3, base_sel=1) # L1→L2 via KV base
+      DMA_WAIT
+
+    R5 = 主数据区 (L1 output), R12 = scratch
+    """
+    # 选择参数表 slot: K head 或 V head 偏移
+    if kv_type == 1:
+        head_slot = ParamTableLayout.slot_index(ParamTableLayout.KV_K_HEAD_OFFSET, 0)
+    else:
+        head_slot = ParamTableLayout.slot_index(ParamTableLayout.KV_V_HEAD_OFFSET, 0)
+    write_size_slot = ParamTableLayout.slot_index(ParamTableLayout.KV_WRITE_SIZE, 0)
+
+    # DMA imm: 使用 op 中的 size 计算 length_units
+    size = hi.DmaStoreResultOp.size(op)
+    length_units = max(1, size // 16)
+    direction = 3   # L1→L2
+    base_sel = 1    # KV base
+    dma_imm = (length_units & 0x3FF) | ((base_sel & 0x3) << 10) | ((direction & 0x3) << 12)
+
+    with ip:
+        # 读 head 偏移 → R12
+        lo.LoadL1Op.build(12, 3, head_slot)       # R12 = head offset (×16B)
+        lo.AddROp.build(12, 12, 10)                # R12 += R10 (pos_write_offset)
+        # 读 write size (从参数表, 保持通用性)
+        lo.LoadL1Op.build(4, 3, write_size_slot)   # R4 = write size (units)
+        # DMA: R5(L1 src) → R12(L2 dst), dir=3(L1→L2), base_sel=1(KV)
+        lo.DmaReqOp.build(5, 12, dma_imm)
+        lo.DmaWaitOp.build()
+
+
+def _lower_kv_load(op, ip, kv_type):
+    """KV cache load: L2[KV_BASE + head_offset] → L1[activation]
+
+    首次加载 (dynamic gemm 循环前的 initial load)。
+    kv_type: 1=K cache, 2=V cache
+    """
+    # 选择参数表 slot
+    if kv_type == 1:
+        head_slot = ParamTableLayout.slot_index(ParamTableLayout.KV_K_HEAD_OFFSET, 0)
+    else:
+        head_slot = ParamTableLayout.slot_index(ParamTableLayout.KV_V_HEAD_OFFSET, 0)
+
+    size = hi.InputLoadOp.size(op)
+    length_units = max(1, size // 16)
+    direction = 2   # L2→L1
+    base_sel = 1    # KV base
+    dma_imm = (length_units & 0x3FF) | ((base_sel & 0x3) << 10) | ((direction & 0x3) << 12)
+
+    with ip:
+        # 读 head 偏移 → R10 (覆盖, 但 load 在 store 之后)
+        lo.LoadL1Op.build(10, 3, head_slot)    # R10 = head offset (×16B)
+        lo.DmaReqOp.build(10, 9, dma_imm)     # L2[KV_BASE+R10*16] → L1[R9]
+        lo.DmaWaitOp.build()
+
+
 def _lower_dma_store_result(op, ip):
-    """DmaStoreResultOp → load_imm(src) + load_imm(dst) + dma_req + dma_wait"""
+    """DmaStoreResultOp → load_imm(src) + load_imm(dst) + dma_req + dma_wait
+
+    kv_store > 0 时走 KV cache 写入路径 (L1→L2)
+    """
+    kv_store = hi.DmaStoreResultOp.kv_store(op)
+
+    if kv_store > 0:
+        _lower_kv_store(op, ip, kv_store)
+        return
+
+    # 原有逻辑: L1→DRAM
     src_addr = hi.DmaStoreResultOp.src_addr(op)
     dst_offset = hi.DmaStoreResultOp.dst_offset(op)
     size = hi.DmaStoreResultOp.size(op)
     base_sel = hi.DmaStoreResultOp.base_sel(op)
     length_units = max(1, size // 16)
-    direction = 1  # L1 → L2
+    direction = 1  # L1 → DRAM
     dma_imm = (length_units & 0x3FF) | ((base_sel & 0x3) << 10) | ((direction & 0x3) << 12)
     with ip:
         lo.LoadImmOp.build(3, src_addr >> 4)
