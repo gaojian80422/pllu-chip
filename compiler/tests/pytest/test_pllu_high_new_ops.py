@@ -263,6 +263,6 @@ class TestAllNewOpsInRegistry:
             assert name in ALL_OPS, f"原有 op {name} 丢失"
 
     def test_total_op_count(self):
-        """ALL_OPS 应包含 29 个 ops（原 20 + 新增 8 + InputLoadOp）"""
+        """ALL_OPS 应包含 32 个 ops（原 20 + 8 tiling + InputLoad + 3 Attention）"""
         from pllu.dialects.pllu_high import ALL_OPS
-        assert len(ALL_OPS) == 29
+        assert len(ALL_OPS) == 32
