@@ -541,6 +541,13 @@ def prepare_pllu_l1(tile: Tile, model: dict, embedding: np.ndarray,
         layer0_weights = (
             weights_all[:weight_per_layer] if weight_per_layer > 0 else None)
 
+    # 分布式 matmul: 全量 embedding 写到 L2 输入广播区
+    if new_lowering:
+        from pllu_compiler.core.l2_layout import L2Layout
+        l2 = L2Layout()
+        full_embed_bytes = embedding.astype(np.float16).tobytes()
+        tile.l2.write_block(l2.input_base, full_embed_bytes)
+
     # LUT 表
     rsqrt_lut_bytes = make_rsqrt_lut_data()
     silu_table, silu_min, silu_max = make_silu_table()
@@ -557,7 +564,9 @@ def prepare_pllu_l1(tile: Tile, model: dict, embedding: np.ndarray,
         embed_bytes = local_embed.tobytes()
 
         if new_lowering:
-            # 新 lowering: 数据写到 L1[0x0000] (output_start, R5=0)
+            # 新 lowering: 本地分片仍写到 L1[0x0000] (output_start)
+            # (第一层的 RMSNorm 等 VEC 操作需要本地数据在 L1)
+            # InputLoadOp 会在 MAC 前从 L2 加载全量输入
             for is_dma in (False, True):
                 pllu.l1.write_block(0x0000, embed_bytes, is_dma=is_dma)
 
