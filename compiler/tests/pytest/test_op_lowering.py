@@ -593,7 +593,7 @@ class TestCompoundOpsLowering:
         assert names.count(VecOpOp.OPERATION_NAME) == 1
 
     def test_rms_norm(self):
-        """RmsNormOp → 5 条指令 (vec_mul + reduce + lut + lut_exec + vec_mul)"""
+        """RmsNormOp → 11 条指令 (残差+x²+reduce+store+lut+scale+gamma_dma+gamma_mul)"""
         from pllu_compiler.passes.op_lowering import op_lowering_pass
         with _make_ctx(), Location.unknown():
             mod = Module.create()
@@ -601,11 +601,14 @@ class TestCompoundOpsLowering:
                 RmsNormOp.build(hidden_dim=896, eps=1e-5, num_pllus=64)
         result = op_lowering_pass(mod)
         names = _names(result)
-        assert names.count(VecOpOp.OPERATION_NAME) == 3     # residual copy + x² + scale
+        assert names.count(VecOpOp.OPERATION_NAME) == 4     # residual copy + x² + scale + gamma mul
         assert names.count(ReduceOpOp.OPERATION_NAME) == 1   # sum
         assert names.count(StoreL1Op.OPERATION_NAME) == 1    # scalar → L1
         assert names.count(SetLutOp.OPERATION_NAME) == 1     # rsqrt LUT
         assert names.count(LutExecOp.OPERATION_NAME) == 1    # rsqrt exec
+        assert names.count(LoadL1Op.OPERATION_NAME) == 1     # gamma DRAM offset
+        assert names.count(DmaReqOp.OPERATION_NAME) == 1     # gamma DMA
+        assert names.count(DmaWaitOp.OPERATION_NAME) == 1    # DMA wait
 
     def test_layer_norm(self):
         """LayerNormOp → 5 条指令"""
@@ -874,3 +877,92 @@ class TestDynamicLoopLowering:
         names = _names(result)
         assert CmpROp.OPERATION_NAME not in names
         assert BranchIfOp.OPERATION_NAME not in names
+
+
+# ============================================================
+# RmsNorm gamma DMA + VEC MUL
+# ============================================================
+
+class TestRmsNormGamma:
+    """RmsNormOp 应包含 gamma 权重加载 (DMA) 和逐元素乘法 (VEC MUL)"""
+
+    def test_rms_norm_has_gamma_dma_and_mul(self):
+        """_lower_rms_norm 应包含 gamma DMA + VEC MUL"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                RmsNormOp.build(hidden_dim=1024, eps=1e-5,
+                                num_pllus=64, l2_temp_base=0x78000)
+        result = op_lowering_pass(mod)
+        ops = list(result.body.operations)
+        names = [str(op.name) for op in ops]
+
+        # 应有 DMA (gamma 加载)
+        assert DmaReqOp.OPERATION_NAME in names, "缺少 gamma DMA"
+        assert DmaWaitOp.OPERATION_NAME in names, "缺少 DMA wait"
+        # VecOp 数量: 残差拷贝(1) + x²(1) + scale(1) + gamma_mul(1) = 4
+        vec_count = names.count(VecOpOp.OPERATION_NAME)
+        assert vec_count >= 4, f"VecOp 不足: {vec_count}"
+        # 至少 10 条指令 (7 原有 + DMA 2 + gamma MUL 1 + load_l1)
+        assert len(ops) >= 10, f"指令数不足: {len(ops)}"
+
+    def test_gamma_dma_imm_encoding(self):
+        """gamma DMA imm 编码: direction=0 (DRAM→L1), base_sel=0"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                RmsNormOp.build(hidden_dim=1024, eps=1e-5,
+                                num_pllus=64, l2_temp_base=0x78000)
+        result = op_lowering_pass(mod)
+        ops = list(result.body.operations)
+        dma_ops = [o for o in ops if DmaReqOp.isa(o)]
+        assert len(dma_ops) >= 1
+        imm = DmaReqOp.imm(dma_ops[0])
+        length_units = imm & 0x3FF
+        base_sel = (imm >> 10) & 0x3
+        direction = (imm >> 12) & 0x3
+        # hidden_dim=1024, FP16=2B → 2048B / 16 = 128 units
+        assert length_units == 128, f"length_units 期望 128, 得到 {length_units}"
+        assert base_sel == 0, f"base_sel 期望 0, 得到 {base_sel}"
+        assert direction == 0, f"direction 期望 0 (DRAM→L1), 得到 {direction}"
+
+    def test_gamma_load_l1_reads_param_table(self):
+        """gamma DRAM 偏移从参数表读取 (LoadL1Op)"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                RmsNormOp.build(hidden_dim=1024, eps=1e-5,
+                                num_pllus=64, l2_temp_base=0x78000)
+        result = op_lowering_pass(mod)
+        ops = list(result.body.operations)
+        load_l1_ops = [o for o in ops if LoadL1Op.isa(o)]
+        assert len(load_l1_ops) >= 1, "缺少 LoadL1Op (gamma 参数表读取)"
+        # 应读 gamma slot 0 (第一个 norm)
+        expected_slot = ParamTableLayout.slot_index(
+            ParamTableLayout.GAMMA_OFFSET_BASE, 0)
+        found = any(LoadL1Op.imm(o) == expected_slot for o in load_l1_ops)
+        assert found, f"未找到 gamma slot={expected_slot} 的 LoadL1Op"
+
+    def test_gamma_mul_is_last_vec_op(self):
+        """gamma MUL 应是最后一条 VecOp (op_code=2=MUL)"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                RmsNormOp.build(hidden_dim=1024, eps=1e-5,
+                                num_pllus=64, l2_temp_base=0x78000)
+        result = op_lowering_pass(mod)
+        ops = list(result.body.operations)
+        vec_ops = [o for o in ops if VecOpOp.isa(o)]
+        assert len(vec_ops) >= 4
+        last_vec = vec_ops[-1]
+        # op_code=2=MUL, dst=R5, src1=R5, src2=R4
+        assert VecOpOp.imm(last_vec) == 2, f"最后 VecOp 应为 MUL(2), 得到 {VecOpOp.imm(last_vec)}"
+        assert VecOpOp.dst(last_vec) == 5, f"gamma MUL dst 应为 R5, 得到 {VecOpOp.dst(last_vec)}"

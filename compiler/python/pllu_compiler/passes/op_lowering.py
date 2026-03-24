@@ -72,6 +72,9 @@ _ELEM_OP_CODE = {
 # L1 布局常量 (用于 init 序列和 RMSNorm)
 _LAYOUT = L1Layout()
 
+# RmsNormOp id → norm_idx 映射 (由 op_lowering_pass 填充)
+_norm_idx_map = {}
+
 # reduce_op 编码: imm[2:0]=op_code
 _REDUCE_OP_CODE = {
     "sum": 0,
@@ -431,22 +434,35 @@ def _lower_softmax(op, ip):
         lo.VecOpOp.build(5, 10, 11, 2)  # MUL op_code=2
 
 
+def _dma_imm_gamma(size_bytes):
+    """gamma DMA imm 编码: DRAM→L1, base_sel=0"""
+    length_units = max(1, size_bytes // 16)
+    direction = 0   # DRAM → L1
+    base_sel = 0
+    return (length_units & 0x3FF) | ((base_sel & 0x3) << 10) | ((direction & 0x3) << 12)
+
+
 def _lower_rms_norm(op, ip):
-    """RmsNormOp → 残差保存 + x² + sum + store_l1 + rsqrt(LUT) + scale
+    """RmsNormOp → 残差保存 + x² + sum + store_l1 + rsqrt(LUT) + scale + gamma DMA + gamma MUL
 
     RMSNorm: x / sqrt(mean(x²) + eps) × γ
-    7 步展开:
+    11 步展开:
       1. vec_max(x, x) → R6  (残差保存: max(x,x) = x, 拷贝到残差区)
       2. vec_mul(x, x) → R4  (x² 写到 scratch 区, 不覆盖原始 x)
       3. reduce_sum(R4) → R11 (标量 sum(x²) 存入寄存器)
       4. store_l1 R11 → scratch (将标量从寄存器写回 L1 供 LUT 读取)
       5. set_lut(rsqrt) + lut_exec → R4 = rsqrt(sum(x²))
       6. vec_scale(R6, R4) → R5 (原始 x × rsqrt, SCALE 广播乘)
+      7. load_l1 R7 = gamma DRAM offset (从参数表)
+      8. dma_req gamma DRAM→L1[R4] (scratch 区)
+      9. dma_wait
+      10. vec_mul R5 = R5 × gamma (逐元素乘)
 
     寄存器:
-      R4 = scratch VEC 地址 (init 设定)
+      R4 = scratch VEC 地址 (init 设定, gamma DMA 目标)
       R5 = 主数据 (输入/输出)
       R6 = 残差缓冲 (init 设定, elementwise add 读取)
+      R7 = DMA 源地址 (gamma DRAM offset)
       R11 = reduce 标量暂存
     """
     reduce_sum_imm = _encode_reduce_imm("sum", 8)
@@ -463,6 +479,17 @@ def _lower_rms_norm(op, ip):
         lo.SetLutOp.build(9, 256)              # 加载 rsqrt LUT
         lo.LutExecOp.build(4, 4, 1)            # R4 area[0] = rsqrt(sum(x²))
         lo.VecOpOp.build(5, 6, 4, 14)          # R5 = x × rsqrt (SCALE 广播乘)
+
+        # gamma 权重加载 + 逐元素乘法
+        norm_idx = _norm_idx_map.get(id(op), 0)  # 由 op_lowering_pass 填充
+        gamma_slot = ParamTableLayout.slot_index(
+            ParamTableLayout.GAMMA_OFFSET_BASE, norm_idx)
+        lo.LoadL1Op.build(7, 3, gamma_slot)     # R7 = gamma DRAM offset
+        hidden_dim = hi.RmsNormOp.hidden_dim(op)
+        gamma_bytes = hidden_dim * 2            # FP16 = 2 bytes/element
+        lo.DmaReqOp.build(7, 4, _dma_imm_gamma(gamma_bytes))  # gamma DRAM→L1[scratch]
+        lo.DmaWaitOp.build()
+        lo.VecOpOp.build(5, 5, 4, 2)           # R5 = R5 × gamma (MUL)
 
 
 def _lower_layer_norm(op, ip):
@@ -628,10 +655,23 @@ def op_lowering_pass(module: Module) -> Module:
             ip = InsertionPoint(ops_to_lower[0])
             _emit_init_sequence(ip, first_gemm)
 
+        # RmsNormOp 计数器: 区分 input_layernorm (slot 0) 和
+        # post_attention_layernorm (slot 1) 的 gamma 参数表偏移
+        # MLIR OpView 不支持 setattr，用模块级字典映射 op id → norm_idx
+        global _norm_idx_map
+        _norm_idx_map = {}
+        norm_counter = 0
+
         for op in ops_to_lower:
             op_name = str(op.name)
             if op_name == "func.return":
                 continue  # 保留 func.return
+
+            # 为 RmsNormOp 记录 norm_idx（gamma 参数表 slot 索引）
+            if op_name == hi.RmsNormOp.OPERATION_NAME:
+                _norm_idx_map[id(op)] = norm_counter
+                norm_counter += 1
+
             lower_fn = _LOWERING_MAP.get(op_name)
             if lower_fn is not None:
                 ip = InsertionPoint(op)
