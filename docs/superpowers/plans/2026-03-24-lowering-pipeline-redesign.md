@@ -4,7 +4,14 @@
 
 **Goal:** 将编译器 lowering 从单体文本级实现重构为 5 pass MLIR pipeline，生成匹配真实硬件约束的代码（K/M分块、L1分配、DMA流水）。
 
-**Architecture:** 5 个独立 MLIR pass（TileAnalysis → TileExpansion → L1Allocation → DmaInsertion → OpLowering），通过 MLIR attributes 传递分析结果。复用现有 PlluLow dialect（42 ops），扩展 PlluHigh dialect 新增 7 个 ops。新旧路径共存，通过 `use_new_lowering` 参数切换。
+**Architecture:** 5 个独立 MLIR pass（TileAnalysis → TileExpansion → L1Allocation → DmaInsertion → OpLowering），通过 MLIR attributes 传递分析结果。复用现有 PlluLow dialect（42 ops），扩展 PlluHigh dialect 新增 8 个 ops（含 TileLoopEndOp 配对标记）。新旧路径共存，通过 `use_new_lowering` 参数切换。
+
+**Review 发现的关键架构决策（已整合到计划中）:**
+1. **循环作用域**: PlluHigh 使用 `TileLoopOp`/`TileLoopEndOp` 配对标记（而非 MLIR region），OpLowering 匹配配对生成 `loop_start`/`loop_end`
+2. **Module 结构**: 所有 pass 使用 `_walk_ops(module)` 辅助函数处理 `func.FuncOp` 包装
+3. **K 维使用硬件循环**: K 维分块生成 prologue(冷启动) + hw_loop(中间块) + epilogue(末块) 结构，避免 IRAM 溢出
+4. **现有 ops 移植**: OpLowering 的 `_LOWERING_MAP` 需从旧 `lowering.py` 的 `_lower_single_op()` 移植所有 25 种 op 映射规则
+5. **AttentionOp/FfnOp 分解**: TileExpansion 先将复合 ops 分解为多个 GemmOp 子问题再分块
 
 **Tech Stack:** Python 3.11, mlir-python-bindings, pytest, numpy
 
@@ -334,7 +341,9 @@ git commit -m "feat(compiler): L1Layout 地址空间模型 + K/M 分块计算"
 - Modify: `compiler/python/pllu/dialects/pllu_high.py:640-669` (ALL_OPS)
 - Test: `compiler/tests/pytest/test_tile_analysis.py` (先写 op 构造测试)
 
-新增 7 个 ops：TileLoopOp, TiledGemmOp, StoreTileResultOp, DmaPrefetchHighOp, DmaWaitHighOp, DmaLoadWeightOp, DmaStoreResultOp
+新增 8 个 ops：TileLoopOp, **TileLoopEndOp**, TiledGemmOp, StoreTileResultOp, DmaPrefetchHighOp, DmaWaitHighOp, DmaLoadWeightOp, DmaStoreResultOp
+
+> **关键**: TileLoopOp + TileLoopEndOp 成对使用，表示循环作用域。OpLowering 匹配配对生成 loop_start/loop_end，确保循环体 ops 在两者之间。
 
 - [ ] **Step 1: 写 PlluHigh 新 op 构造测试**
 
@@ -433,11 +442,23 @@ class TestDmaWaitHighOp:
             assert DmaWaitHighOp.isa(op)
 
 
+class TestTileLoopEndOp:
+    def test_build_and_read(self):
+        from pllu.dialects.pllu_high import TileLoopEndOp
+        with _make_ctx(), Location.unknown():
+            m = Module.create()
+            with InsertionPoint(m.body):
+                op = TileLoopEndOp.build(dim="k")
+            assert TileLoopEndOp.isa(op)
+            assert TileLoopEndOp.dim(op) == "k"
+
+
 class TestAllNewOpsInRegistry:
     def test_all_registered(self):
         from pllu.dialects.pllu_high import ALL_OPS
         expected = [
             "pllu_high.tile_loop",
+            "pllu_high.tile_loop_end",
             "pllu_high.tiled_gemm",
             "pllu_high.store_tile_result",
             "pllu_high.dma_load_weight",
@@ -498,6 +519,26 @@ class TileLoopOp:
     @staticmethod
     def remainder(op) -> int:
         return _get_i32(op, "remainder")
+
+
+class TileLoopEndOp:
+    """分块循环结束标记（与 TileLoopOp 配对）"""
+    OPERATION_NAME = "pllu_high.tile_loop_end"
+
+    @staticmethod
+    def build(dim):
+        return Operation.create(
+            TileLoopEndOp.OPERATION_NAME,
+            attributes={"dim": _str_attr(dim)},
+        )
+
+    @staticmethod
+    def isa(op):
+        return str(op.name) == TileLoopEndOp.OPERATION_NAME
+
+    @staticmethod
+    def dim(op) -> str:
+        return _get_str(op, "dim")
 
 
 class TiledGemmOp:
@@ -711,6 +752,7 @@ ALL_OPS = {cls.OPERATION_NAME: cls for cls in [
     QuantizeOp,
     # 分块与 DMA（lowering pipeline 新增）
     TileLoopOp,
+    TileLoopEndOp,
     TiledGemmOp,
     StoreTileResultOp,
     DmaLoadWeightOp,
@@ -860,16 +902,25 @@ def _attach_tile_attrs(op, k: int, m: int, precision: int, layout: L1Layout):
     op.attributes["tile.m_remainder"] = _i32_attr(m_result.m_remainder)
 
 
+def _walk_ops(module):
+    """遍历 module 中的 ops，处理 func.FuncOp 包装"""
+    for op in module.body.operations:
+        op_name = str(op.name)
+        if op_name == "func.func" and len(op.regions) > 0:
+            yield from op.regions[0].blocks[0].operations
+        else:
+            yield op
+
+
 def tile_analysis_pass(module: Module, layout: L1Layout | None = None) -> Module:
     """遍历 module 中所有 ops，为 gemm 类 ops 附加分块信息"""
     if layout is None:
         layout = L1Layout()
 
-    for op in module.body.operations:
+    for op in _walk_ops(module):
         if GemmOp.isa(op):
             _attach_tile_attrs(op, GemmOp.k(op), GemmOp.m(op), GemmOp.precision(op), layout)
-        # AttentionOp 和 FfnOp 的分块信息在 TileExpansion 中处理
-        # （它们先被分解为多个 GemmOp 子问题）
+        # AttentionOp 和 FfnOp: TileExpansion 先分解为多个 GemmOp 再分块
 
     return module
 ```
@@ -1028,7 +1079,7 @@ Expected: FAIL
 from mlir.ir import Module, InsertionPoint, IntegerAttr
 
 from pllu.dialects.pllu_high import (
-    GemmOp, TileLoopOp, TiledGemmOp, StoreTileResultOp,
+    GemmOp, TileLoopOp, TileLoopEndOp, TiledGemmOp, StoreTileResultOp,
 )
 from pllu_compiler.core.l1_layout import MAC_WIDTH
 
@@ -1040,8 +1091,27 @@ def _get_tile_attr(op, name: str, default: int = 0) -> int:
     return default
 
 
+def _walk_ops(module):
+    """遍历 module 中的 ops，处理 func.FuncOp 包装"""
+    for op in module.body.operations:
+        op_name = str(op.name)
+        if op_name == "func.func" and len(op.regions) > 0:
+            yield from op.regions[0].blocks[0].operations
+        else:
+            yield op
+
+
 def _expand_gemm(op, ip: InsertionPoint):
-    """将带 tile attrs 的 GemmOp 展开为 tile_loop + tiled_gemm"""
+    """将带 tile attrs 的 GemmOp 展开为 tile_loop/tile_loop_end 配对 + tiled_gemm
+
+    循环结构使用配对标记:
+      TileLoopOp(dim="m") → body → TileLoopEndOp(dim="m")
+      TileLoopOp(dim="k") → body → TileLoopEndOp(dim="k")
+
+    K 维全展开（每个 K 块有不同的 is_first_k/is_last_k/DMA 策略）。
+    M 维用 TileLoopOp/TileLoopEndOp 配对 + 单个模板 TiledGemmOp
+    （M 循环体内 ops 相同，仅 m_offset 不同，由寄存器运算处理）。
+    """
     k_tile = _get_tile_attr(op, "k_tile")
     k_tiles = _get_tile_attr(op, "k_tiles")
     k_remainder = _get_tile_attr(op, "k_remainder")
@@ -1060,43 +1130,37 @@ def _expand_gemm(op, ip: InsertionPoint):
             )
         return
 
-    # M 外层循环
+    # M 外层循环 (硬件循环，体内用寄存器运算 m_offset)
     if m_tiles > 1:
         with ip:
             TileLoopOp.build(dim="m", count=m_tiles, tile_size=m_tile, remainder=m_remainder)
 
-    # K 内层循环
-    if k_tiles > 1:
+    # K 维全展开: 每个 K 块的 is_first_k/is_last_k 不同
+    for k_idx in range(k_tiles):
+        cur_k = k_remainder if k_idx == k_tiles - 1 else k_tile
         with ip:
-            TileLoopOp.build(dim="k", count=k_tiles, tile_size=k_tile, remainder=k_remainder)
+            TiledGemmOp.build(
+                m_offset=0,  # M 循环内由寄存器运算
+                k_offset=k_idx * k_tile,
+                m_size=m_tile if m_tiles == 1 else m_tile,  # 模板值
+                k_size=cur_k,
+                precision=precision,
+                is_first_k=1 if k_idx == 0 else 0,
+                is_last_k=1 if k_idx == k_tiles - 1 else 0,
+            )
 
-    # 生成 TiledGemmOp（循环体内的模板）
-    # 对于多块情况，生成所有块的展开序列
-    for m_idx in range(m_tiles):
-        cur_m = m_remainder if m_idx == m_tiles - 1 else m_tile
-        for k_idx in range(k_tiles):
-            cur_k = k_remainder if k_idx == k_tiles - 1 else k_tile
-            with ip:
-                TiledGemmOp.build(
-                    m_offset=m_idx * m_tile,
-                    k_offset=k_idx * k_tile,
-                    m_size=cur_m,
-                    k_size=cur_k,
-                    precision=precision,
-                    is_first_k=1 if k_idx == 0 else 0,
-                    is_last_k=1 if k_idx == k_tiles - 1 else 0,
-                )
-        # M 块写回
-        if m_tiles > 1:
-            with ip:
-                StoreTileResultOp.build(m_offset=m_idx * m_tile, size=cur_m)
+    # M 块写回 + M 循环结束
+    if m_tiles > 1:
+        with ip:
+            StoreTileResultOp.build(m_offset=0, size=m_tile)
+            TileLoopEndOp.build(dim="m")
 
 
 def tile_expansion_pass(module: Module) -> Module:
     """遍历 module，展开带 tile attrs 的 GemmOp"""
     # 收集需要展开的 ops（不能在遍历中修改）
     ops_to_expand = []
-    for op in module.body.operations:
+    for op in _walk_ops(module):
         if GemmOp.isa(op) and "tile.k_tiles" in op.attributes:
             ops_to_expand.append(op)
 
@@ -1805,10 +1869,15 @@ def _lower_tiled_gemm(op, ip):
 
 
 def _lower_tile_loop(op, ip):
-    """TileLoopOp → loop_start + loop_end"""
+    """TileLoopOp → loop_start (loop_end 由 TileLoopEndOp 生成)"""
     count = hi.TileLoopOp.count(op)
     with ip:
         lo.LoopStartOp.build(count)
+
+
+def _lower_tile_loop_end(op, ip):
+    """TileLoopEndOp → loop_end"""
+    with ip:
         lo.LoopEndOp.build()
 
 
@@ -1844,8 +1913,8 @@ def _lower_dma_prefetch(op, ip):
 
 def _lower_elementwise(op, ip):
     """ElementwiseOp → vec_op"""
-    op_name = hi.ElementwiseOp.op(op)
-    op_code = _ELEM_OP_CODE.get(op_name, 0)
+    elem_op = hi.ElementwiseOp.op_name(op)  # 注意: getter 是 op_name 不是 op
+    op_code = _ELEM_OP_CODE.get(elem_op, 0)
     with ip:
         lo.VecOpOp.build(5, 3, 4, op_code)
 
@@ -1868,7 +1937,7 @@ def _lower_barrier(op, ip):
 
 def _lower_reduce(op, ip):
     """ReduceHighOp → reduce_op"""
-    reduce_op_name = hi.ReduceHighOp.op(op)
+    reduce_op_name = hi.ReduceHighOp.op_name(op)  # 注意: getter 是 op_name
     length = hi.ReduceHighOp.length(op)
     op_code = _REDUCE_OP_CODE.get(reduce_op_name, 0)
     reduce_imm = (op_code & 0x7) | ((length & 0xF) << 3)
@@ -1876,61 +1945,100 @@ def _lower_reduce(op, ip):
         lo.ReduceOpOp.build(6, 5, reduce_imm)
 
 
+# ── 简单 lowering 辅助 ──────────────────────────────────
+
+def _lower_simple(builder_fn):
+    """为只需单条 PlluLow 指令的 op 创建 lowering 函数"""
+    def _lower(op, ip):
+        with ip:
+            builder_fn(op)
+    return _lower
+
+
+def _lower_store_tile_result(op, ip):
+    """StoreTileResultOp → L1→L2 DMA 写回当前 M 块结果"""
+    src_addr = _get_l1(op, "src_addr")
+    dst_offset = hi.StoreTileResultOp.m_offset(op)
+    size = hi.StoreTileResultOp.size(op) * 2  # FP16 = 2 bytes per element
+    length_units = max(1, size // 16)
+    direction = 3  # L1 → L2
+    dma_imm = (length_units & 0x3FF) | ((1 & 0x3) << 10) | ((direction & 0x3) << 12)
+    with ip:
+        lo.LoadImmOp.build(3, src_addr >> 4)
+        lo.LoadImmOp.build(4, dst_offset)
+        lo.DmaReqOp.build(3, 4, dma_imm)
+        lo.DmaWaitOp.build()
+
+
+def _lower_layer_loop(op, ip):
+    """LayerLoopOp → loop_start + loop_end (层循环，body 已在 IR 中)"""
+    num_layers = hi.LayerLoopOp.num_layers(op)
+    with ip:
+        lo.LoopStartOp.build(num_layers)
+        # loop_end 由现有 IR 结构中配对的 ops 生成
+        # 对于 LayerLoop，loop_end 在 IR 末尾由 program_assembler 添加
+
+
 # ── 主要 dispatch 表 ────────────────────────────────────
+# 注意: 此处只列出新增和关键 ops。
+# 实现时需从旧 lowering.py 的 _lower_single_op() 移植全部 25 种映射:
+#   softmax(7条), rms_norm(5条), layer_norm(5条), rope(6条),
+#   attention(完整展开), ffn(完整展开), all_gather, cond_branch, etc.
 
 _LOWERING_MAP = {
+    # 新增 tiling/DMA ops
     hi.TiledGemmOp.OPERATION_NAME: _lower_tiled_gemm,
     hi.TileLoopOp.OPERATION_NAME: _lower_tile_loop,
+    hi.TileLoopEndOp.OPERATION_NAME: _lower_tile_loop_end,
     hi.DmaLoadWeightOp.OPERATION_NAME: _lower_dma_load_weight,
     hi.DmaPrefetchHighOp.OPERATION_NAME: _lower_dma_prefetch,
-    hi.DmaWaitHighOp.OPERATION_NAME: lambda op, ip: ip.__enter__() or lo.DmaWaitOp.build() or ip.__exit__(None, None, None),
-    hi.SwapBufferHighOp.OPERATION_NAME: lambda op, ip: ip.__enter__() or lo.SwapBufferOp.build() or ip.__exit__(None, None, None),
-    hi.StoreTileResultOp.OPERATION_NAME: lambda op, ip: None,  # TODO: L1→L2 写回
+    hi.DmaWaitHighOp.OPERATION_NAME: _lower_simple(lambda op: lo.DmaWaitOp.build()),
+    hi.SwapBufferHighOp.OPERATION_NAME: _lower_simple(lambda op: lo.SwapBufferOp.build()),
+    hi.StoreTileResultOp.OPERATION_NAME: _lower_store_tile_result,
+    # 现有 ops（从旧 lowering.py 移植）
     hi.ElementwiseOp.OPERATION_NAME: _lower_elementwise,
     hi.ActivationOp.OPERATION_NAME: _lower_activation,
     hi.BarrierHighOp.OPERATION_NAME: _lower_barrier,
     hi.ReduceHighOp.OPERATION_NAME: _lower_reduce,
-    # 直接映射
-    hi.LayerLoopOp.OPERATION_NAME: lambda op, ip: (
-        ip.__enter__(),
-        lo.LoopStartOp.build(hi.LayerLoopOp.num_layers(op)),
-        lo.LoopEndOp.build(),
-        ip.__exit__(None, None, None),
-    ),
+    # LayerLoopOp 需要专用函数（loop_start + loop_end 包裹但无循环体 ops）
+    hi.LayerLoopOp.OPERATION_NAME: lambda op, ip: _lower_layer_loop(op, ip),
+    # SoftmaxOp, RmsNormOp, LayerNormOp, RopeOp, AttentionOp, FfnOp 等
+    # → 从旧 _lower_single_op() 逐个移植，每移植一个写对应测试
 }
+
+
+def _get_lowerable_ops(module):
+    """收集所有需要 lowering 的 ops，处理 func.FuncOp 包装"""
+    result = []
+    for op in module.body.operations:
+        if str(op.name) == "func.func" and len(op.regions) > 0:
+            result.extend(list(op.regions[0].blocks[0].operations))
+        else:
+            result.append(op)
+    return result
 
 
 def op_lowering_pass(module: Module) -> Module:
     """遍历 PlluHigh Module，将每个 op 映射为 PlluLow ops"""
-    ops_to_lower = list(module.body.operations)
+    ops_to_lower = _get_lowerable_ops(module)
 
     for op in ops_to_lower:
         op_name = str(op.name)
+        if op_name == "func.return":
+            continue  # 保留 func.return
         lower_fn = _LOWERING_MAP.get(op_name)
         if lower_fn is not None:
             ip = InsertionPoint(op)
             lower_fn(op, ip)
             op.erase()
-        # 未识别的 op 原样保留（由后续 pass 处理或报错）
+        else:
+            import sys
+            print(f"[op_lowering] 未处理的 op: {op_name}", file=sys.stderr)
 
     return module
 ```
 
-注意：上面的 `ip.__enter__()` / `__exit__()` 用法不够优雅。实际实现中应该改为通用的 helper。这里先用 `with ip:` 模式重构 lambda：
-
-```python
-# 替换 lambda 为：
-def _lower_simple(low_builder):
-    """为只需一条 PlluLow 指令的 op 创建 lowering 函数"""
-    def _lower(op, ip):
-        with ip:
-            low_builder(op)
-    return _lower
-
-# 然后:
-hi.DmaWaitHighOp.OPERATION_NAME: _lower_simple(lambda op: lo.DmaWaitOp.build()),
-hi.SwapBufferHighOp.OPERATION_NAME: _lower_simple(lambda op: lo.SwapBufferOp.build()),
-```
+注意：`_lower_simple` 辅助函数已直接集成到 `_LOWERING_MAP` 中。
 
 - [ ] **Step 4: 运行测试确认通过**
 
@@ -2106,7 +2214,7 @@ def _run_high_pipeline(
     model_name: str,
     quant_type: int,
     prefill_decode_mode: str,
-    use_new_lowering: bool = False,  # 新增参数
+    use_new_lowering: bool = False,  # 迁移阶段 1-2 默认 False; 阶段 3 切换为 True
 ) -> CompilerModel:
     # ...
     high_module = fuse_operators_module(high_module)
