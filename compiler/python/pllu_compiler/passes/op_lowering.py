@@ -169,9 +169,12 @@ def _lower_tile_loop(op, ip):
 
 
 def _lower_tile_loop_end(op, ip):
-    """TileLoopEndOp → loop_end (+ M-loop 偏移推进)
+    """TileLoopEndOp → loop_end (+ M-loop 偏移推进 + readback)
 
-    M-loop (dim="m"): 在 loop_end 前, R11 += M-tile stride (从参数表加载)
+    M-loop (dim="m"):
+      loop_end 前: R11 += M-tile stride (从参数表加载)
+      loop_end 后: DMA(L2→L1) readback 全部 M-tile 结果到 L1[output_start]
+                   并重置 R13 = 初始 L2 输出位置 (由 R14 保存)
     K-loop (dim="k"): 仅 loop_end
     """
     dim = hi.TileLoopEndOp.dim(op)
@@ -184,6 +187,23 @@ def _lower_tile_loop_end(op, ip):
             lo.LoadL1Op.build(10, 3, m_stride_slot)  # R10 = m_tile_stride
             lo.AddROp.build(11, 11, 10)               # R11 += stride
         lo.LoopEndOp.build()
+        if dim == "m":
+            # Readback: DMA(L2→L1) 全部 M-tile 结果回到 L1[output_start]
+            # R13 现在指向写入区末尾, R14 保存着初始 L2 输出位置
+            # 先用 R14 → R13 (恢复起始位置作为 DMA src)
+            # readback_elems 从 op 属性获取
+            readback_elems = _get_i32(op, "readback_elems", 0)
+            if readback_elems > 0:
+                readback_bytes = readback_elems * 2  # FP16
+                length_units = max(1, readback_bytes // 16)
+                direction = 2  # L2 → L1
+                dma_imm = (length_units & 0x3FF) | ((direction & 0x3) << 12)
+                output_addr = _LAYOUT.output_start
+                lo.LoadImmOp.build(3, output_addr >> 4)  # R3 = L1 dst
+                lo.DmaReqOp.build(14, 3, dma_imm)  # src=R14(L2 base), dst=R3(L1)
+                lo.DmaWaitOp.build()
+                # 恢复 R13 = R14 (重置写入位置)
+                lo.AddROp.build(13, 14, 0)  # R13 = R14 + R0(=0)
 
 
 def _lower_dma_load_weight(op, ip):
@@ -251,18 +271,23 @@ def _lower_dma_store_result(op, ip):
 
 
 def _lower_store_tile_result(op, ip):
-    """StoreTileResultOp → L1→L2 DMA 写回当前 M 块结果"""
+    """StoreTileResultOp → L1→L2 DMA 写回当前 M 块结果
+
+    R13 = per-PLLU L2 输出基地址 (由推理驱动预设)
+    每次写 m_tile (8) 个 FP16 元素到 L2[R13]，然后 R13 += 1 unit
+    """
     src_addr = _get_l1(op, "src_addr")
-    dst_offset = hi.StoreTileResultOp.m_offset(op)
     size = hi.StoreTileResultOp.size(op) * 2  # FP16 = 2 bytes per element
     length_units = max(1, size // 16)
-    direction = 3  # L1 → L2
-    dma_imm = (length_units & 0x3FF) | ((1 & 0x3) << 10) | ((direction & 0x3) << 12)
+    direction = 2  # L1 → L2 (direction=2 for L2 writes)
+    dma_imm = (length_units & 0x3FF) | ((direction & 0x3) << 12)
     with ip:
-        lo.LoadImmOp.build(3, src_addr >> 4)
-        lo.LoadImmOp.build(4, dst_offset)
-        lo.DmaReqOp.build(3, 4, dma_imm)
+        lo.LoadImmOp.build(3, src_addr >> 4)  # R3 = L1 output_start
+        lo.DmaReqOp.build(3, 13, dma_imm)     # src=R3(L1), dst=R13(L2 output)
         lo.DmaWaitOp.build()
+        # R13 += length_units (推进 L2 输出写入位置)
+        lo.LoadImmOp.build(4, length_units)
+        lo.AddROp.build(13, 13, 4)
 
 
 def _lower_elementwise(op, ip):
@@ -492,6 +517,8 @@ def _emit_init_sequence(ip, first_gemm_op):
     R8 = MAC 权重 L1 地址 = DMA 目标地址
     R9 = MAC 激活 L1 地址 = output_buf
     R10 = L2 输入广播区基地址 / 16 (InputLoadOp DMA src)
+    R13 = per-PLLU L2 输出基地址 (由推理驱动预设, M-tile DMA store 目标)
+    R14 = R13 的备份 (M-loop readback 后恢复用)
     """
     with ip:
         weight_addr = _get_l1(first_gemm_op, "weight_addr")

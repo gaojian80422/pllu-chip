@@ -611,6 +611,9 @@ def prepare_pllu_l1(tile: Tile, model: dict, embedding: np.ndarray,
             pllu.sequencer.regs[3] = NEW_R3_PARAM_BASE  # R3 = 参数表基地址
             # R4, R5 默认 0 (output_start = 0x0000)
             # R8, R9 由 init 序列的 LOAD_IMM 设定
+            # R13/R14 = per-PLLU L2 输出基地址 (×16B 单位)
+            pllu.sequencer.regs[13] = l2.pllu_output_offset(i) // 16
+            pllu.sequencer.regs[14] = l2.pllu_output_offset(i) // 16
         else:
             # 旧 lowering 寄存器约定
             pllu.sequencer.regs[3] = SLOT_RESIDUAL_1   # R3 = residual slot 1

@@ -128,11 +128,14 @@ def _expand_gemm(op, ip: InsertionPoint, proj_counter: list):
 
     # M 块写回 + M 循环结束
     if m_tiles > 1:
+        # readback 总元素数 = m_tiles * m_tile (含可能的尾部填充)
+        readback_elems = m_tiles * m_tile
         with ip:
             StoreTileResultOp.build(m_offset=0, size=m_tile)
             # 附加 proj_idx 供 op_lowering 的 M-tile stride 加载
             end_op = TileLoopEndOp.build(dim="m")
             end_op.attributes["proj_idx"] = _i32_attr(proj_idx)
+            end_op.attributes["readback_elems"] = _i32_attr(readback_elems)
 
 
 def tile_expansion_pass(module: Module) -> Module:
