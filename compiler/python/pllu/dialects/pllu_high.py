@@ -321,16 +321,26 @@ class RmsNormOp:
 # ============================================================
 
 class SoftmaxOp:
-    """Softmax 激活，无属性"""
+    """Softmax 激活
+
+    length_symbolic: 动态长度支持（0=静态 8-lane reduce, >0=运行时长度在寄存器 RN）
+    """
     OPERATION_NAME = "pllu_high.softmax"
 
     @staticmethod
-    def build():
-        return Operation.create(SoftmaxOp.OPERATION_NAME)
+    def build(length_symbolic=0):
+        return Operation.create(
+            SoftmaxOp.OPERATION_NAME,
+            attributes={"length_symbolic": _i32_attr(length_symbolic)},
+        )
 
     @staticmethod
     def isa(op):
         return str(op.name) == SoftmaxOp.OPERATION_NAME
+
+    @staticmethod
+    def length_symbolic(op) -> int:
+        return _get_i32(op, "length_symbolic")
 
 
 class ActivationOp:

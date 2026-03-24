@@ -264,6 +264,22 @@ class TestPlluHighBindings:
             assert GemmOp.k_symbolic(op) == 2
             assert GemmOp.m_symbolic(op) == 0
 
+    def test_softmax_length_symbolic_default(self):
+        """SoftmaxOp length_symbolic 默认 0"""
+        from pllu.dialects.pllu_high import SoftmaxOp
+        ctx = make_ctx()
+        with ctx, Location.unknown():
+            op = SoftmaxOp.build()
+            assert SoftmaxOp.length_symbolic(op) == 0
+
+    def test_softmax_length_symbolic(self):
+        """SoftmaxOp length_symbolic 读写"""
+        from pllu.dialects.pllu_high import SoftmaxOp
+        ctx = make_ctx()
+        with ctx, Location.unknown():
+            op = SoftmaxOp.build(length_symbolic=2)
+            assert SoftmaxOp.length_symbolic(op) == 2
+
     def test_activation_str_attr(self):
         """ActivationOp 字符串属性（func_name）"""
         from pllu.dialects.pllu_high import ActivationOp
