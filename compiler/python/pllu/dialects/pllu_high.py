@@ -79,8 +79,10 @@ class GemmOp:
     OPERATION_NAME = "pllu_high.gemm"
 
     @staticmethod
-    def build(m, k, n, precision, m_symbolic=0, k_symbolic=0):
-        """构造 gemm op，precision: 0=W4A4, 1=W4A8, 2=FP16"""
+    def build(m, k, n, precision, m_symbolic=0, k_symbolic=0, dma_direction=0, dma_base_sel=0):
+        """构造 gemm op，precision: 0=W4A4, 1=W4A8, 2=FP16
+        dma_direction/dma_base_sel: 动态循环内 DMA 方向与基地址选择（0=不使用）
+        """
         return Operation.create(
             GemmOp.OPERATION_NAME,
             attributes={
@@ -90,6 +92,8 @@ class GemmOp:
                 "precision": _i32_attr(precision),
                 "m_symbolic": _i32_attr(m_symbolic),
                 "k_symbolic": _i32_attr(k_symbolic),
+                "dma_direction": _i32_attr(dma_direction),
+                "dma_base_sel": _i32_attr(dma_base_sel),
             },
         )
 
@@ -120,6 +124,16 @@ class GemmOp:
     @staticmethod
     def k_symbolic(op) -> int:
         return _get_i32(op, "k_symbolic")
+
+    @staticmethod
+    def dma_direction(op) -> int:
+        """动态循环内 DMA 方向（0=不使用，与 KV cache 地址生成配合）"""
+        return _get_i32(op, "dma_direction")
+
+    @staticmethod
+    def dma_base_sel(op) -> int:
+        """动态循环内 DMA 基地址寄存器选择（0=不使用）"""
+        return _get_i32(op, "dma_base_sel")
 
 
 class AttentionOp:
@@ -895,7 +909,10 @@ class DmaStoreResultOp:
     OPERATION_NAME = "pllu_high.dma_store_result"
 
     @staticmethod
-    def build(src_addr, dst_offset, size, base_sel):
+    def build(src_addr, dst_offset, size, base_sel, kv_store=0):
+        """构造 dma_store_result op
+        kv_store: 0=普通写回, 1=K-cache store, 2=V-cache store
+        """
         return Operation.create(
             DmaStoreResultOp.OPERATION_NAME,
             attributes={
@@ -903,6 +920,7 @@ class DmaStoreResultOp:
                 "dst_offset": _i32_attr(dst_offset),
                 "size": _i32_attr(size),
                 "base_sel": _i32_attr(base_sel),
+                "kv_store": _i32_attr(kv_store),
             },
         )
 
@@ -926,18 +944,27 @@ class DmaStoreResultOp:
     def base_sel(op) -> int:
         return _get_i32(op, "base_sel")
 
+    @staticmethod
+    def kv_store(op) -> int:
+        """KV cache store 类型：0=普通写回, 1=K-cache store, 2=V-cache store"""
+        return _get_i32(op, "kv_store")
+
 
 class InputLoadOp:
     """L2→L1 输入向量加载 (per K-tile, 用于分布式 matmul)"""
     OPERATION_NAME = "pllu_high.input_load"
 
     @staticmethod
-    def build(l2_offset, size):
+    def build(l2_offset, size, kv_read=0):
+        """构造 input_load op
+        kv_read: 0=普通输入加载, 1=K-cache read, 2=V-cache read
+        """
         return Operation.create(
             InputLoadOp.OPERATION_NAME,
             attributes={
                 "l2_offset": _i32_attr(l2_offset),
                 "size": _i32_attr(size),
+                "kv_read": _i32_attr(kv_read),
             },
         )
 
@@ -952,6 +979,11 @@ class InputLoadOp:
     @staticmethod
     def size(op) -> int:
         return _get_i32(op, "size")
+
+    @staticmethod
+    def kv_read(op) -> int:
+        """KV cache read 类型：0=普通输入加载, 1=K-cache read, 2=V-cache read"""
+        return _get_i32(op, "kv_read")
 
 
 # ============================================================

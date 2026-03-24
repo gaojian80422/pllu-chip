@@ -453,6 +453,56 @@ class TestPlluHighBindings:
             # GemmOp.isa 对 softmax op 应返回 False
             assert not GemmOp.isa(softmax_op)
 
+    def test_dma_store_result_kv_store(self):
+        """DmaStoreResultOp kv_store 属性"""
+        from pllu.dialects.pllu_high import DmaStoreResultOp
+        ctx = make_ctx()
+        with ctx, Location.unknown():
+            op = DmaStoreResultOp.build(src_addr=0, dst_offset=0, size=128, base_sel=1, kv_store=1)
+            assert DmaStoreResultOp.kv_store(op) == 1
+
+    def test_dma_store_result_kv_store_default(self):
+        """DmaStoreResultOp kv_store 默认 0"""
+        from pllu.dialects.pllu_high import DmaStoreResultOp
+        ctx = make_ctx()
+        with ctx, Location.unknown():
+            op = DmaStoreResultOp.build(src_addr=0, dst_offset=0, size=128, base_sel=0)
+            assert DmaStoreResultOp.kv_store(op) == 0
+
+    def test_input_load_kv_read(self):
+        """InputLoadOp kv_read 属性"""
+        from pllu.dialects.pllu_high import InputLoadOp
+        ctx = make_ctx()
+        with ctx, Location.unknown():
+            op = InputLoadOp.build(l2_offset=0, size=128, kv_read=2)
+            assert InputLoadOp.kv_read(op) == 2
+
+    def test_input_load_kv_read_default(self):
+        """InputLoadOp kv_read 默认 0"""
+        from pllu.dialects.pllu_high import InputLoadOp
+        ctx = make_ctx()
+        with ctx, Location.unknown():
+            op = InputLoadOp.build(l2_offset=0, size=128)
+            assert InputLoadOp.kv_read(op) == 0
+
+    def test_gemm_dma_direction(self):
+        """GemmOp dma_direction/dma_base_sel 属性"""
+        from pllu.dialects.pllu_high import GemmOp
+        ctx = make_ctx()
+        with ctx, Location.unknown():
+            op = GemmOp.build(m=1, k=512, n=64, precision=2, k_symbolic=2, dma_direction=2, dma_base_sel=1)
+            assert GemmOp.dma_direction(op) == 2
+            assert GemmOp.dma_base_sel(op) == 1
+
+    def test_gemm_dma_direction_default(self):
+        """GemmOp dma_direction/dma_base_sel 默认 0"""
+        from pllu.dialects.pllu_high import GemmOp
+        ctx = make_ctx()
+        with ctx, Location.unknown():
+            op = GemmOp.build(m=1, k=64, n=8, precision=2)
+            assert GemmOp.dma_direction(op) == 0
+            assert GemmOp.dma_base_sel(op) == 0
+
 
 # ============================================================
 # 跨 Dialect 互导入测试
