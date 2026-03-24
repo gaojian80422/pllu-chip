@@ -139,11 +139,11 @@ class TestLargeGemm:
         with _make_ctx(), Location.unknown():
             mod = Module.create()
             with InsertionPoint(mod.body):
-                GemmOp.build(m=14, k=896, n=1, precision=0)
+                GemmOp.build(m=14, k=4096, n=1, precision=0)
         result = run_lowering_pipeline(mod)
         mac_start_count = sum(1 for n in _all_op_names(result)
                               if n == MacStartOp.OPERATION_NAME)
-        # K=896 → k_tiles=2; M=14 → m_tiles=2 → 2×2=4 个 mac_start
+        # K=4096 → k_tiles=2; M=14 → m_tiles=2 → 2×2=4 个 mac_start
         assert mac_start_count > 1, f"分块后期望多个 mac_start，实际 {mac_start_count}"
 
     def test_has_loop_ops(self):

@@ -6,12 +6,14 @@
 此 pass 是纯机械翻译，所有分块/地址/DMA 决策已由前 4 个 pass 完成。
 每个 PlluHigh op 映射为一条或多条 PlluLow ops。
 
-寄存器约定 (K 硬件循环):
-  R3  = 参数表基地址 (0x3F00, 程序开头设定一次)
-  R4  = L1 权重目标地址 (prologue 设定)
+寄存器约定:
+  R3  = 参数表基地址 (0x3F00, RISC-V 启动时预设)
+  R4  = VEC scratch 地址 (activation_start + 16) / 16
+  R5  = 主数据指针 (output_start / 16, 默认 0)
+  R6  = 残差缓冲地址 (activation_start / 16)
   R7  = DMA 源偏移 (从参数表加载, 循环内 add_r 递增)
-  R8  = MAC 权重 L1 地址
-  R9  = MAC 激活 L1 地址
+  R8  = MAC 权重 L1 地址 / DMA 目标
+  R9  = MAC 激活 L1 地址 = output_buf
   R12 = DMA step / mac_set_scale 地址 (时间分离复用)
 
 参考: hardware_spec.md §4.5 (PlluHigh op 语义), §5.7b (PlluLow 指令编码)
@@ -21,7 +23,7 @@ from mlir.ir import Module, InsertionPoint, IntegerAttr, IntegerType, Location
 
 from pllu.dialects import pllu_high as hi
 from pllu.dialects import pllu_low as lo
-from pllu_compiler.core.l1_layout import ParamTableLayout
+from pllu_compiler.core.l1_layout import ParamTableLayout, L1Layout, MAC_K_WIDTH
 
 
 def _i32_attr(val):
@@ -48,23 +50,27 @@ def _get_l1(op, name, default=0):
 _PRECISION_TO_MAC_IMM = {0: 0, 1: 1, 2: 2}  # W4A4/W4A8/FP16
 
 # 逐元素 op → VEC_OP op_code (imm[3:0])
-# 来源: hardware_spec.md, VEC ALU 16 种操作编码
+# 来源: hardware_spec.md §3.3, opcode 3 保留 (无硬件除法器)
 _ELEM_OP_CODE = {
     "add": 0,
     "sub": 1,
     "mul": 2,
-    "max": 3,
-    "min": 4,
-    "abs": 5,
-    "neg": 6,
-    "select": 7,
-    "gather": 8,
-    "scatter": 9,
-    "clamp": 10,
-    "scale": 11,
-    "cast_i4_f16": 13,
-    "cast_f16_i4": 14,
+    # 3 = 保留 (DIV, 用 LUT reciprocal + MUL 替代)
+    "max": 4,
+    "min": 5,
+    "abs": 6,
+    "neg": 7,
+    "select": 8,
+    "gather": 9,
+    "scatter": 10,
+    "clamp": 11,
+    "cast_i4_f16": 12,
+    "cast_f16_i4": 13,
+    "scale": 14,
 }
+
+# L1 布局常量 (用于 init 序列和 RMSNorm)
+_LAYOUT = L1Layout()
 
 # reduce_op 编码: imm[2:0]=op_code
 _REDUCE_OP_CODE = {
@@ -143,7 +149,9 @@ def _lower_tiled_gemm(op, ip):
             lo.LoadImmOp.build(12, 0)  # R12 = scale addr (覆盖 step)
             lo.MacSetScaleOp.build(12)
 
-        lo.MacStartOp.build(8, 9, k_size)
+        # k_size 是原始 K 维度，MAC 每步处理 MAC_K_WIDTH=8 个元素
+        mac_k_steps = k_size // MAC_K_WIDTH
+        lo.MacStartOp.build(8, 9, mac_k_steps)
 
 
 def _lower_tile_loop(op, ip):
@@ -298,22 +306,37 @@ def _lower_softmax(op, ip):
 
 
 def _lower_rms_norm(op, ip):
-    """RmsNormOp → x² + sum + rsqrt(LUT) + mul
+    """RmsNormOp → 残差保存 + x² + sum + store_l1 + rsqrt(LUT) + scale
 
     RMSNorm: x / sqrt(mean(x²) + eps) × γ
-    4 步展开:
-      1. vec_mul(x, x) → R7 = x²
-      2. reduce_sum(R7) → R6
-      3. set_lut(rsqrt) + lut_exec → R10 = rsqrt(R6)
-      4. vec_mul(x, R10) → R5 = normalized
+    7 步展开:
+      1. vec_max(x, x) → R6  (残差保存: max(x,x) = x, 拷贝到残差区)
+      2. vec_mul(x, x) → R4  (x² 写到 scratch 区, 不覆盖原始 x)
+      3. reduce_sum(R4) → R11 (标量 sum(x²) 存入寄存器)
+      4. store_l1 R11 → scratch (将标量从寄存器写回 L1 供 LUT 读取)
+      5. set_lut(rsqrt) + lut_exec → R4 = rsqrt(sum(x²))
+      6. vec_scale(R6, R4) → R5 (原始 x × rsqrt, SCALE 广播乘)
+
+    寄存器:
+      R4 = scratch VEC 地址 (init 设定)
+      R5 = 主数据 (输入/输出)
+      R6 = 残差缓冲 (init 设定, elementwise add 读取)
+      R11 = reduce 标量暂存
     """
     reduce_sum_imm = _encode_reduce_imm("sum", 8)
+    # STORE_L1 imm: 将 R4 的 VEC 地址空间映射到 STORE_L1 word 地址空间
+    # VEC: L1[R4 * 16], STORE_L1: L1[(R4 + imm) * 2]
+    # 要求: R4*16 = (R4+imm)*2 → imm = R4*7
+    scratch_vec = (_LAYOUT.activation_start + 16) >> 4
+    store_l1_imm = scratch_vec * 7
     with ip:
-        lo.VecOpOp.build(7, 5, 5, 2)       # R7 = R5 * R5
-        lo.ReduceOpOp.build(6, 7, reduce_sum_imm)  # R6 = sum(R7)
-        lo.SetLutOp.build(9, 256)           # 加载 rsqrt LUT
-        lo.LutExecOp.build(10, 6, 8)        # R10 = rsqrt(R6)
-        lo.VecOpOp.build(5, 5, 10, 2)       # R5 = R5 * R10
+        lo.VecOpOp.build(6, 5, 5, 4)          # R6 = max(x, x) = x (残差拷贝)
+        lo.VecOpOp.build(4, 5, 5, 2)           # R4 area = x² (MUL)
+        lo.ReduceOpOp.build(11, 4, reduce_sum_imm)  # R11 = sum(x²)
+        lo.StoreL1Op.build(11, 4, store_l1_imm)  # L1[scratch] = R11
+        lo.SetLutOp.build(9, 256)              # 加载 rsqrt LUT
+        lo.LutExecOp.build(4, 4, 1)            # R4 area[0] = rsqrt(sum(x²))
+        lo.VecOpOp.build(5, 6, 4, 14)          # R5 = x × rsqrt (SCALE 广播乘)
 
 
 def _lower_layer_norm(op, ip):
@@ -426,20 +449,26 @@ def _needs_gemm_init(ops_to_lower) -> bool:
 
 
 def _emit_init_sequence(ip, first_gemm_op):
-    """在第一个 op 前生成 R8/R9 初始化指令
+    """在第一个 op 前生成寄存器初始化指令
 
-    R3 = 参数表基地址 0x3F00 — 由 RISC-V 启动时预设（和 R1=pllu_id 同机制），
-         不在微程序中生成，省 2 条指令。
-    R8 = MAC 权重 L1 地址 = DMA 目标地址（合并 R4 和 R8，省 1 条）
-    R9 = MAC 激活 L1 地址
+    R3 = 参数表基地址 0x3F00 — 由 RISC-V 启动时预设
+    R4 = VEC scratch 区 L1 地址 (activation_start + 16) / 16
+    R6 = 残差缓冲 L1 地址 = activation_start / 16
+    R8 = MAC 权重 L1 地址 = DMA 目标地址
+    R9 = MAC 激活 L1 地址 = output_buf
     """
     with ip:
         weight_addr = _get_l1(first_gemm_op, "weight_addr")
         output_addr = _get_l1(first_gemm_op, "output_addr")
-        lo.LoadImmOp.build(8, weight_addr >> 4)  # R8 = 权重地址 (MAC + DMA 共用)
-        lo.LoadImmOp.build(9, output_addr >> 4)  # R9 = MAC 激活地址 = output_buf
-        # 注: MAC 激活从 output_buf 读取（和 VEC/RMSNorm 输出同一位置），
-        #      不再使用独立的 activation_buf，消除数据流断裂
+        # R4 = scratch 区 VEC 地址 (用于 RMSNorm 中间值)
+        scratch_addr = _LAYOUT.activation_start + 16
+        lo.LoadImmOp.build(4, scratch_addr >> 4)
+        # R6 = 残差缓冲 VEC 地址 (elementwise add 的 src2)
+        lo.LoadImmOp.build(6, _LAYOUT.activation_start >> 4)
+        # R8 = 权重地址 (MAC + DMA 共用)
+        lo.LoadImmOp.build(8, weight_addr >> 4)
+        # R9 = MAC 激活地址 = output_buf
+        lo.LoadImmOp.build(9, output_addr >> 4)
 
 
 def op_lowering_pass(module: Module) -> Module:

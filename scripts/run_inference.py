@@ -333,14 +333,15 @@ def _pack_pllu_dram_weights(
     pllu_id: int,
     num_pllus: int,
 ) -> bytes:
-    """为新 lowering 生成 PLLU 的 DRAM 权重数据。
+    """为新 lowering 生成 PLLU 的 DRAM 权重数据 (MAC 格式)。
 
     新 lowering 通过 DMA 从 DRAM 加载权重到 L1，MAC 从 L1 读取。
-    每个投影的权重按 K * wbpk 字节连续存放（DMA 搬运量 = MAC 读取量）。
     DRAM 布局: [proj0_weights | proj1_weights | ...]
 
-    MAC 格式: (k_count, 8, 8) FP16。实际权重切片 (local_out, K) 不足 8
-    行的用零填充。
+    MAC 格式: (k_count, 8, 8) FP16，其中 k_count = in_dim / 8。
+    mac_w[k, i, j] = W[i, k*8 + j]  (i=输出行, k=K步, j=步内列)
+
+    实际权重切片 (local_out, in_dim) 不足 8 行的用零填充到 8 行。
 
     Args:
         layer_weights: 单层全部权重 FP16 flat array
@@ -352,7 +353,6 @@ def _pack_pllu_dram_weights(
         该 PLLU 的 DRAM 权重字节数据
     """
     weight_desc = _describe_layer_weights(meta)
-    wbpk = 128  # FP16: 8×8×2 bytes per K step
     offset = 0
     buf = bytearray()
 
@@ -372,14 +372,18 @@ def _pack_pllu_dram_weights(
         start_row = pllu_id * local_out
         pllu_slice = w[start_row:start_row + local_out]  # (local_out, in_dim)
 
-        # DMA 搬运量 = k_count * wbpk 字节 = in_dim * 128 字节
-        # 填充 per-PLLU 切片到 DMA 搬运量大小
-        dram_size = in_dim * wbpk  # 字节
-        dram_data = np.zeros(dram_size // 2, dtype=np.float16)  # FP16 值
-        flat_slice = pllu_slice.astype(np.float16).flatten()
-        fill = min(len(flat_slice), len(dram_data))
-        dram_data[:fill] = flat_slice[:fill]
-        buf.extend(dram_data.tobytes())
+        # 按 M tile (8 行一块) 打包为 MAC 格式
+        # DRAM 布局: [M_tile_0 | M_tile_1 | ...], 每个 tile = (k_count, 8, 8) FP16
+        k_count = in_dim // 8
+        m_tiles = (local_out + 7) // 8
+        for mt in range(m_tiles):
+            row_start = mt * 8
+            row_end = min(row_start + 8, local_out)
+            padded = np.zeros((8, in_dim), dtype=np.float16)
+            padded[:row_end - row_start, :] = pllu_slice[row_start:row_end].astype(np.float16)
+            # 重排: (8, in_dim) → (8, k_count, 8) → (k_count, 8, 8)
+            mac_weights = padded.reshape(8, k_count, 8).transpose(1, 0, 2)
+            buf.extend(mac_weights.tobytes())
 
     return bytes(buf)
 

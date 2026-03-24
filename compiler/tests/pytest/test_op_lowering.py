@@ -19,7 +19,7 @@ from pllu.dialects.pllu_high import (
 from pllu.dialects.pllu_low import (
     MacConfigOp, MacStartOp, MacSetScaleOp, LoadImmOp, LoadL1Op, AddROp, ShlROp,
     LoopStartOp, LoopEndOp, DmaReqOp, DmaWaitOp, SwapBufferOp,
-    VecOpOp, SetLutOp, LutExecOp, ReduceOpOp, BarrierOp, L2LoadVOp,
+    VecOpOp, SetLutOp, LutExecOp, ReduceOpOp, BarrierOp, L2LoadVOp, StoreL1Op,
 )
 from pllu_compiler.core.l1_layout import ParamTableLayout
 
@@ -78,16 +78,16 @@ class TestInitialization:
         assert LoadImmOp.OPERATION_NAME in names
         # R3 不再由微程序初始化 (由 RISC-V 预设)
         assert ShlROp.OPERATION_NAME not in names
-        # 验证 R8 初始化 (权重地址)
+        # 验证 init 序列: R4, R6, R8, R9
         ops = _ops_list(result)
-        first_load = ops[0]
-        assert LoadImmOp.isa(first_load)
-        assert LoadImmOp.dst(first_load) == 8
-        assert LoadImmOp.imm(first_load) == 0x2000 >> 4
-        # R9 初始化 (激活地址)
-        second_load = ops[1]
-        assert LoadImmOp.isa(second_load)
-        assert LoadImmOp.dst(second_load) == 9
+        load_imms = [o for o in ops if LoadImmOp.isa(o)]
+        assert len(load_imms) >= 4  # R4, R6, R8, R9 (+ epilogue R12)
+        dsts = [LoadImmOp.dst(o) for o in load_imms[:4]]
+        assert dsts == [4, 6, 8, 9]
+        # R8 = weight_addr
+        assert LoadImmOp.imm(load_imms[2]) == 0x2000 >> 4
+        # R9 = output_addr
+        assert LoadImmOp.dst(load_imms[3]) == 9
 
     def test_no_init_without_gemm(self):
         """无 TiledGemmOp 时不生成初始化"""
@@ -267,7 +267,7 @@ class TestTiledGemmEpilogue:
         assert MacConfigOp.imm(cfg) == 0 | (1 << 4)
 
     def test_mac_start_k_size(self):
-        """mac_start 的 imm 应等于 k_size"""
+        """mac_start 的 imm 应等于 k_size // MAC_K_WIDTH"""
         from pllu_compiler.passes.op_lowering import op_lowering_pass
         with _make_ctx(), Location.unknown():
             mod = Module.create()
@@ -276,7 +276,7 @@ class TestTiledGemmEpilogue:
         result = op_lowering_pass(mod)
         ops = _ops_list(result)
         ms = next(o for o in ops if MacStartOp.isa(o))
-        assert MacStartOp.imm(ms) == 256
+        assert MacStartOp.imm(ms) == 256 // 8  # k_size / MAC_K_WIDTH
 
     def test_fp16_precision(self):
         """FP16 精度: mac_config imm 基值为 2"""
@@ -600,8 +600,9 @@ class TestCompoundOpsLowering:
                 RmsNormOp.build(hidden_dim=896, eps=1e-5, num_pllus=64)
         result = op_lowering_pass(mod)
         names = _names(result)
-        assert names.count(VecOpOp.OPERATION_NAME) == 2     # x² + x*rsqrt
+        assert names.count(VecOpOp.OPERATION_NAME) == 3     # residual copy + x² + scale
         assert names.count(ReduceOpOp.OPERATION_NAME) == 1   # sum
+        assert names.count(StoreL1Op.OPERATION_NAME) == 1    # scalar → L1
         assert names.count(SetLutOp.OPERATION_NAME) == 1     # rsqrt LUT
         assert names.count(LutExecOp.OPERATION_NAME) == 1    # rsqrt exec
 

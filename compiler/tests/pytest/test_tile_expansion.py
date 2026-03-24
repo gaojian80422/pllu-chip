@@ -127,10 +127,10 @@ class TestKTilesTwo:
     """K_tiles=2: 2 个 TiledGemmOp，无 TileLoopOp(dim="k")"""
 
     def test_two_tiles_no_k_loop(self):
-        """K=896 W4A4 → k_tiles=2 → 无 K 循环"""
+        """K=4096 W4A4 → k_tiles=2 → 无 K 循环"""
         from pllu_compiler.passes.tile_expansion import tile_expansion_pass
-        # K=896, precision=0 → k_tiles=2
-        mod = _build_and_analyze(m=8, k=896, precision=0)
+        # K=4096, precision=0 → k_tiles=2
+        mod = _build_and_analyze(m=8, k=4096, precision=0)
         result = tile_expansion_pass(mod)
 
         k_loops = [op for op in _ops_of(result, TileLoopOp) if TileLoopOp.dim(op) == "k"]
@@ -139,7 +139,7 @@ class TestKTilesTwo:
     def test_two_tiles_count(self):
         """K_tiles=2 → 恰好 2 个 TiledGemmOp"""
         from pllu_compiler.passes.tile_expansion import tile_expansion_pass
-        mod = _build_and_analyze(m=8, k=896, precision=0)
+        mod = _build_and_analyze(m=8, k=4096, precision=0)
         result = tile_expansion_pass(mod)
 
         assert _count_ops(result, TiledGemmOp) == 2, "k_tiles=2 应有 2 个 TiledGemmOp"
@@ -147,7 +147,7 @@ class TestKTilesTwo:
     def test_two_tiles_prologue_flags(self):
         """第一个 TiledGemmOp: is_first_k=1, is_last_k=0"""
         from pllu_compiler.passes.tile_expansion import tile_expansion_pass
-        mod = _build_and_analyze(m=8, k=896, precision=0)
+        mod = _build_and_analyze(m=8, k=4096, precision=0)
         result = tile_expansion_pass(mod)
 
         gemms = _ops_of(result, TiledGemmOp)
@@ -157,7 +157,7 @@ class TestKTilesTwo:
     def test_two_tiles_epilogue_flags(self):
         """第二个 TiledGemmOp: is_first_k=0, is_last_k=1"""
         from pllu_compiler.passes.tile_expansion import tile_expansion_pass
-        mod = _build_and_analyze(m=8, k=896, precision=0)
+        mod = _build_and_analyze(m=8, k=4096, precision=0)
         result = tile_expansion_pass(mod)
 
         gemms = _ops_of(result, TiledGemmOp)
@@ -168,11 +168,11 @@ class TestKTilesTwo:
         """prologue k_size=k_tile，epilogue k_size=k_remainder"""
         from pllu_compiler.passes.tile_expansion import tile_expansion_pass
         from pllu_compiler.core.l1_layout import L1Layout
-        mod = _build_and_analyze(m=8, k=896, precision=0)
+        mod = _build_and_analyze(m=8, k=4096, precision=0)
         result = tile_expansion_pass(mod)
 
         layout = L1Layout()
-        k_result = layout.compute_k_tiling(896, 0)
+        k_result = layout.compute_k_tiling(4096, 0)
         gemms = _ops_of(result, TiledGemmOp)
         assert TiledGemmOp.k_size(gemms[0]) == k_result.k_tile, "prologue k_size 应为 k_tile"
         assert TiledGemmOp.k_size(gemms[1]) == k_result.k_remainder, "epilogue k_size 应为 k_remainder"
@@ -186,10 +186,10 @@ class TestKTilesThreePlus:
     """K_tiles≥3: prologue + TileLoopOp(dim="k") + body + TileLoopEndOp + epilogue"""
 
     def test_three_plus_has_k_loop(self):
-        """K=896 FP16 → k_tiles=8 → 生成 K 硬件循环"""
+        """K=2048 FP16 → k_tiles=3 → 生成 K 硬件循环"""
         from pllu_compiler.passes.tile_expansion import tile_expansion_pass
-        # K=896, precision=2 → k_tiles=8
-        mod = _build_and_analyze(m=8, k=896, precision=2)
+        # K=2048, precision=2 → k_tiles=3
+        mod = _build_and_analyze(m=8, k=2048, precision=2)
         result = tile_expansion_pass(mod)
 
         k_loops = [op for op in _ops_of(result, TileLoopOp) if TileLoopOp.dim(op) == "k"]
@@ -199,21 +199,21 @@ class TestKTilesThreePlus:
         """K 循环 count 应为 K_tiles-2"""
         from pllu_compiler.passes.tile_expansion import tile_expansion_pass
         from pllu_compiler.core.l1_layout import L1Layout
-        mod = _build_and_analyze(m=8, k=896, precision=2)
+        mod = _build_and_analyze(m=8, k=2048, precision=2)
         result = tile_expansion_pass(mod)
 
         layout = L1Layout()
-        k_result = layout.compute_k_tiling(896, 2)
-        assert k_result.k_tiles == 8, "前提：k_tiles 应为 8"
+        k_result = layout.compute_k_tiling(2048, 2)
+        assert k_result.k_tiles == 3, "前提：k_tiles 应为 3"
 
         k_loop = next(op for op in _ops_of(result, TileLoopOp) if TileLoopOp.dim(op) == "k")
         assert TileLoopOp.count(k_loop) == k_result.k_tiles - 2, \
             f"K 循环 count 应为 {k_result.k_tiles - 2}"
 
     def test_three_tiled_gemms(self):
-        """K_tiles=8 → prologue + 循环体 + epilogue = 3 个 TiledGemmOp"""
+        """K_tiles=3 → prologue + 循环体 + epilogue = 3 个 TiledGemmOp"""
         from pllu_compiler.passes.tile_expansion import tile_expansion_pass
-        mod = _build_and_analyze(m=8, k=896, precision=2)
+        mod = _build_and_analyze(m=8, k=2048, precision=2)
         result = tile_expansion_pass(mod)
 
         assert _count_ops(result, TiledGemmOp) == 3, \
@@ -222,7 +222,7 @@ class TestKTilesThreePlus:
     def test_prologue_flags(self):
         """prologue TiledGemmOp: is_first_k=1, is_last_k=0"""
         from pllu_compiler.passes.tile_expansion import tile_expansion_pass
-        mod = _build_and_analyze(m=8, k=896, precision=2)
+        mod = _build_and_analyze(m=8, k=2048, precision=2)
         result = tile_expansion_pass(mod)
 
         gemms = _ops_of(result, TiledGemmOp)
@@ -232,7 +232,7 @@ class TestKTilesThreePlus:
     def test_loop_body_flags(self):
         """循环体 TiledGemmOp: is_first_k=0, is_last_k=0"""
         from pllu_compiler.passes.tile_expansion import tile_expansion_pass
-        mod = _build_and_analyze(m=8, k=896, precision=2)
+        mod = _build_and_analyze(m=8, k=2048, precision=2)
         result = tile_expansion_pass(mod)
 
         ops = _all_ops(result)
@@ -251,7 +251,7 @@ class TestKTilesThreePlus:
     def test_epilogue_flags(self):
         """epilogue TiledGemmOp: is_first_k=0, is_last_k=1"""
         from pllu_compiler.passes.tile_expansion import tile_expansion_pass
-        mod = _build_and_analyze(m=8, k=896, precision=2)
+        mod = _build_and_analyze(m=8, k=2048, precision=2)
         result = tile_expansion_pass(mod)
 
         gemms = _ops_of(result, TiledGemmOp)
@@ -262,7 +262,7 @@ class TestKTilesThreePlus:
     def test_has_tile_loop_end(self):
         """K_tiles≥3 应有 TileLoopEndOp(dim="k")"""
         from pllu_compiler.passes.tile_expansion import tile_expansion_pass
-        mod = _build_and_analyze(m=8, k=896, precision=2)
+        mod = _build_and_analyze(m=8, k=2048, precision=2)
         result = tile_expansion_pass(mod)
 
         k_ends = [op for op in _ops_of(result, TileLoopEndOp) if TileLoopEndOp.dim(op) == "k"]
@@ -271,7 +271,7 @@ class TestKTilesThreePlus:
     def test_op_order_prologue_loop_epilogue(self):
         """op 顺序: prologue gemm → K loop → loop body gemm → K loop_end → epilogue gemm"""
         from pllu_compiler.passes.tile_expansion import tile_expansion_pass
-        mod = _build_and_analyze(m=8, k=896, precision=2)
+        mod = _build_and_analyze(m=8, k=2048, precision=2)
         result = tile_expansion_pass(mod)
 
         ops = _all_ops(result)
@@ -345,7 +345,7 @@ class TestProjIdx:
     def test_k_tiles2_same_proj_idx(self):
         """k_tiles=2 时 prologue 和 epilogue 共享同一 proj_idx"""
         from pllu_compiler.passes.tile_expansion import tile_expansion_pass
-        mod = _build_and_analyze(m=8, k=896, precision=0)
+        mod = _build_and_analyze(m=8, k=4096, precision=0)
         result = tile_expansion_pass(mod)
 
         gemms = _ops_of(result, TiledGemmOp)
@@ -357,7 +357,7 @@ class TestProjIdx:
     def test_k_tiles3_all_same_proj_idx(self):
         """k_tiles≥3 时 prologue/body/epilogue 共享同一 proj_idx"""
         from pllu_compiler.passes.tile_expansion import tile_expansion_pass
-        mod = _build_and_analyze(m=8, k=896, precision=2)
+        mod = _build_and_analyze(m=8, k=2048, precision=2)
         result = tile_expansion_pass(mod)
 
         gemms = _ops_of(result, TiledGemmOp)
@@ -405,7 +405,7 @@ class TestMKNested:
     def test_m_loop_before_k_loop(self):
         """M 循环应在 K 循环之前"""
         from pllu_compiler.passes.tile_expansion import tile_expansion_pass
-        mod = _build_and_analyze(m=14, k=896, precision=2)
+        mod = _build_and_analyze(m=14, k=2048, precision=2)
         result = tile_expansion_pass(mod)
 
         ops = _all_ops(result)

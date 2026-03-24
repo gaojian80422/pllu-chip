@@ -34,26 +34,26 @@ class TestGemmTiling:
         assert op.attributes["tile.m_tiles"].value == 1
 
     def test_large_k_needs_tiling(self):
-        """K=896 W4A4: 需要 K 分块"""
+        """K=4096 W4A4: 需要 K 分块 (k_tile_max=4088)"""
         from pllu_compiler.passes.tile_analysis import tile_analysis_pass
-        m = _build_module_with_ops(lambda: GemmOp.build(m=14, k=896, n=1, precision=0))
+        m = _build_module_with_ops(lambda: GemmOp.build(m=14, k=4096, n=1, precision=0))
         result = tile_analysis_pass(m)
         op = list(result.body.operations)[0]
         assert op.attributes["tile.k_tiles"].value == 2
-        assert op.attributes["tile.k_tile"].value == 511
-        assert op.attributes["tile.k_remainder"].value == 385
+        assert op.attributes["tile.k_tile"].value == 4088
+        assert op.attributes["tile.k_remainder"].value == 8
         assert op.attributes["tile.m_tiles"].value == 2
         assert op.attributes["tile.m_remainder"].value == 6
 
     def test_fp16_tiling(self):
-        """K=4096 FP16: K_tile_max=127"""
+        """K=4096 FP16: K_tile_max=1016"""
         from pllu_compiler.passes.tile_analysis import tile_analysis_pass
         m = _build_module_with_ops(lambda: GemmOp.build(m=8, k=4096, n=1, precision=2))
         result = tile_analysis_pass(m)
         op = list(result.body.operations)[0]
-        assert op.attributes["tile.k_tile"].value == 127
-        # ceil(4096/127) = 33
-        assert op.attributes["tile.k_tiles"].value == 33
+        assert op.attributes["tile.k_tile"].value == 1016
+        # ceil(4096/1016) = 5
+        assert op.attributes["tile.k_tiles"].value == 5
 
 
 class TestNonGemmPassthrough:

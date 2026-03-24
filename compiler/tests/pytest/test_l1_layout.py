@@ -48,9 +48,9 @@ class TestKTileMax:
     """K_tile_max 计算"""
 
     @pytest.mark.parametrize("precision,expected", [
-        (0, 511),   # W4A4: min(20480, 16368) / 32
-        (1, 511),   # W4A8: 同
-        (2, 127),   # FP16: min(20480, 16368) / 128
+        (0, 4088),  # W4A4: (16368 // 4 // 8) * 8
+        (1, 4088),  # W4A8: 同 (权重仍为 INT4)
+        (2, 1016),  # FP16: (16368 // 16 // 8) * 8
     ])
     def test_k_tile_max(self, precision, expected):
         layout = L1Layout()
@@ -60,7 +60,7 @@ class TestKTileMax:
         """更大 L1 时 K_tile_max 仍受 DMA 限制"""
         layout = L1Layout(total_half=64 * 1024)
         # DMA 上限不变，K_tile_max 不会超过 DMA 约束
-        assert layout.k_tile_max(0) == 511  # 仍受 DMA 限制
+        assert layout.k_tile_max(0) == 4088  # 仍受 DMA 限制
 
 
 class TestTileCalc:
@@ -68,12 +68,12 @@ class TestTileCalc:
 
     @pytest.mark.parametrize("k,precision,expected_tiles", [
         (64, 0, 1),      # 小 K，不分块
-        (511, 0, 1),     # 恰好等于 K_tile_max
-        (512, 0, 2),     # 刚超过 K_tile_max
-        (896, 0, 2),     # Qwen 0.5B
-        (4096, 0, 9),    # Llama 7B 规模
-        (127, 2, 1),     # FP16 恰好
-        (128, 2, 2),     # FP16 刚超过
+        (511, 0, 2),     # 511 对齐到 504，余 7
+        (512, 0, 1),     # 512 已对齐，< k_tile_max 4088
+        (896, 0, 1),     # Qwen 0.5B，单块可容纳
+        (4096, 0, 2),    # Llama 7B 规模，k_tile_max=4088
+        (127, 2, 2),     # FP16: 127 对齐到 120，余 7
+        (128, 2, 1),     # FP16: 128 已对齐，< k_tile_max 1016
     ])
     def test_k_tiling(self, k, precision, expected_tiles):
         layout = L1Layout()

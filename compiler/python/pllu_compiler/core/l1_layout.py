@@ -37,14 +37,18 @@ class MTileResult:
     m_remainder: int     # 最后一块 M 大小
 
 
-# 每 K 步的权重字节数 (8×8 MAC 阵列)
-_WEIGHT_BYTES_PER_K = {
-    0: 32,    # W4A4: 8×8×4bit = 32B
-    1: 32,    # W4A8: 同
-    2: 128,   # FP16: 8×8×16bit = 128B
-}
+# MAC 阵列常量
+MAC_WIDTH = 8   # MAC 阵列输出行数 / 输入列数 (8×8 脉动阵列)
+MAC_K_WIDTH = 8  # 每 MAC 步处理的 K 维元素数
 
-MAC_WIDTH = 8  # MAC 阵列输出宽度
+# 每个原始 K 维元素的权重字节数 (一列 8 行)
+# MAC 每步读 MAC_K_WIDTH=8 个 K 元素，即 8 列 × 8 行。
+# 此处定义的是 单个 K 元素 (1 列 × 8 行) 的字节数。
+_WEIGHT_BYTES_PER_K = {
+    0: 4,     # W4A4: 8×INT4 = 4B per K element
+    1: 4,     # W4A8: 同 (权重仍为 INT4)
+    2: 16,    # FP16: 8×FP16 = 16B per K element
+}
 
 
 class L1Layout:
@@ -97,16 +101,21 @@ class L1Layout:
         ], key=lambda r: r.start)
 
     def k_tile_max(self, precision: int) -> int:
-        """给定精度模式，返回最大 K_tile"""
+        """给定精度模式，返回最大 K_tile (原始 K 维度单位，对齐到 MAC_K_WIDTH)"""
         wbpk = _WEIGHT_BYTES_PER_K[precision]
-        return self.weight_budget // wbpk
+        raw_max = self.weight_budget // wbpk
+        # 对齐到 MAC_K_WIDTH 倍数 (MAC 每步消耗 8 个 K 元素)
+        return (raw_max // MAC_K_WIDTH) * MAC_K_WIDTH
 
     def compute_k_tiling(self, k: int, precision: int) -> KTileResult:
-        """计算 K 维分块参数"""
+        """计算 K 维分块参数 (K 为原始输入维度)"""
         ktm = self.k_tile_max(precision)
         wbpk = _WEIGHT_BYTES_PER_K[precision]
         k_tile = min(k, ktm)
-        k_tiles = math.ceil(k / k_tile)
+        # 确保 k_tile 对齐到 MAC_K_WIDTH (除非是最后余数块)
+        if k_tile > MAC_K_WIDTH:
+            k_tile = (k_tile // MAC_K_WIDTH) * MAC_K_WIDTH
+        k_tiles = math.ceil(k / k_tile) if k_tile > 0 else 1
         k_remainder = k - k_tile * (k_tiles - 1)
         return KTileResult(
             k_tile=k_tile,
