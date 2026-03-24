@@ -28,8 +28,8 @@ def _get_l1_attr(op, name: str) -> int:
 def _walk_ops(module: Module):
     """遍历 module 中的 ops，处理 func.FuncOp 包装"""
     for op in module.body.operations:
-        op_name = str(op.name)
-        if op_name == "func.func" and len(op.regions) > 0:
+        op_kind = str(op.operation.name) if hasattr(op, 'operation') else str(op.name)
+        if op_kind == "func.func" and len(op.regions) > 0:
             yield from op.regions[0].blocks[0].operations
         else:
             yield op

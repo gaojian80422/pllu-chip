@@ -376,7 +376,8 @@ def _get_lowerable_ops(module):
     """收集所有需要 lowering 的 ops，处理 func.FuncOp 包装"""
     result = []
     for op in module.body.operations:
-        if str(op.name) == "func.func" and len(op.regions) > 0:
+        # func.FuncOp: op.name 返回函数名，op.operation.name 返回 "func.func"
+        if hasattr(op, 'operation') and str(op.operation.name) == "func.func" and len(op.regions) > 0:
             result.extend(list(op.regions[0].blocks[0].operations))
         else:
             result.append(op)
