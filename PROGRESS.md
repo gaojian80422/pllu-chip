@@ -2,7 +2,7 @@
 
 ## 当前状态
 
-**Qwen 0.5B E2E 推理: Chunk 2 完成 (attention 匹配 + RMSNorm gamma)，Chunk 3 E2E 进行中**
+**Qwen 0.5B E2E 推理: Chunk 2-3 完成 (attention 匹配 + RMSNorm gamma + KV cache init)**
 
 - 全量测试: 2102 tests (743 compiler + 1359 sim), 0 failed
 - Chunk 2-3 设计: `docs/superpowers/specs/2026-03-24-chunk2-3-attention-matching-e2e-design.md`
@@ -10,10 +10,11 @@
 
 ## 下一步
 
-**Chunk 3 剩余: Tokenizer + KV cache + E2E 集成**
+**Chunk 4: Attention KV cache 地址生成 + Qwen E2E 验证**
 
-- `run_inference.py` 添加 tokenizer、KV cache L2 初始化、E2E 推理循环
-- 精度验证: 单层 cos_sim > 0.99, E2E 文本连贯
+- attention pattern matcher 当前生成 `InputLoadOp(l2_offset=0)` / `DmaStoreResultOp(dst_offset=0)` 占位地址
+- 需要在编译时根据 model_config + L2Layout 生成正确的 KV cache L2 地址
+- 然后: Qwen 编译 + 仿真 + 精度验证 (cos_sim > 0.99)
 
 ## 待解决问题
 
