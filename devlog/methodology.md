@@ -253,3 +253,15 @@ MacArrayV2 从 V1 的单周期计算改为多周期流水线（LOAD_WEIGHT 8 cyc
 ## Python 仿真器性能: numpy 批量化是关键
 
 逐元素 Python 循环的 FP16 MAC（k=896×8 lane = 7168 次乘加）耗时 >5 分钟/token。改用 numpy.matmul 批量计算后 ~5 秒/token（100x 加速）。仿真器瓶颈是 Python 循环开销不是算法复杂度。对于大 K 值操作，优先用 numpy 向量化。
+
+## 编译器后端禁止语义耦合：通用标注替代专用 Op
+
+**事件**: Qwen attention 路径设计中创建了 `AttentionScoreOp`、`AttentionApplyOp`、`KvCacheStoreOp` 三个专用 Op，然后计划在 linalg pattern matcher 中"反向识别 attention 子图"来生成这些 Op。这是设计上的重大失误——在信息最少的底层做最难的语义识别。
+
+**根因**: 混淆了"硬件执行什么"和"这是什么算法"。Attention matmul 和 Linear matmul 对硬件来说是同一个操作（MAC），区别只在数据来源（L2 vs DRAM）和循环方式（动态 vs 静态）。
+
+**正确做法**: 编译器后端只关心 op 类型 + 通用标注（data_source、dynamic_dim），不关心 op 属于哪个算法。语义知识（"这是 attention"）留在前端/模型配置层，通过标注传递给后端。
+
+**判断标准**: 如果一个新 Op 的命名包含算法名（如 AttentionXxx），很可能是在后端做了不该做的语义识别。正确的抽象应该是通用能力（如 GemmOp + data_source=l2 + dynamic_dim=k）。
+
+**适用范围**: 所有编译器 Pass（tile_analysis → tile_expansion → l1_allocation → dma_insertion → op_lowering）。前端（torch-mlir importer、ONNX importer）可以有模型特定逻辑。

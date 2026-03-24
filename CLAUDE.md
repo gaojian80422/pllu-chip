@@ -52,6 +52,13 @@ PROGRESS.md 是状态快照，不是 devlog 副本。
 - 完整Transformer层：vs llama.cpp参考余弦相似度 > 0.99
 - 所有测试用 `pytest sim/test/` 运行
 
+## 编译器架构约束（核心，必须遵守）
+
+1. **后端禁止语义耦合**: 编译器后端（tile_analysis → tile_expansion → l1_allocation → dma_insertion → op_lowering）只关心 **op 类型 + 通用标注**，禁止包含算法特定逻辑（如"识别 attention 模式"）。语义知识留在前端。
+2. **通用标注替代专用 Op**: 如果差异只是数据来源或循环方式，用标注（如 `data_source=l2`、`dynamic_dim=k`）扩展现有 Op，不创建以算法命名的新 Op（如 ~~AttentionScoreOp~~）。判断标准：Op 名含算法名 → 大概率是错误抽象。
+3. **前端可以有模型特定逻辑**: torch-mlir importer、ONNX importer、模型配置层可以包含模型结构知识，负责生成正确的标注。
+4. **设计审查检查点**: 新增 PlluHigh Op 时，必须回答"这个 Op 能否用现有 Op + 标注表达？"如果能，不新增。
+
 ## 技术栈
 
 - **仿真器/测试**: Python 3.10+, numpy, pytest
