@@ -6,7 +6,7 @@ import spinal.lib._
 /**
   * PLLU Sequencer 顶层模块
   * 2级流水线: Fetch (F) | Decode+Execute (DE)
-  * 42条指令, 3级嵌套循环
+  * 44条指令, 3级嵌套循环, 4级RAS(CALL/RET)
   */
 case class Sequencer(cfg: PlluConfig) extends Component {
   val io = new Bundle {
@@ -43,6 +43,12 @@ case class Sequencer(cfg: PlluConfig) extends Component {
 
   // ==================== IRAM ====================
   val iram = Mem(Bits(32 bits), cfg.iramDepth)
+
+  // ==================== 返回地址栈 (RAS) ====================
+  val ras     = Vec(Reg(UInt(cfg.iramAddrWidth bits)) init(0), 4)
+  val rasPtr  = Reg(UInt(3 bits)) init(0)
+  val rasEmpty = rasPtr === 0
+  val rasFull  = rasPtr === 4
 
   // ==================== 子模块实例化 ====================
   val regFile   = SeqRegFile(cfg)
@@ -250,6 +256,7 @@ case class Sequencer(cfg: PlluConfig) extends Component {
     stallWaitMask    := 0
     l2ReqReg         := False
     l2PendingL1Write := False
+    rasPtr           := 0
   }
 
   // ==================== Decode 阶段 ====================
@@ -420,6 +427,29 @@ case class Sequencer(cfg: PlluConfig) extends Component {
       haltedReg := True
       when(d.isReserved) {
         errorReg := True
+      }
+    }
+
+    // CALL (子程序调用)
+    when(d.isCall) {
+      when(rasFull) {
+        errorReg  := True
+        haltedReg := True
+      } otherwise {
+        ras(rasPtr.resized) := pc + 1
+        rasPtr := rasPtr + 1
+        branchTaken := True
+      }
+    }
+
+    // RET (子程序返回)
+    when(d.isRet) {
+      when(rasEmpty) {
+        errorReg  := True
+        haltedReg := True
+      } otherwise {
+        rasPtr := rasPtr - 1
+        branchTaken := True
       }
     }
 
@@ -733,12 +763,15 @@ case class Sequencer(cfg: PlluConfig) extends Component {
       pc := pc + 1
 
       when(branchTaken) {
-        // BRANCH/BRANCH_IF: 目标 = pc + sign_extend(imm)
-        // Python 仿真器: self.pc(已+1) += sign_extend_14(imm) - 1
-        // 等效: pc_after = pc_before + sign_extend_14(imm)
-        // 这里 pc 还是当前指令地址, 目标 = pc + sext(imm)
-        val target = (pc.asSInt.resize(cfg.iramAddrWidth + 1) + branchOffset).asUInt.resize(cfg.iramAddrWidth)
-        pc := target
+        when(d.isCall) {
+          pc := d.imm.resize(cfg.iramAddrWidth)
+        } elsewhen(d.isRet) {
+          pc := ras((rasPtr - 1).resized)
+        } otherwise {
+          // BRANCH/BRANCH_IF: 目标 = pc + sign_extend(imm)
+          val target = (pc.asSInt.resize(cfg.iramAddrWidth + 1) + branchOffset).asUInt.resize(cfg.iramAddrWidth)
+          pc := target
+        }
         flushNext := True
       }
 
@@ -763,8 +796,14 @@ case class Sequencer(cfg: PlluConfig) extends Component {
   // ==================== Fetch 地址 (nextPc) 修正 ====================
   // 分支发生时，readSync 地址需要用分支目标
   when(running && !haltedReg && deValid && !flushNext && !isStalled && branchTaken) {
-    val target = (pc.asSInt.resize(cfg.iramAddrWidth + 1) + branchOffset).asUInt.resize(cfg.iramAddrWidth)
-    nextPc := target
+    when(d.isCall) {
+      nextPc := d.imm.resize(cfg.iramAddrWidth)
+    } elsewhen(d.isRet) {
+      nextPc := ras((rasPtr - 1).resized)
+    } otherwise {
+      val target = (pc.asSInt.resize(cfg.iramAddrWidth + 1) + branchOffset).asUInt.resize(cfg.iramAddrWidth)
+      nextPc := target
+    }
   } elsewhen(running && !haltedReg && deValid && !flushNext && loopJumpBack) {
     nextPc := loopStack.io.topPc
   }
@@ -777,5 +816,8 @@ case class Sequencer(cfg: PlluConfig) extends Component {
     // P2: PC 必须在 IRAM 地址空间内
     // 使用扩展位宽比较, 避免 iramDepth == 2^addrWidth 时字面量溢出
     assert(pc.resize(pc.getWidth + 1) < U(cfg.iramDepth, pc.getWidth + 1 bits))
+
+    // P3: RAS 指针在有效范围 [0, 4]
+    assert(rasPtr <= 4)
   }
 }

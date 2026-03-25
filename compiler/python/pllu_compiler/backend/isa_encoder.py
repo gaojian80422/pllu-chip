@@ -56,6 +56,8 @@ def _build_op_map():
         "pllu_low.branch_if":    Opcode.BRANCH_IF,
         "pllu_low.branch":       Opcode.BRANCH,
         "pllu_low.halt":         Opcode.HALT,
+        "pllu_low.call":         Opcode.CALL,
+        "pllu_low.ret":          Opcode.RET,
         "pllu_low.add_r":        Opcode.ADD_R,
         "pllu_low.sub_r":        Opcode.SUB_R,
         "pllu_low.mul_r":        Opcode.MUL_R,
@@ -83,6 +85,7 @@ _OP_FIELDS = {
     "pllu_low.dma_wait":     [],
     "pllu_low.loop_end":     [],
     "pllu_low.halt":         [],
+    "pllu_low.ret":          [],
 
     # 单操作数
     "pllu_low.load_imm":     ["dst", "imm"],
@@ -96,6 +99,7 @@ _OP_FIELDS = {
     "pllu_low.barrier":      ["imm"],
     "pllu_low.loop_start":   ["imm"],
     "pllu_low.branch":       ["imm"],
+    "pllu_low.call":         ["imm"],
 
     # 双操作数
     "pllu_low.load_l1":      ["dst", "src1", "imm"],

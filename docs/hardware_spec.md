@@ -30,7 +30,7 @@ DRAM:        4颗LPDDR5-6400, 128-bit, 87 GB/s实际
 pllu_tile_top
 ├── pllu_cluster                      # 64 PLLUs + Mesh互联
 │   ├── pllu_unit[0:63]              # 单PLLU (×64)
-│   │   ├── sequencer                # 指令执行引擎 (256×32-bit IRAM, 2级流水线)
+│   │   ├── sequencer                # 指令执行引擎 (1024×32-bit IRAM, 2级流水线)
 │   │   ├── mac_array                # 8×8 weight-stationary脉动阵列 (含dequant+权重双缓冲)
 │   │   ├── vec_alu                  # 8-lane 16-bit向量ALU
 │   │   ├── lut_unit                 # 256条目查找表 (含插值)
@@ -161,7 +161,7 @@ opcode  助记符              语义
 100001  LOOP_END   -        LC-1, 若>0跳回LOOP_START后一条指令, 否则出栈. 三级嵌套.
 100010  BRANCH_IF  src1,imm 条件跳转: if R[src1]!=0 then PC += sign_extend(imm)
 100011  BRANCH     imm      无条件跳转: PC += sign_extend(imm)
-                              注: 分支目标自动环绕(wrap @ IRAM_DEPTH=256)
+                              注: 分支目标自动环绕(wrap @ IRAM_DEPTH=1024)
 100100  HALT       -        停止Sequencer
 
 === 寄存器算术 (0x28-0x2F) ===
@@ -178,8 +178,8 @@ opcode  助记符              语义
                               imm[1:0]=10: R[dst] = max(R[src1], R[src2])
                               imm[1:0]=11: R[dst] = min(R[src1], R[src2])
 
-指令总数: 42条 (opcode空间66%)
-保留: 0x15-0x17, 0x25-0x27, 0x30-0x3F
+指令总数: 44条 (opcode空间69%)
+保留: 0x15-0x17, 0x27, 0x30-0x3F
 ```
 
 ### 3.3 VEC ALU操作码 (imm[3:0])
@@ -303,7 +303,7 @@ fb_in                 I     128
 clk, rst_n            I     1
 // 指令RAM写 (from RISC-V via MMIO)
 iram_wr_en            I     1     指令RAM写使能
-iram_wr_addr          I     8     地址(0-255)
+iram_wr_addr          I     10    地址(0-1023)
 iram_wr_data          I     32    指令数据
 // 计算触发 (to MAC/VEC/LUT/Reduce)
 mac_trigger           O     struct
@@ -327,13 +327,13 @@ swap_buffer           O     1     双缓冲切换脉冲
 // 调试
 debug_halt            I     1     外部暂停
 debug_step            I     1     单步执行
-debug_pc              O     8     当前PC
+debug_pc              O     10    当前PC
 debug_state           O     4     状态机
 error_illegal_inst    O     1     非法指令
 
-内部: 256条×32-bit指令RAM, 2级流水线(Fetch|Decode+Execute)
+内部: 1024条×32-bit指令RAM, 2级流水线(Fetch|Decode+Execute)
      16×16-bit寄存器文件, 3个硬件循环计数器
-     门数: ~13K gates(含1KB IRAM)
+     门数: ~25K gates(含4KB IRAM)
 ```
 
 ### 4.3 L1 SRAM
@@ -512,7 +512,7 @@ error_status[7:0]: [0]=dma_bounds, [1]=illegal_inst, [2]=route_fail,
 +0x4C PLLUn_CTR_STALL_MSG R  32  等消息周期
 +0x50 PLLUn_CTR_STALL_BAR R  32  等Barrier周期
 +0x54 PLLUn_ALIVE_CTR   R    32  活跃计数
-+0x80 PLLUn_IRAM_ADDR   RW    8  指令RAM写地址
++0x80 PLLUn_IRAM_ADDR   RW   16  指令RAM写地址(低10位有效)
 +0x84 PLLUn_IRAM_DATA   W    32  指令RAM写数据(写触发)
 +0x90 PLLUn_ROUTE[0..7] RW   16each  消息路由表(+0x90到+0x9E)
 
@@ -800,7 +800,7 @@ MESH_COLS         8             4
 L1_SIZE_KB        64            32
 L2_SIZE_KB        8192          256
 L2_BANKS          32            8
-IRAM_DEPTH        256           128
+IRAM_DEPTH        1024          512
 NUM_REG           16            16
 MAC_SIZE          8             8
 DMA_QUEUE_DEPTH   32            8
@@ -826,7 +826,10 @@ GBE_ENABLE        1             1
   FFN(gate+up+down+SiLU+mul): 50条
   残差+层参数加载:             5条
   ─────────────────────────
-  总计: ~236条/256 (余量20条, 8%)
+  总计: ~236条/1024 (余量788条, 77%)
+
+注: IRAM从256扩至1024后, 余量充裕。CALL/RET子程序机制可进一步压缩
+    代码密度, 将重复模式(RMSNorm/softmax)提取为子程序。
 
 32层执行: 外层LOOP_START 31 ... LOOP_END (不展开, 复用同一段代码)
 PLLU ID: 第0条指令LOAD_IMM R1, <pllu_id> (RISC-V加载时填入)
@@ -837,7 +840,7 @@ PLLU ID: 第0条指令LOAD_IMM R1, <pllu_id> (RISC-V加载时填入)
 ## 16. 芯片面积 (28nm)
 
 ```
-64×PLLU逻辑 (含MAC dequant+权重双缓冲+调试):  ~15.5 mm²
+64×PLLU逻辑 (含MAC dequant+权重双缓冲+调试):  ~16.2 mm²
 L1 SRAM (64×64KB, 单端口):                      ~6.4 mm²
 L2 SRAM (8MB, 32-bank):                         ~5.8 mm²
 LPDDR5 PHY (8ch):                                ~6.0 mm²
@@ -846,7 +849,7 @@ RISC-V + 96KB SRAM + 中断/WDT:                   ~0.8 mm²
 DMA + AXI + Barrier + PLL:                        ~0.8 mm²
 I/O ring:                                         ~4.0 mm²
 ─────────────────────────────────────────
-总计:                                             ~40.6 mm²
+总计:                                             ~41.3 mm²
 ```
 
 ---

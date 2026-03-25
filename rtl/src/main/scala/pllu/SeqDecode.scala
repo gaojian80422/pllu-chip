@@ -74,6 +74,10 @@ case class DecodedInst(cfg: PlluConfig) extends Bundle {
   val isOrR        = Bool()
   val isCmpR       = Bool()
 
+  // 子程序
+  val isCall       = Bool()
+  val isRet        = Bool()
+
   // L2直接访问
   val isL2LoadV    = Bool()
   val isL2StoreV   = Bool()
@@ -84,7 +88,7 @@ case class DecodedInst(cfg: PlluConfig) extends Bundle {
   val isAlu        = Bool()   // ADD_R ~ CMP_R
 }
 
-// 42条指令解码器：纯组合逻辑
+// 44条指令解码器：纯组合逻辑
 case class SeqDecode(cfg: PlluConfig) extends Component {
   val io = new Bundle {
     val inst    = in  Bits(32 bits)
@@ -309,6 +313,16 @@ case class SeqDecode(cfg: PlluConfig) extends Component {
     }
     is(0x24) {  // HALT
       d.isHalt      := True
+    }
+
+    // === 子程序 (0x25-0x26) ===
+    is(0x25) {  // CALL imm
+      d.isCall       := True
+      d.isBranchInst := True
+    }
+    is(0x26) {  // RET
+      d.isRet        := True
+      d.isBranchInst := True
     }
 
     // === 寄存器算术 (0x28-0x2F) ===

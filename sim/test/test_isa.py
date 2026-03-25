@@ -16,8 +16,8 @@ from sim.disassembler import disassemble
 # === Opcode枚举 ===
 
 def test_opcode_count():
-    # 42条指令 + 1哨兵RESERVED
-    assert len(Opcode) == 43
+    # 44条指令 + 1哨兵RESERVED
+    assert len(Opcode) == 45
 
 
 # === encode/decode ===
@@ -46,7 +46,7 @@ def test_encode_decode_add_r():
 
 
 def test_roundtrip_all_opcodes():
-    """42条指令encode→decode往返, 未使用字段也保留(硬件don't-care)"""
+    """44条指令encode→decode往返, 未使用字段也保留(硬件don't-care)"""
     for op in Opcode:
         inst = Instruction(opcode=op, dst=2, src1=5, src2=7, imm=123)
         assert decode(encode(inst)) == inst, f"Roundtrip failed for {op.name}"

@@ -316,7 +316,7 @@ class TestDebugTraceOutput:
         trace = []
         while True:
             pc_before = seq.pc
-            word = seq.iram[pc_before % 256]
+            word = seq.iram[pc_before % seq.IRAM_SIZE]
             inst = decode(word)
             running = seq.step()
             trace.append({

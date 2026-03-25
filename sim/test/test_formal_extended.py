@@ -225,11 +225,11 @@ class TestSequencerNoPermanentStall:
     def test_max_cycles_terminates(self):
         """即使程序未 halt, max_cycles 保证终止"""
         seq = Sequencer()
-        # 无限循环 (NOP 填满 IRAM, 无 HALT)
+        # 无限循环 (NOP 填满部分 IRAM, 无 HALT)
         prog = [_enc(Opcode.NOP)] * 256
         seq.load_program(prog)
         cycles = seq.run(max_cycles=500)
-        # PC wrap 会继续执行 (IRAM 256), 但 max_cycles 终止
+        # PC wrap 会继续执行 (IRAM 1024), 但 max_cycles 终止
         assert cycles == 500
 
     def test_stalled_sequencer_still_counts(self):

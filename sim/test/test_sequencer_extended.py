@@ -540,14 +540,14 @@ class TestBranchCoverage:
         assert seq.regs[2] == 0, "PC=0跳转: R2不应被设置"
         assert seq.regs[3] == 33, "PC=0跳转: R3应被设置"
 
-        # Case 2: 从PC=254处执行BRANCH, 跳到PC=0(wrap around)
+        # Case 2: 从PC=1022处执行BRANCH, 跳到PC=0(wrap around)
         seq2 = Sequencer()
-        seq2.iram[254] = make_word(Opcode.BRANCH, imm=3)  # PC=254 → 254+1+3-1=257%256=1
+        seq2.iram[1022] = make_word(Opcode.BRANCH, imm=3)  # PC=1022 → 1022+1+3-1=1025%1024=1
         seq2.iram[1] = make_word(Opcode.LOAD_IMM, dst=1, imm=77)
         seq2.iram[2] = make_word(Opcode.HALT)
-        seq2.pc = 254
+        seq2.pc = 1022
         seq2.run(max_cycles=10)
-        assert seq2.regs[1] == 77, f"从PC=254跳转后应执行PC=1处指令, R1={seq2.regs[1]}"
+        assert seq2.regs[1] == 77, f"从PC=1022跳转后应执行PC=1处指令, R1={seq2.regs[1]}"
 
     def test_branch_self_loop(self):
         """自跳转(偏移=0), PC不前进, 应被max_cycles检测到"""
@@ -587,24 +587,24 @@ class TestBranchCoverage:
     def test_branch_wrap_around(self):
         """跳转目标超出IRAM范围时的wrap-around"""
         seq = Sequencer()
-        # 在PC=250放BRANCH, 正偏移到超出256
-        seq.iram[250] = make_word(Opcode.BRANCH, imm=10)  # PC=250+1+10-1=260%256=4
-        seq.iram[4] = make_word(Opcode.LOAD_IMM, dst=1, imm=55)
-        seq.iram[5] = make_word(Opcode.HALT)
-        seq.pc = 250
+        # 在PC=1020放BRANCH, 正偏移到超出1024
+        seq.iram[1020] = make_word(Opcode.BRANCH, imm=10)  # PC=1020+1+10-1=1030%1024=6
+        seq.iram[6] = make_word(Opcode.LOAD_IMM, dst=1, imm=55)
+        seq.iram[7] = make_word(Opcode.HALT)
+        seq.pc = 1020
         seq.run(max_cycles=10)
-        assert seq.regs[1] == 55, f"wrap-around后应执行PC=4, R1={seq.regs[1]}"
+        assert seq.regs[1] == 55, f"wrap-around后应执行PC=6, R1={seq.regs[1]}"
         assert seq.halted
 
         # 负offset wrap-around: 从PC=1跳到大地址
         seq2 = Sequencer()
-        # PC=1, BRANCH imm=-5: PC=1+1+(-5)-1=-4 → -4%256=252
+        # PC=1, BRANCH imm=-5: PC=1+1+(-5)-1=-4 → -4%1024=1020
         seq2.iram[1] = make_word(Opcode.BRANCH, imm=(-5) & 0x3FFF)
-        seq2.iram[252] = make_word(Opcode.LOAD_IMM, dst=2, imm=88)
-        seq2.iram[253] = make_word(Opcode.HALT)
+        seq2.iram[1020] = make_word(Opcode.LOAD_IMM, dst=2, imm=88)
+        seq2.iram[1021] = make_word(Opcode.HALT)
         seq2.pc = 1
         seq2.run(max_cycles=10)
-        assert seq2.regs[2] == 88, f"负offset wrap-around应到PC=252, R2={seq2.regs[2]}"
+        assert seq2.regs[2] == 88, f"负offset wrap-around应到PC=1020, R2={seq2.regs[2]}"
 
 
 # ============================================================
@@ -816,22 +816,18 @@ class TestRegisterConventions:
 class TestIramFullLoadReadback:
     """IRAM 满载加载与逐条读回"""
 
-    def test_iram_full_load_256(self):
-        """加载满 IRAM(256条) 后逐条读回对比"""
+    def test_iram_full_load_1024(self):
+        """加载满 IRAM(1024条) 后逐条读回对比"""
         seq = Sequencer()
-        # 生成 256 条不同的 32-bit 指令编码
         program = []
-        for i in range(256):
-            # 用 LOAD_IMM 指令编码，dst 和 imm 都不同，保证每条唯一
-            # dst = i % 16, imm = i
-            word = make_word(Opcode.LOAD_IMM, dst=(i % 15) + 1, imm=i)
+        for i in range(1024):
+            word = make_word(Opcode.LOAD_IMM, dst=(i % 15) + 1, imm=i & 0x3FFF)
             program.append(word)
 
         seq.load_program(program)
 
-        # 逐条验证 IRAM 内容
-        for i in range(256):
-            expected = make_word(Opcode.LOAD_IMM, dst=(i % 15) + 1, imm=i)
+        for i in range(1024):
+            expected = make_word(Opcode.LOAD_IMM, dst=(i % 15) + 1, imm=i & 0x3FFF)
             assert seq.iram[i] == expected, \
                 f"IRAM[{i}] 期望 {expected:#010x} 实际 {seq.iram[i]:#010x}"
 
@@ -840,7 +836,7 @@ class TestIramFullLoadReadback:
         seq = Sequencer()
         program = []
 
-        # 前 42 条用不同 opcode (覆盖所有 42 条指令)
+        # 前 44 条用不同 opcode (覆盖所有 44 条指令)
         all_opcodes = list(Opcode)
         for i, op in enumerate(all_opcodes):
             try:
@@ -926,77 +922,72 @@ class TestIramPartialLoad:
 class TestIramFpgaDepth128:
     """IRAM 128 条深度 (FPGA 配置) 边界验证
 
-    hardware_spec.md §14: IRAM_DEPTH ASIC=256, FPGA=128
-    当前 Sequencer 硬编码 IRAM_SIZE=256。
-    通过子类化模拟 FPGA 配置来验证 128 深度行为。
+    hardware_spec.md §14: IRAM_DEPTH ASIC=1024, FPGA=512
+    通过子类化模拟 FPGA 配置来验证 512 深度行为。
     """
 
-    def test_fpga_128_full_load(self):
-        """FPGA 配置: 128 条满载并读回"""
+    def test_fpga_512_full_load(self):
+        """FPGA 配置: 512 条满载并读回"""
 
         class FpgaSequencer(Sequencer):
-            IRAM_SIZE = 128
+            IRAM_SIZE = 512
 
             def __init__(self, **kw):
-                # 覆盖 IRAM_SIZE 后调用 super().__init__
                 super().__init__(**kw)
                 self.iram = [0] * self.IRAM_SIZE
 
         seq = FpgaSequencer()
-        assert len(seq.iram) == 128
+        assert len(seq.iram) == 512
 
-        program = [make_word(Opcode.LOAD_IMM, dst=1, imm=i) for i in range(128)]
+        program = [make_word(Opcode.LOAD_IMM, dst=1, imm=i & 0x3FFF) for i in range(512)]
         seq.load_program(program)
 
-        for i in range(128):
+        for i in range(512):
             assert seq.iram[i] == program[i]
 
-    def test_fpga_128_boundary_instruction(self):
-        """FPGA: 最后一条指令 (index=127) 正确执行"""
+    def test_fpga_512_boundary_instruction(self):
+        """FPGA: 最后一条指令 (index=511) 正确执行"""
 
         class FpgaSequencer(Sequencer):
-            IRAM_SIZE = 128
+            IRAM_SIZE = 512
 
             def __init__(self, **kw):
                 super().__init__(**kw)
                 self.iram = [0] * self.IRAM_SIZE
 
         seq = FpgaSequencer()
-        # 在 index=126 放 LOAD_IMM, index=127 放 HALT
-        seq.iram[126] = make_word(Opcode.LOAD_IMM, dst=1, imm=999)
-        seq.iram[127] = make_word(Opcode.HALT)
-        seq.pc = 126
+        seq.iram[510] = make_word(Opcode.LOAD_IMM, dst=1, imm=999)
+        seq.iram[511] = make_word(Opcode.HALT)
+        seq.pc = 510
 
         seq.step()  # LOAD_IMM
         assert seq.regs[1] == 999
         seq.step()  # HALT
         assert seq.halted
 
-    def test_fpga_128_overflow_index(self):
-        """FPGA: 试图在 index>=128 加载应越界"""
+    def test_fpga_512_overflow_index(self):
+        """FPGA: 试图在 index>=512 加载应越界"""
 
         class FpgaSequencer(Sequencer):
-            IRAM_SIZE = 128
+            IRAM_SIZE = 512
 
             def __init__(self, **kw):
                 super().__init__(**kw)
                 self.iram = [0] * self.IRAM_SIZE
 
         seq = FpgaSequencer()
-        # 加载 128 条应刚好
-        program_ok = [make_word(Opcode.NOP)] * 128
-        seq.load_program(program_ok)  # 不应报错
+        program_ok = [make_word(Opcode.NOP)] * 512
+        seq.load_program(program_ok)
 
-        # 加载 129 条应越界
-        program_bad = [make_word(Opcode.NOP)] * 129
+        program_bad = [make_word(Opcode.NOP)] * 513
         with pytest.raises(IndexError):
             seq.load_program(program_bad)
 
-    def test_fpga_128_pc_wrap(self):
-        """FPGA: PC 在 128 处 wrap 回 0"""
+    def test_fpga_512_pc_wrap(self):
+        """FPGA: PC 在 512 处 wrap 回 0"""
 
         class FpgaSequencer(Sequencer):
-            IRAM_SIZE = 128
+            IRAM_SIZE = 512
 
             def __init__(self, **kw):
                 super().__init__(**kw)
@@ -1006,13 +997,11 @@ class TestIramFpgaDepth128:
         seq.iram[0] = make_word(Opcode.LOAD_IMM, dst=1, imm=42)
         seq.iram[1] = make_word(Opcode.HALT)
 
-        # 设置 PC 到 127, 执行一条 NOP (iram[127]=0)
-        seq.pc = 127
-        seq.step()  # NOP at 127, PC → 128 → 128 % 128 = 0
+        seq.pc = 511
+        seq.step()  # NOP at 511, PC → 512 → 512 % 512 = 0
         assert seq.pc % seq.IRAM_SIZE == 0, \
             f"PC 应 wrap 到 0, 实际 PC={seq.pc}"
 
-        # 继续执行 iram[0] = LOAD_IMM
         seq.step()
         assert seq.regs[1] == 42, "wrap 后应执行 iram[0] 的 LOAD_IMM"
 
@@ -1166,29 +1155,27 @@ class TestIramBoundaryInstruction:
         assert seq.regs[1] == 3, f"循环3次, R1应=3, 实际{seq.regs[1]}"
 
     def test_branch_to_last_instruction(self):
-        """从低地址跳转到 index=255 执行"""
+        """从低地址跳转到高地址执行"""
         seq = Sequencer()
-        seq.iram[255] = make_word(Opcode.HALT)
+        seq.iram[1000] = make_word(Opcode.HALT)
 
-        # 从 PC=0 跳转到 index=255
+        # 从 PC=0 跳转到 index=1000
         # BRANCH imm: PC = PC + 1 + imm - 1 = PC + imm
-        # 从 PC=0 到 255: imm = 255
-        seq.iram[0] = make_word(Opcode.BRANCH, imm=255)
+        seq.iram[0] = make_word(Opcode.BRANCH, imm=1000)
 
         seq.run(max_cycles=10)
         assert seq.halted
-        # PC 应在执行 HALT 后指向 256(wrap 到 0)
-        assert seq.pc % seq.IRAM_SIZE == 0
+        # PC 应在执行 HALT 后指向 1001
+        assert seq.pc == 1001
 
     def test_sequential_execution_through_boundary(self):
-        """顺序执行穿过 255→0 边界(wrap)"""
+        """顺序执行穿过 1023→0 边界(wrap)"""
         seq = Sequencer()
-        # 在 255 放 LOAD_IMM, 在 0 放 HALT
-        seq.iram[255] = make_word(Opcode.LOAD_IMM, dst=1, imm=7777)
+        seq.iram[1023] = make_word(Opcode.LOAD_IMM, dst=1, imm=7777)
         seq.iram[0] = make_word(Opcode.HALT)
 
-        seq.pc = 255
-        seq.step()  # LOAD_IMM at 255 → PC=256→wrap=0
+        seq.pc = 1023
+        seq.step()  # LOAD_IMM at 1023 → PC=1024→wrap=0
         assert seq.regs[1] == 7777
 
         seq.step()  # HALT at 0
