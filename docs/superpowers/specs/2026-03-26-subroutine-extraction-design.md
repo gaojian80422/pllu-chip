@@ -11,7 +11,8 @@ CALL/RET 指令已在 ISA/仿真/RTL 完整实现（RAS 4 级深度），但编�
 `scripts/compile_model.py:648` 硬编码 `skip_scheduling=True`，跳过流水线
 hazard NOP 插入。此为调试遗留，ASIC/FPGA target 必须启用。
 
-**修复**: `skip_scheduling = (verify_target == "sim")`
+**修复**: 删除 `skip_scheduling=True`，所有 target 均启用 NOP 插入。
+仿真器也需要正确的流水线时序行为，跳过 NOP 是调试遗留。
 
 注意：启用后实际指令数会增加（NOP 插入），子程序提取设计需考虑此因素。
 
