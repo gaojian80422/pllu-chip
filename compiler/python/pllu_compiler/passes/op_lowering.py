@@ -79,11 +79,18 @@ _ELEM_OP_CODE = {
 
 # L1 布局常量 (用于 init 序列和 RMSNorm)
 _LAYOUT = L1Layout()
-_RESIDUAL_VEC_BASE = _LAYOUT.activation_start >> 4
-_SCRATCH_VEC_BASE = (_LAYOUT.activation_start + 0x100) >> 4
+# activation 区 0x1000 起始, 前 256B (16 VEC slots) 保留给残差向量
+_RESIDUAL_VEC_BASE = _LAYOUT.activation_start >> 4                   # VEC slot 0x100
+_SCRATCH_SIZE = 0x100  # 256B = 16 VEC slots, 残差向量最大占用
+_SCRATCH_VEC_BASE = (_LAYOUT.activation_start + _SCRATCH_SIZE) >> 4  # VEC slot 0x110
+# RMSNorm 动态预缩放: 按 sum(x²) 量级分 4 bucket, 最大缩放因子 = 4096 = 64²
+# 对应 case_scales[3] = 1/4096, 保证 LUT 输入不溢出 (见 _lower_rms_norm)
 _RMS_LUT_SCALE = 4096.0
+# Barrier mask 用于 RMSNorm 全局归约: 所有 PLLU 在此 barrier 同步后读 L2 汇聚结果
+# 值来自 barrier 地址空间 0x1E00-0x1FFF 中的空闲 slot (hardware_spec.md §3.8)
 _RMS_GLOBAL_REDUCE_MARKER = 0x1E10
-_DMA_HALF_SLOT_XOR = 0x800  # 0x8000 byte address / 16B
+# L1 双缓冲: addr[15] XOR active_buf, 高半区与低半区差 0x8000B = 0x800 VEC slots
+_DMA_HALF_SLOT_XOR = 0x800
 
 # RmsNormOp id → norm_idx 映射 (由 op_lowering_pass 填充)
 _norm_idx_map = {}
