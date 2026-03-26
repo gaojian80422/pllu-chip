@@ -42,7 +42,7 @@ from pllu_compiler.backend.program_assembler import (
     generate_layer_param_table,
 )
 from pllu_compiler.backend.rope_gen import generate_rope_tables
-from pllu_compiler.core.l1_layout import L1Layout, ParamTableLayout, _WEIGHT_BYTES_PER_K
+from pllu_compiler.core.l1_layout import L1Layout, ParamTableLayout, _WEIGHT_BYTES_PER_K, aligned_slice_bytes
 from pllu_compiler.common.model import (
     CompilerModel,
     CompilerHeader,
@@ -222,10 +222,8 @@ def _export_lm_head(model: torch.nn.Module) -> np.ndarray:
     return lm_head
 
 
-def _aligned_slice_bytes(length: int, elem_bytes: int = 2, align: int = 16) -> int:
-    """计算 1D 切片的 16B 对齐字节数。"""
-    raw = length * elem_bytes
-    return ((raw + align - 1) // align) * align
+# _aligned_slice_bytes → 已迁移到 pllu_compiler.core.l1_layout.aligned_slice_bytes
+_aligned_slice_bytes = aligned_slice_bytes
 
 
 def _build_metadata(header: CompilerHeader, num_instructions: int,

@@ -39,7 +39,7 @@ _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
-from pllu_compiler.core.l1_layout import _WEIGHT_BYTES_PER_K, ParamTableLayout
+from pllu_compiler.core.l1_layout import _WEIGHT_BYTES_PER_K, ParamTableLayout, aligned_slice_bytes
 from pllu_compiler.core.attention_layout import kv_head_for_pllu
 from sim.tile import Tile
 from sim.isa import decode, Opcode
@@ -403,10 +403,8 @@ def _packed_matrix_bytes(shape: tuple[int, int], precision: int, num_pllus: int)
     return m_tiles * in_dim * _WEIGHT_BYTES_PER_K[precision]
 
 
-def _aligned_slice_bytes(length: int, elem_bytes: int = 2, align: int = 16) -> int:
-    """计算 1D 切片的 DMA 对齐字节数。"""
-    raw = length * elem_bytes
-    return ((raw + align - 1) // align) * align
+# _aligned_slice_bytes → 已迁移到 pllu_compiler.core.l1_layout.aligned_slice_bytes
+_aligned_slice_bytes = aligned_slice_bytes
 
 
 def _packed_pllu_layer_size(meta: dict, num_pllus: int, precision: int) -> int:

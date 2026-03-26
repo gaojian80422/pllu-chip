@@ -49,6 +49,12 @@ class MTileResult:
 MAC_WIDTH = 8   # MAC 阵列输出行数 / 输入列数 (8×8 脉动阵列)
 MAC_K_WIDTH = 8  # 每 MAC 步处理的 K 维元素数
 
+
+def aligned_slice_bytes(length: int, elem_bytes: int = 2, align: int = 16) -> int:
+    """计算 1D 切片的 DMA 对齐字节数 (默认 FP16 × 16B 对齐)。"""
+    raw = length * elem_bytes
+    return ((raw + align - 1) // align) * align
+
 # 每个原始 K 维元素的权重字节数 (一列 8 行)
 # MAC 每步读 MAC_K_WIDTH=8 个 K 元素，即 8 列 × 8 行。
 # 此处定义的是 单个 K 元素 (1 列 × 8 行) 的字节数。
