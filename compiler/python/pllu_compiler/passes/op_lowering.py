@@ -122,6 +122,20 @@ _LUT_SLOT = {
 }
 
 
+def _mark_sub_begin(sub_id: str):
+    """插入子程序开始标记 NOP（sub.id + sub.role=begin）。"""
+    marker = lo.NopOp.build()
+    marker.attributes["sub.id"] = StringAttr.get(sub_id)
+    marker.attributes["sub.role"] = StringAttr.get("begin")
+
+
+def _mark_sub_end(sub_id: str):
+    """插入子程序结束标记 NOP（sub.id + sub.role=end）。"""
+    marker = lo.NopOp.build()
+    marker.attributes["sub.id"] = StringAttr.get(sub_id)
+    marker.attributes["sub.role"] = StringAttr.get("end")
+
+
 def _encode_reduce_imm(op_name: str, length: int) -> int:
     """将 reduce op 名称和长度编码为 imm 字段
     imm[2:0] = op_code, imm[6:3] = length
@@ -287,6 +301,7 @@ def _emit_global_scalar_reduce(num_pllus: int, scalar_slot: int,
     - Barrier 后所有 PLLU 从该共享窗口读回全部标量
     - 每个 16B block 只使用 lane0，其余 lane 内容忽略
     """
+    _mark_sub_begin(f"l2_reduce_{reduce_op_name}")
     lo.StoreL1Op.build(11, 0, _store_word_imm(scalar_slot, 0))
     lo.LoadImmOp.build(12, scalar_slot)
     lo.L2StoreVOp.build(src2=12, src1=1, imm=0)
@@ -303,6 +318,7 @@ def _emit_global_scalar_reduce(num_pllus: int, scalar_slot: int,
 
     _emit_reduce_packed_scalars(
         num_pllus, packed_slot_base, temp_slot_base, reduce_op_name=reduce_op_name)
+    _mark_sub_end(f"l2_reduce_{reduce_op_name}")
 
 
 def _emit_rms_prescale_case(pre_square_div: float, const_pre_square_slot: int,
@@ -1046,6 +1062,7 @@ def _lower_rms_norm(op, ip):
     lut_slot = lut_addr >> 4
     eps = hi.RmsNormOp.eps(op)
     with ip:
+        _mark_sub_begin("rmsnorm")
         lo.LoadImmOp.build(6, residual_vec)
         _emit_chunked_map_from_output(
             "max", total_elems=local_dim,
@@ -1222,6 +1239,7 @@ def _lower_rms_norm(op, ip):
             residual_slot_base=residual_vec,
             scalar_reg=4,
         )
+        _mark_sub_end("rmsnorm")
 
         # gamma 权重加载 + 逐元素乘法
         norm_idx = _ctx.norm_idx_map.get(id(op), 0)

@@ -55,7 +55,7 @@ _WRITE_MNEMONICS = {
 # 可折叠的算术 ops
 _FOLD_MNEMONICS = {"add_r", "sub_r", "mul_r"}
 _CONTROL_FLOW_BARRIER_MNEMONICS = {
-    "loop_start", "loop_end", "branch", "branch_if",
+    "loop_start", "loop_end", "branch", "branch_if", "call", "ret",
 }
 
 
