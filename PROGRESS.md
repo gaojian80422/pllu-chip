@@ -2,43 +2,33 @@
 
 ## 当前状态
 
-**Qwen 0.5B E2E 首 token 正确（子程序提取暂禁用）**
+**两个 P0 bug 已修复，子程序提取 + 指令调度全面启用**
 
-- 输入 "Hello" → 输出 ","，与 HF 参考完全一致
-- Prefill: 75252 cycles, Decode: 74340 cycles
-- 单层程序 3037 条指令（含 12 条标记 NOP）
-- 子程序提取框架已实现但有 bug，暂禁用
+- Qwen 0.5B E2E 首 token 正确（输入 "Hello" → 输出 ","）
+- inst_scheduling 无条件启用（BRANCH 偏移自动修复）
+- subroutine_extraction 在新 lowering 管线中启用
+- 新管线单层指令数: 2249 条（旧管线 3037 条，减少 26%）
+- 全量 2222 测试通过
 
 ## 下一步
 
-**P0: 修复 subroutine_extraction_pass 的 CALL 地址解析 bug**
+**P1: IRAM 超出 asic 1024 条上限（当前 2249 条）**
 
-诊断结果 (CALL/RET dump):
-- rmsnorm 子程序体只有 217 条（应 ~850+），大量 RMSNorm 计算被跳过
-- CALL 1901 → 不完整子程序，导致 cycles 3292（正确值 ~75000）
-- 根因疑似 `_extract_one_subroutine` 的区域边界识别或 ops 列表索引漂移
-
-**P0: 修复 inst_scheduling NOP 插入后 BRANCH 偏移失效**
-
-- BRANCH_IF/BRANCH 的相对偏移在 lowering 时计算
-- inst_scheduling 插入 NOP 后偏移值过时，导致跳转到错误位置
-- 需要 inst_scheduling 在插入 NOP 时同步调整分支偏移
-- 当前 sim 模式跳过 NOP 插入作为临时方案
-
-**P1: ISA 扩展 — 间接寻址指令，彻底解决循环化问题**
+- 子程序提取已节省 ~800 条，但距 1024 仍需大幅压缩
+- 可能方向: ISA 扩展间接寻址、更多子程序提取、指令融合
 
 ## 待解决问题
 
-- P0 subroutine_extraction CALL 地址 bug（暂禁用）
-- P0 inst_scheduling BRANCH 偏移 bug（sim 跳过 NOP）
-- P1 IRAM 超出 asic 1024 条上限（当前 3037 条）
+- P1 IRAM 超出 asic 1024 条上限（当前 2249 条）
 - P2 V4 barrier reachability warning
 
 ## 已完成
 
+- **P0 修复: inst_scheduling BRANCH 偏移**: NOP 插入后自动重算 BRANCH/BRANCH_IF 相对偏移，移除 sim 模式跳过
+- **P0 修复: subroutine_extraction InsertionPoint bug**: 修复 `InsertionPoint.at_block_end` API 不存在的问题，重新启用子程序提取
 - **IRAM 1024 扩容**: 硬件 IRAM 256→1024 + CALL/RET 子程序指令 (ISA/仿真/RTL/编译器)
 - **PlluLow CallOp/RetOp**: 编译器方言定义 + ISA encoder 映射
-- **子程序提取框架** (有 bug 待修): subroutine_extraction_pass + call_resolution_pass
+- **子程序提取框架**: subroutine_extraction_pass + call_resolution_pass
 - **子程序边界标记**: op_lowering 中 RMSNorm/L2Reduce 标记 (sub.id/sub.role)
 - **代码质量重构**: Precision 枚举 / branch_span 动态计数 / _iter_chunks / LoweringContext / magic number 注释 / slot_index 越界检查 / aligned_slice_bytes 共享 / debug 前缀清理
 - **E2E 精度验证** — 详见 git log

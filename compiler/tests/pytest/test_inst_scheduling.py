@@ -615,3 +615,140 @@ class TestScheduleModule:
 
         assert text_report.nops_inserted == mod_report.nops_inserted
         assert text_codes == mod_codes
+
+
+# ============================================================
+# BRANCH 偏移修复测试
+# ============================================================
+
+class TestBranchOffsetFixup:
+    """NOP 插入后 BRANCH/BRANCH_IF 偏移自动调整"""
+
+    def _parse(self, ir_text):
+        from mlir.ir import Context, Module
+        ctx = Context()
+        ctx.allow_unregistered_dialects = True
+        return Module.parse(ir_text, ctx)
+
+    def _get_ops(self, module):
+        """提取 module 中的 (op_name, attrs) 列表"""
+        from mlir.ir import IntegerAttr
+        from pllu_compiler.backend.isa_encoder import _OP_FIELDS
+        result = []
+        for func_op in module.body.operations:
+            for op in func_op.regions[0].blocks[0].operations:
+                op_name = str(op.name)
+                if not op_name.startswith("pllu_low."):
+                    continue
+                attrs = {}
+                fields = _OP_FIELDS.get(op_name, [])
+                for field in fields:
+                    try:
+                        attrs[field] = IntegerAttr(op.attributes[field]).value
+                    except (KeyError, IndexError):
+                        pass
+                result.append((op_name, attrs))
+        return result
+
+    def test_branch_if_backward_offset_adjusted(self):
+        """动态循环: 数据冒险 NOP 使循环体增大，向后偏移自动调整"""
+        from pllu_compiler.passes.inst_scheduling import schedule_instructions_module
+        mod = self._parse('''
+            func.func @t() {
+                "pllu_low.nop"() : () -> ()
+                "pllu_low.vec_op"() {dst = 5 : i32, src1 = 3 : i32, src2 = 4 : i32, imm = 0 : i32} : () -> ()
+                "pllu_low.add_r"() {dst = 6 : i32, src1 = 5 : i32, src2 = 3 : i32} : () -> ()
+                "pllu_low.cmp_r"() {dst = 4 : i32, src1 = 15 : i32, src2 = 2 : i32, imm = 0 : i32} : () -> ()
+                "pllu_low.branch_if"() {src1 = 4 : i32, imm = -4 : i32} : () -> ()
+                "pllu_low.halt"() : () -> ()
+                return
+            }
+        ''')
+        new_mod, report = schedule_instructions_module(mod)
+        ops = self._get_ops(new_mod)
+        assert report.nops_inserted >= 1
+
+        branch_idx = None
+        branch_imm = None
+        nop_target_idx = None
+        for i, (name, attrs) in enumerate(ops):
+            if name == "pllu_low.nop" and nop_target_idx is None:
+                nop_target_idx = i
+            if name == "pllu_low.branch_if":
+                branch_idx = i
+                branch_imm = attrs.get('imm', 0)
+
+        assert branch_idx is not None
+        actual_target = branch_idx + branch_imm
+        assert actual_target == nop_target_idx, \
+            f"BRANCH_IF at {branch_idx} imm={branch_imm} → {actual_target}, expected {nop_target_idx}"
+
+    def test_branch_forward_offset_adjusted(self):
+        """前向跳转: BRANCH 跳过代码块，NOP 插入后偏移调整"""
+        from pllu_compiler.passes.inst_scheduling import schedule_instructions_module
+        mod = self._parse('''
+            func.func @t() {
+                "pllu_low.branch"() {imm = 3 : i32} : () -> ()
+                "pllu_low.vec_op"() {dst = 5 : i32, src1 = 3 : i32, src2 = 4 : i32, imm = 0 : i32} : () -> ()
+                "pllu_low.add_r"() {dst = 6 : i32, src1 = 5 : i32, src2 = 3 : i32} : () -> ()
+                "pllu_low.halt"() : () -> ()
+                return
+            }
+        ''')
+        new_mod, report = schedule_instructions_module(mod)
+        ops = self._get_ops(new_mod)
+
+        branch_idx = None
+        branch_imm = None
+        halt_idx = None
+        for i, (name, attrs) in enumerate(ops):
+            if name == "pllu_low.branch" and branch_idx is None:
+                branch_idx = i
+                branch_imm = attrs.get('imm', 0)
+            if name == "pllu_low.halt":
+                halt_idx = i
+
+        assert branch_idx is not None
+        actual_target = branch_idx + branch_imm
+        assert actual_target == halt_idx, \
+            f"BRANCH at {branch_idx} imm={branch_imm} → {actual_target}, expected halt at {halt_idx}"
+
+    def test_no_nop_no_offset_change(self):
+        """无 NOP 插入时偏移不变"""
+        from pllu_compiler.passes.inst_scheduling import schedule_instructions_module
+        mod = self._parse('''
+            func.func @t() {
+                "pllu_low.nop"() : () -> ()
+                "pllu_low.load_imm"() {dst = 3 : i32, imm = 10 : i32} : () -> ()
+                "pllu_low.branch_if"() {src1 = 3 : i32, imm = -2 : i32} : () -> ()
+                "pllu_low.nop"() : () -> ()
+                "pllu_low.halt"() : () -> ()
+                return
+            }
+        ''')
+        new_mod, report = schedule_instructions_module(mod)
+        assert report.nops_inserted == 0
+        ops = self._get_ops(new_mod)
+        for name, attrs in ops:
+            if name == "pllu_low.branch_if":
+                assert attrs['imm'] == -2
+
+    def test_branch_if_delay_slot_only(self):
+        """仅延迟槽 NOP (在分支之后): 向后偏移不变"""
+        from pllu_compiler.passes.inst_scheduling import schedule_instructions_module
+        mod = self._parse('''
+            func.func @t() {
+                "pllu_low.nop"() : () -> ()
+                "pllu_low.load_imm"() {dst = 3 : i32, imm = 10 : i32} : () -> ()
+                "pllu_low.branch_if"() {src1 = 3 : i32, imm = -2 : i32} : () -> ()
+                "pllu_low.halt"() : () -> ()
+                return
+            }
+        ''')
+        new_mod, report = schedule_instructions_module(mod)
+        assert report.nops_inserted >= 1
+        ops = self._get_ops(new_mod)
+        for i, (name, attrs) in enumerate(ops):
+            if name == "pllu_low.branch_if":
+                assert i + attrs['imm'] == 0, \
+                    f"BRANCH_IF at {i} imm={attrs['imm']} → {i + attrs['imm']}, expected 0"

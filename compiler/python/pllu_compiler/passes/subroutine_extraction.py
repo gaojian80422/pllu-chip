@@ -250,7 +250,7 @@ def _extract_one_subroutine(block, sub_id: str, subroutine_index: int):
             break
 
     if insert_before_op is None:
-        ip = InsertionPoint.at_block_end(block)
+        ip = InsertionPoint(block)
     else:
         ip = InsertionPoint(insert_before_op)
 

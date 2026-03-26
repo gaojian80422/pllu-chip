@@ -87,11 +87,7 @@ def _run_high_pipeline(
         module = lowering_module(high_module)
 
     module = peephole_module(module)
-    # TODO: inst_scheduling 未调整 BRANCH_IF/BRANCH 相对偏移——
-    # NOP 插入后分支偏移失效导致 E2E 回归。暂时在 sim 模式跳过。
-    # 修复后应无条件启用。
-    if verify_target not in ("sim",):
-        module, _sched_report = schedule_instructions_module(module)
+    module, _sched_report = schedule_instructions_module(module)
     module = call_resolution_pass(module)
     _reg_report = allocate_registers_module(module)
 

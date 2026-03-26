@@ -110,6 +110,44 @@ def _fix_data_hazard_list(ops: list, producer_idx: int, dst: int,
     return added
 
 
+def _fix_branch_offsets_after_nop(result: list) -> list:
+    """NOP 插入后修复 BRANCH/BRANCH_IF 的相对偏移。
+
+    每条原始指令带有 _orig_idx 标签，新插入的 NOP 没有。
+    通过建立 旧索引→新索引 映射，重新计算分支偏移。
+    最后清除 _orig_idx 标签。
+
+    Args:
+        result: [(op_name, attrs), ...] 含 _orig_idx 标签的指令列表
+
+    Returns:
+        同一列表（原地修改），_orig_idx 已清除
+    """
+    # 建立旧→新索引映射
+    old_to_new = {}
+    for new_idx, (_name, attrs) in enumerate(result):
+        orig = attrs.get('_orig_idx')
+        if orig is not None:
+            old_to_new[orig] = new_idx
+
+    # 修复分支偏移
+    for new_idx, (op_name, attrs) in enumerate(result):
+        mnemonic = op_name.split(".", 1)[1] if "." in op_name else ""
+        if mnemonic in ("branch", "branch_if"):
+            orig_idx = attrs.get('_orig_idx')
+            old_imm = attrs.get('imm', 0)
+            if orig_idx is not None:
+                old_target = orig_idx + old_imm
+                if old_target in old_to_new:
+                    attrs['imm'] = old_to_new[old_target] - new_idx
+
+    # 清除内部标签
+    for _name, attrs in result:
+        attrs.pop('_orig_idx', None)
+
+    return result
+
+
 def schedule_instructions_module(module):
     """对 MLIR Module 执行指令调度（NOP 插入），返回新 Module 和报告。
 
@@ -156,6 +194,11 @@ def schedule_instructions_module(module):
 
             # 对 ops 列表执行调度（与 _schedule_body 一致的逻辑）
             result = list(old_ops)
+
+            # 标记每条指令的原始索引（NOP 插入后用于重算分支偏移）
+            for _tag_i, (_tag_name, _tag_attrs) in enumerate(result):
+                _tag_attrs['_orig_idx'] = _tag_i
+
             i = 0
             while i < len(result):
                 op_name, attrs = result[i]
@@ -204,6 +247,9 @@ def schedule_instructions_module(module):
                         nops_inserted += added
 
                 i += 1
+
+            # NOP 插入后修复 BRANCH/BRANCH_IF 相对偏移
+            result = _fix_branch_offsets_after_nop(result)
 
             # 构建新 func op
             func_type = FunctionType.get([], [])
