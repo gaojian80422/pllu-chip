@@ -782,10 +782,10 @@ class TestCompoundOpsLowering:
         assert names.count(SetLutOp.OPERATION_NAME) == 1     # rsqrt LUT
         assert names.count(LutExecOp.OPERATION_NAME) == 1    # rsqrt exec
         assert names.count(LoadL1Op.OPERATION_NAME) == 3     # max bits + sum bits + gamma DRAM offset
-        assert names.count(DmaReqOp.OPERATION_NAME) == 3     # L2 归约 DMA ×2 + gamma DMA
-        assert names.count(DmaWaitOp.OPERATION_NAME) == 3    # DMA wait ×3
+        assert names.count(DmaReqOp.OPERATION_NAME) == 1     # gamma DMA
+        assert names.count(DmaWaitOp.OPERATION_NAME) == 1    # gamma DMA wait
         assert names.count(L2StoreVOp.OPERATION_NAME) == 2   # 写 local max/sum 到共享 L2
-        assert names.count(L2LoadVOp.OPERATION_NAME) == 0    # L2 归约改用 DMA 批量加载
+        assert names.count(L2LoadVOp.OPERATION_NAME) > 0     # L2 广播收集
         assert names.count(BarrierOp.OPERATION_NAME) == 2    # max/sum 两轮全局归约同步
         assert names.count(CmpROp.OPERATION_NAME) == 7       # prescale 4 + sum bucket 3
         assert names.count(BranchIfOp.OPERATION_NAME) == 7   # prescale 4 + sum bucket 3

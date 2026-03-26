@@ -298,34 +298,21 @@ def _emit_global_scalar_reduce(num_pllus: int, scalar_slot: int,
 
     约定:
     - 每个 PLLU 把自己的局部标量写到 L2 `input_base + pllu_id * 16`
-    - Barrier 后 DMA 批量读回全部标量到 L1
+    - Barrier 后所有 PLLU 从该共享窗口读回全部标量
     - 每个 16B block 只使用 lane0，其余 lane 内容忽略
-
-    优化: 用 1 次 DMA L2→L1 批量传输替代 64×L2_LOAD_V (128 条 → 4 条)
-    DMA 写入 DMA 侧 L1，计算侧通过 _dma_visible_slot 读取。
     """
     _mark_sub_begin(f"l2_reduce_{reduce_op_name}")
-    # Step 1: 写本 PLLU 标量到 L2 (不变)
     lo.StoreL1Op.build(11, 0, _store_word_imm(scalar_slot, 0))
     lo.LoadImmOp.build(12, scalar_slot)
     lo.L2StoreVOp.build(src2=12, src1=1, imm=0)
     lo.BarrierOp.build(barrier_mask)
 
-    # Step 2: DMA 批量加载全部 PLLU 标量 L2→L1 (替代 num_pllus×2 条 L2_LOAD_V)
-    # direction=2 (L2→L1), base_sel=3 (L2_DIRECT), length=num_pllus 单位(×16B)
-    dma_length = num_pllus
-    dma_imm = (dma_length & 0x3FF) | (3 << 10) | (2 << 12)
-    lo.LoadImmOp.build(7, 0)               # R7 = L2 源偏移 (0)
-    lo.LoadImmOp.build(8, load_slot_base)  # R8 = L1 目标 slot
-    lo.DmaReqOp.build(7, 8, dma_imm)
-    lo.DmaWaitOp.build()
-
-    # DMA 写入 DMA 侧，计算侧通过 XOR 0x800 地址读取
-    visible_base = _dma_visible_slot(load_slot_base)
-
-    # Step 3: 归约 (从 DMA 可见地址逐个读取并归约)
     for i in range(num_pllus):
-        lo.LoadImmOp.build(12, visible_base + i)
+        lo.LoadImmOp.build(12, load_slot_base + i)
+        lo.L2LoadVOp.build(dst=12, src1=0, imm=i)
+
+    for i in range(num_pllus):
+        lo.LoadImmOp.build(12, load_slot_base + i)
         lo.ReduceOpOp.build(11, 12, _encode_reduce_imm(reduce_op_name, 1))
         lo.StoreL1Op.build(11, 0, _store_word_imm(packed_slot_base + i // 8, i % 8))
 
