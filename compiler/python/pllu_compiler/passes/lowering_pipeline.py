@@ -41,5 +41,7 @@ def run_lowering_pipeline(module: Module, layout: L1Layout | None = None,
     module = l1_allocation_pass(module, layout)
     module = dma_insertion_pass(module, layout)
     module = op_lowering_pass(module)
-    module = subroutine_extraction_pass(module)
+    # TODO: subroutine_extraction 的 CALL 地址解析有 bug (rmsnorm 子程序体不完整)
+    # 需在下个会话修复后重新启用
+    # module = subroutine_extraction_pass(module)
     return module
