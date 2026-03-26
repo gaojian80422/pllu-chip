@@ -1205,7 +1205,7 @@ def generate(model_dir: str, prompt: str, max_tokens: int,
                 text = tokenizer.decode([next_token])
             else:
                 text = chr(next_token) if 32 <= next_token < 128 else f"[{next_token}]"
-            print('!!!output:' + text, end="", flush=True)
+            print(text, end="", flush=True)
 
             # EOS 检测
             if tokenizer and next_token == getattr(tokenizer, "eos_token_id", None):
