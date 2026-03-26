@@ -24,6 +24,7 @@ from pllu_compiler.passes.lowering_pipeline import run_lowering_pipeline
 from pllu_compiler.passes.peephole import peephole_module
 from pllu_compiler.passes.inst_scheduling import schedule_instructions_module
 from pllu_compiler.passes.regalloc import allocate_registers_module
+from pllu_compiler.passes.subroutine_extraction import call_resolution_pass
 from pllu_compiler.passes.static_verify import verify_module
 from pllu_compiler.backend.isa_encoder import encode_module
 from pllu_compiler.backend.ir_format import (
@@ -87,6 +88,7 @@ def _run_high_pipeline(
 
     module = peephole_module(module)
     module, _sched_report = schedule_instructions_module(module)
+    module = call_resolution_pass(module)
     _reg_report = allocate_registers_module(module)
 
     # 验证（只读分析）
