@@ -72,7 +72,7 @@ class TestPlluLowBindings:
     def test_all_42_ops_have_build(self):
         """ALL_OPS 映射表包含且仅包含 42 个 op，每个 op 有 build 静态方法"""
         from pllu.dialects.pllu_low import ALL_OPS
-        assert len(ALL_OPS) == 42, f"期望 42 个 op，实际 {len(ALL_OPS)} 个"
+        assert len(ALL_OPS) == 44, f"期望 44 个 op，实际 {len(ALL_OPS)} 个"
         for name, cls in ALL_OPS.items():
             assert hasattr(cls, "build"), f"{name} 缺少 build 方法"
             assert hasattr(cls, "isa"), f"{name} 缺少 isa 方法"
@@ -197,6 +197,29 @@ class TestPlluLowBindings:
             assert CmpROp.src1(op) == 1
             assert CmpROp.src2(op) == 2
             assert CmpROp.imm(op) == 3
+
+    def test_call_op_roundtrip(self):
+        """CallOp 应携带 target_addr 立即数。"""
+        from pllu.dialects import pllu_low as lo
+        ctx = make_ctx()
+        with ctx, Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                lo.CallOp.build(0x100)
+        op = list(mod.body.operations)[0]
+        assert lo.CallOp.isa(op)
+        assert lo.CallOp.imm(op) == 0x100
+
+    def test_ret_op_roundtrip(self):
+        """RetOp 无操作数。"""
+        from pllu.dialects import pllu_low as lo
+        ctx = make_ctx()
+        with ctx, Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                lo.RetOp.build()
+        op = list(mod.body.operations)[0]
+        assert lo.RetOp.isa(op)
 
     def test_dma_req_2d_four_attrs(self):
         """DmaReq2dOp 有 dst/src1/src2/imm 四个属性"""
@@ -544,7 +567,7 @@ class TestCrossDialect:
         """两个 dialect 总共 72 个 op (42 low + 30 high)"""
         from pllu.dialects.pllu_low import ALL_OPS as LOW_OPS
         from pllu.dialects.pllu_high import ALL_OPS as HIGH_OPS
-        assert len(LOW_OPS) == 42
+        assert len(LOW_OPS) == 44
         assert len(HIGH_OPS) == 30
 
     def test_no_name_collision(self):

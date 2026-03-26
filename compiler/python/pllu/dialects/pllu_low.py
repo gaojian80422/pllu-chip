@@ -1144,6 +1144,43 @@ class CmpROp:
 
 
 # ============================================================
+# 子程序调用（2个）
+# ============================================================
+
+class CallOp:
+    """CALL imm — 压入 PC+1 到 RAS，跳转到 imm 地址"""
+    OPERATION_NAME = "pllu_low.call"
+
+    @staticmethod
+    def build(target_addr):
+        return Operation.create(
+            CallOp.OPERATION_NAME,
+            attributes={"imm": _i32_attr(target_addr)},
+        )
+
+    @staticmethod
+    def isa(op):
+        return str(op.name) == CallOp.OPERATION_NAME
+
+    @staticmethod
+    def imm(op) -> int:
+        return _get_i32(op, "imm")
+
+
+class RetOp:
+    """RET — 弹出 RAS 栈顶恢复 PC"""
+    OPERATION_NAME = "pllu_low.ret"
+
+    @staticmethod
+    def build():
+        return Operation.create(RetOp.OPERATION_NAME)
+
+    @staticmethod
+    def isa(op):
+        return str(op.name) == RetOp.OPERATION_NAME
+
+
+# ============================================================
 # 全局映射表
 # ============================================================
 
@@ -1188,6 +1225,8 @@ ALL_OPS = {cls.OPERATION_NAME: cls for cls in [
     BranchIfOp,
     BranchOp,
     HaltOp,
+    CallOp,
+    RetOp,
     # 寄存器算术
     AddROp,
     SubROp,
