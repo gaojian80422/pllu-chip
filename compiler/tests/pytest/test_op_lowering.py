@@ -782,10 +782,10 @@ class TestCompoundOpsLowering:
         assert names.count(SetLutOp.OPERATION_NAME) == 1     # rsqrt LUT
         assert names.count(LutExecOp.OPERATION_NAME) == 1    # rsqrt exec
         assert names.count(LoadL1Op.OPERATION_NAME) == 3     # max bits + sum bits + gamma DRAM offset
-        assert names.count(DmaReqOp.OPERATION_NAME) == 1     # gamma DMA
-        assert names.count(DmaWaitOp.OPERATION_NAME) == 1    # DMA wait
+        assert names.count(DmaReqOp.OPERATION_NAME) == 3     # L2 归约 DMA ×2 + gamma DMA
+        assert names.count(DmaWaitOp.OPERATION_NAME) == 3    # DMA wait ×3
         assert names.count(L2StoreVOp.OPERATION_NAME) == 2   # 写 local max/sum 到共享 L2
-        assert names.count(L2LoadVOp.OPERATION_NAME) == 128  # 读回两轮 64 个 PLLU 标量块
+        assert names.count(L2LoadVOp.OPERATION_NAME) == 0    # L2 归约改用 DMA 批量加载
         assert names.count(BarrierOp.OPERATION_NAME) == 2    # max/sum 两轮全局归约同步
         assert names.count(CmpROp.OPERATION_NAME) == 7       # prescale 4 + sum bucket 3
         assert names.count(BranchIfOp.OPERATION_NAME) == 7   # prescale 4 + sum bucket 3
@@ -1192,7 +1192,11 @@ class TestRmsNormGamma:
         ops = list(result.body.operations)
         dma_ops = [o for o in ops if DmaReqOp.isa(o)]
         assert len(dma_ops) >= 1
-        imm = DmaReqOp.imm(dma_ops[0])
+        # 过滤出 gamma DMA (DRAM→L1, direction=0, base_sel=0)，跳过 L2 归约 DMA
+        gamma_dmas = [o for o in dma_ops
+                      if (DmaReqOp.imm(o) >> 12) & 0x3 == 0]
+        assert len(gamma_dmas) >= 1, "未找到 gamma DMA (direction=0)"
+        imm = DmaReqOp.imm(gamma_dmas[0])
         length_units = imm & 0x3FF
         base_sel = (imm >> 10) & 0x3
         direction = (imm >> 12) & 0x3
@@ -1233,7 +1237,11 @@ class TestRmsNormGamma:
         ops = list(result.body.operations)
         dma_ops = [o for o in ops if DmaReqOp.isa(o)]
         assert len(dma_ops) >= 1
-        imm = DmaReqOp.imm(dma_ops[0])
+        # 过滤出 gamma DMA (DRAM→L1, direction=0)，跳过 L2 归约 DMA
+        gamma_dmas = [o for o in dma_ops
+                      if (DmaReqOp.imm(o) >> 12) & 0x3 == 0]
+        assert len(gamma_dmas) >= 1, "未找到 gamma DMA (direction=0)"
+        imm = DmaReqOp.imm(gamma_dmas[0])
         length_units = imm & 0x3FF
         assert length_units == 2, f"length_units 期望 2, 得到 {length_units}"
 
