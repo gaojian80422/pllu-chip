@@ -188,50 +188,49 @@ def _local_vector_dim(op, default: int = 8) -> int:
     return max(1, vector_dim)
 
 
+def _iter_chunks(total_elems: int):
+    """生成 (chunk_idx, active_lanes) 对，按 8-lane 分块遍历。"""
+    if total_elems <= 0:
+        return
+    offset = 0
+    chunk = 0
+    while offset < total_elems:
+        active = min(8, total_elems - offset)
+        yield chunk, active
+        offset += active
+        chunk += 1
+
+
 def _emit_chunked_inplace_vec(op_name: str, total_elems: int,
                               first_src2_reg: int, src2_slot_base: int,
                               src2_broadcast: bool = False,
                               output_slot_base: int = 0):
     """对 in-place 向量操作发出按 8-lane 分块的 VEC_OP。"""
-    if total_elems <= 0:
-        return
-
-    first_lanes = min(8, total_elems)
-    lo.VecOpOp.build(5, 5, first_src2_reg, _encode_vec_imm(op_name, first_lanes))
-
-    remaining = total_elems - first_lanes
-    chunk = 1
-    while remaining > 0:
-        active = min(8, remaining)
-        lo.LoadImmOp.build(12, output_slot_base + chunk)
-        if src2_broadcast:
-            lo.VecOpOp.build(12, 12, first_src2_reg, _encode_vec_imm(op_name, active))
+    for chunk, active in _iter_chunks(total_elems):
+        imm = _encode_vec_imm(op_name, active)
+        if chunk == 0:
+            lo.VecOpOp.build(5, 5, first_src2_reg, imm)
         else:
-            lo.LoadImmOp.build(7, src2_slot_base + chunk)
-            lo.VecOpOp.build(12, 12, 7, _encode_vec_imm(op_name, active))
-        remaining -= active
-        chunk += 1
+            lo.LoadImmOp.build(12, output_slot_base + chunk)
+            if src2_broadcast:
+                lo.VecOpOp.build(12, 12, first_src2_reg, imm)
+            else:
+                lo.LoadImmOp.build(7, src2_slot_base + chunk)
+                lo.VecOpOp.build(12, 12, 7, imm)
 
 
 def _emit_chunked_map_from_output(op_name: str, total_elems: int,
                                   first_dst_reg: int, dst_slot_base: int,
                                   src_slot_base: int = 0):
     """对 `out = f(input_chunk)` 形式的向量操作发出按 8-lane 分块的 VEC_OP。"""
-    if total_elems <= 0:
-        return
-
-    first_lanes = min(8, total_elems)
-    lo.VecOpOp.build(first_dst_reg, 5, 5, _encode_vec_imm(op_name, first_lanes))
-
-    remaining = total_elems - first_lanes
-    chunk = 1
-    while remaining > 0:
-        active = min(8, remaining)
-        lo.LoadImmOp.build(12, dst_slot_base + chunk)
-        lo.LoadImmOp.build(7, src_slot_base + chunk)
-        lo.VecOpOp.build(12, 7, 7, _encode_vec_imm(op_name, active))
-        remaining -= active
-        chunk += 1
+    for chunk, active in _iter_chunks(total_elems):
+        imm = _encode_vec_imm(op_name, active)
+        if chunk == 0:
+            lo.VecOpOp.build(first_dst_reg, 5, 5, imm)
+        else:
+            lo.LoadImmOp.build(12, dst_slot_base + chunk)
+            lo.LoadImmOp.build(7, src_slot_base + chunk)
+            lo.VecOpOp.build(12, 7, 7, imm)
 
 
 def _emit_chunked_scale_from_residual(total_elems: int,
@@ -239,21 +238,14 @@ def _emit_chunked_scale_from_residual(total_elems: int,
                                       scalar_reg: int = 4,
                                       output_slot_base: int = 0):
     """对 `output = residual * scalar` 发出按 8-lane 分块的 SCALE。"""
-    if total_elems <= 0:
-        return
-
-    first_lanes = min(8, total_elems)
-    lo.VecOpOp.build(5, 6, scalar_reg, _encode_vec_imm("scale", first_lanes))
-
-    remaining = total_elems - first_lanes
-    chunk = 1
-    while remaining > 0:
-        active = min(8, remaining)
-        lo.LoadImmOp.build(12, output_slot_base + chunk)
-        lo.LoadImmOp.build(7, residual_slot_base + chunk)
-        lo.VecOpOp.build(12, 7, scalar_reg, _encode_vec_imm("scale", active))
-        remaining -= active
-        chunk += 1
+    for chunk, active in _iter_chunks(total_elems):
+        imm = _encode_vec_imm("scale", active)
+        if chunk == 0:
+            lo.VecOpOp.build(5, 6, scalar_reg, imm)
+        else:
+            lo.LoadImmOp.build(12, output_slot_base + chunk)
+            lo.LoadImmOp.build(7, residual_slot_base + chunk)
+            lo.VecOpOp.build(12, 7, scalar_reg, imm)
 
 
 def _emit_reduce_packed_scalars(initial_count: int, packed_slot_base: int,
