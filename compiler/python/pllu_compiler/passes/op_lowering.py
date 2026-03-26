@@ -475,7 +475,9 @@ def _lower_dynamic_gemm(op, ip, symbolic_reg):
         lo.LoadImmOp.build(15, 0)
 
         # --- 循环顶部 (NOP 作为 BRANCH_IF 跳转目标) ---
-        lo.NopOp.build()
+        loop_instr_count = 0  # 动态计数循环体指令数，用于 BRANCH_IF 偏移
+
+        lo.NopOp.build();                               loop_instr_count += 1
 
         # DMA: 加载权重/KV数据到 L1
         wbpk = _WEIGHT_BYTES_PER_K[precision]
@@ -484,33 +486,30 @@ def _lower_dynamic_gemm(op, ip, symbolic_reg):
         dma_imm = ((length_units & 0x3FF)
                    | ((dma_base_sel & 0x3) << 10)
                    | ((dma_direction & 0x3) << 12))
-        lo.DmaReqOp.build(7, 8, dma_imm)
-        lo.DmaWaitOp.build()
+        lo.DmaReqOp.build(7, 8, dma_imm);              loop_instr_count += 1
+        lo.DmaWaitOp.build();                           loop_instr_count += 1
 
         # MAC
-        lo.MacConfigOp.build(mac_imm)
+        lo.MacConfigOp.build(mac_imm);                  loop_instr_count += 1
         act_reg = 5 if activation_source == 1 else 9
         if precision != Precision.FP16:
-            lo.LoadImmOp.build(12, 0)   # R12 = scale addr (覆盖 step)
-            lo.MacSetScaleOp.build(12)
-        lo.MacStartOp.build(8, act_reg, mac_k_steps)
+            lo.LoadImmOp.build(12, 0);                  loop_instr_count += 1
+            lo.MacSetScaleOp.build(12);                 loop_instr_count += 1
+        lo.MacStartOp.build(8, act_reg, mac_k_steps);   loop_instr_count += 1
 
         # 推进 DMA 偏移: R7 += step (重新加载 step)
-        lo.LoadL1Op.build(12, 3, step_slot)
-        lo.AddROp.build(7, 7, 12)
+        lo.LoadL1Op.build(12, 3, step_slot);            loop_instr_count += 1
+        lo.AddROp.build(7, 7, 12);                      loop_instr_count += 1
 
         # 推进计数器: R15 += 1
-        lo.LoadImmOp.build(4, 1)
-        lo.AddROp.build(15, 15, 4)
+        lo.LoadImmOp.build(4, 1);                       loop_instr_count += 1
+        lo.AddROp.build(15, 15, 4);                     loop_instr_count += 1
 
         # CMP_R: R4 = (R15 < R{symbolic_reg}) ? 1 : 0, mode=0 (LT)
-        lo.CmpROp.build(4, 15, symbolic_reg, 0)
+        lo.CmpROp.build(4, 15, symbolic_reg, 0);        loop_instr_count += 1
 
-        # BRANCH_IF: if R4 != 0, jump back to NOP
-        # 循环体指令数: NOP(1) + DMA(4) + MAC_CONFIG(1) + [SCALE(2)] + MAC_START(1)
-        #              + ADD_R(1) + LOAD_L1(1) + ADD_R(1) + LOAD_IMM(1) + ADD_R(1) + CMP_R(1) = 12 or 10
-        branch_span = 12 if precision != Precision.FP16 else 10
-        lo.BranchIfOp.build(4, -branch_span)
+        # BRANCH_IF: if R4 != 0, jump back to NOP (动态计算偏移)
+        lo.BranchIfOp.build(4, -loop_instr_count)
 
 
 def _lower_tiled_gemm(op, ip):
