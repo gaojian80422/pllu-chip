@@ -163,26 +163,13 @@ def _fp16_bits(value: float) -> int:
 
 
 def _emit_load_u16(dst_reg: int, value: int, temp_reg: int = 7):
-    """用 14-bit signed immediates 组装一个 16-bit 无符号位模式。"""
-    value &= 0xFFFF
-    low13 = value & 0x1FFF
-    high = (value >> 13) & 0x7
-    lo.LoadImmOp.build(dst_reg, low13)
-    if high:
-        lo.LoadImmOp.build(temp_reg, high)
-        lo.ShlROp.build(temp_reg, temp_reg, 13)
-        lo.OrROp.build(dst_reg, dst_reg, temp_reg)
+    """1 条 LOAD_IMM16 加载 16-bit 无符号位模式。"""
+    lo.LoadImm16Op.build(dst_reg, int(value) & 0xFFFF)
 
 
 def _emit_load_u16_fixed(dst_reg: int, value: int, temp_reg: int = 7):
-    """固定 4 条指令加载 16-bit 常量，便于分支块长度精确计算。"""
-    value &= 0xFFFF
-    low13 = value & 0x1FFF
-    high = (value >> 13) & 0x7
-    lo.LoadImmOp.build(dst_reg, low13)
-    lo.LoadImmOp.build(temp_reg, high)
-    lo.ShlROp.build(temp_reg, temp_reg, 13)
-    lo.OrROp.build(dst_reg, dst_reg, temp_reg)
+    """1 条 LOAD_IMM16 加载 16-bit 常量。"""
+    lo.LoadImm16Op.build(dst_reg, int(value) & 0xFFFF)
 
 
 def _store_word_imm(vec_slot: int, lane: int = 0) -> int:
@@ -1108,8 +1095,8 @@ def _lower_rms_norm(op, ip):
             _fp16_bits(1920.0),
         ]
         pre_square_divs = [1.0, 2.0, 4.0, 8.0, 16.0]
-        prescale_cmp_block_len = 6
-        prescale_case_block_len = 11
+        prescale_cmp_block_len = 3   # LOAD_IMM16 + CMP_R + BRANCH_IF
+        prescale_case_block_len = 5  # 2×(LOAD_IMM16 + STORE_L1) + BRANCH
         total_prescale_instr = len(pre_square_divs) * prescale_case_block_len
         raw_max_word = _store_word_imm(scratch_vec, 0)
         lo.LoadL1Op.build(12, 0, raw_max_word)  # R12 = global max(abs(x)) 的 fp16 位模式
@@ -1187,8 +1174,8 @@ def _lower_rms_norm(op, ip):
             _fp16_bits(6400.0),
         ]
         case_scales = [64.0, 1.0, 1.0 / 64.0, 1.0 / 4096.0]
-        cmp_block_len = 6
-        case_block_len = 16
+        cmp_block_len = 3    # LOAD_IMM16 + CMP_R + BRANCH_IF
+        case_block_len = 7   # 3×(LOAD_IMM16 + STORE_L1) + BRANCH
         total_case_instr = len(case_scales) * case_block_len
         raw_sum_word = _store_word_imm(scratch_vec, 0)
         lo.LoadL1Op.build(12, 0, raw_sum_word)  # R12 = global sum(x^2) 的 fp16 位模式

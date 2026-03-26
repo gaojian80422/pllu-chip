@@ -24,6 +24,8 @@ def disassemble(word: int) -> str:
             parts.append(f"R{inst.src1}")
         elif field == "src2":
             parts.append(f"R{inst.src2}")
+        elif field == "imm16":
+            parts.append(str(inst.imm16))
         elif field == "imm":
             if meta.signed_imm:
                 parts.append(str(sign_extend_14(inst.imm)))

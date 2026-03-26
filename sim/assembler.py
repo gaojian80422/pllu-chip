@@ -21,6 +21,12 @@ def _parse_operand(token: str, field: str) -> int:
         if not (0 <= reg <= 15):
             raise ValueError(f"寄存器号必须在0-15范围: '{token}'")
         return reg
+    elif field == "imm16":
+        # 16-bit无符号立即数
+        val = int(token, 0)
+        if val < 0 or val > 0xFFFF:
+            raise ValueError(f"立即数超出16-bit范围: {val}")
+        return val & 0xFFFF
     else:
         # 立即数: 支持十进制/十六进制/负数
         val = int(token, 0)
@@ -55,7 +61,7 @@ def assemble_line(text: str) -> int:
         )
 
     # 按INST_META中的operands顺序映射
-    fields = {"dst": 0, "src1": 0, "src2": 0, "imm": 0}
+    fields = {"dst": 0, "src1": 0, "src2": 0, "imm": 0, "imm16": 0}
     for token, field in zip(tokens, meta.operands):
         fields[field] = _parse_operand(token, field)
 

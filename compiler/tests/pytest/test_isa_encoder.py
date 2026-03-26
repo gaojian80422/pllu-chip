@@ -272,6 +272,83 @@ class TestIsaEncoder:
         codes = encode_pllu_low_ir(ir)
         assert codes == []
 
+    def test_encode_load_l1_r(self):
+        """LOAD_L1_R dst=5, src1=3, src2=7"""
+        from pllu_compiler.backend.isa_encoder import encode_pllu_low_ir
+        from sim.isa import decode, Opcode
+
+        ir = '''func.func @t() {
+            pllu_low.load_l1_r 5, 3, 7
+            return
+        }'''
+        codes = encode_pllu_low_ir(ir)
+        inst = decode(codes[0])
+        assert inst.opcode == Opcode.LOAD_L1_R
+        assert inst.dst == 5 and inst.src1 == 3 and inst.src2 == 7
+
+    def test_encode_store_l1_r(self):
+        """STORE_L1_R dst=5, src1=3, src2=7"""
+        from pllu_compiler.backend.isa_encoder import encode_pllu_low_ir
+        from sim.isa import decode, Opcode
+
+        ir = '''func.func @t() {
+            pllu_low.store_l1_r 5, 3, 7
+            return
+        }'''
+        codes = encode_pllu_low_ir(ir)
+        inst = decode(codes[0])
+        assert inst.opcode == Opcode.STORE_L1_R
+        assert inst.dst == 5 and inst.src1 == 3 and inst.src2 == 7
+
+    def test_encode_load_imm16(self):
+        """LOAD_IMM16 dst=5, imm16=0xABCD — 验证 imm16 特殊编码"""
+        from pllu_compiler.backend.isa_encoder import encode_pllu_low_ir
+        from sim.isa import decode, Opcode
+
+        ir = '''func.func @t() {
+            pllu_low.load_imm16 5, 43981
+            return
+        }'''
+        codes = encode_pllu_low_ir(ir)
+        inst = decode(codes[0])
+        assert inst.opcode == Opcode.LOAD_IMM16
+        assert inst.dst == 5
+        assert inst.imm16 == 0xABCD
+
+    def test_encode_overlay_load(self):
+        """OVERLAY_LOAD imm=3"""
+        from pllu_compiler.backend.isa_encoder import encode_pllu_low_ir
+        from sim.isa import decode, Opcode
+
+        ir = '''func.func @t() {
+            pllu_low.overlay_load 3
+            return
+        }'''
+        codes = encode_pllu_low_ir(ir)
+        inst = decode(codes[0])
+        assert inst.opcode == Opcode.OVERLAY_LOAD
+        assert inst.imm == 3
+
+    def test_encode_load_imm16_module(self):
+        """LOAD_IMM16 Module 编码 — imm16 属性正确处理"""
+        from pllu_compiler.backend.isa_encoder import encode_module
+        from sim.isa import decode, Opcode
+        from mlir.ir import Context, Module
+
+        ctx = Context()
+        ctx.allow_unregistered_dialects = True
+        mod = Module.parse('''
+            func.func @t() {
+                "pllu_low.load_imm16"() {dst = 5 : i32, imm16 = 43981 : i32} : () -> ()
+                return
+            }
+        ''', ctx)
+        codes = encode_module(mod)
+        inst = decode(codes[0])
+        assert inst.opcode == Opcode.LOAD_IMM16
+        assert inst.dst == 5
+        assert inst.imm16 == 0xABCD
+
 
 # ============================================================
 # TestCompilePipeline — 完整管线测试

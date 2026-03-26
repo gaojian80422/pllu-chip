@@ -35,7 +35,7 @@ def parse_ir(ctx, ir_text):
 # ============================================================
 
 class TestPlluLowBindings:
-    """PlluLow 42 个 op 的 Python wrapper 测试"""
+    """PlluLow 48 个 op 的 Python wrapper 测试"""
 
     def test_nop_build_and_check(self):
         """NopOp build + isa 检查"""
@@ -69,10 +69,10 @@ class TestPlluLowBindings:
             assert MacStartOp.src2(op) == 16
             assert MacStartOp.imm(op) == 1
 
-    def test_all_42_ops_have_build(self):
-        """ALL_OPS 映射表包含且仅包含 42 个 op，每个 op 有 build 静态方法"""
+    def test_all_48_ops_have_build(self):
+        """ALL_OPS 映射表包含且仅包含 48 个 op，每个 op 有 build 静态方法"""
         from pllu.dialects.pllu_low import ALL_OPS
-        assert len(ALL_OPS) == 44, f"期望 44 个 op，实际 {len(ALL_OPS)} 个"
+        assert len(ALL_OPS) == 48, f"期望 48 个 op，实际 {len(ALL_OPS)} 个"
         for name, cls in ALL_OPS.items():
             assert hasattr(cls, "build"), f"{name} 缺少 build 方法"
             assert hasattr(cls, "isa"), f"{name} 缺少 isa 方法"
@@ -564,10 +564,10 @@ class TestCrossDialect:
         assert pllu_high is not None
 
     def test_all_ops_count(self):
-        """两个 dialect 总共 72 个 op (42 low + 30 high)"""
+        """两个 dialect 总共 78 个 op (48 low + 30 high)"""
         from pllu.dialects.pllu_low import ALL_OPS as LOW_OPS
         from pllu.dialects.pllu_high import ALL_OPS as HIGH_OPS
-        assert len(LOW_OPS) == 44
+        assert len(LOW_OPS) == 48
         assert len(HIGH_OPS) == 30
 
     def test_no_name_collision(self):

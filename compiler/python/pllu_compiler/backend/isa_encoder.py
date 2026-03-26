@@ -66,6 +66,11 @@ def _build_op_map():
         "pllu_low.and_r":        Opcode.AND_R,
         "pllu_low.or_r":         Opcode.OR_R,
         "pllu_low.cmp_r":        Opcode.CMP_R,
+        # 间接寻址 + 16-bit 立即数 + Overlay
+        "pllu_low.load_l1_r":    Opcode.LOAD_L1_R,
+        "pllu_low.store_l1_r":   Opcode.STORE_L1_R,
+        "pllu_low.load_imm16":   Opcode.LOAD_IMM16,
+        "pllu_low.overlay_load": Opcode.OVERLAY_LOAD,
     }
 
 
@@ -130,6 +135,12 @@ _OP_FIELDS = {
     # 4操作数
     "pllu_low.vec_op":       ["dst", "src1", "src2", "imm"],
     "pllu_low.dma_req_2d":   ["dst", "src1", "src2", "imm"],
+
+    # 间接寻址 + 16-bit 立即数 + Overlay
+    "pllu_low.load_l1_r":    ["dst", "src1", "src2"],
+    "pllu_low.store_l1_r":   ["dst", "src1", "src2"],
+    "pllu_low.load_imm16":   ["dst", "imm16"],
+    "pllu_low.overlay_load": ["imm"],
 }
 
 
@@ -207,7 +218,7 @@ def _build_instruction(op_name: str, args: list[int], op_map: dict):
     fields = _OP_FIELDS.get(op_name, [])
 
     # 将参数值填入对应字段（不足则用 0）
-    kwargs = {"dst": 0, "src1": 0, "src2": 0, "imm": 0}
+    kwargs = {"dst": 0, "src1": 0, "src2": 0, "imm": 0, "imm16": 0}
     for i, field_name in enumerate(fields):
         if i < len(args):
             kwargs[field_name] = args[i]
@@ -285,8 +296,8 @@ def encode_module(module) -> list[int]:
                     continue
 
                 opcode = op_map[op_name]
-                kwargs = {"dst": 0, "src1": 0, "src2": 0, "imm": 0}
-                for field in ("dst", "src1", "src2", "imm"):
+                kwargs = {"dst": 0, "src1": 0, "src2": 0, "imm": 0, "imm16": 0}
+                for field in ("dst", "src1", "src2", "imm", "imm16"):
                     try:
                         kwargs[field] = IntegerAttr(op.attributes[field]).value
                     except (KeyError, IndexError):

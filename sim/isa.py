@@ -32,6 +32,10 @@ class Opcode(enum.IntEnum):
     SET_PREC = 0x12
     CONFIG_MSG = 0x13
     MAC_SET_SCALE = 0x14
+    # 间接寻址 + 16-bit立即数 (0x15-0x17)
+    LOAD_L1_R = 0x15     # R[dst] = L1[(R[src1]+R[src2])*2] 寄存器间接读
+    STORE_L1_R = 0x16    # L1[(R[src1]+R[src2])*2] = R[dst] 寄存器间接写
+    LOAD_IMM16 = 0x17    # R[dst] = imm16 完整16-bit立即数加载
     # DMA (0x18-0x1B)
     DMA_REQ = 0x18
     DMA_REQ_2D = 0x19
@@ -60,6 +64,8 @@ class Opcode(enum.IntEnum):
     AND_R = 0x2D
     OR_R = 0x2E
     CMP_R = 0x2F
+    # Overlay (0x30)
+    OVERLAY_LOAD = 0x30  # L2→IRAM 代码段加载
     # 哨兵值(非真实指令)
     RESERVED = 0x3F  # decode() 遇到无效 opcode 时返回此值
 
@@ -72,16 +78,23 @@ class Instruction:
     src1: int = 0    # 4-bit [21:18]
     src2: int = 0    # 4-bit [17:14]
     imm: int = 0     # 14-bit [13:0], 归一化为无符号
+    imm16: int = 0   # 16-bit [21:6], 仅 LOAD_IMM16 使用
 
     def __post_init__(self):
         # 归一化imm为无符号14-bit, 允许传入负数
         object.__setattr__(self, 'imm', self.imm & 0x3FFF)
+        object.__setattr__(self, 'imm16', self.imm16 & 0xFFFF)
 
 
 def encode(inst: Instruction) -> int:
     """Instruction → 32-bit uint"""
     if not (0 <= inst.dst <= 15 and 0 <= inst.src1 <= 15 and 0 <= inst.src2 <= 15):
         raise ValueError(f"寄存器号必须在0-15范围: dst={inst.dst}, src1={inst.src1}, src2={inst.src2}")
+    if inst.opcode == Opcode.LOAD_IMM16:
+        # 特殊编码: imm16 在 bit[21:6]
+        return ((inst.opcode & 0x3F) << 26 |
+                (inst.dst & 0xF) << 22 |
+                (inst.imm16 & 0xFFFF) << 6)
     return ((inst.opcode & 0x3F) << 26 |
             (inst.dst & 0xF) << 22 |
             (inst.src1 & 0xF) << 18 |
@@ -96,6 +109,13 @@ def decode(word: int) -> Instruction:
         opcode = Opcode(raw_opcode)
     except ValueError:
         opcode = Opcode.RESERVED
+    if opcode == Opcode.LOAD_IMM16:
+        # 特殊解码: imm16 在 bit[21:6]
+        return Instruction(
+            opcode=opcode,
+            dst=(word >> 22) & 0xF,
+            imm16=(word >> 6) & 0xFFFF,
+        )
     return Instruction(
         opcode=opcode,
         dst=(word >> 22) & 0xF,
@@ -144,6 +164,10 @@ INST_META: dict = {
     Opcode.SET_PREC:      InstMeta("SET_PREC", ("imm",)),
     Opcode.CONFIG_MSG:    InstMeta("CONFIG_MSG", ("src1", "imm")),
     Opcode.MAC_SET_SCALE: InstMeta("MAC_SET_SCALE", ("src1",)),
+    # 间接寻址 + 16-bit立即数
+    Opcode.LOAD_L1_R:    InstMeta("LOAD_L1_R", ("dst", "src1", "src2")),
+    Opcode.STORE_L1_R:   InstMeta("STORE_L1_R", ("dst", "src1", "src2")),
+    Opcode.LOAD_IMM16:   InstMeta("LOAD_IMM16", ("dst", "imm16")),
     # DMA
     Opcode.DMA_REQ:       InstMeta("DMA_REQ", ("src1", "src2", "imm")),
     Opcode.DMA_REQ_2D:    InstMeta("DMA_REQ_2D", ("dst", "src1", "src2", "imm")),
@@ -172,5 +196,7 @@ INST_META: dict = {
     Opcode.AND_R:         InstMeta("AND_R", ("dst", "src1", "src2")),
     Opcode.OR_R:          InstMeta("OR_R", ("dst", "src1", "src2")),
     Opcode.CMP_R:         InstMeta("CMP_R", ("dst", "src1", "src2", "imm")),
+    # Overlay
+    Opcode.OVERLAY_LOAD:  InstMeta("OVERLAY_LOAD", ("imm",)),
     Opcode.RESERVED:      InstMeta("RESERVED", ()),
 }

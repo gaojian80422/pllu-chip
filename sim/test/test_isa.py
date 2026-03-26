@@ -16,8 +16,8 @@ from sim.disassembler import disassemble
 # === Opcode枚举 ===
 
 def test_opcode_count():
-    # 44条指令 + 1哨兵RESERVED
-    assert len(Opcode) == 45
+    # 48条指令 + 1哨兵RESERVED
+    assert len(Opcode) == 49
 
 
 # === encode/decode ===
@@ -46,10 +46,15 @@ def test_encode_decode_add_r():
 
 
 def test_roundtrip_all_opcodes():
-    """44条指令encode→decode往返, 未使用字段也保留(硬件don't-care)"""
+    """48条指令encode→decode往返, 未使用字段也保留(硬件don't-care)"""
     for op in Opcode:
-        inst = Instruction(opcode=op, dst=2, src1=5, src2=7, imm=123)
-        assert decode(encode(inst)) == inst, f"Roundtrip failed for {op.name}"
+        if op == Opcode.LOAD_IMM16:
+            inst = Instruction(opcode=op, dst=2, imm16=0x1234)
+            decoded = decode(encode(inst))
+            assert decoded.opcode == op and decoded.dst == 2 and decoded.imm16 == 0x1234
+        else:
+            inst = Instruction(opcode=op, dst=2, src1=5, src2=7, imm=123)
+            assert decode(encode(inst)) == inst, f"Roundtrip failed for {op.name}"
 
 
 def test_encode_decode_l2_load_v():
@@ -289,11 +294,91 @@ def test_asm_disasm_roundtrip():
 
 
 def test_full_35_encode_decode_roundtrip():
-    """40条指令全覆盖encode→decode"""
+    """48条指令全覆盖encode→decode"""
     for op in Opcode:
-        inst = Instruction(opcode=op, dst=2, src1=5, src2=7, imm=123)
-        word = encode(inst)
-        assert decode(word) == inst, f"Failed for {op.name}"
+        if op == Opcode.LOAD_IMM16:
+            inst = Instruction(opcode=op, dst=2, imm16=0x5678)
+            decoded = decode(encode(inst))
+            assert decoded.opcode == op and decoded.dst == 2 and decoded.imm16 == 0x5678
+        else:
+            inst = Instruction(opcode=op, dst=2, src1=5, src2=7, imm=123)
+            word = encode(inst)
+            assert decode(word) == inst, f"Failed for {op.name}"
+
+
+# === 新增4条指令编解码 ===
+
+def test_encode_decode_load_l1_r():
+    inst = Instruction(Opcode.LOAD_L1_R, dst=5, src1=3, src2=7)
+    assert decode(encode(inst)) == inst
+
+def test_encode_decode_store_l1_r():
+    inst = Instruction(Opcode.STORE_L1_R, dst=5, src1=3, src2=7)
+    assert decode(encode(inst)) == inst
+
+def test_encode_decode_load_imm16():
+    for val in [0, 0x7FFF, 0x8000, 0xFFFF, 42]:
+        inst = Instruction(Opcode.LOAD_IMM16, dst=5, imm16=val)
+        decoded = decode(encode(inst))
+        assert decoded.opcode == Opcode.LOAD_IMM16
+        assert decoded.dst == 5
+        assert decoded.imm16 == val
+
+def test_load_imm16_bit_layout():
+    """验证 LOAD_IMM16 的 imm16 在 bit[21:6]"""
+    inst = Instruction(Opcode.LOAD_IMM16, dst=0, imm16=0xABCD)
+    word = encode(inst)
+    # bit[21:6] = 0xABCD
+    assert (word >> 6) & 0xFFFF == 0xABCD
+    # bit[5:0] = 0 (reserved)
+    assert word & 0x3F == 0
+
+def test_encode_decode_overlay_load():
+    inst = Instruction(Opcode.OVERLAY_LOAD, imm=3)
+    assert decode(encode(inst)) == inst
+
+def test_overlay_load_id_range():
+    """overlay_id 0-7 都能正确往返"""
+    for oid in range(8):
+        inst = Instruction(Opcode.OVERLAY_LOAD, imm=oid)
+        assert decode(encode(inst)) == inst
+
+def test_roundtrip_all_48_opcodes():
+    """48条指令(含4新指令)encode→decode往返一致"""
+    for op in Opcode:
+        if op == Opcode.LOAD_IMM16:
+            # LOAD_IMM16 使用 imm16 而非标准字段
+            inst = Instruction(opcode=op, dst=2, imm16=0x1234)
+            decoded = decode(encode(inst))
+            assert decoded.opcode == op
+            assert decoded.dst == 2
+            assert decoded.imm16 == 0x1234
+        else:
+            inst = Instruction(opcode=op, dst=2, src1=5, src2=7, imm=123)
+            assert decode(encode(inst)) == inst, f"Roundtrip failed for {op.name}"
+
+def test_asm_disasm_load_l1_r():
+    text = "LOAD_L1_R R5, R3, R7"
+    word = assemble_line(text)
+    assert disassemble(word) == text
+
+def test_asm_disasm_store_l1_r():
+    text = "STORE_L1_R R5, R3, R7"
+    word = assemble_line(text)
+    assert disassemble(word) == text
+
+def test_asm_disasm_load_imm16():
+    text = "LOAD_IMM16 R5, 48059"  # 0xBBBB
+    word = assemble_line(text)
+    decoded = decode(word)
+    assert decoded.opcode == Opcode.LOAD_IMM16
+    assert decoded.dst == 5
+    assert decoded.imm16 == 48059
+
+def test_asm_disasm_overlay_load():
+    text = "OVERLAY_LOAD 3"
+    word = assemble_line(text)
+    assert disassemble(word) == text
 
 
 # === 错误处理 ===
@@ -339,13 +424,17 @@ def test_random_encode_decode_1000rounds():
         src1 = rng.randint(0, 15)
         src2 = rng.randint(0, 15)
         imm = rng.randint(0, 0x3FFF)
+        imm16 = rng.randint(0, 0xFFFF)
 
-        inst = Instruction(opcode=op, dst=dst, src1=src1, src2=src2, imm=imm)
+        if op == Opcode.LOAD_IMM16:
+            inst = Instruction(opcode=op, dst=dst, imm16=imm16)
+        else:
+            inst = Instruction(opcode=op, dst=dst, src1=src1, src2=src2, imm=imm)
         word = encode(inst)
         decoded = decode(word)
 
         assert decoded == inst, (
-            f"往返失败: {op.name} dst={dst} src1={src1} src2={src2} imm={imm}\n"
+            f"往返失败: {op.name} dst={dst} src1={src1} src2={src2} imm={imm} imm16={imm16}\n"
             f"  encoded=0x{word:08X}, decoded={decoded}"
         )
 

@@ -1181,6 +1181,121 @@ class RetOp:
 
 
 # ============================================================
+# 间接寻址 + 16-bit 立即数 + Overlay（4个）
+# ============================================================
+
+class LoadL1ROp:
+    """寄存器间接读 L1: R[dst] = L1[(R[src1]+R[src2])*2]"""
+    OPERATION_NAME = "pllu_low.load_l1_r"
+
+    @staticmethod
+    def build(dst, src1, src2):
+        return Operation.create(
+            LoadL1ROp.OPERATION_NAME,
+            attributes={
+                "dst": _i32_attr(dst),
+                "src1": _i32_attr(src1),
+                "src2": _i32_attr(src2),
+            },
+        )
+
+    @staticmethod
+    def isa(op):
+        return str(op.name) == LoadL1ROp.OPERATION_NAME
+
+    @staticmethod
+    def dst(op) -> int:
+        return _get_i32(op, "dst")
+
+    @staticmethod
+    def src1(op) -> int:
+        return _get_i32(op, "src1")
+
+    @staticmethod
+    def src2(op) -> int:
+        return _get_i32(op, "src2")
+
+
+class StoreL1ROp:
+    """寄存器间接写 L1: L1[(R[src1]+R[src2])*2] = R[dst]"""
+    OPERATION_NAME = "pllu_low.store_l1_r"
+
+    @staticmethod
+    def build(dst, src1, src2):
+        return Operation.create(
+            StoreL1ROp.OPERATION_NAME,
+            attributes={
+                "dst": _i32_attr(dst),
+                "src1": _i32_attr(src1),
+                "src2": _i32_attr(src2),
+            },
+        )
+
+    @staticmethod
+    def isa(op):
+        return str(op.name) == StoreL1ROp.OPERATION_NAME
+
+    @staticmethod
+    def dst(op) -> int:
+        return _get_i32(op, "dst")
+
+    @staticmethod
+    def src1(op) -> int:
+        return _get_i32(op, "src1")
+
+    @staticmethod
+    def src2(op) -> int:
+        return _get_i32(op, "src2")
+
+
+class LoadImm16Op:
+    """16-bit 立即数加载: R[dst] = imm16"""
+    OPERATION_NAME = "pllu_low.load_imm16"
+
+    @staticmethod
+    def build(dst, imm16):
+        return Operation.create(
+            LoadImm16Op.OPERATION_NAME,
+            attributes={
+                "dst": _i32_attr(dst),
+                "imm16": _i32_attr(imm16),
+            },
+        )
+
+    @staticmethod
+    def isa(op):
+        return str(op.name) == LoadImm16Op.OPERATION_NAME
+
+    @staticmethod
+    def dst(op) -> int:
+        return _get_i32(op, "dst")
+
+    @staticmethod
+    def imm16(op) -> int:
+        return _get_i32(op, "imm16")
+
+
+class OverlayLoadOp:
+    """Overlay 代码段加载: L2→IRAM, PC=0"""
+    OPERATION_NAME = "pllu_low.overlay_load"
+
+    @staticmethod
+    def build(overlay_id):
+        return Operation.create(
+            OverlayLoadOp.OPERATION_NAME,
+            attributes={"imm": _i32_attr(overlay_id)},
+        )
+
+    @staticmethod
+    def isa(op):
+        return str(op.name) == OverlayLoadOp.OPERATION_NAME
+
+    @staticmethod
+    def imm(op) -> int:
+        return _get_i32(op, "imm")
+
+
+# ============================================================
 # 全局映射表
 # ============================================================
 
@@ -1227,6 +1342,11 @@ ALL_OPS = {cls.OPERATION_NAME: cls for cls in [
     HaltOp,
     CallOp,
     RetOp,
+    # 间接寻址 + 16-bit 立即数 + Overlay
+    LoadL1ROp,
+    StoreL1ROp,
+    LoadImm16Op,
+    OverlayLoadOp,
     # 寄存器算术
     AddROp,
     SubROp,

@@ -624,3 +624,256 @@ def test_random_arithmetic_sequence():
             f"trial {trial}: {last_op} R1={v1} R2={v2} "
             f"expected={expected} got={seq._read_reg(3)}"
         )
+
+
+# === 间接寻址 (LOAD_L1_R / STORE_L1_R) ===
+
+class TestIndirectAddressing:
+    """LOAD_L1_R / STORE_L1_R 间接寻址测试"""
+
+    @staticmethod
+    def _make_l1_seq(program_text, l1_size=1024):
+        """创建带 L1 模拟的 Sequencer"""
+        l1 = [0] * l1_size
+
+        def l1_read(byte_addr):
+            idx = byte_addr // 2
+            return l1[idx] if 0 <= idx < len(l1) else 0
+
+        def l1_write(byte_addr, val):
+            idx = byte_addr // 2
+            if 0 <= idx < len(l1):
+                l1[idx] = val & 0xFFFF
+
+        seq = _make_seq(program_text, callbacks={
+            "l1_read_word": l1_read,
+            "l1_write_word": l1_write,
+        })
+        return seq, l1
+
+    def test_store_l1_r_and_load_l1_r(self):
+        """间接写后间接读，值一致"""
+        prog = """
+        LOAD_IMM R3, 100
+        LOAD_IMM R4, 5
+        LOAD_IMM R5, 1234
+        STORE_L1_R R5, R3, R4
+        LOAD_L1_R R6, R3, R4
+        HALT
+        """
+        seq, l1 = self._make_l1_seq(prog)
+        seq.run()
+        # word_addr = 100 + 5 = 105, byte_addr = 210
+        assert l1[105] == 1234
+        assert seq._read_reg(6) == 1234
+
+    def test_indirect_boundary_base_zero(self):
+        """base=0, offset=0 → word_addr=0"""
+        prog = """
+        LOAD_IMM R3, 0
+        LOAD_IMM R4, 0
+        LOAD_IMM R5, 999
+        STORE_L1_R R5, R3, R4
+        LOAD_L1_R R6, R3, R4
+        HALT
+        """
+        seq, l1 = self._make_l1_seq(prog)
+        seq.run()
+        assert l1[0] == 999
+        assert seq._read_reg(6) == 999
+
+    def test_indirect_loop_vs_unrolled(self):
+        """循环+间接写 8 个 word，与逐条写对比 bit-exact"""
+        l1_a = [0] * 256
+        l1_b = [0] * 256
+
+        def make_cb(l1):
+            def read(addr):
+                return l1[addr // 2] if 0 <= addr // 2 < len(l1) else 0
+            def write(addr, val):
+                idx = addr // 2
+                if 0 <= idx < len(l1):
+                    l1[idx] = val & 0xFFFF
+            return {"l1_read_word": read, "l1_write_word": write}
+
+        # 展开版: 写 word[10..17] = 100..107
+        unrolled = []
+        for i in range(8):
+            unrolled.append(f"LOAD_IMM R5, {100 + i}")
+            unrolled.append(f"STORE_L1 R5, R0, {10 + i}")
+        unrolled.append("HALT")
+        seq_a = Sequencer(make_cb(l1_a))
+        seq_a.load_program(assemble("\n".join(unrolled)))
+        seq_a.run()
+
+        # 循环版: LOAD_IMM R3=10(base), R4=0(offset), R5=100(val)
+        # LOOP 7: STORE_L1_R R5, R3, R4; ADD_R R3,R3,R8; ADD_R R5,R5,R8
+        loop_prog = """
+        LOAD_IMM R3, 10
+        LOAD_IMM R4, 0
+        LOAD_IMM R5, 100
+        LOAD_IMM R8, 1
+        STORE_L1_R R5, R3, R4
+        ADD_R R3, R3, R8
+        ADD_R R5, R5, R8
+        LOOP_START 7
+          STORE_L1_R R5, R3, R4
+          ADD_R R3, R3, R8
+          ADD_R R5, R5, R8
+        LOOP_END
+        HALT
+        """
+        seq_b = Sequencer(make_cb(l1_b))
+        seq_b.load_program(assemble(loop_prog))
+        seq_b.run()
+
+        # 对比 word[10..17]
+        for i in range(8):
+            assert l1_a[10 + i] == l1_b[10 + i] == 100 + i, f"Mismatch at word {10+i}"
+
+
+# === LOAD_IMM16 ===
+
+class TestLoadImm16:
+
+    def test_load_imm16_values(self):
+        """0x0000, 0x7FFF, 0x8000, 0xFFFF"""
+        for val in [0x0000, 0x7FFF, 0x8000, 0xFFFF]:
+            seq = Sequencer()
+            inst = Instruction(Opcode.LOAD_IMM16, dst=5, imm16=val)
+            seq.load_program([encode(inst), encode(Instruction(Opcode.HALT))])
+            seq.run()
+            # 16-bit值写入寄存器（_write_reg 会截断为16-bit signed）
+            expected = val if val < 0x8000 else val - 0x10000
+            assert seq._read_reg(5) == expected, f"val=0x{val:04X}"
+
+    def test_load_imm16_r0_ignored(self):
+        """写 R0 后仍为 0"""
+        seq = Sequencer()
+        inst = Instruction(Opcode.LOAD_IMM16, dst=0, imm16=0xABCD)
+        seq.load_program([encode(inst), encode(Instruction(Opcode.HALT))])
+        seq.run()
+        assert seq._read_reg(0) == 0
+
+
+# === OVERLAY_LOAD ===
+
+class TestOverlayLoad:
+
+    @staticmethod
+    def _make_overlay_seq(bootstrap_words, overlays):
+        """创建带 overlay 支持的 Sequencer
+
+        overlays: dict[int, list[int]]  overlay_id → 指令 word 列表
+        """
+        # 模拟 L2 存储
+        l2_segments = {}
+        base_addr = 0x1000
+        overlay_table = [{"l2_addr": 0, "length": 0} for _ in range(8)]
+
+        for oid, words in overlays.items():
+            l2_segments[base_addr] = words
+            overlay_table[oid] = {"l2_addr": base_addr, "length": len(words)}
+            base_addr += len(words) * 4
+
+        def overlay_load_cb(l2_addr, length):
+            return l2_segments.get(l2_addr, [0] * length)
+
+        seq = Sequencer(callbacks={"overlay_load": overlay_load_cb})
+        seq.load_program(bootstrap_words)
+        seq.overlay_table = overlay_table
+        return seq
+
+    def test_overlay_basic(self):
+        """段表配置 → OVERLAY_LOAD → IRAM 内容正确 → PC=0"""
+        # Bootstrap: 写 R5=111, OVERLAY_LOAD 0
+        bootstrap = [
+            encode(Instruction(Opcode.LOAD_IMM, dst=5, imm=111)),
+            encode(Instruction(Opcode.OVERLAY_LOAD, imm=0)),
+        ]
+        # Overlay 0: 验证 R5 保留, HALT
+        overlay0 = [
+            encode(Instruction(Opcode.HALT)),
+        ]
+        seq = self._make_overlay_seq(bootstrap, {0: overlay0})
+        seq.run()
+        assert seq.halted
+        assert seq._read_reg(5) == 111  # 寄存器跨 overlay 保留
+
+    def test_overlay_register_preserved(self):
+        """overlay 前写 R5=111, overlay 后 R5 仍为 111"""
+        bootstrap = [
+            encode(Instruction(Opcode.LOAD_IMM, dst=5, imm=111)),
+            encode(Instruction(Opcode.OVERLAY_LOAD, imm=0)),
+        ]
+        overlay0 = [
+            encode(Instruction(Opcode.MOVE, dst=6, src1=5)),
+            encode(Instruction(Opcode.HALT)),
+        ]
+        seq = self._make_overlay_seq(bootstrap, {0: overlay0})
+        seq.run()
+        assert seq._read_reg(5) == 111
+        assert seq._read_reg(6) == 111
+
+    def test_overlay_chain(self):
+        """段0 → OVERLAY_LOAD 1 → 段1 → HALT"""
+        bootstrap = [
+            encode(Instruction(Opcode.LOAD_IMM, dst=5, imm=100)),
+            encode(Instruction(Opcode.OVERLAY_LOAD, imm=0)),
+        ]
+        overlay0 = [
+            encode(Instruction(Opcode.LOAD_IMM, dst=6, imm=200)),
+            encode(Instruction(Opcode.OVERLAY_LOAD, imm=1)),
+        ]
+        overlay1 = [
+            encode(Instruction(Opcode.LOAD_IMM, dst=7, imm=300)),
+            encode(Instruction(Opcode.HALT)),
+        ]
+        seq = self._make_overlay_seq(bootstrap, {0: overlay0, 1: overlay1})
+        seq.run()
+        assert seq._read_reg(5) == 100
+        assert seq._read_reg(6) == 200
+        assert seq._read_reg(7) == 300
+
+    def test_overlay_zero_length(self):
+        """length=0 → error + halt"""
+        bootstrap = [
+            encode(Instruction(Opcode.OVERLAY_LOAD, imm=0)),
+        ]
+        seq = self._make_overlay_seq(bootstrap, {})  # 空段表
+        seq.run()
+        assert seq.halted
+        assert seq.error_illegal_inst
+
+    def test_overlay_l1_preserved(self):
+        """overlay 前写 L1, overlay 后读回不变"""
+        l1 = [0] * 256
+
+        def l1_read(addr):
+            return l1[addr // 2]
+        def l1_write(addr, val):
+            l1[addr // 2] = val & 0xFFFF
+
+        l2_segments = {0x1000: [
+            encode(Instruction(Opcode.HALT)),
+        ]}
+
+        def overlay_load_cb(l2_addr, length):
+            return l2_segments.get(l2_addr, [0] * length)
+
+        bootstrap = [
+            # 写 L1[42*2] = 4567
+            encode(Instruction(Opcode.LOAD_IMM, dst=3, imm=4567)),
+            encode(Instruction(Opcode.STORE_L1, src2=3, src1=0, imm=42)),
+            encode(Instruction(Opcode.OVERLAY_LOAD, imm=0)),
+        ]
+        seq = Sequencer(callbacks={
+            "l1_read_word": l1_read,
+            "l1_write_word": l1_write,
+            "overlay_load": overlay_load_cb,
+        })
+        seq.load_program(bootstrap)
+        seq.overlay_table[0] = {"l2_addr": 0x1000, "length": 1}
+        seq.run()
+        assert seq.halted
+        assert l1[42] == 4567  # L1 跨 overlay 保留

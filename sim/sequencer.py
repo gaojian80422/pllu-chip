@@ -42,6 +42,7 @@ class Sequencer:
       "wait_done": (mask) -> None  # 等待计算完成
       "l2_load_v": (l1_addr, l2_addr) -> None  # L2→L1 128-bit传输
       "l2_store_v": (l1_addr, l2_addr) -> None  # L1→L2 128-bit传输
+      "overlay_load": (l2_addr, length) -> list[int]  # L2→IRAM 代码段加载
     """
 
     _ASIC_IRAM_LIMIT = 4096  # ASIC 硬件 IRAM 容量上限
@@ -62,6 +63,9 @@ class Sequencer:
 
         # 返回地址栈 (CALL/RET)
         self.ras: list[int] = []
+
+        # Overlay 段表 (RISC-V 初始化时配置，跨 token 保留)
+        self.overlay_table = [{"l2_addr": 0, "length": 0} for _ in range(8)]
 
         # 执行统计
         self.cycle_count = 0
@@ -178,6 +182,21 @@ class Sequencer:
             if cb:
                 addr = (self._read_reg(src1) + imm) * 2
                 cb(addr, self._read_reg(src2))
+
+        elif op == Opcode.LOAD_L1_R:
+            cb = self.callbacks.get("l1_read_word")
+            if cb:
+                word_addr = self._read_reg(src1) + self._read_reg(src2)
+                self._write_reg(dst, cb(word_addr * 2))
+
+        elif op == Opcode.STORE_L1_R:
+            cb = self.callbacks.get("l1_write_word")
+            if cb:
+                word_addr = self._read_reg(src1) + self._read_reg(src2)
+                cb(word_addr * 2, self._read_reg(dst))
+
+        elif op == Opcode.LOAD_IMM16:
+            self._write_reg(dst, inst.imm16 & 0xFFFF)
 
         elif op == Opcode.LOAD_L1_V:
             cb = self.callbacks.get("load_l1_v")
@@ -399,6 +418,28 @@ class Sequencer:
                 self.halted = True
             else:
                 self.pc = self.ras.pop()
+
+        # --- Overlay ---
+        elif op == Opcode.OVERLAY_LOAD:
+            overlay_id = imm & 0x7
+            if overlay_id >= 8:
+                self.error_illegal_inst = True
+                self.halted = True
+            else:
+                entry = self.overlay_table[overlay_id]
+                if entry["length"] == 0:
+                    self.error_illegal_inst = True
+                    self.halted = True
+                else:
+                    cb = self.callbacks.get("overlay_load")
+                    if cb:
+                        words = cb(entry["l2_addr"], entry["length"])
+                        for i, w in enumerate(words):
+                            self.iram[i] = w
+                        self.pc = 0
+                    else:
+                        self.error_illegal_inst = True
+                        self.halted = True
 
         # --- 寄存器算术 ---
         elif op == Opcode.ADD_R:
