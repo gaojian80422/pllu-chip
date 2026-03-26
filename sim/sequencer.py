@@ -44,10 +44,11 @@ class Sequencer:
       "l2_store_v": (l1_addr, l2_addr) -> None  # L1→L2 128-bit传输
     """
 
-    _ASIC_IRAM_LIMIT = 256   # ASIC 硬件 IRAM 容量上限
-    IRAM_SIZE = 256           # 功能仿真可按需扩容
+    _ASIC_IRAM_LIMIT = 1024  # ASIC 硬件 IRAM 容量上限 (扩容后)
+    IRAM_SIZE = 1024          # 功能仿真可按需扩容
     NUM_REGS = 16
     LOOP_REGS = (13, 14, 15)  # R13=LC0, R14=LC1, R15=LC2
+    RAS_DEPTH = 4
 
     def __init__(self, callbacks: dict = None):
         self.iram = [0] * self.IRAM_SIZE
@@ -58,6 +59,9 @@ class Sequencer:
 
         # 硬件循环: 3级嵌套, 每级记录(loop_start_pc, counter_reg_index)
         self._loop_stack: list[tuple[int, int]] = []
+
+        # 返回地址栈 (CALL/RET)
+        self.ras: list[int] = []
 
         # 执行统计
         self.cycle_count = 0
@@ -95,6 +99,7 @@ class Sequencer:
         self.pc = 0
         self.halted = False
         self._loop_stack.clear()
+        self.ras.clear()
         self.cycle_count = 0
         self.stalled = False
         self.stall_reason = None
@@ -374,6 +379,22 @@ class Sequencer:
 
         elif op == Opcode.HALT:
             self.halted = True
+
+        # --- 子程序 ---
+        elif op == Opcode.CALL:
+            if len(self.ras) >= self.RAS_DEPTH:
+                self.error_illegal_inst = True
+                self.halted = True
+            else:
+                self.ras.append(self.pc)
+                self.pc = imm & (self.IRAM_SIZE - 1)
+
+        elif op == Opcode.RET:
+            if not self.ras:
+                self.error_illegal_inst = True
+                self.halted = True
+            else:
+                self.pc = self.ras.pop()
 
         # --- 寄存器算术 ---
         elif op == Opcode.ADD_R:

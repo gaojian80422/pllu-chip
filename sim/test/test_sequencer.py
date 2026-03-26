@@ -482,29 +482,31 @@ def test_illegal_instruction_reserved_opcode():
 # === F1: Sequencer PC 环绕 ===
 
 def test_branch_wraps_at_iram_size():
-    """BRANCH 后 PC 超出 [0, 256) 范围时应环绕 (PC %= IRAM_SIZE)"""
+    """BRANCH 后 PC 超出 [0, 1024) 范围时应环绕 (PC %= IRAM_SIZE)"""
     seq = Sequencer()
-    # 在 IRAM 地址 254 放 BRANCH imm=4
+    # 在 IRAM 地址 1022 放 BRANCH imm=4
     branch_word = encode(Instruction(Opcode.BRANCH, imm=4))
-    seq.iram[254] = branch_word
-    # 在地址 2 放 HALT (254+1+4-1=258, 258%256=2)
+    seq.iram[1022] = branch_word
+    # 在地址 1026%1024=2 放 HALT (1022+1+4-1=1026, 1026%1024=2)
     halt_word = encode(Instruction(Opcode.HALT))
     seq.iram[2] = halt_word
-    # 设置 PC=254
-    seq.pc = 254
-    # 执行 BRANCH: PC先+1变255, 然后+= sign_extend(4)-1 = +3, PC=258
-    # 环绕后 PC = 258 % 256 = 2
+    # 设置 PC=1022
+    seq.pc = 1022
+    # 执行 BRANCH: PC先+1变1023, 然后+= sign_extend(4)-1 = +3, PC=1026
+    # 环绕后 PC = 1026 % 1024 = 2
     seq.step()
-    assert seq.pc % 256 == 2, f"PC should wrap to 2, got {seq.pc}"
+    assert seq.pc % 1024 == 2, f"PC should wrap to 2, got {seq.pc}"
     # 再执行一步应该是 HALT
     seq.step()
     assert seq.halted, "Should have executed HALT at address 2"
 
 
 def test_load_program_expands_iram_for_long_program():
-    """功能仿真加载长程序时应自动扩容 IRAM。"""
+    """功能仿真加载超出 IRAM_SIZE 的程序时应自动扩容。"""
     seq = Sequencer()
-    long_prog = [encode(Instruction(Opcode.NOP))] * 284 + [encode(Instruction(Opcode.HALT))]
+    # 超过默认 IRAM_SIZE (1024) 才能触发扩容
+    prog_len = seq.IRAM_SIZE + 100
+    long_prog = [encode(Instruction(Opcode.NOP))] * (prog_len - 1) + [encode(Instruction(Opcode.HALT))]
     seq.load_program(long_prog)
     assert seq.IRAM_SIZE == len(long_prog)
     seq.run(max_cycles=len(long_prog) + 4)

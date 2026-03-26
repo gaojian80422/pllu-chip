@@ -8,7 +8,7 @@ Step 12.1-12.3: DFT
 
 Step 12.4: 编译器集成
 - 加载.pllu文件 → Sequencer执行 → 验证结果
-- 42条指令汇编→执行→验证(编译器输出可用)
+- 44条指令汇编→执行→验证(编译器输出可用)
 - 编译器未完成的部分 → skip
 """
 import tempfile
@@ -378,8 +378,8 @@ class TestPlluFileLoadAndExecute:
         np.testing.assert_allclose(cos_sq + sin_sq, 1.0, atol=0.01)
 
 
-class TestAssemblerRoundtripAll42:
-    """42条指令汇编→执行→验证"""
+class TestAssemblerRoundtripAll44:
+    """44条指令汇编→执行→验证"""
 
     # 可由Sequencer直接执行的opcode(不需要外部回调)
     EXECUTABLE_OPCODES = {
@@ -391,10 +391,10 @@ class TestAssemblerRoundtripAll42:
         Opcode.AND_R, Opcode.OR_R, Opcode.CMP_R,
     }
 
-    def test_all_42_assemble_roundtrip(self):
-        """42条指令: 汇编→编码→反汇编→再汇编→编码, 保证一致"""
+    def test_all_44_assemble_roundtrip(self):
+        """44条指令: 汇编→编码→反汇编→再汇编→编码, 保证一致"""
         real_opcodes = [op for op in Opcode if op != Opcode.RESERVED]
-        assert len(real_opcodes) == 42
+        assert len(real_opcodes) == 44
 
         for op in real_opcodes:
             meta = INST_META[op]

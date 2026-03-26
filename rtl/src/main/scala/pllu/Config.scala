@@ -12,7 +12,7 @@ case class PlluConfig(
   l1SizeKB:      Int = 64,
   l2SizeKB:      Int = 8192,
   l2Banks:       Int = 32,
-  iramDepth:     Int = 256,
+  iramDepth:     Int = 1024,
   numRegs:       Int = 16,
   regWidth:      Int = 16,
   dmaQueueDepth: Int = 32,
@@ -37,7 +37,7 @@ object PlluConfig {
   def asic = PlluConfig(rxFifoDepth = 16)
   def fpga = PlluConfig(numPllus = 8, meshRows = 2, meshCols = 4,
     l1SizeKB = 32, l2SizeKB = 256, l2Banks = 8, dmaQueueDepth = 8, hasPerfCtr = false,
-    iramDepth = 128)
+    iramDepth = 512)
   def sim  = PlluConfig(numPllus = 4, meshRows = 2, meshCols = 2,
     l1SizeKB = 32, l2SizeKB = 256, l2Banks = 1, dmaQueueDepth = 8)
 }

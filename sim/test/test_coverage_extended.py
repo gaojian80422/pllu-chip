@@ -1,7 +1,7 @@
 """Phase 10 Step 10.1 + 10.3: 功能覆盖率模型 + 覆盖率空洞分析
 
 "元测试" — 验证其他测试的覆盖完整性:
-- 42个opcode全覆盖
+- 44个opcode全覆盖
 - MAC三模式全覆盖
 - DMA方向×baseSel交叉覆盖
 - VEC 14种有效操作全覆盖
@@ -42,30 +42,30 @@ def _enc(opcode, **kwargs):
 # Step 10.1: 功能覆盖率模型
 # ══════════════════════════════════════════════════════════════
 
-class TestIsa42OpcodeCoverage:
-    """验证测试套件覆盖了全部42个opcode"""
+class TestIsa44OpcodeCoverage:
+    """验证测试套件覆盖了全部44个opcode"""
 
-    # 42条真实指令 (排除RESERVED哨兵)
+    # 44条真实指令 (排除RESERVED哨兵)
     ALL_REAL_OPCODES = [op for op in Opcode if op != Opcode.RESERVED]
 
-    def test_all_42_opcodes_encodable(self):
-        """42条指令都能被encode"""
-        assert len(self.ALL_REAL_OPCODES) == 42
+    def test_all_44_opcodes_encodable(self):
+        """44条指令都能被encode"""
+        assert len(self.ALL_REAL_OPCODES) == 44
         for op in self.ALL_REAL_OPCODES:
             inst = Instruction(opcode=op, dst=1, src1=2, src2=3, imm=0)
             word = encode(inst)
             decoded = decode(word)
             assert decoded.opcode == op, f"{op.name} encode→decode失败"
 
-    def test_all_42_opcodes_have_meta(self):
-        """42条指令都有INST_META元信息"""
+    def test_all_44_opcodes_have_meta(self):
+        """44条指令都有INST_META元信息"""
         for op in self.ALL_REAL_OPCODES:
             assert op in INST_META, f"{op.name} 缺少INST_META"
             meta = INST_META[op]
             assert meta.mnemonic == op.name, f"{op.name} mnemonic不匹配: {meta.mnemonic}"
 
-    def test_all_42_opcodes_assemblable(self):
-        """42条指令都能通过汇编器生成
+    def test_all_44_opcodes_assemblable(self):
+        """44条指令都能通过汇编器生成
         (部分指令需要操作数, 使用INST_META的operands信息构造)
         """
         for op in self.ALL_REAL_OPCODES:
@@ -93,7 +93,7 @@ class TestIsa42OpcodeCoverage:
             assert decoded.opcode == op, f"{op.name} 汇编→解码失败"
 
     def test_opcode_coverage_exhaustive(self, cov):
-        """逐个执行所有42个opcode, 记录覆盖点"""
+        """逐个执行所有44个opcode, 记录覆盖点"""
         for op in self.ALL_REAL_OPCODES:
             cov.hit("isa_opcode", op.name)
             # 对每个opcode做encode→decode往返
@@ -512,9 +512,9 @@ class TestNoUntestedOpcode:
     """扫描isa.py中所有opcode, 确认每个都有测试"""
 
     def test_no_untested_opcode(self):
-        """所有42个opcode都能被encode→decode往返"""
+        """所有44个opcode都能被encode→decode往返"""
         real_opcodes = [op for op in Opcode if op != Opcode.RESERVED]
-        assert len(real_opcodes) == 42
+        assert len(real_opcodes) == 44
 
         for op in real_opcodes:
             inst = Instruction(opcode=op, dst=1, src1=2, src2=3, imm=0)

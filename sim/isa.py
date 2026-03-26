@@ -7,7 +7,7 @@ import dataclasses
 
 
 class Opcode(enum.IntEnum):
-    """42条PLLU指令opcode, 值与hardware_spec.md §3.2一致"""
+    """44条PLLU指令opcode, 值与hardware_spec.md §3.2一致"""
     # 数据移动 (0x00-0x07)
     NOP = 0x00
     LOAD_IMM = 0x01
@@ -48,6 +48,9 @@ class Opcode(enum.IntEnum):
     BRANCH_IF = 0x22
     BRANCH = 0x23
     HALT = 0x24
+    # 子程序 (0x25-0x26)
+    CALL = 0x25
+    RET = 0x26
     # 寄存器算术 (0x28-0x2F)
     ADD_R = 0x28
     SUB_R = 0x29
@@ -157,6 +160,9 @@ INST_META: dict = {
     Opcode.BRANCH_IF:     InstMeta("BRANCH_IF", ("src1", "imm"), signed_imm=True),
     Opcode.BRANCH:        InstMeta("BRANCH", ("imm",), signed_imm=True),
     Opcode.HALT:          InstMeta("HALT", ()),
+    # 子程序
+    Opcode.CALL:          InstMeta("CALL", ("imm",)),
+    Opcode.RET:           InstMeta("RET", ()),
     # 寄存器算术
     Opcode.ADD_R:         InstMeta("ADD_R", ("dst", "src1", "src2")),
     Opcode.SUB_R:         InstMeta("SUB_R", ("dst", "src1", "src2")),
