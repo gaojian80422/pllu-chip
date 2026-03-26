@@ -56,7 +56,6 @@ def _run_high_pipeline(
     prefill_decode_mode: str,
     use_new_lowering: bool = False,
     num_pllus: int = 0,
-    skip_scheduling: bool = False,
     verify_target: str = "asic",
 ) -> CompilerModel:
     """PlluHigh Module → pass 管线 → .pllu（共享内部逻辑）
@@ -69,7 +68,6 @@ def _run_high_pipeline(
         prefill_decode_mode:  特化模式（"decode"/"prefill"/"both"），默认 "decode"
         use_new_lowering:     是否使用新 5 pass lowering 管线，默认 False（迁移阶段 1-2 保持旧路径）
         num_pllus:            PLLU 数量，> 0 时启用分布式 matmul M-tiling
-        skip_scheduling:      跳过指令调度（NOP 插入），用于功能仿真不需要 RTL 流水线 hazard 保护
 
     Returns:
         写出的 CompilerModel（包含编码后的指令列表）
@@ -88,8 +86,7 @@ def _run_high_pipeline(
         module = lowering_module(high_module)
 
     module = peephole_module(module)
-    if not skip_scheduling:
-        module, _sched_report = schedule_instructions_module(module)
+    module, _sched_report = schedule_instructions_module(module)
     _reg_report = allocate_registers_module(module)
 
     # 验证（只读分析）
@@ -148,7 +145,6 @@ def compile_high_module_to_pllu(
     prefill_decode_mode: str = "decode",
     use_new_lowering: bool = False,
     num_pllus: int = 0,
-    skip_scheduling: bool = False,
     verify_target: str = "asic",
 ) -> CompilerModel:
     """PlluHigh MLIR Module → 融合 → 特化 → lower → encode → .pllu
@@ -163,14 +159,13 @@ def compile_high_module_to_pllu(
         prefill_decode_mode:  特化模式（"decode"/"prefill"/"both"），默认 "decode"
         use_new_lowering:     是否使用新 5 pass lowering 管线，默认 False
         num_pllus:            PLLU 数量，> 0 时启用分布式 matmul M-tiling
-        skip_scheduling:      跳过指令调度（NOP 插入）
 
     Returns:
         写出的 CompilerModel（包含编码后的指令列表）
     """
     return _run_high_pipeline(high_module, output_path, model_name,
                                quant_type, prefill_decode_mode, use_new_lowering,
-                               num_pllus, skip_scheduling, verify_target)
+                               num_pllus, verify_target=verify_target)
 
 
 def compile_low_ir_to_pllu(

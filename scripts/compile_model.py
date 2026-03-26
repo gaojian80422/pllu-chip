@@ -645,7 +645,7 @@ def compile_hf(model_id: str, output_dir: Path,
         out_path = Path(tmp) / "layer.pllu"
         result = compile_high_module_to_pllu(
             high_module, out_path, use_new_lowering=True,
-            num_pllus=64, skip_scheduling=True,
+            num_pllus=64,
             verify_target=verify_target)
 
     single_layer_insts = result.programs[0].instructions
