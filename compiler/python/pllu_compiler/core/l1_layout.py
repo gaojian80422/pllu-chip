@@ -6,6 +6,14 @@
 """
 import math
 from dataclasses import dataclass
+from enum import IntEnum
+
+
+class Precision(IntEnum):
+    """量化精度模式 — 对应 MAC_CONFIG imm 编码 (hardware_spec.md §3.2)"""
+    W4A4 = 0   # 4-bit 权重, 4-bit 激活
+    W4A8 = 1   # 4-bit 权重, 8-bit 激活
+    FP16 = 2   # 16-bit 浮点
 
 
 @dataclass(frozen=True)

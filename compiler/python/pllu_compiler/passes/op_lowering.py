@@ -24,7 +24,7 @@ from mlir.ir import Module, InsertionPoint, IntegerAttr, IntegerType, Location, 
 
 from pllu.dialects import pllu_high as hi
 from pllu.dialects import pllu_low as lo
-from pllu_compiler.core.l1_layout import ParamTableLayout, L1Layout, MAC_K_WIDTH, _WEIGHT_BYTES_PER_K
+from pllu_compiler.core.l1_layout import ParamTableLayout, L1Layout, MAC_K_WIDTH, _WEIGHT_BYTES_PER_K, Precision
 
 
 def _i32_attr(val):
@@ -54,8 +54,8 @@ def _get_l1(op, name, default=0):
 # 常量映射表
 # ============================================================
 
-# 精度 → mac_config imm 基值
-_PRECISION_TO_MAC_IMM = {0: 0, 1: 1, 2: 2}  # W4A4/W4A8/FP16
+# 精度 → mac_config imm 基值 (值恰好等于 Precision 枚举值)
+_PRECISION_TO_MAC_IMM = {p: p.value for p in Precision}
 
 # 逐元素 op → VEC_OP op_code (imm[3:0])
 # 来源: hardware_spec.md §3.3, opcode 3 保留 (无硬件除法器)
@@ -356,7 +356,7 @@ def _emit_softmax_fixed(active: int, lut_slot: int,
 def _lower_attention_value_head_local(op, ip):
     """head-local `score@V`：沿 token-major V cache 做逐 token SCALE+ADD。"""
     precision = hi.TiledGemmOp.precision(op)
-    if precision != 2:
+    if precision != Precision.FP16:
         raise ValueError("attention value head-local lowering 目前仅支持 FP16")
 
     output_elems = max(1, _get_i32(op, "output_elems", hi.TiledGemmOp.m_size(op)))
@@ -483,7 +483,7 @@ def _lower_dynamic_gemm(op, ip, symbolic_reg):
         # MAC
         lo.MacConfigOp.build(mac_imm)
         act_reg = 5 if activation_source == 1 else 9
-        if precision != 2:
+        if precision != Precision.FP16:
             lo.LoadImmOp.build(12, 0)   # R12 = scale addr (覆盖 step)
             lo.MacSetScaleOp.build(12)
         lo.MacStartOp.build(8, act_reg, mac_k_steps)
@@ -500,7 +500,9 @@ def _lower_dynamic_gemm(op, ip, symbolic_reg):
         lo.CmpROp.build(4, 15, symbolic_reg, 0)
 
         # BRANCH_IF: if R4 != 0, jump back to NOP
-        branch_span = 12 if precision != 2 else 10
+        # 循环体指令数: NOP(1) + DMA(4) + MAC_CONFIG(1) + [SCALE(2)] + MAC_START(1)
+        #              + ADD_R(1) + LOAD_L1(1) + ADD_R(1) + LOAD_IMM(1) + ADD_R(1) + CMP_R(1) = 12 or 10
+        branch_span = 12 if precision != Precision.FP16 else 10
         lo.BranchIfOp.build(4, -branch_span)
 
 
@@ -547,7 +549,7 @@ def _lower_tiled_gemm(op, ip):
 
         lo.MacConfigOp.build(mac_imm)
 
-        if is_last_k and precision != 2:
+        if is_last_k and precision != Precision.FP16:
             # Epilogue: dequant — R12 覆盖为 scale 地址
             lo.LoadImmOp.build(12, 0)  # R12 = scale addr (覆盖 step)
             lo.MacSetScaleOp.build(12)
