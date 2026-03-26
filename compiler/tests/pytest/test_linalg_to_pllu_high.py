@@ -121,6 +121,32 @@ module {{
         assert "pllu_high.elementwise" in result
         assert "sub" in result
 
+    def test_bias_broadcast_add(self):
+        """最后一维 1D 广播 add 应单独识别为 bias_add，而不是 residual add。"""
+        ir = """\
+module {
+  func.func @main(%arg0: tensor<1x1x64xf16>, %bias: tensor<64xf16>) -> tensor<1x1x64xf16> {
+    %init = tensor.empty() : tensor<1x1x64xf16>
+    %0 = linalg.generic {
+      indexing_maps = [affine_map<(d0, d1, d2) -> (d0, d1, d2)>,
+                       affine_map<(d0, d1, d2) -> (d2)>,
+                       affine_map<(d0, d1, d2) -> (d0, d1, d2)>],
+      iterator_types = ["parallel", "parallel", "parallel"]
+    } ins(%arg0, %bias : tensor<1x1x64xf16>, tensor<64xf16>)
+      outs(%init : tensor<1x1x64xf16>) {
+    ^bb0(%a: f16, %b: f16, %c: f16):
+      %r = arith.addf %a, %b : f16
+      linalg.yield %r : f16
+    } -> tensor<1x1x64xf16>
+    return %0 : tensor<1x1x64xf16>
+  }
+}
+"""
+        result = _run_pass(ir)
+        assert "pllu_high.bias_add" in result
+        assert "64, 1" in result
+        assert 'pllu_high.elementwise "add"' not in result
+
 
 class TestActivationPattern:
     """SiLU body pattern → pllu_high.activation silu"""
@@ -258,6 +284,19 @@ class TestTryMatchRmsNorm:
         ]
         result = _try_match_rms_norm(features, 0)
         assert result == 3
+
+    def test_plain_addf_prefix_not_swallowed_as_rmsnorm(self):
+        """普通 residual add 不应作为 RMSNorm 起点被吞掉。"""
+        from pllu_compiler.passes.linalg_to_pllu_high import _try_match_rms_norm
+        features = [
+            {"op": None, "name": "linalg.generic", "body_ops": {"arith.addf"}, "has_reduction": False},
+            {"op": None, "name": "linalg.generic", "body_ops": {"arith.mulf"}, "has_reduction": False},
+            {"op": None, "name": "linalg.generic", "body_ops": {"arith.addf"}, "has_reduction": True},
+            {"op": None, "name": "linalg.generic", "body_ops": {"math.rsqrt"}, "has_reduction": False},
+            {"op": None, "name": "linalg.generic", "body_ops": {"arith.mulf"}, "has_reduction": False},
+        ]
+        assert _try_match_rms_norm(features, 0) is None
+        assert _try_match_rms_norm(features, 1) == 4
 
 
 class TestTryMatchSoftmax:
@@ -1011,6 +1050,102 @@ module {
         assert "pllu_high.rms_norm" in result
         assert "64" in result
 
+    def test_rmsnorm_truncf_then_gamma_mul(self):
+        """x*rsqrt 后插入 truncf，再乘 gamma 时仍应整体匹配为 rms_norm。"""
+        linalg_ir = """\
+module {
+  func.func @main(%arg0: tensor<1x4x64xf32>, %gamma: tensor<64xf16>) -> tensor<1x4x64xf16> {
+    %cst_zero = arith.constant 0.000000e+00 : f32
+    %cst_dim = arith.constant 6.400000e+01 : f32
+    %init = tensor.empty() : tensor<1x4x64xf32>
+    %init_f16 = tensor.empty() : tensor<1x4x64xf16>
+    %sq = linalg.generic {
+      indexing_maps = [affine_map<(d0, d1, d2) -> (d0, d1, d2)>,
+                       affine_map<(d0, d1, d2) -> (d0, d1, d2)>,
+                       affine_map<(d0, d1, d2) -> (d0, d1, d2)>],
+      iterator_types = ["parallel", "parallel", "parallel"]
+    } ins(%arg0, %arg0 : tensor<1x4x64xf32>, tensor<1x4x64xf32>)
+      outs(%init : tensor<1x4x64xf32>) {
+    ^bb0(%in: f32, %in2: f32, %out: f32):
+      %r = arith.mulf %in, %in2 : f32
+      linalg.yield %r : f32
+    } -> tensor<1x4x64xf32>
+
+    %reduce_init = tensor.empty() : tensor<1x4x1xf32>
+    %fill = linalg.fill ins(%cst_zero : f32) outs(%reduce_init : tensor<1x4x1xf32>) -> tensor<1x4x1xf32>
+    %sum = linalg.generic {
+      indexing_maps = [affine_map<(d0, d1, d2) -> (d0, d1, d2)>,
+                       affine_map<(d0, d1, d2) -> (d0, d1, 0)>],
+      iterator_types = ["parallel", "parallel", "reduction"]
+    } ins(%sq : tensor<1x4x64xf32>) outs(%fill : tensor<1x4x1xf32>) {
+    ^bb0(%in: f32, %out: f32):
+      %r = arith.addf %in, %out : f32
+      linalg.yield %r : f32
+    } -> tensor<1x4x1xf32>
+
+    %mean_init = tensor.empty() : tensor<1x4x1xf32>
+    %mean = linalg.generic {
+      indexing_maps = [affine_map<(d0, d1, d2) -> (d0, d1, d2)>,
+                       affine_map<(d0, d1, d2) -> (d0, d1, d2)>],
+      iterator_types = ["parallel", "parallel", "parallel"]
+    } ins(%sum : tensor<1x4x1xf32>) outs(%mean_init : tensor<1x4x1xf32>) {
+    ^bb0(%in: f32, %out: f32):
+      %r = arith.divf %in, %cst_dim : f32
+      linalg.yield %r : f32
+    } -> tensor<1x4x1xf32>
+
+    %rsqrt_out = linalg.generic {
+      indexing_maps = [affine_map<(d0, d1, d2) -> (d0, d1, d2)>,
+                       affine_map<(d0, d1, d2) -> (d0, d1, d2)>],
+      iterator_types = ["parallel", "parallel", "parallel"]
+    } ins(%mean : tensor<1x4x1xf32>) outs(%mean_init : tensor<1x4x1xf32>) {
+    ^bb0(%in: f32, %out: f32):
+      %r = math.rsqrt %in : f32
+      linalg.yield %r : f32
+    } -> tensor<1x4x1xf32>
+
+    %normed = linalg.generic {
+      indexing_maps = [affine_map<(d0, d1, d2) -> (d0, d1, d2)>,
+                       affine_map<(d0, d1, d2) -> (d0, d1, 0)>,
+                       affine_map<(d0, d1, d2) -> (d0, d1, d2)>],
+      iterator_types = ["parallel", "parallel", "parallel"]
+    } ins(%arg0, %rsqrt_out : tensor<1x4x64xf32>, tensor<1x4x1xf32>)
+      outs(%init : tensor<1x4x64xf32>) {
+    ^bb0(%in: f32, %rs: f32, %out: f32):
+      %r = arith.mulf %in, %rs : f32
+      linalg.yield %r : f32
+    } -> tensor<1x4x64xf32>
+
+    %normed_f16 = linalg.generic {
+      indexing_maps = [affine_map<(d0, d1, d2) -> (d0, d1, d2)>,
+                       affine_map<(d0, d1, d2) -> (d0, d1, d2)>],
+      iterator_types = ["parallel", "parallel", "parallel"]
+    } ins(%normed : tensor<1x4x64xf32>) outs(%init_f16 : tensor<1x4x64xf16>) {
+    ^bb0(%in: f32, %out: f16):
+      %r = arith.truncf %in : f32 to f16
+      linalg.yield %r : f16
+    } -> tensor<1x4x64xf16>
+
+    %result = linalg.generic {
+      indexing_maps = [affine_map<(d0, d1, d2) -> (d0, d1, d2)>,
+                       affine_map<(d0, d1, d2) -> (d2)>,
+                       affine_map<(d0, d1, d2) -> (d0, d1, d2)>],
+      iterator_types = ["parallel", "parallel", "parallel"]
+    } ins(%normed_f16, %gamma : tensor<1x4x64xf16>, tensor<64xf16>)
+      outs(%init_f16 : tensor<1x4x64xf16>) {
+    ^bb0(%in: f16, %g: f16, %out: f16):
+      %r = arith.mulf %in, %g : f16
+      linalg.yield %r : f16
+    } -> tensor<1x4x64xf16>
+
+    return %result : tensor<1x4x64xf16>
+  }
+}
+"""
+        result = _run_pass(linalg_ir)
+        assert result.count("pllu_high.rms_norm") == 1
+        assert 'pllu_high.elementwise "mul"' not in result
+
 
 # ============================================================
 # torch-mlir 风格 Softmax 测试（含 argmax tracking）
@@ -1397,6 +1532,21 @@ module {
         assert "pllu_high.halt" in ir
         assert "pllu_high.elementwise" not in ir
 
+    def test_scalar_broadcast_batch_matmul_passthrough(self):
+        """[B,M,1]×[B,1,1] 的退化 batch_matmul 应视为预计算而非 GEMM。"""
+        ir = _run_pass("""\
+module {
+  func.func @main(%a: tensor<1x32x1xf32>, %b: tensor<1x1x1xf32>) -> tensor<1x32x1xf32> {
+    %init = tensor.empty() : tensor<1x32x1xf32>
+    %0 = linalg.batch_matmul ins(%a, %b : tensor<1x32x1xf32>, tensor<1x1x1xf32>)
+                             outs(%init : tensor<1x32x1xf32>) -> tensor<1x32x1xf32>
+    return %0 : tensor<1x32x1xf32>
+  }
+}
+""")
+        assert "pllu_high.halt" in ir
+        assert "pllu_high.gemm" not in ir
+
 
 class TestNegfElementwise:
     """arith.negf 应匹配为 elementwise neg op。"""
@@ -1688,6 +1838,61 @@ module {{
         # 格式: l2_offset, size, kv_read
         assert il_lines[0].endswith(", 1")  # kv_read=1 (K-cache)
         assert il_lines[1].endswith(", 2")  # kv_read=2 (V-cache)
+
+    def test_attention_with_truncf_before_second_bmm(self):
+        """softmax 后插入 truncf，再接第二个 bmm 时仍应匹配 attention composite。"""
+        from pllu_compiler.passes.linalg_to_pllu_high import linalg_to_pllu_high
+        from pllu_compiler.backend.ir_format import module_to_simple_high_ir
+        from pllu import register_pllu_dialects
+        from mlir.ir import Context, Module
+
+        nh = 16
+        hd = 64
+        sl = 512
+        linalg_ir = self._build_attention_ir(num_heads=nh, head_dim=hd, seq_len=sl)
+        linalg_ir = linalg_ir.replace(
+            f"      %v: tensor<{nh}x{sl}x{hd}xf32>) -> tensor<{nh}x1x{hd}xf32> {{",
+            f"      %v: tensor<{nh}x{sl}x{hd}xf16>) -> tensor<{nh}x1x{hd}xf32> {{",
+        )
+        linalg_ir = linalg_ir.replace(
+            f"""    // bmm2: scores @ V → [nh x 1 x hd]
+    %bmm2_init = tensor.empty() : tensor<{nh}x1x{hd}xf32>
+    %bmm2_fill = linalg.fill ins(%cst : f32) outs(%bmm2_init : tensor<{nh}x1x{hd}xf32>) -> tensor<{nh}x1x{hd}xf32>
+    %bmm2 = linalg.batch_matmul ins(%softmax, %v : tensor<{nh}x1x{sl}xf32>, tensor<{nh}x{sl}x{hd}xf32>)
+                                 outs(%bmm2_fill : tensor<{nh}x1x{hd}xf32>) -> tensor<{nh}x1x{hd}xf32>""",
+            f"""    %softmax_f16_init = tensor.empty() : tensor<{nh}x1x{sl}xf16>
+    %softmax_f16 = linalg.generic {{
+      indexing_maps = [affine_map<(d0, d1, d2) -> (d0, d1, d2)>,
+                       affine_map<(d0, d1, d2) -> (d0, d1, d2)>],
+      iterator_types = ["parallel", "parallel", "parallel"]
+    }} ins(%softmax : tensor<{nh}x1x{sl}xf32>) outs(%softmax_f16_init : tensor<{nh}x1x{sl}xf16>) {{
+    ^bb0(%in: f32, %out: f16):
+      %r = arith.truncf %in : f32 to f16
+      linalg.yield %r : f16
+    }} -> tensor<{nh}x1x{sl}xf16>
+
+    // bmm2: scores @ V → [nh x 1 x hd]
+    %bmm2_init = tensor.empty() : tensor<{nh}x1x{hd}xf32>
+    %bmm2_fill = linalg.fill ins(%cst : f32) outs(%bmm2_init : tensor<{nh}x1x{hd}xf32>) -> tensor<{nh}x1x{hd}xf32>
+    %bmm2 = linalg.batch_matmul ins(%softmax_f16, %v : tensor<{nh}x1x{sl}xf16>, tensor<{nh}x{sl}x{hd}xf16>)
+                                 outs(%bmm2_fill : tensor<{nh}x1x{hd}xf32>) -> tensor<{nh}x1x{hd}xf32>""",
+        )
+
+        with Context() as ctx:
+            ctx.allow_unregistered_dialects = True
+            register_pllu_dialects(ctx)
+            linalg_module = Module.parse(linalg_ir, ctx)
+            pllu_high_module = linalg_to_pllu_high(
+                linalg_module, model_config=self.MODEL_CONFIG)
+            result = module_to_simple_high_ir(pllu_high_module)
+
+        assert "pllu_high.dma_store_result" in result
+        assert "pllu_high.input_load" in result
+        assert "pllu_high.softmax 2" in result
+        gemm_lines = [l for l in result.strip().split("\n") if l.startswith("pllu_high.gemm")]
+        assert len(gemm_lines) == 2
+        assert "512, 64, 1, 2, 2, 0, 2, 1" in gemm_lines[0]
+        assert "1, 512, 64, 2, 0, 2, 2, 1" in gemm_lines[1]
 
     def test_no_model_config_fallback(self):
         """model_config=None 时 batch_matmul fallback 为普通 GemmOp"""

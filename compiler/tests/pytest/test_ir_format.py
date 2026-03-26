@@ -406,6 +406,21 @@ class TestModuleToSimpleHighIr:
         # f32 字段存在（MLIR 表示为 9.99999974E-6）
         assert "E-6" in result or "e-6" in result or "1e-0" in result
 
+    def test_bias_add_roundtrip(self):
+        """bias_add 简单 IR → Module → 简单 IR 往返一致"""
+        from pllu_compiler.backend.ir_format import (
+            simple_high_ir_to_module, module_to_simple_high_ir,
+        )
+
+        ctx = make_ctx()
+        ir = '''func.func @t() {
+            pllu_high.bias_add 896, 64
+            return
+        }'''
+        mod = simple_high_ir_to_module(ctx, ir)
+        result = module_to_simple_high_ir(mod)
+        assert "pllu_high.bias_add 896, 64" in result
+
     def test_multi_op_roundtrip(self):
         """多个 op (rms_norm + gemm + activation + halt) 往返一致"""
         from pllu_compiler.backend.ir_format import (

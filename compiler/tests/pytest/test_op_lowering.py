@@ -13,16 +13,16 @@ from pllu import register_pllu_dialects
 from pllu.dialects.pllu_high import (
     TiledGemmOp, TileLoopOp, TileLoopEndOp, DmaLoadWeightOp, DmaWaitHighOp,
     DmaPrefetchHighOp, SwapBufferHighOp, StoreTileResultOp, DmaStoreResultOp,
-    ElementwiseOp, ActivationOp, SoftmaxOp, RmsNormOp, LayerNormOp, RopeOp,
+    ElementwiseOp, BiasAddOp, ActivationOp, SoftmaxOp, RmsNormOp, LayerNormOp, RopeOp,
     BarrierHighOp, ReduceHighOp, LayerLoopOp,
 )
 from pllu.dialects.pllu_low import (
-    MacConfigOp, MacStartOp, MacSetScaleOp, LoadImmOp, LoadL1Op, AddROp, ShlROp,
+    MacConfigOp, MacStartOp, MacSetScaleOp, LoadImmOp, LoadL1Op, AddROp, MulROp, ShlROp,
     LoopStartOp, LoopEndOp, DmaReqOp, DmaWaitOp, SwapBufferOp,
-    VecOpOp, SetLutOp, LutExecOp, ReduceOpOp, BarrierOp, L2LoadVOp, StoreL1Op,
-    NopOp, CmpROp, BranchIfOp,
+    VecOpOp, SetLutOp, LutExecOp, ReduceOpOp, BarrierOp, L2LoadVOp, L2StoreVOp, StoreL1Op,
+    NopOp, CmpROp, BranchIfOp, DmaReq2dOp,
 )
-from pllu_compiler.core.l1_layout import ParamTableLayout
+from pllu_compiler.core.l1_layout import ParamTableLayout, L1Layout
 
 
 def _make_ctx():
@@ -126,7 +126,7 @@ class TestTiledGemmPrologue:
     """is_first_k=1: 从参数表读 DRAM 偏移和 step，设 R8/R9"""
 
     def test_first_k_has_load_l1(self):
-        """prologue 生成 load_l1 读参数表"""
+        """prologue 只加载 R12 (step)，R7 由 DmaLoadWeightOp 设置"""
         from pllu_compiler.passes.op_lowering import op_lowering_pass
         with _make_ctx(), Location.unknown():
             mod = Module.create()
@@ -135,20 +135,14 @@ class TestTiledGemmPrologue:
         result = op_lowering_pass(mod)
         names = _names(result)
         assert LoadL1Op.OPERATION_NAME in names
-        # 应有 2 个 load_l1: R7 (DRAM offset) + R12 (step)
+        # R7 setup 已移到 DmaLoadWeightOp，prologue 只有 1 个 load_l1: R12 (step)
         load_l1_ops = [o for o in _ops_list(result) if LoadL1Op.isa(o)]
-        assert len(load_l1_ops) == 2
-        # R7 = DRAM offset from param table
-        assert LoadL1Op.dst(load_l1_ops[0]) == 7
-        assert LoadL1Op.src1(load_l1_ops[0]) == 3  # R3 = param base
-        expected_weight_slot = ParamTableLayout.slot_index(
-            ParamTableLayout.WEIGHT_OFFSET_BASE, 2)
-        assert LoadL1Op.imm(load_l1_ops[0]) == expected_weight_slot
+        assert len(load_l1_ops) == 1
         # R12 = step
-        assert LoadL1Op.dst(load_l1_ops[1]) == 12
+        assert LoadL1Op.dst(load_l1_ops[0]) == 12
         expected_step_slot = ParamTableLayout.slot_index(
             ParamTableLayout.STEP_UNITS_BASE, 2)
-        assert LoadL1Op.imm(load_l1_ops[1]) == expected_step_slot
+        assert LoadL1Op.imm(load_l1_ops[0]) == expected_step_slot
 
     def test_first_k_has_load_imm_r8_r9(self):
         """prologue 生成 load_imm R8 (weight) + R9 (activation)"""
@@ -292,6 +286,17 @@ class TestTiledGemmEpilogue:
         # precision=2, dequant=1 → 2 | (1<<4) = 18
         assert MacConfigOp.imm(cfg) == 2 | (1 << 4)
 
+    def test_fp16_last_k_skips_mac_set_scale(self):
+        """FP16 末块不应再发无效的 mac_set_scale。"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            ip = InsertionPoint(mod.body)
+            _make_gemm_op(ip, precision=2, is_first_k=1, is_last_k=1)
+        result = op_lowering_pass(mod)
+        names = _names(result)
+        assert MacSetScaleOp.OPERATION_NAME not in names
+
 
 # ============================================================
 # TileLoopOp / TileLoopEndOp lowering
@@ -309,9 +314,13 @@ class TestTileLoopLowering:
         result = op_lowering_pass(mod)
         names = _names(result)
         assert LoopStartOp.OPERATION_NAME in names
+        assert names[0] == LoadImmOp.OPERATION_NAME
+        assert names[1] == LoadImmOp.OPERATION_NAME
         # loop_start imm = count
         ls = next(op for op in result.body.operations if LoopStartOp.isa(op))
         assert LoopStartOp.imm(ls) == 3
+        load_imms = [op for op in result.body.operations if LoadImmOp.isa(op)]
+        assert [LoadImmOp.dst(op) for op in load_imms[:2]] == [10, 4]
 
     def test_loop_end(self):
         from pllu_compiler.passes.op_lowering import op_lowering_pass
@@ -324,7 +333,7 @@ class TestTileLoopLowering:
         assert LoopEndOp.OPERATION_NAME in names
 
     def test_loop_pair(self):
-        """TileLoopOp + body + TileLoopEndOp → loop_start + body_lowered + loop_end"""
+        """K-loop 先初始化输入偏移，再生成 loop_start/body/loop_end。"""
         from pllu_compiler.passes.op_lowering import op_lowering_pass
         with _make_ctx(), Location.unknown():
             mod = Module.create()
@@ -334,9 +343,30 @@ class TestTileLoopLowering:
                 TileLoopEndOp.build(dim="k")
         result = op_lowering_pass(mod)
         names = _names(result)
-        assert names[0] == LoopStartOp.OPERATION_NAME
-        assert names[1] == BarrierOp.OPERATION_NAME
-        assert names[2] == LoopEndOp.OPERATION_NAME
+        assert names[0] == LoadImmOp.OPERATION_NAME
+        assert names[1] == LoadImmOp.OPERATION_NAME
+        assert names[2] == LoopStartOp.OPERATION_NAME
+        assert names[3] == BarrierOp.OPERATION_NAME
+        assert names[4] == LoopEndOp.OPERATION_NAME
+
+    def test_m_loop_loads_output_base_to_r15(self):
+        """M-loop 入口应从参数表重装 per-PLLU 输出基址到 R15。"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                TileLoopOp.build(dim="m", count=2, tile_size=8, remainder=6)
+        result = op_lowering_pass(mod)
+        ops = _ops_list(result)
+        load_imm = next(o for o in ops if LoadImmOp.isa(o))
+        load_l1 = next(o for o in ops if LoadL1Op.isa(o))
+        loop = next(o for o in ops if LoopStartOp.isa(o))
+        assert LoadImmOp.dst(load_imm) == 11
+        assert LoadL1Op.dst(load_l1) == 15
+        assert LoadL1Op.src1(load_l1) == 3
+        assert LoadL1Op.imm(load_l1) == ParamTableLayout.slot_index(
+            ParamTableLayout.OUTPUT_BASE_UNITS, 0)
+        assert LoopStartOp.imm(loop) == 2
 
 
 # ============================================================
@@ -347,23 +377,52 @@ class TestDmaLowering:
     """DMA ops → PlluLow DMA 指令（新寄存器方案）"""
 
     def test_dma_load_weight_uses_r7_r4(self):
-        """DmaLoadWeightOp → dma_req R7, R4 (无 load_imm)"""
+        """DmaLoadWeightOp → load_l1 R7 + add_r R7,R7,R11 + dma_req R7, R8"""
         from pllu_compiler.passes.op_lowering import op_lowering_pass
         with _make_ctx(), Location.unknown():
             mod = Module.create()
             with InsertionPoint(mod.body):
-                DmaLoadWeightOp.build(src_offset=0, dst_addr=0x2000,
+                DmaLoadWeightOp.build(src_offset=3, dst_addr=0x2000,
                                       size=16352, base_sel=0)
         result = op_lowering_pass(mod)
+        ops = _ops_list(result)
         names = _names(result)
         assert DmaReqOp.OPERATION_NAME in names
-        # 新方案: 无 load_imm (R7/R4 由外部设定)
-        assert LoadImmOp.OPERATION_NAME not in names
-        # 验证 dma_req 使用 R7 和 R4
-        ops = _ops_list(result)
+        assert LoadL1Op.OPERATION_NAME in names
+        assert AddROp.OPERATION_NAME in names
+        # load_l1 R7 = param_table[weight_offset[proj_idx=3]]
+        load_l1 = next(o for o in ops if LoadL1Op.isa(o))
+        assert LoadL1Op.dst(load_l1) == 7
+        assert LoadL1Op.src1(load_l1) == 3  # R3 = param base
+        expected_slot = ParamTableLayout.slot_index(
+            ParamTableLayout.WEIGHT_OFFSET_BASE, 3)
+        assert LoadL1Op.imm(load_l1) == expected_slot
+        # add_r R7 = R7 + R11 (M-tile 偏移)
+        add_r = next(o for o in ops if AddROp.isa(o))
+        assert AddROp.dst(add_r) == 7
+        assert AddROp.src1(add_r) == 7
+        assert AddROp.src2(add_r) == 11
+        # dma_req 使用 R7 和 R8
         dma = next(o for o in ops if DmaReqOp.isa(o))
         assert DmaReqOp.src1(dma) == 7  # R7
-        assert DmaReqOp.src2(dma) == 8  # R8 = 权重 L1 地址 (合并 R4/R8)  # R4
+        assert DmaReqOp.src2(dma) == 8  # R8 = 权重 L1 地址
+
+    def test_dma_load_weight_resets_r11_outside_m_loop(self):
+        """m-loop 外的 DmaLoadWeightOp 应显式清零 R11。"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                DmaLoadWeightOp.build(src_offset=2, dst_addr=0x2000,
+                                      size=2048, base_sel=0)
+        result = op_lowering_pass(mod)
+        ops = _ops_list(result)
+        load_imm_r11 = next(
+            o for o in ops
+            if LoadImmOp.isa(o) and LoadImmOp.dst(o) == 11 and LoadImmOp.imm(o) == 0
+        )
+        load_l1 = next(o for o in ops if LoadL1Op.isa(o))
+        assert ops.index(load_imm_r11) < ops.index(load_l1)
 
     def test_dma_load_weight_imm_encoding(self):
         """验证 dma_req imm 编码: [9:0]=length_units, [11:10]=base_sel, [13:12]=dir"""
@@ -471,6 +530,12 @@ class TestDmaLowering:
         assert L2StoreVOp.OPERATION_NAME in names
         assert names.count(LoadImmOp.OPERATION_NAME) == 1
         assert AddROp.OPERATION_NAME in names
+        ops = _ops_list(result)
+        store = next(o for o in ops if L2StoreVOp.isa(o))
+        add = next(o for o in ops if AddROp.isa(o))
+        assert L2StoreVOp.src1(store) == 15
+        assert AddROp.dst(add) == 15
+        assert AddROp.src1(add) == 15
 
 
 # ============================================================
@@ -505,8 +570,94 @@ class TestExistingOpsLowering:
         vec = next(o for o in ops if VecOpOp.isa(o))
         assert VecOpOp.imm(vec) == 2  # mul op_code=2
 
-    def test_activation_silu(self):
+    def test_elementwise_reloads_r6_residual_base_after_softmax(self):
+        """前序 reduce 污染 R6 后，ElementwiseOp 仍应显式重装 residual 基址。"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass, _RESIDUAL_VEC_BASE
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            ip = InsertionPoint(mod.body)
+            _make_gemm_op(ip)
+            with ip:
+                SoftmaxOp.build()
+                ElementwiseOp.build("add")
+        result = op_lowering_pass(mod)
+        load_imm_r6 = [
+            o for o in _ops_list(result)
+            if LoadImmOp.isa(o) and LoadImmOp.dst(o) == 6
+        ]
+        assert sum(1 for o in load_imm_r6 if LoadImmOp.imm(o) == _RESIDUAL_VEC_BASE) >= 2
+
+    def test_elementwise_mul_can_read_future_half_alias(self):
+        """标记后的 mul 应读取 residual 的 future-half alias。"""
+        from pllu_compiler.passes.op_lowering import (
+            op_lowering_pass, _RESIDUAL_VEC_BASE, _dma_visible_slot,
+        )
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                op = ElementwiseOp.build("mul")
+                op.attributes["src2_future_half"] = _i32_attr(1)
+        result = op_lowering_pass(mod)
+        load_imm_r6 = next(
+            o for o in _ops_list(result)
+            if LoadImmOp.isa(o) and LoadImmOp.dst(o) == 6
+        )
+        assert LoadImmOp.imm(load_imm_r6) == _dma_visible_slot(_RESIDUAL_VEC_BASE)
+
+    def test_bias_add_emits_dma_and_tail_mask(self):
         from pllu_compiler.passes.op_lowering import op_lowering_pass
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                BiasAddOp.build(bias_dim=896, num_pllus=64)  # local_dim = 14
+        result = op_lowering_pass(mod)
+        ops = _ops_list(result)
+
+        load_l1 = next(o for o in ops if LoadL1Op.isa(o))
+        dma = next(o for o in ops if DmaReqOp.isa(o))
+        vecs = [o for o in ops if VecOpOp.isa(o)]
+
+        assert LoadL1Op.imm(load_l1) == ParamTableLayout.slot_index(
+            ParamTableLayout.BIAS_OFFSET_BASE, 0
+        )
+        assert DmaReqOp.imm(dma) & 0x3FF == 2  # 14*2=28B -> 向上取整为 2 个 16B unit
+        assert len(vecs) == 2
+        assert VecOpOp.imm(vecs[0]) == 0
+        assert VecOpOp.imm(vecs[1]) == (((1 << 6) - 1) << 4)
+
+    def test_bias_add_reloads_r4_scratch_base(self):
+        """BiasAddOp 应显式把 R4 设回 bias scratch 基址。"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass, _SCRATCH_VEC_BASE
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                BiasAddOp.build(bias_dim=128, num_pllus=64)
+        result = op_lowering_pass(mod)
+        ops = _ops_list(result)
+        load_imm_r4 = [
+            o for o in ops
+            if LoadImmOp.isa(o) and LoadImmOp.dst(o) == 4
+        ]
+        assert any(LoadImmOp.imm(o) == _SCRATCH_VEC_BASE for o in load_imm_r4)
+
+    def test_bias_add_slot_index_increments(self):
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                BiasAddOp.build(bias_dim=896, num_pllus=64)
+                BiasAddOp.build(bias_dim=128, num_pllus=64)
+                BiasAddOp.build(bias_dim=128, num_pllus=64)
+        result = op_lowering_pass(mod)
+        bias_loads = [o for o in _ops_list(result) if LoadL1Op.isa(o)]
+        assert [LoadL1Op.imm(o) for o in bias_loads[:3]] == [
+            ParamTableLayout.slot_index(ParamTableLayout.BIAS_OFFSET_BASE, 0),
+            ParamTableLayout.slot_index(ParamTableLayout.BIAS_OFFSET_BASE, 1),
+            ParamTableLayout.slot_index(ParamTableLayout.BIAS_OFFSET_BASE, 2),
+        ]
+
+    def test_activation_silu(self):
+        from pllu_compiler.passes.op_lowering import op_lowering_pass, _RESIDUAL_VEC_BASE
         with _make_ctx(), Location.unknown():
             mod = Module.create()
             with InsertionPoint(mod.body):
@@ -515,6 +666,15 @@ class TestExistingOpsLowering:
         names = _names(result)
         assert SetLutOp.OPERATION_NAME in names
         assert LutExecOp.OPERATION_NAME in names
+        assert names.count(VecOpOp.OPERATION_NAME) >= 1
+        lut_exec = next(o for o in _ops_list(result) if LutExecOp.isa(o))
+        assert LutExecOp.dst(lut_exec) == 5
+        assert LutExecOp.src1(lut_exec) == 5
+        load_imm_r6 = [
+            o for o in _ops_list(result)
+            if LoadImmOp.isa(o) and LoadImmOp.dst(o) == 6
+        ]
+        assert any(LoadImmOp.imm(o) == _RESIDUAL_VEC_BASE for o in load_imm_r6)
 
     def test_barrier(self):
         from pllu_compiler.passes.op_lowering import op_lowering_pass
@@ -579,7 +739,7 @@ class TestCompoundOpsLowering:
     """复合 ops 多指令展开"""
 
     def test_softmax(self):
-        """SoftmaxOp → 7 条指令 (reduce + lut + reduce + lut + mul)"""
+        """SoftmaxOp → max broadcast + exp + reciprocal + scale。"""
         from pllu_compiler.passes.op_lowering import op_lowering_pass
         with _make_ctx(), Location.unknown():
             mod = Module.create()
@@ -587,14 +747,28 @@ class TestCompoundOpsLowering:
                 SoftmaxOp.build()
         result = op_lowering_pass(mod)
         names = _names(result)
-        # 2 × reduce_op + 2 × set_lut + 2 × lut_exec + 1 × vec_op
+        # 2 × reduce_op + 2 × set_lut + 2 × lut_exec + 2 × vec_op + 9 × store_l1
         assert names.count(ReduceOpOp.OPERATION_NAME) == 2
         assert names.count(SetLutOp.OPERATION_NAME) == 2
         assert names.count(LutExecOp.OPERATION_NAME) == 2
-        assert names.count(VecOpOp.OPERATION_NAME) == 1
+        assert names.count(VecOpOp.OPERATION_NAME) == 2
+        assert names.count(StoreL1Op.OPERATION_NAME) == 9
+
+    def test_softmax_length_symbolic_emits_case_dispatch(self):
+        """动态 softmax 应生成按 active-lanes 分派的 branch 链。"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        from pllu.dialects.pllu_low import BranchOp
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                SoftmaxOp.build(length_symbolic=2)
+        result = op_lowering_pass(mod)
+        names = _names(result)
+        assert names.count(BranchIfOp.OPERATION_NAME) == 7
+        assert names.count(BranchOp.OPERATION_NAME) == 8
 
     def test_rms_norm(self):
-        """RmsNormOp → 11 条指令 (残差+x²+reduce+store+lut+scale+gamma_dma+gamma_mul)"""
+        """RmsNormOp(local_dim=14) 会展开全局 sum(x²) 归约 + tail 覆盖。"""
         from pllu_compiler.passes.op_lowering import op_lowering_pass
         with _make_ctx(), Location.unknown():
             mod = Module.create()
@@ -602,14 +776,55 @@ class TestCompoundOpsLowering:
                 RmsNormOp.build(hidden_dim=896, eps=1e-5, num_pllus=64)
         result = op_lowering_pass(mod)
         names = _names(result)
-        assert names.count(VecOpOp.OPERATION_NAME) == 4     # residual copy + x² + scale + gamma mul
-        assert names.count(ReduceOpOp.OPERATION_NAME) == 1   # sum
-        assert names.count(StoreL1Op.OPERATION_NAME) == 1    # scalar → L1
+        assert names.count(VecOpOp.OPERATION_NAME) == 17     # abs/prescale/eps_adjust/post-LUT 修正
+        assert names.count(ReduceOpOp.OPERATION_NAME) == 152  # global max + global sum 两条归约链
+        assert names.count(StoreL1Op.OPERATION_NAME) == 174   # max/sum packed scalars + prescale/bucket 常量写回
         assert names.count(SetLutOp.OPERATION_NAME) == 1     # rsqrt LUT
         assert names.count(LutExecOp.OPERATION_NAME) == 1    # rsqrt exec
-        assert names.count(LoadL1Op.OPERATION_NAME) == 1     # gamma DRAM offset
+        assert names.count(LoadL1Op.OPERATION_NAME) == 3     # max bits + sum bits + gamma DRAM offset
         assert names.count(DmaReqOp.OPERATION_NAME) == 1     # gamma DMA
         assert names.count(DmaWaitOp.OPERATION_NAME) == 1    # DMA wait
+        assert names.count(L2StoreVOp.OPERATION_NAME) == 2   # 写 local max/sum 到共享 L2
+        assert names.count(L2LoadVOp.OPERATION_NAME) == 128  # 读回两轮 64 个 PLLU 标量块
+        assert names.count(BarrierOp.OPERATION_NAME) == 2    # max/sum 两轮全局归约同步
+        assert names.count(CmpROp.OPERATION_NAME) == 7       # prescale 4 + sum bucket 3
+        assert names.count(BranchIfOp.OPERATION_NAME) == 7   # prescale 4 + sum bucket 3
+
+    def test_rms_norm_reloads_r6_residual_base_after_softmax(self):
+        """前序 reduce 污染 R6 后，RmsNormOp 入口应恢复 residual 基址。"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass, _RESIDUAL_VEC_BASE
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            ip = InsertionPoint(mod.body)
+            _make_gemm_op(ip)
+            with ip:
+                SoftmaxOp.build()
+                RmsNormOp.build(hidden_dim=896, eps=1e-5, num_pllus=64)
+        result = op_lowering_pass(mod)
+        load_imm_r6 = [
+            o for o in _ops_list(result)
+            if LoadImmOp.isa(o) and LoadImmOp.dst(o) == 6
+        ]
+        assert sum(1 for o in load_imm_r6 if LoadImmOp.imm(o) == _RESIDUAL_VEC_BASE) >= 2
+
+    def test_rms_norm_uses_lut_region_address(self):
+        """RmsNorm SET_LUT 应读取 l1.lut_addr，而不是输出缓冲。"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                op = RmsNormOp.build(hidden_dim=896, eps=1e-5, num_pllus=64)
+                op.attributes["l1.lut_addr"] = _i32_attr(L1Layout().lut_start)
+        result = op_lowering_pass(mod)
+        ops = _ops_list(result)
+        lut_slot = L1Layout().lut_start >> 4
+        lut_load = next(
+            o for o in ops
+            if LoadImmOp.isa(o) and LoadImmOp.dst(o) == 12 and LoadImmOp.imm(o) == lut_slot
+        )
+        set_lut = next(o for o in ops if SetLutOp.isa(o))
+        assert lut_load is not None
+        assert SetLutOp.src1(set_lut) == 12
 
     def test_layer_norm(self):
         """LayerNormOp → 5 条指令"""
@@ -658,6 +873,7 @@ class TestMixedOps:
         names = _names(result)
         assert names == [
             BarrierOp.OPERATION_NAME,
+            LoadImmOp.OPERATION_NAME,
             VecOpOp.OPERATION_NAME,
             BarrierOp.OPERATION_NAME,
         ]
@@ -792,7 +1008,7 @@ class TestInputLoadLowering:
         assert length_units == 256 // 16
 
     def test_input_load_registers(self):
-        """src=R10 (L2 input base), dst=R9 (L1 activation)"""
+        """普通 input_load 用 R12 scratch 做 L2 源地址，dst=R9。"""
         from pllu_compiler.passes.op_lowering import op_lowering_pass
         from pllu.dialects.pllu_high import InputLoadOp
         with _make_ctx(), Location.unknown():
@@ -801,9 +1017,63 @@ class TestInputLoadLowering:
                 InputLoadOp.build(l2_offset=0, size=128)
         result = op_lowering_pass(mod)
         ops = _ops_list(result)
+        load_imm_ops = [o for o in ops if LoadImmOp.isa(o)]
+        assert len(load_imm_ops) >= 1
+        assert LoadImmOp.dst(load_imm_ops[0]) == 12
         dma_ops = [o for o in ops if DmaReqOp.isa(o)]
-        assert DmaReqOp.src1(dma_ops[0]) == 10  # src = R10 (L2)
+        assert DmaReqOp.src1(dma_ops[0]) == 12  # src = R12 (L2 scratch)
         assert DmaReqOp.src2(dma_ops[0]) == 9   # dst = R9 (L1)
+
+    def test_input_load_can_use_k_offset_reg(self):
+        """K-loop input_load 可直接消费 R10，并在加载后推进偏移。"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        from pllu.dialects.pllu_high import InputLoadOp
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                op = InputLoadOp.build(l2_offset=0, size=2032)
+                op.attributes["use_k_offset_reg"] = _i32_attr(1)
+                op.attributes["advance_k_offset"] = _i32_attr(1)
+        result = op_lowering_pass(mod)
+        ops = _ops_list(result)
+        dma = next(o for o in ops if DmaReqOp.isa(o))
+        assert DmaReqOp.src1(dma) == 10
+        add = next(o for o in ops if AddROp.isa(o))
+        assert AddROp.dst(add) == 10
+        assert AddROp.src1(add) == 10
+        assert AddROp.src2(add) == 4
+
+    def test_input_load_uses_l2_direct_base_sel(self):
+        """普通 input_load 的 l2_offset 是绝对 L2 偏移，应编码为 base_sel=3。"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        from pllu.dialects.pllu_high import InputLoadOp
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                InputLoadOp.build(l2_offset=0x1234, size=128)
+        result = op_lowering_pass(mod)
+        ops = _ops_list(result)
+        dma_ops = [o for o in ops if DmaReqOp.isa(o)]
+        assert len(dma_ops) >= 1
+        imm = DmaReqOp.imm(dma_ops[0])
+        base_sel = (imm >> 10) & 0x3
+        assert base_sel == 3
+
+    def test_input_load_supports_custom_base_sel(self):
+        """普通 input_load 可显式指定非默认 DMA base。"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        from pllu.dialects.pllu_high import InputLoadOp
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                InputLoadOp.build(l2_offset=0, size=128, base_sel=2)
+        result = op_lowering_pass(mod)
+        ops = _ops_list(result)
+        dma_ops = [o for o in ops if DmaReqOp.isa(o)]
+        assert len(dma_ops) >= 1
+        imm = DmaReqOp.imm(dma_ops[0])
+        base_sel = (imm >> 10) & 0x3
+        assert base_sel == 2
 
 
 # ============================================================
@@ -910,7 +1180,7 @@ class TestRmsNormGamma:
         assert len(ops) >= 10, f"指令数不足: {len(ops)}"
 
     def test_gamma_dma_imm_encoding(self):
-        """gamma DMA imm 编码: direction=0 (DRAM→L1), base_sel=0"""
+        """gamma DMA imm 编码: 仅搬运当前 PLLU 的 gamma 切片。"""
         from pllu_compiler.passes.op_lowering import op_lowering_pass
 
         with _make_ctx(), Location.unknown():
@@ -926,8 +1196,8 @@ class TestRmsNormGamma:
         length_units = imm & 0x3FF
         base_sel = (imm >> 10) & 0x3
         direction = (imm >> 12) & 0x3
-        # hidden_dim=1024, FP16=2B → 2048B / 16 = 128 units
-        assert length_units == 128, f"length_units 期望 128, 得到 {length_units}"
+        # hidden_dim=1024, num_pllus=64 → local_dim=16 → 32B / 16 = 2 units
+        assert length_units == 2, f"length_units 期望 2, 得到 {length_units}"
         assert base_sel == 0, f"base_sel 期望 0, 得到 {base_sel}"
         assert direction == 0, f"direction 期望 0 (DRAM→L1), 得到 {direction}"
 
@@ -950,8 +1220,25 @@ class TestRmsNormGamma:
         found = any(LoadL1Op.imm(o) == expected_slot for o in load_l1_ops)
         assert found, f"未找到 gamma slot={expected_slot} 的 LoadL1Op"
 
+    def test_gamma_dma_rounds_up_to_16b_units(self):
+        """local_dim=14 的 gamma(28B) 应向上对齐到 2 个 16B DMA 单位。"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                RmsNormOp.build(hidden_dim=896, eps=1e-5,
+                                num_pllus=64, l2_temp_base=0x78000)
+        result = op_lowering_pass(mod)
+        ops = list(result.body.operations)
+        dma_ops = [o for o in ops if DmaReqOp.isa(o)]
+        assert len(dma_ops) >= 1
+        imm = DmaReqOp.imm(dma_ops[0])
+        length_units = imm & 0x3FF
+        assert length_units == 2, f"length_units 期望 2, 得到 {length_units}"
+
     def test_gamma_mul_is_last_vec_op(self):
-        """gamma MUL 应是最后一条 VecOp (op_code=2=MUL)"""
+        """gamma MUL 的最后一条 VecOp 应是 tail chunk 的 MUL。"""
         from pllu_compiler.passes.op_lowering import op_lowering_pass
 
         with _make_ctx(), Location.unknown():
@@ -964,9 +1251,8 @@ class TestRmsNormGamma:
         vec_ops = [o for o in ops if VecOpOp.isa(o)]
         assert len(vec_ops) >= 4
         last_vec = vec_ops[-1]
-        # op_code=2=MUL, dst=R5, src1=R5, src2=R4
-        assert VecOpOp.imm(last_vec) == 2, f"最后 VecOp 应为 MUL(2), 得到 {VecOpOp.imm(last_vec)}"
-        assert VecOpOp.dst(last_vec) == 5, f"gamma MUL dst 应为 R5, 得到 {VecOpOp.dst(last_vec)}"
+        assert VecOpOp.imm(last_vec) == 2
+        assert VecOpOp.dst(last_vec) == 12
 
 
 # ============================================================
@@ -1030,6 +1316,23 @@ class TestKvCacheStoreLowering:
         assert any(LoadL1Op.imm(o) == expected_slot for o in load_l1_ops), \
             f"未找到 V head offset slot={expected_slot}"
 
+    def test_kv_store_uses_position_reg_instead_of_r10(self):
+        """kv_store 地址偏移应由 R2=current_position 推导，不应依赖 R10。"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                DmaStoreResultOp.build(
+                    src_addr=0, dst_offset=0,
+                    size=128, base_sel=1, kv_store=1)
+        result = op_lowering_pass(mod)
+        mul_ops = [op for op in result.body.operations if MulROp.isa(op)]
+        assert len(mul_ops) >= 1
+        assert MulROp.src1(mul_ops[0]) == 2 or MulROp.src2(mul_ops[0]) == 2
+        add_ops = [op for op in result.body.operations if AddROp.isa(op)]
+        assert len(add_ops) >= 1
+        assert AddROp.src2(add_ops[0]) == 7
+
     def test_non_kv_store_unchanged(self):
         """kv_store=0 时行为不变 (L1→DRAM, direction=1)"""
         from pllu_compiler.passes.op_lowering import op_lowering_pass
@@ -1046,6 +1349,24 @@ class TestKvCacheStoreLowering:
         imm = IntegerAttr(dma_ops[0].attributes["imm"]).value
         direction = (imm >> 12) & 0x3
         assert direction == 1, f"direction={direction}, expected 1 (L1→DRAM)"
+
+    def test_non_kv_store_act_base_uses_l1_to_l2(self):
+        """base_sel=2 时普通 dma_store_result 应走 L1→L2 临时区写回。"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                DmaStoreResultOp.build(
+                    src_addr=0x100, dst_offset=0x20,
+                    size=64, base_sel=2)
+        result = op_lowering_pass(mod)
+        dma_ops = [op for op in result.body.operations if DmaReqOp.isa(op)]
+        assert len(dma_ops) >= 1
+        imm = IntegerAttr(dma_ops[0].attributes["imm"]).value
+        direction = (imm >> 12) & 0x3
+        base_sel = (imm >> 10) & 0x3
+        assert direction == 3
+        assert base_sel == 2
 
 
 class TestKvCacheLoadLowering:
@@ -1099,8 +1420,24 @@ class TestKvCacheLoadLowering:
         assert any(LoadL1Op.imm(o) == expected_slot for o in load_l1_ops), \
             f"未找到 V head offset slot={expected_slot}"
 
+    def test_kv_read_uses_r12_not_r10(self):
+        """kv_read 应使用 R12 scratch，避免破坏 R10=input_base。"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        from pllu.dialects.pllu_high import InputLoadOp
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                InputLoadOp.build(l2_offset=0, size=1024, kv_read=1)
+        result = op_lowering_pass(mod)
+        load_l1_ops = [op for op in result.body.operations if LoadL1Op.isa(op)]
+        assert len(load_l1_ops) >= 1
+        assert LoadL1Op.dst(load_l1_ops[0]) == 12
+        dma_ops = [op for op in result.body.operations if DmaReqOp.isa(op)]
+        assert len(dma_ops) >= 1
+        assert DmaReqOp.src1(dma_ops[0]) == 12
+
     def test_non_kv_read_unchanged(self):
-        """kv_read=0 时行为不变 (direction=2, base_sel=0)"""
+        """kv_read=0 时走绝对 L2 偏移 (direction=2, base_sel=3)。"""
         from pllu_compiler.passes.op_lowering import op_lowering_pass
         from pllu.dialects.pllu_high import InputLoadOp
         with _make_ctx(), Location.unknown():
@@ -1115,22 +1452,29 @@ class TestKvCacheLoadLowering:
         direction = (imm >> 12) & 0x3
         base_sel = (imm >> 10) & 0x3
         assert direction == 2
-        assert base_sel == 0  # 普通 L2→L1 无 KV base
+        assert base_sel == 3  # 普通 L2→L1 使用 L2_DIRECT
 
 
 class TestDynamicGemmDmaDirection:
     """dynamic gemm 使用 dma_direction/dma_base_sel 属性"""
 
     def _make_symbolic_gemm_with_dma(self, dma_direction=0, dma_base_sel=0,
-                                      symbolic_reg=2, k_size=64):
+                                      symbolic_reg=2, k_size=64,
+                                      symbolic_dim="k",
+                                      activation_source=0,
+                                      precision=0):
         """构建带 dma_direction/dma_base_sel 的 symbolic TiledGemmOp"""
         with _make_ctx(), Location.unknown():
             mod = Module.create()
             ip = InsertionPoint(mod.body)
-            gemm = _make_gemm_op(ip, k_size=k_size, is_first_k=1, is_last_k=1)
+            gemm = _make_gemm_op(
+                ip, k_size=k_size, is_first_k=1, is_last_k=1,
+                precision=precision,
+            )
             gemm.attributes["symbolic_reg"] = _i32_attr(symbolic_reg)
             from mlir.ir import StringAttr
-            gemm.attributes["symbolic_dim"] = StringAttr.get("k")
+            gemm.attributes["symbolic_dim"] = StringAttr.get(symbolic_dim)
+            gemm.attributes["activation_source"] = _i32_attr(activation_source)
             if dma_direction > 0:
                 gemm.attributes["dma_direction"] = _i32_attr(dma_direction)
                 gemm.attributes["dma_base_sel"] = _i32_attr(dma_base_sel)
@@ -1161,3 +1505,67 @@ class TestDynamicGemmDmaDirection:
         base_sel = (imm >> 10) & 0x3
         assert direction == 2, f"direction={direction}, expected 2 (L2→L1)"
         assert base_sel == 1, f"base_sel={base_sel}, expected 1 (KV)"
+
+    def test_kv_qk_dynamic_gemm_uses_k_head_and_write_size_slots(self):
+        """qk dynamic gemm (symbolic_dim=m) 应读 K head offset + KV_WRITE_SIZE。"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        mod = self._make_symbolic_gemm_with_dma(
+            dma_direction=2, dma_base_sel=1, symbolic_dim="m")
+        result = op_lowering_pass(mod)
+        load_l1_ops = [o for o in _ops_list(result) if LoadL1Op.isa(o)]
+        assert len(load_l1_ops) >= 2
+        expected_head = ParamTableLayout.slot_index(
+            ParamTableLayout.KV_K_HEAD_OFFSET, 0)
+        expected_step = ParamTableLayout.slot_index(
+            ParamTableLayout.KV_WRITE_SIZE, 0)
+        assert LoadL1Op.imm(load_l1_ops[0]) == expected_head
+        assert LoadL1Op.imm(load_l1_ops[1]) == expected_step
+        mac_ops = [o for o in _ops_list(result) if MacStartOp.isa(o)]
+        assert len(mac_ops) >= 1
+        assert MacStartOp.src2(mac_ops[0]) == 9
+
+    def test_kv_value_dynamic_gemm_uses_v_head_and_write_size_slots(self):
+        """value dynamic gemm (symbolic_dim=k) 应读 V head offset + KV_WRITE_SIZE。"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        mod = self._make_symbolic_gemm_with_dma(
+            dma_direction=2, dma_base_sel=1, symbolic_dim="k",
+            activation_source=1)
+        result = op_lowering_pass(mod)
+        load_l1_ops = [o for o in _ops_list(result) if LoadL1Op.isa(o)]
+        assert len(load_l1_ops) >= 2
+        expected_head = ParamTableLayout.slot_index(
+            ParamTableLayout.KV_V_HEAD_OFFSET, 0)
+        expected_step = ParamTableLayout.slot_index(
+            ParamTableLayout.KV_WRITE_SIZE, 0)
+        assert LoadL1Op.imm(load_l1_ops[0]) == expected_head
+        assert LoadL1Op.imm(load_l1_ops[1]) == expected_step
+        mac_ops = [o for o in _ops_list(result) if MacStartOp.isa(o)]
+        assert len(mac_ops) >= 1
+        assert MacStartOp.src2(mac_ops[0]) == 5
+
+    def test_attention_value_head_local_emits_scale_add_chunks(self):
+        """head-local `score@V` 应走逐 token DMA + SCALE/ADD。"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        mod = self._make_symbolic_gemm_with_dma(
+            dma_direction=2, dma_base_sel=1, symbolic_dim="k",
+            activation_source=1, k_size=512, precision=2,
+        )
+        gemm = next(o for o in mod.body.operations if TiledGemmOp.isa(o))
+        with mod.context:
+            gemm.attributes["attn_value_head_local"] = _i32_attr(1)
+            gemm.attributes["output_elems"] = _i32_attr(64)
+        result = op_lowering_pass(mod)
+        ops = _ops_list(result)
+        dma2d_ops = [o for o in ops if DmaReq2dOp.isa(o)]
+        mac_ops = [o for o in ops if MacStartOp.isa(o)]
+        dma_ops = [o for o in ops if DmaReqOp.isa(o)]
+        vec_ops = [o for o in ops if VecOpOp.isa(o)]
+        assert len(dma2d_ops) == 0
+        assert len(mac_ops) == 0
+        assert len(dma_ops) >= 64
+        assert any(
+            VecOpOp.dst(o) == 4 and VecOpOp.src1(o) == 5 and VecOpOp.src2(o) == 5
+            for o in vec_ops
+        )
+        assert any((VecOpOp.imm(o) & 0xF) == 14 for o in vec_ops)  # SCALE
+        assert any((VecOpOp.imm(o) & 0xF) == 0 for o in vec_ops)   # ADD

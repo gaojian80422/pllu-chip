@@ -54,11 +54,19 @@ _WRITE_MNEMONICS = {
 
 # 可折叠的算术 ops
 _FOLD_MNEMONICS = {"add_r", "sub_r", "mul_r"}
+_CONTROL_FLOW_BARRIER_MNEMONICS = {
+    "loop_start", "loop_end", "branch", "branch_if",
+}
 
 
 def _get_mnemonic(op_name: str) -> str:
     """从完整 op 名（pllu_low.xxx）中提取助记符"""
     return op_name.split(".", 1)[1]
+
+
+def _is_control_flow_barrier(mnemonic: str) -> bool:
+    """控制流边界会让寄存器常量/立即数映射失效。"""
+    return mnemonic in _CONTROL_FLOW_BARRIER_MNEMONICS
 
 
 def _extract_op_list(module):
@@ -131,9 +139,19 @@ def _mrule1_duplicate_load_imm(ops):
     for op_name, attrs in ops:
         mnemonic = _get_mnemonic(op_name)
 
+        if _is_control_flow_barrier(mnemonic):
+            reg_const.clear()
+            imm_to_reg.clear()
+            result.append((op_name, attrs))
+            continue
+
         if mnemonic == "load_imm" and "dst" in attrs and "imm" in attrs:
             dst_reg = attrs["dst"]
             imm_val = attrs["imm"]
+            old_val = reg_const.get(dst_reg)
+            if old_val is not None and old_val != imm_val:
+                if imm_to_reg.get(old_val) == dst_reg:
+                    del imm_to_reg[old_val]
 
             if imm_val in imm_to_reg:
                 src_reg = imm_to_reg[imm_val]
@@ -216,6 +234,11 @@ def _mrule5_mul_to_shl(ops):
     for op_name, attrs in ops:
         mnemonic = _get_mnemonic(op_name)
 
+        if _is_control_flow_barrier(mnemonic):
+            reg_const.clear()
+            result.append((op_name, attrs))
+            continue
+
         if mnemonic == "load_imm" and "dst" in attrs and "imm" in attrs:
             reg_const[attrs["dst"]] = attrs["imm"]
             result.append((op_name, attrs))
@@ -263,6 +286,11 @@ def _mrule6_constant_fold(ops):
 
     for op_name, attrs in ops:
         mnemonic = _get_mnemonic(op_name)
+
+        if _is_control_flow_barrier(mnemonic):
+            reg_const.clear()
+            result.append((op_name, attrs))
+            continue
 
         if mnemonic == "load_imm" and "dst" in attrs and "imm" in attrs:
             reg_const[attrs["dst"]] = attrs["imm"]

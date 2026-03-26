@@ -262,7 +262,12 @@ class TestAllNewOpsInRegistry:
         for name in existing:
             assert name in ALL_OPS, f"原有 op {name} 丢失"
 
-    def test_total_op_count(self):
-        """ALL_OPS 应包含 29 个 ops（原 20 + 8 tiling + InputLoad）"""
+    def test_bias_add_registered(self):
+        """显式 bias add op 应注册到 ALL_OPS。"""
         from pllu.dialects.pllu_high import ALL_OPS
-        assert len(ALL_OPS) == 29
+        assert "pllu_high.bias_add" in ALL_OPS
+
+    def test_total_op_count(self):
+        """ALL_OPS 应包含 30 个 ops（29 旧有 + BiasAdd）"""
+        from pllu.dialects.pllu_high import ALL_OPS
+        assert len(ALL_OPS) == 30

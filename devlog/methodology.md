@@ -196,6 +196,14 @@ LOAD_IMM 14-bit 有符号立即数无法编码 0x7E00（参数表高地址），
 
 MLIR Python bindings 在 Python 3.10 + Ubuntu 24.04 环境下不可用。务实选择: 所有 Pass 操作 IR 文本（正则解析+文本重组），通过 pybind11 自建的 `pllu_mlir_ext` 做 roundtrip 验证。性能不是瓶颈（IRAM 256 条指令级别），开发速度比 C++ pass 快 5-10x。后续可渐进替换为 C++ pass。
 
+## 双缓冲 alias 的 probe 必须看对 logical half
+
+像 `src2_future_half` 这类 lowering，并不是简单把数据写到计算侧 `slot=X`，后面也从同一个 logical slot 读回来；真正的读取点通常是 `_dma_visible_slot(X)`。如果 probe 只盯计算侧地址（例如 `0x1000`），很容易误判“副本没写进去”或“乘法读到了脏数据”。调试双缓冲 L1 时，必须先确认 **当前指令读的是 compute half 还是 DMA-visible half**，再决定读哪个 logical 地址。
+
+## 深层防溢出不能靠全层固定 prescale
+
+`RMSNorm` 深层 `x*x` 确实会因为 FP16 溢出而先炸，但把输入统一固定缩小（如 `/8`、`/16`、`/32`）会明显伤到本来已经对齐的早层精度。判断标准不是“warning 消失了没有”，而是“早层 `layer0/layer1` 是否仍保持高 cosine”。更稳妥的策略是：先看运行时幅值（最好是 `max(abs(x))`），只在高风险层启用 prescale；低幅值层保持原始高精度路径。
+
 ## Peephole 的固定点迭代与规则排序
 
 优化规则有链式触发关系（常量折叠产生 2 的幂 → 触发 MUL→SHL 强度削减），需多轮迭代直到无变化。规则排序影响收敛速度: 先做"产生新信息"的规则（常量折叠），再做"消费信息"的规则（强度削减）。通常 2-3 轮收敛，上限 10 轮。
@@ -250,6 +258,71 @@ MacArrayV2 从 V1 的单周期计算改为多周期流水线（LOAD_WEIGHT 8 cyc
 
 这三点都是**编译器代码生成**的职责，不应由推理驱动绕过。临时绕过可以验证全链路，但最终必须在 lowering pass 中正确生成。教训：先用 workaround 跑通全链路验证架构，再回头修编译器。
 
+## E2E 权重路径调试先做 marker 验证
+
+怀疑 DRAM 权重打包顺序或参数表偏移错误时，不要先跑整层 qwen。先构造一个“每个 tensor 用不同常数填充”的单层权重，验证 `_pack_pllu_dram_weights()` 打包后的第一个 tile 是否真的对应预期投影（如 `q_proj` 而不是 `down_proj`）。这个方法几百毫秒就能定位“导出顺序”和“运行时消费顺序”是否错位，再决定是否值得跑 1 分钟级别的 E2E 调试。
+
+## 小参数布局优先放前缀，别放 packed layer 尾部
+
+Qwen 每个 PLLU/每层的 packed 权重已经接近 16-bit offset 上限。把 `gamma` 这类小参数追加到 packed layer 尾部后，参数表里的 offset 会超过 `32767`，`LOAD_L1` 读进 16-bit 寄存器后变成负数，DMA 再按负偏移去 DRAM 取数，表面看像“打包错位”，本质上是**寄存器符号范围溢出**。经验：需要频繁随机访问、且体积很小的参数（`gamma`、未来的 bias slice 等），优先放在 per-PLLU packed layer 前缀；大矩阵再顺延放后面。验证时别只看 DRAM 原始字节，要单步到 **DMA-side L1 buffer** 确认真正搬到片上的是谁。
+
+## 单层 wrapper trace 不能丢原始 model config
+
+真实 HuggingFace 模型往往不会直接拿整模型去 trace，而是先包一层 `QwenLayerWrapper(decoder_layer, rotary_emb)` 这种单层 wrapper。这个 wrapper 如果不把外层 `model.config` 透传进去，importer 就拿不到 `num_heads / num_kv_heads / hidden_dim / num_pllus`，很多 matcher 不会报错，只会**静默退化**成默认路径。例如这次 `bias_add` 在单测里是 `896,64`，到真实 compile 路径却变成了 `896,1`。经验：凡是为了 trace 简化 forward 签名而新包一层 module，都要显式检查 `config` / 关键元数据有没有一起挂进去。
+
+## `SET_LUT` 错地址不会崩，只会静默装载“假 LUT”
+
+如果 `SET_LUT` 的源寄存器指到的是普通数据区（例如 `L1[0x0000]` 的输出缓冲），仿真器不会报错，只会把那里的前两个 FP16 当 `range_min/range_max`，继续把后面的 embedding/output 数据当 LUT table 读进去。由于这些值通常不是全零，也不会触发预加载 LUT fallback，于是表面现象像“rsqrt/exp 数学不对”，本质上其实是**LUT 地址错了**。经验：遇到 `LUT_EXEC` 输出明显不可能的值（如负 `rsqrt`）时，先单步看 `SET_LUT` 实际读取的是哪块 L1，而不是先怀疑 LUT 插值公式。
+
+## 小参数 DMA 到 scratch 后，计算侧不能直接读同一个 logical addr
+
+L1 双缓冲下，`DMA_REQ dst=addr` 实际写的是 DMA 侧 half；下一条 `VEC_OP src2=addr` 若还用同一个 logical addr，读到的是计算侧 half 的**旧 scratch**。这类 bug 不会报错，只会表现成“bias/gamma 明明 DMA 了但数值像没乘上”。经验：凡是 `bias/gamma/小常量` 这类 DMA 后立刻被 `VEC_OP` 消费的路径，都要显式检查 **DMA 写入 logical addr** 和 **计算读取 logical addr** 是否映射到同一物理地址。
+
+## 若 distributed GEMM 输出精确匹配 `raw_x @ W`，先查 full input broadcast 有没有刷新
+
+在 tensor-parallel 输出切分路径里，如果前一个 non-GEMM（如 `RMSNorm`）已经在每个 PLLU 的本地 shard 上算对了，但下一个 GEMM 输出却精确等于 `raw embedding @ W`（而不是 `norm(x) @ W`），高概率不是 GEMM/pack 本身错，而是 **`InputLoadOp` 仍从旧的 `L2 input_base` 读取 stale full input**。经验：遇到这类现象，不要先怀疑 MAC 数学，先对比三组量：
+
+1. `sim_gemm_output`
+2. `raw_x @ W`
+3. `updated_x @ W`
+
+如果 1≈2 而明显不等于 3，说明问题在 **non-GEMM → full replica refresh**，不是在 GEMM。
+
+## 验证 full-input refresh 要看 `InputLoad` 和 pre-bias GEMM，不要只看层尾输出
+
+层尾输出离 refresh 点太远，中间还会经过 bias、softmax、残差等很多步骤。若只看最终 layer output，refresh 明明已经修好，也会被后段 bug“淹没”。经验：验证 distributed GEMM 的输入刷新时，优先钉两个最近断点：
+
+1. `InputLoadOp` DMA 完成后，L1 激活缓冲是否等于预期 refreshed broadcast
+2. 第一段 GEMM 的 **pre-bias** 输出是否等于 `refreshed_broadcast @ W`
+
+如果这两点成立，就说明 refresh plumbing 已经通了；后面的偏差要往更后段找。
+
+## 线性 rsqrt LUT 若范围太宽，喂 `mean(x^2)` 会把小 shard 挤到表头
+
+线性 LUT 在 `[1e-5, 100]` 这类超宽范围上，前几个 table entry 的跨度极大。对小 shard 而言，即便 `mean(x^2)` 本身是正确的，经过缩放后如果仍只有 `0.2~0.5`，插值就会主要发生在 `table[0]` 和 `table[1]` 之间，输出能直接从期望的 `~1.8` 炸到 `99`。经验：如果最终目标是 `1/sqrt(mean+eps)`，可以等价改写成：
+
+- LUT 输入：`scale * (sum + eps * local_dim)`
+- LUT 后乘回：`sqrt(scale * local_dim)`
+
+这样数学不变，但 LUT 输入整体放大 `local_dim` 倍，能显著避开表头退化区。
+
+## `load_imm` 常量传播若复用同一寄存器，必须显式失效旧 `imm→reg` 映射
+
+做 peephole 时，很多人会同时维护两张表：
+
+- `reg -> 当前常量`
+- `imm -> 当前持有该常量的寄存器`
+
+陷阱在于：如果同一个寄存器后来又装入了**另一个常量**，只更新前者不更新后者，就会留下 stale `imm->reg`。后面再次看到旧常量时，优化器会误以为“这个寄存器里还留着旧值”，把真实 `load_imm` 错换成 `move dst, dst` 之类的 no-op。经验：凡是对 `load_imm` 做去重/共用寄存器优化，只要 `dst` 改值，就必须先撤销它对旧常量的反向映射。
+
+## 复合 pattern 只吞 tail、不保 live-range，往往比完全不匹配更危险
+
+attention 这类子图通常不是线性单链，而是 `q/k/v` 多路并行、后面再汇合。如果 matcher 只识别了后半段（例如 `qk-softmax-value`），却没有一起把前面的多路 live-range 编进 IR，lowering 时就会把本来不同的张量都塌到“当前工作缓冲”上。表面上看是“pattern 成功匹配了”，实际上生成的 IR 反而比完全 fallback 更隐蔽、更难查。经验：对有分叉/汇合的数据流，验证一个 composite matcher 时，不仅要看它有没有识别到 tail，还要逐项确认：
+
+- 进入 composite 前需要同时活着的张量，是否仍有独立物化位置
+- 插入的 DMA/store/load 是否真的引用了不同源，而不是同一个当前缓冲
+- 后续通用 pass（如 dma insertion）是否还能把它误当普通单流 op 再包一层
+
 ## Python 仿真器性能: numpy 批量化是关键
 
 逐元素 Python 循环的 FP16 MAC（k=896×8 lane = 7168 次乘加）耗时 >5 分钟/token。改用 numpy.matmul 批量计算后 ~5 秒/token（100x 加速）。仿真器瓶颈是 Python 循环开销不是算法复杂度。对于大 K 值操作，优先用 numpy 向量化。
@@ -302,3 +375,185 @@ MacArrayV2 从 V1 的单周期计算改为多周期流水线（LOAD_WEIGHT 8 cyc
 **原则**: 编译时能确定的参数（head_offset per PLLU）→ 参数表。运行时变化的值（position offset）→ RISC-V per-token 写寄存器。微程序不做乘法，只做加法和查表。
 
 **16-bit 溢出解决**: KV cache 跨 24 层共 6MB，单寄存器最大寻址 1MB。用 `DMA_BASE[base_sel]`（32-bit，由 RISC-V MMIO 设）+ 寄存器偏移（16-bit）组合。RISC-V 每层更新 DMA_BASE_KV，PLLU 微程序内只用 16-bit 偏移（单层内 ≤ 16K units，fit）。
+
+## 小 N 的 per-PLLU tiling 不能 floor 到 0
+
+当 `tile_analysis(num_pllus=...)` 用 `n // num_pllus` 估 per-PLLU 输出行数时，像 attention score 这种 `n=1` 的 gemm 会直接得到 `0`。后面再进 `tile_expansion`，就会出现：
+
+- `tile.m_tiles = 0`
+- `m_symbolic` 单 tile 仍被错误展开成 `m_size=8`
+
+这类 bug 很隐蔽，因为程序还能跑，但数值会莫名其妙地“像是算过，又完全不对”。经验：只要逻辑语义上这个 op 仍然存在，就必须把 per-PLLU 最小工作集 **clamp 到 1**，不能让 tiling 层把它消成 0。
+
+## 通用数据搬运不要依赖“某个全局寄存器一直没被别人改”
+
+这次 `o_proj` 前输入再次丢失，不是因为 barrier/refresh 本身坏了，而是因为普通 `InputLoadOp` 默认把 `R10` 当“L2 input base”，但别的 lowering（KV load/store、M-loop stride 等）也会合法地复用同一个寄存器。结果就是：
+
+- 局部优化都各自看起来合理
+- 合在一起后，后段 DMA 从错误地址读数据
+
+经验：像 `input_load` 这类通用搬运 op，应该在 lowering 里**显式加载自己的 base/offset 到 scratch**，而不是假设某个长生命周期寄存器还保持着上一个 pass 想象中的值。
+
+## 地址计算分工要服从“谁最不容易破坏全局约定”，而不是教条地固定在 RISC-V 或微程序一边
+
+前面曾总结过“运行时地址偏移交给 RISC-V 预计算”。这次实践表明，这个原则不能机械套用。只要：
+
+- 微程序已有现成能力（例如 `MUL_R`）
+- 把计算下放到微程序能减少跨层共享寄存器约定
+
+那么像 `position * KV_WRITE_SIZE` 这种小型地址运算，直接在 lowering 中展开成：
+
+- `LOAD_L1 write_size`
+- `MUL_R position, write_size`
+- `ADD_R head_offset, pos_offset`
+
+反而比依赖运行时预先塞 `R10/R11` 更稳。真正该优化的是**跨组件约定的脆弱性**，不是执着于“这一步一定只能在哪一层做”。
+
+## “绝对 L2 偏移”必须显式编码成 `L2_DIRECT`，不要偷用某个碰巧为 0 的 DMA base
+
+`InputLoadOp(l2_offset=...)` 这种接口从语义上讲就是“读绝对 L2 偏移”。如果 lowering 里仍把它编码成 `base_sel=0`，只是因为某个测试场景下 `DMA_BASE_WEIGHT` 恰好为 0 才能工作，那么它迟早会在真实程序里被层间权重基址、KV 基址等状态污染。经验：只要 high-level 接口提供的是**绝对地址/偏移**，lowering 就必须把这个语义显式落成 `L2_DIRECT` 或等价形式，不能借“当前某个 base reg 刚好是 0”来偷省编码位。
+
+## 验证 tail 是否正确前，先验证“进入 tail 的当前缓冲”到底是谁
+
+这次 attention 调试里，一个关键误区是太早盯着：
+
+- dynamic gemm 内部 DMA
+- softmax LUT
+- `o_proj`
+
+但真正更早的错误是：进入 `qk-softmax-value` tail 时，当前 `R5/L1[0x0000]` 已经既不是 `Q`，也不是 `K`。一旦这里错了，tail 内部再局部修多少寄存器/地址都只是在放大错误输入。经验：对任何“tail-only matcher”，第一条探针都应该放在**tail 第一条计算指令前**，先回答：
+
+1. 当前工作缓冲里到底是哪一路张量？
+2. 它和参考的 cosine/数值范围是否合理？
+3. 如果不是，问题就在 tail 之前，别在 tail 里继续打转。
+
+## 投影顺序如果已经是 weight packing / `proj_idx` ABI，就不能靠“重排 Gemm 顺序”修 live-range
+
+这次 attention broad matcher 的一个关键约束是：`q/k/v/o/gate/up/down` 的 Gemm 顺序并不只是“编译器内部遍历顺序”，它已经直接决定了：
+
+- `proj_idx`
+- 参数表里的 `WEIGHT_OFFSET_BASE` / `STEP_UNITS_BASE`
+- 运行时 per-PLLU 权重打包顺序
+
+所以当问题表现为“`Q` 在进入 attention tail 前被 `K/V` 覆盖”时，最自然的想法虽然是把高层顺序改成：
+
+- 先 `K/V`
+- 最后 `Q`
+
+但这会立刻把整个权重 ABI 一起改掉。经验：如果某个 op 顺序已经被下游 ABI 观察到，就不要把“修 live-range”和“重排 ABI”混成一个改动；更稳的做法是：
+
+- 保持 Gemm 顺序不变
+- 显式引入临时物化（这次是 per-PLLU `DMA_BASE_ACT` 临时区）
+- 用数据搬运解决 live-range，而不是偷偷改编译顺序
+
+## 某个 phase 如果规格里已经声明“只有一部分 PLLU 活跃”，那 runtime packing / tiling / 参数表 也必须一起切到这套分布
+
+这次 broad matcher 之后，attention compile gate 虽然已经打通，但数值复测暴露出一个更高层的规律：如果规格明确写了
+
+- attention 阶段只有 `num_heads` 个 PLLU 活跃
+
+那么只在 compile 侧修 matcher、DMA、live-range 还远远不够。只要 runtime 仍然按：
+
+- `64` 路 hidden shard 切权重
+- `64` 路 hidden shard 切 bias
+- `64` 路 hidden shard 生成本地输出
+
+那后面的 attention 专用算子就会出现“单个 PLLU 手里只有 `14` 维 local shard，却马上被拿去当 `64` 维 head tensor 用”的矛盾。
+
+经验：这种问题的修法不能再停留在某个 lowering 函数里，而要把下面几层一起切到同一套 phase-specific 分布假设：
+
+- active PLLU 调度
+- 权重/偏置打包
+- 参数表
+- tiling
+- 后续数据搬运
+
+否则你会看到一串看似独立的表象：
+
+- `kv_store` size 不对
+- `head_offset` 没法只用一个全局 slot 表达
+- `q_temp` size 和 `qk k=64` 对不上
+
+但这些其实都只是同一个更上游分布假设错位的不同症状。
+
+## symbolic gemm 只把 K 维变成动态循环，并不等于它已经支持“完整输出维度”
+
+这轮 attention 调试里，一个很容易掉进去的误区是：
+
+- `qk` 跑起来了
+- `K/V cache` 也对了
+- 就下意识以为 `score @ V` 的 dynamic gemm 也该是对的
+
+但这次单步 probe 说明并不是这样。当前 symbolic gemm 路径里：
+
+- `tile_analysis`/`tile_expansion` 还能给你一个 `m_size`
+- 但 `_lower_dynamic_gemm()` 实际只围绕动态 `k`/`m` 上界生成 DMA+MAC 循环
+- 并不会真正消费“我要产出完整 `64` 维 head 输出”这件事
+
+结果就是程序表面上“跑通”了：
+
+- `Q` 对
+- `K/V cache` 对
+
+但真正的 head 输出只有前面一小段非零，后面全是零。
+
+经验：对任何把静态 gemm 改成 symbolic gemm 的路径，验证不能只停在：
+
+- 指令有没有生成
+- DMA 有没有走对
+- cache 有没有写对
+
+还必须显式检查：
+
+- **输出向量是不是完整维度**
+- 而不是只算出了一个 local shard / 单个 MAC tile
+
+## `reduce -> lut_exec / vec` 之间如果流的是标量，必须先把标量 materialize 回 L1
+
+这轮把 `score@V` 修通之后，attention concat 仍不对，继续探才发现 softmax lowering 里还有一个很隐蔽但本质性的语义错位：
+
+- `REDUCE_OP` 的结果在寄存器里
+- `LUT_EXEC` / `VEC_OP` 读的是 L1 向量
+
+如果把 `R6=sum/max` 直接拿去喂：
+
+- `LUT_EXEC`
+- `VEC SUB`
+- `VEC MUL`
+
+那其实是在把“寄存器数值”误当作 “L1 地址” 或 “向量地址” 使用。
+
+这次 softmax 的正确修法是：
+
+- `reduce_max` 后先把 max 标量写回 scratch，并显式铺成 8-lane vector
+- `x - max` 再做 `exp`
+- `reduce_sum` 后把 sum 标量写回 scratch lane0
+- reciprocal 只对 lane0 做 LUT
+- 最后用 `VEC SCALE` 做标量广播归一化
+
+经验：只要看到链路形如
+
+- `reduce -> lut_exec`
+- `reduce -> vec`
+
+就必须先问一句：
+
+- **这个标量到底已经落回 L1 了吗？**
+
+如果没有，后面即使“指令数对了”“LUT 也调用了”，数值也很可能只是碰巧没有立刻炸掉。
+
+## runtime 常量不要放在易失寄存器里
+
+像 per-PLLU output base 这类“整个程序期间都要反复取用”的 runtime 常量，不应长期寄存在 `R13-R15` 这类会被硬件 loop 自动占用的寄存器里。更稳妥的做法是写入参数表或 DMA base，并在需要时显式重装。判断标准：只要一个值需要跨多个 loop/phase 存活，就默认它不该依赖通用寄存器初值。
+
+## 归约范围变大时，LUT 预缩放必须按聚合倍数回调
+
+把 RMSNorm 从 local `sum(x²)` 改成 global `sum(x²)` 时，不能直接沿用原来的 LUT 预缩放常数；否则输入会放大 `num_pllus` 倍，直接顶到 LUT 上界，数值看起来“方向对了但整体被统一放大”。稳妥公式是：如果原 local 方案用 `scale=S`，改成跨 `N` 个 shard 的 global sum 后，应先用 `scale=S/N`，再保持 `post_lut_factor = sqrt(scale * hidden_dim)`。这样能在不改 LUT 表范围的前提下，保持输入量级与原 local 路径一致。
+
+## 字符串排序 vs 数字排序：多层模型的经典陷阱
+
+对包含数字编号的 state_dict key 做 `sorted()` 时，字符串排序会把 `layer.10` 排到 `layer.2` 前面（因为 `"1" < "2"`）。导出和读取两端如果用了不同排序假设（导出用字符串排序，读取用数字下标），就会层权重错位。检查方法：对超过 10 层的模型，验证 `weights.bin` 中第 2 层的 gamma 是否与 HF 参考一致。修复：在排序前先把 key 解析成 `(int(layer_num), param_name)` 元组再排序。
+
+## 逐层 cos 对比是定位深层 bug 的高效手段
+
+当错误从某一层开始出现时，可用逐层 hidden state cos 对比 HF 参考快速定位断点。但要注意：对 attention 模型需要正确实现层间 PC 重置和 DMA base 更新。常见陷阱是第一次 `tile.run()` 跑完整个程序就 HALT，后续调用直接返回。

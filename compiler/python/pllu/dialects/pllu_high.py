@@ -79,9 +79,11 @@ class GemmOp:
     OPERATION_NAME = "pllu_high.gemm"
 
     @staticmethod
-    def build(m, k, n, precision, m_symbolic=0, k_symbolic=0, dma_direction=0, dma_base_sel=0):
+    def build(m, k, n, precision, m_symbolic=0, k_symbolic=0,
+              dma_direction=0, dma_base_sel=0, activation_source=0):
         """构造 gemm op，precision: 0=W4A4, 1=W4A8, 2=FP16
         dma_direction/dma_base_sel: 动态循环内 DMA 方向与基地址选择（0=不使用）
+        activation_source: 0=R9 activation buffer, 1=R5 current output
         """
         return Operation.create(
             GemmOp.OPERATION_NAME,
@@ -94,6 +96,7 @@ class GemmOp:
                 "k_symbolic": _i32_attr(k_symbolic),
                 "dma_direction": _i32_attr(dma_direction),
                 "dma_base_sel": _i32_attr(dma_base_sel),
+                "activation_source": _i32_attr(activation_source),
             },
         )
 
@@ -134,6 +137,11 @@ class GemmOp:
     def dma_base_sel(op) -> int:
         """动态循环内 DMA 基地址寄存器选择（0=不使用）"""
         return _get_i32(op, "dma_base_sel")
+
+    @staticmethod
+    def activation_source(op) -> int:
+        """激活来源：0=R9 activation buffer, 1=R5 current output"""
+        return _get_i32(op, "activation_source")
 
 
 class AttentionOp:
@@ -379,7 +387,7 @@ class ActivationOp:
 
 
 # ============================================================
-# 逐元素类（2个）
+# 逐元素类（3个）
 # ============================================================
 
 class ElementwiseOp:
@@ -401,6 +409,37 @@ class ElementwiseOp:
     @staticmethod
     def op_name(op) -> str:
         return _get_str(op, "op")
+
+
+class BiasAddOp:
+    """显式 bias 广播加法。
+
+    bias_dim 为全局 bias 长度，lowering 根据 num_pllus 切成 per-PLLU local slice，
+    并通过参数表中的 bias offset 发起 DRAM→L1 DMA。
+    """
+    OPERATION_NAME = "pllu_high.bias_add"
+
+    @staticmethod
+    def build(bias_dim, num_pllus):
+        return Operation.create(
+            BiasAddOp.OPERATION_NAME,
+            attributes={
+                "bias_dim": _i32_attr(bias_dim),
+                "num_pllus": _i32_attr(num_pllus),
+            },
+        )
+
+    @staticmethod
+    def isa(op):
+        return str(op.name) == BiasAddOp.OPERATION_NAME
+
+    @staticmethod
+    def bias_dim(op) -> int:
+        return _get_i32(op, "bias_dim")
+
+    @staticmethod
+    def num_pllus(op) -> int:
+        return _get_i32(op, "num_pllus")
 
 
 class RopeOp:
@@ -738,7 +777,8 @@ class TiledGemmOp:
     OPERATION_NAME = "pllu_high.tiled_gemm"
 
     @staticmethod
-    def build(m_offset, k_offset, m_size, k_size, precision, is_first_k, is_last_k, proj_idx=0):
+    def build(m_offset, k_offset, m_size, k_size, precision,
+              is_first_k, is_last_k, proj_idx=0, activation_source=0):
         return Operation.create(
             TiledGemmOp.OPERATION_NAME,
             attributes={
@@ -750,6 +790,7 @@ class TiledGemmOp:
                 "is_first_k": _i32_attr(is_first_k),
                 "is_last_k": _i32_attr(is_last_k),
                 "proj_idx": _i32_attr(proj_idx),
+                "activation_source": _i32_attr(activation_source),
             },
         )
 
@@ -788,6 +829,10 @@ class TiledGemmOp:
     @staticmethod
     def proj_idx(op) -> int:
         return _get_i32(op, "proj_idx")
+
+    @staticmethod
+    def activation_source(op) -> int:
+        return _get_i32(op, "activation_source")
 
 
 class StoreTileResultOp:
@@ -955,9 +1000,10 @@ class InputLoadOp:
     OPERATION_NAME = "pllu_high.input_load"
 
     @staticmethod
-    def build(l2_offset, size, kv_read=0):
+    def build(l2_offset, size, kv_read=0, base_sel=3):
         """构造 input_load op
         kv_read: 0=普通输入加载, 1=K-cache read, 2=V-cache read
+        base_sel: kv_read=0 时使用的 DMA 基址；默认 3=L2_DIRECT
         """
         return Operation.create(
             InputLoadOp.OPERATION_NAME,
@@ -965,6 +1011,7 @@ class InputLoadOp:
                 "l2_offset": _i32_attr(l2_offset),
                 "size": _i32_attr(size),
                 "kv_read": _i32_attr(kv_read),
+                "base_sel": _i32_attr(base_sel),
             },
         )
 
@@ -985,6 +1032,11 @@ class InputLoadOp:
         """KV cache read 类型：0=普通输入加载, 1=K-cache read, 2=V-cache read"""
         return _get_i32(op, "kv_read")
 
+    @staticmethod
+    def base_sel(op) -> int:
+        """普通输入加载时使用的 DMA 基地址选择。"""
+        return _get_i32(op, "base_sel", 3)
+
 
 # ============================================================
 # 全局映射表
@@ -1004,6 +1056,7 @@ ALL_OPS = {cls.OPERATION_NAME: cls for cls in [
     ActivationOp,
     # 逐元素
     ElementwiseOp,
+    BiasAddOp,
     RopeOp,
     # 归约
     ReduceHighOp,

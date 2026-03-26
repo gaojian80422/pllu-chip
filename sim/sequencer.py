@@ -1,7 +1,7 @@
 """PLLU-T1 Sequencer仿真: PC, 寄存器文件, 指令执行, 硬件循环
 
 hardware_spec.md §4.2:
-- 256条×32-bit指令RAM, 2级流水线(Fetch|Decode+Execute)
+- 默认 256条×32-bit指令RAM, 2级流水线(Fetch|Decode+Execute)
 - 16×16-bit寄存器文件, R0=零寄存器, R13-R15=循环计数器
 - 3级硬件循环嵌套
 
@@ -67,7 +67,14 @@ class Sequencer:
         self.error_illegal_inst = False
 
     def load_program(self, words: list[int], base: int = 0):
-        """加载微程序到IRAM"""
+        """加载微程序到IRAM。
+
+        功能仿真允许按需扩容 IRAM，以支持超过默认 256 条的长程序。
+        """
+        required_size = base + len(words)
+        if required_size > self.IRAM_SIZE:
+            self.iram.extend([0] * (required_size - self.IRAM_SIZE))
+            self.IRAM_SIZE = required_size
         for i, w in enumerate(words):
             self.iram[base + i] = w
 

@@ -134,10 +134,11 @@ class TestQwen05BE2E:
 
         class QwenLayerWrapper(torch.nn.Module):
             """简化包装：只接受 hidden_states，内部计算 position_embeddings。"""
-            def __init__(self, decoder_layer, rotary):
+            def __init__(self, decoder_layer, rotary, config):
                 super().__init__()
                 self.decoder_layer = decoder_layer
                 self.rotary = rotary
+                self.config = config
 
             def forward(self, hidden_states):
                 position_ids = torch.zeros(
@@ -149,7 +150,7 @@ class TestQwen05BE2E:
                     hidden_states, position_embeddings=cos_sin,
                 )
 
-        wrapper = QwenLayerWrapper(layer, rotary_emb).eval()
+        wrapper = QwenLayerWrapper(layer, rotary_emb, model.config).eval()
         x = torch.randn(1, 1, hidden_size, dtype=torch.float16)
 
         # 验证 wrapper forward 正常工作
@@ -199,10 +200,11 @@ class TestQwen05BE2E:
         hidden_size = model.config.hidden_size
 
         class QwenLayerWrapper(torch.nn.Module):
-            def __init__(self, decoder_layer, rotary):
+            def __init__(self, decoder_layer, rotary, config):
                 super().__init__()
                 self.decoder_layer = decoder_layer
                 self.rotary = rotary
+                self.config = config
 
             def forward(self, hidden_states):
                 position_ids = torch.zeros(
@@ -214,7 +216,7 @@ class TestQwen05BE2E:
                     hidden_states, position_embeddings=cos_sin,
                 )
 
-        wrapper = QwenLayerWrapper(layer, rotary_emb).eval()
+        wrapper = QwenLayerWrapper(layer, rotary_emb, model.config).eval()
         x = torch.randn(1, 1, hidden_size, dtype=torch.float16)
 
         decomp = _get_transformer_decompositions()
@@ -266,10 +268,11 @@ class TestQwen05BE2E:
         hidden_size = model.config.hidden_size
 
         class QwenLayerWrapper(torch.nn.Module):
-            def __init__(self, decoder_layer, rotary):
+            def __init__(self, decoder_layer, rotary, config):
                 super().__init__()
                 self.decoder_layer = decoder_layer
                 self.rotary = rotary
+                self.config = config
 
             def forward(self, hidden_states):
                 position_ids = torch.zeros(
@@ -281,7 +284,7 @@ class TestQwen05BE2E:
                     hidden_states, position_embeddings=cos_sin,
                 )
 
-        wrapper = QwenLayerWrapper(layer, rotary_emb).eval()
+        wrapper = QwenLayerWrapper(layer, rotary_emb, model.config).eval()
         x = torch.randn(1, 1, hidden_size, dtype=torch.float16)
 
         decomp = _get_transformer_decompositions()

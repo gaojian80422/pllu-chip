@@ -154,6 +154,11 @@ class ParamTableLayout:
     KV_K_HEAD_OFFSET = 0xC4     # K-cache per-PLLU head 偏移 (×16B 单位), 2B
     KV_V_HEAD_OFFSET = 0xC6     # V-cache per-PLLU head 偏移 (×16B 单位), 2B
     KV_WRITE_SIZE = 0xC8        # 单 token KV 写入 DMA 长度 (units), 2B
+    OUTPUT_BASE_UNITS = 0xCA    # per-PLLU L2 输出基址 (×16B 单位), 2B
+    BIAS_OFFSET_BASE = 0xD0     # bias DRAM offset, 8B (最多 4 slots × 2B)
+    # slot 0: q_proj bias offset (×16B 单位)
+    # slot 1: k_proj bias offset (×16B 单位)
+    # slot 2: v_proj bias offset (×16B 单位)
     TOTAL_SIZE = 256
 
     @staticmethod

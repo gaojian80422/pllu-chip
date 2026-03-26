@@ -23,6 +23,7 @@ class BarrierUnit:
         self._active = False
         self.error_barrier_timeout = False
         self._stall_counts: dict[int, int] = {}
+        self.last_imm: int | None = None
 
     def set_barrier_mask(self, mask: int):
         self.barrier_mask = mask
@@ -33,6 +34,7 @@ class BarrierUnit:
         if not self._active:
             self._active = True
             self.cycle_count = 0
+            self.last_imm = imm
 
         participants = self._get_participants()
         if participants.issubset(self.arrived):
@@ -82,3 +84,4 @@ class BarrierUnit:
         self._active = False
         self.error_barrier_timeout = False
         self._stall_counts.clear()
+        self.last_imm = None

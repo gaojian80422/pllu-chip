@@ -98,6 +98,12 @@ def test_model_config_passed_to_linalg_to_pllu_high():
             return self.linear(x)
 
     model = TinyModel()
+    model.config = type("Cfg", (), {
+        "num_attention_heads": 4,
+        "num_key_value_heads": 2,
+        "hidden_size": 64,
+        "max_position_embeddings": 128,
+    })()
     x = torch.randn(1, 64)
     importer = TorchMlirImporter(model, x)
 
@@ -110,3 +116,4 @@ def test_model_config_passed_to_linalg_to_pllu_high():
         assert mock_l2p.called
         _, kwargs = mock_l2p.call_args
         assert "model_config" in kwargs
+        assert kwargs["model_config"]["num_pllus"] == 8

@@ -161,12 +161,14 @@ class TorchMlirImporter:
         if num_heads == 0:
             return None
         hidden_size = getattr(config, "hidden_size", 0)
+        num_pllus = 8 if hidden_size <= 128 else 64
         return {
             "num_heads": num_heads,
             "num_kv_heads": getattr(config, "num_key_value_heads", num_heads),
             "head_dim": hidden_size // max(num_heads, 1),
             "max_seq_len": getattr(config, "max_position_embeddings", 2048),
             "hidden_dim": hidden_size,
+            "num_pllus": num_pllus,
         }
 
     def _extract_config(self) -> CompilerHeader:

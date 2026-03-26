@@ -57,6 +57,7 @@ def _run_high_pipeline(
     use_new_lowering: bool = False,
     num_pllus: int = 0,
     skip_scheduling: bool = False,
+    verify_target: str = "asic",
 ) -> CompilerModel:
     """PlluHigh Module → pass 管线 → .pllu（共享内部逻辑）
 
@@ -92,7 +93,7 @@ def _run_high_pipeline(
     _reg_report = allocate_registers_module(module)
 
     # 验证（只读分析）
-    verify_result = verify_module(module)
+    verify_result = verify_module(module, target=verify_target)
     for issue in verify_result.issues:
         if issue.level == "error":
             import sys
@@ -116,6 +117,7 @@ def compile_high_ir_to_pllu(
     quant_type: int = 2,
     prefill_decode_mode: str = "decode",
     use_new_lowering: bool = False,
+    verify_target: str = "asic",
 ) -> CompilerModel:
     """PlluHigh IR 文本 → 融合 → 特化 → lower → encode → .pllu
 
@@ -134,7 +136,8 @@ def compile_high_ir_to_pllu(
     ctx = _make_ctx()
     high_module = simple_high_ir_to_module(ctx, high_ir)
     return _run_high_pipeline(high_module, output_path, model_name,
-                               quant_type, prefill_decode_mode, use_new_lowering)
+                               quant_type, prefill_decode_mode, use_new_lowering,
+                               verify_target=verify_target)
 
 
 def compile_high_module_to_pllu(
@@ -146,6 +149,7 @@ def compile_high_module_to_pllu(
     use_new_lowering: bool = False,
     num_pllus: int = 0,
     skip_scheduling: bool = False,
+    verify_target: str = "asic",
 ) -> CompilerModel:
     """PlluHigh MLIR Module → 融合 → 特化 → lower → encode → .pllu
 
@@ -166,7 +170,7 @@ def compile_high_module_to_pllu(
     """
     return _run_high_pipeline(high_module, output_path, model_name,
                                quant_type, prefill_decode_mode, use_new_lowering,
-                               num_pllus, skip_scheduling)
+                               num_pllus, skip_scheduling, verify_target)
 
 
 def compile_low_ir_to_pllu(

@@ -17,7 +17,7 @@ K 结构 DMA 策略:
   单块 (is_first_k=1 且 is_last_k=1, K_tiles=1):
     前插 DmaLoadWeightOp + DmaWaitHighOp（同 prologue）
 """
-from mlir.ir import Module, InsertionPoint, IntegerAttr, Location
+from mlir.ir import Module, InsertionPoint, IntegerAttr, IntegerType, Location
 
 from pllu.dialects.pllu_high import (
     TiledGemmOp, TileLoopOp, TileLoopEndOp, SwapBufferHighOp,
@@ -33,6 +33,10 @@ def _get_l1_attr(op, name: str) -> int:
     if key in op.attributes:
         return IntegerAttr(op.attributes[key]).value
     return 0
+
+
+def _i32_attr(val: int):
+    return IntegerAttr.get(IntegerType.get_signless(32), int(val))
 
 
 def _walk_ops(module: Module):
@@ -69,6 +73,7 @@ def dma_insertion_pass(module: Module, layout: L1Layout | None = None) -> Module
     # 遍历插入 DMA ops（在 module context 内构造新 op）
     with module.context, Location.unknown():
         in_k_loop = False
+        just_exited_k_loop = False
 
         for i, op in enumerate(ops):
             # 跟踪 K 循环状态
@@ -77,9 +82,15 @@ def dma_insertion_pass(module: Module, layout: L1Layout | None = None) -> Module
                 continue
             if TileLoopEndOp.isa(op) and TileLoopEndOp.dim(op) == "k":
                 in_k_loop = False
+                just_exited_k_loop = True
                 continue
 
             if not TiledGemmOp.isa(op):
+                continue
+
+            symbolic_reg = IntegerAttr(op.attributes["symbolic_reg"]).value if "symbolic_reg" in op.attributes else 0
+            # dynamic gemm 由 op_lowering 自己生成 DMA 循环；这里不要再包 generic 输入/权重 DMA
+            if symbolic_reg > 0:
                 continue
 
             is_first_k = TiledGemmOp.is_first_k(op)
@@ -93,50 +104,28 @@ def dma_insertion_pass(module: Module, layout: L1Layout | None = None) -> Module
 
             # 输入加载大小: k_size * 2 bytes (FP16 激活)
             input_load_size = k_size * 2
+            input_offset_units = TiledGemmOp.k_offset(op) // 8
 
             if in_k_loop:
-                # loop body: 前插 input_load + prefetch，后插 wait + swap
+                # loop body: 前插 input_load + prefetch + wait + swap
+                # 这样 body gemm 计算的是“刚刚预取并换入”的下一块，
+                # 不会重复计算当前块，也不会漏掉倒数第二块。
                 ip_before = InsertionPoint(op)
                 with ip_before:
-                    InputLoadOp.build(l2_offset=0, size=input_load_size)
+                    load = InputLoadOp.build(l2_offset=0, size=input_load_size)
+                    load.attributes["use_k_offset_reg"] = _i32_attr(1)
+                    load.attributes["advance_k_offset"] = _i32_attr(1)
                     DmaPrefetchHighOp.build(
                         src_offset=src_offset, dst_addr=weight_addr,
                         size=size, base_sel=base_sel,
                     )
-
-                # 找 next_op 以便插入在 gemm 之后
-                # 找 ops 列表中 op 之后的第一个非 TileLoopOp/TileLoopEndOp op
-                next_real_op = None
-                for j in range(i + 1, len(ops)):
-                    candidate = ops[j]
-                    # 跳过循环标记，找到真正的下一个 op
-                    next_real_op = candidate
-                    break
-
-                if next_real_op is not None:
-                    ip_after = InsertionPoint(next_real_op)
-                    with ip_after:
-                        DmaWaitHighOp.build()
-                        SwapBufferHighOp.build()
-                else:
-                    # gemm 是最后一个 op，插到 module body 末尾之前
-                    # 使用 block 中实际的下一个兄弟 op
-                    op_result = op
-                    block = op_result.parent
-                    # 找到 block 中 op 之后的操作（包括 TileLoopEndOp）
-                    block_ops = list(block.operations)
-                    op_pos = block_ops.index(op_result)
-                    if op_pos + 1 < len(block_ops):
-                        ip_after = InsertionPoint(block_ops[op_pos + 1])
-                    else:
-                        ip_after = InsertionPoint.at_block_terminator(block)
-                    with ip_after:
-                        DmaWaitHighOp.build()
-                        SwapBufferHighOp.build()
+                    DmaWaitHighOp.build()
+                    SwapBufferHighOp.build()
 
             elif is_first_k == 1:
                 # prologue（含单块 K_tiles=1 时 is_last_k 也为 1）:
-                # 前插 input_load + dma_load + dma_wait
+                # 前插 input_load + dma_load + dma_wait + swap
+                # DMA 写入 DMA 侧 L1, SWAP 后计算侧才能读取权重和激活
                 ip_before = InsertionPoint(op)
                 with ip_before:
                     InputLoadOp.build(l2_offset=0, size=input_load_size)
@@ -145,18 +134,25 @@ def dma_insertion_pass(module: Module, layout: L1Layout | None = None) -> Module
                         size=size, base_sel=base_sel,
                     )
                     DmaWaitHighOp.build()
+                    SwapBufferHighOp.build()
 
             elif is_last_k == 1:
                 # epilogue (K_tiles>=2, 非 loop body):
                 # 前插 input_load + dma_prefetch + dma_wait + swap
                 ip_before = InsertionPoint(op)
                 with ip_before:
-                    InputLoadOp.build(l2_offset=0, size=input_load_size)
+                    if just_exited_k_loop:
+                        load = InputLoadOp.build(l2_offset=0, size=input_load_size)
+                        load.attributes["use_k_offset_reg"] = _i32_attr(1)
+                    else:
+                        InputLoadOp.build(l2_offset=input_offset_units, size=input_load_size)
                     DmaPrefetchHighOp.build(
                         src_offset=src_offset, dst_addr=weight_addr,
                         size=size, base_sel=base_sel,
                     )
                     DmaWaitHighOp.build()
                     SwapBufferHighOp.build()
+
+            just_exited_k_loop = False
 
     return module

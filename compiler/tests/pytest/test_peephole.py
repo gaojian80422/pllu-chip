@@ -90,6 +90,17 @@ class TestRule1DuplicateLoadImm:
         # 所以 load_imm 5, 42 不应变成 move 5, 3
         assert "pllu_low.move 5, 3" not in out
 
+    def test_duplicate_load_imm_same_dst_reassigned(self):
+        """同一寄存器改装新常量后，旧常量映射必须失效。"""
+        ir = _make_func(
+            "    pllu_low.load_imm 12, 2320\n"
+            "    pllu_low.load_imm 12, 1\n"
+            "    pllu_low.load_imm 12, 2320"
+        )
+        out = peephole_optimize(ir)
+        assert "pllu_low.move 12, 12" not in out
+        assert _count_op(out, "load_imm") == 3
+
     def test_duplicate_load_imm_zero(self):
         """立即数为 0 也可以优化（R0 是零寄存器，但 load_imm 可以往其他寄存器写 0）"""
         ir = _make_func(
@@ -99,6 +110,18 @@ class TestRule1DuplicateLoadImm:
         out = peephole_optimize(ir)
         assert _count_op(out, "load_imm") == 1
         assert "pllu_low.move 5, 3" in out
+
+    def test_duplicate_load_imm_not_cross_loop_boundary(self):
+        """跨 loop_start 不应把先前常量寄存器当成循环内恒值。"""
+        ir = _make_func(
+            "    pllu_low.load_imm 11, 0\n"
+            "    pllu_low.loop_start 2\n"
+            "    pllu_low.load_imm 12, 0\n"
+            "    pllu_low.loop_end"
+        )
+        out = peephole_optimize(ir)
+        assert "pllu_low.move 12, 11" not in out
+        assert "pllu_low.load_imm 12, 0" in out
 
 
 # ============================================================

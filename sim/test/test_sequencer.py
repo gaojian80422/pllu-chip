@@ -501,6 +501,16 @@ def test_branch_wraps_at_iram_size():
     assert seq.halted, "Should have executed HALT at address 2"
 
 
+def test_load_program_expands_iram_for_long_program():
+    """功能仿真加载长程序时应自动扩容 IRAM。"""
+    seq = Sequencer()
+    long_prog = [encode(Instruction(Opcode.NOP))] * 284 + [encode(Instruction(Opcode.HALT))]
+    seq.load_program(long_prog)
+    assert seq.IRAM_SIZE == len(long_prog)
+    seq.run(max_cycles=len(long_prog) + 4)
+    assert seq.halted
+
+
 # === F2: L1 SRAM 边界保护 ===
 
 def test_l1_read_block_oob_clamps():

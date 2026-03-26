@@ -4,7 +4,7 @@
 和 TileLoopOp/TileLoopEndOp 标记（对应 K 硬件循环结构）。
 """
 import pytest
-from mlir.ir import Context, Location, InsertionPoint, Module, IntegerAttr, IntegerType
+from mlir.ir import Context, Location, InsertionPoint, Module, IntegerAttr, IntegerType, StringAttr
 from pllu import register_pllu_dialects
 from pllu.dialects.pllu_high import (
     TiledGemmOp, TileLoopOp, TileLoopEndOp,
@@ -57,8 +57,8 @@ class TestSingleTile:
         gemm_idx = names.index(TiledGemmOp.OPERATION_NAME)
         assert load_idx < wait_idx < gemm_idx
 
-    def test_k1_no_prefetch_no_swap(self):
-        """单块: 不生成 dma_prefetch 和 swap_buffer"""
+    def test_k1_no_prefetch_has_swap(self):
+        """单块: 不生成 dma_prefetch，但有 swap_buffer (DMA侧→计算侧)"""
         from pllu_compiler.passes.dma_insertion import dma_insertion_pass
         from pllu_compiler.core.l1_layout import L1Layout
         layout = L1Layout()
@@ -70,7 +70,8 @@ class TestSingleTile:
         result = dma_insertion_pass(mod, layout)
         names = _names(result)
         assert DmaPrefetchHighOp.OPERATION_NAME not in names
-        assert SwapBufferHighOp.OPERATION_NAME not in names
+        # prologue DMA 后需要 swap_buffer 使计算侧能读取 DMA 加载的数据
+        assert SwapBufferHighOp.OPERATION_NAME in names
 
     def test_k1_default_layout(self):
         """不传 layout 参数时使用默认 L1Layout"""
@@ -419,3 +420,27 @@ class TestInputLoadInsertion:
         names = _names(result)
         # 3 tiles → 3 InputLoadOps
         assert names.count(InputLoadOp.OPERATION_NAME) == 3
+
+    def test_symbolic_gemm_skips_generic_dma_wrapper(self):
+        """symbolic gemm 由 lowering 自己发 DMA，dma_insertion 不应再包 generic DMA。"""
+        from pllu_compiler.passes.dma_insertion import dma_insertion_pass
+        from pllu_compiler.core.l1_layout import L1Layout
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                InputLoadOp.build(l2_offset=0, size=1024, kv_read=1)
+                gemm = TiledGemmOp.build(
+                    m_offset=0, k_offset=0, m_size=8, k_size=64,
+                    precision=2, is_first_k=1, is_last_k=1, proj_idx=3,
+                )
+                gemm.attributes["symbolic_reg"] = _i32_attr(2)
+                gemm.attributes["symbolic_dim"] = StringAttr.get("m")
+                gemm.attributes["dma_direction"] = _i32_attr(2)
+                gemm.attributes["dma_base_sel"] = _i32_attr(1)
+        result = dma_insertion_pass(mod, L1Layout())
+        names = _names(result)
+        assert names.count(InputLoadOp.OPERATION_NAME) == 1
+        assert DmaLoadWeightOp.OPERATION_NAME not in names
+        assert DmaPrefetchHighOp.OPERATION_NAME not in names
+        assert DmaWaitHighOp.OPERATION_NAME not in names
+        assert SwapBufferHighOp.OPERATION_NAME not in names

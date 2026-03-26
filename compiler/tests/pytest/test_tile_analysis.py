@@ -55,6 +55,32 @@ class TestGemmTiling:
         # ceil(4096/1016) = 5
         assert op.attributes["tile.k_tiles"].value == 5
 
+    def test_num_pllus_small_n_clamped_to_one(self):
+        """num_pllus > n 时，per-PLLU M 维不能塌成 0。"""
+        from pllu_compiler.passes.tile_analysis import tile_analysis_pass
+        m = _build_module_with_ops(
+            lambda: GemmOp.build(m=32768, k=64, n=1, precision=2, m_symbolic=2)
+        )
+        result = tile_analysis_pass(m, num_pllus=64)
+        op = list(result.body.operations)[0]
+        assert op.attributes["tile.m_tiles"].value == 1
+        assert op.attributes["tile.m_remainder"].value == 1
+
+    def test_attention_value_head_local_marks_full_output(self):
+        """head-local `score@V` 应显式保留完整 output_elems。"""
+        from pllu_compiler.passes.tile_analysis import tile_analysis_pass
+        m = _build_module_with_ops(
+            lambda: GemmOp.build(
+                m=1, k=512, n=64, precision=2,
+                k_symbolic=2, dma_direction=2, dma_base_sel=1,
+                activation_source=1,
+            )
+        )
+        result = tile_analysis_pass(m, num_pllus=64)
+        op = list(result.body.operations)[0]
+        assert op.attributes["tile.attn_value_head_local"].value == 1
+        assert op.attributes["tile.output_elems"].value == 64
+
 
 class TestNonGemmPassthrough:
     """非 gemm ops 不附加 tile attributes"""

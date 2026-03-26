@@ -6,7 +6,7 @@
 from mlir.ir import Module, IntegerAttr, IntegerType
 
 from pllu.dialects.pllu_high import (
-    TiledGemmOp, ElementwiseOp, ActivationOp, SoftmaxOp,
+    TiledGemmOp, ElementwiseOp, BiasAddOp, ActivationOp, SoftmaxOp,
     RmsNormOp, LayerNormOp, ReduceHighOp, StoreTileResultOp,
 )
 from pllu_compiler.core.l1_layout import L1Layout
@@ -38,7 +38,7 @@ def l1_allocation_pass(module: Module, layout: L1Layout | None = None) -> Module
                 op.attributes["l1.activation_addr"] = _i32_attr(layout.activation_start)
                 op.attributes["l1.output_addr"] = _i32_attr(layout.output_start)
 
-            elif ElementwiseOp.isa(op):
+            elif ElementwiseOp.isa(op) or BiasAddOp.isa(op):
                 op.attributes["l1.input_addr"] = _i32_attr(layout.output_start)
                 op.attributes["l1.output_addr"] = _i32_attr(layout.output_start)
 

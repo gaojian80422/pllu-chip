@@ -11,10 +11,10 @@ import pytest
 from mlir.ir import Context, Location, InsertionPoint, Module
 from pllu import register_pllu_dialects
 from pllu.dialects.pllu_high import (
-    GemmOp, ElementwiseOp, BarrierHighOp,
+    GemmOp, ElementwiseOp, BarrierHighOp, RmsNormOp,
 )
 from pllu.dialects.pllu_low import (
-    MacStartOp, DmaReqOp, MacConfigOp, LoadImmOp,
+    MacStartOp, DmaReqOp, MacConfigOp, LoadImmOp, BarrierOp,
 )
 
 
@@ -222,6 +222,30 @@ class TestMixedOps:
         assert not _has_high_ops(result)
         names = _all_op_names(result)
         assert VecOpOp.OPERATION_NAME in names
+
+    def test_rms_norm_inserts_refresh_barrier(self):
+        """RmsNorm 后应自动插入 refresh barrier marker。"""
+        from pllu_compiler.passes.lowering_pipeline import run_lowering_pipeline
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                RmsNormOp.build(hidden_dim=896, eps=1e-5, num_pllus=64)
+                GemmOp.build(m=1, k=896, n=896, precision=2)
+        result = run_lowering_pipeline(mod)
+        names = _all_op_names(result)
+        assert BarrierOp.OPERATION_NAME in names
+
+    def test_gemm_boundary_inserts_refresh_barrier(self):
+        """gemm 输出若紧接着作为更大 full-K 的输入，应插入 refresh barrier。"""
+        from pllu_compiler.passes.lowering_pipeline import run_lowering_pipeline
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                GemmOp.build(m=1, k=1, n=64, precision=2)
+                GemmOp.build(m=1, k=896, n=896, precision=2)
+        result = run_lowering_pipeline(mod)
+        names = _all_op_names(result)
+        assert BarrierOp.OPERATION_NAME in names
 
 
 # ============================================================

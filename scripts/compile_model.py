@@ -138,7 +138,8 @@ class TinyModel(torch.nn.Module):
 # ============================================================
 
 def _compile_single_layer(layer: torch.nn.Module, hidden_dim: int,
-                          use_new_lowering: bool = False) -> list[int]:
+                          use_new_lowering: bool = False,
+                          verify_target: str = "sim") -> list[int]:
     """编译单层: torch-mlir → PlluHigh → PlluLow → ISA 指令列表。
 
     参数:
@@ -158,6 +159,7 @@ def _compile_single_layer(layer: torch.nn.Module, hidden_dim: int,
         out_path = Path(tmp) / "layer.pllu"
         result = compile_high_module_to_pllu(
             high_module, out_path, use_new_lowering=use_new_lowering,
+            verify_target=verify_target,
         )
 
     return result.programs[0].instructions
@@ -182,20 +184,27 @@ def _export_weights_fp16(
     buf = bytearray()
     state = model.state_dict()
 
-    # 收集第 0 层的 gamma 偏移（所有层布局相同，仅记录第 0 层）
     gamma_offsets: list[int] = []
-    # layernorm gamma 权重的 key 后缀
     _GAMMA_SUFFIXES = ("layernorm.weight", "norm.weight")
 
-    for name in sorted(state.keys()):
-        if f"{layer_prefix}." in name:
+    import re
+    layer_pattern = re.compile(
+        rf'^(.*\.)?{re.escape(layer_prefix)}\.(\d+)\.(.+)$')
+
+    layer_keys: dict[int, list[str]] = {}
+    for name in state.keys():
+        m = layer_pattern.match(name)
+        if m:
+            layer_idx = int(m.group(2))
+            layer_keys.setdefault(layer_idx, []).append(name)
+
+    for layer_idx in sorted(layer_keys.keys()):
+        for name in sorted(layer_keys[layer_idx]):
             current_offset = len(buf)
             tensor = state[name].detach().cpu().to(torch.float16).numpy()
             buf.extend(tensor.tobytes())
 
-            # 检测是否为第 0 层的 gamma 权重
-            # 匹配模式: {layer_prefix}.0.xxx.layernorm.weight 或 .norm.weight
-            if f"{layer_prefix}.0." in name and name.endswith(_GAMMA_SUFFIXES):
+            if layer_idx == 0 and name.endswith(_GAMMA_SUFFIXES):
                 gamma_offsets.append(current_offset)
 
     return bytes(buf), {"gamma_offsets": gamma_offsets}
@@ -213,8 +222,15 @@ def _export_lm_head(model: torch.nn.Module) -> np.ndarray:
     return lm_head
 
 
+def _aligned_slice_bytes(length: int, elem_bytes: int = 2, align: int = 16) -> int:
+    """计算 1D 切片的 16B 对齐字节数。"""
+    raw = length * elem_bytes
+    return ((raw + align - 1) // align) * align
+
+
 def _build_metadata(header: CompilerHeader, num_instructions: int,
-                    use_new_lowering: bool = False) -> dict:
+                    use_new_lowering: bool = False,
+                    verify_target: str = "asic") -> dict:
     """构造 metadata.json 字典。"""
     meta = {
         "model_name": header.model_name,
@@ -229,6 +245,7 @@ def _build_metadata(header: CompilerHeader, num_instructions: int,
         "rope_dim": header.rope_dim,
         "max_seq_len": header.max_seq_len,
         "num_instructions_per_layer": num_instructions,
+        "verify_target": verify_target,
     }
     if use_new_lowering:
         meta["lowering"] = "new"
@@ -239,6 +256,7 @@ def _generate_new_param_table(projections: list[tuple[int, int]],
                               precision: int = 2,
                               num_pllus: int = 8,
                               gamma_offsets: list[int] | None = None,
+                              bias_dims: list[int] | None = None,
                               model_config: dict | None = None) -> bytes:
     """为新 lowering pipeline 生成 ParamTableLayout 格式的参数表。
 
@@ -248,15 +266,19 @@ def _generate_new_param_table(projections: list[tuple[int, int]],
       - m_tile_stride[i]: M tile 间的 DRAM 步进 (×16B 单位)
 
     gamma 偏移存储:
-      - gamma_offset[0]: input_layernorm gamma DRAM 偏移 (×16B 单位)
-      - gamma_offset[1]: post_attention_layernorm gamma DRAM 偏移 (×16B 单位)
+      - gamma_offset[0]: input_layernorm gamma 在 per-PLLU packed layer 中的偏移
+      - gamma_offset[1]: post_attention_layernorm gamma 在 per-PLLU packed layer 中的偏移
+    bias 偏移存储:
+      - bias_offset[i]: q/k/v bias 在 per-PLLU packed layer 中的偏移
 
     Args:
         projections:    [(K, M), ...] 投影列表 (M 为全局输出维度)
         precision:      量化类型 (0=W4A4, 1=W4A8, 2=FP16)
         num_pllus:      PLLU 数量 (用于计算 M-tiling)
-        gamma_offsets:  gamma 权重的 DRAM 字节偏移列表，按 sorted key 顺序。
-                        None 或空列表表示无 gamma。
+        gamma_offsets:  gamma 权重列表（此处只使用数量，不使用原始 sorted
+                        weights.bin 偏移值）。None 或空列表表示无 gamma。
+        bias_dims:      bias 全局长度列表（按 q/k/v 顺序）。仅用于生成 per-PLLU
+                        packed layer 前缀偏移；None 或空列表表示无 bias。
         model_config:   模型配置字典 (可选)，包含 num_kv_heads, head_dim,
                         max_seq_len, num_layers。用于计算 KV cache 参数表条目。
                         None 或 num_kv_heads=0 时跳过 KV 参数。
@@ -271,9 +293,26 @@ def _generate_new_param_table(projections: list[tuple[int, int]],
     wbpk = _WEIGHT_BYTES_PER_K[precision]
     table = bytearray(ParamTableLayout.TOTAL_SIZE)
 
+    # gamma 切片放在 per-PLLU packed layer 开头，避免 offset 超出 16-bit 寄存器正范围。
+    hidden_dim = projections[0][0] if projections else 0
+    local_dim = hidden_dim // max(num_pllus, 1) if hidden_dim > 0 else 0
+    gamma_slice_bytes = _aligned_slice_bytes(local_dim) if local_dim > 0 else 0
+    gamma_count = min(len(gamma_offsets or []), 2)
+    gamma_total_bytes = gamma_count * gamma_slice_bytes
+    bias_slice_bytes: list[int] = []
+    for bias_dim in (bias_dims or [])[:4]:
+        if bias_dim <= 0:
+            continue
+        assert bias_dim % max(num_pllus, 1) == 0, (
+            f"bias_dim={bias_dim} 不能被 num_pllus={num_pllus} 整除"
+        )
+        local_bias = bias_dim // max(num_pllus, 1)
+        bias_slice_bytes.append(_aligned_slice_bytes(local_bias))
+    prefix_total_bytes = gamma_total_bytes + sum(bias_slice_bytes)
+
     # 计算每个投影的 DRAM 偏移 (累加, 含 M-tiling)
     dram_offsets = []
-    offset = 0
+    offset = prefix_total_bytes
     for k, m in projections:
         dram_offsets.append(offset)
         local_out = m // num_pllus
@@ -318,13 +357,21 @@ def _generate_new_param_table(projections: list[tuple[int, int]],
 
     # 写入 gamma DRAM 偏移 (×16B 单位)
     if gamma_offsets:
-        for i, goff in enumerate(gamma_offsets):
+        for i, _goff in enumerate(gamma_offsets):
             if i >= 2:
                 break  # 最多 2 个 gamma slot
-            val = goff // 16
+            val = (i * gamma_slice_bytes) // 16
             st.pack_into("<H", table,
                           ParamTableLayout.GAMMA_OFFSET_BASE + i * 2,
                           val & 0xFFFF)
+
+    bias_prefix = gamma_total_bytes
+    for i, slice_bytes in enumerate(bias_slice_bytes):
+        val = bias_prefix // 16
+        st.pack_into("<H", table,
+                      ParamTableLayout.BIAS_OFFSET_BASE + i * 2,
+                      val & 0xFFFF)
+        bias_prefix += slice_bytes
 
     # KV cache 参数 (attention 模型)
     if model_config and model_config.get("num_kv_heads", 0) > 0:
@@ -377,11 +424,26 @@ def _get_projections_for_model(model_name: str, hidden_dim: int,
         ]
 
 
+def _get_bias_dims_for_model(model_name: str, hidden_dim: int,
+                             num_kv_heads: int = 0,
+                             head_dim: int = 0) -> list[int]:
+    """返回需要单独 DMA 的 bias 全局长度列表（按 lowering 顺序）。"""
+    if model_name == "tiny":
+        return []
+    kv_dim = num_kv_heads * head_dim if num_kv_heads > 0 else hidden_dim
+    return [
+        hidden_dim,  # q_proj.bias
+        kv_dim,      # k_proj.bias
+        kv_dim,      # v_proj.bias
+    ]
+
+
 # ============================================================
 # Tiny 模型编译
 # ============================================================
 
-def compile_tiny(output_dir: Path, use_new_lowering: bool = False) -> None:
+def compile_tiny(output_dir: Path, use_new_lowering: bool = False,
+                 verify_target: str = "sim") -> None:
     """编译内置微型模型。"""
     lowering_tag = "新 lowering" if use_new_lowering else "旧 lowering"
     print(f"[compile] 构建 tiny 模型 (hidden=64, heads=4, kv_heads=2, "
@@ -395,6 +457,7 @@ def compile_tiny(output_dir: Path, use_new_lowering: bool = False) -> None:
     single_layer_insts = _compile_single_layer(
         model.get_single_layer(), model.hidden_dim,
         use_new_lowering=use_new_lowering,
+        verify_target=verify_target,
     )
     print(f"[compile] 单层产出 {len(single_layer_insts)} 条指令")
 
@@ -447,13 +510,15 @@ def compile_tiny(output_dir: Path, use_new_lowering: bool = False) -> None:
     if use_new_lowering:
         projections = _get_projections_for_model(
             "tiny", model.hidden_dim, model.ffn_dim)
+        bias_dims = _get_bias_dims_for_model("tiny", model.hidden_dim)
         num_pllus = 8 if model.hidden_dim <= 128 else 64
         layer_params = _generate_new_param_table(
             projections, precision=header.quant_type,
             num_pllus=num_pllus,
-            gamma_offsets=gamma_info["gamma_offsets"])
+            gamma_offsets=gamma_info["gamma_offsets"],
+            bias_dims=bias_dims)
         print(f"[compile] 新 lowering 参数表: {len(projections)} 个投影, "
-              f"{len(gamma_info['gamma_offsets'])} 个 gamma")
+              f"{len(gamma_info['gamma_offsets'])} 个 gamma, {len(bias_dims)} 个 bias")
     else:
         weight_size_per_layer = (
             len(weights_bin) // model.num_layers if model.num_layers > 0 else 0)
@@ -468,7 +533,8 @@ def compile_tiny(output_dir: Path, use_new_lowering: bool = False) -> None:
 
     # 9. 写出 metadata.json
     metadata = _build_metadata(
-        header, len(single_layer_insts), use_new_lowering=use_new_lowering)
+        header, len(single_layer_insts), use_new_lowering=use_new_lowering,
+        verify_target=verify_target)
     meta_path = output_dir / "metadata.json"
     meta_path.write_text(json.dumps(metadata, indent=2, ensure_ascii=False) + "\n")
     print(f"[compile] 写出 {meta_path}")
@@ -480,7 +546,8 @@ def compile_tiny(output_dir: Path, use_new_lowering: bool = False) -> None:
 # HuggingFace 模型编译
 # ============================================================
 
-def compile_hf(model_id: str, output_dir: Path) -> None:
+def compile_hf(model_id: str, output_dir: Path,
+               verify_target: str = "sim") -> None:
     """编译 HuggingFace 模型 (如 Qwen/Qwen2.5-0.5B)。"""
     from transformers import AutoModelForCausalLM
 
@@ -536,10 +603,11 @@ def compile_hf(model_id: str, output_dir: Path) -> None:
 
     class QwenLayerWrapper(torch.nn.Module):
         """简化包装: 只接受 hidden_states，内部计算 position_embeddings。"""
-        def __init__(self, decoder_layer, rotary):
+        def __init__(self, decoder_layer, rotary, config):
             super().__init__()
             self.decoder_layer = decoder_layer
             self.rotary = rotary
+            self.config = config
 
         def forward(self, hidden_states):
             position_ids = torch.zeros(
@@ -551,7 +619,7 @@ def compile_hf(model_id: str, output_dir: Path) -> None:
                 hidden_states, position_embeddings=cos_sin,
             )
 
-    wrapper = QwenLayerWrapper(layer, rotary_emb).eval()
+    wrapper = QwenLayerWrapper(layer, rotary_emb, hf_model.config).eval()
 
     # 1. 编译单层
     print("[compile] 编译单层 (torch-mlir → PlluHigh → PlluLow → ISA)...")
@@ -564,7 +632,8 @@ def compile_hf(model_id: str, output_dir: Path) -> None:
         out_path = Path(tmp) / "layer.pllu"
         result = compile_high_module_to_pllu(
             high_module, out_path, use_new_lowering=True,
-            num_pllus=64, skip_scheduling=True)
+            num_pllus=64, skip_scheduling=True,
+            verify_target=verify_target)
 
     single_layer_insts = result.programs[0].instructions
     print(f"[compile] 单层产出 {len(single_layer_insts)} 条指令")
@@ -617,10 +686,20 @@ def compile_hf(model_id: str, output_dir: Path) -> None:
     np.save(lm_head_path, lm_head)
     print(f"[compile] 写出 {lm_head_path} ({lm_head.shape}, {lm_head.dtype})")
 
+    # 7b. 导出 final RMSNorm 权重 (model.model.norm.weight)
+    final_norm = hf_model.model.norm.weight.detach().cpu().to(torch.float16).numpy()
+    final_norm_path = output_dir / "final_norm.npy"
+    np.save(final_norm_path, final_norm)
+    print(f"[compile] 写出 {final_norm_path} ({final_norm.shape}, {final_norm.dtype})")
+
     # 8. 生成层参数表 (含 KV cache 参数)
     projections = _get_projections_for_model(
         model_type, hidden_size, ffn_dim,
         num_kv_heads=num_kv_heads, head_dim=head_dim)
+    bias_dims = _get_bias_dims_for_model(
+        model_type, hidden_size,
+        num_kv_heads=num_kv_heads, head_dim=head_dim,
+    )
     num_pllus_for_param = 64  # HF 模型使用 64 PLLU
     # KV cache max_seq_len 受 L2 容量限制 (6MB)
     # total_bytes = num_layers * num_kv_heads * 2 * kv_max_seq * head_dim * 2
@@ -643,16 +722,18 @@ def compile_hf(model_id: str, output_dir: Path) -> None:
         projections, precision=header.quant_type,
         num_pllus=num_pllus_for_param,
         gamma_offsets=gamma_info["gamma_offsets"],
+        bias_dims=bias_dims,
         model_config=kv_model_config)
     print(f"[compile] 参数表: {len(projections)} 个投影, "
-          f"KV heads={num_kv_heads}, head_dim={head_dim}")
+          f"{len(bias_dims)} 个 bias, KV heads={num_kv_heads}, head_dim={head_dim}")
     params_path = output_dir / "layer_params.bin"
     params_path.write_bytes(layer_params)
     print(f"[compile] 写出 {params_path} ({len(layer_params)} bytes)")
 
     # 9. 写出 metadata.json
     metadata = _build_metadata(header, len(single_layer_insts),
-                               use_new_lowering=True)
+                               use_new_lowering=True,
+                               verify_target=verify_target)
     # 记录 KV cache 有效 max_seq_len (可能被 L2 容量截断)
     if kv_max_seq != max_seq_len:
         metadata["kv_max_seq_len"] = kv_max_seq
@@ -683,15 +764,23 @@ def main():
         "--new-lowering", action="store_true",
         help="使用新 5-pass lowering pipeline (DMA 自驱动权重加载)",
     )
+    parser.add_argument(
+        "--target", choices=["asic", "fpga", "sim"], default="sim",
+        help="静态验证目标平台（默认: sim，允许先放宽 IRAM 约束做功能验证）",
+    )
     args = parser.parse_args()
 
     output_dir = args.output.resolve()
     output_dir.mkdir(parents=True, exist_ok=True)
 
     if args.model == "tiny":
-        compile_tiny(output_dir, use_new_lowering=args.new_lowering)
+        compile_tiny(
+            output_dir,
+            use_new_lowering=args.new_lowering,
+            verify_target=args.target,
+        )
     else:
-        compile_hf(args.model, output_dir)
+        compile_hf(args.model, output_dir, verify_target=args.target)
 
 
 if __name__ == "__main__":

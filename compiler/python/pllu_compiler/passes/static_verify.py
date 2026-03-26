@@ -42,6 +42,7 @@ class VerifyResult:
 _IRAM_LIMIT = {
     "asic": 256,
     "fpga": 128,
+    "sim": 4096,
 }
 
 # 14-bit 有符号立即数范围
@@ -442,15 +443,17 @@ def _check_w3_argmax_dst(ops: list, issues: list):
                     ))
 
 
-def _check_w4_near_limit(ops: list, issues: list):
-    """W4: 指令数接近 IRAM 上限（>230）"""
+def _check_w4_near_limit(ops: list, target: str, issues: list):
+    """W4: 指令数接近目标平台 IRAM 上限"""
     count = len(ops)
-    if count > 230:
+    limit = _IRAM_LIMIT.get(target, _IRAM_LIMIT["asic"])
+    threshold = max(1, int(limit * 0.9))
+    if count > threshold:
         issues.append(VerifyIssue(
             level="warning",
             code="W4",
             message=(
-                f"指令数 {count} 超过 230，接近 IRAM 上限（asic=256）。"
+                f"指令数 {count} 超过 {threshold}，接近 IRAM 上限（{target}={limit}）。"
                 f"建议优化以留出余量"
             ),
         ))
@@ -523,7 +526,7 @@ def verify_module(module, target: str = "asic") -> VerifyResult:
     _check_w1_fp16_overflow(ops, issues)
     _check_w2_scatter(ops, issues)
     _check_w3_argmax_dst(ops, issues)
-    _check_w4_near_limit(ops, issues)
+    _check_w4_near_limit(ops, target, issues)
     _check_w5_no_halt(ops, issues)
 
     passed = not any(issue.level == "error" for issue in issues)

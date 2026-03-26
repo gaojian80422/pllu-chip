@@ -49,6 +49,7 @@ _HIGH_OP_FIELDS = {
     "pllu_high.activation": [("func_name", "str")],
     # 逐元素类
     "pllu_high.elementwise": [("op", "str")],
+    "pllu_high.bias_add": [("bias_dim", "i32"), ("num_pllus", "i32")],
     "pllu_high.rope": [("head_dim", "i32"), ("rope_dim", "i32")],
     # 归约类
     "pllu_high.reduce": [("op", "str"), ("length", "i32")],

@@ -35,6 +35,17 @@ def _attach_tile_attrs(op, k: int, m: int, precision: int, layout: L1Layout):
     # 传递 DMA 方向属性 (用于 KV cache L2→L1 动态循环)
     op.attributes["tile.dma_direction"] = _i32_attr(GemmOp.dma_direction(op))
     op.attributes["tile.dma_base_sel"] = _i32_attr(GemmOp.dma_base_sel(op))
+    op.attributes["tile.activation_source"] = _i32_attr(GemmOp.activation_source(op))
+
+
+def _is_attention_value_head_local(op) -> bool:
+    """识别 attention `score@V` 的 head-local dynamic value 路径。"""
+    return (
+        GemmOp.k_symbolic(op) > 0
+        and GemmOp.dma_direction(op) == 2
+        and GemmOp.dma_base_sel(op) == 1
+        and GemmOp.activation_source(op) == 1
+    )
 
 
 def _walk_ops(module):
@@ -63,9 +74,14 @@ def tile_analysis_pass(module: Module, layout: L1Layout | None = None,
             if GemmOp.isa(op):
                 k = GemmOp.k(op)
                 precision = GemmOp.precision(op)
+                if _is_attention_value_head_local(op):
+                    op.attributes["tile.attn_value_head_local"] = _i32_attr(1)
+                    op.attributes["tile.output_elems"] = _i32_attr(GemmOp.n(op))
                 if num_pllus > 0:
-                    # 分布式 matmul: M-tiling 基于 per-PLLU 输出行数
-                    n_local = GemmOp.n(op) // num_pllus
+                    # 分布式 matmul: M-tiling 基于 per-PLLU 输出行数。
+                    # 小 N（例如 attention score 的 n=1）即使小于 num_pllus，
+                    # 也必须至少保留 1 行，不能塌成 0。
+                    n_local = max(1, (GemmOp.n(op) + num_pllus - 1) // num_pllus)
                     _attach_tile_attrs(op, k, n_local, precision, layout)
                 else:
                     _attach_tile_attrs(op, k, GemmOp.m(op), precision, layout)

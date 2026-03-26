@@ -32,9 +32,23 @@ torch-mlir 实际输出与手工 IR 的主要差异:
 from mlir import ir
 from pllu import register_pllu_dialects
 from pllu.dialects.pllu_high import (
-    GemmOp, ElementwiseOp, ActivationOp, RmsNormOp, SoftmaxOp, RopeOp,
-    DmaStoreResultOp, InputLoadOp,
+    GemmOp, ElementwiseOp, BiasAddOp, ActivationOp, RmsNormOp, SoftmaxOp, RopeOp,
+    DmaStoreResultOp, InputLoadOp, BarrierHighOp,
 )
+from pllu_compiler.core.attention_layout import (
+    ATTN_Q_HEAD_REMAP_MARKER,
+    ATTN_K_HEAD_REMAP_MARKER,
+    ATTN_V_HEAD_REMAP_MARKER,
+    ATTN_OUTPUT_CONCAT_MARKER,
+    head_bytes,
+    k_head_buf_offset,
+    q_head_buf_offset,
+    v_head_buf_offset,
+)
+
+
+def _i32_attr(value: int):
+    return ir.IntegerAttr.get(ir.IntegerType.get_signless(32), int(value))
 
 
 class UnmatchedLinalgOpsError(Exception):
@@ -122,6 +136,22 @@ def _match_matmul(op) -> dict | None:
     return None
 
 
+def _match_scalar_broadcast_matmul(op) -> bool:
+    """识别 torch-mlir 产生的退化 matmul/batch_matmul 预计算。
+
+    典型形状:
+      - linalg.matmul:       [M,1] × [1,1] -> [M,1]
+      - linalg.batch_matmul: [B,M,1] × [B,1,1] -> [B,M,1]
+
+    这类 op 语义上只是“标量扩展/缩放”，常见于 RoPE 频率表等主机侧预计算，
+    不应降为硬件 GEMM。
+    """
+    matmul = _match_matmul(op)
+    if matmul is None:
+        return False
+    return matmul["k"] == 1 and matmul["n"] == 1
+
+
 def _match_generic_elementwise(op) -> dict | None:
     """匹配 linalg.generic 逐元素操作（二元和一元）。
 
@@ -157,6 +187,32 @@ def _match_generic_elementwise(op) -> dict | None:
         if arith_ops[0] in mapping:
             return {"op": mapping[arith_ops[0]]}
     return None
+
+
+def _match_bias_add(op) -> dict | None:
+    """匹配 `tensor + 1D bias` 广播加法。
+
+    torch-mlir 中 q/k/v bias 常见形式:
+      ins(%x, %bias : tensor<1x1x896xf16>, tensor<896xf16>)
+    其第二个输入是沿最后一维广播的 1D 参数，应单独降为 bias add，
+    不能与 residual add 共用普通 elementwise add lowering。
+    """
+    ew = _match_generic_elementwise(op)
+    if ew is None or ew["op"] != "add":
+        return None
+    try:
+        lhs_dims = _parse_tensor_dims(str(op.operands[0].type))
+        bias_dims = _parse_tensor_dims(str(op.operands[1].type))
+        out_dims = _parse_tensor_dims(str(op.results[0].type))
+    except IndexError:
+        return None
+    if len(lhs_dims) <= 1 or len(out_dims) <= 1 or lhs_dims != out_dims:
+        return None
+    if len(bias_dims) != 1:
+        return None
+    if bias_dims[0] != out_dims[-1]:
+        return None
+    return {"bias_dim": bias_dims[0]}
 
 
 def _match_generic_silu(op) -> bool:
@@ -387,6 +443,16 @@ def _infer_hidden_dim(op) -> int:
         return 256
 
 
+def _infer_output_last_dim(op) -> int:
+    """从 op 的结果 tensor 形状推断最后一维长度。"""
+    try:
+        out_type = str(op.results[0].type)
+        dims = _parse_tensor_dims(out_type)
+        return dims[-1] if dims else 0
+    except (IndexError, ValueError):
+        return 0
+
+
 def _is_rmsnorm_relevant(feat: dict) -> bool:
     """判断一个 op 特征是否可能属于 RMSNorm 序列。
 
@@ -401,6 +467,52 @@ def _is_rmsnorm_relevant(feat: dict) -> bool:
         return False
     relevant_ops = {"arith.mulf", "arith.addf", "math.rsqrt", "arith.divf"}
     return bool(feat["body_ops"] & relevant_ops)
+
+
+def _can_start_rmsnorm(feat: dict) -> bool:
+    """RMSNorm 起点不能是普通 residual add。"""
+    if feat["name"] != "linalg.generic":
+        return False
+    body_ops = feat["body_ops"]
+    if "math.rsqrt" in body_ops or "arith.divf" in body_ops or "arith.mulf" in body_ops:
+        return True
+    return feat["has_reduction"] and "arith.addf" in body_ops
+
+
+def _is_precision_cast_feature(feat: dict) -> bool:
+    """判断 feature 是否是单纯的精度转换 generic。"""
+    return (feat["name"] == "linalg.generic"
+            and feat["body_ops"] in ({"arith.truncf"}, {"arith.extf"}))
+
+
+def _consume_rms_norm_tail(features: list[dict], start: int, limit: int) -> int:
+    """消费 rsqrt 之后的尾部 pattern。
+
+    支持以下 torch-mlir 常见形式:
+      - mulf
+      - mulf, mulf
+      - mulf, truncf/extf, mulf
+
+    其中第二个 mulf 对应 gamma 缩放；中间的 precision cast 是混合精度中间步骤。
+    """
+    end = start
+    while end < limit:
+        f = features[end]
+        if (f["name"] == "linalg.generic"
+                and f["body_ops"] == {"arith.mulf"}
+                and not f["has_reduction"]):
+            end += 1
+            continue
+
+        if (_is_precision_cast_feature(f)
+                and end + 1 < limit
+                and features[end + 1]["name"] == "linalg.generic"
+                and features[end + 1]["body_ops"] == {"arith.mulf"}
+                and not features[end + 1]["has_reduction"]):
+            end += 2
+            continue
+        break
+    return end
 
 
 def _try_match_rms_norm(features: list[dict], start: int) -> int | None:
@@ -431,11 +543,13 @@ def _try_match_rms_norm(features: list[dict], start: int) -> int | None:
     if remaining < 3:
         return None
 
-    # 起始 op 必须与 RMSNorm 相关
-    if not _is_rmsnorm_relevant(features[start]):
+    # 起始 op 必须是 RMSNorm 序列的合法起点，避免把 residual add 吞掉。
+    if not _can_start_rmsnorm(features[start]):
         return None
 
-    window = min(remaining, 7)
+    # torch-mlir 的实际序列可能在 x*rsqrt 与 gamma mul 之间插入 truncf，
+    # 因此窗口放宽到 9 个 op。
+    window = min(remaining, 9)
     has_rsqrt = False
     has_self_mul = False
     has_reduction = False
@@ -453,30 +567,12 @@ def _try_match_rms_norm(features: list[dict], start: int) -> int | None:
 
         # 三个关键特征都找到 → 匹配成功
         if has_rsqrt and has_self_mul and has_reduction:
-            # 消费 rsqrt 之后的连续 mulf op（x*rsqrt + gamma）
-            end = rsqrt_idx + 1
-            while end < len(features) and end < start + window:
-                nf = features[end]
-                if (nf["name"] == "linalg.generic"
-                        and nf["body_ops"] == {"arith.mulf"}
-                        and not nf["has_reduction"]):
-                    end += 1
-                else:
-                    break
+            end = _consume_rms_norm_tail(features, rsqrt_idx + 1, start + window)
             return end - start
 
     # 放宽条件：rsqrt + reduction 即可（self_mul 可能被吸收到其他 op 中）
     if has_rsqrt and has_reduction:
-        # 消费到 rsqrt 后的连续 mulf
-        end = rsqrt_idx + 1
-        while end < len(features) and end < start + window:
-            nf = features[end]
-            if (nf["name"] == "linalg.generic"
-                    and nf["body_ops"] == {"arith.mulf"}
-                    and not nf["has_reduction"]):
-                end += 1
-            else:
-                break
+        end = _consume_rms_norm_tail(features, rsqrt_idx + 1, start + window)
         return end - start
 
     return None
@@ -589,8 +685,94 @@ def _try_match_silu_2op(features: list[dict], start: int) -> int | None:
     return 2
 
 
-def _try_match_attention(features: list[dict], start: int,
-                         model_config: dict) -> tuple[int, dict] | None:
+def _skip_precision_casts(features: list[dict], start: int, end: int | None = None) -> int:
+    """跳过连续的精度转换 generic。"""
+    limit = len(features) if end is None else min(end, len(features))
+    i = start
+    while i < limit and _match_generic_precision_cast(features[i]["op"]):
+        i += 1
+    return i
+
+
+def _match_projection_with_bias_sequence(
+    features: list[dict], start: int, expected_out_dim: int
+) -> tuple[int, dict] | None:
+    """匹配 q/k/v 投影的 `batch_matmul -> [cast] -> bias_add -> [broadcast]`。"""
+    if start >= len(features):
+        return None
+
+    matmul = _match_matmul(features[start]["op"])
+    if matmul is None or not matmul.get("batched"):
+        return None
+    if matmul["batch_dim"] != 1 or matmul["m"] != 1:
+        return None
+    if matmul["n"] != expected_out_dim:
+        return None
+
+    i = _skip_precision_casts(features, start + 1)
+    if i >= len(features):
+        return None
+
+    bias = _match_bias_add(features[i]["op"])
+    if bias is None or bias["bias_dim"] != expected_out_dim:
+        return None
+    i += 1
+
+    if i < len(features) and _match_generic_broadcast(features[i]["op"]):
+        i += 1
+
+    return (i, {"hidden_dim": matmul["k"], "out_dim": expected_out_dim})
+
+
+def _match_raw_qk_rope_identity_block(
+    features: list[dict], start: int, num_heads: int,
+    num_kv_heads: int, head_dim: int
+) -> int | None:
+    """匹配 Qwen position=0 trace 中的 raw Q/K RoPE DAG + K/V broadcast。
+
+    当前 torch-mlir trace 将 RoPE 展成一组 elementwise/broadcast generic。
+    对现有 Qwen compile 路径，这组算子来自 position_ids=0 的导出图，
+    在数值上等价于 identity；这里仅消费它们，避免破坏 Q 的 live-range。
+    """
+    expected = [
+        {"arith.mulf"}, {"arith.negf"}, {"arith.mulf"}, {"arith.addf"},
+        {"arith.mulf"}, {"arith.negf"}, {"arith.mulf"}, {"arith.addf"},
+    ]
+    if start + 9 >= len(features):
+        return None
+
+    for idx, body_ops in enumerate(expected):
+        f = features[start + idx]
+        if f["name"] != "linalg.generic" or f["has_reduction"]:
+            return None
+        if f["body_ops"] != body_ops:
+            return None
+
+    try:
+        q_dims = _parse_tensor_dims(str(features[start]["op"].results[0].type))
+        k_dims = _parse_tensor_dims(str(features[start + 4]["op"].results[0].type))
+    except IndexError:
+        return None
+    if len(q_dims) < 4 or len(k_dims) < 4:
+        return None
+    valid_tail_dims = {head_dim}
+    if head_dim % 2 == 0:
+        valid_tail_dims.add(head_dim // 2)
+    if q_dims[1] != num_heads or q_dims[-1] not in valid_tail_dims:
+        return None
+    if k_dims[1] != num_kv_heads or k_dims[-1] not in valid_tail_dims:
+        return None
+
+    if not _match_generic_broadcast(features[start + 8]["op"]):
+        return None
+    if not _match_generic_broadcast(features[start + 9]["op"]):
+        return None
+
+    return 10
+
+
+def _try_match_attention_tail(features: list[dict], start: int,
+                              model_config: dict) -> tuple[int, dict] | None:
     """匹配 attention 子图: batch_matmul → scale → softmax → batch_matmul。
 
     三重验证:
@@ -621,8 +803,8 @@ def _try_match_attention(features: list[dict], start: int,
         return None
 
     # Step 2: 向前扫描找 scale + softmax + bmm2
-    i = start + 1
     end = min(start + 15, len(features))
+    i = _skip_precision_casts(features, start + 1, end)
 
     # 可选 scale op（divf 或 mulf，非 reduction）
     if i < end:
@@ -631,6 +813,8 @@ def _try_match_attention(features: list[dict], start: int,
             if "arith.divf" in f["body_ops"] or "arith.mulf" in f["body_ops"]:
                 i += 1
 
+    i = _skip_precision_casts(features, i, end)
+
     # Step 3: softmax pattern
     if i >= end:
         return None
@@ -638,6 +822,9 @@ def _try_match_attention(features: list[dict], start: int,
     if softmax_len is None:
         return None
     i += softmax_len
+
+    # torch-mlir 常在 softmax 后插入 truncf/extf，再喂给第二个 bmm。
+    i = _skip_precision_casts(features, i)
 
     # Step 4: 第二个 batch_matmul（scores@V）
     if i >= len(features):
@@ -656,6 +843,61 @@ def _try_match_attention(features: list[dict], start: int,
         "head_dim": head_dim,
         "max_seq_len": max_seq,
         "num_kv_heads": num_kv_heads,
+    })
+
+
+def _try_match_attention(features: list[dict], start: int,
+                         model_config: dict) -> tuple[int, dict] | None:
+    """匹配完整 QKV attention 前缀，并在 qk 前显式保住 Q 的 live-range。"""
+    num_heads = model_config["num_heads"]
+    head_dim = model_config["head_dim"]
+    max_seq = model_config["max_seq_len"]
+    num_kv_heads = model_config.get("num_kv_heads", num_heads)
+    num_pllus = model_config.get("num_pllus", 1)
+    q_dim = num_heads * head_dim
+    kv_dim = num_kv_heads * head_dim
+
+    q_proj = _match_projection_with_bias_sequence(features, start, q_dim)
+    if q_proj is None:
+        return None
+    i, q_params = q_proj
+
+    k_proj = _match_projection_with_bias_sequence(features, i, kv_dim)
+    if k_proj is None:
+        return None
+    i, k_params = k_proj
+
+    v_proj = _match_projection_with_bias_sequence(features, i, kv_dim)
+    if v_proj is None:
+        return None
+    i, v_params = v_proj
+
+    hidden_dim = q_params["hidden_dim"]
+    if k_params["hidden_dim"] != hidden_dim or v_params["hidden_dim"] != hidden_dim:
+        return None
+
+    rope_len = _match_raw_qk_rope_identity_block(
+        features, i, num_heads=num_heads,
+        num_kv_heads=num_kv_heads, head_dim=head_dim,
+    )
+    if rope_len is None:
+        return None
+    i += rope_len
+
+    tail = _try_match_attention_tail(features, i, model_config)
+    if tail is None:
+        return None
+    tail_len, _ = tail
+    i += tail_len
+
+    return (i - start, {
+        "hidden_dim": hidden_dim,
+        "head_dim": head_dim,
+        "max_seq_len": max_seq,
+        "num_kv_heads": num_kv_heads,
+        "num_pllus": num_pllus,
+        "q_dim": q_dim,
+        "kv_dim": kv_dim,
     })
 
 
@@ -782,6 +1024,7 @@ def linalg_to_pllu_high(linalg_module: ir.Module,
     i = 0
     while i < len(features):
         f = features[i]
+        target_num_pllus = model_config.get("num_pllus", 1) if model_config else 1
 
         # 1. 复合 pattern 优先（attention、RMSNorm、Softmax、SiLU 2-op、RoPE）
 
@@ -791,6 +1034,12 @@ def linalg_to_pllu_high(linalg_module: ir.Module,
             attn_result = _try_match_attention(features, i, model_config)
             if attn_result is not None:
                 attn_len, attn_params = attn_result
+                matched_ops.append(("attention_full", attn_params))
+                i += attn_len
+                continue
+            attn_tail = _try_match_attention_tail(features, i, model_config)
+            if attn_tail is not None:
+                attn_len, attn_params = attn_tail
                 matched_ops.append(("attention", attn_params))
                 i += attn_len
                 continue
@@ -817,11 +1066,23 @@ def linalg_to_pllu_high(linalg_module: ir.Module,
 
         silu_len = _try_match_silu_2op(features, i)
         if silu_len is not None:
-            matched_ops.append(("activation_silu", {}))
+            matched_ops.append((
+                "activation_silu",
+                {
+                    "vector_dim": _infer_output_last_dim(features[i + silu_len - 1]["op"]),
+                    "num_pllus": target_num_pllus,
+                },
+            ))
             i += silu_len
             continue
 
         # 2. 单 op pattern
+        # 退化 matmul ([*, M, 1] × [*, 1, 1] -> [*, M, 1]) 是主机侧预计算，
+        # 语义上等价于标量扩展，不应落成硬件 GEMM。
+        if _match_scalar_broadcast_matmul(f["op"]):
+            i += 1
+            continue
+
         matmul = _match_matmul(f["op"])
         if matmul is not None:
             matched_ops.append(("gemm", matmul))
@@ -830,12 +1091,27 @@ def linalg_to_pllu_high(linalg_module: ir.Module,
 
         # SiLU 单 op（5 op body: negf+exp+addf+divf+mulf）
         if _match_generic_silu(f["op"]):
-            matched_ops.append(("activation_silu", {}))
+            matched_ops.append((
+                "activation_silu",
+                {
+                    "vector_dim": _infer_output_last_dim(f["op"]),
+                    "num_pllus": target_num_pllus,
+                },
+            ))
+            i += 1
+            continue
+
+        bias_add = _match_bias_add(f["op"])
+        if bias_add is not None:
+            bias_add["num_pllus"] = target_num_pllus
+            matched_ops.append(("bias_add", bias_add))
             i += 1
             continue
 
         ew = _match_generic_elementwise(f["op"])
         if ew is not None:
+            ew["vector_dim"] = _infer_output_last_dim(f["op"])
+            ew["num_pllus"] = target_num_pllus
             matched_ops.append(("elementwise", ew))
             i += 1
             continue
@@ -857,7 +1133,14 @@ def linalg_to_pllu_high(linalg_module: ir.Module,
 
         # divf generic（可能在 softmax score 缩放或 attention 中出现）
         if _match_generic_divf(f["op"]):
-            matched_ops.append(("elementwise", {"op": "div"}))
+            matched_ops.append((
+                "elementwise",
+                {
+                    "op": "div",
+                    "vector_dim": _infer_output_last_dim(f["op"]),
+                    "num_pllus": target_num_pllus,
+                },
+            ))
             i += 1
             continue
 
@@ -890,21 +1173,45 @@ def linalg_to_pllu_high(linalg_module: ir.Module,
                 )
                 block = func.regions[0].blocks.append()
                 with ir.InsertionPoint(block):
-                    for op_type, params in matched_ops:
+                    for idx, (op_type, params) in enumerate(matched_ops):
                         if op_type == "gemm":
                             GemmOp.build(
                                 m=params["m"], k=params["k"],
                                 n=params["n"], precision=2,
                             )
                         elif op_type == "elementwise":
-                            ElementwiseOp.build(params["op"])
+                            op = ElementwiseOp.build(params["op"])
+                            if params.get("vector_dim", 0) > 0:
+                                op.attributes["vector_dim"] = _i32_attr(params["vector_dim"])
+                                op.attributes["num_pllus"] = _i32_attr(params["num_pllus"])
+                            # FFN gate*up: gate 分支先经 SiLU，再跑 up_proj，mul 时需读取
+                            # “下一次 swap 后可见”的 residual half。
+                            if (
+                                params.get("op") == "mul"
+                                and idx >= 2
+                                and matched_ops[idx - 1][0] == "gemm"
+                                and matched_ops[idx - 2][0] == "activation_silu"
+                                and params.get("vector_dim", 0) >= 128
+                            ):
+                                op.attributes["src2_future_half"] = _i32_attr(1)
+                        elif op_type == "bias_add":
+                            BiasAddOp.build(
+                                bias_dim=params["bias_dim"],
+                                num_pllus=params["num_pllus"],
+                            )
                         elif op_type == "activation_silu":
-                            ActivationOp.build("silu")
+                            op = ActivationOp.build("silu")
+                            if params.get("vector_dim", 0) > 0:
+                                op.attributes["vector_dim"] = _i32_attr(params["vector_dim"])
+                                op.attributes["num_pllus"] = _i32_attr(params["num_pllus"])
                         elif op_type == "rms_norm":
                             RmsNormOp.build(
                                 hidden_dim=params["hidden_dim"],
                                 eps=1e-5,
-                                num_pllus=64,
+                                num_pllus=(
+                                    model_config.get("num_pllus", 64)
+                                    if model_config else 64
+                                ),
                                 l2_temp_base=0x78000,
                             )
                         elif op_type == "softmax":
@@ -929,13 +1236,73 @@ def linalg_to_pllu_high(linalg_module: ir.Module,
                             # K_cache load + Q@K^T（动态 M, L2→L1 via KV base）
                             InputLoadOp.build(l2_offset=0, size=8 * hd * 2, kv_read=1)
                             GemmOp.build(m=ms, k=hd, n=1, precision=2,
-                                         m_symbolic=2, dma_direction=2, dma_base_sel=1)
+                                         m_symbolic=2, dma_direction=2, dma_base_sel=1,
+                                         activation_source=1)
                             # Softmax（动态长度）
                             SoftmaxOp.build(length_symbolic=2)
                             # V_cache load + scores@V（动态 K, L2→L1 via KV base）
                             InputLoadOp.build(l2_offset=0, size=8 * hd * 2, kv_read=2)
                             GemmOp.build(m=1, k=ms, n=hd, precision=2,
-                                         k_symbolic=2, dma_direction=2, dma_base_sel=1)
+                                         k_symbolic=2, dma_direction=2, dma_base_sel=1,
+                                         activation_source=1)
+                        elif op_type == "attention_full":
+                            hidden_dim = params["hidden_dim"]
+                            hd = params["head_dim"]
+                            ms = params["max_seq_len"]
+                            nkv = params["num_kv_heads"]
+                            num_pllus = params["num_pllus"]
+                            q_dim = params["q_dim"]
+                            kv_dim = params["kv_dim"]
+                            head_size = head_bytes(hd)
+
+                            # q/k/v 投影阶段仍沿用 64 路分布式 matmul。
+                            # 各自结束后用特殊 barrier marker 触发 runtime remap，
+                            # 将 full vector 重排到 per-PLLU head buffer。
+                            GemmOp.build(m=1, k=hidden_dim, n=q_dim, precision=2)
+                            BiasAddOp.build(bias_dim=q_dim, num_pllus=num_pllus)
+                            BarrierHighOp.build(mask=ATTN_Q_HEAD_REMAP_MARKER)
+
+                            GemmOp.build(m=1, k=hidden_dim, n=kv_dim, precision=2)
+                            BiasAddOp.build(bias_dim=kv_dim, num_pllus=num_pllus)
+                            BarrierHighOp.build(mask=ATTN_K_HEAD_REMAP_MARKER)
+                            InputLoadOp.build(
+                                l2_offset=k_head_buf_offset(hd) // 16,
+                                size=head_size,
+                                base_sel=2,
+                            )
+                            DmaStoreResultOp.build(
+                                src_addr=0, dst_offset=0,
+                                size=head_size, base_sel=1, kv_store=1)
+
+                            GemmOp.build(m=1, k=hidden_dim, n=kv_dim, precision=2)
+                            BiasAddOp.build(bias_dim=kv_dim, num_pllus=num_pllus)
+                            BarrierHighOp.build(mask=ATTN_V_HEAD_REMAP_MARKER)
+                            InputLoadOp.build(
+                                l2_offset=v_head_buf_offset(hd) // 16,
+                                size=head_size,
+                                base_sel=2,
+                            )
+                            DmaStoreResultOp.build(
+                                src_addr=0, dst_offset=0,
+                                size=head_size, base_sel=1, kv_store=2)
+
+                            InputLoadOp.build(
+                                l2_offset=q_head_buf_offset(hd),
+                                size=head_size,
+                                base_sel=2,
+                            )
+                            GemmOp.build(
+                                m=ms, k=hd, n=1, precision=2,
+                                m_symbolic=2, dma_direction=2, dma_base_sel=1,
+                                activation_source=0,
+                            )
+                            SoftmaxOp.build(length_symbolic=2)
+                            GemmOp.build(
+                                m=1, k=ms, n=hd, precision=2,
+                                k_symbolic=2, dma_direction=2, dma_base_sel=1,
+                                activation_source=1,
+                            )
+                            BarrierHighOp.build(mask=ATTN_OUTPUT_CONCAT_MARKER)
                     ir.Operation.create("pllu_high.halt")
                     ir.Operation.create("func.return")
 

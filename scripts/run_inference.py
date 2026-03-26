@@ -39,9 +39,11 @@ _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
+from pllu_compiler.core.l1_layout import _WEIGHT_BYTES_PER_K, ParamTableLayout
+from pllu_compiler.core.attention_layout import kv_head_for_pllu
 from sim.tile import Tile
 from sim.isa import decode, Opcode
-from sim.lut import make_silu_table
+from sim.lut import make_sigmoid_table
 
 
 # ============================================================
@@ -150,6 +152,8 @@ def load_compiled_model(model_dir: Path) -> dict:
     embed = np.load(model_dir / "embed.npy")
     lm_head = np.load(model_dir / "lm_head.npy")
     layer_params = (model_dir / "layer_params.bin").read_bytes()
+    final_norm_path = model_dir / "final_norm.npy"
+    final_norm = np.load(final_norm_path) if final_norm_path.exists() else None
 
     return {
         "meta": meta,
@@ -159,6 +163,7 @@ def load_compiled_model(model_dir: Path) -> dict:
         "weights": weights,
         "embed": embed,
         "lm_head": lm_head,
+        "final_norm": final_norm,
         "layer_params": layer_params,
     }
 
@@ -220,19 +225,19 @@ def make_lut_l1_data(table: np.ndarray, range_min: float,
 
 
 def make_rsqrt_lut_data(n_entries: int = 256,
-                        range_min: float = 0.001,
+                        range_min: float = 1e-5,
                         range_max: float = 100.0) -> bytes:
     """生成 reciprocal sqrt LUT 的 L1 数据 (用于 RMSNorm)。"""
     x = np.linspace(range_min, range_max, n_entries, dtype=np.float32)
-    y = (1.0 / np.sqrt(x + 1e-6)).astype(np.float16)
+    y = (1.0 / np.sqrt(x)).astype(np.float16)
     return make_lut_l1_data(y, range_min, range_max)
 
 
-def make_rsqrt_lut_tuple(n: int = 256, x_min: float = 0.001,
+def make_rsqrt_lut_tuple(n: int = 256, x_min: float = 1e-5,
                           x_max: float = 100.0) -> tuple:
     """生成 rsqrt LUT 表元组 (用于预加载)。"""
     x = np.linspace(x_min, x_max, n, dtype=np.float32)
-    y = (1.0 / np.sqrt(x + 1e-6)).astype(np.float16)
+    y = (1.0 / np.sqrt(x)).astype(np.float16)
     return y, x_min, x_max
 
 
@@ -244,40 +249,41 @@ def make_exp_lut_tuple(n: int = 256, x_min: float = -17.0,
     return y, x_min, x_max
 
 
-def make_reciprocal_lut_tuple(n: int = 256, x_min: float = 0.001,
-                               x_max: float = 1000.0) -> tuple:
-    """生成 reciprocal LUT 表元组 (用于 softmax 归一化)。
+def make_reciprocal_lut_tuple(n: int = 256, x_min: float = 1.0,
+                               x_max: float = 8.0) -> tuple:
+    """生成 reciprocal LUT 表元组 (用于 8-lane softmax 归一化)。
 
-    使用对数间距: LUT 输入范围为 [log10(x_min), log10(x_max)]。
+    当前 attention softmax microprogram 直接把 `sum(exp)` 喂给 reciprocal LUT，
+    且动态长度只支持 `1..8` active lanes，因此这里使用线性输入域 `[1, 8]`。
+    若后续 softmax 扩到 >8 lanes，需要同步重新设计 reciprocal 路径。
     """
-    log_min, log_max = np.log10(x_min), np.log10(x_max)
-    log_x = np.linspace(log_min, log_max, n, dtype=np.float64)
-    x = 10.0 ** log_x
+    x = np.linspace(x_min, x_max, n, dtype=np.float64)
     y = (1.0 / x).astype(np.float16)
-    return y, log_min, log_max
+    return y, x_min, x_max
 
 
 def get_lut_sequence_for_model(model_name: str) -> list:
     """返回一个 decoder layer 内 SET_LUT 的调用顺序。
 
     编译器为每种模型生成固定顺序的 SET_LUT 指令:
-      - tiny:  rsqrt, silu (2 per layer)
-      - qwen2: rsqrt, exp, reciprocal, rsqrt, silu (5 per layer)
+      - tiny:  rsqrt, sigmoid (2 per layer)
+      - qwen2: rsqrt, exp, reciprocal, rsqrt, sigmoid (5 per layer)
       - 其他:  默认与 qwen2 相同 (完整 Transformer decoder)
 
     返回值: [(table, range_min, range_max), ...] 列表
     """
     rsqrt = make_rsqrt_lut_tuple()
-    silu_table, silu_min, silu_max = make_silu_table()
-    silu = (silu_table, silu_min, silu_max)
+    sigmoid_table, sigmoid_min, sigmoid_max = make_sigmoid_table()
+    sigmoid = (sigmoid_table, sigmoid_min, sigmoid_max)
     exp = make_exp_lut_tuple()
     recip = make_reciprocal_lut_tuple()
 
     if model_name == "tiny":
-        return [rsqrt, silu]
+        return [rsqrt, sigmoid]
     else:
-        # 完整 Transformer decoder: RMSNorm1, softmax(exp+recip), RMSNorm2, SiLU
-        return [rsqrt, exp, recip, rsqrt, silu]
+        # 完整 Transformer decoder: RMSNorm1, softmax(exp+recip), RMSNorm2, sigmoid
+        # SiLU(x) = x * sigmoid(x)，由微程序在 LUT_EXEC 后乘法实现
+        return [rsqrt, exp, recip, rsqrt, sigmoid]
 
 
 # ============================================================
@@ -327,6 +333,97 @@ def _describe_layer_weights(meta: dict) -> list:
         ]
 
 
+def _projection_names_for_model(meta: dict) -> list[str]:
+    """返回新 lowering 运行时实际 DMA 读取的投影顺序。"""
+    if meta["model_name"] == "tiny":
+        return ["gate_proj.weight", "down_proj.weight"]
+    return [
+        "self_attn.q_proj.weight",
+        "self_attn.k_proj.weight",
+        "self_attn.v_proj.weight",
+        "self_attn.o_proj.weight",
+        "mlp.gate_proj.weight",
+        "mlp.up_proj.weight",
+        "mlp.down_proj.weight",
+    ]
+
+
+def _gamma_names_for_model(meta: dict) -> list[str]:
+    """返回新 lowering 运行时需要单独 DMA 的 gamma 顺序。"""
+    if meta["model_name"] == "tiny":
+        return ["norm.weight"]
+    return [
+        "input_layernorm.weight",
+        "post_attention_layernorm.weight",
+    ]
+
+
+def _bias_names_for_model(meta: dict) -> list[str]:
+    """返回新 lowering 运行时需要单独 DMA 的 bias 顺序。"""
+    if meta["model_name"] == "tiny":
+        return []
+    return [
+        "self_attn.q_proj.bias",
+        "self_attn.k_proj.bias",
+        "self_attn.v_proj.bias",
+    ]
+
+
+def _unpack_layer_weights(layer_weights: np.ndarray, meta: dict) -> dict[str, np.ndarray]:
+    """按导出顺序解析单层 flat 权重为命名字典。"""
+    desc = _describe_layer_weights(meta)
+    offset = 0
+    tensors: dict[str, np.ndarray] = {}
+    for name, shape in desc:
+        n_elements = 1
+        for d in shape:
+            n_elements *= d
+        param = layer_weights[offset:offset + n_elements]
+        offset += n_elements
+        if len(shape) == 1:
+            tensors[name] = param.copy()
+        else:
+            tensors[name] = param.reshape(shape).copy()
+    return tensors
+
+
+def _packed_matrix_bytes(shape: tuple[int, int], precision: int, num_pllus: int) -> int:
+    """计算单个投影在单个 PLLU DRAM 中的打包字节数。"""
+    out_dim, in_dim = shape
+    assert out_dim % num_pllus == 0, (
+        f"输出维度 {out_dim} 不能被 num_pllus={num_pllus} 整除"
+    )
+    local_out = out_dim // num_pllus
+    m_tiles = (local_out + 7) // 8
+    return m_tiles * in_dim * _WEIGHT_BYTES_PER_K[precision]
+
+
+def _aligned_slice_bytes(length: int, elem_bytes: int = 2, align: int = 16) -> int:
+    """计算 1D 切片的 DMA 对齐字节数。"""
+    raw = length * elem_bytes
+    return ((raw + align - 1) // align) * align
+
+
+def _packed_pllu_layer_size(meta: dict, num_pllus: int, precision: int) -> int:
+    """计算单层在单个 PLLU DRAM 中的总字节数（gamma + bias + 投影）。"""
+    shape_map = dict(_describe_layer_weights(meta))
+    total = 0
+    for _ in _gamma_names_for_model(meta):
+        local_dim = meta["hidden_dim"] // num_pllus
+        total += _aligned_slice_bytes(local_dim)
+    for name in _bias_names_for_model(meta):
+        bias_dim = shape_map[name][0]
+        assert bias_dim % num_pllus == 0, (
+            f"{name} 长度 {bias_dim} 不能被 num_pllus={num_pllus} 整除"
+        )
+        total += _aligned_slice_bytes(bias_dim // num_pllus)
+    for name in _projection_names_for_model(meta):
+        shape = shape_map[name]
+        assert len(shape) == 2, f"{name} 不是 2D 权重矩阵"
+        total += _packed_matrix_bytes(shape, precision, num_pllus)
+    return total
+
+
 def _pack_pllu_dram_weights(
     layer_weights: np.ndarray,
     meta: dict,
@@ -336,12 +433,15 @@ def _pack_pllu_dram_weights(
     """为新 lowering 生成 PLLU 的 DRAM 权重数据 (MAC 格式)。
 
     新 lowering 通过 DMA 从 DRAM 加载权重到 L1，MAC 从 L1 读取。
-    DRAM 布局: [proj0_weights | proj1_weights | ...]
+    DRAM 布局必须与参数表 `weight_offset[i]` 的投影顺序一致：
+      tiny: gate_proj → down_proj
+      qwen: q → k → v → o → gate → up → down
 
     MAC 格式: (k_count, 8, 8) FP16，其中 k_count = in_dim / 8。
     mac_w[k, i, j] = W[i, k*8 + j]  (i=输出行, k=K步, j=步内列)
 
     实际权重切片 (local_out, in_dim) 不足 8 行的用零填充到 8 行。
+    gamma/bias 切片按 per-PLLU local slice 切分后放在所有投影之前，并按 16B 对齐。
 
     Args:
         layer_weights: 单层全部权重 FP16 flat array
@@ -352,23 +452,43 @@ def _pack_pllu_dram_weights(
     Returns:
         该 PLLU 的 DRAM 权重字节数据
     """
-    weight_desc = _describe_layer_weights(meta)
-    offset = 0
+    tensors = _unpack_layer_weights(layer_weights, meta)
     buf = bytearray()
+    local_dim = meta["hidden_dim"] // num_pllus
 
-    for name, shape in weight_desc:
-        n_elements = 1
-        for d in shape:
-            n_elements *= d
-        param = layer_weights[offset:offset + n_elements]
-        offset += n_elements
+    for name in _gamma_names_for_model(meta):
+        gamma = tensors[name]
+        assert gamma.ndim == 1, f"{name} 不是 1D gamma"
+        start = pllu_id * local_dim
+        end = start + local_dim
+        gamma_slice = gamma[start:end].astype(np.float16)
+        padded = np.zeros(_aligned_slice_bytes(local_dim) // 2, dtype=np.float16)
+        padded[:local_dim] = gamma_slice
+        buf.extend(padded.tobytes())
 
-        if len(shape) != 2:
-            continue  # 跳过 1D 参数 (norm weight 等)
+    for name in _bias_names_for_model(meta):
+        bias = tensors[name]
+        assert bias.ndim == 1, f"{name} 不是 1D bias"
+        bias_dim = bias.shape[0]
+        assert bias_dim % num_pllus == 0, (
+            f"{name} 长度 {bias_dim} 不能被 num_pllus={num_pllus} 整除"
+        )
+        local_bias = bias_dim // num_pllus
+        start = pllu_id * local_bias
+        end = start + local_bias
+        bias_slice = bias[start:end].astype(np.float16)
+        padded = np.zeros(_aligned_slice_bytes(local_bias) // 2, dtype=np.float16)
+        padded[:local_bias] = bias_slice
+        buf.extend(padded.tobytes())
 
-        out_dim, in_dim = shape
+    for name in _projection_names_for_model(meta):
+        w = tensors[name]
+        assert w.ndim == 2, f"{name} 不是 2D 权重矩阵"
+        out_dim, in_dim = w.shape
+        assert out_dim % num_pllus == 0, (
+            f"{name} 输出维度 {out_dim} 不能被 num_pllus={num_pllus} 整除"
+        )
         local_out = out_dim // num_pllus
-        w = param.reshape(out_dim, in_dim)
         start_row = pllu_id * local_out
         pllu_slice = w[start_row:start_row + local_out]  # (local_out, in_dim)
 
@@ -441,6 +561,34 @@ def _slice_layer_weights_for_pllu(
     return np.concatenate(slices)
 
 
+def _layer_params_for_pllu(layer_params: bytes, meta: dict, pllu_id: int) -> bytes:
+    """按 PLLU 定制 layer_params（KV head 偏移 + L2 输出基址）。"""
+    table = bytearray(layer_params)
+    from pllu_compiler.core.l2_layout import L2Layout
+    l2 = L2Layout()
+    output_base_units = l2.pllu_output_offset(pllu_id) // 16
+    struct.pack_into(
+        "<H", table, ParamTableLayout.OUTPUT_BASE_UNITS, output_base_units & 0xFFFF)
+
+    num_kv_heads = int(meta.get("num_kv_heads", 0))
+    head_dim = int(meta.get("head_dim", 0))
+    num_heads = int(meta.get("num_heads", 0))
+    if num_kv_heads > 0 and head_dim > 0 and num_heads > 0:
+        kv_max_seq = int(meta.get("kv_max_seq_len", meta.get("max_seq_len", 0)))
+        kv = l2.kv_cache_layout(
+            num_kv_heads=num_kv_heads,
+            head_dim=head_dim,
+            max_seq_len=kv_max_seq,
+            num_layers=max(int(meta.get("num_layers", 1)), 1),
+        )
+        kv_head = kv_head_for_pllu(pllu_id, num_heads=num_heads, num_kv_heads=num_kv_heads)
+        k_offset_units = kv_head * kv["head_stride_units"]
+        v_offset_units = k_offset_units + kv["v_offset_units"]
+        struct.pack_into("<H", table, ParamTableLayout.KV_K_HEAD_OFFSET, k_offset_units & 0xFFFF)
+        struct.pack_into("<H", table, ParamTableLayout.KV_V_HEAD_OFFSET, v_offset_units & 0xFFFF)
+    return bytes(table)
+
+
 # ============================================================
 # Tile 初始化
 # ============================================================
@@ -454,26 +602,62 @@ def setup_tile(model: dict) -> Tile:
     num_pllus = 8 if meta["model_name"] == "tiny" else 64
     rows = 2 if num_pllus == 8 else 8
     cols = 4 if num_pllus == 8 else 8
-    dram_size = max(len(model["weights"]) + 1024 * 1024, 4 * 1024 * 1024)
+    if new_lowering:
+        precision = meta.get("quant_type", 2)
+        packed_layer_size = _packed_pllu_layer_size(meta, num_pllus, precision)
+        dram_size = max(
+            packed_layer_size * num_pllus * max(meta["num_layers"], 1) + 1024 * 1024,
+            4 * 1024 * 1024,
+        )
+    else:
+        dram_size = max(len(model["weights"]) + 1024 * 1024, 4 * 1024 * 1024)
 
     tile = Tile(rows, cols, dram_size=dram_size)
+    tile.configure_input_refresh(
+        vector_dims={
+            int(meta.get("hidden_dim", 0)),
+            int(meta.get("ffn_dim", 0)),
+        },
+        src_addr=0x0000,
+        l2_base=0x000000,
+    )
+    if meta.get("num_kv_heads", 0) > 0 and meta.get("head_dim", 0) > 0:
+        tile.configure_attention_phase(
+            num_heads=meta["num_heads"],
+            num_kv_heads=meta["num_kv_heads"],
+            head_dim=meta["head_dim"],
+            src_addr=0x0000,
+            input_l2_base=0x000000,
+        )
 
     if new_lowering:
-        # 新 lowering: 权重按 per-PLLU 分片写入 DRAM，设 DMA 基地址
+        # 新 lowering: 权重按 per-PLLU/per-layer 分片写入 DRAM。
+        # attention 模型逐层执行时，RISC-V 每层更新 DMA_BASE_WEIGHT。
         weights_all = np.frombuffer(model["weights"], dtype=np.float16).copy()
         num_layers = meta["num_layers"]
         weight_per_layer = (
             len(weights_all) // num_layers if num_layers > 0 else 0)
-        layer0_weights = weights_all[:weight_per_layer]
+        precision = meta.get("quant_type", 2)
+        layer_stride = _packed_pllu_layer_size(meta, num_pllus, precision)
+        layer_weights = [
+            weights_all[layer_idx * weight_per_layer:(layer_idx + 1) * weight_per_layer]
+            for layer_idx in range(num_layers)
+        ]
 
+        pllu_weight_bases = []
         pllu_dram_offset = 0
         for i, pllu in enumerate(tile.pllus):
-            dram_data = _pack_pllu_dram_weights(
-                layer0_weights, meta, pllu_id=i, num_pllus=num_pllus)
-            tile.dram_write_block(pllu_dram_offset, dram_data)
-            # 设 DMA 基地址寄存器 WEIGHT=0 → 指向该 PLLU 的权重区
+            pllu_weight_bases.append(pllu_dram_offset)
+            for layer_idx, one_layer_weights in enumerate(layer_weights):
+                dram_data = _pack_pllu_dram_weights(
+                    one_layer_weights, meta, pllu_id=i, num_pllus=num_pllus)
+                tile.dram_write_block(
+                    pllu_dram_offset + layer_idx * layer_stride, dram_data)
+            # 默认指向 layer 0，attention 路径会在逐层执行时更新。
             pllu.dma.set_base(0, pllu_dram_offset)  # base_sel=0 (WEIGHT)
-            pllu_dram_offset += len(dram_data)
+            pllu_dram_offset += layer_stride * max(num_layers, 1)
+        tile._weight_base_per_pllu = pllu_weight_bases
+        tile._weight_layer_stride = layer_stride
     else:
         # 旧 lowering: 写全量权重到 DRAM
         tile.dram_write_block(0, model["weights"])
@@ -486,10 +670,16 @@ def setup_tile(model: dict) -> Tile:
 
     # 4. 写层参数表到各 PLLU 的 L1 (0x7E00)
     # 新/旧 lowering 参数表格式不同，但都写到同一地址
-    for pllu in tile.pllus:
+    layer_params_per_pllu = [
+        _layer_params_for_pllu(model["layer_params"], meta, pllu_id=i)
+        for i in range(len(tile.pllus))
+    ]
+    tile._layer_params_per_pllu = layer_params_per_pllu
+    for i, pllu in enumerate(tile.pllus):
         # 写到两个 buffer (active 和 DMA 侧) 确保 SWAP_BUFFER 后仍可访问
-        pllu.l1.write_block(ADDR_LAYER_PARAMS, model["layer_params"])
-        pllu.l1.write_block(ADDR_LAYER_PARAMS, model["layer_params"],
+        layer_params = layer_params_per_pllu[i]
+        pllu.l1.write_block(ADDR_LAYER_PARAMS, layer_params)
+        pllu.l1.write_block(ADDR_LAYER_PARAMS, layer_params,
                             is_dma=True)
 
     # 5. RoPE 表写入 L2
@@ -501,13 +691,13 @@ def setup_tile(model: dict) -> Tile:
     # 6. KV cache L2 零初始化 (attention 模型)
     # KV cache 区域: L2Layout.kv_cache_base=0x100000, size=6MB
     # 仅当模型携带 attention 参数 (num_kv_heads > 0) 时初始化
+    from pllu_compiler.core.l2_layout import L2Layout
+    _l2 = L2Layout()
     num_kv_heads = meta.get("num_kv_heads", 0)
     head_dim = meta.get("head_dim", 0)
     # 使用编译期截断后的 kv_max_seq_len (适配 L2 容量)
     max_seq_len = meta.get("kv_max_seq_len", meta.get("max_seq_len", 0))
     if num_kv_heads > 0 and head_dim > 0 and max_seq_len > 0:
-        from pllu_compiler.core.l2_layout import L2Layout
-        _l2 = L2Layout()
         # K cache + V cache × num_layers，每个 token × head_dim FP16(2 字节)
         num_layers = meta["num_layers"]
         kv_per_layer = num_kv_heads * head_dim * max_seq_len * 2  # 字节，单 K 或 V
@@ -520,6 +710,10 @@ def setup_tile(model: dict) -> Tile:
     if num_kv_heads > 0 and head_dim > 0 and max_seq_len > 0:
         for pllu in tile.pllus:
             pllu.dma.set_base(1, _l2.kv_cache_base)  # DMA_BASE_KV = 0x100000
+
+    # 7b. DMA_BASE_ACT: per-PLLU L2 临时/输出区，供通用 L1↔L2 临时搬运使用
+    for i, pllu in enumerate(tile.pllus):
+        pllu.dma.set_base(2, _l2.pllu_output_offset(i))
 
     # 8. 预加载 LUT 表到各 PLLU (解决 R9 寄存器复用导致 L1 数据被 MAC 覆盖)
     lut_sequence = get_lut_sequence_for_model(meta["model_name"])
@@ -573,8 +767,8 @@ def prepare_pllu_l1(tile: Tile, model: dict, embedding: np.ndarray,
 
     # LUT 表
     rsqrt_lut_bytes = make_rsqrt_lut_data()
-    silu_table, silu_min, silu_max = make_silu_table()
-    silu_lut_bytes = make_lut_l1_data(silu_table, silu_min, silu_max)
+    sigmoid_table, sigmoid_min, sigmoid_max = make_sigmoid_table()
+    sigmoid_lut_bytes = make_lut_l1_data(sigmoid_table, sigmoid_min, sigmoid_max)
 
     for i, pllu in enumerate(tile.pllus):
         # 重置 L1 状态 (清零全部 64KB)
@@ -594,8 +788,14 @@ def prepare_pllu_l1(tile: Tile, model: dict, embedding: np.ndarray,
                 pllu.l1.write_block(0x0000, embed_bytes, is_dma=is_dma)
 
             # 参数表写到两个 buffer (SWAP_BUFFER 后仍可读)
-            pllu.l1.write_block(ADDR_LAYER_PARAMS, model["layer_params"])
-            pllu.l1.write_block(ADDR_LAYER_PARAMS, model["layer_params"],
+            layer_params_per_pllu = getattr(tile, "_layer_params_per_pllu", None)
+            layer_params = (
+                layer_params_per_pllu[i]
+                if layer_params_per_pllu is not None
+                else model["layer_params"]
+            )
+            pllu.l1.write_block(ADDR_LAYER_PARAMS, layer_params)
+            pllu.l1.write_block(ADDR_LAYER_PARAMS, layer_params,
                                 is_dma=True)
         else:
             # 旧 lowering: 写到 slot 地址
@@ -620,7 +820,7 @@ def prepare_pllu_l1(tile: Tile, model: dict, embedding: np.ndarray,
         # --- LUT 表 ---
         for is_dma in (False, True):
             pllu.l1.write_block(ADDR_LUT, rsqrt_lut_bytes, is_dma=is_dma)
-            pllu.l1.write_block(SLOT_ACT_INPUT * 16, silu_lut_bytes,
+            pllu.l1.write_block(SLOT_ACT_INPUT * 16, sigmoid_lut_bytes,
                                 is_dma=is_dma)
 
         # 重置预加载 LUT 循环索引
@@ -629,9 +829,10 @@ def prepare_pllu_l1(tile: Tile, model: dict, embedding: np.ndarray,
         # --- 寄存器初始化 ---
         pllu.sequencer.regs[2] = position  # R2 = current_position
 
-        # R10/R11: KV cache 位置相关寄存器 (attention 模型)
+        # 旧 attention lowering 依赖 R10/R11 传递 KV 地址信息；
+        # 新 lowering 已改为在微程序内部显式计算，避免和 R11 的 M-tile 偏移冲突。
         head_dim = meta.get("head_dim", 0)
-        if head_dim > 0 and meta.get("num_kv_heads", 0) > 0:
+        if (not new_lowering) and head_dim > 0 and meta.get("num_kv_heads", 0) > 0:
             # R10 = KV 写入位置偏移 (×16B 单位)
             pos_write_offset = position * head_dim * 2 // 16
             pllu.sequencer.regs[10] = pos_write_offset & 0xFFFF  # R10
@@ -644,9 +845,19 @@ def prepare_pllu_l1(tile: Tile, model: dict, embedding: np.ndarray,
             pllu.sequencer.regs[3] = NEW_R3_PARAM_BASE  # R3 = 参数表基地址
             # R4, R5 默认 0 (output_start = 0x0000)
             # R8, R9 由 init 序列的 LOAD_IMM 设定
-            # R13/R14 = per-PLLU L2 输出基地址 (×16B 单位)
-            pllu.sequencer.regs[13] = l2.pllu_output_offset(i) // 16
-            pllu.sequencer.regs[14] = l2.pllu_output_offset(i) // 16
+            # per-PLLU L2 输出基址现在以参数表槽位形式提供给 lowering。
+            # 这里仍保留 R13/R14 初始化，兼容旧产物/调试脚本。
+            l2_output_units = l2.pllu_output_offset(i) // 16
+            wrapped_signed = (l2_output_units & 0xFFFF)
+            if wrapped_signed >= 0x8000:
+                wrapped_signed -= 0x10000
+            reconstructed = (wrapped_signed * 16) % l2.TOTAL
+            assert reconstructed == l2.pllu_output_offset(i), (
+                f"PLLU {i} L2 output address wrapping error: "
+                f"expected {hex(l2.pllu_output_offset(i))}, "
+                f"got {hex(reconstructed)}")
+            pllu.sequencer.regs[13] = l2_output_units
+            pllu.sequencer.regs[14] = l2_output_units
         else:
             # 旧 lowering 寄存器约定
             pllu.sequencer.regs[3] = SLOT_RESIDUAL_1   # R3 = residual slot 1
@@ -773,16 +984,17 @@ def _run_single_token_attention(tile: Tile, model: dict, embedding: np.ndarray,
     t0 = time.time()
 
     for layer in range(num_layers):
-        # 设 DMA_BASE_KV = kv_cache_base + layer * layer_stride
         kv_base = l2.kv_cache_base + layer * kv["layer_stride"]
-        for pllu in tile.pllus:
-            pllu.dma.set_base(1, kv_base)
+        _set_attention_layer_bases(tile, layer, kv_base)
 
-        # 执行单层程序
+        layer_t0 = time.time()
         cycles = tile.run(max_cycles=1_000_000)
         total_cycles += cycles
+        layer_elapsed = time.time() - layer_t0
 
-        # 检查 HALT
+        print(f"  layer {layer}/{num_layers}: {cycles} cycles, "
+              f"{layer_elapsed:.1f}s", file=sys.stderr, flush=True)
+
         _check_halt_status(tile, label=f"layer {layer}")
 
         # 重置 PC 和状态 (为下一层准备)
@@ -802,6 +1014,16 @@ def _run_single_token_attention(tile: Tile, model: dict, embedding: np.ndarray,
     elapsed = time.time() - t0
     hidden = _read_hidden_state(tile, model)
     return hidden, total_cycles, elapsed
+
+
+def _set_attention_layer_bases(tile: Tile, layer_idx: int, kv_base: int) -> None:
+    """逐层更新 attention 模型的 DMA 基地址。"""
+    weight_bases = getattr(tile, "_weight_base_per_pllu", None)
+    weight_stride = getattr(tile, "_weight_layer_stride", 0)
+    for i, pllu in enumerate(tile.pllus):
+        if weight_bases is not None:
+            pllu.dma.set_base(0, weight_bases[i] + layer_idx * weight_stride)
+        pllu.dma.set_base(1, kv_base)
 
 
 # ============================================================
@@ -828,8 +1050,8 @@ def dry_run(tile: Tile, model: dict) -> tuple:
 
     # 仍写 LUT 到 L1 (尽力而为, 可能被 MAC 覆盖后由预加载表兜底)
     rsqrt_lut_bytes = make_rsqrt_lut_data()
-    silu_table, silu_min, silu_max = make_silu_table()
-    silu_lut_bytes = make_lut_l1_data(silu_table, silu_min, silu_max)
+    sigmoid_table, sigmoid_min, sigmoid_max = make_sigmoid_table()
+    sigmoid_lut_bytes = make_lut_l1_data(sigmoid_table, sigmoid_min, sigmoid_max)
 
     for i, pllu in enumerate(tile.pllus):
         pllu.sequencer.pc = 0
@@ -851,8 +1073,8 @@ def dry_run(tile: Tile, model: dict) -> tuple:
         # 写 LUT 表到 L1 两个 buffer (SWAP_BUFFER 后仍可访问)
         pllu.l1.write_block(ADDR_LUT, rsqrt_lut_bytes, is_dma=False)
         pllu.l1.write_block(ADDR_LUT, rsqrt_lut_bytes, is_dma=True)
-        pllu.l1.write_block(SLOT_ACT_INPUT * 16, silu_lut_bytes, is_dma=False)
-        pllu.l1.write_block(SLOT_ACT_INPUT * 16, silu_lut_bytes, is_dma=True)
+        pllu.l1.write_block(SLOT_ACT_INPUT * 16, sigmoid_lut_bytes, is_dma=False)
+        pllu.l1.write_block(SLOT_ACT_INPUT * 16, sigmoid_lut_bytes, is_dma=True)
 
         # 重置预加载 LUT 循环索引
         pllu.reset_lut_cycle()
@@ -967,8 +1189,13 @@ def generate(model_dir: str, prompt: str, max_tokens: int,
         else:
             total_decode_cycles += cycles
 
-        # LM Head (numpy matmul)
-        logits = hidden.astype(np.float32) @ model["lm_head"].astype(np.float32).T
+        # Final RMSNorm + LM Head
+        h = hidden.astype(np.float32)
+        if model.get("final_norm") is not None:
+            gamma = model["final_norm"].astype(np.float32)
+            rms = np.sqrt(np.mean(h ** 2) + 1e-6)
+            h = (h / rms) * gamma
+        logits = h @ model["lm_head"].astype(np.float32).T
         next_token = int(np.argmax(logits))
 
         # 输出
@@ -978,7 +1205,7 @@ def generate(model_dir: str, prompt: str, max_tokens: int,
                 text = tokenizer.decode([next_token])
             else:
                 text = chr(next_token) if 32 <= next_token < 128 else f"[{next_token}]"
-            print(text, end="", flush=True)
+            print('!!!output:' + text, end="", flush=True)
 
             # EOS 检测
             if tokenizer and next_token == getattr(tokenizer, "eos_token_id", None):

@@ -175,7 +175,7 @@ def PlluHigh_ActivationOp : PlluHigh_Op<"activation"> {
 }
 
 // ============================================================
-// 逐元素 (2 ops)
+// 逐元素 (3 ops)
 // ============================================================
 
 def PlluHigh_ElementwiseOp : PlluHigh_Op<"elementwise"> {
@@ -199,6 +199,23 @@ def PlluHigh_ElementwiseOp : PlluHigh_Op<"elementwise"> {
   let results = (outs);
   // 格式: pllu_high.elementwise "add"
   let assemblyFormat = "$op attr-dict";
+}
+
+def PlluHigh_BiasAddOp : PlluHigh_Op<"bias_add"> {
+  let summary = "显式 bias 广播加法";
+  let description = [{
+    表示逐元素 `x + bias`，其中 bias 是沿最后一维广播的 1D 参数。
+    lowering 时会按 num_pllus 将 bias 切成 per-PLLU local slice，
+    再从 per-PLLU packed layer 前缀 DMA 到 L1 scratch，最后对 output buffer
+    执行逐 chunk VEC_ADD。
+  }];
+  let arguments = (ins
+    I32Attr:$bias_dim,         // 全局 bias 长度
+    I32Attr:$num_pllus         // 用于计算 per-PLLU local_dim
+  );
+  let results = (outs);
+  // 格式: pllu_high.bias_add 896, 64
+  let assemblyFormat = "$bias_dim `,` $num_pllus attr-dict";
 }
 
 def PlluHigh_RopeOp : PlluHigh_Op<"rope"> {

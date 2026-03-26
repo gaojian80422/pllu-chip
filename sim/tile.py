@@ -9,6 +9,19 @@ from sim.pllu import Pllu
 from sim.l2_sram import L2Sram
 from sim.mesh import MeshNetwork
 from sim.barrier import BarrierUnit
+from pllu_compiler.core.attention_layout import (
+    ATTN_Q_HEAD_REMAP_MARKER,
+    ATTN_K_HEAD_REMAP_MARKER,
+    ATTN_V_HEAD_REMAP_MARKER,
+    ATTN_OUTPUT_CONCAT_MARKER,
+    active_attention_pllu,
+    head_bytes,
+    k_head_buf_offset,
+    kv_head_for_pllu,
+    q_head_buf_offset,
+    q_head_for_pllu,
+    v_head_buf_offset,
+)
 
 
 class Tile:
@@ -24,6 +37,10 @@ class Tile:
         self.barrier = BarrierUnit(num_pllus=self.num_pllus)
         self.mesh = MeshNetwork(rows, cols)
         self._barrier_release_cycle = None
+        self._input_refresh_src_addr = 0x0000
+        self._input_refresh_l2_base = 0x000000
+        self._input_refresh_vector_dims: set[int] = set()
+        self._attention_phase_cfg: dict | None = None
         self.pllus = [
             Pllu(i,
                  dram_read=self._dram_read,
@@ -33,6 +50,118 @@ class Tile:
                  l2=self.l2)
             for i in range(self.num_pllus)
         ]
+
+    def configure_input_refresh(self, vector_dims: set[int] | list[int],
+                                src_addr: int = 0x0000,
+                                l2_base: int = 0x000000) -> None:
+        """配置 barrier-release 后的 full-input gather。"""
+        self._input_refresh_vector_dims = {int(v) for v in vector_dims if int(v) > 0}
+        self._input_refresh_src_addr = src_addr
+        self._input_refresh_l2_base = l2_base
+
+    def configure_attention_phase(self, num_heads: int, num_kv_heads: int,
+                                  head_dim: int,
+                                  src_addr: int = 0x0000,
+                                  input_l2_base: int = 0x000000) -> None:
+        """配置 attention 阶段的 head remap / concat 行为。"""
+        self._attention_phase_cfg = {
+            "num_heads": int(num_heads),
+            "num_kv_heads": int(num_kv_heads),
+            "head_dim": int(head_dim),
+            "src_addr": int(src_addr),
+            "input_l2_base": int(input_l2_base),
+        }
+
+    def _refresh_input_broadcast(self, full_dim: int) -> None:
+        """把各 PLLU 当前本地 shard 精确 gather 到 L2 input_base。"""
+        if full_dim <= 0 or full_dim % self.num_pllus != 0:
+            return
+        local_dim = full_dim // self.num_pllus
+        shard_bytes = local_dim * 2
+        for i, pllu in enumerate(self.pllus):
+            shard = pllu.l1.read_block(self._input_refresh_src_addr, shard_bytes)
+            self.l2.write_block(self._input_refresh_l2_base + i * shard_bytes, shard)
+
+    def _gather_l1_vector(self, full_dim: int, src_addr: int) -> np.ndarray | None:
+        """从各 PLLU 的 L1 本地 shard 重建完整向量。"""
+        if full_dim <= 0 or full_dim % self.num_pllus != 0:
+            return None
+        local_dim = full_dim // self.num_pllus
+        shard_bytes = local_dim * 2
+        shards = []
+        for pllu in self.pllus:
+            shard = np.frombuffer(
+                pllu.l1.read_block(src_addr, shard_bytes), dtype=np.float16).copy()
+            shards.append(shard)
+        return np.concatenate(shards)
+
+    def _write_attention_head_buffer(self, pllu: Pllu, offset: int,
+                                     head_vec: np.ndarray) -> None:
+        """写入 per-PLLU ACT L2 区的 head buffer。"""
+        cfg = self._attention_phase_cfg
+        if cfg is None:
+            return
+        aligned_bytes = head_bytes(cfg["head_dim"])
+        buf = np.zeros(aligned_bytes // 2, dtype=np.float16)
+        buf[:cfg["head_dim"]] = head_vec.astype(np.float16)
+        act_base = pllu.dma.base_regs[2]
+        self.l2.write_block(act_base + offset, buf.tobytes())
+
+    def _remap_attention_projection(self, kind: str) -> None:
+        """把分布式 q/k/v 投影结果重排到 per-PLLU head buffer。"""
+        cfg = self._attention_phase_cfg
+        if cfg is None:
+            return
+
+        src_addr = cfg["src_addr"]
+        num_heads = cfg["num_heads"]
+        num_kv_heads = cfg["num_kv_heads"]
+        hd = cfg["head_dim"]
+
+        if kind == "q":
+            full_dim = num_heads * hd
+            full_vec = self._gather_l1_vector(full_dim, src_addr)
+            if full_vec is None:
+                return
+            heads = full_vec.reshape(num_heads, hd)
+            zero = np.zeros(hd, dtype=np.float16)
+            for pllu in self.pllus:
+                q_head = q_head_for_pllu(pllu.pllu_id, num_heads)
+                head_vec = heads[q_head] if q_head is not None else zero
+                self._write_attention_head_buffer(
+                    pllu, q_head_buf_offset(hd), head_vec)
+            return
+
+        full_dim = num_kv_heads * hd
+        full_vec = self._gather_l1_vector(full_dim, src_addr)
+        if full_vec is None:
+            return
+        heads = full_vec.reshape(num_kv_heads, hd)
+        offset = k_head_buf_offset(hd) if kind == "k" else v_head_buf_offset(hd)
+        for pllu in self.pllus:
+            kv_head = kv_head_for_pllu(pllu.pllu_id, num_heads, num_kv_heads)
+            self._write_attention_head_buffer(pllu, offset, heads[kv_head])
+
+    def _concat_attention_outputs(self) -> None:
+        """把活跃 PLLU 的 head 输出拼回 hidden 向量，写到 L2 input_base。"""
+        cfg = self._attention_phase_cfg
+        if cfg is None:
+            return
+        num_heads = cfg["num_heads"]
+        hd = cfg["head_dim"]
+        src_addr = cfg["src_addr"]
+        head_bytes_raw = hd * 2
+        heads = []
+        for pllu_id in range(min(num_heads, len(self.pllus))):
+            shard = np.frombuffer(
+                self.pllus[pllu_id].l1.read_block(src_addr, head_bytes_raw),
+                dtype=np.float16,
+            ).copy()
+            heads.append(shard[:hd])
+        if not heads:
+            return
+        full_vec = np.concatenate(heads).astype(np.float16)
+        self.l2.write_block(cfg["input_l2_base"], full_vec.tobytes())
 
     def _dram_read(self, addr: int, size: int) -> bytes:
         addr = addr % len(self.dram)
@@ -94,6 +223,17 @@ class Tile:
             if self.barrier.is_released():
                 if self._barrier_release_cycle is None:
                     self._barrier_release_cycle = cycle
+                    imm = self.barrier.last_imm
+                    if imm == ATTN_Q_HEAD_REMAP_MARKER:
+                        self._remap_attention_projection("q")
+                    elif imm == ATTN_K_HEAD_REMAP_MARKER:
+                        self._remap_attention_projection("k")
+                    elif imm == ATTN_V_HEAD_REMAP_MARKER:
+                        self._remap_attention_projection("v")
+                    elif imm == ATTN_OUTPUT_CONCAT_MARKER:
+                        self._concat_attention_outputs()
+                    elif imm in self._input_refresh_vector_dims:
+                        self._refresh_input_broadcast(imm)
                 all_resumed = all(
                     not p.sequencer.stalled or p.sequencer.stall_reason != "barrier"
                     for p in self.pllus

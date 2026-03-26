@@ -61,7 +61,7 @@ def main() -> None:
     parser.add_argument(
         "--target",
         default="asic",
-        choices=["asic", "fpga"],
+        choices=["asic", "fpga", "sim"],
         help="目标平台（默认: asic）",
     )
 
@@ -141,6 +141,7 @@ def main() -> None:
                 pllu_output,
                 model_name=model_name,
                 quant_type=quant_int,
+                verify_target=args.target,
             )
             print(f"[完成] .pllu 已写出: {pllu_output}")
         except Exception as e:
@@ -156,6 +157,7 @@ def main() -> None:
                 pllu_output,
                 model_name=model_name,
                 quant_type=quant_int,
+                verify_target=args.target,
             )
             print(f"[完成] .pllu 已写出: {pllu_output}")
         except Exception as e:

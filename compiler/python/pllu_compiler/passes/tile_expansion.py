@@ -60,13 +60,20 @@ def _expand_gemm(op, ip: InsertionPoint, proj_counter: list):
     m_tiles = _get_tile_attr(op, "m_tiles")
     m_remainder = _get_tile_attr(op, "m_remainder")
     precision = GemmOp.precision(op)
-    proj_idx = proj_counter[0]
-    proj_counter[0] += 1
-
     k_symbolic = _get_tile_attr(op, "k_symbolic")
     m_symbolic = _get_tile_attr(op, "m_symbolic")
     dma_direction = _get_tile_attr(op, "dma_direction")
     dma_base_sel = _get_tile_attr(op, "dma_base_sel")
+    activation_source = _get_tile_attr(op, "activation_source")
+    attn_value_head_local = _get_tile_attr(op, "attn_value_head_local")
+    output_elems = _get_tile_attr(op, "output_elems")
+    # 只有真正读取 packed projection weights 的 GemmOp 才消耗 proj_idx。
+    # attention `qk` / `score@V` 这类 cache/L2 驱动的 dynamic gemm
+    # 使用 `dma_direction>0`，不应挤占 q/k/v/o/gate/up/down 的参数表槽位。
+    consumes_proj_slot = dma_direction <= 0
+    proj_idx = proj_counter[0] if consumes_proj_slot else 0
+    if consumes_proj_slot:
+        proj_counter[0] += 1
 
     # --- 符号维度: 不展开为 prologue/loop/epilogue ---
     # 生成单个 TiledGemmOp + symbolic_reg 标记，op_lowering 生成动态循环
@@ -79,6 +86,7 @@ def _expand_gemm(op, ip: InsertionPoint, proj_counter: list):
                 precision=precision,
                 is_first_k=1, is_last_k=1,
                 proj_idx=proj_idx,
+                activation_source=activation_source,
             )
             gemm.attributes["symbolic_reg"] = _i32_attr(k_symbolic)
             gemm.attributes["symbolic_dim"] = _str_attr("k")
@@ -86,6 +94,9 @@ def _expand_gemm(op, ip: InsertionPoint, proj_counter: list):
             if dma_direction > 0:
                 gemm.attributes["dma_direction"] = _i32_attr(dma_direction)
                 gemm.attributes["dma_base_sel"] = _i32_attr(dma_base_sel)
+            if attn_value_head_local > 0:
+                gemm.attributes["attn_value_head_local"] = _i32_attr(attn_value_head_local)
+                gemm.attributes["output_elems"] = _i32_attr(output_elems)
         return
 
     if m_symbolic > 0:
@@ -93,11 +104,12 @@ def _expand_gemm(op, ip: InsertionPoint, proj_counter: list):
             k_size = k_remainder if k_tiles == 1 else k_tile
             gemm = TiledGemmOp.build(
                 m_offset=0, k_offset=0,
-                m_size=m_tile,
+                m_size=m_remainder if m_tiles == 1 else m_tile,
                 k_size=k_size,
                 precision=precision,
                 is_first_k=1, is_last_k=1,
                 proj_idx=proj_idx,
+                activation_source=activation_source,
             )
             gemm.attributes["symbolic_reg"] = _i32_attr(m_symbolic)
             gemm.attributes["symbolic_dim"] = _str_attr("m")
@@ -126,6 +138,7 @@ def _expand_gemm(op, ip: InsertionPoint, proj_counter: list):
                 precision=precision,
                 is_first_k=1, is_last_k=1,
                 proj_idx=proj_idx,
+                activation_source=activation_source,
             )
 
     elif k_tiles == 2:
@@ -137,6 +150,7 @@ def _expand_gemm(op, ip: InsertionPoint, proj_counter: list):
                 precision=precision,
                 is_first_k=1, is_last_k=0,
                 proj_idx=proj_idx,
+                activation_source=activation_source,
             )
             TiledGemmOp.build(
                 m_offset=0, k_offset=k_tile,
@@ -144,6 +158,7 @@ def _expand_gemm(op, ip: InsertionPoint, proj_counter: list):
                 precision=precision,
                 is_first_k=0, is_last_k=1,
                 proj_idx=proj_idx,
+                activation_source=activation_source,
             )
 
     else:
@@ -156,6 +171,7 @@ def _expand_gemm(op, ip: InsertionPoint, proj_counter: list):
                 precision=precision,
                 is_first_k=1, is_last_k=0,
                 proj_idx=proj_idx,
+                activation_source=activation_source,
             )
             # K 硬件循环（体内 k_offset=0，由寄存器运算处理实际偏移）
             TileLoopOp.build(dim="k", count=k_tiles - 2, tile_size=k_tile, remainder=k_remainder)
@@ -165,6 +181,7 @@ def _expand_gemm(op, ip: InsertionPoint, proj_counter: list):
                 precision=precision,
                 is_first_k=0, is_last_k=0,
                 proj_idx=proj_idx,
+                activation_source=activation_source,
             )
             TileLoopEndOp.build(dim="k")
             # Epilogue
@@ -174,6 +191,7 @@ def _expand_gemm(op, ip: InsertionPoint, proj_counter: list):
                 precision=precision,
                 is_first_k=0, is_last_k=1,
                 proj_idx=proj_idx,
+                activation_source=activation_source,
             )
 
     # M 块写回 + M 循环结束

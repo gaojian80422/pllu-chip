@@ -302,11 +302,26 @@ class TestPlluHighBindings:
             assert InputLoadOp.isa(ops[0])
             assert InputLoadOp.l2_offset(ops[0]) == 0
             assert InputLoadOp.size(ops[0]) == 1024
+            assert InputLoadOp.base_sel(ops[0]) == 3
 
-    def test_all_29_ops_have_build(self):
-        """ALL_OPS 映射表包含 29 个 op (20 原始 + 8 tiling/DMA + 1 InputLoad)"""
+    def test_bias_add_op_roundtrip(self):
+        """BiasAddOp: 显式 bias 广播加法"""
+        from pllu.dialects.pllu_high import BiasAddOp
+        ctx = make_ctx()
+        with ctx, Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                op = BiasAddOp.build(bias_dim=896, num_pllus=64)
+            ops = list(mod.body.operations)
+            assert len(ops) == 1
+            assert BiasAddOp.isa(ops[0])
+            assert BiasAddOp.bias_dim(ops[0]) == 896
+            assert BiasAddOp.num_pllus(ops[0]) == 64
+
+    def test_all_30_ops_have_build(self):
+        """ALL_OPS 映射表包含 30 个 op (29 旧有 + 1 BiasAdd)"""
         from pllu.dialects.pllu_high import ALL_OPS
-        assert len(ALL_OPS) == 29, f"期望 29 个 op，实际 {len(ALL_OPS)} 个"
+        assert len(ALL_OPS) == 30, f"期望 30 个 op，实际 {len(ALL_OPS)} 个"
         for name, cls in ALL_OPS.items():
             assert hasattr(cls, "build"), f"{name} 缺少 build 方法"
             assert hasattr(cls, "isa"), f"{name} 缺少 isa 方法"
@@ -485,6 +500,14 @@ class TestPlluHighBindings:
             op = InputLoadOp.build(l2_offset=0, size=128)
             assert InputLoadOp.kv_read(op) == 0
 
+    def test_input_load_base_sel(self):
+        """InputLoadOp base_sel 属性"""
+        from pllu.dialects.pllu_high import InputLoadOp
+        ctx = make_ctx()
+        with ctx, Location.unknown():
+            op = InputLoadOp.build(l2_offset=0, size=128, base_sel=2)
+            assert InputLoadOp.base_sel(op) == 2
+
     def test_gemm_dma_direction(self):
         """GemmOp dma_direction/dma_base_sel 属性"""
         from pllu.dialects.pllu_high import GemmOp
@@ -518,11 +541,11 @@ class TestCrossDialect:
         assert pllu_high is not None
 
     def test_all_ops_count(self):
-        """两个 dialect 总共 71 个 op (42 low + 29 high)"""
+        """两个 dialect 总共 72 个 op (42 low + 30 high)"""
         from pllu.dialects.pllu_low import ALL_OPS as LOW_OPS
         from pllu.dialects.pllu_high import ALL_OPS as HIGH_OPS
         assert len(LOW_OPS) == 42
-        assert len(HIGH_OPS) == 29
+        assert len(HIGH_OPS) == 30
 
     def test_no_name_collision(self):
         """两个 dialect 的 op 名称无冲突"""

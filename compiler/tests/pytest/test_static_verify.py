@@ -78,6 +78,16 @@ class TestStaticVerify:
         v1_errors = [i for i in result.issues if i.code == "V1"]
         assert len(v1_errors) == 0
 
+    def test_v1_sim_relaxed_limit(self):
+        """sim 目标允许超过 ASIC 256 条限制。"""
+        from pllu_compiler.passes.static_verify import verify_pllu_low_ir
+
+        ir = _make_ir_n(284, "pllu_low.nop")  # 285 条总指令
+        result = verify_pllu_low_ir(ir, target="sim")
+        v1_errors = [i for i in result.issues if i.code == "V1"]
+        assert len(v1_errors) == 0
+        assert result.passed is True
+
     # ------------------------------------------------------------------
     # V2: 寄存器活跃集
     # ------------------------------------------------------------------

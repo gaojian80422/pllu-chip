@@ -366,6 +366,36 @@ class TestProjIdx:
         assert proj_idxs[0] == proj_idxs[1] == proj_idxs[2], \
             "同一 GemmOp 的所有 TiledGemmOp 应共享 proj_idx"
 
+    def test_dynamic_attention_gemms_do_not_consume_projection_slots(self):
+        """cache/L2 驱动的 dynamic gemm 不应挤占 projection proj_idx。"""
+        from pllu_compiler.passes.tile_analysis import tile_analysis_pass
+        from pllu_compiler.passes.tile_expansion import tile_expansion_pass
+
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                GemmOp.build(m=1, k=64, n=64, precision=2)  # q_proj-like
+                GemmOp.build(  # qk dynamic
+                    m=512, k=64, n=1, precision=2,
+                    m_symbolic=2, dma_direction=2, dma_base_sel=1,
+                    activation_source=0,
+                )
+                GemmOp.build(  # score@V dynamic
+                    m=1, k=512, n=64, precision=2,
+                    k_symbolic=2, dma_direction=2, dma_base_sel=1,
+                    activation_source=1,
+                )
+                GemmOp.build(m=1, k=64, n=64, precision=2)  # o_proj-like
+
+        mod = tile_analysis_pass(mod, num_pllus=64)
+        result = tile_expansion_pass(mod)
+        gemms = _ops_of(result, TiledGemmOp)
+        assert len(gemms) == 4
+        assert TiledGemmOp.proj_idx(gemms[0]) == 0
+        assert TiledGemmOp.proj_idx(gemms[1]) == 0
+        assert TiledGemmOp.proj_idx(gemms[2]) == 0
+        assert TiledGemmOp.proj_idx(gemms[3]) == 1
+
 
 # ============================================================
 # TestMTiling: M 维分块（不变）
@@ -616,3 +646,54 @@ class TestSymbolicExpansion:
         assert len(gemms) >= 1
         assert IntegerAttr(gemms[0].attributes["symbolic_reg"]).value == 2
         assert StringAttr(gemms[0].attributes["symbolic_dim"]).value == "m"
+
+    def test_m_symbolic_single_tile_uses_remainder(self):
+        """m_symbolic 且单 tile 时，TiledGemmOp.m_size 应取 remainder 而非固定 8。"""
+        from pllu_compiler.passes.tile_analysis import tile_analysis_pass
+        from pllu_compiler.passes.tile_expansion import tile_expansion_pass
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                GemmOp.build(m=32768, k=64, n=1, precision=2, m_symbolic=2)
+        mod = tile_analysis_pass(mod, num_pllus=64)
+        mod = tile_expansion_pass(mod)
+        gemms = [op for op in mod.body.operations if TiledGemmOp.isa(op)]
+        assert len(gemms) == 1
+        assert TiledGemmOp.m_size(gemms[0]) == 1
+
+    def test_symbolic_gemm_preserves_activation_source(self):
+        """activation_source 应从 GemmOp 透传到 TiledGemmOp。"""
+        from pllu_compiler.passes.tile_analysis import tile_analysis_pass
+        from pllu_compiler.passes.tile_expansion import tile_expansion_pass
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                GemmOp.build(
+                    m=1, k=512, n=64, precision=2,
+                    k_symbolic=2, dma_direction=2, dma_base_sel=1,
+                    activation_source=1,
+                )
+        mod = tile_analysis_pass(mod)
+        mod = tile_expansion_pass(mod)
+        gemms = [op for op in mod.body.operations if TiledGemmOp.isa(op)]
+        assert len(gemms) == 1
+        assert TiledGemmOp.activation_source(gemms[0]) == 1
+
+    def test_attention_value_head_local_attrs_propagated(self):
+        """head-local value 额外属性应透传到 TiledGemmOp。"""
+        from pllu_compiler.passes.tile_analysis import tile_analysis_pass
+        from pllu_compiler.passes.tile_expansion import tile_expansion_pass
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                GemmOp.build(
+                    m=1, k=512, n=64, precision=2,
+                    k_symbolic=2, dma_direction=2, dma_base_sel=1,
+                    activation_source=1,
+                )
+        mod = tile_analysis_pass(mod, num_pllus=64)
+        mod = tile_expansion_pass(mod)
+        gemms = [op for op in mod.body.operations if TiledGemmOp.isa(op)]
+        assert len(gemms) == 1
+        assert IntegerAttr(gemms[0].attributes["attn_value_head_local"]).value == 1
+        assert IntegerAttr(gemms[0].attributes["output_elems"]).value == 64

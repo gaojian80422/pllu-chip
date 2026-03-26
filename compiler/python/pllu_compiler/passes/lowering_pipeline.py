@@ -10,6 +10,7 @@
 from mlir.ir import Module
 
 from pllu_compiler.core.l1_layout import L1Layout
+from pllu_compiler.passes.input_refresh_insertion import input_refresh_insertion_pass
 from pllu_compiler.passes.tile_analysis import tile_analysis_pass
 from pllu_compiler.passes.tile_expansion import tile_expansion_pass
 from pllu_compiler.passes.l1_allocation import l1_allocation_pass
@@ -32,6 +33,7 @@ def run_lowering_pipeline(module: Module, layout: L1Layout | None = None,
     if layout is None:
         layout = L1Layout()
 
+    module = input_refresh_insertion_pass(module)
     module = tile_analysis_pass(module, layout, num_pllus=num_pllus)
     module = tile_expansion_pass(module)
     module = l1_allocation_pass(module, layout)
