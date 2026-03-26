@@ -297,10 +297,21 @@ def _generate_new_param_table(projections: list[tuple[int, int]],
     hidden_dim = projections[0][0] if projections else 0
     local_dim = hidden_dim // max(num_pllus, 1) if hidden_dim > 0 else 0
     gamma_slice_bytes = _aligned_slice_bytes(local_dim) if local_dim > 0 else 0
-    gamma_count = min(len(gamma_offsets or []), 2)
+    # 参数表 slot 容量上限 (由 ParamTableLayout 地址空间决定)
+    MAX_GAMMA_SLOTS = 2   # GAMMA_OFFSET_BASE 只分配了 4B (2 × 2B)
+    MAX_BIAS_SLOTS = 4    # BIAS_OFFSET_BASE 只分配了 8B (4 × 2B)
+    gamma_list = gamma_offsets or []
+    bias_list = bias_dims or []
+    if len(gamma_list) > MAX_GAMMA_SLOTS:
+        raise ValueError(
+            f"gamma 数量 {len(gamma_list)} 超出参数表容量 {MAX_GAMMA_SLOTS}")
+    if len(bias_list) > MAX_BIAS_SLOTS:
+        raise ValueError(
+            f"bias 数量 {len(bias_list)} 超出参数表容量 {MAX_BIAS_SLOTS}")
+    gamma_count = len(gamma_list)
     gamma_total_bytes = gamma_count * gamma_slice_bytes
     bias_slice_bytes: list[int] = []
-    for bias_dim in (bias_dims or [])[:4]:
+    for bias_dim in bias_list:
         if bias_dim <= 0:
             continue
         assert bias_dim % max(num_pllus, 1) == 0, (
@@ -427,9 +438,13 @@ def _get_projections_for_model(model_name: str, hidden_dim: int,
 def _get_bias_dims_for_model(model_name: str, hidden_dim: int,
                              num_kv_heads: int = 0,
                              head_dim: int = 0) -> list[int]:
-    """返回需要单独 DMA 的 bias 全局长度列表（按 lowering 顺序）。"""
+    """返回需要单独 DMA 的 bias 全局长度列表（按 lowering 顺序）。
+
+    tiny 模型 (TinyModel) 使用 nn.Linear(bias=False)，无 bias 参数。
+    HF 模型 (如 Qwen2) 有 q/k/v bias，按投影顺序排列。
+    """
     if model_name == "tiny":
-        return []
+        return []  # TinyModel 的 Linear 层均无 bias
     kv_dim = num_kv_heads * head_dim if num_kv_heads > 0 else hidden_dim
     return [
         hidden_dim,  # q_proj.bias

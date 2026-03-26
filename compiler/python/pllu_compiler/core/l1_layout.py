@@ -169,7 +169,34 @@ class ParamTableLayout:
     # slot 2: v_proj bias offset (×16B 单位)
     TOTAL_SIZE = 256
 
+    # 各 base 的最大 slot 数（超出则地址越界）
+    _MAX_SLOTS = {
+        WEIGHT_OFFSET_BASE: MAX_PROJECTIONS,
+        K_TILE_BASE: MAX_PROJECTIONS,
+        K_TILES_COUNT_BASE: MAX_PROJECTIONS,
+        K_REMAINDER_BASE: MAX_PROJECTIONS,
+        STEP_UNITS_BASE: MAX_PROJECTIONS,
+        M_TILE_STRIDE_BASE: MAX_PROJECTIONS,
+        GAMMA_OFFSET_BASE: 2,
+        BIAS_OFFSET_BASE: 4,
+        KV_K_HEAD_OFFSET: 1,
+        KV_V_HEAD_OFFSET: 1,
+        KV_WRITE_SIZE: 1,
+        OUTPUT_BASE_UNITS: 1,
+    }
+
     @staticmethod
     def slot_index(base: int, proj_idx: int) -> int:
         """返回 load_l1 imm 参数（以 2B 为单位的索引）"""
-        return base // 2 + proj_idx
+        max_slots = ParamTableLayout._MAX_SLOTS.get(base)
+        if max_slots is not None:
+            assert 0 <= proj_idx < max_slots, (
+                f"ParamTableLayout slot 越界: base=0x{base:02X}, "
+                f"idx={proj_idx}, max={max_slots}"
+            )
+        result = base // 2 + proj_idx
+        assert result < ParamTableLayout.TOTAL_SIZE // 2, (
+            f"ParamTableLayout 地址越界: slot={result}, "
+            f"max={ParamTableLayout.TOTAL_SIZE // 2}"
+        )
+        return result

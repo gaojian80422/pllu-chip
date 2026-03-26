@@ -227,7 +227,12 @@ def make_lut_l1_data(table: np.ndarray, range_min: float,
 def make_rsqrt_lut_data(n_entries: int = 256,
                         range_min: float = 1e-5,
                         range_max: float = 100.0) -> bytes:
-    """生成 reciprocal sqrt LUT 的 L1 数据 (用于 RMSNorm)。"""
+    """生成 reciprocal sqrt LUT 的 L1 数据 (用于 RMSNorm)。
+
+    前提: RMSNorm 的 mean(x²) 经动态预缩放后落入 [range_min, range_max]。
+    range_min=1e-5 而非 0 是因为 1/sqrt(0) 为 inf，但 RMSNorm 中 eps=1e-6
+    保证 variance+eps > 0，加上预缩放后实际输入不会低于此下界。
+    """
     x = np.linspace(range_min, range_max, n_entries, dtype=np.float32)
     y = (1.0 / np.sqrt(x)).astype(np.float16)
     return make_lut_l1_data(y, range_min, range_max)

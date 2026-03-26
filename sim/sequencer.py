@@ -44,7 +44,8 @@ class Sequencer:
       "l2_store_v": (l1_addr, l2_addr) -> None  # L1→L2 128-bit传输
     """
 
-    IRAM_SIZE = 256
+    _ASIC_IRAM_LIMIT = 256   # ASIC 硬件 IRAM 容量上限
+    IRAM_SIZE = 256           # 功能仿真可按需扩容
     NUM_REGS = 16
     LOOP_REGS = (13, 14, 15)  # R13=LC0, R14=LC1, R15=LC2
 
@@ -69,10 +70,21 @@ class Sequencer:
     def load_program(self, words: list[int], base: int = 0):
         """加载微程序到IRAM。
 
-        功能仿真允许按需扩容 IRAM，以支持超过默认 256 条的长程序。
+        当 IRAM_SIZE == _ASIC_IRAM_LIMIT (默认 256) 时，允许按需扩容以支持
+        功能仿真中的长程序，同时发出警告。子类若设更小 IRAM_SIZE（如 FPGA 128），
+        超出时直接 IndexError。
         """
         required_size = base + len(words)
         if required_size > self.IRAM_SIZE:
+            if self.IRAM_SIZE < self._ASIC_IRAM_LIMIT:
+                raise IndexError(
+                    f"程序 {required_size} 条超出 IRAM 容量 {self.IRAM_SIZE}")
+            import warnings
+            warnings.warn(
+                f"IRAM 扩容: {required_size} 条超出硬件上限 {self._ASIC_IRAM_LIMIT} 条，"
+                f"仅功能仿真可用",
+                stacklevel=2,
+            )
             self.iram.extend([0] * (required_size - self.IRAM_SIZE))
             self.IRAM_SIZE = required_size
         for i, w in enumerate(words):
