@@ -2,12 +2,13 @@
 
 ## 当前状态
 
-**两个 P0 bug 已修复，子程序提取 + 指令调度全面启用**
+**三个 bug 已修复，子程序提取 + 指令调度全面启用，E2E 中文验证通过**
 
-- Qwen 0.5B E2E 首 token 正确（输入 "Hello" → 输出 ","）
+- Qwen 0.5B E2E 首 token 正确: "Hello" → "," ✓, "你好" → "，" ✓（与 HF 参考一致）
 - inst_scheduling 无条件启用（BRANCH 偏移自动修复）
 - subroutine_extraction 在新 lowering 管线中启用
 - 新管线单层指令数: 2249 条（旧管线 3037 条，减少 26%）
+- Prefill: 77309 cycles, Decode: 76569 cycles
 - 全量 2222 测试通过
 
 ## 下一步
@@ -24,6 +25,8 @@
 
 ## 已完成
 
+- **IRAM CALL 地址掩码修复**: 扩容到 2^n 对齐，修复 `imm & (IRAM_SIZE-1)` 在非 2^n 时损坏地址
+- **层间 RAS 重置**: run_inference.py 层间重置补充 ras.clear()
 - **P0 修复: inst_scheduling BRANCH 偏移**: NOP 插入后自动重算 BRANCH/BRANCH_IF 相对偏移，移除 sim 模式跳过
 - **P0 修复: subroutine_extraction InsertionPoint bug**: 修复 `InsertionPoint.at_block_end` API 不存在的问题，重新启用子程序提取
 - **IRAM 1024 扩容**: 硬件 IRAM 256→1024 + CALL/RET 子程序指令 (ISA/仿真/RTL/编译器)
