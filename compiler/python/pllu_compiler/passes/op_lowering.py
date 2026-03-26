@@ -20,6 +20,7 @@
 """
 import sys
 import numpy as np
+from dataclasses import dataclass, field
 from mlir.ir import Module, InsertionPoint, IntegerAttr, IntegerType, Location, StringAttr
 
 from pllu.dialects import pllu_high as hi
@@ -92,11 +93,14 @@ _RMS_GLOBAL_REDUCE_MARKER = 0x1E10
 # L1 双缓冲: addr[15] XOR active_buf, 高半区与低半区差 0x8000B = 0x800 VEC slots
 _DMA_HALF_SLOT_XOR = 0x800
 
-# RmsNormOp id → norm_idx 映射 (由 op_lowering_pass 填充)
-_norm_idx_map = {}
+@dataclass
+class LoweringContext:
+    """op_lowering_pass 的每次调用局部状态，避免全局可变字典。"""
+    norm_idx_map: dict  # RmsNormOp id → norm_idx (gamma 参数表 slot 索引)
+    bias_idx_map: dict  # BiasAddOp id → bias_idx (q/k/v 出现顺序)
 
-# BiasAddOp id → bias_idx 映射 (按 q/k/v 出现顺序分配参数表 slot)
-_bias_idx_map = {}
+# 当前 pass 上下文（由 op_lowering_pass 每次调用时重建）
+_ctx = LoweringContext(norm_idx_map={}, bias_idx_map={})
 
 # reduce_op 编码: imm[2:0]=op_code
 _REDUCE_OP_CODE = {
@@ -864,7 +868,7 @@ def _lower_bias_add(op, ip):
     local_dim = bias_dim // num_pllus
     if local_dim <= 0:
         return
-    bias_idx = _bias_idx_map.get(id(op), 0)
+    bias_idx = _ctx.bias_idx_map.get(id(op), 0)
     bias_slot = ParamTableLayout.slot_index(
         ParamTableLayout.BIAS_OFFSET_BASE, bias_idx)
     scratch_slot = _SCRATCH_VEC_BASE
@@ -1220,7 +1224,7 @@ def _lower_rms_norm(op, ip):
         )
 
         # gamma 权重加载 + 逐元素乘法
-        norm_idx = _norm_idx_map.get(id(op), 0)  # 由 op_lowering_pass 填充
+        norm_idx = _ctx.norm_idx_map.get(id(op), 0)
         gamma_slot = ParamTableLayout.slot_index(
             ParamTableLayout.GAMMA_OFFSET_BASE, norm_idx)
         lo.LoadL1Op.build(7, 3, gamma_slot)     # R7 = gamma DRAM offset
@@ -1401,12 +1405,9 @@ def op_lowering_pass(module: Module) -> Module:
             ip = InsertionPoint(ops_to_lower[0])
             _emit_init_sequence(ip, first_gemm)
 
-        # RmsNormOp 计数器: 区分 input_layernorm (slot 0) 和
-        # post_attention_layernorm (slot 1) 的 gamma 参数表偏移
-        # MLIR OpView 不支持 setattr，用模块级字典映射 op id → norm_idx
-        global _norm_idx_map, _bias_idx_map
-        _norm_idx_map = {}
-        _bias_idx_map = {}
+        # 重建 pass 上下文: RmsNormOp/BiasAddOp 按出现顺序分配参数表 slot
+        global _ctx
+        _ctx = LoweringContext(norm_idx_map={}, bias_idx_map={})
         norm_counter = 0
         bias_counter = 0
         in_m_loop = False
@@ -1416,12 +1417,11 @@ def op_lowering_pass(module: Module) -> Module:
             if op_name == "func.return":
                 continue  # 保留 func.return
 
-            # 为 RmsNormOp 记录 norm_idx（gamma 参数表 slot 索引）
             if op_name == hi.RmsNormOp.OPERATION_NAME:
-                _norm_idx_map[id(op)] = norm_counter
+                _ctx.norm_idx_map[id(op)] = norm_counter
                 norm_counter += 1
             if op_name == hi.BiasAddOp.OPERATION_NAME:
-                _bias_idx_map[id(op)] = bias_counter
+                _ctx.bias_idx_map[id(op)] = bias_counter
                 bias_counter += 1
 
             lower_fn = _LOWERING_MAP.get(op_name)
