@@ -30,7 +30,7 @@ DRAM:        4颗LPDDR5-6400, 128-bit, 87 GB/s实际
 pllu_tile_top
 ├── pllu_cluster                      # 64 PLLUs + Mesh互联
 │   ├── pllu_unit[0:63]              # 单PLLU (×64)
-│   │   ├── sequencer                # 指令执行引擎 (1024×32-bit IRAM, 2级流水线)
+│   │   ├── sequencer                # 指令执行引擎 (4096×32-bit IRAM, 2级流水线)
 │   │   ├── mac_array                # 8×8 weight-stationary脉动阵列 (含dequant+权重双缓冲)
 │   │   ├── vec_alu                  # 8-lane 16-bit向量ALU
 │   │   ├── lut_unit                 # 256条目查找表 (含插值)
@@ -161,7 +161,7 @@ opcode  助记符              语义
 100001  LOOP_END   -        LC-1, 若>0跳回LOOP_START后一条指令, 否则出栈. 三级嵌套.
 100010  BRANCH_IF  src1,imm 条件跳转: if R[src1]!=0 then PC += sign_extend(imm)
 100011  BRANCH     imm      无条件跳转: PC += sign_extend(imm)
-                              注: 分支目标自动环绕(wrap @ IRAM_DEPTH=1024)
+                              注: 分支目标自动环绕(wrap @ IRAM_DEPTH=4096)
 100100  HALT       -        停止Sequencer
 
 === 寄存器算术 (0x28-0x2F) ===
@@ -800,7 +800,7 @@ MESH_COLS         8             4
 L1_SIZE_KB        64            32
 L2_SIZE_KB        8192          256
 L2_BANKS          32            8
-IRAM_DEPTH        1024          512
+IRAM_DEPTH        4096          512
 NUM_REG           16            16
 MAC_SIZE          8             8
 DMA_QUEUE_DEPTH   32            8
@@ -826,10 +826,10 @@ GBE_ENABLE        1             1
   FFN(gate+up+down+SiLU+mul): 50条
   残差+层参数加载:             5条
   ─────────────────────────
-  总计: ~236条/1024 (余量788条, 77%)
+  总计: ~236条/4096 (余量3860条, 94%)
 
-注: IRAM从256扩至1024后, 余量充裕。CALL/RET子程序机制可进一步压缩
-    代码密度, 将重复模式(RMSNorm/softmax)提取为子程序。
+注: IRAM从1024扩至4096后, CALL/RET子程序机制可压缩代码密度,
+    将重复模式(RMSNorm/softmax)提取为子程序。
 
 32层执行: 外层LOOP_START 31 ... LOOP_END (不展开, 复用同一段代码)
 PLLU ID: 第0条指令LOAD_IMM R1, <pllu_id> (RISC-V加载时填入)

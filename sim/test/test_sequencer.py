@@ -482,20 +482,22 @@ def test_illegal_instruction_reserved_opcode():
 # === F1: Sequencer PC 环绕 ===
 
 def test_branch_wraps_at_iram_size():
-    """BRANCH 后 PC 超出 [0, 1024) 范围时应环绕 (PC %= IRAM_SIZE)"""
+    """BRANCH 后 PC 超出 [0, IRAM_SIZE) 范围时应环绕 (PC %= IRAM_SIZE)"""
     seq = Sequencer()
-    # 在 IRAM 地址 1022 放 BRANCH imm=4
+    iram_size = seq.IRAM_SIZE
+    # 在 IRAM 地址 iram_size-2 放 BRANCH imm=4
     branch_word = encode(Instruction(Opcode.BRANCH, imm=4))
-    seq.iram[1022] = branch_word
-    # 在地址 1026%1024=2 放 HALT (1022+1+4-1=1026, 1026%1024=2)
+    seq.iram[iram_size - 2] = branch_word
+    # 在地址 (iram_size+2)%iram_size=2 放 HALT
+    # (iram_size-2)+1+4-1 = iram_size+2, (iram_size+2)%iram_size=2
     halt_word = encode(Instruction(Opcode.HALT))
     seq.iram[2] = halt_word
-    # 设置 PC=1022
-    seq.pc = 1022
-    # 执行 BRANCH: PC先+1变1023, 然后+= sign_extend(4)-1 = +3, PC=1026
-    # 环绕后 PC = 1026 % 1024 = 2
+    # 设置 PC=iram_size-2
+    seq.pc = iram_size - 2
+    # 执行 BRANCH: PC先+1变iram_size-1, 然后+= sign_extend(4)-1 = +3, PC=iram_size+2
+    # 环绕后 PC = (iram_size+2) % iram_size = 2
     seq.step()
-    assert seq.pc % 1024 == 2, f"PC should wrap to 2, got {seq.pc}"
+    assert seq.pc % iram_size == 2, f"PC should wrap to 2, got {seq.pc}"
     # 再执行一步应该是 HALT
     seq.step()
     assert seq.halted, "Should have executed HALT at address 2"

@@ -44,16 +44,16 @@ class TestStaticVerify:
         assert len(v1_errors) == 0, f"256 条应通过 V1 检查，但报错：{v1_errors}"
 
     def test_v1_over_limit_asic(self):
-        """超过 1024 条报 V1 error（asic）"""
+        """超过 4096 条报 V1 error（asic）"""
         from pllu_compiler.passes.static_verify import verify_pllu_low_ir
 
-        # 1024 条 nop + 1 条 halt = 1025 条，超出
-        ir = _make_ir_n(1024, "pllu_low.nop")
+        # 4096 条 nop + 1 条 halt = 4097 条，超出
+        ir = _make_ir_n(4096, "pllu_low.nop")
         result = verify_pllu_low_ir(ir, target="asic")
         v1_errors = [i for i in result.issues if i.code == "V1"]
         assert len(v1_errors) == 1
         assert v1_errors[0].level == "error"
-        assert "1025" in v1_errors[0].message or "1024" in v1_errors[0].message
+        assert "4097" in v1_errors[0].message or "4096" in v1_errors[0].message
         assert result.passed is False
 
     def test_v1_fpga_512_limit(self):
@@ -463,16 +463,16 @@ class TestStaticVerify:
     # ------------------------------------------------------------------
 
     def test_w4_near_limit(self):
-        """指令数超过 IRAM 90% 阈值报 W4 warning (asic=1024, 阈值=921)"""
+        """指令数超过 IRAM 90% 阈值报 W4 warning (asic=4096, 阈值=3686)"""
         from pllu_compiler.passes.static_verify import verify_pllu_low_ir
 
-        # 921 条 nop + 1 条 halt = 922 条 > 921 阈值
-        ir = _make_ir_n(921, "pllu_low.nop")
+        # 3686 条 nop + 1 条 halt = 3687 条 > 3686 阈值
+        ir = _make_ir_n(3686, "pllu_low.nop")
         result = verify_pllu_low_ir(ir)
         w4_warnings = [i for i in result.issues if i.code == "W4"]
         assert len(w4_warnings) == 1
         assert w4_warnings[0].level == "warning"
-        assert result.passed is True  # 未超过 1024，无 V1 error
+        assert result.passed is True  # 未超过 4096，无 V1 error
 
     def test_w4_not_near_limit(self):
         """指令数 ≤ 90% IRAM 上限不报 W4"""

@@ -540,14 +540,16 @@ class TestBranchCoverage:
         assert seq.regs[2] == 0, "PC=0跳转: R2不应被设置"
         assert seq.regs[3] == 33, "PC=0跳转: R3应被设置"
 
-        # Case 2: 从PC=1022处执行BRANCH, 跳到PC=0(wrap around)
+        # Case 2: 从PC=IRAM_SIZE-2处执行BRANCH, 跳到wrap around后的位置
         seq2 = Sequencer()
-        seq2.iram[1022] = make_word(Opcode.BRANCH, imm=3)  # PC=1022 → 1022+1+3-1=1025%1024=1
+        iram_size = seq2.IRAM_SIZE
+        # PC=iram_size-2 → iram_size-2+1+3-1=iram_size+1 → wrap到1
+        seq2.iram[iram_size - 2] = make_word(Opcode.BRANCH, imm=3)
         seq2.iram[1] = make_word(Opcode.LOAD_IMM, dst=1, imm=77)
         seq2.iram[2] = make_word(Opcode.HALT)
-        seq2.pc = 1022
+        seq2.pc = iram_size - 2
         seq2.run(max_cycles=10)
-        assert seq2.regs[1] == 77, f"从PC=1022跳转后应执行PC=1处指令, R1={seq2.regs[1]}"
+        assert seq2.regs[1] == 77, f"从PC={iram_size-2}跳转后应执行PC=1处指令, R1={seq2.regs[1]}"
 
     def test_branch_self_loop(self):
         """自跳转(偏移=0), PC不前进, 应被max_cycles检测到"""
@@ -587,24 +589,29 @@ class TestBranchCoverage:
     def test_branch_wrap_around(self):
         """跳转目标超出IRAM范围时的wrap-around"""
         seq = Sequencer()
-        # 在PC=1020放BRANCH, 正偏移到超出1024
-        seq.iram[1020] = make_word(Opcode.BRANCH, imm=10)  # PC=1020+1+10-1=1030%1024=6
+        iram_size = seq.IRAM_SIZE
+        # 在PC=iram_size-4放BRANCH, 正偏移到超出iram_size
+        branch_pc = iram_size - 4
+        # PC=branch_pc+1+10-1 = iram_size+6 → wrap到6
+        seq.iram[branch_pc] = make_word(Opcode.BRANCH, imm=10)
         seq.iram[6] = make_word(Opcode.LOAD_IMM, dst=1, imm=55)
         seq.iram[7] = make_word(Opcode.HALT)
-        seq.pc = 1020
+        seq.pc = branch_pc
         seq.run(max_cycles=10)
         assert seq.regs[1] == 55, f"wrap-around后应执行PC=6, R1={seq.regs[1]}"
         assert seq.halted
 
         # 负offset wrap-around: 从PC=1跳到大地址
         seq2 = Sequencer()
-        # PC=1, BRANCH imm=-5: PC=1+1+(-5)-1=-4 → -4%1024=1020
+        iram_size2 = seq2.IRAM_SIZE
+        # PC=1, BRANCH imm=-5: PC=1+1+(-5)-1=-4 → -4%iram_size=iram_size-4
+        target_pc = iram_size2 - 4
         seq2.iram[1] = make_word(Opcode.BRANCH, imm=(-5) & 0x3FFF)
-        seq2.iram[1020] = make_word(Opcode.LOAD_IMM, dst=2, imm=88)
-        seq2.iram[1021] = make_word(Opcode.HALT)
+        seq2.iram[target_pc] = make_word(Opcode.LOAD_IMM, dst=2, imm=88)
+        seq2.iram[target_pc + 1] = make_word(Opcode.HALT)
         seq2.pc = 1
         seq2.run(max_cycles=10)
-        assert seq2.regs[2] == 88, f"负offset wrap-around应到PC=1020, R2={seq2.regs[2]}"
+        assert seq2.regs[2] == 88, f"负offset wrap-around应到PC={target_pc}, R2={seq2.regs[2]}"
 
 
 # ============================================================
@@ -1169,13 +1176,14 @@ class TestIramBoundaryInstruction:
         assert seq.pc == 1001
 
     def test_sequential_execution_through_boundary(self):
-        """顺序执行穿过 1023→0 边界(wrap)"""
+        """顺序执行穿过 IRAM_SIZE-1→0 边界(wrap)"""
         seq = Sequencer()
-        seq.iram[1023] = make_word(Opcode.LOAD_IMM, dst=1, imm=7777)
+        last = seq.IRAM_SIZE - 1
+        seq.iram[last] = make_word(Opcode.LOAD_IMM, dst=1, imm=7777)
         seq.iram[0] = make_word(Opcode.HALT)
 
-        seq.pc = 1023
-        seq.step()  # LOAD_IMM at 1023 → PC=1024→wrap=0
+        seq.pc = last
+        seq.step()  # LOAD_IMM at last → PC=IRAM_SIZE→wrap=0
         assert seq.regs[1] == 7777
 
         seq.step()  # HALT at 0

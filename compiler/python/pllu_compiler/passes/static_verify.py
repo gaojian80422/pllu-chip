@@ -40,7 +40,7 @@ class VerifyResult:
 
 # IRAM 容量上限（指令条数）
 _IRAM_LIMIT = {
-    "asic": 1024,
+    "asic": 4096,
     "fpga": 512,
     "sim": 4096,
 }

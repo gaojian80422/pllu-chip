@@ -44,8 +44,8 @@ class Sequencer:
       "l2_store_v": (l1_addr, l2_addr) -> None  # L1→L2 128-bit传输
     """
 
-    _ASIC_IRAM_LIMIT = 1024  # ASIC 硬件 IRAM 容量上限 (扩容后)
-    IRAM_SIZE = 1024          # 功能仿真可按需扩容
+    _ASIC_IRAM_LIMIT = 4096  # ASIC 硬件 IRAM 容量上限
+    IRAM_SIZE = 4096          # 功能仿真可按需扩容
     NUM_REGS = 16
     LOOP_REGS = (13, 14, 15)  # R13=LC0, R14=LC1, R15=LC2
     RAS_DEPTH = 4

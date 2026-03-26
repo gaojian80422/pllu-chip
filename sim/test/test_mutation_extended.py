@@ -256,11 +256,14 @@ class TestMutationSequencerPcNoWrap:
     def test_branch_forward_wraps(self):
         """BRANCH跳转超出IRAM末尾应wrap"""
         seq = Sequencer()
-        # 在位置1020放一个大跳转, 会wrap
-        seq.iram[1020] = _enc(Opcode.BRANCH, imm=10)  # PC=1020+1+10-1=1030 → wrap到6
+        iram_size = seq.IRAM_SIZE
+        # 在位置iram_size-4放一个大跳转, 会wrap
+        branch_pc = iram_size - 4
+        # PC=branch_pc+1+10-1 = iram_size+6 → wrap到6
+        seq.iram[branch_pc] = _enc(Opcode.BRANCH, imm=10)
         seq.iram[6] = _enc(Opcode.LOAD_IMM, dst=1, imm=42)
         seq.iram[7] = _enc(Opcode.HALT)
-        seq.pc = 1020
+        seq.pc = branch_pc
         seq.run(max_cycles=10)
         assert seq.halted
         assert seq.regs[1] == 42, "BRANCH wrap后应执行到LOAD_IMM"

@@ -239,7 +239,7 @@ def check_config_params():
         "l1SizeKB":      (64, 32),
         "l2SizeKB":      (8192, 256),
         "l2Banks":       (32, 8),
-        "iramDepth":     (1024, 512),
+        "iramDepth":     (4096, 512),
         "numRegs":       (16, 16),
         "dmaQueueDepth": (32, 8),
         "hasBarrier":    (True, True),
