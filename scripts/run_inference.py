@@ -1009,6 +1009,7 @@ def _run_single_token_attention(tile: Tile, model: dict, embedding: np.ndarray,
                 pllu.sequencer.stalled = False
                 pllu.sequencer.stall_reason = None
                 pllu.sequencer._loop_stack.clear()
+                pllu.sequencer.ras.clear()
                 pllu.sequencer.cycle_count = 0
                 # 重置预加载 LUT 循环索引 (每层 LUT 序列重新开始)
                 pllu.reset_lut_cycle()

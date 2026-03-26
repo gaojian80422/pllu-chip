@@ -508,7 +508,9 @@ def test_load_program_expands_iram_for_long_program():
     prog_len = seq.IRAM_SIZE + 100
     long_prog = [encode(Instruction(Opcode.NOP))] * (prog_len - 1) + [encode(Instruction(Opcode.HALT))]
     seq.load_program(long_prog)
-    assert seq.IRAM_SIZE == len(long_prog)
+    assert seq.IRAM_SIZE >= len(long_prog)
+    # 扩容到 2 的幂（确保 CALL 地址掩码正确）
+    assert seq.IRAM_SIZE & (seq.IRAM_SIZE - 1) == 0
     seq.run(max_cycles=len(long_prog) + 4)
     assert seq.halted
 

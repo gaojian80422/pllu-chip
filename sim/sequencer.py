@@ -89,8 +89,12 @@ class Sequencer:
                 f"仅功能仿真可用",
                 stacklevel=2,
             )
-            self.iram.extend([0] * (required_size - self.IRAM_SIZE))
-            self.IRAM_SIZE = required_size
+            # 扩容到 2 的幂，确保 CALL 的 `imm & (IRAM_SIZE-1)` 掩码正确
+            new_size = 1
+            while new_size < required_size:
+                new_size <<= 1
+            self.iram.extend([0] * (new_size - self.IRAM_SIZE))
+            self.IRAM_SIZE = new_size
         for i, w in enumerate(words):
             self.iram[base + i] = w
 
