@@ -1012,13 +1012,25 @@ def _run_single_token_attention(tile: Tile, model: dict, embedding: np.ndarray,
         kv_base = l2.kv_cache_base + layer * kv["layer_stride"]
         _set_attention_layer_bases(tile, layer, kv_base)
 
+        print(f"    [dbg] layer {layer} tile.run start, PLLU[0] pc={tile.pllus[0].sequencer.pc} "
+              f"halted={tile.pllus[0].sequencer.halted} stall={tile.pllus[0].sequencer.stall_reason}",
+              file=sys.stderr, flush=True)
         layer_t0 = time.time()
-        cycles = tile.run(max_cycles=1_000_000)
+        cycles = tile.run(max_cycles=10_000)
         total_cycles += cycles
         layer_elapsed = time.time() - layer_t0
 
+        all_halted = all(p.sequencer.halted for p in tile.pllus)
         print(f"  layer {layer}/{num_layers}: {cycles} cycles, "
-              f"{layer_elapsed:.1f}s", file=sys.stderr, flush=True)
+              f"{layer_elapsed:.1f}s, halted={all_halted}", file=sys.stderr, flush=True)
+
+        if not all_halted:
+            # 打印前 4 个未 halt 的 PLLU 状态
+            for idx, p in enumerate(tile.pllus[:4]):
+                print(f"    PLLU[{idx}]: pc={p.sequencer.pc} halted={p.sequencer.halted} "
+                      f"stall={p.sequencer.stall_reason} loop_depth={len(p.sequencer._loop_stack)}",
+                      file=sys.stderr, flush=True)
+            print(f"  [WARN] Layer {layer} 超时! 可能卡死。", file=sys.stderr, flush=True)
 
         _check_halt_status(tile, label=f"layer {layer}")
 
@@ -1204,10 +1216,15 @@ def generate(model_dir: str, prompt: str, max_tokens: int,
             phase = "decode"
 
         # Embedding 查表
+        print(f"  [dbg] pos={pos} phase={phase} token={current_token} — embedding lookup...",
+              file=sys.stderr, flush=True)
         embedding = model["embed"][current_token].astype(np.float16)
 
         # 运行一个 token
+        print(f"  [dbg] pos={pos} — run_single_token start", file=sys.stderr, flush=True)
         hidden, cycles, elapsed = run_single_token(tile, model, embedding, pos)
+        print(f"  [dbg] pos={pos} — run_single_token done, cycles={cycles}, time={elapsed:.1f}s",
+              file=sys.stderr, flush=True)
 
         # 统计
         if phase == "prefill":
