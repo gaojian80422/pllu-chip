@@ -668,6 +668,16 @@ def setup_tile(model: dict) -> Tile:
     # 2. 加载微程序到所有 PLLU IRAM
     tile.load_program(model["instructions"])
 
+    # 2b. Overlay 段表配置 (如果编译产出含 overlay 段)
+    if "overlays" in model and model["overlays"]:
+        overlays = model["overlays"]
+        for pllu in tile.pllus:
+            for i, overlay in enumerate(overlays):
+                pllu.sequencer.overlay_table[i] = {
+                    "l2_addr": overlay["l2_addr"],
+                    "length": overlay["length"],
+                }
+
     # 3. 写 R1=pllu_id
     tile.write_pllu_ids()
 

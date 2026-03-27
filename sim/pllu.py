@@ -90,6 +90,8 @@ class Pllu:
             # L2 直接访问
             "l2_load_v": self._on_l2_load_v,
             "l2_store_v": self._on_l2_store_v,
+            # Overlay
+            "overlay_load": self._on_overlay_load,
         })
 
     # --- 计算回调 ---
@@ -295,6 +297,18 @@ class Pllu:
         if self.l2 is not None:
             data = self.l1.read_block(l1_addr, 16)
             self.l2.write_block(l2_addr, data)
+
+    def _on_overlay_load(self, l2_addr: int, length: int) -> list[int]:
+        """OVERLAY_LOAD: 从 L2 读取 length 个 32-bit 指令 word"""
+        import struct
+        if self.l2 is None:
+            return [0] * length
+        data = self.l2.read_block(l2_addr, length * 4)
+        words = []
+        for i in range(length):
+            w = struct.unpack_from("<I", data, i * 4)[0]
+            words.append(w)
+        return words
 
     # --- 消息/同步回调 ---
 
