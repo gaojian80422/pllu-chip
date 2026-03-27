@@ -878,6 +878,83 @@ class TestOverlayLoad:
         assert seq.halted
         assert l1[42] == 4567  # L1 跨 overlay 保留
 
+    def test_overlay_with_push_pop(self):
+        """PUSH → OVERLAY_LOAD → POP: 栈数据跨 overlay 保持"""
+        l1 = [0] * 1024
+
+        def l1_read(addr):
+            return l1[addr // 2]
+        def l1_write(addr, val):
+            l1[addr // 2] = val & 0xFFFF
+
+        # Overlay 0: POP R6, HALT → R6 应为 111
+        overlay0_words = [
+            encode(Instruction(Opcode.POP, dst=6)),
+            encode(Instruction(Opcode.HALT)),
+        ]
+        l2_segments = {0x1000: overlay0_words}
+
+        def overlay_load_cb(l2_addr, length):
+            return l2_segments.get(l2_addr, [0] * length)
+
+        # Bootstrap: R5=111, PUSH R5, OVERLAY_LOAD 0
+        bootstrap = [
+            encode(Instruction(Opcode.LOAD_IMM, dst=5, imm=111)),
+            encode(Instruction(Opcode.PUSH, dst=5)),
+            encode(Instruction(Opcode.OVERLAY_LOAD, imm=0)),
+        ]
+        seq = Sequencer(callbacks={
+            "l1_read_word": l1_read,
+            "l1_write_word": l1_write,
+            "overlay_load": overlay_load_cb,
+        })
+        seq.load_program(bootstrap)
+        seq.overlay_table[0] = {"l2_addr": 0x1000, "length": len(overlay0_words)}
+        seq.sp = 100
+        seq.run()
+        assert seq.halted
+        assert seq._read_reg(6) == 111  # POP 跨 overlay 恢复 PUSH 的值
+        assert seq.sp == 100            # PUSH + POP 平衡
+
+    def test_overlay_full_program_with_stack(self):
+        """bootstrap 计算 → overlay 继续计算: PUSH/POP 保护寄存器"""
+        l1 = [0] * 1024
+
+        def l1_read(addr):
+            return l1[addr // 2]
+        def l1_write(addr, val):
+            l1[addr // 2] = val & 0xFFFF
+
+        # Overlay 0: 修改 R5, POP 恢复, HALT
+        overlay0_words = [
+            encode(Instruction(Opcode.LOAD_IMM, dst=5, imm=999)),  # 破坏 R5
+            encode(Instruction(Opcode.POP, dst=5)),                 # 恢复 R5
+            encode(Instruction(Opcode.HALT)),
+        ]
+        l2_segments = {0x1000: overlay0_words}
+
+        def overlay_load_cb(l2_addr, length):
+            return l2_segments.get(l2_addr, [0] * length)
+
+        # Bootstrap: R5=42, PUSH R5, OVERLAY_LOAD 0
+        bootstrap = [
+            encode(Instruction(Opcode.LOAD_IMM, dst=5, imm=42)),
+            encode(Instruction(Opcode.PUSH, dst=5)),
+            encode(Instruction(Opcode.OVERLAY_LOAD, imm=0)),
+        ]
+        seq = Sequencer(callbacks={
+            "l1_read_word": l1_read,
+            "l1_write_word": l1_write,
+            "overlay_load": overlay_load_cb,
+        })
+        seq.load_program(bootstrap)
+        seq.overlay_table[0] = {"l2_addr": 0x1000, "length": len(overlay0_words)}
+        seq.sp = 100
+        seq.run()
+        assert seq.halted
+        assert seq._read_reg(5) == 42   # POP 恢复了原始值
+        assert seq.sp == 100
+
 
 # === PUSH/POP 栈操作 ===
 

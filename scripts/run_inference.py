@@ -841,6 +841,7 @@ def prepare_pllu_l1(tile: Tile, model: dict, embedding: np.ndarray,
 
         # --- 寄存器初始化 ---
         pllu.sequencer.regs[2] = position  # R2 = current_position
+        pllu.sequencer.sp = 0x3E80          # 栈指针初始化
 
         # 旧 attention lowering 依赖 R10/R11 传递 KV 地址信息；
         # 新 lowering 已改为在微程序内部显式计算，避免和 R11 的 M-tile 偏移冲突。
@@ -1001,6 +1002,7 @@ def _run_single_token_attention(tile: Tile, model: dict, embedding: np.ndarray,
         pllu.sequencer.stall_reason = None
         pllu.sequencer._loop_stack.clear()
         pllu.sequencer.ras.clear()
+        pllu.sequencer.sp = 0x3E80
         pllu.sequencer.cycle_count = 0
         pllu.reset_lut_cycle()
     tile.barrier.reset()
@@ -1032,6 +1034,7 @@ def _run_single_token_attention(tile: Tile, model: dict, embedding: np.ndarray,
                 pllu.sequencer.stall_reason = None
                 pllu.sequencer._loop_stack.clear()
                 pllu.sequencer.ras.clear()
+                pllu.sequencer.sp = 0x3E80
                 pllu.sequencer.cycle_count = 0
                 # 重置预加载 LUT 循环索引 (每层 LUT 序列重新开始)
                 pllu.reset_lut_cycle()
