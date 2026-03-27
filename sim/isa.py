@@ -52,9 +52,10 @@ class Opcode(enum.IntEnum):
     BRANCH_IF = 0x22
     BRANCH = 0x23
     HALT = 0x24
-    # 子程序 (0x25-0x26)
+    # 子程序 + 栈 (0x25-0x27)
     CALL = 0x25
     RET = 0x26
+    PUSH = 0x27      # L1[SP*2] = R[dst]; SP++
     # 寄存器算术 (0x28-0x2F)
     ADD_R = 0x28
     SUB_R = 0x29
@@ -64,8 +65,9 @@ class Opcode(enum.IntEnum):
     AND_R = 0x2D
     OR_R = 0x2E
     CMP_R = 0x2F
-    # Overlay (0x30)
+    # Overlay + 栈 (0x30-0x31)
     OVERLAY_LOAD = 0x30  # L2→IRAM 代码段加载
+    POP = 0x31           # SP--; R[dst] = L1[SP*2]
     # 哨兵值(非真实指令)
     RESERVED = 0x3F  # decode() 遇到无效 opcode 时返回此值
 
@@ -187,6 +189,7 @@ INST_META: dict = {
     # 子程序
     Opcode.CALL:          InstMeta("CALL", ("imm",)),
     Opcode.RET:           InstMeta("RET", ()),
+    Opcode.PUSH:          InstMeta("PUSH", ("dst",)),
     # 寄存器算术
     Opcode.ADD_R:         InstMeta("ADD_R", ("dst", "src1", "src2")),
     Opcode.SUB_R:         InstMeta("SUB_R", ("dst", "src1", "src2")),
@@ -198,5 +201,6 @@ INST_META: dict = {
     Opcode.CMP_R:         InstMeta("CMP_R", ("dst", "src1", "src2", "imm")),
     # Overlay
     Opcode.OVERLAY_LOAD:  InstMeta("OVERLAY_LOAD", ("imm",)),
+    Opcode.POP:           InstMeta("POP", ("dst",)),
     Opcode.RESERVED:      InstMeta("RESERVED", ()),
 }

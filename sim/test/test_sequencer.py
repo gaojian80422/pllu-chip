@@ -877,3 +877,65 @@ class TestOverlayLoad:
         seq.run()
         assert seq.halted
         assert l1[42] == 4567  # L1 跨 overlay 保留
+
+
+# === PUSH/POP 栈操作 ===
+
+class TestPushPop:
+    @staticmethod
+    def _make_l1_seq(program_text, l1_size=1024):
+        l1 = [0] * l1_size
+        def l1_read(byte_addr):
+            idx = byte_addr // 2
+            return l1[idx] if 0 <= idx < len(l1) else 0
+        def l1_write(byte_addr, val):
+            idx = byte_addr // 2
+            if 0 <= idx < len(l1):
+                l1[idx] = val & 0xFFFF
+        seq = _make_seq(program_text, callbacks={
+            "l1_read_word": l1_read, "l1_write_word": l1_write,
+        })
+        return seq, l1
+
+    def test_push_pop_roundtrip(self):
+        prog = """
+        LOAD_IMM R8, 111
+        LOAD_IMM R9, 222
+        PUSH R8
+        PUSH R9
+        LOAD_IMM R8, 0
+        LOAD_IMM R9, 0
+        POP R10
+        POP R11
+        HALT
+        """
+        seq, l1 = self._make_l1_seq(prog)
+        seq.sp = 100  # 设置 SP 到安全区域
+        seq.run()
+        assert seq._read_reg(10) == 222  # LIFO: 先 POP 出 R9 的值
+        assert seq._read_reg(11) == 111  # 再 POP 出 R8 的值
+
+    def test_push_pop_preserves_value(self):
+        prog = """
+        LOAD_IMM R8, 1234
+        PUSH R8
+        LOAD_IMM R8, 0
+        POP R8
+        HALT
+        """
+        seq, l1 = self._make_l1_seq(prog)
+        seq.sp = 100
+        seq.run()
+        assert seq._read_reg(8) == 1234
+
+    def test_sp_updates(self):
+        prog = """
+        PUSH R1
+        PUSH R2
+        POP R3
+        HALT
+        """
+        seq, l1 = self._make_l1_seq(prog)
+        seq.sp = 100
+        seq.run()
+        assert seq.sp == 101  # 2 push + 1 pop = net +1

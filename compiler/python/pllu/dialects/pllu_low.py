@@ -1295,6 +1295,46 @@ class OverlayLoadOp:
         return _get_i32(op, "imm")
 
 
+class PushOp:
+    """PUSH dst — L1[SP*2] = R[dst]; SP++"""
+    OPERATION_NAME = "pllu_low.push"
+
+    @staticmethod
+    def build(dst):
+        return Operation.create(
+            PushOp.OPERATION_NAME,
+            attributes={"dst": _i32_attr(dst)},
+        )
+
+    @staticmethod
+    def isa(op):
+        return str(op.name) == PushOp.OPERATION_NAME
+
+    @staticmethod
+    def dst(op) -> int:
+        return _get_i32(op, "dst")
+
+
+class PopOp:
+    """POP dst — SP--; R[dst] = L1[SP*2]"""
+    OPERATION_NAME = "pllu_low.pop"
+
+    @staticmethod
+    def build(dst):
+        return Operation.create(
+            PopOp.OPERATION_NAME,
+            attributes={"dst": _i32_attr(dst)},
+        )
+
+    @staticmethod
+    def isa(op):
+        return str(op.name) == PopOp.OPERATION_NAME
+
+    @staticmethod
+    def dst(op) -> int:
+        return _get_i32(op, "dst")
+
+
 # ============================================================
 # 全局映射表
 # ============================================================
@@ -1347,6 +1387,8 @@ ALL_OPS = {cls.OPERATION_NAME: cls for cls in [
     StoreL1ROp,
     LoadImm16Op,
     OverlayLoadOp,
+    PushOp,
+    PopOp,
     # 寄存器算术
     AddROp,
     SubROp,

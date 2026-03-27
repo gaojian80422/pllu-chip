@@ -64,6 +64,9 @@ class Sequencer:
         # 返回地址栈 (CALL/RET)
         self.ras: list[int] = []
 
+        # 栈指针 (PUSH/POP, word 地址, 默认 L1 0x7D00/2 = 0x3E80)
+        self.sp = 0x3E80
+
         # Overlay 段表 (RISC-V 初始化时配置，跨 token 保留)
         self.overlay_table = [{"l2_addr": 0, "length": 0} for _ in range(8)]
 
@@ -108,6 +111,7 @@ class Sequencer:
         self.halted = False
         self._loop_stack.clear()
         self.ras.clear()
+        self.sp = 0x3E80
         self.cycle_count = 0
         self.stalled = False
         self.stall_reason = None
@@ -418,6 +422,18 @@ class Sequencer:
                 self.halted = True
             else:
                 self.pc = self.ras.pop()
+
+        elif op == Opcode.PUSH:
+            cb = self.callbacks.get("l1_write_word")
+            if cb:
+                cb(self.sp * 2, self._read_reg(dst))
+            self.sp += 1
+
+        elif op == Opcode.POP:
+            self.sp -= 1
+            cb = self.callbacks.get("l1_read_word")
+            if cb:
+                self._write_reg(dst, cb(self.sp * 2))
 
         # --- Overlay ---
         elif op == Opcode.OVERLAY_LOAD:

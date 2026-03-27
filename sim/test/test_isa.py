@@ -16,8 +16,8 @@ from sim.disassembler import disassemble
 # === Opcode枚举 ===
 
 def test_opcode_count():
-    # 48条指令 + 1哨兵RESERVED
-    assert len(Opcode) == 49
+    # 50条指令 + 1哨兵RESERVED
+    assert len(Opcode) == 51
 
 
 # === encode/decode ===
@@ -379,6 +379,15 @@ def test_asm_disasm_overlay_load():
     text = "OVERLAY_LOAD 3"
     word = assemble_line(text)
     assert disassemble(word) == text
+
+
+def test_encode_decode_push():
+    inst = Instruction(Opcode.PUSH, dst=8)
+    assert decode(encode(inst)) == inst
+
+def test_encode_decode_pop():
+    inst = Instruction(Opcode.POP, dst=8)
+    assert decode(encode(inst)) == inst
 
 
 # === 错误处理 ===

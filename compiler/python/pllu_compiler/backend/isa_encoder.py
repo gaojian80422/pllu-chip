@@ -71,6 +71,8 @@ def _build_op_map():
         "pllu_low.store_l1_r":   Opcode.STORE_L1_R,
         "pllu_low.load_imm16":   Opcode.LOAD_IMM16,
         "pllu_low.overlay_load": Opcode.OVERLAY_LOAD,
+        "pllu_low.push":         Opcode.PUSH,
+        "pllu_low.pop":          Opcode.POP,
     }
 
 
@@ -141,6 +143,8 @@ _OP_FIELDS = {
     "pllu_low.store_l1_r":   ["dst", "src1", "src2"],
     "pllu_low.load_imm16":   ["dst", "imm16"],
     "pllu_low.overlay_load": ["imm"],
+    "pllu_low.push":         ["dst"],
+    "pllu_low.pop":          ["dst"],
 }
 
 
