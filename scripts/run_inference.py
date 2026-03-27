@@ -1210,7 +1210,11 @@ def generate(model_dir: str, prompt: str, max_tokens: int,
         embedding = model["embed"][current_token].astype(np.float16)
 
         # 运行一个 token
+        print(f"  [{phase}] pos={pos}: 开始 run_single_token...",
+              file=sys.stderr, flush=True)
         hidden, cycles, elapsed = run_single_token(tile, model, embedding, pos)
+        print(f"  [{phase}] pos={pos}: run_single_token 完成, {cycles} cycles, {elapsed:.1f}s",
+              file=sys.stderr, flush=True)
 
         # 统计
         if phase == "prefill":
@@ -1219,6 +1223,9 @@ def generate(model_dir: str, prompt: str, max_tokens: int,
             total_decode_cycles += cycles
 
         # Final RMSNorm + LM Head
+        print(f"  [{phase}] pos={pos}: 开始 Final RMSNorm + LM Head...",
+              file=sys.stderr, flush=True)
+        t_lm = time.time()
         h = hidden.astype(np.float32)
         if model.get("final_norm") is not None:
             gamma = model["final_norm"].astype(np.float32)
@@ -1226,6 +1233,8 @@ def generate(model_dir: str, prompt: str, max_tokens: int,
             h = (h / rms) * gamma
         logits = h @ model["lm_head"].astype(np.float32).T
         next_token = int(np.argmax(logits))
+        print(f"  [{phase}] pos={pos}: LM Head 完成, {time.time()-t_lm:.1f}s, next={next_token}",
+              file=sys.stderr, flush=True)
 
         # 输出
         if phase == "decode":
