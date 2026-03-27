@@ -21,9 +21,16 @@ class CompilerHeader:
 
 
 @dataclasses.dataclass
+class OverlaySegment:
+    overlay_id: int
+    instructions: list[int]   # 32-bit 编码指令列表
+
+
+@dataclasses.dataclass
 class CompilerProgram:
     prog_type: int            # 0=dense_decode, 1=moe, 2=embedding, 3=lm_head, 4=dense_prefill
-    instructions: list[int]   # 32-bit 编码指令列表
+    instructions: list[int]   # 32-bit 编码指令列表 (bootstrap 段或完整程序)
+    overlays: list[OverlaySegment] = dataclasses.field(default_factory=list)
 
 
 @dataclasses.dataclass
