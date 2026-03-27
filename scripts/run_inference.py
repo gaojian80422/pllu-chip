@@ -993,6 +993,18 @@ def _run_single_token_attention(tile: Tile, model: dict, embedding: np.ndarray,
     # 准备 L1 (embedding 写入, 寄存器初始化)
     prepare_pllu_l1(tile, model, embedding, position)
 
+    # 重置 Sequencer 执行状态 (上一个 token 最后一层 HALT 后未清除)
+    for pllu in tile.pllus:
+        pllu.sequencer.pc = 0
+        pllu.sequencer.halted = False
+        pllu.sequencer.stalled = False
+        pllu.sequencer.stall_reason = None
+        pllu.sequencer._loop_stack.clear()
+        pllu.sequencer.ras.clear()
+        pllu.sequencer.cycle_count = 0
+        pllu.reset_lut_cycle()
+    tile.barrier.reset()
+
     total_cycles = 0
     t0 = time.time()
 

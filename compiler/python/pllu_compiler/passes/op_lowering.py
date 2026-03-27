@@ -290,7 +290,8 @@ def _emit_global_scalar_reduce(num_pllus: int, scalar_slot: int,
 
     使用 L2_LOAD_V + REDUCE_OP + STORE_L1_R 在 LOOP 中完成，
     替代原先 num_pllus × 5 条指令的展开。
-    寄存器: R12=temp L1 slot, R6=L2 counter, R5=packed word addr, R4=const 1
+    寄存器: R12=temp L1 slot, R8=L2 counter, R9=packed word addr, R10=const 1
+    注意: R4/R5/R6 是 RMSNorm 的工作寄存器，不可使用！
     """
     _mark_sub_begin(f"l2_reduce_{reduce_op_name}")
     lo.StoreL1Op.build(11, 0, _store_word_imm(scalar_slot, 0))
@@ -299,20 +300,21 @@ def _emit_global_scalar_reduce(num_pllus: int, scalar_slot: int,
     lo.BarrierOp.build(barrier_mask)
 
     # 循环: L2 load → reduce lane0 → pack to word array
+    # 使用 R8/R9/R10 避免与 RMSNorm 工作寄存器 R4/R5/R6 冲突
     lo.LoadImmOp.build(12, load_slot_base)             # R12 = temp L1 slot (reused)
-    lo.LoadImmOp.build(6, 0)                           # R6 = L2 slot counter
-    lo.LoadImm16Op.build(5, packed_slot_base * 8)      # R5 = packed word address
-    lo.LoadImmOp.build(4, 1)                           # R4 = constant 1
+    lo.LoadImmOp.build(8, 0)                           # R8 = L2 slot counter
+    lo.LoadImm16Op.build(9, packed_slot_base * 8)      # R9 = packed word address
+    lo.LoadImmOp.build(10, 1)                          # R10 = constant 1
 
     reduce_imm = _encode_reduce_imm(reduce_op_name, 1)
 
     # 循环体: L2 load + reduce + pack
     def _emit_loop_body():
-        lo.L2LoadVOp.build(dst=12, src1=6, imm=0)     # L1[R12*16] = L2[R6*16]
+        lo.L2LoadVOp.build(dst=12, src1=8, imm=0)     # L1[R12*16] = L2[R8*16]
         lo.ReduceOpOp.build(11, 12, reduce_imm)        # R11 = lane0
-        lo.StoreL1ROp.build(11, 5, 0)                  # L1[(R5+R0)*2] = R11
-        lo.AddROp.build(6, 6, 4)                       # R6++ (next L2 slot)
-        lo.AddROp.build(5, 5, 4)                       # R5++ (next word addr)
+        lo.StoreL1ROp.build(11, 9, 0)                  # L1[(R9+R0)*2] = R11
+        lo.AddROp.build(8, 8, 10)                      # R8++ (next L2 slot)
+        lo.AddROp.build(9, 9, 10)                      # R9++ (next word addr)
 
     if num_pllus <= 1:
         _emit_loop_body()
