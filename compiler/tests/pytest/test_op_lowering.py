@@ -777,15 +777,15 @@ class TestCompoundOpsLowering:
         result = op_lowering_pass(mod)
         names = _names(result)
         assert names.count(VecOpOp.OPERATION_NAME) == 17     # abs/prescale/eps_adjust/post-LUT 修正
-        assert names.count(ReduceOpOp.OPERATION_NAME) == 28   # 循环化后: 2×(loop内2+packed9) + local6
-        assert names.count(StoreL1Op.OPERATION_NAME) == 46    # packed scalars + prescale/bucket 常量写回
+        assert names.count(ReduceOpOp.OPERATION_NAME) == 152  # global max + global sum 两条归约链
+        assert names.count(StoreL1Op.OPERATION_NAME) == 174   # max/sum packed scalars + prescale/bucket 常量写回
         assert names.count(SetLutOp.OPERATION_NAME) == 1     # rsqrt LUT
         assert names.count(LutExecOp.OPERATION_NAME) == 1    # rsqrt exec
         assert names.count(LoadL1Op.OPERATION_NAME) == 3     # max bits + sum bits + gamma DRAM offset
         assert names.count(DmaReqOp.OPERATION_NAME) == 1     # gamma DMA
         assert names.count(DmaWaitOp.OPERATION_NAME) == 1    # gamma DMA wait
         assert names.count(L2StoreVOp.OPERATION_NAME) == 2   # 写 local max/sum 到共享 L2
-        assert names.count(L2LoadVOp.OPERATION_NAME) == 4    # 循环化后: 2×(首次+循环体)
+        assert names.count(L2LoadVOp.OPERATION_NAME) == 128  # 2×64 PLLUs L2 loads
         assert names.count(BarrierOp.OPERATION_NAME) == 2    # max/sum 两轮全局归约同步
         assert names.count(CmpROp.OPERATION_NAME) == 7       # prescale 4 + sum bucket 3
         assert names.count(BranchIfOp.OPERATION_NAME) == 7   # prescale 4 + sum bucket 3

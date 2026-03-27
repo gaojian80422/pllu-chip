@@ -281,17 +281,12 @@ def _emit_global_scalar_reduce(num_pllus: int, scalar_slot: int,
                                temp_slot_base: int,
                                reduce_op_name: str = "sum",
                                barrier_mask: int = _RMS_GLOBAL_REDUCE_MARKER):
-    """将每个 PLLU 的局部标量经 L2 汇聚归约为全局标量（循环化版本）。
+    """将每个 PLLU 的局部标量经 L2 汇聚归约为全局标量。
 
     约定:
     - 每个 PLLU 把自己的局部标量写到 L2 `input_base + pllu_id * 16`
     - Barrier 后所有 PLLU 从该共享窗口读回全部标量
     - 每个 16B block 只使用 lane0，其余 lane 内容忽略
-
-    使用 L2_LOAD_V + REDUCE_OP + STORE_L1_R 在 LOOP 中完成，
-    替代原先 num_pllus × 5 条指令的展开。
-    寄存器: R12=temp L1 slot, R8=L2 counter, R9=packed word addr, R10=const 1
-    注意: R4/R5/R6 是 RMSNorm 的工作寄存器，不可使用！
     """
     _mark_sub_begin(f"l2_reduce_{reduce_op_name}")
     lo.StoreL1Op.build(11, 0, _store_word_imm(scalar_slot, 0))
@@ -299,30 +294,14 @@ def _emit_global_scalar_reduce(num_pllus: int, scalar_slot: int,
     lo.L2StoreVOp.build(src2=12, src1=1, imm=0)
     lo.BarrierOp.build(barrier_mask)
 
-    # 循环: L2 load → reduce lane0 → pack to word array
-    # 使用 R8/R9/R10 避免与 RMSNorm 工作寄存器 R4/R5/R6 冲突
-    lo.LoadImmOp.build(12, load_slot_base)             # R12 = temp L1 slot (reused)
-    lo.LoadImmOp.build(8, 0)                           # R8 = L2 slot counter
-    lo.LoadImm16Op.build(9, packed_slot_base * 8)      # R9 = packed word address
-    lo.LoadImmOp.build(10, 1)                          # R10 = constant 1
+    for i in range(num_pllus):
+        lo.LoadImmOp.build(12, load_slot_base + i)
+        lo.L2LoadVOp.build(dst=12, src1=0, imm=i)
 
-    reduce_imm = _encode_reduce_imm(reduce_op_name, 1)
-
-    # 循环体: L2 load + reduce + pack
-    def _emit_loop_body():
-        lo.L2LoadVOp.build(dst=12, src1=8, imm=0)     # L1[R12*16] = L2[R8*16]
-        lo.ReduceOpOp.build(11, 12, reduce_imm)        # R11 = lane0
-        lo.StoreL1ROp.build(11, 9, 0)                  # L1[(R9+R0)*2] = R11
-        lo.AddROp.build(8, 8, 10)                      # R8++ (next L2 slot)
-        lo.AddROp.build(9, 9, 10)                      # R9++ (next word addr)
-
-    if num_pllus <= 1:
-        _emit_loop_body()
-    else:
-        _emit_loop_body()                               # 首次迭代
-        lo.LoopStartOp.build(num_pllus - 2)            # 剩余 num_pllus-1 次
-        _emit_loop_body()
-        lo.LoopEndOp.build()
+    for i in range(num_pllus):
+        lo.LoadImmOp.build(12, load_slot_base + i)
+        lo.ReduceOpOp.build(11, 12, _encode_reduce_imm(reduce_op_name, 1))
+        lo.StoreL1Op.build(11, 0, _store_word_imm(packed_slot_base + i // 8, i % 8))
 
     _emit_reduce_packed_scalars(
         num_pllus, packed_slot_base, temp_slot_base, reduce_op_name=reduce_op_name)
