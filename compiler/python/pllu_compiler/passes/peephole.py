@@ -46,10 +46,10 @@ def peephole_optimize(low_ir: str) -> str:
 
 # 写寄存器的助记符集合（目标字段为 dst 的 ops）
 _WRITE_MNEMONICS = {
-    "load_imm", "move", "add_r", "sub_r", "mul_r", "shl_r", "shr_r",
+    "load_imm", "load_imm16", "move", "add_r", "sub_r", "mul_r", "shl_r", "shr_r",
     "vec_op", "reduce_op", "lut_exec", "pq_pop",
     "and_r", "or_r", "cmp_r", "load_l1", "load_l1_v", "l2_load_v",
-    "dma_req_2d",
+    "dma_req_2d", "load_l1_r", "pop",
 }
 
 # 可折叠的算术 ops
@@ -87,7 +87,7 @@ def _extract_op_list(module):
             if not op_name.startswith("pllu_low."):
                 continue
             attrs = {}
-            for field in ("dst", "src1", "src2", "imm"):
+            for field in ("dst", "src1", "src2", "imm", "imm16"):
                 try:
                     attrs[field] = IntegerAttr(op.attributes[field]).value
                 except (KeyError, IndexError):
