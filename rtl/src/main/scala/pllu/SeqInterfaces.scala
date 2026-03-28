@@ -40,13 +40,14 @@ case class LutInterface(cfg: PlluConfig) extends Bundle {
 }
 
 case class ReduceInterface(cfg: PlluConfig) extends Bundle {
-  val start   = out Bool()
-  val op      = out UInt(3 bits)
-  val length  = out UInt(4 bits)
-  val srcAddr = out UInt(16 bits)
-  val dstReg  = out UInt(4 bits)
-  val result  = in  Bits(32 bits)
-  val done    = in  Bool()
+  val start     = out Bool()
+  val op        = out UInt(3 bits)
+  val length    = out UInt(4 bits)
+  val fp32Accum = out Bool()          // imm[7]: FP32 累积模式 (SUM/PREFIX_SUM)
+  val srcAddr   = out UInt(16 bits)
+  val dstReg    = out UInt(4 bits)
+  val result    = in  Bits(32 bits)
+  val done      = in  Bool()
 }
 
 case class PqInterface() extends Bundle {

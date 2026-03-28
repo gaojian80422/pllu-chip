@@ -125,11 +125,12 @@ case class Sequencer(cfg: PlluConfig) extends Component {
   io.lut.loadCount := 0
 
   // Reduce
-  io.reduce.start   := False
-  io.reduce.op      := 0
-  io.reduce.length  := 0
-  io.reduce.srcAddr := 0
-  io.reduce.dstReg  := 0
+  io.reduce.start     := False
+  io.reduce.op        := 0
+  io.reduce.length    := 0
+  io.reduce.fp32Accum := False
+  io.reduce.srcAddr   := 0
+  io.reduce.dstReg    := 0
 
   // PQ
   io.pq.push      := False
@@ -573,11 +574,12 @@ case class Sequencer(cfg: PlluConfig) extends Component {
 
     // REDUCE_OP
     when(d.isReduceOp) {
-      io.reduce.start   := True
-      io.reduce.op      := d.imm(2 downto 0)
-      io.reduce.length  := d.imm(6 downto 3)
-      io.reduce.srcAddr := (src1Val.asUInt.resize(16) |<< 4).resized
-      io.reduce.dstReg  := d.dst
+      io.reduce.start     := True
+      io.reduce.op        := d.imm(2 downto 0)
+      io.reduce.length    := d.imm(6 downto 3)
+      io.reduce.fp32Accum := d.imm(7)
+      io.reduce.srcAddr   := (src1Val.asUInt.resize(16) |<< 4).resized
+      io.reduce.dstReg    := d.dst
       // ARGMAX/ARGMIN: 锁存 value 到下一周期写 R[dst+1], 插入 bubble
       val isArgOp = d.imm(2 downto 0) === 3 || d.imm(2 downto 0) === 4
       when(isArgOp) {

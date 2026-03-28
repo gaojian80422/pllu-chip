@@ -414,4 +414,287 @@ object Fp16Ops {
     }
     result
   }
+
+  // =========================================================================
+  // FP32 辅助函数与常量
+  // =========================================================================
+  val FP32_EXP_BITS = 8
+  val FP32_MAN_BITS = 23
+  val FP32_BIAS = 127
+
+  def fp32_sign(a: Bits): Bool   = a(31)
+  def fp32_exp(a: Bits): UInt    = a(30 downto 23).asUInt
+  def fp32_man(a: Bits): UInt    = a(22 downto 0).asUInt
+  def fp32_isZero(a: Bits): Bool = (a(30 downto 0) === B(0, 31 bits))
+  def fp32_isInf(a: Bits): Bool  = (fp32_exp(a) === 255) && (fp32_man(a) === 0)
+  def fp32_isNaN(a: Bits): Bool  = (fp32_exp(a) === 255) && (fp32_man(a) =/= 0)
+
+  // =========================================================================
+  // CLZ48: 48-bit 前导零计数 (FP32 加法归一化用)
+  // =========================================================================
+  def clz48(x: UInt): UInt = {
+    val upper = x(47 downto 32)
+    val lower = x(31 downto 0)
+    val upperZero = (upper === 0)
+    val half16 = Mux(upperZero, lower(31 downto 16), upper)
+    val clz16val = clz16(half16)
+    val upper32clz = Mux(upperZero, U(16, 6 bits) + clz16val.resize(6), clz16val.resize(6))
+
+    val lower16 = lower(15 downto 0)
+    val clz_lower16 = clz16(lower16)
+    val full32clz = Mux(lower(31 downto 16) === 0,
+      U(16, 6 bits) + clz_lower16.resize(6),
+      clz16(lower(31 downto 16)).resize(6))
+
+    // upper32 是 x(47 downto 16), lower16 是 x(15 downto 0)
+    // 重新用分治: 上 32 bits, 下 16 bits
+    val upper32 = x(47 downto 16)
+    val upper32Zero = (upper32 === 0)
+    val clz32val = clz32(upper32)
+    Mux(upper32Zero, U(32, 6 bits) + clz16(x(15 downto 0)).resize(6), clz32val)
+  }
+
+  // =========================================================================
+  // FP16 → FP32 扩展 (纯组合逻辑)
+  //
+  // sign 直接复制
+  // exp: 0 → 0 (零/denorm flush), 31 → 255 (inf/nan), else → exp + 112
+  // man: 高 10 位复制, 低 13 位补零
+  // =========================================================================
+  def fp16_to_fp32(a: Bits): Bits = {
+    val a_f = fp16_flush_denorm(a)
+    val result = Bits(32 bits)
+
+    val s = sign(a_f)
+    val e = exp(a_f)
+    val m = man(a_f)
+
+    val fp32_e = UInt(8 bits)
+    when (e === 0) {
+      fp32_e := 0
+    } .elsewhen (e === 31) {
+      fp32_e := 255
+    } .otherwise {
+      fp32_e := (e.resize(8) + U(112, 8 bits))
+    }
+
+    val fp32_m = Bits(23 bits)
+    fp32_m := m.asBits ## B(0, 13 bits)
+
+    result := s ## fp32_e.asBits ## fp32_m
+    result
+  }
+
+  // =========================================================================
+  // FP32 加法 (纯组合逻辑)
+  //
+  // 步骤:
+  //   1. 特殊值 (NaN, Inf, Zero)
+  //   2. 比较指数, swap 使 large 是较大指数
+  //   3. 将 small 尾数右移 exp_diff 位对齐
+  //   4. 根据符号做有效加法或有效减法
+  //   5. 归一化 (前导零计数 + 左移)
+  //   6. 舍入
+  //   7. 溢出/下溢检查
+  // =========================================================================
+  def fp32_add(a: Bits, b: Bits): Bits = {
+    val result = Bits(32 bits)
+
+    val a_sign = fp32_sign(a)
+    val b_sign = fp32_sign(b)
+    val a_exp  = fp32_exp(a)
+    val b_exp  = fp32_exp(b)
+    val a_man  = fp32_man(a)
+    val b_man  = fp32_man(b)
+
+    val a_is_zero = fp32_isZero(a)
+    val b_is_zero = fp32_isZero(b)
+    val a_is_inf  = fp32_isInf(a)
+    val b_is_inf  = fp32_isInf(b)
+    val a_is_nan  = fp32_isNaN(a)
+    val b_is_nan  = fp32_isNaN(b)
+
+    when (a_is_nan || b_is_nan) {
+      // quiet NaN
+      result := B"32'h7FC00000"
+    } .elsewhen (a_is_inf && b_is_inf) {
+      when (a_sign =/= b_sign) {
+        result := B"32'h7FC00000"  // inf + (-inf) = NaN
+      } .otherwise {
+        result := a
+      }
+    } .elsewhen (a_is_inf) {
+      result := a
+    } .elsewhen (b_is_inf) {
+      result := b
+    } .elsewhen (a_is_zero && b_is_zero) {
+      result := B(0, 32 bits)
+    } .elsewhen (a_is_zero) {
+      result := b
+    } .elsewhen (b_is_zero) {
+      result := a
+    } .otherwise {
+      // 带隐含位的尾数 (24 bits: 1.mmmmmmmmmmmmmmmmmmmmmmm)
+      val a_full = (U(1, 1 bits) @@ a_man)  // 24 bits
+      val b_full = (U(1, 1 bits) @@ b_man)  // 24 bits
+
+      // 确定哪个指数更大, swap 保证 large_exp >= small_exp
+      val swap = (b_exp > a_exp) || ((b_exp === a_exp) && (b_full > a_full))
+
+      val large_sign = Mux(swap, b_sign, a_sign)
+      val small_sign = Mux(swap, a_sign, b_sign)
+      val large_exp  = Mux(swap, b_exp,  a_exp)
+      val small_exp  = Mux(swap, a_exp,  b_exp)
+      val large_man  = Mux(swap, b_full, a_full)
+      val small_man  = Mux(swap, a_full, b_full)
+
+      val exp_diff = (large_exp - small_exp).resize(8)  // 0~254
+
+      // 扩展到 26 bits: 24 bit mantissa + 2 guard bits
+      // 格式: [25] = 隐含位, [24:2] = mantissa, [1:0] = guard bits
+      val large_ext = (large_man @@ U(0, 2 bits))  // 26 bits
+      val small_ext = (small_man @@ U(0, 2 bits))  // 26 bits
+
+      // 对齐: small_ext >> exp_diff
+      val small_aligned = UInt(26 bits)
+      when (exp_diff >= 26) {
+        small_aligned := 0
+      } .otherwise {
+        small_aligned := small_ext |>> exp_diff
+      }
+
+      // 有效加法 vs 有效减法
+      val eff_sub = (large_sign =/= small_sign)
+
+      // 尾数运算 (27 bits 防溢出)
+      val man_sum = UInt(27 bits)
+      when (eff_sub) {
+        man_sum := large_ext.resize(27) - small_aligned.resize(27)
+      } .otherwise {
+        man_sum := large_ext.resize(27) + small_aligned.resize(27)
+      }
+
+      val res_sign = large_sign
+
+      when (man_sum === 0) {
+        result := B(0, 32 bits)
+      } .otherwise {
+        // 归一化
+        // 正常情况: 隐含位在 bit[25] (对应 large_ext 的 bit[25])
+        // 加法溢出: bit[26] = 1
+        // 减法: 可能需要左移
+
+        // 扩展 man_sum 到 48 bits 用于 clz48
+        val man_sum_ext = man_sum.resize(48)
+        val lz = clz48(man_sum_ext)
+
+        // man_sum 是 27 bits, 最高有效位最多在 bit[26]
+        // clz48 中前导零 = 48 - 27 + (27 bits 中的前导零) = 21 + clz_in_27
+        // 所以最高位1在 bit[47 - lz] 对应 man_sum 的 bit[47 - lz]
+        // 正常隐含位在 bit[25], 我们要把最高位1移到 bit[25]
+        // msb_pos = 47 - lz (在 48-bit 坐标中)
+        // shift = msb_pos - 25
+
+        val msb_pos = UInt(6 bits)
+        msb_pos := (U(47, 6 bits) - lz.resize(6))
+
+        val res_exp = SInt(10 bits)
+        res_exp := large_exp.resize(10).asSInt + msb_pos.resize(10).asSInt - S(25, 10 bits)
+
+        // 归一化移位: 使最高位1在 bit[25]
+        // 如果 msb_pos > 25: 右移 (msb_pos - 25)
+        // 如果 msb_pos < 25: 左移 (25 - msb_pos)
+        // 如果 msb_pos == 25: 不移
+        val normalized = UInt(27 bits)
+        when (msb_pos > 25) {
+          normalized := man_sum |>> (msb_pos - 25).resize(5)
+        } .elsewhen (msb_pos < 25) {
+          normalized := man_sum |<< (U(25, 6 bits) - msb_pos).resize(5)
+        } .otherwise {
+          normalized := man_sum
+        }
+
+        // 提取尾数: normalized[24:2] (去掉 bit[25] 隐含位, 去掉 [1:0] guard bits)
+        val raw_man = normalized(24 downto 2)
+        val round_bit = normalized(1)
+
+        // 舍入
+        val man_plus = raw_man.resize(24) + round_bit.asUInt.resize(24)
+        val man_carry = man_plus(23)
+        val final_exp = res_exp + man_carry.asUInt.resize(10).asSInt
+        val final_man = UInt(23 bits)
+        when (man_carry) {
+          final_man := 0
+        } .otherwise {
+          final_man := man_plus(22 downto 0)
+        }
+
+        when (final_exp >= 255) {
+          result := res_sign ## B"8'b11111111" ## B(0, 23 bits)
+        } .elsewhen (final_exp <= 0) {
+          result := res_sign ## B(0, 31 bits)
+        } .otherwise {
+          result := res_sign ## final_exp(7 downto 0).asBits ## final_man.asBits
+        }
+      }
+    }
+    result
+  }
+
+  // =========================================================================
+  // FP32 → FP16 截断 (含舍入, 纯组合逻辑)
+  //
+  // sign 直接复制
+  // exp: 0 → 0, 255 → 31 (inf/nan), else → exp - 112
+  //      结果 >= 31 → inf, 结果 <= 0 → flush to zero
+  // man: 高 10 位 + 第 11 位舍入
+  // =========================================================================
+  def fp32_to_fp16(a: Bits): Bits = {
+    val result = Bits(16 bits)
+
+    val s = fp32_sign(a)
+    val e = fp32_exp(a)
+    val m = fp32_man(a)
+
+    when (fp32_isNaN(a)) {
+      result := B"16'h7E00"  // quiet NaN
+    } .elsewhen (fp32_isInf(a)) {
+      result := s ## B"5'b11111" ## B"10'b0000000000"
+    } .elsewhen (fp32_isZero(a)) {
+      result := s ## B(0, 15 bits)
+    } .elsewhen (e === 0) {
+      // denorm flush to zero
+      result := s ## B(0, 15 bits)
+    } .otherwise {
+      // fp16_exp = fp32_exp - 112
+      val fp16_exp_raw = e.resize(10).asSInt - S(112, 10 bits)
+
+      // 尾数: fp32_man 高 10 位 + 第 11 位舍入
+      val raw_man   = m(22 downto 13)  // 高 10 位
+      val round_bit = m(12)            // 第 11 位
+
+      // 舍入
+      val man_plus  = raw_man.resize(11) + round_bit.asUInt.resize(11)
+      val man_carry = man_plus(10)
+      val final_exp = fp16_exp_raw + man_carry.asUInt.resize(10).asSInt
+
+      val final_man = UInt(10 bits)
+      when (man_carry) {
+        final_man := 0
+      } .otherwise {
+        final_man := man_plus(9 downto 0)
+      }
+
+      when (final_exp >= 31) {
+        // 溢出: inf
+        result := s ## B"5'b11111" ## B"10'b0000000000"
+      } .elsewhen (final_exp <= 0) {
+        // 下溢: flush to zero
+        result := s ## B(0, 15 bits)
+      } .otherwise {
+        result := s ## final_exp(4 downto 0).asBits ## final_man.asBits
+      }
+    }
+    result
+  }
 }

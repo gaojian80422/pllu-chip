@@ -265,9 +265,10 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
   // ==========================================================================
   // Sequencer → ReduceUnit 连线
   // ==========================================================================
-  reduceUnit.io.start  := seq.io.reduce.start
-  reduceUnit.io.op     := seq.io.reduce.op
-  reduceUnit.io.length := seq.io.reduce.length
+  reduceUnit.io.start      := seq.io.reduce.start
+  reduceUnit.io.op         := seq.io.reduce.op
+  reduceUnit.io.length     := seq.io.reduce.length
+  reduceUnit.io.fp32_accum := seq.io.reduce.fp32Accum
 
   // Reduce数据来自反馈总线 (寄存后)
   reduceUnit.io.in_data := fbReduceIn

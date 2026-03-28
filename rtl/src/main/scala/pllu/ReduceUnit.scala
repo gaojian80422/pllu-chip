@@ -25,6 +25,7 @@ case class ReduceUnit(cfg: PlluConfig) extends Component {
     val start      = in  Bool()
     val op         = in  UInt(3 bits)   // 0~5
     val length     = in  UInt(4 bits)   // 有效元素数 1~8
+    val fp32_accum = in  Bool()         // FP32 累积模式 (SUM/PREFIX_SUM)
     val in_data    = in  Bits(128 bits) // 8×FP16，小端排列
     val done       = out Bool()
     val result     = out Bits(32 bits)  // [15:0]=value, [31:16]=index
@@ -128,29 +129,59 @@ case class ReduceUnit(cfg: PlluConfig) extends Component {
   }
 
   // 3级FP16树形归约: 8→4→2→1
-  val sumL0 = Vec(Bits(16 bits), 4)
+  val sumL0_fp16 = Vec(Bits(16 bits), 4)
   for (i <- 0 until 4) {
-    sumL0(i) := Fp16Ops.fp16_add(sumElems(2 * i), sumElems(2 * i + 1))
+    sumL0_fp16(i) := Fp16Ops.fp16_add(sumElems(2 * i), sumElems(2 * i + 1))
   }
-  val sumL1 = Vec(Bits(16 bits), 2)
+  val sumL1_fp16 = Vec(Bits(16 bits), 2)
   for (i <- 0 until 2) {
-    sumL1(i) := Fp16Ops.fp16_add(sumL0(2 * i), sumL0(2 * i + 1))
+    sumL1_fp16(i) := Fp16Ops.fp16_add(sumL0_fp16(2 * i), sumL0_fp16(2 * i + 1))
   }
-  val sumResult = Fp16Ops.fp16_add(sumL1(0), sumL1(1))
+  val sumResult_fp16 = Fp16Ops.fp16_add(sumL1_fp16(0), sumL1_fp16(1))
+
+  // 3级FP32树形归约: FP16→FP32→累加→截断FP16
+  val sumElems32 = Vec(Bits(32 bits), 8)
+  for (i <- 0 until 8) {
+    sumElems32(i) := Fp16Ops.fp16_to_fp32(sumElems(i))
+  }
+  val sumL0_fp32 = Vec(Bits(32 bits), 4)
+  for (i <- 0 until 4) {
+    sumL0_fp32(i) := Fp16Ops.fp32_add(sumElems32(2 * i), sumElems32(2 * i + 1))
+  }
+  val sumL1_fp32 = Vec(Bits(32 bits), 2)
+  for (i <- 0 until 2) {
+    sumL1_fp32(i) := Fp16Ops.fp32_add(sumL0_fp32(2 * i), sumL0_fp32(2 * i + 1))
+  }
+  val sumResult_fp32 = Fp16Ops.fp32_add(sumL1_fp32(0), sumL1_fp32(1))
+
+  // 根据 fp32_accum 选择 SUM 结果
+  val sumResult = Mux(io.fp32_accum,
+    Fp16Ops.fp32_to_fp16(sumResult_fp32),
+    sumResult_fp16)
 
   // -------------------------------------------------------------------------
-  // PREFIX_SUM: FP16逐步累加
+  // PREFIX_SUM: FP16 或 FP32 逐步累加
   // -------------------------------------------------------------------------
-  val prefixVals = Vec(Bits(16 bits), 8)
-  prefixVals(0) := Mux(valid(0), sumElems(0), B"16'h0000")
+  // FP16 路径
+  val prefixVals_fp16 = Vec(Bits(16 bits), 8)
+  prefixVals_fp16(0) := Mux(valid(0), sumElems(0), B"16'h0000")
   for (i <- 1 until 8) {
-    val acc = Fp16Ops.fp16_add(prefixVals(i - 1), sumElems(i))
-    prefixVals(i) := Mux(valid(i), acc, prefixVals(i - 1))
+    val acc = Fp16Ops.fp16_add(prefixVals_fp16(i - 1), sumElems(i))
+    prefixVals_fp16(i) := Mux(valid(i), acc, prefixVals_fp16(i - 1))
+  }
+  // FP32 路径
+  val prefixVals_fp32 = Vec(Bits(32 bits), 8)
+  prefixVals_fp32(0) := Mux(valid(0), sumElems32(0), B(0, 32 bits))
+  for (i <- 1 until 8) {
+    val acc32 = Fp16Ops.fp32_add(prefixVals_fp32(i - 1), sumElems32(i))
+    prefixVals_fp32(i) := Mux(valid(i), acc32, prefixVals_fp32(i - 1))
   }
 
   val prefixOut = Bits(128 bits)
   for (i <- 0 until 8) {
-    prefixOut((i * 16 + 15) downto (i * 16)) := prefixVals(i)
+    prefixOut((i * 16 + 15) downto (i * 16)) := Mux(io.fp32_accum,
+      Fp16Ops.fp32_to_fp16(prefixVals_fp32(i)),
+      prefixVals_fp16(i))
   }
 
   // -------------------------------------------------------------------------

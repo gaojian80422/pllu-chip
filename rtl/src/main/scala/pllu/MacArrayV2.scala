@@ -81,7 +81,7 @@ case class MacArrayV2(cfg: PlluConfig) extends Component {
   // weight-stationary: 每行权重固定, 每个激活元素广播到所有行
   // 行 i 的输出 = sum(pe_weight[i][j] * activation[j], j=0..7)
   val accum_int = Vec(Reg(SInt(32 bits)) init S(0), 8)
-  val accum_fp  = Vec(Reg(Bits(16 bits)) init B(0, 16 bits), 8)
+  val accum_fp  = Vec(Reg(Bits(32 bits)) init B(0, 32 bits), 8)  // FP32 累加器 (FP16×FP16→FP32累加→FP16输出)
 
   // =========================================================================
   // Scale 寄存器: 8xFP16
@@ -191,7 +191,7 @@ case class MacArrayV2(cfg: PlluConfig) extends Component {
         when (!io.accum) {
           for (i <- 0 until 8) {
             accum_int(i) := S(0)
-            accum_fp(i)  := B(0, 16 bits)
+            accum_fp(i)  := B(0, 32 bits)
           }
         }
 
@@ -264,8 +264,9 @@ case class MacArrayV2(cfg: PlluConfig) extends Component {
         when (lat_mode === MODE_FP16) {
           // FP16: 选择active组的FP16权重
           val wFp = Mux(activeBuf, shadow_weight_fp(row)(colCnt), pe_weight_fp(row)(colCnt))
-          val prod = Fp16Ops.fp16_mul(wFp, act_fp16)
-          accum_fp(row) := Fp16Ops.fp16_add(accum_fp(row), prod)
+          val prod_fp16 = Fp16Ops.fp16_mul(wFp, act_fp16)
+          val prod_fp32 = Fp16Ops.fp16_to_fp32(prod_fp16)
+          accum_fp(row) := Fp16Ops.fp32_add(accum_fp(row), prod_fp32)
         } .otherwise {
           // INT: 选择active组的INT权重
           val wInt = Mux(activeBuf, shadow_weight_int(row)(colCnt), pe_weight_int(row)(colCnt))
@@ -308,15 +309,16 @@ case class MacArrayV2(cfg: PlluConfig) extends Component {
       // 锁存 raw 结果
       for (i <- 0 until 8) {
         when (lat_mode === MODE_FP16) {
-          result_raw_reg(i) := B(0, 16 bits) ## accum_fp(i)
+          // FP32 累加器 → 截断 FP16 后放入 raw 低 16 位
+          result_raw_reg(i) := B(0, 16 bits) ## Fp16Ops.fp32_to_fp16(accum_fp(i))
         } .otherwise {
           result_raw_reg(i) := accum_int(i).asBits
         }
       }
-      // FP16 RAW 模式: 输出 FP16 累加结果
+      // FP16 RAW 模式: FP32 累加结果截断为 FP16 输出
       when (lat_mode === MODE_FP16 && (!lat_outmode)) {
         for (i <- 0 until 8) {
-          result_fp16_reg(i) := accum_fp(i)
+          result_fp16_reg(i) := Fp16Ops.fp32_to_fp16(accum_fp(i))
         }
       }
       done_reg := True
