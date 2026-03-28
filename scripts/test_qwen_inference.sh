@@ -11,16 +11,17 @@ cd "$(dirname "$0")/.."
 unset PYTHONPATH
 source compiler/.venv311/bin/activate
 
-# 编译 (如果产物不存在)
-if [ ! -f /tmp/qwen_fixed2/model.pllu ]; then
-    echo "=== 编译 Qwen2.5-0.5B ==="
-    python -u scripts/compile_model.py --model Qwen/Qwen2.5-0.5B --output /tmp/qwen_compiled/
-fi
+OUTPUT_DIR=/tmp/qwen_compiled
+
+# 每次重新编译 (确保使用最新编译器)
+echo "=== 编译 Qwen2.5-0.5B ==="
+rm -rf "$OUTPUT_DIR"
+python -u scripts/compile_model.py --model Qwen/Qwen2.5-0.5B --output "$OUTPUT_DIR"/
 
 # 推理
 echo "=== 开始推理 (--max-tokens 2, 预计 ~40 分钟) ==="
 python -u scripts/run_inference.py \
-    --model-dir /tmp/qwen_compiled/ \
+    --model-dir "$OUTPUT_DIR"/ \
     --tokenizer Qwen/Qwen2.5-0.5B \
     --prompt "你好" \
     --max-tokens 2
