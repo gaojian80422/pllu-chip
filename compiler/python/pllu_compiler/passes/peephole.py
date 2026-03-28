@@ -303,7 +303,9 @@ def _mrule6_constant_fold(ops):
             val1 = reg_const.get(src1)
             val2 = reg_const.get(src2)
 
-            if isinstance(val1, int) and isinstance(val2, int):
+            # 跳过自增/自减模式 (dst == src1 或 dst == src2)，
+            # 这些通常是循环计数器，常量值仅在首次迭代有效
+            if isinstance(val1, int) and isinstance(val2, int) and dst != src1 and dst != src2:
                 if mnemonic == "add_r":
                     folded = val1 + val2
                 elif mnemonic == "sub_r":

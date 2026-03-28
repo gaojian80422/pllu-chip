@@ -992,6 +992,8 @@ def _run_single_token_attention(tile: Tile, model: dict, embedding: np.ndarray,
         num_layers=num_layers)
 
     # 准备 L1 (embedding 写入, 寄存器初始化)
+    print(f"    [debug] prepare_pllu_l1 pos={position}...",
+          file=sys.stderr, flush=True)
     prepare_pllu_l1(tile, model, embedding, position)
 
     # 重置 Sequencer 执行状态 (上一个 token 最后一层 HALT 后未清除)
@@ -1006,6 +1008,8 @@ def _run_single_token_attention(tile: Tile, model: dict, embedding: np.ndarray,
         pllu.sequencer.cycle_count = 0
         pllu.reset_lut_cycle()
     tile.barrier.reset()
+    print(f"    [debug] sequencer reset done, starting layers...",
+          file=sys.stderr, flush=True)
 
     total_cycles = 0
     t0 = time.time()
@@ -1016,6 +1020,14 @@ def _run_single_token_attention(tile: Tile, model: dict, embedding: np.ndarray,
 
         layer_t0 = time.time()
         cycles = tile.run(max_cycles=1_000_000)
+        if cycles >= 1_000_000:
+            # 超时诊断
+            not_halted = [(i, p.sequencer.pc, p.sequencer.stall_reason, p.sequencer.halted)
+                          for i, p in enumerate(tile.pllus) if not p.sequencer.halted]
+            print(f"    [TIMEOUT] layer {layer} hit max_cycles! "
+                  f"not_halted={len(not_halted)} first_4={not_halted[:4]}",
+                  file=sys.stderr, flush=True)
+            break
         total_cycles += cycles
         layer_elapsed = time.time() - layer_t0
 
