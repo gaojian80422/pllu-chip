@@ -108,12 +108,13 @@ opcode  助记符              语义
                               imm[1:0]=精度(00=W4A4, 01=W4A8, 10=FP16)
                               imm[3:2]=累加(00=清零, 01=续累加)
                               imm[4]=输出模式(0=RAW INT32, 1=DEQUANT FP16)
-                              注: FP16累加可能溢出到inf, 应用需通过scale factor控制
+                              注: FP16模式使用FP32累加器(FP16×FP16→FP32累加→截断FP16输出)
+                              与A100/H100 Tensor Core行为一致, 避免FP16累积溢出
 001010  VEC_OP    dst,src1,src2,imm  VEC: out=L1[R[dst]×16], A=L1[R[src1]×16], B=L1[R[src2]×16]
                               imm[3:0]=操作码(见§3.3), imm[11:4]=lane掩码(8-bit, 向后兼容)
 001011  LUT_EXEC  dst,src1,imm  LUT查表: 输出L1[R[dst]×16], 输入L1[R[src1]×16], count=imm
 001100  REDUCE_OP dst,src1,imm  归约: 结果→R[dst](+R[dst+1]含索引), 输入L1[R[src1]×16]
-                              imm[2:0]=操作码(见§3.4), imm[6:3]=输入长度(1-8)
+                              imm[2:0]=操作码(见§3.4), imm[6:3]=输入长度(1-8), imm[7]=fp32累积
 001101  PQ_PUSH   src1      优先队列推入: {value=L1[R[src1]×16], index=R[src1]}
 001110  PQ_POP    dst       优先队列弹出: R[dst]=value, R[dst+1]=index
 001111  PQ_RESET  imm       优先队列重置: imm[2:0]=k编码值(0-7)，实际k=编码值+1(1-8)
@@ -203,9 +204,15 @@ opcode  助记符              语义
 1111 (保留)
 ```
 
-### 3.4 Reduce操作码 (imm[2:0])
+### 3.4 Reduce操作码与精度控制
 
 ```
+imm[2:0] = op_code    操作码
+imm[6:3] = length     操作的元素数量 (1-8)
+imm[7]   = fp32_accum 累积精度 (0=FP16, 1=FP32累积后截断FP16输出)
+imm[13:8]             保留
+
+操作码:
 000 SUM       R[dst] = sum(input[0:N-1])
 001 MAX       R[dst] = max(input[0:N-1])
 010 MIN       R[dst] = min(input[0:N-1])
@@ -215,6 +222,11 @@ opcode  助记符              语义
                   注: 索引>=length的元素值未定义
 110 CUSTOM    使用R[src2]指定的结合函数
 111 (保留)
+
+fp32_accum 模式 (imm[7]=1):
+  SUM/PREFIX_SUM: FP16输入 → FP32累加器 → 截断FP16输出
+  MAX/MIN/ARGMAX/ARGMIN: 忽略此位 (无累积，精度不受影响)
+  建议: RMSNorm sum(x²) 和 Softmax sum(exp) 始终使用 FP32 模式
 ```
 
 ---
