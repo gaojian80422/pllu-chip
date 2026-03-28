@@ -11,6 +11,7 @@
 
 ## 待解决问题
 
+- **P1 FP16 Attention 精度**: 多 token 推理 attention score 与 CPU 参考有偏差（FP16 MAC 累积 vs FP32），导致输出不同。单 token prefill 完全匹配。
 - RTL Config.scala iramDepth 同步 1024→4096
 - hardware_spec.md Sequencer iram_wr_addr 位宽 10→12
 - P2 V4 barrier reachability warning
