@@ -20,7 +20,7 @@ def cpu_reference_inference(model_name: str, prompt: str, max_tokens: int):
     print("[CPU] 加载模型...", flush=True)
     tokenizer = AutoTokenizer.from_pretrained(model_name)
     model = AutoModelForCausalLM.from_pretrained(
-        model_name, torch_dtype=torch.float16, device_map="cpu")
+        model_name, torch_dtype=torch.float16)
     model.eval()
 
     input_ids = tokenizer.encode(prompt, return_tensors="pt")
