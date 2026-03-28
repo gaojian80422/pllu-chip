@@ -313,8 +313,8 @@ class TestReduceOpParams:
         """REDUCE_OP: op和length从imm正确提取"""
         calls = []
 
-        def reduce_cb(dst_reg, src_addr, op, length):
-            calls.append((dst_reg, src_addr, op, length))
+        def reduce_cb(dst_reg, src_addr, op, length, fp32_accum=False):
+            calls.append((dst_reg, src_addr, op, length, fp32_accum))
             return (42,)  # 返回结果写回dst
 
         seq = Sequencer(callbacks={"reduce_op": reduce_cb})
@@ -326,7 +326,7 @@ class TestReduceOpParams:
             make_word(Opcode.HALT),
         ])
         seq.run()
-        assert calls[0] == (3, 10 * 16, 3, 5)
+        assert calls[0] == (3, 10 * 16, 3, 5, False)
         assert seq.regs[3] == 42  # 结果写回
 
 

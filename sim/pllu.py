@@ -196,12 +196,13 @@ class Pllu:
             table = np.frombuffer(table_data, dtype=np.float16)[:count]
             self.lut.load_table(table, -1.0, 1.0)
 
-    def _on_reduce_op(self, dst_reg: int, src_addr: int, op: int, length: int):
+    def _on_reduce_op(self, dst_reg: int, src_addr: int, op: int, length: int,
+                      fp32_accum: bool = False):
         """REDUCE_OP: L1读数据 → reduce_execute → 返回tuple"""
         count = min(max(1, length), 8) if length > 0 else 8
         data = self.l1.read_block(src_addr, count * 2)
         values = np.frombuffer(data, dtype=np.float16)[:count]
-        return reduce_execute(op, values)
+        return reduce_execute(op, values, fp32_accum=fp32_accum)
 
     def _on_reduce_prefix_write(self, addr: int, data_array):
         """PREFIX_SUM 结果写回L1"""

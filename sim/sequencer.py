@@ -258,7 +258,8 @@ class Sequencer:
             if cb:
                 reduce_op = imm & 0x7
                 length = (imm >> 3) & 0xF
-                result = cb(dst, self._read_reg(src1) * 16, reduce_op, length)
+                fp32_accum = bool((imm >> 7) & 0x1)
+                result = cb(dst, self._read_reg(src1) * 16, reduce_op, length, fp32_accum)
                 if result is not None:
                     if isinstance(result[0], np.ndarray):
                         prefix_cb = self.callbacks.get("reduce_prefix_write")

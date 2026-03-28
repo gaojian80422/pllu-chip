@@ -699,10 +699,10 @@ class TestExistingOpsLowering:
         result = op_lowering_pass(mod)
         names = _names(result)
         assert ReduceOpOp.OPERATION_NAME in names
-        # 验证 imm 编码: sum=0 | (8<<3)=64
+        # 验证 imm 编码: sum=0 | (8<<3)=64 | (1<<7)=128 → 192 (FP32 累积)
         ops = _ops_list(result)
         r = next(o for o in ops if ReduceOpOp.isa(o))
-        assert ReduceOpOp.imm(r) == 0 | (8 << 3)
+        assert ReduceOpOp.imm(r) == 0 | (8 << 3) | (1 << 7)
 
     def test_reduce_max(self):
         from pllu_compiler.passes.op_lowering import op_lowering_pass

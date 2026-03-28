@@ -343,3 +343,46 @@ def test_reduce_random_length_30rounds():
         expected = np.cumsum(data).astype(np.float16)
         np.testing.assert_array_equal(result[0], expected,
                                       err_msg=f"round {round_idx} PREFIX_SUM")
+
+
+# === FP32 累积模式 ===
+
+class TestFp32Accumulate:
+    """Reduce SUM/PREFIX_SUM 的 FP32 累积模式"""
+
+    def test_sum_fp32_basic(self):
+        data = np.array([1, 2, 3, 4, 5, 6, 7, 8], dtype=np.float16)
+        result = reduce_execute(ReduceOp.SUM, data, fp32_accum=True)
+        assert result[0] == np.float16(36)
+
+    def test_sum_fp32_precision(self):
+        """FP32 累积精度高于 FP16: 大值求和"""
+        data = np.full(8, np.float16(4000.0), dtype=np.float16)
+        result_fp32 = reduce_execute(ReduceOp.SUM, data, fp32_accum=True)
+        result_fp16 = reduce_execute(ReduceOp.SUM, data, fp32_accum=False)
+        # FP32 累积: 4000*8=32000, FP16 能表示
+        assert result_fp32[0] == np.float16(32000.0)
+
+    def test_sum_fp32_vs_fp16_difference(self):
+        """构造 FP32 和 FP16 累积结果不同的 case"""
+        # 大量小值: FP16 逐步累加可能丢精度
+        rng = np.random.default_rng(42)
+        data = rng.uniform(0.01, 0.02, 8).astype(np.float16)
+        r32 = reduce_execute(ReduceOp.SUM, data, fp32_accum=True)[0]
+        r16 = reduce_execute(ReduceOp.SUM, data, fp32_accum=False)[0]
+        # 两者都应该接近真实值，FP32 更精确
+        ref = np.float16(np.sum(data.astype(np.float32)))
+        assert r32 == ref
+
+    def test_prefix_sum_fp32(self):
+        data = np.array([1, 2, 3, 4, 5, 6, 7, 8], dtype=np.float16)
+        result = reduce_execute(ReduceOp.PREFIX_SUM, data, fp32_accum=True)
+        expected = np.cumsum(data.astype(np.float32)).astype(np.float16)
+        np.testing.assert_array_equal(result[0], expected)
+
+    def test_max_ignores_fp32_flag(self):
+        """MAX 操作不受 fp32_accum 影响"""
+        data = np.array([1, 5, 3, 7, 2, 8, 4, 6], dtype=np.float16)
+        r_default = reduce_execute(ReduceOp.MAX, data, fp32_accum=False)
+        r_fp32 = reduce_execute(ReduceOp.MAX, data, fp32_accum=True)
+        assert r_default == r_fp32

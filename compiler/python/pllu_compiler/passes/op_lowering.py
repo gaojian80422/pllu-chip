@@ -136,12 +136,19 @@ def _mark_sub_end(sub_id: str):
     marker.attributes["sub.role"] = StringAttr.get("end")
 
 
-def _encode_reduce_imm(op_name: str, length: int) -> int:
+def _encode_reduce_imm(op_name: str, length: int, fp32: bool = None) -> int:
     """将 reduce op 名称和长度编码为 imm 字段
-    imm[2:0] = op_code, imm[6:3] = length
+    imm[2:0] = op_code, imm[6:3] = length, imm[7] = fp32_accum
+
+    fp32=None 时自动决定: SUM 默认 FP32 累积 (精度关键路径)
     """
     op_code = _REDUCE_OP_CODE.get(op_name, 0)
-    return (op_code & 0x7) | ((length & 0xF) << 3)
+    imm = (op_code & 0x7) | ((length & 0xF) << 3)
+    if fp32 is None:
+        fp32 = (op_name == "sum")  # SUM 默认 FP32
+    if fp32:
+        imm |= (1 << 7)
+    return imm
 
 
 def _encode_vec_imm(op_name: str, active_lanes: int | None = None) -> int:
@@ -372,7 +379,7 @@ def _emit_softmax_fixed(active: int, lut_slot: int,
     lo.LoadImmOp.build(12, lut_slot)
     lo.SetLutOp.build(12, 256)
     lo.LutExecOp.build(5, 5, active)
-    lo.ReduceOpOp.build(6, 5, _encode_reduce_imm("sum", active))
+    lo.ReduceOpOp.build(6, 5, _encode_reduce_imm("sum", active, fp32=True))
     lo.LoadImmOp.build(11, recip_slot)
     lo.StoreL1Op.build(6, 0, _store_word_imm(recip_slot, 0))
     lo.LoadImmOp.build(12, lut_slot)
@@ -1158,7 +1165,7 @@ def _lower_rms_norm(op, ip):
         )
 
         if chunk_slots == 1:
-            lo.ReduceOpOp.build(11, 4, _encode_reduce_imm("sum", local_dim))
+            lo.ReduceOpOp.build(11, 4, _encode_reduce_imm("sum", local_dim, fp32=True))
         else:
             for chunk in range(chunk_slots):
                 active = min(8, local_dim - chunk * 8)
@@ -1167,7 +1174,7 @@ def _lower_rms_norm(op, ip):
                     src_reg = 12
                 else:
                     src_reg = 4
-                lo.ReduceOpOp.build(11, src_reg, _encode_reduce_imm("sum", active))
+                lo.ReduceOpOp.build(11, src_reg, _encode_reduce_imm("sum", active, fp32=True))
                 lo.StoreL1Op.build(
                     11, 0,
                     _store_word_imm(packed_slot_base + chunk // 8, chunk % 8),
@@ -1278,7 +1285,7 @@ def _lower_layer_norm(op, ip):
       4. reduce_sum(R7) → R8 (variance)
       5. vec_mul(R5, R8) → R5 (归一化，简化实现)
     """
-    reduce_sum_imm = _encode_reduce_imm("sum", 8)
+    reduce_sum_imm = _encode_reduce_imm("sum", 8, fp32=True)
     with ip:
         lo.ReduceOpOp.build(6, 5, reduce_sum_imm)  # R6 = sum(R5) for mean
         lo.VecOpOp.build(5, 5, 6, 1)               # R5 = R5 - R6 (SUB)

@@ -20,12 +20,13 @@ class ReduceOp(IntEnum):
     CUSTOM = 6
 
 
-def reduce_execute(op: int, data: np.ndarray) -> tuple:
+def reduce_execute(op: int, data: np.ndarray, fp32_accum: bool = False) -> tuple:
     """执行归约操作
 
     Args:
         op: ReduceOp操作码
         data: FP16输入数组(1-8个元素)
+        fp32_accum: True=FP32累积后截断FP16(SUM/PREFIX_SUM), False=FP16累积
 
     Returns:
         SUM/MAX/MIN: (result_value,)
@@ -36,6 +37,8 @@ def reduce_execute(op: int, data: np.ndarray) -> tuple:
     n = len(d)
 
     if op == ReduceOp.SUM:
+        if fp32_accum:
+            return (np.float16(np.sum(d.astype(np.float32))),)
         return (np.float16(np.sum(d)),)
 
     elif op == ReduceOp.MAX:
@@ -53,10 +56,13 @@ def reduce_execute(op: int, data: np.ndarray) -> tuple:
         return (idx, d[idx])
 
     elif op == ReduceOp.PREFIX_SUM:
+        if fp32_accum:
+            return (np.cumsum(d.astype(np.float32)).astype(np.float16),)
         return (np.cumsum(d).astype(np.float16),)
 
     elif op == ReduceOp.CUSTOM:
-        # CUSTOM模式: 当前返回SUM作为默认
+        if fp32_accum:
+            return (np.float16(np.sum(d.astype(np.float32))),)
         return (np.float16(np.sum(d)),)
 
     else:
