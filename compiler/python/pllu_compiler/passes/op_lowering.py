@@ -496,9 +496,10 @@ def _lower_dynamic_gemm(op, ip, symbolic_reg):
         lo.LoadImmOp.build(15, 0)
 
         # --- 循环顶部 (NOP 作为 BRANCH_IF 跳转目标) ---
-        loop_instr_count = 0  # 动态计数循环体指令数，用于 BRANCH_IF 偏移
+        # NOP 不计入 loop_instr_count，BRANCH_IF 跳到 NOP 而非 LOAD_IMM R15
+        loop_instr_count = 0
 
-        lo.NopOp.build();                               loop_instr_count += 1
+        lo.NopOp.build()  # 跳转目标，不计入偏移
 
         # DMA: 加载权重/KV数据到 L1
         wbpk = _WEIGHT_BYTES_PER_K[precision]
