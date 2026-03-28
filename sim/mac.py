@@ -40,7 +40,7 @@ class MacArray:
         self.accum_mode = False   # False=清零, True=续累加
         self.output_dequant = False  # False=RAW INT32, True=DEQUANT FP16
         self.accum = np.zeros(self.ROWS, dtype=np.int32)  # INT32累加器
-        self.accum_fp16 = np.zeros(self.ROWS, dtype=np.float16)  # FP16累加器
+        self.accum_fp16 = np.zeros(self.ROWS, dtype=np.float32)  # FP32累加器 (FP16输入×FP16输入→FP32累加→FP16输出)
         self.scales = np.zeros(self.ROWS, dtype=np.float16)  # dequant scale
 
     def configure(self, imm: int):
@@ -97,30 +97,17 @@ class MacArray:
 
     def _compute_fp16(self, weights: np.ndarray, activations: np.ndarray,
                       k_count: int) -> np.ndarray:
-        """FP16 MAC
+        """FP16 MAC — FP16 输入, FP32 累加器, FP16 输出
 
         weights: (k_count, 8, 8) float16
         activations: (k_count, 8) float16
 
-        使用批量矩阵乘 (float32 累加后截断为 FP16) 加速大 k_count 计算。
-        对于小 k_count 使用逐步模式保持硬件精度一致性。
+        硬件实现: FP16×FP16 乘法 → FP32 累加器 → 输出时截断 FP16
+        与 A100/H100 等现代 AI 芯片的 FP16 Tensor Core 行为一致。
         """
-        if k_count > 16:
-            # 大 k_count: 批量计算 (性能优先)
-            # weights: (k, 8, 8), activations: (k, 8)
-            # result[i] = sum_k(sum_j(w[k,i,j] * a[k,j]))
-            w = weights.astype(np.float32).reshape(k_count, 8, 8)
-            a = activations.astype(np.float32).reshape(k_count, 8, 1)
-            # (k, 8, 8) @ (k, 8, 1) -> (k, 8, 1) -> sum over k -> (8,)
-            partial = np.matmul(w, a).reshape(k_count, 8).sum(axis=0)
-            self.accum_fp16 = (self.accum_fp16.astype(np.float32) + partial).astype(np.float16)
-        else:
-            # 小 k_count: 逐步计算, 保持 FP16 截断精度
-            for k in range(k_count):
-                w = weights[k].astype(np.float16)  # (8, 8)
-                a = activations[k].astype(np.float16)  # (8,)
-                for j in range(w.shape[1]):
-                    prod = (w[:, j].astype(np.float16) * np.float16(a[j])).astype(np.float16)
-                    self.accum_fp16 = (self.accum_fp16 + prod).astype(np.float16)
+        w = weights.astype(np.float32).reshape(k_count, 8, 8)
+        a = activations.astype(np.float32).reshape(k_count, 8, 1)
+        partial = np.matmul(w, a).reshape(k_count, 8).sum(axis=0)
+        self.accum_fp16 += partial  # FP32 累加
 
-        return self.accum_fp16.copy()
+        return self.accum_fp16.astype(np.float16).copy()

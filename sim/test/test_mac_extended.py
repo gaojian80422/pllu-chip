@@ -330,12 +330,11 @@ class TestFP16SpecialValues:
         return mac.compute(w, a, k_count=k)
 
     def _ref_fp16(self, w, a, k=1):
-        ref = np.zeros(8, dtype=np.float16)
+        """FP16 输入, FP32 累加, FP16 输出 — 匹配硬件 FP32 累加器"""
+        ref = np.zeros(8, dtype=np.float32)
         for ki in range(k):
-            for j in range(8):
-                prod = (w[ki][:, j].astype(np.float16) * np.float16(a[ki][j])).astype(np.float16)
-                ref = (ref + prod).astype(np.float16)
-        return ref
+            ref += w[ki].astype(np.float32) @ a[ki].astype(np.float32)
+        return ref.astype(np.float16)
 
     def test_nan_weight_propagates(self):
         """NaN权重 → 输出NaN"""
@@ -845,10 +844,7 @@ class TestModeSwitchNoResidual:
                 w = rng.standard_normal((1, 8, 8)).astype(np.float16)
                 a = rng.standard_normal((1, 8)).astype(np.float16)
                 result = mac.compute(w, a, k_count=1)
-                ref = np.zeros(8, dtype=np.float16)
-                for j in range(8):
-                    prod = (w[0][:, j] * np.float16(a[0][j])).astype(np.float16)
-                    ref = (ref + prod).astype(np.float16)
+                ref = (w[0].astype(np.float32) @ a[0].astype(np.float32)).astype(np.float16)
                 np.testing.assert_array_equal(result, ref)
             else:
                 w = rng.integers(-8, 8, (1, 8, 8), dtype=np.int8)
@@ -1206,10 +1202,7 @@ class TestModeSwitching:
         wf = rng.standard_normal((1, 8, 8)).astype(np.float16)
         af = rng.standard_normal((1, 8)).astype(np.float16)
         r3 = mac.compute(wf, af, k_count=1)
-        ref3 = np.zeros(8, dtype=np.float16)
-        for j in range(8):
-            prod = (wf[0][:, j] * np.float16(af[0][j])).astype(np.float16)
-            ref3 = (ref3 + prod).astype(np.float16)
+        ref3 = (wf[0].astype(np.float32) @ af[0].astype(np.float32)).astype(np.float16)
         np.testing.assert_array_equal(r3, ref3)
 
 

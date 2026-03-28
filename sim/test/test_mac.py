@@ -115,13 +115,12 @@ def test_fp16_random_vs_numpy(mac):
     a = rng.standard_normal((k, 8)).astype(np.float16)
     result = mac.compute(w, a, k_count=k)
 
-    # 参考: 逐k步、逐j步FP16累加, 与硬件行为一致
-    ref = np.zeros(8, dtype=np.float16)
+    # 参考: FP32 累加后截断 FP16 (与硬件 FP32 累加器行为一致)
+    ref = np.zeros(8, dtype=np.float32)
     for i in range(k):
         for j in range(8):
-            prod = (w[i][:, j].astype(np.float16) * np.float16(a[i][j])).astype(np.float16)
-            ref = (ref + prod).astype(np.float16)
-    np.testing.assert_array_equal(result, ref)
+            ref += w[i][:, j].astype(np.float32) * float(a[i][j])
+    np.testing.assert_array_equal(result, ref.astype(np.float16))
 
 
 # === Dequant ===
@@ -272,21 +271,13 @@ def test_dequant_fp16_ulp_boundary():
 # === F7: FP16 逐步累加精度对齐 ===
 
 def test_fp16_step_by_step_accumulation():
-    """FP16 模式应逐步截断到 FP16, 匹配硬件逐k步累加行为"""
+    """FP16 模式使用 FP32 累加器, 输出截断 FP16 — 匹配硬件行为"""
     rng = np.random.default_rng(0)
     w = rng.uniform(-10, 10, (8, 8)).astype(np.float16)
     a = rng.uniform(-10, 10, 8).astype(np.float16)
 
-    # 手动逐步 FP16 累加 — 硬件参考行为
-    expected = np.zeros(8, dtype=np.float16)
-    for j in range(8):
-        prod = (w[:, j].astype(np.float16) * np.float16(a[j])).astype(np.float16)
-        expected = (expected + prod).astype(np.float16)
-
-    # 验证此数据确实与 float32 @ 结果不同（确认测试有意义）
-    matmul_result = (w @ a).astype(np.float16)
-    assert not np.array_equal(matmul_result, expected), \
-        "测试数据未能区分 float32 和逐步 FP16 累加"
+    # 参考: FP32 累加后截断 FP16 (硬件行为)
+    expected = (w.astype(np.float32) @ a.astype(np.float32)).astype(np.float16)
 
     # MAC 计算
     mac = MacArray()
@@ -410,15 +401,13 @@ def test_random_matrix_3modes_20rounds(mac):
         np.testing.assert_array_equal(result, ref,
                                       err_msg=f"W4A8 round {round_idx} failed")
 
-        # FP16
+        # FP16 (FP32 累加器)
         mac.configure(0b00010)
         wf = (rng.standard_normal((k, 8, 8)) * 0.5).astype(np.float16)
         af = (rng.standard_normal((k, 8)) * 0.5).astype(np.float16)
         result = mac.compute(wf, af, k_count=k)
-        ref_fp = np.zeros(8, dtype=np.float16)
+        ref_fp = np.zeros(8, dtype=np.float32)
         for ki in range(k):
-            for j in range(8):
-                prod = (wf[ki][:, j] * np.float16(af[ki][j])).astype(np.float16)
-                ref_fp = (ref_fp + prod).astype(np.float16)
-        np.testing.assert_array_equal(result, ref_fp,
+            ref_fp += wf[ki].astype(np.float32) @ af[ki].astype(np.float32)
+        np.testing.assert_array_equal(result, ref_fp.astype(np.float16),
                                       err_msg=f"FP16 round {round_idx} failed")
