@@ -575,3 +575,23 @@ peephole 优化器逐 op 遍历重建 IR 时容易丢失信息：
 1. **遗漏属性字段**: `_extract_op_list` 只提取 dst/src1/src2/imm，LOAD_IMM16 的 imm16 被丢弃 → 所有 16-bit 常量归零
 2. **常量折叠破坏循环**: `ADD R15, R15, R4` 被折叠为 `LOAD_IMM R15, 1`（因为首次 R15=0），循环计数器永远为 1
 3. **新增 ISA 指令必查 peephole**: 任何新增指令（特别是非标准编码）都要检查 peephole 的属性遍历、_WRITE_MNEMONICS 集合
+
+## L1 双缓冲是所有 DMA↔计算交互的第一检查项
+
+DMA 写入和计算读取访问 L1 的**不同物理半区**。任何从 DMA 加载数据后直接用 VEC/MAC 读取的代码路径都必须处理双缓冲：
+- 方案 A: `SWAP_BUFFER` 切换半区（但会影响所有 L1 数据的可见性）
+- 方案 B: `_dma_visible_slot(slot)` 计算 slot ^ 0x800，从计算侧读 DMA 物理位置（推荐）
+
+**典型漏洞模式**: DMA_REQ → DMA_WAIT → MAC_START/VEC_OP，中间无半区切换。MAC/VEC 读到的是旧数据。
+
+正确参考: `_lower_attention_value_head_local` (score*V) 用 `_dma_visible_slot` 解决。
+
+## attention pattern matching 吞掉的 op 必须在 lowering 补回
+
+`linalg_to_pllu_high` 的 pattern matching 会消费多个 MLIR op（如 bmm + scale + softmax + bmm），但某些被消费的 op 的语义（如 ÷sqrt(head_dim)）不会自动出现在生成的 PlluHigh op 中。
+
+**检查方法**: 对每个被 `i += 1` 跳过的 op，确认其语义是否在下游 lowering 中体现。如果是 "可选 scale"，不能简单跳过——必须在生成的指令中补上等效计算。
+
+## FP16 score 向量的 lane 清零
+
+当 VEC slot 只有部分 lane 被动态填充（如 Q*K^T 的 R2+1 个 score），未填充的 lane 必须显式清零。原因：下游操作（如 score*V）可能遍历全部 8 lane，未清零的 lane 保留旧数据会污染结果。

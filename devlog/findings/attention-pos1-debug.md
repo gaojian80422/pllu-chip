@@ -59,12 +59,29 @@ Q*K^T 只写入 lane 0..R2 的 score，未清零 lane R2+1..7。
 
 修复: Q*K^T 循环前用 STORE_L1 清零输出 slot 全部 8 lane。
 
-### 修复方案
-不再用 MAC 计算 Q*K^T，改用 VEC MUL + REDUCE SUM (类似 score*V 的 VEC SCALE + ADD)
-- 每个 K token: DMA 加载 → VEC MUL × 8 chunks → REDUCE SUM → 1 个 score
-- 用 _dma_visible_slot 解决双缓冲
-- 用 STORE_L1 存 score 到输出 slot
-- **循环前清零全部 8 lane**（避免 score*V 读到旧数据）
+### Bug 5: ÷sqrt(head_dim) 缩放遗漏
+linalg_to_pllu_high 的 `_try_match_attention_tail` 消费了 scale op (divf/mulf)
+但没生成对应指令。Q*K^T 原始 score ~1218 未缩放，softmax 严重偏斜 [0.12, 0.88]。
+正确缩放后 score ~152，softmax ~[0.44, 0.56]。
+
+修复: REDUCE SUM 后 FP16 指数域减法: SUB score, score, (log2(sqrt(head_dim))<<10)
+对 head_dim=64: 减去 3<<10=3072，等价于 FP16 除以 8。
+
+### 最终修复方案
+`_lower_attention_qk_head_local()` 完整替代 MAC-based Q*K^T:
+1. 循环前: STORE_L1 清零全 8 lane + 计算 R11=R2+1 循环上界
+2. 循环体 (R2+1 次): DMA K → VEC MUL(FP32) × 8 chunks + VEC ADD(FP32) → FP32→FP16 → REDUCE SUM(FP32) → ÷sqrt(head_dim) → STORE_L1_R score
+3. 用 `_dma_visible_slot` 解决 L1 双缓冲
+
+### 验证结果
+| 指标 | 修复前 | 修复后 |
+|------|--------|--------|
+| pos=0 ("床") | ✓ 匹配 CPU | ✓ 匹配 CPU |
+| pos=1 ("前") CPU="叩" | 不在 top5 | top3 (logit 12.97) |
+| pos=2 ("明") CPU="月" | "的" (乱码) | "火" (CPU top2/3 邻域) |
+| "床前明" 生成 | "的光" | "火候" (CPU: "月光") |
+
+残余差异 (P1): FP16 精度累积误差，需 score*V FP32 升级
 
 ## 排除的方向
 
