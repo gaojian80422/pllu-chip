@@ -143,14 +143,22 @@ class Pllu:
         self.mac.set_scales(scales)
 
     def _on_vec_op(self, out_addr: int, a_addr: int, b_addr: int,
-                   opcode: int, lane_mask: int):
+                   opcode: int, lane_mask: int,
+                   input_fp32: bool = False, output_fp32: bool = False):
         """VEC_OP: L1读A/B → vec_execute → 结果写回L1
+
+        FP32 模式: 从 2 个连续 slot (32 bytes) 读写 8×FP32
         lane_mask=0 视为 0xFF (全部激活), 兼容旧编码不含掩码的情形
         """
-        a = np.frombuffer(self.l1.read_block(a_addr, 16), dtype=np.float16)
-        b = np.frombuffer(self.l1.read_block(b_addr, 16), dtype=np.float16)
+        if input_fp32:
+            a = np.frombuffer(self.l1.read_block(a_addr, 32), dtype=np.float32)[:8]
+            b = np.frombuffer(self.l1.read_block(b_addr, 32), dtype=np.float32)[:8]
+        else:
+            a = np.frombuffer(self.l1.read_block(a_addr, 16), dtype=np.float16)
+            b = np.frombuffer(self.l1.read_block(b_addr, 16), dtype=np.float16)
         effective_mask = lane_mask if lane_mask != 0 else 0xFF
-        result = vec_execute(opcode, a, b, lane_mask=effective_mask)
+        result = vec_execute(opcode, a, b, lane_mask=effective_mask,
+                            input_fp32=input_fp32, output_fp32=output_fp32)
         if opcode == VecOp.CAST_F16_I4:
             raw = np.asarray(result, dtype=np.int8)
             packed = np.zeros(4, dtype=np.uint8)
@@ -159,14 +167,24 @@ class Pllu:
                 hi = int(raw[2*i+1]) & 0x0F
                 packed[i] = lo | (hi << 4)
             self.l1.write_block(out_addr, packed.tobytes())
+        elif output_fp32:
+            self.l1.write_block(out_addr, np.asarray(result, dtype=np.float32).tobytes())
         else:
             self.l1.write_block(out_addr, np.asarray(result, dtype=np.float16).tobytes())
 
-    def _on_lut_exec(self, out_addr: int, in_addr: int, count: int):
-        """LUT_EXEC: L1读输入 → lookup → 结果写回L1"""
-        data = self.l1.read_block(in_addr, count * 2)
-        inputs = np.frombuffer(data, dtype=np.float16)[:count]
-        result = self.lut.lookup(inputs)
+    def _on_lut_exec(self, out_addr: int, in_addr: int, count: int,
+                     input_fp32: bool = False, output_fp32: bool = False):
+        """LUT_EXEC: L1读输入 → lookup → 结果写回L1
+
+        FP32 模式: 输入/输出各占 2 slots (32 bytes per 8 elements)
+        """
+        if input_fp32:
+            data = self.l1.read_block(in_addr, count * 4)
+            inputs = np.frombuffer(data, dtype=np.float32)[:count]
+        else:
+            data = self.l1.read_block(in_addr, count * 2)
+            inputs = np.frombuffer(data, dtype=np.float16)[:count]
+        result = self.lut.lookup(inputs, output_fp32=output_fp32)
         self.l1.write_block(out_addr, result.tobytes())
 
     def _on_set_lut(self, addr: int, count: int):

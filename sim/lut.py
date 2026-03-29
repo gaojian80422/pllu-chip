@@ -34,12 +34,16 @@ class LutUnit:
         # 预计算inv_range (硬件在SET_LUT时做)
         self.inv_range = np.float32(1.0 / (float(input_max) - float(input_min)))
 
-    def lookup(self, inputs: np.ndarray) -> np.ndarray:
-        """查表 + 线性插值
+    def lookup(self, inputs: np.ndarray, output_fp32: bool = False) -> np.ndarray:
+        """查表 + 线性插值 (FP32 内部精度)
 
         normalized = clamp((input - range_min) * inv_range, 0, 1)
         index = normalized * (TABLE_SIZE - 1)
         output = lerp(table[floor], table[ceil], frac)
+
+        Args:
+            inputs: FP16 或 FP32 输入
+            output_fp32: True=返回 FP32 (不截断), False=返回 FP16
         """
         x = np.asarray(inputs, dtype=np.float32)
         r_min = float(self.range_min)
@@ -58,6 +62,8 @@ class LutUnit:
 
         t = self.table.astype(np.float32)
         result = t[idx] * (1.0 - frac) + t[idx + 1] * frac
+        if output_fp32:
+            return result
         return result.astype(np.float16)
 
 

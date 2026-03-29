@@ -245,13 +245,20 @@ class Sequencer:
             if cb:
                 opcode = imm & 0xF
                 lane_mask = (imm >> 4) & 0xFF
+                input_fp32 = bool((imm >> 12) & 0x1)
+                output_fp32 = bool((imm >> 13) & 0x1)
                 cb(self._read_reg(dst) * 16, self._read_reg(src1) * 16,
-                   self._read_reg(src2) * 16, opcode, lane_mask)
+                   self._read_reg(src2) * 16, opcode, lane_mask,
+                   input_fp32, output_fp32)
 
         elif op == Opcode.LUT_EXEC:
             cb = self.callbacks.get("lut_exec")
             if cb:
-                cb(self._read_reg(dst) * 16, self._read_reg(src1) * 16, imm)
+                count = imm & 0xFF
+                input_fp32 = bool((imm >> 8) & 0x1)
+                output_fp32 = bool((imm >> 9) & 0x1)
+                cb(self._read_reg(dst) * 16, self._read_reg(src1) * 16,
+                   count, input_fp32, output_fp32)
 
         elif op == Opcode.REDUCE_OP:
             cb = self.callbacks.get("reduce_op")

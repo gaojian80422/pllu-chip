@@ -32,20 +32,34 @@ class VecOp(IntEnum):
 LANES = 8
 
 
-def vec_execute(op: int, a: np.ndarray, b: np.ndarray, lane_mask: int = 0xFF) -> np.ndarray:
+def vec_execute(op: int, a: np.ndarray, b: np.ndarray, lane_mask: int = 0xFF,
+                input_fp32: bool = False, output_fp32: bool = False) -> np.ndarray:
     """执行VEC ALU操作
 
     Args:
         op: 操作码 (VecOp枚举值)
-        a: 输入A, 8×FP16
-        b: 输入B, 8×FP16
+        a: 输入A, 8×FP16 或 8×FP32 (input_fp32=True)
+        b: 输入B, 8×FP16 或 8×FP32 (input_fp32=True)
         lane_mask: 8-bit lane掩码, bit[i]=1表示lane i活跃, 默认0xFF全部活跃
+        input_fp32: True=输入为FP32 (从2个L1 slot读取)
+        output_fp32: True=输出为FP32 (写2个L1 slot，不截断)
     Returns:
-        输出, 8×FP16 (CAST_F16_I4返回int8)
+        输出, 8×FP16 或 8×FP32 (CAST_F16_I4返回int8)
     """
-    a = np.asarray(a, dtype=np.float16)
-    b = np.asarray(b, dtype=np.float16)
-    out = np.zeros(LANES, dtype=np.float16)
+    use_fp32 = input_fp32 or output_fp32
+    dtype = np.float32 if use_fp32 else np.float16
+
+    if input_fp32:
+        a = np.asarray(a, dtype=np.float32)[:LANES]
+        b = np.asarray(b, dtype=np.float32)[:LANES]
+    else:
+        a = np.asarray(a, dtype=np.float16)[:LANES]
+        b = np.asarray(b, dtype=np.float16)[:LANES]
+        if use_fp32:
+            a = a.astype(np.float32)
+            b = b.astype(np.float32)
+
+    out = np.zeros(LANES, dtype=dtype)
 
     if op == VecOp.ADD:
         out = a + b
@@ -64,13 +78,13 @@ def vec_execute(op: int, a: np.ndarray, b: np.ndarray, lane_mask: int = 0xFF) ->
     elif op == VecOp.NEG:
         out = -a
     elif op == VecOp.SELECT:
-        out = np.where(b != 0, a, np.float16(0))
+        zero = np.float32(0) if use_fp32 else np.float16(0)
+        out = np.where(b != 0, a, zero)
     elif op == VecOp.GATHER:
         indices = b.astype(np.int32) % LANES
         out = a[indices]
     elif op == VecOp.SCATTER:
         indices = b.astype(np.int32) % LANES
-        # 检测重复索引冲突
         unique_indices = set()
         has_conflict = False
         for i in range(LANES):
@@ -84,27 +98,27 @@ def vec_execute(op: int, a: np.ndarray, b: np.ndarray, lane_mask: int = 0xFF) ->
                 RuntimeWarning,
                 stacklevel=2,
             )
-        out = np.zeros(LANES, dtype=np.float16)
+        out = np.zeros(LANES, dtype=dtype)
         for i in range(LANES):
             out[indices[i]] = a[i]
-        # 应用lane_mask: bit为0的lane结果设为0
         for i in range(LANES):
             if not (lane_mask & (1 << i)):
-                out[i] = np.float16(0)
-        return out
+                out[i] = dtype(0)
+        return out.astype(dtype)
     elif op == VecOp.CLAMP:
-        low, high = b[0], b[1]
+        low, high = dtype(b[0]), dtype(b[1])
         out = np.clip(a, low, high)
     elif op == VecOp.CAST_I4_F16:
-        # INT4(-8~7) → FP16, A的低4位作为有符号INT4
-        raw = a.view(np.uint16) & 0xF
+        a16 = np.asarray(a, dtype=np.float16)
+        raw = a16.view(np.uint16) & 0xF
         signed = np.where(raw >= 8, raw.astype(np.int16) - 16, raw.astype(np.int16))
         out = signed.astype(np.float16)
+        if output_fp32:
+            out = out.astype(np.float32)
     elif op == VecOp.CAST_F16_I4:
-        # FP16 → INT4, 截断到-8~7
-        clamped = np.clip(np.round(a).astype(np.int16), -8, 7)
+        a16 = np.asarray(a, dtype=np.float16)
+        clamped = np.clip(np.round(a16).astype(np.int16), -8, 7)
         result_i4 = clamped.astype(np.int8)
-        # 应用lane_mask: bit为0的lane结果设为0
         for i in range(LANES):
             if not (lane_mask & (1 << i)):
                 result_i4[i] = 0
@@ -114,9 +128,13 @@ def vec_execute(op: int, a: np.ndarray, b: np.ndarray, lane_mask: int = 0xFF) ->
     else:
         raise ValueError(f"未知VEC操作码: {op}")
 
-    out = out.astype(np.float16)
-    # 应用lane_mask: bit为0的lane结果设为0
+    if not output_fp32:
+        out = out.astype(np.float16)
+    else:
+        out = out.astype(np.float32)
+    # 应用lane_mask
+    zero = np.float32(0) if output_fp32 else np.float16(0)
     for i in range(LANES):
         if not (lane_mask & (1 << i)):
-            out[i] = np.float16(0)
+            out[i] = zero
     return out
