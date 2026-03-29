@@ -52,11 +52,19 @@ MAC reshape (k_count, 8, 8) 期望交错格式: K[0][0:7], K[1][0:7], ..., K[0][
 - DMA 加载 1024B (8 token), 但 step=128B (1 token), 导致重叠加载
 - R2=position, 但需要 position+1 个 score (含 self-attention)
 
+### Bug 4: 输出 slot 未清零（"床前明"→"的光"而非"月光"）
+score*V (_lower_attention_value_head_local) 总是迭代 8 个 lane，但 softmax 只处理 active 个 lane。
+Q*K^T 只写入 lane 0..R2 的 score，未清零 lane R2+1..7。
+这些 lane 保留了 V projection 的旧值，被 score*V 当作 attention score 使用，污染输出。
+
+修复: Q*K^T 循环前用 STORE_L1 清零输出 slot 全部 8 lane。
+
 ### 修复方案
 不再用 MAC 计算 Q*K^T，改用 VEC MUL + REDUCE SUM (类似 score*V 的 VEC SCALE + ADD)
 - 每个 K token: DMA 加载 → VEC MUL × 8 chunks → REDUCE SUM → 1 个 score
 - 用 _dma_visible_slot 解决双缓冲
 - 用 STORE_L1 存 score 到输出 slot
+- **循环前清零全部 8 lane**（避免 score*V 读到旧数据）
 
 ## 排除的方向
 

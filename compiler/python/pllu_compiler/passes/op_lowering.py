@@ -504,7 +504,10 @@ def _lower_attention_qk_head_local(op, ip):
     k_compute_base = _dma_visible_slot(k_dma_slot)
 
     # 累加器: scratch 区 slot (避开 softmax 的 +0/+1)
+    # FP32 模式: 每个 VEC slot 占 32 bytes (2 个 16B slot 地址空间)
     acc_slot = _SCRATCH_VEC_BASE + 2
+    # MUL 临时输出 (FP32): 需要和 acc_slot 不重叠, FP32 占 2 slots
+    mul_temp_slot = acc_slot + 2
 
     # DMA imm: L2→L1, KV base, head_dim × FP16 字节
     head_bytes = k_size * 2
@@ -522,6 +525,13 @@ def _lower_attention_qk_head_local(op, ip):
 
         lo.LoadImmOp.build(15, 0)             # R15 = 0 (循环计数器)
 
+        # 清零输出 slot 全部 8 lane —— score*V 会读取全部 8 lane,
+        # 未清零的 lane 保留旧数据 (如 V projection 输出),
+        # 会被 score*V 当作 attention score 污染结果。
+        lo.LoadImmOp.build(4, 0)
+        for lane in range(8):
+            lo.StoreL1Op.build(4, 0, lane)    # L1[(R0+lane)*2] = 0
+
         # --- 循环: 逐 token 计算 Q·K ---
         loop_instr_count = 0
         lo.NopOp.build()  # BRANCH_IF 跳转目标
@@ -531,30 +541,43 @@ def _lower_attention_qk_head_local(op, ip):
         lo.DmaReqOp.build(7, 12, dma_imm);        loop_instr_count += 1
         lo.DmaWaitOp.build();                      loop_instr_count += 1
 
-        # 2. VEC MUL + ADD: 逐 chunk 累加 Q[c]*K[c]
+        # 2. VEC MUL + ADD: 逐 chunk 累加 Q[c]*K[c], FP32 累加精度
+        # VEC MUL: FP16 input → FP32 output (output_fp32=1)
+        # VEC ADD: FP32 input + FP32 input → FP32 output (input_fp32=1, output_fp32=1)
+        mul_f32out_imm = _encode_vec_imm("mul", output_fp32=True)
+        add_f32_imm = _encode_vec_imm("add", input_fp32=True, output_fp32=True)
+
         for c in range(head_chunks):
             q_slot = q_compute_base + c
             k_slot = k_compute_base + c
 
-            lo.LoadImmOp.build(4, q_slot);         loop_instr_count += 1
-            lo.LoadImmOp.build(10, k_slot);        loop_instr_count += 1
-
             if c == 0:
-                # 第一个 chunk: MUL 结果直接写入累加器
+                # 第一个 chunk: MUL(FP16→FP32) 结果直接写入累加器
+                lo.LoadImmOp.build(4, q_slot);     loop_instr_count += 1
+                lo.LoadImmOp.build(10, k_slot);    loop_instr_count += 1
                 lo.LoadImmOp.build(12, acc_slot);  loop_instr_count += 1
-                lo.VecOpOp.build(12, 4, 10, _encode_vec_imm("mul", 8))
+                lo.VecOpOp.build(12, 4, 10, mul_f32out_imm)
                 loop_instr_count += 1
             else:
-                # 后续 chunk: MUL 到 R10 slot, 然后 ADD 到累加器
-                lo.VecOpOp.build(10, 4, 10, _encode_vec_imm("mul", 8))
+                # 后续 chunk: MUL(FP16→FP32) 到 temp, ADD(FP32) 到累加器
+                lo.LoadImmOp.build(4, q_slot);     loop_instr_count += 1
+                lo.LoadImmOp.build(10, k_slot);    loop_instr_count += 1
+                lo.LoadImmOp.build(12, mul_temp_slot); loop_instr_count += 1
+                lo.VecOpOp.build(12, 4, 10, mul_f32out_imm)
                 loop_instr_count += 1
-                lo.LoadImmOp.build(12, acc_slot);  loop_instr_count += 1
-                lo.VecOpOp.build(12, 12, 10, _encode_vec_imm("add", 8))
+                lo.LoadImmOp.build(4, acc_slot);   loop_instr_count += 1
+                lo.VecOpOp.build(4, 4, 12, add_f32_imm)
                 loop_instr_count += 1
 
-        # 3. REDUCE SUM: 累加器 8 偏和 → 标量 → R4
+        # 3. FP32→FP16 转换 + REDUCE SUM
+        # REDUCE 只读 FP16，需先把 FP32 累加器转为 FP16
+        # VEC MAX(x,x) = x, 从 FP32 读 → FP16 写 (格式转换)
+        f32_to_f16_imm = _encode_vec_imm("max", input_fp32=True, output_fp32=False)
         lo.LoadImmOp.build(12, acc_slot);          loop_instr_count += 1
-        lo.ReduceOpOp.build(4, 12, (8 << 3) | 0); loop_instr_count += 1
+        lo.VecOpOp.build(12, 12, 12, f32_to_f16_imm); loop_instr_count += 1
+        # REDUCE SUM (FP32 内部累加, FP16 输入)
+        reduce_sum_fp32 = (8 << 3) | 0 | (1 << 7)  # fp32_accum=1
+        lo.ReduceOpOp.build(4, 12, reduce_sum_fp32); loop_instr_count += 1
 
         # 4. STORE_L1_R: L1[(R5+R15)*2] = R4 → score[token_idx]
         lo.StoreL1ROp.build(4, 5, 15);             loop_instr_count += 1
