@@ -557,3 +557,21 @@ attention 这类子图通常不是线性单链，而是 `q/k/v` 多路并行、�
 ## 逐层 cos 对比是定位深层 bug 的高效手段
 
 当错误从某一层开始出现时，可用逐层 hidden state cos 对比 HF 参考快速定位断点。但要注意：对 attention 模型需要正确实现层间 PC 重置和 DMA base 更新。常见陷阱是第一次 `tile.run()` 跑完整个程序就 HALT，后续调用直接返回。
+
+## "精度问题"可能是逻辑 bug 伪装的
+
+当输出和参考不同时，直觉是"FP16 精度不够"，但应先排除逻辑错误。判断方法：
+1. **单层 cos_sim 陡降**（0.9998→0.845）= 逻辑 bug，不是精度累积
+2. **MAC 输出量级差 100 万倍**（1e-4 vs 150）= 输入数据或配置错误
+3. **升级精度（VEC FP32、精确函数替代 LUT）不改善** = 不是精度问题
+
+实际案例：attention score 接近零不是因为 FP16 截断，而是 MAC 的 Q/K 输入数据有问题（地址覆盖或 DMA 偏移错误）。花了数小时升级精度（MAC FP32、Reduce FP32、VEC FP32）最终发现是 lowering 逻辑 bug。
+
+教训：**先对比中间值量级再改精度。** `scores ≈ 0` vs `scores ≈ 150` 一目了然不是精度问题。
+
+## peephole pass 是隐形 bug 工厂
+
+peephole 优化器逐 op 遍历重建 IR 时容易丢失信息：
+1. **遗漏属性字段**: `_extract_op_list` 只提取 dst/src1/src2/imm，LOAD_IMM16 的 imm16 被丢弃 → 所有 16-bit 常量归零
+2. **常量折叠破坏循环**: `ADD R15, R15, R4` 被折叠为 `LOAD_IMM R15, 1`（因为首次 R15=0），循环计数器永远为 1
+3. **新增 ISA 指令必查 peephole**: 任何新增指令（特别是非标准编码）都要检查 peephole 的属性遍历、_WRITE_MNEMONICS 集合
