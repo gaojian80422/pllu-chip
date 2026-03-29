@@ -48,6 +48,20 @@ def _is_attention_value_head_local(op) -> bool:
     )
 
 
+def _is_attention_qk_head_local(op) -> bool:
+    """识别 attention `Q*K^T` 的 head-local dynamic score 路径。
+
+    Q*K^T: m_symbolic (逐 token 迭代), 从 L2 KV cache 加载 K,
+    activation_source=0 (Q 在 L1 activation 区)。
+    """
+    return (
+        GemmOp.m_symbolic(op) > 0
+        and GemmOp.dma_direction(op) == 2
+        and GemmOp.dma_base_sel(op) == 1
+        and GemmOp.activation_source(op) == 0
+    )
+
+
 def _walk_ops(module):
     """遍历 module 中的 ops，处理 func.FuncOp 包装"""
     for op in module.body.operations:
@@ -77,6 +91,8 @@ def tile_analysis_pass(module: Module, layout: L1Layout | None = None,
                 if _is_attention_value_head_local(op):
                     op.attributes["tile.attn_value_head_local"] = _i32_attr(1)
                     op.attributes["tile.output_elems"] = _i32_attr(GemmOp.n(op))
+                if _is_attention_qk_head_local(op):
+                    op.attributes["tile.attn_qk_head_local"] = _i32_attr(1)
                 if num_pllus > 0:
                     # 分布式 matmul: M-tiling 基于 per-PLLU 输出行数。
                     # 小 N（例如 attention score 的 n=1）即使小于 num_pllus，

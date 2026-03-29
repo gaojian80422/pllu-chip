@@ -66,6 +66,7 @@ def _expand_gemm(op, ip: InsertionPoint, proj_counter: list):
     dma_base_sel = _get_tile_attr(op, "dma_base_sel")
     activation_source = _get_tile_attr(op, "activation_source")
     attn_value_head_local = _get_tile_attr(op, "attn_value_head_local")
+    attn_qk_head_local = _get_tile_attr(op, "attn_qk_head_local")
     output_elems = _get_tile_attr(op, "output_elems")
     # 只有真正读取 packed projection weights 的 GemmOp 才消耗 proj_idx。
     # attention `qk` / `score@V` 这类 cache/L2 驱动的 dynamic gemm
@@ -117,6 +118,8 @@ def _expand_gemm(op, ip: InsertionPoint, proj_counter: list):
             if dma_direction > 0:
                 gemm.attributes["dma_direction"] = _i32_attr(dma_direction)
                 gemm.attributes["dma_base_sel"] = _i32_attr(dma_base_sel)
+            if attn_qk_head_local > 0:
+                gemm.attributes["attn_qk_head_local"] = _i32_attr(attn_qk_head_local)
         return
 
     # --- 静态维度: 正常展开 (现有逻辑不变) ---

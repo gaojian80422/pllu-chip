@@ -27,7 +27,36 @@ KV cache L2 写入正确（K 值和 CPU 匹配）
 3. MAC_START(R8, R9, imm=8): k_count=8 对 head_dim=64 只覆盖 8 列，但循环体只跑 1 次（R2=1），可能需要 head_dim/8=8 次 MAC 才完成一个 K 向量
 4. 注意 K 迭代循环和 MAC K 分块循环可能是两个不同的循环层级
 
-**下一步**: dump L1[R8*16] 和 L1[R9*16] 的实际 Q/K 值
+**下一步**: 实现 VEC-based Q*K^T 替换 MAC (类似 score*V 的方案)
+
+## 根因确认 (2026-03-29)
+
+### Bug 1: 双缓冲错位 (主因)
+_lower_dynamic_gemm 中 DMA 和 MAC 之间没有 SWAP_BUFFER:
+- DMA 把 K 写入 DMA 半区 (L1[R8] is_dma=True → 物理地址 0xA000)
+- MAC 从计算半区读 (L1[R8] is_dma=False → 物理地址 0x2000)
+- 物理地址不同！MAC 读到的是旧数据 (V projection 权重残留)
+
+诊断数据确认: weight norm=0.105 (应 ~3-5)，只有 16/512 值非零
+
+Q 也有同样问题: InputLoadOp 把 Q 写入 DMA 半区，MAC 也从计算半区读
+
+**对比**: score*V (_lower_attention_value_head_local) 正确使用了 _dma_visible_slot 解决此问题
+
+### Bug 2: 权重布局不匹配
+KV cache 按 token 顺序存储: K[0][0:63], K[1][0:63], ...
+MAC reshape (k_count, 8, 8) 期望交错格式: K[0][0:7], K[1][0:7], ..., K[0][8:15], ...
+正常 GEMM 权重有 transpose (见 test_transformer.py:611), 但 KV cache 没有
+
+### Bug 3: 循环步长/次数不匹配
+- DMA 加载 1024B (8 token), 但 step=128B (1 token), 导致重叠加载
+- R2=position, 但需要 position+1 个 score (含 self-attention)
+
+### 修复方案
+不再用 MAC 计算 Q*K^T，改用 VEC MUL + REDUCE SUM (类似 score*V 的 VEC SCALE + ADD)
+- 每个 K token: DMA 加载 → VEC MUL × 8 chunks → REDUCE SUM → 1 个 score
+- 用 _dma_visible_slot 解决双缓冲
+- 用 STORE_L1 存 score 到输出 slot
 
 ## 排除的方向
 

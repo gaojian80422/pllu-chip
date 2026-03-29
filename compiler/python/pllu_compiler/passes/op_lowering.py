@@ -458,6 +458,122 @@ def _lower_attention_value_head_local(op, ip):
                     lo.VecOpOp.build(11, 11, 12, _encode_vec_imm("add", active))
 
 
+def _lower_attention_qk_head_local(op, ip):
+    """head-local Q*K^T: 逐 token 用 VEC MUL + REDUCE SUM 计算点积。
+
+    解决双缓冲问题: DMA 写 K 到 DMA 半区后,
+    通过 _dma_visible_slot 从计算侧读同一物理地址。
+    不用 MAC, 因为 MAC 的 (k_count, 8, 8) reshape
+    与 KV cache 的 token-major 布局不兼容。
+
+    Q 由 InputLoadOp 预先写入 DMA 半区 L1[0]。
+    计算侧访问地址 = slot ^ 0x800。
+
+    每个 K token:
+      1. DMA 从 L2 KV cache 加载 K (head_dim × FP16) → L1 权重区
+      2. VEC MUL: Q_chunk × K_chunk → products (head_dim/8 次)
+      3. REDUCE SUM: 8 个偏和 → 标量点积
+      4. STORE_L1_R score 到输出 slot 对应 lane
+
+    循环 R2+1 次 (position+1 个 K token, 含 self-attention)。
+
+    寄存器使用:
+      R4  = scratch / REDUCE 结果
+      R5  = 输出基地址 slot (= 0)
+      R7  = KV cache DMA 源偏移 (×16B)
+      R10 = VEC scratch (K chunk addr / MUL temp)
+      R11 = 循环上界 (R2+1)
+      R12 = scratch (DMA dst / acc addr / step)
+      R15 = 循环计数器 (= token index = output lane)
+    """
+    precision = hi.TiledGemmOp.precision(op)
+    if precision != Precision.FP16:
+        raise ValueError("attention Q*K^T head-local 目前仅支持 FP16")
+
+    k_size = hi.TiledGemmOp.k_size(op)
+    head_chunks = k_size // MAC_K_WIDTH  # head_dim / 8
+
+    head_slot = ParamTableLayout.slot_index(ParamTableLayout.KV_K_HEAD_OFFSET, 0)
+    step_slot = ParamTableLayout.slot_index(ParamTableLayout.KV_WRITE_SIZE, 0)
+
+    # Q 在 DMA 半区 slot 0 → 计算侧 slot 0x800
+    q_compute_base = _dma_visible_slot(0)
+
+    # K DMA 目标: 权重缓冲区 (slot 0x200 = byte 0x2000)
+    k_dma_slot = _LAYOUT.weight_start >> 4
+    k_compute_base = _dma_visible_slot(k_dma_slot)
+
+    # 累加器: scratch 区 slot (避开 softmax 的 +0/+1)
+    acc_slot = _SCRATCH_VEC_BASE + 2
+
+    # DMA imm: L2→L1, KV base, head_dim × FP16 字节
+    head_bytes = k_size * 2
+    length_units = max(1, head_bytes // 16)
+    dma_imm = ((length_units & 0x3FF)
+               | ((1 & 0x3) << 10)    # base_sel=1 (KV)
+               | ((2 & 0x3) << 12))   # direction=2 (L2→L1)
+
+    with ip:
+        # --- Prologue ---
+        lo.LoadL1Op.build(7, 3, head_slot)    # R7 = KV K head offset
+
+        lo.LoadImmOp.build(4, 1)
+        lo.AddROp.build(11, 2, 4)             # R11 = R2 + 1 (循环上界)
+
+        lo.LoadImmOp.build(15, 0)             # R15 = 0 (循环计数器)
+
+        # --- 循环: 逐 token 计算 Q·K ---
+        loop_instr_count = 0
+        lo.NopOp.build()  # BRANCH_IF 跳转目标
+
+        # 1. DMA: L2[KV_BASE + R7*16] → L1[k_dma_slot] (DMA 半区)
+        lo.LoadImmOp.build(12, k_dma_slot);       loop_instr_count += 1
+        lo.DmaReqOp.build(7, 12, dma_imm);        loop_instr_count += 1
+        lo.DmaWaitOp.build();                      loop_instr_count += 1
+
+        # 2. VEC MUL + ADD: 逐 chunk 累加 Q[c]*K[c]
+        for c in range(head_chunks):
+            q_slot = q_compute_base + c
+            k_slot = k_compute_base + c
+
+            lo.LoadImmOp.build(4, q_slot);         loop_instr_count += 1
+            lo.LoadImmOp.build(10, k_slot);        loop_instr_count += 1
+
+            if c == 0:
+                # 第一个 chunk: MUL 结果直接写入累加器
+                lo.LoadImmOp.build(12, acc_slot);  loop_instr_count += 1
+                lo.VecOpOp.build(12, 4, 10, _encode_vec_imm("mul", 8))
+                loop_instr_count += 1
+            else:
+                # 后续 chunk: MUL 到 R10 slot, 然后 ADD 到累加器
+                lo.VecOpOp.build(10, 4, 10, _encode_vec_imm("mul", 8))
+                loop_instr_count += 1
+                lo.LoadImmOp.build(12, acc_slot);  loop_instr_count += 1
+                lo.VecOpOp.build(12, 12, 10, _encode_vec_imm("add", 8))
+                loop_instr_count += 1
+
+        # 3. REDUCE SUM: 累加器 8 偏和 → 标量 → R4
+        lo.LoadImmOp.build(12, acc_slot);          loop_instr_count += 1
+        lo.ReduceOpOp.build(4, 12, (8 << 3) | 0); loop_instr_count += 1
+
+        # 4. STORE_L1_R: L1[(R5+R15)*2] = R4 → score[token_idx]
+        lo.StoreL1ROp.build(4, 5, 15);             loop_instr_count += 1
+
+        # 5. R7 += KV_WRITE_SIZE (下一个 K token 的 DMA 偏移)
+        lo.LoadL1Op.build(12, 3, step_slot);       loop_instr_count += 1
+        lo.AddROp.build(7, 7, 12);                 loop_instr_count += 1
+
+        # 6. R15 += 1
+        lo.LoadImmOp.build(4, 1);                  loop_instr_count += 1
+        lo.AddROp.build(15, 15, 4);                loop_instr_count += 1
+
+        # 7. CMP: R4 = (R15 < R11) = (R15 < R2+1)
+        lo.CmpROp.build(4, 15, 11, 0);            loop_instr_count += 1
+
+        # 8. BRANCH_IF: if R4 != 0, loop back
+        lo.BranchIfOp.build(4, -loop_instr_count)
+
+
 # ============================================================
 # 单 op lowering 函数
 # ============================================================
@@ -487,6 +603,10 @@ def _lower_dynamic_gemm(op, ip, symbolic_reg):
 
     if _get_i32(op, "attn_value_head_local", 0) > 0:
         _lower_attention_value_head_local(op, ip)
+        return
+
+    if _get_i32(op, "attn_qk_head_local", 0) > 0:
+        _lower_attention_qk_head_local(op, ip)
         return
 
     with ip:
