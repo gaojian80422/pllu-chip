@@ -151,17 +151,25 @@ def _encode_reduce_imm(op_name: str, length: int, fp32: bool = None) -> int:
     return imm
 
 
-def _encode_vec_imm(op_name: str, active_lanes: int | None = None) -> int:
+def _encode_vec_imm(op_name: str, active_lanes: int | None = None,
+                    input_fp32: bool = False, output_fp32: bool = False) -> int:
     """编码 VEC_OP imm。
 
     imm[3:0]  = op_code
     imm[11:4] = lane_mask；lane_mask=0 代表硬件全开 8 lanes。
+    imm[12]   = input_fp32 (1=从2个L1 slot读FP32)
+    imm[13]   = output_fp32 (1=写2个L1 slot FP32)
     """
     op_code = _ELEM_OP_CODE.get(op_name, 0)
     lane_mask = 0
     if active_lanes is not None and 0 < active_lanes < 8:
         lane_mask = (1 << active_lanes) - 1
-    return (op_code & 0xF) | ((lane_mask & 0xFF) << 4)
+    imm = (op_code & 0xF) | ((lane_mask & 0xFF) << 4)
+    if input_fp32:
+        imm |= (1 << 12)
+    if output_fp32:
+        imm |= (1 << 13)
+    return imm
 
 
 def _fp16_bits(value: float) -> int:
@@ -369,7 +377,9 @@ def _softmax_fixed_len_instr_count() -> int:
 
 def _emit_softmax_fixed(active: int, lut_slot: int,
                         max_vec_slot: int, recip_slot: int) -> None:
-    """发出固定 active-lanes 的 softmax lowering。"""
+    """发出固定 active-lanes 的 softmax lowering。
+    Reduce SUM 已启用 FP32 累积。VEC/LUT 硬件内部 FP32 精度。
+    """
     active = min(max(int(active), 1), 8)
     lo.ReduceOpOp.build(6, 5, _encode_reduce_imm("max", active))
     lo.LoadImmOp.build(12, max_vec_slot)

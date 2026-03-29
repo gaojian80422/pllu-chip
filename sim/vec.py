@@ -46,18 +46,15 @@ def vec_execute(op: int, a: np.ndarray, b: np.ndarray, lane_mask: int = 0xFF,
     Returns:
         输出, 8×FP16 或 8×FP32 (CAST_F16_I4返回int8)
     """
-    use_fp32 = input_fp32 or output_fp32
-    dtype = np.float32 if use_fp32 else np.float16
-
+    # 硬件始终在 FP32 内部计算 (FP16 输入 upcast → FP32 运算 → 输出截断)
+    # input_fp32/output_fp32 控制 L1 读写格式 (FP16 1slot vs FP32 2slots)
     if input_fp32:
         a = np.asarray(a, dtype=np.float32)[:LANES]
         b = np.asarray(b, dtype=np.float32)[:LANES]
     else:
-        a = np.asarray(a, dtype=np.float16)[:LANES]
-        b = np.asarray(b, dtype=np.float16)[:LANES]
-        if use_fp32:
-            a = a.astype(np.float32)
-            b = b.astype(np.float32)
+        a = np.asarray(a, dtype=np.float16)[:LANES].astype(np.float32)
+        b = np.asarray(b, dtype=np.float16)[:LANES].astype(np.float32)
+    dtype = np.float32
 
     out = np.zeros(LANES, dtype=dtype)
 
@@ -78,7 +75,7 @@ def vec_execute(op: int, a: np.ndarray, b: np.ndarray, lane_mask: int = 0xFF,
     elif op == VecOp.NEG:
         out = -a
     elif op == VecOp.SELECT:
-        zero = np.float32(0) if use_fp32 else np.float16(0)
+        zero = np.float32(0)
         out = np.where(b != 0, a, zero)
     elif op == VecOp.GATHER:
         indices = b.astype(np.int32) % LANES
@@ -98,13 +95,15 @@ def vec_execute(op: int, a: np.ndarray, b: np.ndarray, lane_mask: int = 0xFF,
                 RuntimeWarning,
                 stacklevel=2,
             )
-        out = np.zeros(LANES, dtype=dtype)
+        out = np.zeros(LANES, dtype=np.float32)
         for i in range(LANES):
             out[indices[i]] = a[i]
         for i in range(LANES):
             if not (lane_mask & (1 << i)):
-                out[i] = dtype(0)
-        return out.astype(dtype)
+                out[i] = 0.0
+        if not output_fp32:
+            return out.astype(np.float16)
+        return out
     elif op == VecOp.CLAMP:
         low, high = dtype(b[0]), dtype(b[1])
         out = np.clip(a, low, high)
