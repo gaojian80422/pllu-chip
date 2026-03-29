@@ -198,6 +198,8 @@ ADDR_WEIGHT = SLOT_WEIGHT_BASE * 16     # 0x0000
 ADDR_ACT = SLOT_ACT_INPUT * 16          # 0x0100
 ADDR_LUT = SLOT_LUT_TABLE * 16          # 0x0090
 ADDR_LAYER_PARAMS = 0x7E00              # 层参数表固定地址
+ADDR_ROPE_COS = 0x7A00                  # RoPE cos[position] 预写入 (128B = 64×FP16)
+ADDR_ROPE_SIN = 0x7A80                  # RoPE sin[position] 预写入 (128B = 64×FP16)
 
 # --- 新 lowering 寄存器约定 ---
 # R3 = 参数表基地址 (0x3F00 = 0x7E00 / 2，LOAD_L1 以 2B word 寻址)
@@ -838,6 +840,26 @@ def prepare_pllu_l1(tile: Tile, model: dict, embedding: np.ndarray,
 
         # 重置预加载 LUT 循环索引
         pllu.reset_lut_cycle()
+
+        # --- RoPE cos/sin 预写入 (position-dependent) ---
+        # Qwen RoPE: inv_freq = 1/base^(arange(0,dim,2)/dim), 32 个频率
+        # emb = cat(freq, freq) → 64 个 angle → cos/sin
+        if model.get("cos_table") is not None:
+            head_dim = meta.get("head_dim", 64)
+            half_dim = head_dim // 2
+            base = float(meta.get("rope_base", meta.get("rope_theta", 1000000.0)))
+            inv_freq = 1.0 / (base ** (np.arange(0, half_dim, dtype=np.float64)
+                                        * 2.0 / head_dim))
+            angle = float(position) * inv_freq
+            cos_half = np.cos(angle).astype(np.float16)
+            sin_half = np.sin(angle).astype(np.float16)
+            cos_pos = np.concatenate([cos_half, cos_half])
+            sin_pos = np.concatenate([sin_half, sin_half])
+            cos_bytes = cos_pos.tobytes()
+            sin_bytes = sin_pos.tobytes()
+            for is_dma in (False, True):
+                pllu.l1.write_block(ADDR_ROPE_COS, cos_bytes, is_dma=is_dma)
+                pllu.l1.write_block(ADDR_ROPE_SIN, sin_bytes, is_dma=is_dma)
 
         # --- 寄存器初始化 ---
         pllu.sequencer.regs[2] = position  # R2 = current_position

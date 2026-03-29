@@ -399,7 +399,11 @@ def _emit_softmax_fixed(active: int, lut_slot: int,
 
 
 def _lower_attention_value_head_local(op, ip):
-    """head-local `score@V`：沿 token-major V cache 做逐 token SCALE+ADD。"""
+    """head-local `score@V`：沿 token-major V cache 做逐 token SCALE+ADD。
+
+    FP32 内部累加: SCALE(FP16→FP32) + ADD(FP32) → 最后 FP32→FP16。
+    与 Q*K^T 同一策略，消除 FP16 中间截断的精度损失。
+    """
     precision = hi.TiledGemmOp.precision(op)
     if precision != Precision.FP16:
         raise ValueError("attention value head-local lowering 目前仅支持 FP16")
@@ -412,36 +416,40 @@ def _lower_attention_value_head_local(op, ip):
     temp_dma_slot = _SCRATCH_VEC_BASE + 1
     temp_compute_slot = _dma_visible_slot(temp_dma_slot)
     scalar_slot = _SCRATCH_VEC_BASE + 2
+    # FP32 累加器和临时区 (各占 2 slots)
+    fp32_acc_slot = _SCRATCH_VEC_BASE + 3
+    fp32_temp_slot = _SCRATCH_VEC_BASE + 5
     load_chunk_dma_imm = (1 & 0x3FF) | ((1 & 0x3) << 10) | ((2 & 0x3) << 12)
+
+    # VEC imm 编码: SCALE FP16→FP32, ADD FP32, MAX FP32→FP16(格式转换)
+    scale_f32out_imm = _encode_vec_imm("scale", output_fp32=True)
+    add_f32_imm = _encode_vec_imm("add", input_fp32=True, output_fp32=True)
+    f32_to_f16_imm = _encode_vec_imm("max", input_fp32=True, output_fp32=False)
 
     with ip:
         # 先把 softmax 结果保存在 scratch，后续每个 output chunk 都从这里复制。
         lo.LoadImmOp.build(4, score_slot)
         lo.VecOpOp.build(4, 5, 5, _encode_vec_imm("max", 8))
         lo.LoadImmOp.build(10, scalar_slot)
+        lo.LoadImmOp.build(13, fp32_acc_slot)
+        lo.LoadImmOp.build(14, fp32_temp_slot)
 
         for chunk in range(output_chunks):
-            active = min(8, output_elems - chunk * 8)
-
             lo.LoadL1Op.build(7, 3, head_slot)
             if chunk > 0:
                 lo.LoadImmOp.build(11, chunk)
                 lo.AddROp.build(7, 7, 11)
 
-            # token 0: output_chunk = V_chunk * score[0]
+            # token 0: FP32 acc = V_chunk * score[0]
             lo.LoadImmOp.build(12, temp_dma_slot)
             lo.DmaReqOp.build(7, 12, load_chunk_dma_imm)
             lo.DmaWaitOp.build()
             lo.LoadImmOp.build(12, temp_compute_slot)
             lo.LoadL1Op.build(15, 0, _store_word_imm(score_slot, 0))
             lo.StoreL1Op.build(15, 0, _store_word_imm(scalar_slot, 0))
-            if chunk == 0:
-                lo.VecOpOp.build(5, 12, 10, _encode_vec_imm("scale", active))
-            else:
-                lo.LoadImmOp.build(11, chunk)
-                lo.VecOpOp.build(11, 12, 10, _encode_vec_imm("scale", active))
+            lo.VecOpOp.build(13, 12, 10, scale_f32out_imm)
 
-            # token 1..7: output_chunk += V_chunk * score[token]
+            # token 1..7: FP32 acc += V_chunk * score[token]
             for lane in range(1, 8):
                 lo.LoadL1Op.build(15, 3, step_slot)
                 lo.AddROp.build(7, 7, 15)
@@ -451,11 +459,15 @@ def _lower_attention_value_head_local(op, ip):
                 lo.LoadImmOp.build(12, temp_compute_slot)
                 lo.LoadL1Op.build(15, 0, _store_word_imm(score_slot, lane))
                 lo.StoreL1Op.build(15, 0, _store_word_imm(scalar_slot, 0))
-                lo.VecOpOp.build(12, 12, 10, _encode_vec_imm("scale", active))
-                if chunk == 0:
-                    lo.VecOpOp.build(5, 5, 12, _encode_vec_imm("add", active))
-                else:
-                    lo.VecOpOp.build(11, 11, 12, _encode_vec_imm("add", active))
+                lo.VecOpOp.build(14, 12, 10, scale_f32out_imm)
+                lo.VecOpOp.build(13, 13, 14, add_f32_imm)
+
+            # FP32 → FP16: 写入最终输出 slot
+            if chunk == 0:
+                lo.VecOpOp.build(5, 13, 13, f32_to_f16_imm)
+            else:
+                lo.LoadImmOp.build(11, chunk)
+                lo.VecOpOp.build(11, 13, 13, f32_to_f16_imm)
 
 
 def _lower_attention_qk_head_local(op, ip):
@@ -1461,24 +1473,77 @@ def _lower_layer_norm(op, ip):
 
 
 def _lower_rope(op, ip):
-    """RopeOp → 从 L2 加载 cos/sin + 旋转变换
+    """RopeOp → 从 L1 预写入区读 cos/sin + rotate_half 旋转变换。
 
-    x_new = x * cos - x_rot * sin
-    6 条指令:
-      1. load_imm R9 = 0（L2 偏移）
-      2. l2_load_v R10 = cos
-      3. l2_load_v R11 = sin
-      4. vec_mul R12 = x * cos
-      5. vec_mul R13 = x * sin
-      6. vec_sub R5 = R12 - R13
+    head remap 后每 PLLU 有完整 head (head_dim 元素) 在 L1[0x0000]。
+    cos/sin[position] 由 prepare_pllu_l1 预写入 L1[0x6000/0x6080]。
+
+    Qwen RoPE 公式 (apply_rotary_pos_emb):
+      rotate_half(x) = cat(-x[half:], x[:half])
+      q_embed = q * cos + rotate_half(q) * sin
+    展开:
+      q_new[i]      = q[i]      * cos[i]      - q[i+half] * sin[i]      (i < half)
+      q_new[i+half] = q[i+half] * cos[i+half] + q[i]      * sin[i+half] (i < half)
+
+    每对 VEC slot (i, i+half_slots) 独立处理。
     """
+    head_dim = hi.RopeOp.head_dim(op)
+    half_slots = head_dim // 8 // 2  # head_dim=64 → 4
+
+    SLOT_COS = 0x7A00 // 16   # 0x7A0
+    SLOT_SIN = 0x7A80 // 16   # 0x7A8
+
+    # scratch slots
+    s_qi   = _SCRATCH_VEC_BASE + 7
+    s_qj   = _SCRATCH_VEC_BASE + 8
+    s_tmp1 = _SCRATCH_VEC_BASE + 9
+    s_tmp2 = _SCRATCH_VEC_BASE + 10
+
+    mul_imm  = _encode_vec_imm("mul")
+    sub_imm  = _encode_vec_imm("sub")
+    add_imm  = _encode_vec_imm("add")
+    copy_imm = _encode_vec_imm("max")  # max(x,x) = x → copy
+
     with ip:
-        lo.LoadImmOp.build(9, 0)
-        lo.L2LoadVOp.build(10, 9, 0)   # cos
-        lo.L2LoadVOp.build(11, 9, 1)   # sin
-        lo.VecOpOp.build(12, 5, 10, 2)  # x * cos (MUL)
-        lo.VecOpOp.build(13, 5, 11, 2)  # x * sin (MUL)
-        lo.VecOpOp.build(5, 12, 13, 1)  # x*cos - x*sin (SUB)
+        for i in range(half_slots):
+            j = i + half_slots
+
+            # 保存原始 q[i] 和 q[j] 到 scratch
+            lo.LoadImmOp.build(4, i)
+            lo.LoadImmOp.build(7, s_qi)
+            lo.VecOpOp.build(7, 4, 4, copy_imm)
+
+            lo.LoadImmOp.build(4, j)
+            lo.LoadImmOp.build(7, s_qj)
+            lo.VecOpOp.build(7, 4, 4, copy_imm)
+
+            # q_new[i] = q[i]*cos[i] - q[j]*sin[i]
+            lo.LoadImmOp.build(10, SLOT_COS + i)
+            lo.LoadImmOp.build(11, SLOT_SIN + i)
+            lo.LoadImmOp.build(12, s_tmp1)
+            lo.LoadImmOp.build(4, s_qi)
+            lo.VecOpOp.build(12, 4, 10, mul_imm)      # tmp1 = q[i]*cos[i]
+            lo.LoadImmOp.build(12, s_tmp2)
+            lo.LoadImmOp.build(4, s_qj)
+            lo.VecOpOp.build(12, 4, 11, mul_imm)      # tmp2 = q[j]*sin[i]
+            lo.LoadImmOp.build(10, s_tmp1)
+            lo.LoadImmOp.build(11, s_tmp2)
+            lo.LoadImmOp.build(12, i)
+            lo.VecOpOp.build(12, 10, 11, sub_imm)     # q_new[i] = tmp1 - tmp2
+
+            # q_new[j] = q[j]*cos[j] + q[i]*sin[j]
+            lo.LoadImmOp.build(10, SLOT_COS + j)
+            lo.LoadImmOp.build(11, SLOT_SIN + j)
+            lo.LoadImmOp.build(12, s_tmp1)
+            lo.LoadImmOp.build(4, s_qj)
+            lo.VecOpOp.build(12, 4, 10, mul_imm)      # tmp1 = q[j]*cos[j]
+            lo.LoadImmOp.build(12, s_tmp2)
+            lo.LoadImmOp.build(4, s_qi)
+            lo.VecOpOp.build(12, 4, 11, mul_imm)      # tmp2 = q[i]*sin[j]
+            lo.LoadImmOp.build(10, s_tmp1)
+            lo.LoadImmOp.build(11, s_tmp2)
+            lo.LoadImmOp.build(12, j)
+            lo.VecOpOp.build(12, 10, 11, add_imm)     # q_new[j] = tmp1 + tmp2
 
 
 # ============================================================

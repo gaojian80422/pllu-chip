@@ -2,36 +2,28 @@
 
 ## 当前状态
 
-**P0 attention Q*K^T 4 重 bug 已修复，精度问题待优化**
+**P0 RoPE 双重执行 — 新 RoPE cos/sin 正确，但旧 identity ops 先损坏数据**
 
-- 全量 2266 测试通过
-- Q*K^T 完全重写: VEC MUL + REDUCE SUM + 零初始化 + FP32累加 + ÷sqrt(head_dim)
-- "床前明": 修复前→"的光" / 修复后→"火候" / CPU参考→"月光"
-- pos=0 精确匹配 CPU; pos>=1 得 CPU top2/3 (FP16 精度限制)
+- 2266 测试通过
+- "床前明": NaN 输出（旧 identity RoPE + 新 RoPE 冲突）
 
-## 待解决问题
+## RoPE 关键发现
 
-- **P1 FP16 精度**: score*V 仍用 FP16 VEC SCALE+ADD，需升级 FP32 以进一步缩小 PLLU 与 CPU 的差距
-- RTL weightWrRow 编译错误（P2）
-- hardware_spec + RTL 需同步 VEC/LUT FP32 模式
+### 当前问题
+编译后微程序同时包含两套 RoPE 操作:
+1. **旧 identity ops**: `_match_raw_qk_rope_identity_block` 消费了特征但 elementwise (mulf/negf/addf 带常量权重 cos=1,sin=0) 仍被编译
+2. **新 RoPE ops**: attention_full 插入的 RopeOp (VEC MUL/SUB/ADD 从 L1 cos/sin)
 
-## 已完成
+旧 ops 先执行，将 Q/K 乘以常量权重(位于 0x9100 等地址)，新 RoPE 在损坏的数据上操作。
 
-- **Q*K^T VEC-based 重写**: 4 个 bug 修复 (详见 devlog/findings/attention-pos1-debug.md)
-- **混合精度架构**: MAC FP32累加器 + Reduce FP32 SUM + VEC内部FP32计算
-- **PUSH/POP 栈指令**: ISA + Sequencer + 编译器 + RTL 全链路
-- **Overlay 机制**: 仿真器+编译器+推理框架+集成测试
-- **RTL FP32**: MAC FP32累加器 + Reduce FP32 SUM + Fp16Ops FP32运算库
-- 历史修复详见 git log
+### 修复方案
+`_match_raw_qk_rope_identity_block` 应该不仅消费特征还要阻止旧 ops 编译。
+或者: 在 attention_full 分支中不需要 _match_raw_qk_rope_identity_block 消费 — 直接用新的 RopeOp 替代所有 RoPE 功能。
 
-## 关键排查线索 (供下次会话使用)
-
-Q*K^T 已修复的 4 个 bug:
-1. **双缓冲错位**: DMA 写 K 到 DMA 半区，MAC 从计算半区读旧数据 → 改用 `_dma_visible_slot`
-2. **权重布局不匹配**: KV cache token-major 与 MAC (k_count,8,8) 不兼容 → 改用 VEC MUL 逐 token 点积
-3. **stale score 泄漏**: lane R2+1..7 未清零，被 score*V 当 weight → 循环前清零全 8 lane
-4. **÷sqrt(head_dim) 遗漏**: attention pattern matching 吞掉 scale op → REDUCE 后 FP16 指数减法
-
-精度差 (P1) 下一步: score*V 的 VEC SCALE+ADD 升级 FP32 (参考 `_lower_attention_value_head_local`)
-修改文件: tile_analysis.py, tile_expansion.py, op_lowering.py
-详见 devlog/findings/attention-pos1-debug.md
+## 已完成 (本会话)
+- 根因定位: RoPE 未应用 (identity block 消费)
+- score*V FP32 升级 + 寄存器冲突修复
+- _lower_rope VEC 旋转实现 (数学验证正确)
+- cos/sin L1 注入 (值与 CPU 匹配, base=1e6 修复)
+- SWAP_BUFFER 双缓冲时序
+- rope_theta 存入 metadata

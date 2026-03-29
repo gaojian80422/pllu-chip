@@ -20,7 +20,7 @@ from pllu.dialects.pllu_low import (
     MacConfigOp, MacStartOp, MacSetScaleOp, LoadImmOp, LoadL1Op, AddROp, MulROp, ShlROp,
     LoopStartOp, LoopEndOp, DmaReqOp, DmaWaitOp, SwapBufferOp,
     VecOpOp, SetLutOp, LutExecOp, ReduceOpOp, BarrierOp, L2LoadVOp, L2StoreVOp, StoreL1Op,
-    NopOp, CmpROp, BranchIfOp, DmaReq2dOp,
+    NopOp, CmpROp, BranchIfOp, DmaReq2dOp, HaltOp,
 )
 from pllu_compiler.core.l1_layout import ParamTableLayout, L1Layout
 
@@ -840,7 +840,7 @@ class TestCompoundOpsLowering:
         assert names.count(VecOpOp.OPERATION_NAME) == 3       # sub + sq + scale
 
     def test_rope(self):
-        """RopeOp → 6 条指令 (load_imm + 2×l2_load_v + 3×vec_op)"""
+        """RopeOp → VEC MUL/SUB/ADD rotate_half 指令序列"""
         from pllu_compiler.passes.op_lowering import op_lowering_pass
         with _make_ctx(), Location.unknown():
             mod = Module.create()
@@ -848,9 +848,10 @@ class TestCompoundOpsLowering:
                 RopeOp.build(head_dim=64, rope_dim=64)
         result = op_lowering_pass(mod)
         names = _names(result)
-        assert names.count(LoadImmOp.OPERATION_NAME) == 1
-        assert names.count(L2LoadVOp.OPERATION_NAME) == 2
-        assert names.count(VecOpOp.OPERATION_NAME) == 3
+        # 4 pairs × (2 copy + 4 mul + 1 sub + 1 add) = 32 VEC ops
+        assert names.count(VecOpOp.OPERATION_NAME) == 32
+        assert names.count(LoadImmOp.OPERATION_NAME) >= 40
+        assert HaltOp.OPERATION_NAME not in names
 
 
 # ============================================================

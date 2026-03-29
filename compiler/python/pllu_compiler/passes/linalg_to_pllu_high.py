@@ -33,7 +33,7 @@ from mlir import ir
 from pllu import register_pllu_dialects
 from pllu.dialects.pllu_high import (
     GemmOp, ElementwiseOp, BiasAddOp, ActivationOp, RmsNormOp, SoftmaxOp, RopeOp,
-    DmaStoreResultOp, InputLoadOp, BarrierHighOp,
+    DmaStoreResultOp, InputLoadOp, BarrierHighOp, SwapBufferHighOp,
 )
 from pllu_compiler.core.attention_layout import (
     ATTN_Q_HEAD_REMAP_MARKER,
@@ -904,36 +904,70 @@ def _try_match_attention(features: list[dict], start: int,
 def _try_match_rope(features: list[dict], start: int) -> tuple[int, dict] | None:
     """尝试匹配 RoPE pattern。
 
-    torch-mlir 产出的 RoPE pattern：
-    - extract_slice × 2 (在 _PASSTHROUGH_OPS 中，已被过滤)
-    - mulf(x1, cos), mulf(x2, sin), subf(a-b) → out1
-    - mulf(x2, cos), mulf(x1, sin), addf(a+b) → out2
-    - concat (在 _PASSTHROUGH_OPS 中，已被过滤)
+    支持两种 RoPE IR 形式:
 
-    feature 中可见的 pattern: 4个 mulf + 1个 subf + 1个 addf
-    （按 torch-mlir 顺序: mulf, mulf, subf, mulf, mulf, addf）
+    形式 A (torch-mlir 经典): 4 mulf + 1 subf + 1 addf
+      - mulf(x1, cos), mulf(x2, sin), subf(a-b) → out1
+      - mulf(x2, cos), mulf(x1, sin), addf(a+b) → out2
 
-    匹配策略（宽松的特征检测）：
-    在窗口 4-8 个 op 内，必须同时满足：
-    - 至少 4 个 mulf 且均为非 reduction
-    - 恰好 1 个 subf
-    - 恰好 1 个 addf 且为非 reduction
-
-    Args:
-        features: 全部 op 特征列表
-        start: 起始索引
-
-    Returns:
-        (消费的 op 数量, 参数字典) 或 None
+    形式 B (Qwen/HF transformers): (mulf + negf + mulf + addf) × 2
+      - q_embed = q * cos + rotate_half(q) * sin
+      - k_embed = k * cos + rotate_half(k) * sin
+      extract_slice/concat 是 PASSTHROUGH, negf 替代了 subf
+      feature 中可见: mulf, negf, mulf, addf, mulf, negf, mulf, addf (8 个)
     """
     remaining = len(features) - start
-    if remaining < 6:
+    if remaining < 4:
         return None
 
-    # RoPE 起始必须是 mulf
     if features[start]["name"] != "linalg.generic":
         return None
     if features[start]["body_ops"] != {"arith.mulf"}:
+        return None
+
+    # --- 形式 B: Qwen 风格 (mulf + negf + mulf + addf) × 1 or 2 ---
+    # 单次匹配: mulf, negf, mulf, addf (一个头的 Q 或 K)
+    if remaining >= 4:
+        seq_b = [features[start + j] for j in range(4)]
+        bodies_b = [f.get("body_ops", set()) for f in seq_b]
+        all_generic = all(f["name"] == "linalg.generic" for f in seq_b)
+        no_reduction = all(not f.get("has_reduction", False) for f in seq_b)
+        # DEBUG: 当起始是 mulf 且后续有 negf 时打印诊断
+        if bodies_b[1] == {"arith.negf"} or (len(bodies_b) > 1 and "negf" in str(bodies_b)):
+            import sys
+            print(f"[RoPE B DBG] start={start} bodies={bodies_b} "
+                  f"generic={all_generic} no_red={no_reduction}", file=sys.stderr, flush=True)
+        if (all_generic and no_reduction
+                and bodies_b[0] == {"arith.mulf"}
+                and bodies_b[1] == {"arith.negf"}
+                and bodies_b[2] == {"arith.mulf"}
+                and bodies_b[3] == {"arith.addf"}):
+            # 检查是否有连续的第二组 (K 的 RoPE)
+            consumed = 4
+            if remaining >= 8:
+                seq_b2 = [features[start + 4 + j] for j in range(4)]
+                bodies_b2 = [f.get("body_ops", set()) for f in seq_b2]
+                all_generic2 = all(f["name"] == "linalg.generic" for f in seq_b2)
+                no_red2 = all(not f.get("has_reduction", False) for f in seq_b2)
+                if (all_generic2 and no_red2
+                        and bodies_b2[0] == {"arith.mulf"}
+                        and bodies_b2[1] == {"arith.negf"}
+                        and bodies_b2[2] == {"arith.mulf"}
+                        and bodies_b2[3] == {"arith.addf"}):
+                    consumed = 8  # Q + K 的 RoPE
+
+            head_dim = 64
+            try:
+                result_type = str(features[start]["op"].results[0].type)
+                dims = _parse_tensor_dims(result_type)
+                if dims:
+                    head_dim = dims[-1] * 2
+            except (IndexError, ValueError):
+                pass
+            return (consumed, {"head_dim": head_dim, "rope_dim": head_dim})
+
+    # --- 形式 A: 经典 (4 mulf + 1 subf + 1 addf) ---
+    if remaining < 6:
         return None
 
     window = min(remaining, 8)
@@ -945,9 +979,9 @@ def _try_match_rope(features: list[dict], start: int) -> tuple[int, dict] | None
     for i in range(start, start + window):
         f = features[i]
         if f["name"] != "linalg.generic":
-            break  # 非 generic op 中断序列
+            break
         if f["has_reduction"]:
-            break  # reduction 中断序列
+            break
 
         if f["body_ops"] == {"arith.mulf"}:
             mulf_count += 1
@@ -956,21 +990,19 @@ def _try_match_rope(features: list[dict], start: int) -> tuple[int, dict] | None
         elif f["body_ops"] == {"arith.addf"}:
             addf_count += 1
         else:
-            break  # 其他 body 类型中断序列
+            break
         end = i + 1
 
-        # 检查是否满足 RoPE pattern
         if mulf_count >= 4 and subf_count == 1 and addf_count == 1:
-            # 推断 head_dim: 从第一个 mulf 的输出形状
             head_dim = 0
             try:
                 result_type = str(features[start]["op"].results[0].type)
                 dims = _parse_tensor_dims(result_type)
                 if dims:
-                    head_dim = dims[-1] * 2  # RoPE 处理半维度
+                    head_dim = dims[-1] * 2
             except (IndexError, ValueError):
                 head_dim = 64
-            rope_dim = head_dim  # 默认 full RoPE
+            rope_dim = head_dim
             return (end - start, {"head_dim": head_dim, "rope_dim": rope_dim})
 
     return None
@@ -1270,6 +1302,13 @@ def linalg_to_pllu_high(linalg_module: ir.Module,
                                 size=head_size,
                                 base_sel=2,
                             )
+                            # SWAP: InputLoadOp DMA 写入 DMA 半区,
+                            # RoPE VEC 需要从计算半区读
+                            SwapBufferHighOp.build()
+                            RopeOp.build(head_dim=hd, rope_dim=hd)
+                            # SWAP: 旋转后的 K 在计算半区,
+                            # DmaStoreResultOp 需要从 DMA 半区读
+                            SwapBufferHighOp.build()
                             DmaStoreResultOp.build(
                                 src_addr=0, dst_offset=0,
                                 size=head_size, base_sel=1, kv_store=1)
@@ -1291,6 +1330,11 @@ def linalg_to_pllu_high(linalg_module: ir.Module,
                                 size=head_size,
                                 base_sel=2,
                             )
+                            # SWAP: InputLoadOp DMA 写入 DMA 半区,
+                            # RoPE VEC 需要从计算半区读
+                            SwapBufferHighOp.build()
+                            RopeOp.build(head_dim=hd, rope_dim=hd)
+                            # Q*K^T VEC 从计算半区读, 无需再 SWAP
                             GemmOp.build(
                                 m=ms, k=hd, n=1, precision=2,
                                 m_symbolic=2, dma_direction=2, dma_base_sel=1,

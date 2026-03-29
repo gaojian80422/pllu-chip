@@ -750,6 +750,10 @@ def compile_hf(model_id: str, output_dir: Path,
     # 记录 KV cache 有效 max_seq_len (可能被 L2 容量截断)
     if kv_max_seq != max_seq_len:
         metadata["kv_max_seq_len"] = kv_max_seq
+    # 记录 RoPE base theta (不同模型可能不同，Qwen2.5 用 1e6)
+    rope_params = getattr(hf_model.config, "rope_parameters", None)
+    if rope_params and "rope_theta" in rope_params:
+        metadata["rope_theta"] = rope_params["rope_theta"]
     meta_path = output_dir / "metadata.json"
     meta_path.write_text(json.dumps(metadata, indent=2, ensure_ascii=False) + "\n")
     print(f"[compile] 写出 {meta_path}")
