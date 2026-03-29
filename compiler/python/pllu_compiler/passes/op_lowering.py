@@ -579,6 +579,19 @@ def _lower_attention_qk_head_local(op, ip):
         reduce_sum_fp32 = (8 << 3) | 0 | (1 << 7)  # fp32_accum=1
         lo.ReduceOpOp.build(4, 12, reduce_sum_fp32); loop_instr_count += 1
 
+        # 3b. 缩放: score /= sqrt(head_dim)
+        # attention pattern matching 吞掉了 scale op，需要在此补上。
+        # 技巧: FP16 除以 2^n 等价于 int16 位模式减去 n<<10 (指数域减 n)。
+        # head_dim 必须是 2 的幂，sqrt 也是 2 的幂 → n = log2(sqrt(head_dim))。
+        import math
+        sqrt_hd = int(math.sqrt(k_size))
+        assert sqrt_hd * sqrt_hd == k_size, f"head_dim={k_size} 必须是完全平方数"
+        exp_shift = int(math.log2(sqrt_hd))
+        assert (1 << exp_shift) == sqrt_hd, f"sqrt(head_dim)={sqrt_hd} 必须是 2 的幂"
+        scale_sub = exp_shift << 10
+        lo.LoadImmOp.build(12, scale_sub);         loop_instr_count += 1
+        lo.SubROp.build(4, 4, 12);                 loop_instr_count += 1
+
         # 4. STORE_L1_R: L1[(R5+R15)*2] = R4 → score[token_idx]
         lo.StoreL1ROp.build(4, 5, 15);             loop_instr_count += 1
 
