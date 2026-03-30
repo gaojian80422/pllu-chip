@@ -2,10 +2,12 @@
 
 ## 当前状态
 
-**仿真 + RTL 测试大规模扩展完成**
+**仿真 + RTL 测试大规模扩展完成 (2 轮)**
 
 - 2393 sim+compiler 测试通过 (sim 1499 + compiler 854)
-- RTL cocotb 新增 49 测试: VecAlu FP32(25) + LutUnit FP32(9) + ReduceUnit(16) + Mesh(8) — 全部通过
+- RTL cocotb 新增 79 测试 (2 轮累计):
+  - 轮1: VecAlu FP32(25) + LutUnit FP32(9) + ReduceUnit(16) + Mesh(8)
+  - 轮2: DMA Controller(8) + PriorityQueue(9) + Sequencer(13)
 - 修复 3 个预存缺陷: LutUnit 端口宽度 + ReduceUnit X/Z 处理 + PREFIX_SUM 容差
 - Qwen2.5-0.5B-Instruct "1+1=" → CPU vs PLLU 完全一致
 
@@ -32,7 +34,8 @@
   - LutUnit cocotb: range 端口 FP16(16b) → FP32(32b) 适配
   - ReduceUnit cocotb: X/Z 位安全转换 (safe_to_unsigned)
   - ReduceUnit cocotb: PREFIX_SUM/SUM 树形归约 vs 线性归约容差修正
-- run_cocotb_all.py 注册 4 个新模块
+- **轮2 RTL cocotb**: test_dma_controller_extended.py(8), test_priority_queue_extended.py(9), test_sequencer_extended.py(13)
+- run_cocotb_all.py 注册 7 个新模块
 
 ## 下一步
 
