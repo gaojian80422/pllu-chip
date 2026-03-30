@@ -87,6 +87,11 @@ _SCRATCH_VEC_BASE = (_LAYOUT.activation_start + _SCRATCH_SIZE) >> 4  # VEC slot 
 # RMSNorm 动态预缩放: 按 sum(x²) 量级分 4 bucket, 最大缩放因子 = 4096 = 64²
 # 对应 case_scales[3] = 1/4096, 保证 LUT 输入不溢出 (见 _lower_rms_norm)
 _RMS_LUT_SCALE = 4096.0
+
+# ---------- attention 精度开关 ----------
+# True: Q@K^T / score@V 使用 FP32 中间累加（更高精度，更多指令）
+# False: 全程 FP16 累加（更少指令，可能在深层/长序列时精度下降）
+ATTENTION_FP32_ACCUM = True
 # Barrier mask 用于 RMSNorm 全局归约: 所有 PLLU 在此 barrier 同步后读 L2 汇聚结果
 # 值来自 barrier 地址空间 0x1E00-0x1FFF 中的空闲 slot (hardware_spec.md §3.8)
 _RMS_GLOBAL_REDUCE_MARKER = 0x1E10
@@ -401,12 +406,13 @@ def _emit_softmax_fixed(active: int, lut_slot: int,
 def _lower_attention_value_head_local(op, ip):
     """head-local `score@V`：沿 token-major V cache 做逐 token SCALE+ADD。
 
-    FP32 内部累加: SCALE(FP16→FP32) + ADD(FP32) → 最后 FP32→FP16。
-    与 Q*K^T 同一策略，消除 FP16 中间截断的精度损失。
+    ATTENTION_FP32_ACCUM=True 时使用 FP32 中间累加，False 时全程 FP16。
     """
     precision = hi.TiledGemmOp.precision(op)
     if precision != Precision.FP16:
         raise ValueError("attention value head-local lowering 目前仅支持 FP16")
+
+    use_fp32 = ATTENTION_FP32_ACCUM
 
     output_elems = max(1, _get_i32(op, "output_elems", hi.TiledGemmOp.m_size(op)))
     output_chunks = (output_elems + 7) // 8
@@ -416,23 +422,33 @@ def _lower_attention_value_head_local(op, ip):
     temp_dma_slot = _SCRATCH_VEC_BASE + 1
     temp_compute_slot = _dma_visible_slot(temp_dma_slot)
     scalar_slot = _SCRATCH_VEC_BASE + 2
-    # FP32 累加器和临时区 (各占 2 slots)
-    fp32_acc_slot = _SCRATCH_VEC_BASE + 3
-    fp32_temp_slot = _SCRATCH_VEC_BASE + 5
     load_chunk_dma_imm = (1 & 0x3FF) | ((1 & 0x3) << 10) | ((2 & 0x3) << 12)
 
-    # VEC imm 编码: SCALE FP16→FP32, ADD FP32, MAX FP32→FP16(格式转换)
-    scale_f32out_imm = _encode_vec_imm("scale", output_fp32=True)
-    add_f32_imm = _encode_vec_imm("add", input_fp32=True, output_fp32=True)
-    f32_to_f16_imm = _encode_vec_imm("max", input_fp32=True, output_fp32=False)
+    if use_fp32:
+        fp32_acc_slot = _SCRATCH_VEC_BASE + 3
+        fp32_temp_slot = _SCRATCH_VEC_BASE + 5
+        scale_f32out_imm = _encode_vec_imm("scale", output_fp32=True)
+        add_f32_imm = _encode_vec_imm("add", input_fp32=True, output_fp32=True)
+        f32_to_f16_imm = _encode_vec_imm("max", input_fp32=True, output_fp32=False)
+        acc_slot_reg = 13   # R13 = fp32_acc_slot
+        temp_slot_reg = 14  # R14 = fp32_temp_slot
+    else:
+        acc_slot = _SCRATCH_VEC_BASE + 3  # FP16 只用 1 slot
+        scale_imm = _encode_vec_imm("scale")
+        add_imm = _encode_vec_imm("add")
+        acc_slot_reg = 13
+        temp_slot_reg = 14
 
     with ip:
-        # 先把 softmax 结果保存在 scratch，后续每个 output chunk 都从这里复制。
         lo.LoadImmOp.build(4, score_slot)
         lo.VecOpOp.build(4, 5, 5, _encode_vec_imm("max", 8))
         lo.LoadImmOp.build(10, scalar_slot)
-        lo.LoadImmOp.build(13, fp32_acc_slot)
-        lo.LoadImmOp.build(14, fp32_temp_slot)
+        if use_fp32:
+            lo.LoadImmOp.build(acc_slot_reg, fp32_acc_slot)
+            lo.LoadImmOp.build(temp_slot_reg, fp32_temp_slot)
+        else:
+            lo.LoadImmOp.build(acc_slot_reg, acc_slot)
+            lo.LoadImmOp.build(temp_slot_reg, acc_slot)  # 临时区复用
 
         for chunk in range(output_chunks):
             lo.LoadL1Op.build(7, 3, head_slot)
@@ -440,16 +456,17 @@ def _lower_attention_value_head_local(op, ip):
                 lo.LoadImmOp.build(11, chunk)
                 lo.AddROp.build(7, 7, 11)
 
-            # token 0: FP32 acc = V_chunk * score[0]
+            # token 0: acc = V_chunk * score[0]
             lo.LoadImmOp.build(12, temp_dma_slot)
             lo.DmaReqOp.build(7, 12, load_chunk_dma_imm)
             lo.DmaWaitOp.build()
             lo.LoadImmOp.build(12, temp_compute_slot)
             lo.LoadL1Op.build(15, 0, _store_word_imm(score_slot, 0))
             lo.StoreL1Op.build(15, 0, _store_word_imm(scalar_slot, 0))
-            lo.VecOpOp.build(13, 12, 10, scale_f32out_imm)
+            lo.VecOpOp.build(acc_slot_reg, 12, 10,
+                             scale_f32out_imm if use_fp32 else scale_imm)
 
-            # token 1..7: FP32 acc += V_chunk * score[token]
+            # token 1..7: acc += V_chunk * score[token]
             for lane in range(1, 8):
                 lo.LoadL1Op.build(15, 3, step_slot)
                 lo.AddROp.build(7, 7, 15)
@@ -459,15 +476,25 @@ def _lower_attention_value_head_local(op, ip):
                 lo.LoadImmOp.build(12, temp_compute_slot)
                 lo.LoadL1Op.build(15, 0, _store_word_imm(score_slot, lane))
                 lo.StoreL1Op.build(15, 0, _store_word_imm(scalar_slot, 0))
-                lo.VecOpOp.build(14, 12, 10, scale_f32out_imm)
-                lo.VecOpOp.build(13, 13, 14, add_f32_imm)
+                lo.VecOpOp.build(temp_slot_reg, 12, 10,
+                                 scale_f32out_imm if use_fp32 else scale_imm)
+                lo.VecOpOp.build(acc_slot_reg, acc_slot_reg, temp_slot_reg,
+                                 add_f32_imm if use_fp32 else add_imm)
 
-            # FP32 → FP16: 写入最终输出 slot
-            if chunk == 0:
-                lo.VecOpOp.build(5, 13, 13, f32_to_f16_imm)
+            # 写入最终输出 slot
+            if use_fp32:
+                if chunk == 0:
+                    lo.VecOpOp.build(5, acc_slot_reg, acc_slot_reg, f32_to_f16_imm)
+                else:
+                    lo.LoadImmOp.build(11, chunk)
+                    lo.VecOpOp.build(11, acc_slot_reg, acc_slot_reg, f32_to_f16_imm)
             else:
-                lo.LoadImmOp.build(11, chunk)
-                lo.VecOpOp.build(11, 13, 13, f32_to_f16_imm)
+                copy_imm = _encode_vec_imm("max")
+                if chunk == 0:
+                    lo.VecOpOp.build(5, acc_slot_reg, acc_slot_reg, copy_imm)
+                else:
+                    lo.LoadImmOp.build(11, chunk)
+                    lo.VecOpOp.build(11, acc_slot_reg, acc_slot_reg, copy_imm)
 
 
 def _lower_attention_qk_head_local(op, ip):
@@ -555,41 +582,45 @@ def _lower_attention_qk_head_local(op, ip):
         lo.DmaReqOp.build(7, 12, dma_imm);        loop_instr_count += 1
         lo.DmaWaitOp.build();                      loop_instr_count += 1
 
-        # 2. VEC MUL + ADD: 逐 chunk 累加 Q[c]*K[c], FP32 累加精度
-        # VEC MUL: FP16 input → FP32 output (output_fp32=1)
-        # VEC ADD: FP32 input + FP32 input → FP32 output (input_fp32=1, output_fp32=1)
-        mul_f32out_imm = _encode_vec_imm("mul", output_fp32=True)
-        add_f32_imm = _encode_vec_imm("add", input_fp32=True, output_fp32=True)
+        # 2. VEC MUL + ADD: 逐 chunk 累加 Q[c]*K[c]
+        use_fp32 = ATTENTION_FP32_ACCUM
+        if use_fp32:
+            mul_imm = _encode_vec_imm("mul", output_fp32=True)
+            add_imm = _encode_vec_imm("add", input_fp32=True, output_fp32=True)
+        else:
+            mul_imm = _encode_vec_imm("mul")
+            add_imm = _encode_vec_imm("add")
 
         for c in range(head_chunks):
             q_slot = q_compute_base + c
             k_slot = k_compute_base + c
 
             if c == 0:
-                # 第一个 chunk: MUL(FP16→FP32) 结果直接写入累加器
                 lo.LoadImmOp.build(4, q_slot);     loop_instr_count += 1
                 lo.LoadImmOp.build(10, k_slot);    loop_instr_count += 1
                 lo.LoadImmOp.build(12, acc_slot);  loop_instr_count += 1
-                lo.VecOpOp.build(12, 4, 10, mul_f32out_imm)
+                lo.VecOpOp.build(12, 4, 10, mul_imm)
                 loop_instr_count += 1
             else:
-                # 后续 chunk: MUL(FP16→FP32) 到 temp, ADD(FP32) 到累加器
                 lo.LoadImmOp.build(4, q_slot);     loop_instr_count += 1
                 lo.LoadImmOp.build(10, k_slot);    loop_instr_count += 1
                 lo.LoadImmOp.build(12, mul_temp_slot); loop_instr_count += 1
-                lo.VecOpOp.build(12, 4, 10, mul_f32out_imm)
+                lo.VecOpOp.build(12, 4, 10, mul_imm)
                 loop_instr_count += 1
                 lo.LoadImmOp.build(4, acc_slot);   loop_instr_count += 1
-                lo.VecOpOp.build(4, 4, 12, add_f32_imm)
+                lo.VecOpOp.build(4, 4, 12, add_imm)
                 loop_instr_count += 1
 
-        # 3. FP32→FP16 转换 + REDUCE SUM
-        # REDUCE 只读 FP16，需先把 FP32 累加器转为 FP16
-        # VEC MAX(x,x) = x, 从 FP32 读 → FP16 写 (格式转换)
-        f32_to_f16_imm = _encode_vec_imm("max", input_fp32=True, output_fp32=False)
-        lo.LoadImmOp.build(12, acc_slot);          loop_instr_count += 1
-        lo.VecOpOp.build(12, 12, 12, f32_to_f16_imm); loop_instr_count += 1
-        # REDUCE SUM (FP32 内部累加, FP16 输入)
+        # 3. REDUCE SUM
+        if use_fp32:
+            # FP32→FP16 转换后 REDUCE
+            f32_to_f16_imm = _encode_vec_imm("max", input_fp32=True, output_fp32=False)
+            lo.LoadImmOp.build(12, acc_slot);          loop_instr_count += 1
+            lo.VecOpOp.build(12, 12, 12, f32_to_f16_imm); loop_instr_count += 1
+        else:
+            lo.LoadImmOp.build(12, acc_slot);          loop_instr_count += 1
+            lo.NopOp.build();                          loop_instr_count += 1
+        # REDUCE SUM (FP32 内部累加用于 reduce，无论 VEC 精度)
         reduce_sum_fp32 = (8 << 3) | 0 | (1 << 7)  # fp32_accum=1
         lo.ReduceOpOp.build(4, 12, reduce_sum_fp32); loop_instr_count += 1
 
