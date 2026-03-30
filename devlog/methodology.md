@@ -659,3 +659,11 @@ PLLU ISA 的 LOAD_IMM 使用 14-bit 符号扩展立即数，有效范围 [-8192,
 ## DMA 2D 测试前置条件
 
 DMA 2D 传输继承上一次 1D 传输的锁存地址（latchedDramAddr, latchedL1Addr），不从 io_srcOffset 重新计算。cocotb 测试 2D DMA 时必须：(1) 先完成一次 1D DMA_REQ 来初始化锁存地址；(2) 然后发 io_req2d。直接测 2D 会用到未定义的锁存值，导致地址错误。
+
+## L1 SRAM 双缓冲测试可见性规则
+
+L1 SRAM 使用双缓冲 (addr[15] XOR active_buf)：DMA 写入非活跃缓冲区，MAC/Seq 从活跃缓冲区读取。cocotb 测试中 DMA→MAC 路径必须插入 swap。DMA→DMA 路径（同缓冲区）可直接读回验证。Debug 端口的缓冲区选择行为需要额外确认。
+
+## 自由运行计数器的测试方法
+
+时隙计数器 (slotCounter) 是自由运行的 mod-8 计数器，复位后起始值不确定。测试应验证相邻周期递增关系 `(slot[i]+1)%8 == slot[i+1]`，而非假设从 0 开始。同理适用于任何自由运行的时序信号。
