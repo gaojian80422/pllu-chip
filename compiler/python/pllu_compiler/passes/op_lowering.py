@@ -508,7 +508,9 @@ def _lower_attention_qk_head_local(op, ip):
     head_slot = ParamTableLayout.slot_index(ParamTableLayout.KV_K_HEAD_OFFSET, 0)
     step_slot = ParamTableLayout.slot_index(ParamTableLayout.KV_WRITE_SIZE, 0)
 
-    # Q 在 DMA 半区 slot 0 → 计算侧 slot 0x800
+    # Q 经 InputLoadOp(DMA) + Swap + RoPE + Swap 后回到 DMA 半区 slot 0。
+    # attention_full 在 Q RoPE 后加了第二个 SwapBuffer 恢复 buffer 状态，
+    # 使后续残差/FFN 操作的 buffer 地址与无 RoPE 时一致。
     q_compute_base = _dma_visible_slot(0)
 
     # K DMA 目标: 权重缓冲区 (slot 0x200 = byte 0x2000)

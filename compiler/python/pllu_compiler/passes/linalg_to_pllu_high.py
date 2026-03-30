@@ -1334,7 +1334,10 @@ def linalg_to_pllu_high(linalg_module: ir.Module,
                             # RoPE VEC 需要从计算半区读
                             SwapBufferHighOp.build()
                             RopeOp.build(head_dim=hd, rope_dim=hd)
-                            # Q*K^T VEC 从计算半区读, 无需再 SWAP
+                            # SWAP: 恢复原始 buffer 状态。
+                            # Q 回到 DMA 半区, Q@K^T 用 _dma_visible_slot 读。
+                            # 不恢复会导致后续残差/FFN 操作地址偏移。
+                            SwapBufferHighOp.build()
                             GemmOp.build(
                                 m=ms, k=hd, n=1, precision=2,
                                 m_symbolic=2, dma_direction=2, dma_base_sel=1,
