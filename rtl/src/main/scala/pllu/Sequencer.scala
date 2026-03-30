@@ -108,21 +108,25 @@ case class Sequencer(cfg: PlluConfig) extends Component {
   io.mac.scaleAddr  := 0
 
   // VEC
-  io.vec.start    := False
-  io.vec.opcode   := 0
-  io.vec.laneMask := 0
-  io.vec.outAddr  := 0
-  io.vec.aAddr    := 0
-  io.vec.bAddr    := 0
+  io.vec.start      := False
+  io.vec.opcode     := 0
+  io.vec.laneMask   := 0
+  io.vec.inputFp32  := False
+  io.vec.outputFp32 := False
+  io.vec.outAddr    := 0
+  io.vec.aAddr      := 0
+  io.vec.bAddr      := 0
 
   // LUT
-  io.lut.exec      := False
-  io.lut.load      := False
-  io.lut.inAddr    := 0
-  io.lut.outAddr   := 0
-  io.lut.count     := 0
-  io.lut.loadAddr  := 0
-  io.lut.loadCount := 0
+  io.lut.exec       := False
+  io.lut.load       := False
+  io.lut.inAddr     := 0
+  io.lut.outAddr    := 0
+  io.lut.count      := 0
+  io.lut.inputFp32  := False
+  io.lut.outputFp32 := False
+  io.lut.loadAddr   := 0
+  io.lut.loadCount  := 0
 
   // Reduce
   io.reduce.start     := False
@@ -554,22 +558,26 @@ case class Sequencer(cfg: PlluConfig) extends Component {
 
     // VEC_OP: 触发2级流水线VecAlu, stall等待done
     when(d.isVecOp) {
-      io.vec.start    := True
-      io.vec.opcode   := d.imm(3 downto 0)
-      io.vec.laneMask := d.imm(11 downto 4).asBits
-      io.vec.outAddr  := (dstVal.asUInt.resize(16) |<< 4).resized
-      io.vec.aAddr    := (src1Val.asUInt.resize(16) |<< 4).resized
-      io.vec.bAddr    := (src2Val.asUInt.resize(16) |<< 4).resized
-      stallWait       := 6  // stall等待VecAlu 2级流水线完成
+      io.vec.start      := True
+      io.vec.opcode     := d.imm(3 downto 0)
+      io.vec.laneMask   := d.imm(11 downto 4).asBits
+      io.vec.inputFp32  := d.imm(12)               // FP32 输入标志
+      io.vec.outputFp32 := d.imm(13)               // FP32 输出标志
+      io.vec.outAddr    := (dstVal.asUInt.resize(16) |<< 4).resized
+      io.vec.aAddr      := (src1Val.asUInt.resize(16) |<< 4).resized
+      io.vec.bAddr      := (src2Val.asUInt.resize(16) |<< 4).resized
+      stallWait       := 6  // stallType 6 = VEC_OP, 等 vec.done 信号退出
     }
 
     // LUT_EXEC: 触发3级流水线LutUnit, stall等待done
     when(d.isLutExec) {
-      io.lut.exec    := True
-      io.lut.outAddr := (dstVal.asUInt.resize(16) |<< 4).resized
-      io.lut.inAddr  := (src1Val.asUInt.resize(16) |<< 4).resized
-      io.lut.count   := d.imm(7 downto 0)
-      stallWait      := 7  // stall等待LutUnit 3级流水线完成
+      io.lut.exec       := True
+      io.lut.outAddr    := (dstVal.asUInt.resize(16) |<< 4).resized
+      io.lut.inAddr     := (src1Val.asUInt.resize(16) |<< 4).resized
+      io.lut.count      := d.imm(7 downto 0)
+      io.lut.inputFp32  := d.imm(8)                // FP32 输入标志
+      io.lut.outputFp32 := d.imm(9)                // FP32 输出标志
+      stallWait         := 7
     }
 
     // REDUCE_OP

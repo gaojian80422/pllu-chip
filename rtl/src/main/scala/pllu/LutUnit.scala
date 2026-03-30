@@ -2,30 +2,31 @@ package pllu
 
 import spinal.core._
 
-/** 256条目 FP16 查找表 + 线性插值 (3级流水线, 3拍延迟(P0+RAM readSync+P1))
+/** 256条目 FP16 查找表 + FP32 精度线性插值 (3级流水线, 3拍延迟(P0+RAM readSync+P1))
   *
   * 功能:
   *   - 256×16-bit RAM 存储 FP16 查找表
-  *   - 范围配置: range_min, range_max, range_inv (FP16)
-  *   - 归一化: normalized = clamp((x - range_min) * inv_range, 0, 1)
-  *   - 线性插值: result = base*(1-frac) + next*frac
+  *   - 范围配置: range_min, range_max, range_inv (FP32)
+  *   - 归一化: normalized = clamp((x - range_min) * inv_range, 0, 1) (FP32精度)
+  *   - 线性插值: result = base*(1-frac) + next*frac (FP32精度)
+  *   - 表条目保持 FP16, 插值前 upcast 到 FP32
   *   - 边界 clamp: x < range_min → table[0], x > range_max → table[255]
+  *   - 输出可选 FP16 (exec_out) 或 FP32 (exec_out_fp32)
   *
   * 流水线 (3拍延迟: P0+RAM readSync+P1):
-  *   CYC0 (exec_en): fp16_sub + fp16_mul(diff*inv_range) + clamp
-  *                   → 锁存 normalized + below/above 到 P0 寄存器
-  *   CYC1 (p0_valid): fp16_mul(norm*255) + 地址提取 + frac→FP16
-  *                   → readSync 地址驱动 → 锁存 frac_fp/clamped 到 P1 寄存器
-  *   CYC2 (p1_valid): readSync 数据返回 + 组合插值 → exec_done 有效
+  *   CYC0 (exec_en): fp16→fp32 upcast + fp32_sub + fp32_mul(diff*inv_range) + clamp
+  *                   → 锁存 normalized(FP32) + below/above 到 P0 寄存器
+  *   CYC1 (p0_valid): fp32_mul(norm*255) + fp32→fp16截断 + 地址提取 + frac→FP16→FP32
+  *                   → readSync 地址驱动 → 锁存 frac_fp32/clamped 到 P1 寄存器
+  *   CYC2 (p1_valid): readSync 数据返回 + FP32 组合插值 → exec_done 有效
   *
   * 时序优化说明:
-  *   原2级流水线的CYC0包含 fp16_sub + fp16_mul×2 (串联), 组合链过长。
-  *   重构后CYC0: fp16_sub + fp16_mul (归一化), CYC1: fp16_mul (×255) + 地址提取。
-  *   两个FP16乘法被分到不同周期, 缓解500MHz时序压力。
+  *   CYC0: fp32_sub + fp32_mul (归一化), CYC1: fp32_mul (×255) + 地址提取。
+  *   两个FP32乘法被分到不同周期, 缓解500MHz时序压力。
   *
   * 范围配置:
   *   load_en && load_addr==0 时锁存 range_min/range_max/range_inv
-  *   range_inv = FP16(1.0/(range_max-range_min)), 由软件预计算
+  *   range_inv = FP32(1.0/(range_max-range_min)), 由软件预计算
   */
 case class LutUnit(cfg: PlluConfig) extends Component {
   val io = new Bundle {
@@ -34,18 +35,20 @@ case class LutUnit(cfg: PlluConfig) extends Component {
     val load_addr  = in  UInt(8 bits)
     val load_data  = in  Bits(16 bits)
 
-    // 范围配置 (load_en && load_addr==0 时锁存)
-    val range_min  = in  Bits(16 bits)   // FP16
-    val range_max  = in  Bits(16 bits)   // FP16
-    val range_inv  = in  Bits(16 bits)   // FP16, 1/(max-min)
+    // 范围配置 — FP32 (load_en && load_addr==0 时锁存)
+    val range_min  = in  Bits(32 bits)   // FP32
+    val range_max  = in  Bits(32 bits)   // FP32
+    val range_inv  = in  Bits(32 bits)   // FP32, 1/(max-min)
 
     // 执行
     val exec_en    = in  Bool()
     val exec_in    = in  Bits(16 bits)   // FP16 输入
+    val output_fp32 = in Bool()          // FP32 输出控制
 
     // 输出 (exec_en 后 3 拍有效)
     val exec_done  = out Bool()
     val exec_out   = out Bits(16 bits)   // FP16 输出
+    val exec_out_fp32 = out Bits(32 bits) // FP32 输出
   }
 
   // =========================================================================
@@ -60,9 +63,9 @@ case class LutUnit(cfg: PlluConfig) extends Component {
   // =========================================================================
   // 范围寄存器
   // =========================================================================
-  val reg_rmin = Reg(Bits(16 bits)) init B"16'hC800"  // FP16(-8.0)
-  val reg_rmax = Reg(Bits(16 bits)) init B"16'h4800"  // FP16(+8.0)
-  val reg_rinv = Reg(Bits(16 bits)) init B"16'h2C00"  // FP16(1/16=0.0625)
+  val reg_rmin = Reg(Bits(32 bits)) init B"32'hC1000000"  // FP32(-8.0)
+  val reg_rmax = Reg(Bits(32 bits)) init B"32'h41000000"  // FP32(+8.0)
+  val reg_rinv = Reg(Bits(32 bits)) init B"32'h3D800000"  // FP32(1/16=0.0625)
 
   when (io.load_en && (io.load_addr === 0)) {
     reg_rmin := io.range_min
@@ -71,31 +74,39 @@ case class LutUnit(cfg: PlluConfig) extends Component {
   }
 
   // =========================================================================
-  // FP16 常数
+  // FP16 常数 (frac→FP16 变换使用)
   // =========================================================================
-  val FP16_255  = B"16'h5BF8"  // 255.0
-  val FP16_ONE  = B"16'h3C00"  // 1.0
   val FP16_ZERO = B"16'h0000"  // 0.0
 
   // =========================================================================
-  // CYC0 — 组合逻辑: fp16_sub + 边界检测 + 归一化 (fp16_mul×1)
-  // 组合链: fp16_sub + fp16_mul(diff*inv_range) + clamp mux
+  // FP32 常数
+  // =========================================================================
+  val FP32_255  = B"32'h437F0000"  // 255.0 in FP32
+  val FP32_ONE  = B"32'h3F800000"  // 1.0 in FP32
+  val FP32_ZERO = B"32'h00000000"  // 0.0 in FP32
+
+  // =========================================================================
+  // CYC0 — 组合逻辑: FP32 归一化
+  // 组合链: fp16→fp32 + fp32_sub + fp32_mul(diff*inv_range) + clamp mux
   // =========================================================================
 
-  // 1. diff = exec_in - range_min
-  val c0_diff  = Fp16Ops.fp16_sub(io.exec_in, reg_rmin)
+  // 1. 输入 upcast FP16 → FP32
+  val c0_in_fp32 = Fp16Ops.fp16_to_fp32(io.exec_in)
 
-  // 2. 边界检测
-  val c0_below = Fp16Ops.fp16_gt(reg_rmin, io.exec_in)
-  val c0_above = Fp16Ops.fp16_gt(io.exec_in, reg_rmax)
+  // 2. diff = input - range_min (FP32)
+  val c0_diff = Fp16Ops.fp32_sub(c0_in_fp32, reg_rmin)
 
-  // 3. normalized = clamp(diff * inv_range, 0, 1)
-  val c0_norm_raw = Fp16Ops.fp16_mul(c0_diff, reg_rinv)
-  val c0_norm = Bits(16 bits)
+  // 3. 边界检测 (FP32)
+  val c0_below = Fp16Ops.fp32_gt(reg_rmin, c0_in_fp32)
+  val c0_above = Fp16Ops.fp32_gt(c0_in_fp32, reg_rmax)
+
+  // 4. normalized = clamp(diff * inv_range, 0, 1) (FP32)
+  val c0_norm_raw = Fp16Ops.fp32_mul(c0_diff, reg_rinv)
+  val c0_norm = Bits(32 bits)
   when (c0_below) {
-    c0_norm := FP16_ZERO
+    c0_norm := FP32_ZERO
   } .elsewhen (c0_above) {
-    c0_norm := FP16_ONE
+    c0_norm := FP32_ONE
   } .otherwise {
     c0_norm := c0_norm_raw
   }
@@ -104,24 +115,28 @@ case class LutUnit(cfg: PlluConfig) extends Component {
   // P0 寄存器 (CYC0 → CYC1): 锁存 normalized 和边界标志
   // =========================================================================
   val p0_valid = Reg(Bool()) init False
-  val p0_norm  = Reg(Bits(16 bits)) init B(0, 16 bits)
+  val p0_norm  = Reg(Bits(32 bits)) init B(0, 32 bits)
   val p0_above = Reg(Bool()) init False
   val p0_clamped = Reg(Bool()) init False
+  val p0_output_fp32 = Reg(Bool()) init False
 
   p0_valid := io.exec_en
   when (io.exec_en) {
     p0_norm    := c0_norm
     p0_above   := c0_above
     p0_clamped := (c0_below || c0_above)
+    p0_output_fp32 := io.output_fp32
   }
 
   // =========================================================================
-  // CYC1 — 组合逻辑: fp16_mul(norm*255) + 地址提取 + frac→FP16
+  // CYC1 — 组合逻辑: FP32 映射 + 地址提取 + frac→FP16
   // 使用 P0 寄存器输出
   // =========================================================================
 
-  // mapped = normalized * 255.0 → 值在 [0, 255]
-  val c1_mapped = Fp16Ops.fp16_mul(p0_norm, FP16_255)
+  // mapped = normalized * 255.0 (FP32)
+  val c1_mapped_fp32 = Fp16Ops.fp32_mul(p0_norm, FP32_255)
+  // 截断为 FP16 复用现有 idx/frac 提取逻辑 (FP16 精度足够表达 0~255)
+  val c1_mapped = Fp16Ops.fp32_to_fp16(c1_mapped_fp32)
 
   // =========================================================================
   // 从 FP16 提取 8-bit 整数地址 (idx) 和 8-bit 定点小数 (frac)
@@ -229,31 +244,38 @@ case class LutUnit(cfg: PlluConfig) extends Component {
   // =========================================================================
   // P1 寄存器 (CYC1 → CYC2): 锁存 frac_fp 和 clamped
   // =========================================================================
-  val p1_valid   = Reg(Bool()) init False
-  val p1_frac_fp = Reg(Bits(16 bits)) init B(0, 16 bits)
-  val p1_clamped = Reg(Bool()) init False
+  val p1_valid      = Reg(Bool()) init False
+  val p1_frac_fp    = Reg(Bits(16 bits)) init B(0, 16 bits)
+  val p1_frac_fp32  = Reg(Bits(32 bits)) init B(0, 32 bits)
+  val p1_clamped    = Reg(Bool()) init False
+  val p1_output_fp32 = Reg(Bool()) init False
 
-  p1_valid   := p0_valid
-  p1_frac_fp := c1_frac_fp
-  p1_clamped := p0_clamped
+  p1_valid      := p0_valid
+  p1_frac_fp    := c1_frac_fp
+  p1_frac_fp32  := Fp16Ops.fp16_to_fp32(c1_frac_fp)  // FP16 frac → FP32
+  p1_clamped    := p0_clamped
+  p1_output_fp32 := p0_output_fp32
 
   // =========================================================================
-  // CYC2 — 组合逻辑: 线性插值
-  //   result = base*(1-frac) + next*frac
+  // CYC2 — 组合逻辑: FP32 线性插值
+  //   result = base*(1-frac) + next*frac  (全程 FP32)
   // =========================================================================
-  val c2_one_m_frac = Fp16Ops.fp16_sub(FP16_ONE, p1_frac_fp)
-  val c2_term0      = Fp16Ops.fp16_mul(r2_base, c2_one_m_frac)
-  val c2_term1      = Fp16Ops.fp16_mul(r2_next, p1_frac_fp)
-  val c2_interp     = Fp16Ops.fp16_add(c2_term0, c2_term1)
+  val r2_base_fp32       = Fp16Ops.fp16_to_fp32(r2_base)
+  val r2_next_fp32       = Fp16Ops.fp16_to_fp32(r2_next)
+  val c2_one_m_frac_fp32 = Fp16Ops.fp32_sub(FP32_ONE, p1_frac_fp32)
+  val c2_term0_fp32      = Fp16Ops.fp32_mul(r2_base_fp32, c2_one_m_frac_fp32)
+  val c2_term1_fp32      = Fp16Ops.fp32_mul(r2_next_fp32, p1_frac_fp32)
+  val c2_interp_fp32     = Fp16Ops.fp32_add(c2_term0_fp32, c2_term1_fp32)
 
   // 边界: clamped 时直接输出 r2_base
-  val c2_out = Mux(p1_clamped, r2_base, c2_interp)
+  val c2_out_fp32 = Mux(p1_clamped, r2_base_fp32, c2_interp_fp32)
 
   // =========================================================================
   // 输出
   // =========================================================================
-  io.exec_done := p1_valid
-  io.exec_out  := c2_out
+  io.exec_done     := p1_valid
+  io.exec_out      := Fp16Ops.fp32_to_fp16(c2_out_fp32)  // FP32→FP16 截断
+  io.exec_out_fp32 := c2_out_fp32                          // FP32 直接输出
 
   // =========================================================================
   // 形式验证断言

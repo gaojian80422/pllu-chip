@@ -2,32 +2,45 @@ package pllu
 
 import spinal.core._
 
-/** 8-lane FP16 向量 ALU (2级流水线: S0=运算, S1=锁存+mask+输出)
+/** 8-lane FP16/FP32 向量 ALU (2级流水线: S0=运算, S1=锁存+mask+输出)
   *
   * FSM: IDLE → S0 → S1 → IDLE
   *   IDLE: 等待 start
-  *   S0:   锁存输入, FP16 运算在此周期执行 (组合逻辑产生 s0_result)
-  *   S1:   锁存 s0_result, 应用 lane_mask, 输出 result, 拉高 done
+  *   S0:   锁存输入, FP16/FP32 运算在此周期执行 (组合逻辑产生 s0_result/s0_fp32_result)
+  *   S1:   锁存结果, 应用 lane_mask, 根据 fp32 模式选择输出, 拉高 done
   *
   * 支持 14 种操作 (opcode 3 和 15 保留):
   *   0=ADD, 1=SUB, 2=MUL, 4=MAX, 5=MIN, 6=ABS, 7=NEG
   *   8=SELECT, 9=GATHER, 10=SCATTER, 11=CLAMP
   *   12=CAST_I4_F16, 13=CAST_F16_I4, 14=SCALE
   *
+  * FP32 模式 (input_fp32/output_fp32):
+  *   - ADD, SUB, MUL, MAX, MIN, ABS, NEG, SCALE 支持 FP32 路径
+  *   - FP32 数据: 8×32-bit, lanes 0-3 在 a_data/b_data, lanes 4-7 在 a_data_hi/b_data_hi
+  *   - input_fp32=0 时 FP16 自动 upcast 到 FP32 参与运算
+  *   - output_fp32=1: 输出 8×FP32 (result + result_hi)
+  *   - output_fp32=0: FP32 结果 downcast 为 FP16 输出到 result
+  *
   * 接口:
-  *   输入: start, opcode[3:0], lane_mask[7:0], a_data[127:0], b_data[127:0]
-  *   输出: done, busy, result[127:0]
+  *   输入: start, opcode[3:0], lane_mask[7:0], input_fp32, output_fp32,
+  *         a_data[127:0], b_data[127:0], a_data_hi[127:0], b_data_hi[127:0]
+  *   输出: done, busy, result[127:0], result_hi[127:0]
   */
 case class VecAlu(cfg: PlluConfig) extends Component {
   val io = new Bundle {
-    val start     = in  Bool()
-    val opcode    = in  UInt(4 bits)
-    val lane_mask = in  Bits(8 bits)
-    val a_data    = in  Bits(128 bits)
-    val b_data    = in  Bits(128 bits)
-    val done      = out Bool()
-    val busy      = out Bool()
-    val result    = out Bits(128 bits)
+    val start      = in  Bool()
+    val opcode     = in  UInt(4 bits)
+    val lane_mask  = in  Bits(8 bits)
+    val input_fp32 = in  Bool()           // FP32 输入模式
+    val output_fp32= in  Bool()           // FP32 输出模式
+    val a_data     = in  Bits(128 bits)
+    val b_data     = in  Bits(128 bits)
+    val a_data_hi  = in  Bits(128 bits)   // FP32 高 128 位 (lanes 4-7)
+    val b_data_hi  = in  Bits(128 bits)   // FP32 高 128 位 (lanes 4-7)
+    val done       = out Bool()
+    val busy       = out Bool()
+    val result     = out Bits(128 bits)
+    val result_hi  = out Bits(128 bits)   // FP32 高 128 位
   }
 
   // =========================================================================
@@ -45,11 +58,16 @@ case class VecAlu(cfg: PlluConfig) extends Component {
   val laneMaskReg = Reg(Bits(8 bits)) init(0)
   val inputAReg   = Reg(Bits(128 bits)) init(0)
   val inputBReg   = Reg(Bits(128 bits)) init(0)
+  val inputFp32Reg  = Reg(Bool()) init(False)
+  val outputFp32Reg = Reg(Bool()) init(False)
+  val inputAHiReg   = Reg(Bits(128 bits)) init(0)
+  val inputBHiReg   = Reg(Bits(128 bits)) init(0)
 
   // =========================================================================
   // S1 阶段: 锁存运算结果
   // =========================================================================
   val s1_result = Vec(Reg(Bits(16 bits)) init(0), 8)
+  val s1_fp32_result = Vec(Reg(Bits(32 bits)) init(0), 8)
 
   // =========================================================================
   // 以下是 S0 阶段的组合运算逻辑 (必须在 FSM switch 之前定义)
@@ -65,6 +83,27 @@ case class VecAlu(cfg: PlluConfig) extends Component {
   for (i <- 0 until 8) {
     a_lanes(i) := inputAReg((i * 16 + 15) downto (i * 16))
     b_lanes(i) := inputBReg((i * 16 + 15) downto (i * 16))
+  }
+
+  // -------------------------------------------------------------------------
+  // FP32 lanes: 8×32-bit, lanes 0-3 from lo, lanes 4-7 from hi
+  // -------------------------------------------------------------------------
+  val a_fp32 = Vec(Bits(32 bits), 8)
+  val b_fp32 = Vec(Bits(32 bits), 8)
+  for (i <- 0 until 8) {
+    when (inputFp32Reg) {
+      if (i < 4) {
+        a_fp32(i) := inputAReg((i * 32 + 31) downto (i * 32))
+        b_fp32(i) := inputBReg((i * 32 + 31) downto (i * 32))
+      } else {
+        a_fp32(i) := inputAHiReg(((i - 4) * 32 + 31) downto ((i - 4) * 32))
+        b_fp32(i) := inputBHiReg(((i - 4) * 32 + 31) downto ((i - 4) * 32))
+      }
+    } .otherwise {
+      // FP16 upcast to FP32
+      a_fp32(i) := Fp16Ops.fp16_to_fp32(a_lanes(i))
+      b_fp32(i) := Fp16Ops.fp16_to_fp32(b_lanes(i))
+    }
   }
 
   // -------------------------------------------------------------------------
@@ -383,11 +422,47 @@ case class VecAlu(cfg: PlluConfig) extends Component {
   }
 
   // =========================================================================
+  // FP32 运算 (与 FP16 switch 并行)
+  // =========================================================================
+  val s0_fp32_result = Vec(Bits(32 bits), 8)
+
+  val fp32_add_r   = Vec(Bits(32 bits), 8)
+  val fp32_sub_r   = Vec(Bits(32 bits), 8)
+  val fp32_mul_r   = Vec(Bits(32 bits), 8)
+  val fp32_max_r   = Vec(Bits(32 bits), 8)
+  val fp32_min_r   = Vec(Bits(32 bits), 8)
+  val fp32_scale_r = Vec(Bits(32 bits), 8)
+  val scale32 = b_fp32(0)  // SCALE: 所有 lane 乘以 b[0]
+
+  for (i <- 0 until 8) {
+    fp32_add_r(i)   := Fp16Ops.fp32_add(a_fp32(i), b_fp32(i))
+    fp32_sub_r(i)   := Fp16Ops.fp32_sub(a_fp32(i), b_fp32(i))
+    fp32_mul_r(i)   := Fp16Ops.fp32_mul(a_fp32(i), b_fp32(i))
+    fp32_max_r(i)   := Mux(Fp16Ops.fp32_gt(a_fp32(i), b_fp32(i)), a_fp32(i), b_fp32(i))
+    fp32_min_r(i)   := Mux(Fp16Ops.fp32_gt(b_fp32(i), a_fp32(i)), a_fp32(i), b_fp32(i))
+    fp32_scale_r(i) := Fp16Ops.fp32_mul(a_fp32(i), scale32)
+  }
+
+  // FP32 操作选择
+  for (i <- 0 until 8) { s0_fp32_result(i) := B(0, 32 bits) }
+  switch (opcodeReg) {
+    is(OP_ADD)   { for (i <- 0 until 8) s0_fp32_result(i) := fp32_add_r(i) }
+    is(OP_SUB)   { for (i <- 0 until 8) s0_fp32_result(i) := fp32_sub_r(i) }
+    is(OP_MUL)   { for (i <- 0 until 8) s0_fp32_result(i) := fp32_mul_r(i) }
+    is(OP_MAX)   { for (i <- 0 until 8) s0_fp32_result(i) := fp32_max_r(i) }
+    is(OP_MIN)   { for (i <- 0 until 8) s0_fp32_result(i) := fp32_min_r(i) }
+    is(OP_ABS)   { for (i <- 0 until 8) s0_fp32_result(i) := B(0, 1 bits) ## a_fp32(i)(30 downto 0) }
+    is(OP_NEG)   { for (i <- 0 until 8) s0_fp32_result(i) := (~a_fp32(i)(31)) ## a_fp32(i)(30 downto 0) }
+    is(OP_SCALE) { for (i <- 0 until 8) s0_fp32_result(i) := fp32_scale_r(i) }
+  }
+
+  // =========================================================================
   // 输出默认值
   // =========================================================================
-  io.done   := False
-  io.busy   := (state =/= State.IDLE)
-  io.result := B(0, 128 bits)
+  io.done      := False
+  io.busy      := (state =/= State.IDLE)
+  io.result    := B(0, 128 bits)
+  io.result_hi := B(0, 128 bits)
 
   // =========================================================================
   // FSM 状态转移
@@ -396,32 +471,59 @@ case class VecAlu(cfg: PlluConfig) extends Component {
     is(State.IDLE) {
       when(io.start) {
         // 锁存输入
-        opcodeReg   := io.opcode
-        laneMaskReg := io.lane_mask
-        inputAReg   := io.a_data
-        inputBReg   := io.b_data
-        state       := State.S0
+        opcodeReg     := io.opcode
+        laneMaskReg   := io.lane_mask
+        inputAReg     := io.a_data
+        inputBReg     := io.b_data
+        inputFp32Reg  := io.input_fp32
+        outputFp32Reg := io.output_fp32
+        inputAHiReg   := io.a_data_hi
+        inputBHiReg   := io.b_data_hi
+        state         := State.S0
       }
     }
     is(State.S0) {
-      // 运算在此周期通过组合逻辑完成 (结果在 s0_result 线网上)
-      // 锁存运算结果到 s1_result 寄存器
+      // 运算在此周期通过组合逻辑完成 (结果在 s0_result/s0_fp32_result 线网上)
+      // 锁存运算结果到 s1 寄存器
       for (i <- 0 until 8) {
-        s1_result(i) := s0_result(i)
+        s1_result(i)      := s0_result(i)       // FP16 结果 (始终锁存)
+        s1_fp32_result(i) := s0_fp32_result(i)  // FP32 结果 (始终锁存)
       }
       state := State.S1
     }
     is(State.S1) {
-      // 应用 lane_mask: 被 mask 的 lane 输出 0
-      val masked = Vec(Bits(16 bits), 8)
-      for (i <- 0 until 8) {
-        masked(i) := Mux(laneMaskReg(i), s1_result(i), B(0, 16 bits))
+      val fp32Mode = inputFp32Reg || outputFp32Reg
+
+      when (fp32Mode && outputFp32Reg) {
+        // FP32 输出: 8×32-bit → result (lanes 0-3) + result_hi (lanes 4-7)
+        val fp32_masked = Vec(Bits(32 bits), 8)
+        for (i <- 0 until 8) {
+          fp32_masked(i) := Mux(laneMaskReg(i), s1_fp32_result(i), B(0, 32 bits))
+        }
+        io.result    := fp32_masked(3) ## fp32_masked(2) ## fp32_masked(1) ## fp32_masked(0)
+        io.result_hi := fp32_masked(7) ## fp32_masked(6) ## fp32_masked(5) ## fp32_masked(4)
+      } .elsewhen (fp32Mode && !outputFp32Reg) {
+        // FP32 计算但 FP16 输出: fp32_to_fp16 截断
+        val fp16_from_fp32 = Vec(Bits(16 bits), 8)
+        for (i <- 0 until 8) {
+          fp16_from_fp32(i) := Mux(laneMaskReg(i),
+            Fp16Ops.fp32_to_fp16(s1_fp32_result(i)), B(0, 16 bits))
+        }
+        io.result := fp16_from_fp32(7) ## fp16_from_fp32(6) ## fp16_from_fp32(5) ## fp16_from_fp32(4) ##
+                     fp16_from_fp32(3) ## fp16_from_fp32(2) ## fp16_from_fp32(1) ## fp16_from_fp32(0)
+        io.result_hi := B(0, 128 bits)
+      } .otherwise {
+        // 纯 FP16 模式 (原有逻辑)
+        val masked = Vec(Bits(16 bits), 8)
+        for (i <- 0 until 8) {
+          masked(i) := Mux(laneMaskReg(i), s1_result(i), B(0, 16 bits))
+        }
+        io.result := masked(7) ## masked(6) ## masked(5) ## masked(4) ##
+                     masked(3) ## masked(2) ## masked(1) ## masked(0)
+        io.result_hi := B(0, 128 bits)
       }
-      // 组装 128-bit 输出
-      io.result := masked(7) ## masked(6) ## masked(5) ## masked(4) ##
-                   masked(3) ## masked(2) ## masked(1) ## masked(0)
-      io.done   := True
-      state     := State.IDLE
+      io.done := True
+      state   := State.IDLE
     }
   }
 }

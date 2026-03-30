@@ -18,25 +18,29 @@ case class MacInterface(cfg: PlluConfig) extends Bundle {
 }
 
 case class VecInterface(cfg: PlluConfig) extends Bundle {
-  val start    = out Bool()
-  val opcode   = out UInt(4 bits)
-  val laneMask = out Bits(8 bits)
-  val outAddr  = out UInt(16 bits)
-  val aAddr    = out UInt(16 bits)
-  val bAddr    = out UInt(16 bits)
-  val done     = in  Bool()
-  val busy     = in  Bool()
+  val start      = out Bool()
+  val opcode     = out UInt(4 bits)
+  val laneMask   = out Bits(8 bits)
+  val inputFp32  = out Bool()           // imm[12]: FP32 输入模式
+  val outputFp32 = out Bool()           // imm[13]: FP32 输出模式
+  val outAddr    = out UInt(16 bits)
+  val aAddr      = out UInt(16 bits)
+  val bAddr      = out UInt(16 bits)
+  val done       = in  Bool()
+  val busy       = in  Bool()
 }
 
 case class LutInterface(cfg: PlluConfig) extends Bundle {
-  val exec      = out Bool()
-  val load      = out Bool()
-  val inAddr    = out UInt(16 bits)
-  val outAddr   = out UInt(16 bits)
-  val count     = out UInt(8 bits)
-  val loadAddr  = out UInt(16 bits)
-  val loadCount = out UInt(8 bits)
-  val done      = in  Bool()
+  val exec       = out Bool()
+  val load       = out Bool()
+  val inAddr     = out UInt(16 bits)
+  val outAddr    = out UInt(16 bits)
+  val count      = out UInt(8 bits)
+  val inputFp32  = out Bool()           // imm[8]: FP32 输入模式
+  val outputFp32 = out Bool()           // imm[9]: FP32 输出模式
+  val loadAddr   = out UInt(16 bits)
+  val loadCount  = out UInt(8 bits)
+  val done       = in  Bool()
 }
 
 case class ReduceInterface(cfg: PlluConfig) extends Bundle {

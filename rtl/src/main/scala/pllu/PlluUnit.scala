@@ -94,6 +94,95 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
   val msgInterface  = MsgInterface(cfg)
 
   // ==========================================================================
+  // VEC FP32 状态机
+  // ==========================================================================
+  object VecFp32State extends SpinalEnum {
+    val IDLE, READ, COMPUTE, WRITE_LO, WRITE_HI = newElement()
+  }
+  val vfState = RegInit(VecFp32State.IDLE)
+
+  // FP32 数据锁存
+  val vecALo  = Reg(Bits(128 bits)) init(0)
+  val vecAHi  = Reg(Bits(128 bits)) init(0)
+  val vecBLo  = Reg(Bits(128 bits)) init(0)
+  val vecBHi  = Reg(Bits(128 bits)) init(0)
+  val vecResultLo = Reg(Bits(128 bits)) init(0)
+  val vecResultHi = Reg(Bits(128 bits)) init(0)
+
+  // FP32 地址和控制锁存
+  val vfOutAddr   = Reg(UInt(16 bits)) init(0)
+  val vfAAddr     = Reg(UInt(16 bits)) init(0)
+  val vfBAddr     = Reg(UInt(16 bits)) init(0)
+  val vfInputFp32  = Reg(Bool()) init(False)
+  val vfOutputFp32 = Reg(Bool()) init(False)
+
+  // 读取完成标志
+  val vfGotALo = Reg(Bool()) init(False)
+  val vfGotAHi = Reg(Bool()) init(False)
+  val vfGotBLo = Reg(Bool()) init(False)
+  val vfGotBHi = Reg(Bool()) init(False)
+
+  // VecAlu FP32 start 脉冲
+  val vfComputeStart = Reg(Bool()) init(False)
+
+  // FP32 向量操作标志 (当前 VEC 指令使用 FP32 模式)
+  val isFp32Vec = seq.io.vec.inputFp32 || seq.io.vec.outputFp32
+
+  // ==========================================================================
+  // VEC FP32 状态机逻辑
+  // ==========================================================================
+  vfComputeStart := False  // 默认
+
+  switch(vfState) {
+    is(VecFp32State.IDLE) {
+      when(seq.io.vec.start && isFp32Vec) {
+        vfOutAddr    := seq.io.vec.outAddr
+        vfAAddr      := seq.io.vec.aAddr
+        vfBAddr      := seq.io.vec.bAddr
+        vfInputFp32  := seq.io.vec.inputFp32
+        vfOutputFp32 := seq.io.vec.outputFp32
+        vfGotALo := False; vfGotAHi := False
+        vfGotBLo := False; vfGotBHi := False
+        when(seq.io.vec.inputFp32) {
+          vfState := VecFp32State.READ
+        } .otherwise {
+          // input_fp32=False, output_fp32=True: 不需要 FP32 读取
+          vfState := VecFp32State.COMPUTE
+          vfComputeStart := True
+        }
+      }
+    }
+    is(VecFp32State.READ) {
+      when(vfGotALo && vfGotAHi && vfGotBLo && vfGotBHi) {
+        vfState := VecFp32State.COMPUTE
+        vfComputeStart := True
+      }
+    }
+    is(VecFp32State.COMPUTE) {
+      when(vecAlu.io.done) {
+        vecResultLo := vecAlu.io.result
+        vecResultHi := vecAlu.io.result_hi
+        when(vfOutputFp32) {
+          vfState := VecFp32State.WRITE_LO
+        } .otherwise {
+          vfState := VecFp32State.IDLE
+        }
+      }
+    }
+    is(VecFp32State.WRITE_LO) {
+      // 等 slot 6 且 Sequencer 无 L1 操作
+      when(l1Sram.io.slotCounter === 6 && !seq.io.l1.writeWord && !seq.io.l1.writeVec && !seq.io.l1.readWord && !seq.io.l1.readVec) {
+        vfState := VecFp32State.WRITE_HI
+      }
+    }
+    is(VecFp32State.WRITE_HI) {
+      when(l1Sram.io.slotCounter === 6 && !seq.io.l1.writeWord && !seq.io.l1.writeVec && !seq.io.l1.readWord && !seq.io.l1.readVec) {
+        vfState := VecFp32State.IDLE
+      }
+    }
+  }
+
+  // ==========================================================================
   // FeedbackMux输出端寄存器 (打断组合环路)
   // VecAlu/ReduceUnit是纯组合逻辑, 直连FeedbackMux会形成组合环
   // ==========================================================================
@@ -148,6 +237,10 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
   val preloadRowCnt = Reg(UInt(3 bits)) init(0)
   val macInCompute = macArray.io.busy && !macArray.io.done  // MAC正在计算
 
+  // slotPrev/macGrantPrev 提前定义 (后面 MAC 权重锁存和 VEC FP32 都需要)
+  val slotPrev = RegNext(l1Sram.io.slotCounter) init(0)
+  val macGrantPrev = RegNext(l1Sram.io.macGrant) init(False)
+
   // 当slot 1数据就绪(slotPrev==1, macGrantPrev有效)且MAC在COMPUTE时, 预加载shadow组
   val preloadValid = macGrantPrev && macInCompute && (slotPrev === 1 || slotPrev === 2)
   macArray.io.weightWr    := preloadValid
@@ -182,9 +275,7 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
   // 所以当slotCounter==2时, 上一拍slot 1发出的地址对应的数据刚好可用
   // 当slotCounter==3时, 上一拍slot 2发出的地址对应的数据刚好可用
   // readSync: slot N发地址 + macGrant有效, slot N+1数据可用于macRdData
-  // 用RegNext(slotCounter)和RegNext(macGrant)追踪数据有效性
-  val slotPrev = RegNext(l1Sram.io.slotCounter) init(0)
-  val macGrantPrev = RegNext(l1Sram.io.macGrant) init(False)
+  // 用 slotPrev/macGrantPrev (已在前面定义) 追踪数据有效性
   when(macGrantPrev && slotPrev === 1) {
     weightLow := l1Sram.io.macRdData
   }
@@ -200,7 +291,7 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
 
   // MAC地址 → L1 macRd端口
   // 根据时隙选择地址: slot 0/4读激活, slot 1读权重低半, slot 2读权重高半
-  l1Sram.io.macRdReq  := seq.io.mac.start || macArray.io.busy
+  l1Sram.io.macRdReq  := seq.io.mac.start || macArray.io.busy || (vfState === VecFp32State.READ)
   val macAddrMux = UInt(cfg.l1AddrWidth bits)
   when(l1Sram.io.slotCounter === 1) {
     macAddrMux := seq.io.mac.weightAddr.resize(cfg.l1AddrWidth)
@@ -211,23 +302,68 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
   }
   l1Sram.io.macRdAddr := macAddrMux
 
+  // VEC FP32 模式覆写 macRdAddr (MAC空闲时借用 macRd slot 读取 FP32 数据)
+  when(vfState === VecFp32State.READ) {
+    when(l1Sram.io.slotCounter === 0) {
+      l1Sram.io.macRdAddr := vfAAddr.resize(cfg.l1AddrWidth)
+    } .elsewhen(l1Sram.io.slotCounter === 1) {
+      l1Sram.io.macRdAddr := (vfAAddr + 16).resize(cfg.l1AddrWidth)
+    } .elsewhen(l1Sram.io.slotCounter === 2) {
+      l1Sram.io.macRdAddr := vfBAddr.resize(cfg.l1AddrWidth)
+    } .elsewhen(l1Sram.io.slotCounter === 4) {
+      l1Sram.io.macRdAddr := (vfBAddr + 16).resize(cfg.l1AddrWidth)
+    }
+  }
+
+  // VEC FP32 数据锁存 (macRdData 在地址驱动后 1 拍可用)
+  when(vfState === VecFp32State.READ && macGrantPrev) {
+    when(slotPrev === 0 && !vfGotALo) { vecALo := l1Sram.io.macRdData; vfGotALo := True }
+    when(slotPrev === 1 && !vfGotAHi) { vecAHi := l1Sram.io.macRdData; vfGotAHi := True }
+    when(slotPrev === 2 && !vfGotBLo) { vecBLo := l1Sram.io.macRdData; vfGotBLo := True }
+    when(slotPrev === 4 && !vfGotBHi) { vecBHi := l1Sram.io.macRdData; vfGotBHi := True }
+  }
+
   // ==========================================================================
-  // Sequencer → VecAlu 连线
+  // Sequencer → VecAlu 连线 (支持 FP32)
   // ==========================================================================
-  vecAlu.io.start     := seq.io.vec.start
+  // FP32 模式: start 由状态机控制; FP16 模式: 直连 Sequencer
+  vecAlu.io.start     := Mux(isFp32Vec, vfComputeStart, seq.io.vec.start && !isFp32Vec)
   vecAlu.io.opcode    := seq.io.vec.opcode
   vecAlu.io.lane_mask := seq.io.vec.laneMask
+  vecAlu.io.input_fp32  := vfInputFp32
+  vecAlu.io.output_fp32 := vfOutputFp32
 
-  // VEC数据来源:
-  //   a_data: 反馈总线输出 (来自上一个计算单元, 如MAC→VEC)
-  //   b_data: L1 SRAM macRdData (通过MAC读端口读取的128-bit向量数据)
-  // 这样两个操作数可以来自不同数据源
-  vecAlu.io.a_data := fbVecIn
-  vecAlu.io.b_data := l1Sram.io.macRdData
+  // FP32 输入模式: a/b 数据从 L1 锁存; FP16 模式: 原有路径
+  when(vfInputFp32 && vfState === VecFp32State.COMPUTE) {
+    vecAlu.io.a_data    := vecALo
+    vecAlu.io.a_data_hi := vecAHi
+    vecAlu.io.b_data    := vecBLo
+    vecAlu.io.b_data_hi := vecBHi
+  } .otherwise {
+    // FP16 模式或 input_fp32=False 的 FP32 输出模式
+    vecAlu.io.a_data    := fbVecIn
+    vecAlu.io.a_data_hi := B(0, 128 bits)
+    vecAlu.io.b_data    := l1Sram.io.macRdData
+    vecAlu.io.b_data_hi := B(0, 128 bits)
+  }
 
   // VEC done/busy → Sequencer
-  seq.io.vec.done := vecAlu.io.done
-  seq.io.vec.busy := vecAlu.io.busy
+  // FP32 模式: done 信号在状态机回到 IDLE 时发出
+  // FP16 模式: 直接用 VecAlu 的 done
+  val vfPrevState = RegNext(vfState) init(VecFp32State.IDLE)
+  val vfJustCompleted = (vfPrevState =/= VecFp32State.IDLE) && (vfState === VecFp32State.IDLE)
+
+  seq.io.vec.done := Mux(isFp32Vec || vfJustCompleted, vfJustCompleted, vecAlu.io.done)
+  seq.io.vec.busy := vecAlu.io.busy || (vfState =/= VecFp32State.IDLE)
+
+  // ==========================================================================
+  // VEC FP32 L1 写回
+  // ==========================================================================
+  // 利用 seqWrVec 通道写入 VEC FP32 结果
+  // 在 WRITE_LO/WRITE_HI 状态、slot 6 时且 Sequencer 无 L1 操作时驱动
+  val vecFp32WrActive = (vfState === VecFp32State.WRITE_LO || vfState === VecFp32State.WRITE_HI) &&
+                        (l1Sram.io.slotCounter === 6) &&
+                        !seq.io.l1.writeWord && !seq.io.l1.writeVec && !seq.io.l1.readWord && !seq.io.l1.readVec
 
   // ==========================================================================
   // Sequencer → LutUnit 连线
@@ -244,20 +380,23 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
   lutUnit.io.load_data := seq.io.l1.rdata.asBits
 
   // LUT范围配置: SET_LUT指令执行时从L1 macRdData提取range_min/range_max/range_inv
-  // 数据格式: [15:0]=range_min, [31:16]=range_max, [47:32]=range_inv (FP16, 编译器预计算)
-  val lutRangeMin = Reg(Bits(16 bits)) init(B"16'hC800")  // 默认FP16(-8.0), 与LutUnit默认值一致
-  val lutRangeMax = Reg(Bits(16 bits)) init(B"16'h4800")  // 默认FP16(+8.0)
-  val lutRangeInv = Reg(Bits(16 bits)) init(B"16'h2C00")  // 默认FP16(1/16=0.0625)
+  // 数据格式: [31:0]=range_min, [63:32]=range_max, [95:64]=range_inv (FP32, 编译器预计算)
+  val lutRangeMin = Reg(Bits(32 bits)) init(B"32'hC1000000")  // 默认FP32(-8.0), 与LutUnit默认值一致
+  val lutRangeMax = Reg(Bits(32 bits)) init(B"32'h41000000")  // 默认FP32(+8.0)
+  val lutRangeInv = Reg(Bits(32 bits)) init(B"32'h3D800000")  // 默认FP32(1/16=0.0625)
 
   when(seq.io.config.setLut) {
-    lutRangeMin := l1Sram.io.macRdData(15 downto 0)
-    lutRangeMax := l1Sram.io.macRdData(31 downto 16)
-    lutRangeInv := l1Sram.io.macRdData(47 downto 32)
+    lutRangeMin := l1Sram.io.macRdData(31 downto 0)
+    lutRangeMax := l1Sram.io.macRdData(63 downto 32)
+    lutRangeInv := l1Sram.io.macRdData(95 downto 64)
   }
 
   lutUnit.io.range_min := lutRangeMin
   lutUnit.io.range_max := lutRangeMax
   lutUnit.io.range_inv := lutRangeInv
+
+  // LUT FP32 输出控制
+  lutUnit.io.output_fp32 := seq.io.lut.outputFp32
 
   // LUT done → Sequencer
   seq.io.lut.done := lutUnit.io.exec_done
@@ -327,10 +466,21 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
   // Sequencer端口 (slot 6)
   l1Sram.io.seqRdReq    := seq.io.l1.readWord || seq.io.l1.readVec
   l1Sram.io.seqWrReq    := seq.io.l1.writeWord
-  l1Sram.io.seqWrVec    := seq.io.l1.writeVec
+  l1Sram.io.seqWrVec    := seq.io.l1.writeVec || vecFp32WrActive
   l1Sram.io.seqAddr     := seq.io.l1.addr.resize(cfg.l1AddrWidth)
   l1Sram.io.seqWrData   := seq.io.l1.wdata.asBits
   l1Sram.io.seqWrVecData := seq.io.l1.vecWr128
+
+  // VEC FP32 写回覆写 seqAddr 和 seqWrVecData
+  when(vecFp32WrActive) {
+    when(vfState === VecFp32State.WRITE_LO) {
+      l1Sram.io.seqAddr      := vfOutAddr.resize(cfg.l1AddrWidth)
+      l1Sram.io.seqWrVecData := vecResultLo
+    } .otherwise {  // WRITE_HI
+      l1Sram.io.seqAddr      := (vfOutAddr + 16).resize(cfg.l1AddrWidth)
+      l1Sram.io.seqWrVecData := vecResultHi
+    }
+  }
 
   // Sequencer L1读数据返回
   seq.io.l1.rdata    := l1Sram.io.seqRdData.asSInt

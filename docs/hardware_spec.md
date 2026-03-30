@@ -112,7 +112,10 @@ opcode  助记符              语义
                               与A100/H100 Tensor Core行为一致, 避免FP16累积溢出
 001010  VEC_OP    dst,src1,src2,imm  VEC: out=L1[R[dst]×16], A=L1[R[src1]×16], B=L1[R[src2]×16]
                               imm[3:0]=操作码(见§3.3), imm[11:4]=lane掩码(8-bit, 向后兼容)
-001011  LUT_EXEC  dst,src1,imm  LUT查表: 输出L1[R[dst]×16], 输入L1[R[src1]×16], count=imm
+                              imm[12]=input_fp32(1=FP32输入从2个连续L1 slot读取8×FP32)
+                              imm[13]=output_fp32(1=FP32输出写2个连续L1 slot)
+001011  LUT_EXEC  dst,src1,imm  LUT查表: 输出L1[R[dst]×16], 输入L1[R[src1]×16]
+                              imm[7:0]=count, imm[8]=input_fp32, imm[9]=output_fp32
 001100  REDUCE_OP dst,src1,imm  归约: 结果→R[dst](+R[dst+1]含索引), 输入L1[R[src1]×16]
                               imm[2:0]=操作码(见§3.4), imm[6:3]=输入长度(1-8), imm[7]=fp32累积
 001101  PQ_PUSH   src1      优先队列推入: {value=L1[R[src1]×16], index=R[src1]}

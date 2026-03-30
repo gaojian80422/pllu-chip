@@ -627,3 +627,15 @@ model.pllu（微程序+RoPE表）和 layer_params.bin（参数表）只依赖模
 ## autoregressive 生成循环中 decode 阶段记录的是 current_token
 
 decode 阶段的 `current_token`（= 上一步 prefill/decode 预测的 next_token）才是"本步实际生成的 token"。而本步执行后得到的 `next_token` 属于下一个待生成 token。如果 `append(next_token)` 则输出序列整体偏移一个位置。逐位置 top-1 对比不会暴露此 bug，只有端到端序列对比才能发现。
+
+## RTL FP32 模式: 先排查再实现，区分数据通路模型差异
+
+仿真器的数据通路模型（所有操作直接读写 L1）和 RTL 的数据通路模型（feedback bus + L1 分工）是根本不同的。实现 FP32 模式前必须先理解这个差异：仿真器中 VEC 直接读写 L1；RTL 中 VEC a_data 来自 feedback bus，结果也走 feedback bus。FP32 的 256-bit 数据无法走 128-bit feedback bus，必须新增 L1 多周期读写路径。这个差异如果不理解清楚就动手，会导致方案返工。
+
+## SpinalHDL 中 stallWait 等状态枚举的语义要准确理解
+
+RTL 中名为 "stallWait" 的信号可能是类型枚举而不是计数器。修改前必须追踪其定义和使用方式（3-bit 枚举 vs 周期计数器完全不同的处理方式）。试图把 30 赋给 3-bit 信号会触发 WIDTH MISMATCH，但更重要的是语义错误——应该保持类型值不变，通过延迟 done 信号来控制 stall 持续时间。
+
+## SpinalHDL val 前向引用导致运行时 NPE
+
+SpinalHDL (Scala) 中 `val x = RegNext(...)` 如果在使用处之后才定义，编译不报错但运行时 NPE（Java null reference）。修复方法：把定义移到首次使用之前。遇到 SpinalHDL elaboration 阶段 NPE，优先检查前向引用。

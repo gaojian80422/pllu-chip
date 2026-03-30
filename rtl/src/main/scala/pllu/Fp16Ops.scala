@@ -697,4 +697,93 @@ object Fp16Ops {
     }
     result
   }
+
+  /** FP32 减法: a - b = a + (-b) */
+  def fp32_sub(a: Bits, b: Bits): Bits = {
+    val neg_b = (~b(31)) ## b(30 downto 0)
+    fp32_add(a, neg_b)
+  }
+
+  /** FP32 大于比较: a > b */
+  def fp32_gt(a: Bits, b: Bits): Bool = {
+    val a_s = fp32_sign(a)
+    val b_s = fp32_sign(b)
+    val a_mag = a(30 downto 0).asUInt
+    val b_mag = b(30 downto 0).asUInt
+    val a_zero = fp32_isZero(a)
+    val b_zero = fp32_isZero(b)
+    val result = Bool()
+    when (fp32_isNaN(a) || fp32_isNaN(b)) {
+      result := False
+    } .elsewhen (a_zero && b_zero) {
+      result := False
+    } .elsewhen (!a_s && b_s) {
+      // positive > negative (除非都是零，已处理)
+      result := !(a_zero && b_zero)
+    } .elsewhen (a_s && !b_s) {
+      result := False
+    } .elsewhen (!a_s) {
+      result := (a_mag > b_mag)
+    } .otherwise {
+      result := (a_mag < b_mag)
+    }
+    result
+  }
+
+  /** FP32 乘法 (纯组合逻辑) */
+  def fp32_mul(a: Bits, b: Bits): Bits = {
+    val result = Bits(32 bits)
+    val a_sign = fp32_sign(a); val b_sign = fp32_sign(b)
+    val a_exp = fp32_exp(a);   val b_exp = fp32_exp(b)
+    val a_man = fp32_man(a);   val b_man = fp32_man(b)
+    val res_sign = a_sign ^ b_sign
+
+    when (fp32_isNaN(a) || fp32_isNaN(b)) {
+      result := B"32'h7FC00000"  // quiet NaN
+    } .elsewhen ((fp32_isInf(a) && fp32_isZero(b)) || (fp32_isZero(a) && fp32_isInf(b))) {
+      result := B"32'h7FC00000"  // 0 * inf = NaN
+    } .elsewhen (fp32_isInf(a) || fp32_isInf(b)) {
+      result := res_sign ## B"8'hFF" ## B(0, 23 bits)  // inf
+    } .elsewhen (fp32_isZero(a) || fp32_isZero(b)) {
+      result := res_sign ## B(0, 31 bits)  // zero
+    } .otherwise {
+      val a_full = (U(1, 1 bits) @@ a_man)  // 24 bits
+      val b_full = (U(1, 1 bits) @@ b_man)  // 24 bits
+      val product = (a_full * b_full)        // 48 bits
+
+      val prod_msb = product(47)
+
+      // exp_sum = a_exp + b_exp - 127 + prod_msb
+      val exp_sum = (a_exp.resize(10).asSInt + b_exp.resize(10).asSInt -
+                     S(127, 10 bits) + prod_msb.asUInt.resize(10).asSInt)
+
+      // 归一化尾数
+      val raw_man = UInt(23 bits)
+      val round_bit = Bool()
+      when (prod_msb) {
+        raw_man   := product(46 downto 24)
+        round_bit := product(23)
+      } .otherwise {
+        raw_man   := product(45 downto 23)
+        round_bit := product(22)
+      }
+
+      // 舍入
+      val man_plus  = (raw_man.resize(24) + round_bit.asUInt.resize(24))
+      val man_carry = man_plus(23)
+      val final_exp = (exp_sum + man_carry.asUInt.resize(10).asSInt)
+      val final_man = UInt(23 bits)
+      when (man_carry) { final_man := 0 }
+      .otherwise       { final_man := man_plus(22 downto 0) }
+
+      when (final_exp >= 255) {
+        result := res_sign ## B"8'hFF" ## B(0, 23 bits)  // overflow → inf
+      } .elsewhen (final_exp <= 0) {
+        result := res_sign ## B(0, 31 bits)  // underflow → zero
+      } .otherwise {
+        result := res_sign ## final_exp(7 downto 0).asBits ## final_man.asBits
+      }
+    }
+    result
+  }
 }

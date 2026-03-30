@@ -162,6 +162,9 @@ case class SeqDecode(cfg: PlluConfig) extends Component {
   d.isOrR        := False
   d.isCmpR       := False
 
+  d.isCall       := False
+  d.isRet        := False
+
   d.isL2LoadV    := False
   d.isL2StoreV   := False
 
