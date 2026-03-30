@@ -34,8 +34,10 @@ MODULES = [
     ("test_l1_sram", "L1Sram"),
     ("test_l2_sram", "L2SramSim"),
     ("test_lut_unit", "LutUnit"),
+    ("test_lut_unit_fp32", "LutUnit"),
     ("test_mac_array", "MacArrayV2"),
     ("test_mesh_interconnect", "MeshInterconnect"),
+    ("test_mesh_interconnect_extended", "MeshInterconnect"),
     ("test_mmio_decoder", "MmioDecoder"),
     ("test_msg_fifo", "MsgFifo"),
     ("test_msg_interface", "MsgInterface"),
@@ -45,6 +47,7 @@ MODULES = [
     ("test_pllu_unit", "PlluUnit"),
     ("test_priority_queue", "PriorityQueue"),
     ("test_reduce_unit", "ReduceUnit"),
+    ("test_reduce_unit_extended", "ReduceUnit"),
     ("test_riscv_sram", "RiscvSramSim"),
     ("test_riscv_subsystem", "RiscvSubsystem"),
     ("test_seq_integration", "Sequencer"),
@@ -56,6 +59,7 @@ MODULES = [
     ("test_timer_ctrl", "TimerCtrl"),
     ("test_uart_ctrl", "UartCtrl"),
     ("test_vec_alu", "VecAlu"),
+    ("test_vec_alu_fp32", "VecAlu"),
     ("test_watchdog", "WatchdogSim"),
 ]
 

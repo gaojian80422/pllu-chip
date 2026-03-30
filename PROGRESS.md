@@ -2,11 +2,12 @@
 
 ## 当前状态
 
-**RTL VEC/LUT FP32 模式实现完成，SpinalHDL 构建通过**
+**仿真 + RTL 测试大规模扩展完成**
 
-- 2266 测试通过 (sim 1412 + compiler 854)
+- 2393 sim+compiler 测试通过 (sim 1499 + compiler 854)
+- RTL cocotb 新增 49 测试: VecAlu FP32(25) + LutUnit FP32(9) + ReduceUnit(16) + Mesh(8) — 全部通过
+- 修复 3 个预存缺陷: LutUnit 端口宽度 + ReduceUnit X/Z 处理 + PREFIX_SUM 容差
 - Qwen2.5-0.5B-Instruct "1+1=" → CPU vs PLLU 完全一致
-- RTL VEC ALU + LUT FP32 数据通路已实现
 
 ## 已完成
 
@@ -22,8 +23,18 @@
   - hardware_spec.md 同步更新
   - SpinalHDL 48模块 + 全芯片 Verilog 生成成功
 
+## 已完成 (本轮测试扩展)
+
+- **FP32 仿真测试**: test_vec_fp32.py(56), test_lut_fp32.py(31) — 全通过
+- **FP32 RTL cocotb**: test_vec_alu_fp32.py(25), test_lut_unit_fp32.py(9) — 全通过
+- **扩展 RTL cocotb**: test_reduce_unit_extended.py(16), test_mesh_interconnect_extended.py(8) — 全通过
+- **缺陷修复**:
+  - LutUnit cocotb: range 端口 FP16(16b) → FP32(32b) 适配
+  - ReduceUnit cocotb: X/Z 位安全转换 (safe_to_unsigned)
+  - ReduceUnit cocotb: PREFIX_SUM/SUM 树形归约 vs 线性归约容差修正
+- run_cocotb_all.py 注册 4 个新模块
+
 ## 下一步
 
-- cocotb RTL 测试: VecAlu FP32 / LutUnit FP32
 - 编译器 SET_LUT 数据格式升级 (FP16 → FP32 范围参数打包)
 - 性能优化（当前每 token ~780s 仿真时间）

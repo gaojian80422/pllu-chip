@@ -5,14 +5,16 @@ RTL 端口 (来自 LutUnit.v, SpinalHDL 生成, 1拍延迟流水):
     io_load_en      [0]       表加载使能
     io_load_addr    [7:0]     加载地址 (0~255)
     io_load_data    [15:0]    FP16 表数据
-    io_range_min    [15:0]    FP16 范围最小值
-    io_range_max    [15:0]    FP16 范围最大值
-    io_range_inv    [15:0]    FP16 1/(max-min)
+    io_range_min    [31:0]    FP32 范围最小值
+    io_range_max    [31:0]    FP32 范围最大值
+    io_range_inv    [31:0]    FP32 1/(max-min)
     io_exec_en      [0]       执行使能
     io_exec_in      [15:0]    FP16 输入值
+    io_output_fp32  [0]       FP32 输出模式
   输出:
     io_exec_done    [0]       完成标志 (exec_en 后 1 拍)
     io_exec_out     [15:0]    FP16 输出值
+    io_exec_out_fp32 [31:0]   FP32 输出值
 
 测试内容:
   1. 加载 SiLU 表 (256 条目) 并查表验证 vs sim.lut.LutUnit
@@ -51,10 +53,15 @@ def np_fp16_to_bits(x) -> int:
     return int(np.float16(x).view(np.uint16))
 
 
-def compute_range_inv_fp16(r_min: float, r_max: float) -> int:
-    """计算 range_inv = FP16(1.0 / (r_max - r_min)) 并返回 16-bit int"""
-    inv = np.float16(1.0 / (float(r_max) - float(r_min)))
-    return int(inv.view(np.uint16))
+def fp32_to_bits(f) -> int:
+    """FP32 float → 32-bit int"""
+    return struct.unpack('I', struct.pack('f', float(f)))[0]
+
+
+def compute_range_inv_fp32(r_min: float, r_max: float) -> int:
+    """计算 range_inv = FP32(1.0 / (r_max - r_min)) 并返回 32-bit int"""
+    inv = np.float32(1.0 / (float(r_max) - float(r_min)))
+    return fp32_to_bits(float(inv))
 
 
 async def reset_dut(dut):
@@ -67,6 +74,7 @@ async def reset_dut(dut):
     dut.io_range_inv.value  = 0
     dut.io_exec_en.value    = 0
     dut.io_exec_in.value    = 0
+    dut.io_output_fp32.value = 0
 
     dut.reset.value = 1
     await RisingEdge(dut.clk)
@@ -81,9 +89,9 @@ async def load_table(dut, table_fp16: np.ndarray, r_min: float, r_max: float):
     第一个条目 (addr=0) 加载时同时锁存范围配置。
     """
     assert len(table_fp16) == 256
-    r_inv_bits = compute_range_inv_fp16(r_min, r_max)
-    r_min_bits = np_fp16_to_bits(r_min)
-    r_max_bits = np_fp16_to_bits(r_max)
+    r_inv_bits = compute_range_inv_fp32(r_min, r_max)
+    r_min_bits = fp32_to_bits(float(r_min))
+    r_max_bits = fp32_to_bits(float(r_max))
 
     dut.io_range_min.value = r_min_bits
     dut.io_range_max.value = r_max_bits

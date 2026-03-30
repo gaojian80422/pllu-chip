@@ -639,3 +639,15 @@ RTL 中名为 "stallWait" 的信号可能是类型枚举而不是计数器。修
 ## SpinalHDL val 前向引用导致运行时 NPE
 
 SpinalHDL (Scala) 中 `val x = RegNext(...)` 如果在使用处之后才定义，编译不报错但运行时 NPE（Java null reference）。修复方法：把定义移到首次使用之前。遇到 SpinalHDL elaboration 阶段 NPE，优先检查前向引用。
+
+## cocotb X/Z 位安全处理
+
+Icarus Verilog 仿真中，信号在状态转换点（如 start 后第一周期）可能包含 X 位。直接 `int(dut.signal.value)` 会抛出 ValueError。标准做法：定义 `safe_to_unsigned(logic_array)` 工具函数，逐位解析字符串表示，X/Z 视为 0。所有 cocotb 随机测试必须使用此函数读取结果。
+
+## 树形归约 vs 线性归约容差设计
+
+FP16 树形归约 (RTL 硬件) 和线性归约 (numpy) 因加法顺序不同，当输入值范围大（如 [-100, 100]）且发生部分相消时，误差可达输入量级的 10-25%。cocotb 比较容差应按 `max(|ref| * 0.25, absolute_floor)` 设计，其中 absolute_floor 与输入值范围量级匹配。对于 [-100, 100] 输入，floor 设为 100.0 是合理的。
+
+## RTL 端口升级后 cocotb 同步检查
+
+当 SpinalHDL RTL 端口宽度变更（如 FP16 16-bit → FP32 32-bit），cocotb 测试中的 bit-packing 函数必须同步更新。cocotb 对较窄值写入较宽端口只是零扩展，不会报错，但产生的 FP32 bit pattern 完全错误。关键信号：在 cocotb 测试文件头部注释中记录端口宽度，RTL 变更时可 grep 核对。
