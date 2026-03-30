@@ -8,20 +8,18 @@
 - Layer 0 cos_sim = 0.999997
 - "床前明" → "月光" ✓ (pos=0~3 全部匹配 CPU top-1)
 
-## 已修复的问题 (本会话)
+## 已完成
 
-### Q RoPE SwapBuffer 缺失 (P0)
-Q 路径只有 1 个 SwapBuffer（K 有成对的 2 个），导致 buffer 状态偏移。
-影响：(1) Q@K^T 读旧数据 → Layer 7 NaN；(2) 残差/FFN 地址错 → cos_sim=0.37。
-修复：Q RoPE 后加第二个 SwapBuffer 恢复 buffer 状态。
+### 本会话
+- Q RoPE SwapBuffer 缺失修复 → NaN 消除 + cos_sim 恢复
+- ATTENTION_FP32_ACCUM 开关 + FP16-only 实验（cos_sim=0.54，不可用）
 
-### 之前修复 (上一会话)
+### 上一会话
 - RoPE: cos/sin L1 注入 + _lower_rope VEC 旋转
-- score*V FP32 升级
+- score*V FP32 升级 + 寄存器冲突修复
 - Q*K^T: ÷sqrt(head_dim) + 零初始化 + FP32 累加 + VEC MUL+REDUCE SUM
 
 ## 下一步
 
-- 代码入库
 - 更多 prompt 测试验证泛化性
 - 性能优化（当前每 token ~780s 仿真时间）

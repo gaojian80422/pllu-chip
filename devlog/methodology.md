@@ -286,6 +286,30 @@ L1 双缓冲下，`DMA_REQ dst=addr` 实际写的是 DMA 侧 half；下一条 `V
 2. `raw_x @ W`
 3. `updated_x @ W`
 
+## SwapBuffer 必须成对：RoPE 插入的教训
+
+在已有数据流中插入需要 SwapBuffer 的新操作（如 RoPE）时，**必须确保 SwapBuffer 成对**，否则 active_buf 偏移会让后续所有操作从错误半区读数据。
+
+K 路径正确: InputLoad → Swap → RoPE → Swap → DmaStore（2 swap, net=0）
+Q 路径错误: InputLoad → Swap → RoPE → Q@K^T（1 swap, net=+1）→ 残差/FFN 全错
+
+本 bug 的隐蔽性：
+- **Layer 0-6 不报错**: prepare_pllu_l1 向双半区写入相同数据，前几层 DMA 半区残留偶然接近正确值
+- **Layer 7 才 NaN**: 半区数据完全发散，Q·K 溢出 → softmax(Inf-Inf) → NaN
+- **NaN 掩盖精度问题**: 修复 NaN 后发现 cos_sim=0.37（buffer 偏移导致残差读错），需要二次修复
+
+检查清单：凡在 lowering 中插入 SwapBuffer，必须数 **所有可能执行路径** 上的 swap 总数是否偶数。
+
+## FP32 累加是 attention 正确性必需
+
+实验: 关闭 `ATTENTION_FP32_ACCUM` 后 Layer 0 cos_sim 从 0.999997 降到 0.537。
+原因: FP16 11-bit 尾数在 8 次加法累加中逐步截断，64 元素点积的精度损失约 46%。
+结论: 对 head_dim=64 的 attention，FP32 中间累加不是可选精度优化，而是功能正确性要求。
+
+## L1 write_block trace 定位 NaN 来源
+
+当 VEC/MAC/REDUCE 的 callback instrument 都未捕获 NaN 时，最终手段是 monkey-patch `l1.write_block`，检查每次写入是否包含 NaN。注意 FP32 数据（32 字节写入）不能按 FP16 解读，否则会产生误报。按写入大小区分: 16 字节 = FP16 VEC slot，32 字节 = FP32 VEC slot。
+
 如果 1≈2 而明显不等于 3，说明问题在 **non-GEMM → full replica refresh**，不是在 GEMM。
 
 ## 验证 full-input refresh 要看 `InputLoad` 和 pre-bias GEMM，不要只看层尾输出
