@@ -651,3 +651,11 @@ FP16 树形归约 (RTL 硬件) 和线性归约 (numpy) 因加法顺序不同，�
 ## RTL 端口升级后 cocotb 同步检查
 
 当 SpinalHDL RTL 端口宽度变更（如 FP16 16-bit → FP32 32-bit），cocotb 测试中的 bit-packing 函数必须同步更新。cocotb 对较窄值写入较宽端口只是零扩展，不会报错，但产生的 FP32 bit pattern 完全错误。关键信号：在 cocotb 测试文件头部注释中记录端口宽度，RTL 变更时可 grep 核对。
+
+## ISA 立即数范围验证策略
+
+PLLU ISA 的 LOAD_IMM 使用 14-bit 符号扩展立即数，有效范围 [-8192, 8191]。cocotb 测试中需要大值时，有三种策略：(1) LOAD_IMM16（如果 RTL 支持）；(2) 多步构造：LOAD_IMM 小值 → SHL → ADD 拼接；(3) 循环累加。写测试前先确认 ISA 中指令在 RTL 中的实现状态，避免用未实现指令。
+
+## DMA 2D 测试前置条件
+
+DMA 2D 传输继承上一次 1D 传输的锁存地址（latchedDramAddr, latchedL1Addr），不从 io_srcOffset 重新计算。cocotb 测试 2D DMA 时必须：(1) 先完成一次 1D DMA_REQ 来初始化锁存地址；(2) 然后发 io_req2d。直接测 2D 会用到未定义的锁存值，导致地址错误。

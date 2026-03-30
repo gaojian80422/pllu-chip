@@ -45,3 +45,34 @@
 2. **Mesh 纯组合逻辑**: 2×2 网格 4 条内部链路 × 双向 = 8 条通道全部通过，包括背压传播 (rxReady=0 → txReady=0) 和 144-bit 全范围数据。
 
 3. **树形归约 vs 线性归约精度**: FP16 树形 SUM 与 numpy 线性 SUM 的差异在大值范围下非常显著。这不是 RTL bug，而是 FP16 的固有特性。实际推理中 softmax 等操作的 reduce 输入通常在较小范围，问题不大。
+
+## 轮2 发现 (DMA / PriorityQueue / Sequencer)
+
+### D4: Sequencer LOAD_IMM 14-bit 符号扩展 (P3 观察)
+
+**现象**: `LOAD_IMM R1, 0x3FFF` 结果 R1=-1 而非 16383。14-bit 立即数 0x3FFF 的最高位(bit13)=1，被硬件符号扩展为 0xFFFF(-1)。
+
+**影响**: 测试中不能用 LOAD_IMM 加载 >= 0x2000 的无符号值。需用 LOAD_IMM16 或多步构造。实际微程序编写时需注意此限制。
+
+### D5: Sequencer LOAD_IMM16 RTL 未实现 (P3 观察)
+
+**现象**: LOAD_IMM16 指令在 Python ISA 模块中定义 (opcode 0x17)，但 RTL Sequencer 不识别——执行后寄存器值不变。
+
+**影响**: 无法单条指令加载完整 16-bit 立即数。当前需用 LOAD_IMM + SHL + ADD 多步构造。不影响现有推理流程（编译器不依赖此指令）。
+
+### D6: DMA 2D 传输需先锁存 1D 基地址 (P3 观察)
+
+**现象**: DMA 2D 请求 (io_req2d) 继承上一次 1D 请求的 latchedDramAddr / latchedL1Addr，而非从 io_srcOffset/io_dstAddr 重新计算。直接提交 2D 请求而不先做 1D 会使用未初始化地址。
+
+**影响**: cocotb 测试 2D DMA 时必须先完成一次 1D 传输来设置锁存地址。这是设计约束而非 bug。
+
+## 轮2 测试覆盖
+
+| 模块 | 新增 cocotb | 测试内容 |
+|------|------------|---------|
+| DMA Controller | 8 | grant 延迟、4 方向、背靠背、队列满、混合方向 |
+| PriorityQueue | 9 | 交替 push+pop、全相同值、负数、k=1..8、30 轮随机 |
+| Sequencer | 13 | R0=0、全寄存器、溢出/下溢、分支、3 层循环、52 条程序 |
+| **总计** | **30** | |
+
+**两轮累计新增: 175 个测试 (87 仿真 + 88 RTL cocotb)**
