@@ -1270,17 +1270,17 @@ def generate(model_dir: str, prompt: str, max_tokens: int,
         print(f"  [{phase}] pos={pos}: LM Head 完成, {time.time()-t_lm:.1f}s, next={next_token}",
               file=sys.stderr, flush=True)
 
-        # 输出
+        # 输出: decode 阶段记录 current_token (= 上一步预测的 next_token)
         if phase == "decode":
-            generated_tokens.append(next_token)
+            generated_tokens.append(current_token)
             if tokenizer:
-                text = tokenizer.decode([next_token])
+                text = tokenizer.decode([current_token])
             else:
-                text = chr(next_token) if 32 <= next_token < 128 else f"[{next_token}]"
+                text = chr(current_token) if 32 <= current_token < 128 else f"[{current_token}]"
             print(text, end="", flush=True)
 
             # EOS 检测
-            if tokenizer and next_token == getattr(tokenizer, "eos_token_id", None):
+            if tokenizer and current_token == getattr(tokenizer, "eos_token_id", None):
                 break
 
         if verbose or (pos < len(prompt_tokens)):

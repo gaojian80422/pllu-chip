@@ -619,3 +619,11 @@ DMA 写入和计算读取访问 L1 的**不同物理半区**。任何从 DMA 加
 ## FP16 score 向量的 lane 清零
 
 当 VEC slot 只有部分 lane 被动态填充（如 Q*K^T 的 R2+1 个 score），未填充的 lane 必须显式清零。原因：下游操作（如 score*V）可能遍历全部 8 lane，未清零的 lane 保留旧数据会污染结果。
+
+## 同架构模型复用编译产物
+
+model.pllu（微程序+RoPE表）和 layer_params.bin（参数表）只依赖模型架构（hidden_dim/num_heads等），不依赖权重值。同架构不同权重的模型（如 base vs Instruct）可以只重新导出 weights.bin/embed.npy/lm_head.npy/final_norm.npy，跳过整个编译流程。验证方法：对比两个模型的 config 关键字段全部相同。
+
+## autoregressive 生成循环中 decode 阶段记录的是 current_token
+
+decode 阶段的 `current_token`（= 上一步 prefill/decode 预测的 next_token）才是"本步实际生成的 token"。而本步执行后得到的 `next_token` 属于下一个待生成 token。如果 `append(next_token)` 则输出序列整体偏移一个位置。逐位置 top-1 对比不会暴露此 bug，只有端到端序列对比才能发现。

@@ -13,7 +13,15 @@ import numpy as np
 import torch
 
 
-def cpu_reference_inference(model_name: str, prompt: str, max_tokens: int):
+def format_chat_prompt(tokenizer, prompt: str) -> str:
+    """用 chat template 格式化 prompt（Instruct 模型用）。"""
+    messages = [{"role": "user", "content": prompt}]
+    return tokenizer.apply_chat_template(
+        messages, tokenize=False, add_generation_prompt=True)
+
+
+def cpu_reference_inference(model_name: str, prompt: str, max_tokens: int,
+                            chat: bool = False):
     """用 HuggingFace transformers 做 CPU greedy decode"""
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
@@ -23,9 +31,14 @@ def cpu_reference_inference(model_name: str, prompt: str, max_tokens: int):
         model_name, torch_dtype=torch.float16)
     model.eval()
 
-    input_ids = tokenizer.encode(prompt, return_tensors="pt")
+    if chat:
+        formatted = format_chat_prompt(tokenizer, prompt)
+        print(f"[CPU] Chat 格式: {formatted!r}", flush=True)
+        input_ids = tokenizer.encode(formatted, return_tensors="pt")
+    else:
+        input_ids = tokenizer.encode(prompt, return_tensors="pt")
     prompt_tokens = input_ids[0].tolist()
-    print(f"[CPU] 提示: '{prompt}' -> tokens: {prompt_tokens}", flush=True)
+    print(f"[CPU] 提示: '{prompt}' -> {len(prompt_tokens)} tokens", flush=True)
 
     print(f"[CPU] 开始 greedy decode (max_new_tokens={max_tokens})...", flush=True)
     t0 = time.time()
@@ -51,17 +64,25 @@ def cpu_reference_inference(model_name: str, prompt: str, max_tokens: int):
 
 
 def pllu_inference(model_dir: str, prompt: str, max_tokens: int,
-                   tokenizer_name: str):
+                   tokenizer_name: str, chat: bool = False):
     """用 PLLU 仿真器推理"""
     # 导入推理模块
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
     from scripts.run_inference import generate
 
-    print(f"\n[PLLU] 开始仿真推理 (max_tokens={max_tokens})...", flush=True)
+    if chat:
+        from transformers import AutoTokenizer
+        tokenizer = AutoTokenizer.from_pretrained(tokenizer_name)
+        formatted = format_chat_prompt(tokenizer, prompt)
+        print(f"\n[PLLU] Chat 格式: {formatted!r}", flush=True)
+    else:
+        formatted = prompt
+
+    print(f"[PLLU] 开始仿真推理 (max_tokens={max_tokens})...", flush=True)
     t0 = time.time()
     generated_tokens = generate(
         model_dir=model_dir,
-        prompt=prompt,
+        prompt=formatted,
         max_tokens=max_tokens,
         tokenizer_name=tokenizer_name,
     )
@@ -84,6 +105,8 @@ def main():
     parser.add_argument("--model-dir", required=True, type=Path)
     parser.add_argument("--prompt", default="床前明")
     parser.add_argument("--max-tokens", type=int, default=2)
+    parser.add_argument("--chat", action="store_true",
+                        help="使用 chat template 格式化 prompt (Instruct 模型)")
     args = parser.parse_args()
 
     # 1. CPU 参考
@@ -91,14 +114,15 @@ def main():
     print("  CPU 参考推理 (HuggingFace transformers)")
     print("=" * 60)
     cpu_prompt_tokens, cpu_tokens, cpu_text = cpu_reference_inference(
-        args.model_name, args.prompt, args.max_tokens)
+        args.model_name, args.prompt, args.max_tokens, chat=args.chat)
 
     # 2. PLLU 仿真
     print("\n" + "=" * 60)
     print("  PLLU 仿真推理")
     print("=" * 60)
     pllu_tokens, pllu_text = pllu_inference(
-        str(args.model_dir), args.prompt, args.max_tokens, args.model_name)
+        str(args.model_dir), args.prompt, args.max_tokens, args.model_name,
+        chat=args.chat)
 
     # 3. 对比结果
     print("\n" + "=" * 60)
