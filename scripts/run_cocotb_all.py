@@ -20,6 +20,7 @@ from pathlib import Path
 # TOPLEVEL → MODULE 映射表（来源: docs/test_guide.md）
 MODULES = [
     ("test_async_fifo", "AsyncFifo"),
+    ("test_async_fifo_extended", "AsyncFifo"),
     ("test_axi4_arbiter", "AxiLite4SimpleArbiter"),
     ("test_axi4_to_axilite4", "Axi4ToAxiLite4"),
     ("test_axi_cdc_bridge", "AxiCdcBridge"),
@@ -29,15 +30,19 @@ MODULES = [
     ("test_dma_controller", "DmaControllerSim"),
     ("test_dma_controller_extended", "DmaControllerSim"),
     ("test_feedback_mux", "FeedbackMux"),
+    ("test_feedback_mux_extended", "FeedbackMux"),
     ("test_global_ctrl", "GlobalCtrlSim"),
+    ("test_global_ctrl_extended", "GlobalCtrlSim"),
     ("test_gpio_ctrl", "GpioCtrl"),
     ("test_interrupt_ctrl", "InterruptCtrl"),
+    ("test_interrupt_ctrl_extended", "InterruptCtrl"),
     ("test_l1_sram", "L1Sram"),
     ("test_l1_sram_extended", "L1Sram"),
     ("test_l2_sram", "L2SramSim"),
     ("test_lut_unit", "LutUnit"),
     ("test_lut_unit_fp32", "LutUnit"),
     ("test_mac_array", "MacArrayV2"),
+    ("test_mac_array_extended", "MacArrayV2"),
     ("test_mesh_interconnect", "MeshInterconnect"),
     ("test_mesh_interconnect_extended", "MeshInterconnect"),
     ("test_mmio_decoder", "MmioDecoder"),
@@ -47,6 +52,7 @@ MODULES = [
     ("test_pllu_cluster", "PlluCluster"),
     ("test_pllu_debug_bridge", "PlluDebugBridgeSim"),
     ("test_pllu_l2_bridge", "PlluL2Bridge"),
+    ("test_pllu_l2_bridge_extended", "PlluL2Bridge"),
     ("test_pllu_unit", "PlluUnit"),
     ("test_priority_queue", "PriorityQueue"),
     ("test_priority_queue_extended", "PriorityQueue"),
@@ -64,10 +70,12 @@ MODULES = [
     ("test_spi_flash_ctrl", "SpiFlashCtrl"),
     ("test_temp_alert", "TempAlert"),
     ("test_timer_ctrl", "TimerCtrl"),
+    ("test_timer_ctrl_extended", "TimerCtrl"),
     ("test_uart_ctrl", "UartCtrl"),
     ("test_vec_alu", "VecAlu"),
     ("test_vec_alu_fp32", "VecAlu"),
     ("test_watchdog", "WatchdogSim"),
+    ("test_watchdog_extended", "WatchdogSim"),
 ]
 
 COCOTB_DIR = Path(__file__).resolve().parent.parent / "test" / "cocotb_tests"
