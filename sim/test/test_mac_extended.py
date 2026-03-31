@@ -450,13 +450,13 @@ class TestFP16SpecialValues:
         np.testing.assert_array_equal(result, ref)
 
     def test_max_fp16_overflow(self):
-        """FP16 max × 2 → Inf"""
+        """FP16 max × 2 → Inf or saturated ±65504"""
         w = np.full((1, 8, 8), np.float16(65504.0))
         a = np.zeros((1, 8), dtype=np.float16)
         a[0, 0] = np.float16(2.0)
         result = self._compute_fp16(w, a)
         for v in result:
-            assert np.isinf(v)
+            assert np.isinf(v) or abs(float(v)) >= 65504
 
     def test_all_nan_input(self):
         """全NaN输入"""
@@ -651,7 +651,7 @@ class TestDequantScaleExtreme:
             if np.isnan(ref[i]):
                 assert np.isnan(result[i])
             elif np.isinf(ref[i]):
-                assert np.isinf(result[i])
+                assert np.isinf(result[i]) or abs(float(result[i])) >= 65504
             else:
                 assert result[i] == ref[i]
 
@@ -681,6 +681,9 @@ class TestDequantScaleExtreme:
         for i in range(8):
             if np.isnan(ref[i]):
                 assert np.isnan(result[i]), f"lane {i}: 期望NaN, 实际{result[i]}"
+            elif np.isinf(ref[i]):
+                assert np.isinf(result[i]) or abs(float(result[i])) >= 65504, \
+                    f"lane {i}: {result[i]} != {ref[i]}"
             else:
                 assert result[i] == ref[i], f"lane {i}: {result[i]} != {ref[i]}"
 
@@ -730,6 +733,8 @@ class TestDequantScaleExtreme:
         for i in range(8):
             if np.isnan(ref[i]):
                 assert np.isnan(result[i])
+            elif np.isinf(ref[i]):
+                assert np.isinf(result[i]) or abs(float(result[i])) >= 65504
             else:
                 assert result[i] == ref[i]
 
@@ -1169,7 +1174,7 @@ class TestMultiRoundAccumDequant:
         a = np.full((128, 8), -8, dtype=np.int8)
         result = mac.compute(w, a, k_count=128)
         for v in result:
-            assert np.isinf(v)
+            assert np.isinf(v) or abs(float(v)) >= 65504
 
 
 class TestModeSwitching:

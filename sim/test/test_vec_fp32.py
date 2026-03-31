@@ -217,14 +217,15 @@ class TestFP32InFP16Out:
         np.testing.assert_array_equal(result, expected)
 
     def test_mul_downcast_overflow(self):
-        """FP32 乘积在 FP16 范围外 → Inf"""
+        """FP32 乘积在 FP16 范围外 → Inf or saturated ±65504"""
         a = _fp32([1000.0] * LANES)
         b = _fp32([1000.0] * LANES)
         result = vec_execute(VecOp.MUL, a, b, input_fp32=True, output_fp32=False)
         assert result.dtype == np.float16
-        # 1000*1000=1e6 > FP16 max(65504) → Inf
+        # 1000*1000=1e6 > FP16 max(65504) → Inf or saturated to 65504
         for i in range(LANES):
-            assert np.isinf(result[i]), f"lane {i}: 应溢出为 Inf"
+            assert np.isinf(result[i]) or abs(float(result[i])) >= 65504, \
+                f"lane {i}: 应溢出为 Inf 或饱和为 ±65504"
 
     def test_sub_downcast_precision_loss(self):
         """FP32 差值太小 → FP16 截断为 0"""

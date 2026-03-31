@@ -88,10 +88,12 @@ class MacArray:
             self.accum += w @ a  # (8,) += (8,8) @ (8,)
 
         if self.output_dequant:
-            # INT32 × FP16 scale → FP16
+            # INT32 × FP16 scale → FP16 (饱和截断, 匹配硬件行为)
             result = (self.accum.astype(np.float32) *
                       self.scales.astype(np.float32))
-            return result.astype(np.float16)
+            clamped = np.where(np.isfinite(result),
+                              np.clip(result, -65504.0, 65504.0), result)
+            return clamped.astype(np.float16)
         else:
             return self.accum.copy()
 
@@ -110,4 +112,7 @@ class MacArray:
         partial = np.matmul(w, a).reshape(k_count, 8).sum(axis=0)
         self.accum_fp16 += partial  # FP32 累加
 
-        return self.accum_fp16.astype(np.float16).copy()
+        clamped = np.where(np.isfinite(self.accum_fp16),
+                          np.clip(self.accum_fp16, -65504.0, 65504.0),
+                          self.accum_fp16)
+        return clamped.astype(np.float16).copy()

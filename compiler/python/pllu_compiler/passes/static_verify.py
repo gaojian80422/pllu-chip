@@ -290,9 +290,16 @@ def _check_v6_imm_range(ops: list, issues: list):
         if imm_pos >= len(args):
             continue  # 参数不足，跳过（其他检查负责报错）
         imm_val = args[imm_pos]
-        # DMA 指令的 imm 是无符号子字段拼接 (length[9:0]|base_sel[11:10]|direction[13:12])
-        # 合法范围 0..16383，不应按有符号范围检查
-        if op_name in ("pllu_low.dma_req", "pllu_low.dma_req_2d"):
+        # imm 为子字段拼接的指令 (非有符号整数)，按无符号 14-bit 检查:
+        # - DMA: length[9:0]|base_sel[11:10]|direction[13:12]
+        # - VEC_OP: opcode[3:0]|lane_mask[11:4]|input_fp32[12]|output_fp32[13]
+        # - LUT_EXEC: count[7:0]|input_fp32[8]|output_fp32[9]
+        # - REDUCE_OP: op[2:0]|length[6:3]|fp32_accum[7]
+        _UNSIGNED_IMM_OPS = (
+            "pllu_low.dma_req", "pllu_low.dma_req_2d",
+            "pllu_low.vec_op", "pllu_low.lut_exec", "pllu_low.reduce_op",
+        )
+        if op_name in _UNSIGNED_IMM_OPS:
             if not (0 <= imm_val <= 0x3FFF):
                 issues.append(VerifyIssue(
                     level="error",

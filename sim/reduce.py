@@ -57,8 +57,12 @@ def reduce_execute(op: int, data: np.ndarray, fp32_accum: bool = False) -> tuple
 
     elif op == ReduceOp.PREFIX_SUM:
         if fp32_accum:
-            return (np.cumsum(d.astype(np.float32)).astype(np.float16),)
-        return (np.cumsum(d).astype(np.float16),)
+            result = np.cumsum(d.astype(np.float32))
+            clamped = np.where(np.isfinite(result), np.clip(result, -65504.0, 65504.0), result)
+            return (clamped.astype(np.float16),)
+        result = np.cumsum(d).astype(np.float32)
+        clamped = np.where(np.isfinite(result), np.clip(result, -65504.0, 65504.0), result)
+        return (clamped.astype(np.float16),)
 
     elif op == ReduceOp.CUSTOM:
         if fp32_accum:

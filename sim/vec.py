@@ -10,6 +10,20 @@ import warnings
 import numpy as np
 from enum import IntEnum
 
+# FP16 饱和截断: 真实硬件的 FP32→FP16 转换使用饱和算术,
+# 超出 ±65504 的值截断到 ±65504 而非产生 inf。
+_FP16_MAX = np.float32(65504.0)
+
+
+def _saturate_fp16(arr: np.ndarray) -> np.ndarray:
+    """FP32→FP16 饱和转换: 有限值超范围截断到 ±65504, inf/nan 保留。
+
+    硬件 FP32→FP16 转换对有限溢出使用饱和算术, 防止 inf 雪崩;
+    inf/nan 输入保持原样传播 (IEEE 754 语义)。
+    """
+    clipped = np.where(np.isfinite(arr), np.clip(arr, -_FP16_MAX, _FP16_MAX), arr)
+    return clipped.astype(np.float16)
+
 
 class VecOp(IntEnum):
     ADD = 0
@@ -102,7 +116,7 @@ def vec_execute(op: int, a: np.ndarray, b: np.ndarray, lane_mask: int = 0xFF,
             if not (lane_mask & (1 << i)):
                 out[i] = 0.0
         if not output_fp32:
-            return out.astype(np.float16)
+            return _saturate_fp16(out)
         return out
     elif op == VecOp.CLAMP:
         low, high = dtype(b[0]), dtype(b[1])
@@ -128,7 +142,7 @@ def vec_execute(op: int, a: np.ndarray, b: np.ndarray, lane_mask: int = 0xFF,
         raise ValueError(f"未知VEC操作码: {op}")
 
     if not output_fp32:
-        out = out.astype(np.float16)
+        out = _saturate_fp16(out)
     else:
         out = out.astype(np.float32)
     # 应用lane_mask

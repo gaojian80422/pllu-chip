@@ -64,7 +64,8 @@ class LutUnit:
         result = t[idx] * (1.0 - frac) + t[idx + 1] * frac
         if output_fp32:
             return result
-        return result.astype(np.float16)
+        clamped = np.where(np.isfinite(result), np.clip(result, -65504.0, 65504.0), result)
+        return clamped.astype(np.float16)
 
 
 # === 预置表生成函数 ===
