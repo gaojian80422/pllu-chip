@@ -193,13 +193,13 @@ class Pllu:
         如果 L1 头部无效 (range_min == range_max, 通常因 MAC 写回覆盖了 L1
         中的 LUT 数据 — R9 寄存器复用冲突), 则从预加载表列表中按循环顺序取用。
         """
-        header = self.l1.read_block(addr, 4)
-        range_min = float(np.frombuffer(header[0:2], dtype=np.float16)[0])
-        range_max = float(np.frombuffer(header[2:4], dtype=np.float16)[0])
+        header = self.l1.read_block(addr, 8)
+        range_min = float(np.frombuffer(header[0:4], dtype=np.float32)[0])
+        range_max = float(np.frombuffer(header[4:8], dtype=np.float32)[0])
 
         if range_min != range_max:
             # L1 数据有效, 正常路径
-            table_data = self.l1.read_block(addr + 4, count * 2)
+            table_data = self.l1.read_block(addr + 8, count * 2)
             table = np.frombuffer(table_data, dtype=np.float16)[:count]
             self.lut.load_table(table, range_min, range_max)
         elif self._preloaded_luts:
@@ -210,7 +210,7 @@ class Pllu:
             self.lut.load_table(table, pre_min, pre_max)
         else:
             # 既无有效 L1 数据也无预加载表, 回退到安全默认值避免崩溃
-            table_data = self.l1.read_block(addr + 4, count * 2)
+            table_data = self.l1.read_block(addr + 8, count * 2)
             table = np.frombuffer(table_data, dtype=np.float16)[:count]
             self.lut.load_table(table, -1.0, 1.0)
 

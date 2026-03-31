@@ -275,7 +275,7 @@ class TransformerLayerExecutor:
         hidden_dim = self.num_pllus * self.elems
         # Phase 5A: gate/up MAC + SiLU + MUL
         table, lut_xmin, lut_xmax = make_silu_table(256)
-        lut_header = np.array([lut_xmin, lut_xmax], dtype=np.float16).tobytes()
+        lut_header = np.array([lut_xmin, lut_xmax], dtype=np.float32).tobytes()
         lut_data = lut_header + table.tobytes()
         zero_vec = np.zeros(self.elems, dtype=np.float16)
 

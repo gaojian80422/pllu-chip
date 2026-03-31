@@ -1,7 +1,7 @@
 """PLLU-T1 LUT单元仿真: 256条目查找表 + 线性插值 + 范围配置
 
 hardware_spec.md §4.1b LUT Unit (R9变更):
-- SET_LUT数据格式: range_min(2B FP16) + range_max(2B FP16) + N个FP16条目
+- SET_LUT数据格式: range_min(4B FP32) + range_max(4B FP32) + N个FP16条目
 - 查表: normalized = clamp((input - range_min) * inv_range, 0, 1)
         index = normalized * (N-1)
         output = lerp(table[floor(index)], table[ceil(index)], frac(index))
@@ -17,9 +17,9 @@ class LutUnit:
 
     def __init__(self):
         self.table = np.zeros(self.TABLE_SIZE, dtype=np.float16)
-        self.range_min = np.float16(-8.0)
-        self.range_max = np.float16(8.0)
-        self.inv_range = np.float32(1.0 / 16.0)  # 预计算 (float32避免range大时精度不足)
+        self.range_min = np.float32(-8.0)
+        self.range_max = np.float32(8.0)
+        self.inv_range = np.float32(1.0 / 16.0)  # 预计算
 
     def load_table(self, values: np.ndarray, input_min: float = -8.0,
                    input_max: float = 8.0):
@@ -29,8 +29,8 @@ class LutUnit:
         """
         n = min(len(values), self.TABLE_SIZE)
         self.table[:n] = np.asarray(values[:n], dtype=np.float16)
-        self.range_min = np.float16(input_min)
-        self.range_max = np.float16(input_max)
+        self.range_min = np.float32(input_min)
+        self.range_max = np.float32(input_max)
         # 预计算inv_range (硬件在SET_LUT时做)
         self.inv_range = np.float32(1.0 / (float(input_max) - float(input_min)))
 

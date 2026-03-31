@@ -127,7 +127,7 @@ opcode  助记符              语义
                               [1:0]=MAC_in源, [3:2]=VEC_in源, [5:4]=LUT_in源, [7:6]=Reduce_in源
                               每2bit: 00=MAC_out, 01=VEC_out, 10=LUT_out, 11=Reduce_out
 010001  SET_LUT    src1,imm LUT表加载: 从L1[R[src1]×16]加载数据
-                            数据格式: range_min(2B FP16) + range_max(2B FP16) + imm个FP16条目
+                            数据格式: range_min(4B FP32) + range_max(4B FP32) + imm个FP16条目
                             查表时: idx = clamp((input - range_min) * inv_range, 0, 1) × (imm-1)
                             输出 = lerp(table[floor(idx)], table[ceil(idx)], frac(idx))
                             inv_range = 1/(range_max - range_min), 由软件预计算后随表数据一起加载

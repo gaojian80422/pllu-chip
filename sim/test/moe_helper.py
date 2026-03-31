@@ -157,7 +157,7 @@ class _ExpertL1Layout:
         self.w_up = ptr;    ptr += wu_slots
         self.w_down = ptr;  ptr += wd_slots
         self.gate_out = ptr; ptr += f_slots
-        self.lut_data = ptr; ptr += 33  # 4B header + 512B = 516B = 33 slots
+        self.lut_data = ptr; ptr += 33  # 8B header + 512B = 520B = 33 slots
         self.silu_out = ptr; ptr += f_slots
         self.inter = ptr;   ptr += f_slots
         self.output = ptr;  ptr += h_slots
@@ -256,7 +256,7 @@ class MoESimRunner:
         el = _ExpertL1Layout(H, F)
 
         silu_header = np.array([self._silu_xmin, self._silu_xmax],
-                               dtype=np.float16).tobytes()
+                               dtype=np.float32).tobytes()
         silu_data = silu_header + self._silu_table.tobytes()
 
         def pack_weight(w_mat: np.ndarray) -> np.ndarray:

@@ -119,7 +119,7 @@ class TestComputePipeline:
         # L1 布局: weights@0x000, inputs@0x100, lut_data@0x400, lut_output@0x500
         pllu.l1.write_block(0x000, weights.tobytes())
         pllu.l1.write_block(0x100, inputs.tobytes())
-        header = np.array([x_min, x_max], dtype=np.float16).tobytes()
+        header = np.array([x_min, x_max], dtype=np.float32).tobytes()
         pllu.l1.write_block(0x400, header + table.tobytes())
 
         prog = [

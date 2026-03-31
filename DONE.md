@@ -54,3 +54,13 @@
 - 轮15: test_regalloc(15), test_isa_encoder(15), test_operator_fusion(15), test_inst_scheduling(15), test_lowering(15+)
 - 轮16: test_peephole(15), test_static_verify(15), test_l2_layout(15), test_weight_packer(15), test_lowering_pipeline(15)
 - 轮17: test_tile_analysis(15), test_dma_insertion(10), test_l1_layout(15), test_subroutine_extraction(10), test_l1_allocation(10)
+
+## SET_LUT 数据格式升级 (FP16 → FP32 范围参数)
+
+- RTL 已有 FP32 端口，本次同步 sim/compiler/spec
+- sim/lut.py: range_min/range_max 存储改为 FP32
+- sim/pllu.py: _on_set_lut 读 8B FP32 头部 (原 4B FP16)
+- compiler/backend/lut_gen.py: generate_lut_table 返回 FP32 范围参数
+- docs/hardware_spec.md: SET_LUT 格式描述更新
+- 8 个测试文件 12 处 header 打包同步更新
+- 数据格式: 旧 516B (4+512) → 新 520B (8+512), L1 slot 数不变 (33)

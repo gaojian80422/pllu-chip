@@ -1,7 +1,7 @@
 """PLLU-T1 编译器后端 — LUT 激活函数表生成
 
 根据 hardware_spec.md §4.1b，SET_LUT 指令格式:
-  range_min(2B FP16) + range_max(2B FP16) + 256 个 FP16 条目
+  range_min(4B FP32) + range_max(4B FP32) + 256 个 FP16 条目
 
 本模块在编译期生成这些表，供 pllu_writer 嵌入 .pllu 文件。
 查表逻辑与 sim/lut.py 保持一致。
@@ -55,7 +55,7 @@ _FUNC_MAP = {
 def generate_lut_table(
     func_name: str,
     num_entries: int = 256,
-) -> Tuple[np.ndarray, np.float16, np.float16]:
+) -> Tuple[np.ndarray, np.float32, np.float32]:
     """生成 LUT 查找表
 
     Parameters
@@ -69,9 +69,9 @@ def generate_lut_table(
     -------
     table : ndarray[float16], shape=(num_entries,)
         FP16 函数值表
-    xmin : float16
+    xmin : float32
         输入范围下界
-    xmax : float16
+    xmax : float32
         输入范围上界
     """
     func_name = func_name.lower()
@@ -94,8 +94,8 @@ def generate_lut_table(
     # 以 float64 计算后转 float16，减小截断误差
     ys = fn(xs).astype(np.float16)
 
-    xmin = np.float16(xmin_f)
-    xmax = np.float16(xmax_f)
+    xmin = np.float32(xmin_f)
+    xmax = np.float32(xmax_f)
     return ys, xmin, xmax
 
 

@@ -32,6 +32,8 @@ def test_silu_table_shape():
 
     assert table.shape == (256,), f"期望 shape=(256,)，实际={table.shape}"
     assert table.dtype == np.float16, f"期望 dtype=float16，实际={table.dtype}"
+    assert xmin.dtype == np.float32, f"期望 xmin dtype=float32，实际={xmin.dtype}"
+    assert xmax.dtype == np.float32, f"期望 xmax dtype=float32，实际={xmax.dtype}"
     assert float(xmin) == -12.0, f"期望 xmin=-12，实际={xmin}"
     assert float(xmax) ==  12.0, f"期望 xmax=12，实际={xmax}"
 

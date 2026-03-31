@@ -49,7 +49,7 @@ L1_W_GATE_SLOT = 0     # W_gate: 8x8 FP16 = 128B = 8 slots (0~7)
 L1_W_UP_SLOT = 8       # W_up: 8x8 FP16 = 128B = 8 slots (8~15)
 L1_INPUT_SLOT = 16     # x: 8 FP16 = 16B = 1 slot
 L1_GATE_SLOT = 17      # gate MAC 结果复制目标: 1 slot
-L1_LUT_DATA_SLOT = 20  # LUT 数据: 2B+2B+512B = 516B = 33 slots (20~52)
+L1_LUT_DATA_SLOT = 20  # LUT 数据: 4B+4B+512B = 520B = 33 slots (20~52)
 L1_HIDDEN_SLOT = 54    # hidden (silu(gate)*up) 结果: 1 slot
 
 # --- Phase 2 使用 ---
@@ -86,8 +86,8 @@ class TestFFN:
 
         # SiLU LUT 数据
         table, x_min, x_max = make_silu_table(256)
-        lut_header = np.array([x_min, x_max], dtype=np.float16).tobytes()
-        lut_data = lut_header + table.tobytes()  # 4B + 512B = 516B
+        lut_header = np.array([x_min, x_max], dtype=np.float32).tobytes()
+        lut_data = lut_header + table.tobytes()  # 8B + 512B = 520B
 
         # 预加载到每个 PLLU 的 L1 DMA 半区
         for i in range(NUM_PLLUS):
@@ -351,7 +351,7 @@ class TestFFN:
 
         # SiLU LUT 数据
         table, x_min, x_max = make_silu_table(256)
-        lut_header = np.array([x_min, x_max], dtype=np.float16).tobytes()
+        lut_header = np.array([x_min, x_max], dtype=np.float32).tobytes()
         lut_data = lut_header + table.tobytes()
 
         zero_vec = np.zeros(ELEMS_PER_PLLU, dtype=np.float16)

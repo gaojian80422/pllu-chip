@@ -127,8 +127,8 @@ class TestActivation:
         pllu = Pllu(pllu_id=0)
         table, x_min, x_max = make_silu_table(256)
 
-        # L1 layout: range_min(2B) + range_max(2B) + 256 entries(512B) at 0x000
-        header = np.array([x_min, x_max], dtype=np.float16).tobytes()
+        # L1 layout: range_min(4B) + range_max(4B) + 256 entries(512B) at 0x000
+        header = np.array([x_min, x_max], dtype=np.float32).tobytes()
         pllu.l1.write_block(0x000, header + table.tobytes())
 
         # Test inputs at 0x300

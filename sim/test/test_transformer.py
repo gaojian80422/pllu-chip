@@ -54,7 +54,7 @@ S_WEIGHT = 10    # 权重起始 (8x8 FP16 = 128B = 8 slots, 10~17)
 S_INPUT = 18     # MAC 输入
 S_INPUT2 = 19    # MAC 输入副本
 S_GATE = 20      # gate 结果
-S_LUT_DATA = 22  # LUT 数据 (516B = 33 slots, 22~54)
+S_LUT_DATA = 22  # LUT 数据 (520B = 33 slots, 22~54)
 S_HIDDEN = 55    # hidden 结果
 
 # Phase 2 W_down MAC (更大 k)
@@ -503,7 +503,7 @@ class TestTransformer:
 
         # SiLU LUT
         table, lut_xmin, lut_xmax = make_silu_table(256)
-        lut_header = np.array([lut_xmin, lut_xmax], dtype=np.float16).tobytes()
+        lut_header = np.array([lut_xmin, lut_xmax], dtype=np.float32).tobytes()
         lut_data = lut_header + table.tobytes()
 
         zero_vec = np.zeros(ELEMS_PER_PLLU, dtype=np.float16)
@@ -951,7 +951,7 @@ def test_transformer_random_weights_10rounds():
 
         # SiLU LUT
         silu_table, lut_xmin, lut_xmax = make_silu_table(256)
-        lut_header = np.array([lut_xmin, lut_xmax], dtype=np.float16).tobytes()
+        lut_header = np.array([lut_xmin, lut_xmax], dtype=np.float32).tobytes()
         lut_data = lut_header + silu_table.tobytes()
 
         # NumPy参考: 每PLLU独立 gate/up MAC + SiLU + MUL
