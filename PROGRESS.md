@@ -2,16 +2,17 @@
 
 ## 当前状态
 
-**仿真 + RTL 测试大规模扩展完成 (6 轮)**
+**仿真 + RTL 测试大规模扩展完成 (7 轮)**
 
 - 2393 sim+compiler 测试通过 (sim 1499 + compiler 854)
-- RTL cocotb 新增 211 测试 (6 轮累计):
+- RTL cocotb 新增 240 测试 (7 轮累计):
   - 轮1: VecAlu FP32(25) + LutUnit FP32(9) + ReduceUnit(16) + Mesh(8)
   - 轮2: DMA Controller(8) + PriorityQueue(9) + Sequencer(13)
   - 轮3: L1 SRAM(8) + MsgFifo(8) + SeqRegFile(9) + SeqLoopStack(8)
   - 轮4: FeedbackMux(8) + MacArrayV2(10) + InterruptCtrl(9) + PlluL2Bridge(8)
   - 轮5: AsyncFifo(8) + GlobalCtrl(9) + Watchdog(8) + TimerCtrl(8)
   - 轮6: GpioCtrl(8) + SpiFlashCtrl(8) + TempAlert(8) + MmioDecoder(7)
+  - 轮7: DmaRequestArbiter(7) + Axi4ToAxiLite4(8) + RiscvSram(7) + PlluDebugBridge(7)
 - 修复 3 个预存缺陷: LutUnit 端口宽度 + ReduceUnit X/Z 处理 + PREFIX_SUM 容差
 - Qwen2.5-0.5B-Instruct "1+1=" → CPU vs PLLU 完全一致
 
@@ -43,7 +44,8 @@
 - **轮4 RTL cocotb**: test_feedback_mux_extended.py(8), test_mac_array_extended.py(10), test_interrupt_ctrl_extended.py(9), test_pllu_l2_bridge_extended.py(8)
 - **轮5 RTL cocotb**: test_async_fifo_extended.py(8), test_global_ctrl_extended.py(9), test_watchdog_extended.py(8), test_timer_ctrl_extended.py(8)
 - **轮6 RTL cocotb**: test_gpio_ctrl_extended.py(8), test_spi_flash_ctrl_extended.py(8), test_temp_alert_extended.py(8), test_mmio_decoder_extended.py(7)
-- run_cocotb_all.py 注册 23 个新模块
+- **轮7 RTL cocotb**: test_dma_arbiter_extended.py(7), test_axi4_to_axilite4_extended.py(8), test_riscv_sram_extended.py(7), test_pllu_debug_bridge_extended.py(7)
+- run_cocotb_all.py 注册 27 个新模块
 
 ## 下一步
 
