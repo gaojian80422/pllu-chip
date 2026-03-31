@@ -4,7 +4,7 @@
 
 **仿真 + RTL 测试大规模扩展完成 (8 轮)**
 
-- 2393 sim+compiler 测试通过 (sim 1499 + compiler 854)
+- 2563 sim+compiler 测试通过 (sim 1669 + compiler 854)
 - RTL cocotb 新增 362 测试 (11 轮累计):
   - 轮1: VecAlu FP32(25) + LutUnit FP32(9) + ReduceUnit(16) + Mesh(8)
   - 轮2: DMA Controller(8) + PriorityQueue(9) + Sequencer(13)
@@ -54,6 +54,18 @@
 - **轮10 RTL cocotb**: test_lut_unit_extended.py(8), test_seq_integration_extended.py(7), test_riscv_subsystem_extended.py(7), test_pllu_cluster_extended.py(8)
 - **轮11 RTL cocotb**: test_pllu_unit_extended.py(8), test_vec_alu_fp32_extended.py(8), test_lut_unit_fp32_extended.py(7), test_sim_top_extended.py(7)
 - run_cocotb_all.py 注册 45 个新模块（所有可测模块全覆盖）
+- **轮12 sim 扩展测试**: 5 个 ML 模块 extended 测试 (75 函数/87 items)
+  - test_gemm_extended.py(15): MAC 边界/精度 + Tile 全微码 GEMM
+  - test_attention_extended.py(15/19): softmax 数值/硬件 attention/online softmax/多PLLU
+  - test_ffn_extended.py(15/19): SiLU 激活/MAC 组件/集成 FFN 精度
+  - test_layernorm_extended.py(15): numpy 参考/VEC 4步管线/精度边界
+  - test_transformer_extended.py(15/19): 组件交互/全参考计算/属性验证
+- **轮13 sim 扩展测试**: 5 个模块 extended 测试 (75 函数/83 items)
+  - test_moe_extended.py(15/20): 参考模型/sim阶段/L2布局/E2E多配置
+  - test_pllu_extended.py(15/18): 计算管线/DMA内存/精度模式/错误处理
+  - test_call_ret_extended.py(15): 算术/分支/循环/边界/确定性
+  - test_loader_extended.py(15): 多层模型/权重完整性/RoPE/程序段/错误边界
+  - test_input_refresh_extended.py(15): 基本gather/数据模式/多维/L2地址/边界
 
 ## 下一步
 
