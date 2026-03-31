@@ -5,7 +5,7 @@
 **仿真 + RTL 测试大规模扩展完成 (8 轮)**
 
 - 2393 sim+compiler 测试通过 (sim 1499 + compiler 854)
-- RTL cocotb 新增 302 测试 (9 轮累计):
+- RTL cocotb 新增 332 测试 (10 轮累计):
   - 轮1: VecAlu FP32(25) + LutUnit FP32(9) + ReduceUnit(16) + Mesh(8)
   - 轮2: DMA Controller(8) + PriorityQueue(9) + Sequencer(13)
   - 轮3: L1 SRAM(8) + MsgFifo(8) + SeqRegFile(9) + SeqLoopStack(8)
@@ -15,6 +15,7 @@
   - 轮7: DmaRequestArbiter(7) + Axi4ToAxiLite4(8) + RiscvSram(7) + PlluDebugBridge(7)
   - 轮8: UartCtrl(8) + L2Sram(8) + BarrierTree(8) + AxiCdcBridge(7)
   - 轮9: VecAlu(8) + MsgInterface(8) + AxiInterconnect(8) + AxiLite4SimpleArbiter(7)
+  - 轮10: LutUnit(8) + SeqIntegration(7) + RiscvSubsystem(7) + PlluCluster(8)
 - 修复 3 个预存缺陷: LutUnit 端口宽度 + ReduceUnit X/Z 处理 + PREFIX_SUM 容差
 - Qwen2.5-0.5B-Instruct "1+1=" → CPU vs PLLU 完全一致
 
@@ -49,7 +50,8 @@
 - **轮7 RTL cocotb**: test_dma_arbiter_extended.py(7), test_axi4_to_axilite4_extended.py(8), test_riscv_sram_extended.py(7), test_pllu_debug_bridge_extended.py(7)
 - **轮8 RTL cocotb**: test_uart_ctrl_extended.py(8), test_l2_sram_extended.py(8), test_barrier_tree_extended.py(8), test_axi_cdc_bridge_extended.py(7)
 - **轮9 RTL cocotb**: test_vec_alu_extended.py(8), test_msg_interface_extended.py(8), test_axi_interconnect_extended.py(8), test_axi4_arbiter_extended.py(7)
-- run_cocotb_all.py 注册 36 个新模块
+- **轮10 RTL cocotb**: test_lut_unit_extended.py(8), test_seq_integration_extended.py(7), test_riscv_subsystem_extended.py(7), test_pllu_cluster_extended.py(8)
+- run_cocotb_all.py 注册 41 个新模块
 
 ## 下一步
 
