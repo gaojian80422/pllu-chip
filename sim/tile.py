@@ -207,23 +207,33 @@ class Tile:
 
     def run(self, max_cycles: int = 1_000_000) -> int:
         """顶层 tick 驱动循环, 返回执行周期数"""
+        # 本地化热路径变量, 减少属性查找开销
+        pllus = self.pllus
+        mesh_tick = self.mesh.tick
+        barrier = self.barrier
+        barrier_tick = barrier.tick
+        barrier_is_released = barrier.is_released
+        barrier_reset = barrier.reset
+        input_refresh_dims = self._input_refresh_vector_dims
+
         for cycle in range(max_cycles):
             all_halted = True
-            for pllu in self.pllus:
+            # 合并: step + step_debug 为一个循环
+            for pllu in pllus:
                 if pllu.sequencer.step():
                     all_halted = False
-                pllu.step_debug()  # 更新 debug 计数器
-            self.mesh.tick()
-            self.barrier.tick()
-            for pllu in self.pllus:
+                pllu.step_debug()
+            mesh_tick()
+            barrier_tick()
+            # 合并: check_wakeup + sync_error_status (须在 barrier.tick 之后)
+            for pllu in pllus:
                 pllu.check_wakeup()
-            for pllu in self.pllus:
                 pllu.sync_error_status()
             # barrier 自动 reset (含超时保护)
-            if self.barrier.is_released():
+            if barrier_is_released():
                 if self._barrier_release_cycle is None:
                     self._barrier_release_cycle = cycle
-                    imm = self.barrier.last_imm
+                    imm = barrier.last_imm
                     if imm == ATTN_Q_HEAD_REMAP_MARKER:
                         self._remap_attention_projection("q")
                     elif imm == ATTN_K_HEAD_REMAP_MARKER:
@@ -232,14 +242,15 @@ class Tile:
                         self._remap_attention_projection("v")
                     elif imm == ATTN_OUTPUT_CONCAT_MARKER:
                         self._concat_attention_outputs()
-                    elif imm in self._input_refresh_vector_dims:
+                    elif imm in input_refresh_dims:
                         self._refresh_input_broadcast(imm)
-                all_resumed = all(
-                    not p.sequencer.stalled or p.sequencer.stall_reason != "barrier"
-                    for p in self.pllus
-                )
+                all_resumed = True
+                for p in pllus:
+                    if p.sequencer.stalled and p.sequencer.stall_reason == "barrier":
+                        all_resumed = False
+                        break
                 if all_resumed:
-                    self.barrier.reset()
+                    barrier_reset()
                     self._barrier_release_cycle = None
                 elif (cycle - self._barrier_release_cycle) > 1000:
                     warnings.warn(
@@ -248,7 +259,7 @@ class Tile:
                         RuntimeWarning,
                         stacklevel=2,
                     )
-                    self.barrier.reset()
+                    barrier_reset()
                     self._barrier_release_cycle = None
             if all_halted:
                 return cycle + 1

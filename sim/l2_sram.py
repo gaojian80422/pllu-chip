@@ -52,8 +52,9 @@ class L2Sram:
     SIZE = 8 * 1024 * 1024  # 8MB
     ECC_BLOCK_SIZE = 16     # 16 bytes per ECC codeword
 
-    def __init__(self):
+    def __init__(self, ecc_enabled: bool = False):
         self.data = np.zeros(self.SIZE, dtype=np.uint8)
+        self.ecc_enabled = ecc_enabled
         # ECC存储: 每16字节一个9-bit ECC值, 共 SIZE/16 个条目
         num_ecc_entries = self.SIZE // self.ECC_BLOCK_SIZE
         self.ecc_store = np.zeros(num_ecc_entries, dtype=np.uint16)
@@ -112,19 +113,21 @@ class L2Sram:
             # diff_syndrome==0 and diff_parity!=0: ECC bit本身错误, 忽略
 
     def read_block(self, addr: int, size: int) -> np.ndarray:
-        """读取连续字节块, 自动ECC校验"""
+        """读取连续字节块, ecc_enabled 时自动 ECC 校验"""
         addr = addr % self.SIZE
         assert addr + size <= self.SIZE, f"L2 read_block OOB: {addr}+{size} > {self.SIZE}"
-        self._check_ecc(addr, size)
+        if self.ecc_enabled:
+            self._check_ecc(addr, size)
         return self.data[addr:addr + size].copy()
 
     def write_block(self, addr: int, data: bytes | np.ndarray) -> None:
-        """写入连续字节块, 自动计算ECC"""
+        """写入连续字节块, ecc_enabled 时自动计算 ECC"""
         addr = addr % self.SIZE
         d = np.frombuffer(data, dtype=np.uint8) if isinstance(data, bytes) else data
         assert addr + len(d) <= self.SIZE, f"L2 write_block OOB: {addr}+{len(d)} > {self.SIZE}"
         self.data[addr:addr + len(d)] = d
-        self._update_ecc(addr, len(d))
+        if self.ecc_enabled:
+            self._update_ecc(addr, len(d))
 
     def inject_bitflip(self, addr: int, bit_position: int) -> None:
         """注入单bit翻转(测试用), 绕过ECC更新

@@ -58,6 +58,10 @@ class Sequencer:
         self.halted = False
         self.callbacks = callbacks or {}
 
+        # 缓存高频回调引用, 避免每次 dict.get() 查找
+        self._cb_l1_read = self.callbacks.get("l1_read_word")
+        self._cb_l1_write = self.callbacks.get("l1_write_word")
+
         # 硬件循环: 3级嵌套, 每级记录(loop_start_pc, counter_reg_index)
         self._loop_stack: list[tuple[int, int]] = []
 
@@ -77,6 +81,9 @@ class Sequencer:
         self.stalled = False
         self.stall_reason = None  # "wait_msg" | "barrier" | "send_busy"
         self.error_illegal_inst = False
+
+        # 构建 opcode dispatch table
+        self._build_dispatch_table()
 
     def load_program(self, words: list[int], base: int = 0):
         """加载微程序到IRAM。
@@ -163,345 +170,419 @@ class Sequencer:
                 break
         return self.cycle_count
 
+    def _build_dispatch_table(self):
+        """构建 opcode → handler 分发表, 替代 if-elif 链"""
+        self._dispatch = {
+            # 数据移动
+            Opcode.NOP: self._exec_nop,
+            Opcode.LOAD_IMM: self._exec_load_imm,
+            Opcode.LOAD_L1: self._exec_load_l1,
+            Opcode.STORE_L1: self._exec_store_l1,
+            Opcode.LOAD_L1_R: self._exec_load_l1_r,
+            Opcode.STORE_L1_R: self._exec_store_l1_r,
+            Opcode.LOAD_IMM16: self._exec_load_imm16,
+            Opcode.LOAD_L1_V: self._exec_load_l1_v,
+            Opcode.MOVE: self._exec_move,
+            Opcode.L2_LOAD_V: self._exec_l2_load_v,
+            Opcode.L2_STORE_V: self._exec_l2_store_v,
+            # 计算触发
+            Opcode.MAC_START: self._exec_mac_start,
+            Opcode.MAC_CONFIG: self._exec_mac_config,
+            Opcode.VEC_OP: self._exec_vec_op,
+            Opcode.LUT_EXEC: self._exec_lut_exec,
+            Opcode.REDUCE_OP: self._exec_reduce_op,
+            Opcode.PQ_PUSH: self._exec_pq_push,
+            Opcode.PQ_POP: self._exec_pq_pop,
+            Opcode.PQ_RESET: self._exec_pq_reset,
+            # 配置
+            Opcode.SET_ROUTE: self._exec_set_route,
+            Opcode.SET_LUT: self._exec_set_lut,
+            Opcode.SET_PREC: self._exec_set_prec,
+            Opcode.CONFIG_MSG: self._exec_config_msg,
+            Opcode.MAC_SET_SCALE: self._exec_mac_set_scale,
+            # DMA
+            Opcode.DMA_REQ: self._exec_dma_req,
+            Opcode.DMA_REQ_2D: self._exec_dma_req_2d,
+            Opcode.SWAP_BUFFER: self._exec_swap_buffer,
+            Opcode.DMA_WAIT: self._exec_dma_wait,
+            # 同步
+            Opcode.WAIT_DONE: self._exec_wait_done,
+            Opcode.WAIT_MSG: self._exec_wait_msg,
+            Opcode.BARRIER: self._exec_barrier,
+            Opcode.SEND_MSG: self._exec_send_msg,
+            # 控制流
+            Opcode.LOOP_START: self._exec_loop_start,
+            Opcode.LOOP_END: self._exec_loop_end,
+            Opcode.BRANCH_IF: self._exec_branch_if,
+            Opcode.BRANCH: self._exec_branch,
+            Opcode.HALT: self._exec_halt,
+            # 子程序
+            Opcode.CALL: self._exec_call,
+            Opcode.RET: self._exec_ret,
+            Opcode.PUSH: self._exec_push,
+            Opcode.POP: self._exec_pop,
+            # Overlay
+            Opcode.OVERLAY_LOAD: self._exec_overlay_load,
+            # 寄存器算术
+            Opcode.ADD_R: self._exec_add_r,
+            Opcode.SUB_R: self._exec_sub_r,
+            Opcode.MUL_R: self._exec_mul_r,
+            Opcode.SHL_R: self._exec_shl_r,
+            Opcode.SHR_R: self._exec_shr_r,
+            Opcode.AND_R: self._exec_and_r,
+            Opcode.OR_R: self._exec_or_r,
+            Opcode.CMP_R: self._exec_cmp_r,
+        }
+
     def _execute(self, inst: Instruction):
-        op = inst.opcode
-        dst, src1, src2 = inst.dst, inst.src1, inst.src2
-        imm = inst.imm
-
-        # --- 数据移动 ---
-        if op == Opcode.NOP:
-            pass
-
-        elif op == Opcode.LOAD_IMM:
-            self._write_reg(dst, sign_extend_14(imm))
-
-        elif op == Opcode.LOAD_L1:
-            cb = self.callbacks.get("l1_read_word")
-            if cb:
-                addr = (self._read_reg(src1) + imm) * 2
-                self._write_reg(dst, cb(addr))
-
-        elif op == Opcode.STORE_L1:
-            cb = self.callbacks.get("l1_write_word")
-            if cb:
-                addr = (self._read_reg(src1) + imm) * 2
-                cb(addr, self._read_reg(src2))
-
-        elif op == Opcode.LOAD_L1_R:
-            cb = self.callbacks.get("l1_read_word")
-            if cb:
-                word_addr = self._read_reg(src1) + self._read_reg(src2)
-                self._write_reg(dst, cb(word_addr * 2))
-
-        elif op == Opcode.STORE_L1_R:
-            cb = self.callbacks.get("l1_write_word")
-            if cb:
-                word_addr = self._read_reg(src1) + self._read_reg(src2)
-                cb(word_addr * 2, self._read_reg(dst))
-
-        elif op == Opcode.LOAD_IMM16:
-            self._write_reg(dst, inst.imm16 & 0xFFFF)
-
-        elif op == Opcode.LOAD_L1_V:
-            cb = self.callbacks.get("load_l1_v")
-            if cb:
-                addr = self._read_reg(src1) * 16
-                self._write_reg(dst, cb(addr))
-
-        elif op == Opcode.MOVE:
-            self._write_reg(dst, self._read_reg(src1))
-
-        elif op == Opcode.L2_LOAD_V:
-            cb = self.callbacks.get("l2_load_v")
-            if cb:
-                l1_addr = self._read_reg(dst) * 16
-                l2_addr = (self._read_reg(src1) + sign_extend_14(imm)) * 16
-                cb(l1_addr, l2_addr)
-            self.stalled = True
-            self.stall_reason = "l2_load_v"
-
-        elif op == Opcode.L2_STORE_V:
-            cb = self.callbacks.get("l2_store_v")
-            if cb:
-                l1_addr = self._read_reg(src2) * 16
-                l2_addr = (self._read_reg(src1) + sign_extend_14(imm)) * 16
-                cb(l1_addr, l2_addr)
-            self.stalled = True
-            self.stall_reason = "l2_store_v"
-
-        # --- 计算触发 ---
-        elif op == Opcode.MAC_START:
-            cb = self.callbacks.get("mac_start")
-            if cb:
-                cb(self._read_reg(src1) * 16, self._read_reg(src2) * 16, imm)
-
-        elif op == Opcode.MAC_CONFIG:
-            cb = self.callbacks.get("mac_config")
-            if cb:
-                cb(imm)
-
-        elif op == Opcode.VEC_OP:
-            cb = self.callbacks.get("vec_op")
-            if cb:
-                opcode = imm & 0xF
-                lane_mask = (imm >> 4) & 0xFF
-                input_fp32 = bool((imm >> 12) & 0x1)
-                output_fp32 = bool((imm >> 13) & 0x1)
-                cb(self._read_reg(dst) * 16, self._read_reg(src1) * 16,
-                   self._read_reg(src2) * 16, opcode, lane_mask,
-                   input_fp32, output_fp32)
-
-        elif op == Opcode.LUT_EXEC:
-            cb = self.callbacks.get("lut_exec")
-            if cb:
-                count = imm & 0xFF
-                input_fp32 = bool((imm >> 8) & 0x1)
-                output_fp32 = bool((imm >> 9) & 0x1)
-                cb(self._read_reg(dst) * 16, self._read_reg(src1) * 16,
-                   count, input_fp32, output_fp32)
-
-        elif op == Opcode.REDUCE_OP:
-            cb = self.callbacks.get("reduce_op")
-            if cb:
-                reduce_op = imm & 0x7
-                length = (imm >> 3) & 0xF
-                fp32_accum = bool((imm >> 7) & 0x1)
-                result = cb(dst, self._read_reg(src1) * 16, reduce_op, length, fp32_accum)
-                if result is not None:
-                    if isinstance(result[0], np.ndarray):
-                        prefix_cb = self.callbacks.get("reduce_prefix_write")
-                        if prefix_cb:
-                            prefix_cb(self._read_reg(src1) * 16, result[0])
-                    else:
-                        self._write_reg(dst, result[0])
-                        if len(result) > 1 and dst + 1 < self.NUM_REGS:
-                            self._write_reg(dst + 1, result[1])
-
-        elif op == Opcode.PQ_PUSH:
-            cb = self.callbacks.get("pq_push")
-            if cb:
-                cb(self._read_reg(src1) * 16, self._read_reg(src1))
-
-        elif op == Opcode.PQ_POP:
-            cb = self.callbacks.get("pq_pop")
-            if cb:
-                value, index = cb()
-                self._write_reg(dst, value)
-                if dst + 1 < self.NUM_REGS:
-                    self._write_reg(dst + 1, index)
-
-        elif op == Opcode.PQ_RESET:
-            cb = self.callbacks.get("pq_reset")
-            if cb:
-                cb((imm & 0x7) + 1)  # 编码0-7映射k=1-8，与RTL kReg := io.k.resize(4)+1 对齐
-
-        # --- 配置 ---
-        elif op == Opcode.SET_ROUTE:
-            cb = self.callbacks.get("set_route")
-            if cb:
-                cb(self._read_reg(src1) & 0xFF)
-
-        elif op == Opcode.SET_LUT:
-            cb = self.callbacks.get("set_lut")
-            if cb:
-                cb(self._read_reg(src1) * 16, imm)
-
-        elif op == Opcode.SET_PREC:
-            cb = self.callbacks.get("set_prec")
-            if cb:
-                cb(imm & 0x3)
-
-        elif op == Opcode.CONFIG_MSG:
-            cb = self.callbacks.get("config_msg")
-            if cb:
-                cb(self._read_reg(src1), imm & 0x7)
-
-        elif op == Opcode.MAC_SET_SCALE:
-            cb = self.callbacks.get("mac_set_scale")
-            if cb:
-                cb(self._read_reg(src1) * 16)
-
-        # --- DMA ---
-        elif op == Opcode.DMA_REQ:
-            cb = self.callbacks.get("dma_req")
-            if cb:
-                base_sel = (imm >> 10) & 0x3
-                direction = (imm >> 12) & 0x3
-                length = (imm & 0x3FF) * 16
-                cb(self._read_reg(src1) * 16, self._read_reg(src2) * 16,
-                   length, base_sel, direction)
-
-        elif op == Opcode.DMA_REQ_2D:
-            cb = self.callbacks.get("dma_req_2d")
-            if cb:
-                cb(self._read_reg(dst), self._read_reg(src1),
-                   self._read_reg(src2), imm)
-
-        elif op == Opcode.SWAP_BUFFER:
-            cb = self.callbacks.get("swap_buffer")
-            if cb:
-                cb()
-
-        elif op == Opcode.DMA_WAIT:
-            cb = self.callbacks.get("dma_wait")
-            if cb:
-                cb()
-
-        # --- 同步 ---
-        elif op == Opcode.WAIT_DONE:
-            cb = self.callbacks.get("wait_done")
-            if cb:
-                cb(imm & 0xF)
-
-        elif op == Opcode.WAIT_MSG:
-            cb = self.callbacks.get("wait_msg")
-            if cb:
-                cb(imm & 0x7)
-            self.stalled = True
-            self.stall_reason = "wait_msg"
-
-        elif op == Opcode.BARRIER:
-            cb = self.callbacks.get("barrier")
-            if cb:
-                cb(imm)
-            self.stalled = True
-            self.stall_reason = "barrier"
-
-        elif op == Opcode.SEND_MSG:
-            cb = self.callbacks.get("send_msg")
-            if cb:
-                target = imm & 0x3F
-                msg_type = (imm >> 6) & 0x7
-                result = cb(self._read_reg(src1) * 16, self._read_reg(src2) * 16,
-                            target, msg_type)
-                if result is False:
-                    self.stalled = True
-                    self.stall_reason = "send_busy"
-                    self.pc -= 1  # 重试: PC回退到SEND_MSG指令
-
-        # --- 控制流 ---
-        elif op == Opcode.LOOP_START:
-            # 找最内层空闲循环计数器
-            used = {reg_idx for _, reg_idx in self._loop_stack}
-            lc_reg = None
-            for r in self.LOOP_REGS:
-                if r not in used:
-                    lc_reg = r
-                    break
-            if lc_reg is None:
-                raise RuntimeError("循环嵌套超过3级")
-            self._write_reg(lc_reg, imm)
-            self._loop_stack.append((self.pc, lc_reg))  # pc已指向下一条
-
-        elif op == Opcode.LOOP_END:
-            if not self._loop_stack:
-                raise RuntimeError("LOOP_END没有匹配的LOOP_START")
-            loop_pc, lc_reg = self._loop_stack[-1]
-            count = self._read_reg(lc_reg) - 1
-            if count > 0:
-                self._write_reg(lc_reg, count)
-                self.pc = loop_pc  # 跳回LOOP_START之后
-            else:
-                self._write_reg(lc_reg, 0)
-                self._loop_stack.pop()
-
-        elif op == Opcode.BRANCH_IF:
-            if self._read_reg(src1) != 0:
-                self.pc += sign_extend_14(imm) - 1  # -1因为pc已+1
-
-        elif op == Opcode.BRANCH:
-            self.pc += sign_extend_14(imm) - 1
-
-        elif op == Opcode.HALT:
-            self.halted = True
-
-        # --- 子程序 ---
-        elif op == Opcode.CALL:
-            if len(self.ras) >= self.RAS_DEPTH:
-                self.error_illegal_inst = True
-                self.halted = True
-            else:
-                self.ras.append(self.pc)
-                self.pc = imm & (self.IRAM_SIZE - 1)
-
-        elif op == Opcode.RET:
-            if not self.ras:
-                self.error_illegal_inst = True
-                self.halted = True
-            else:
-                self.pc = self.ras.pop()
-
-        elif op == Opcode.PUSH:
-            cb = self.callbacks.get("l1_write_word")
-            if cb:
-                cb(self.sp * 2, self._read_reg(dst))
-            self.sp += 1
-
-        elif op == Opcode.POP:
-            self.sp -= 1
-            cb = self.callbacks.get("l1_read_word")
-            if cb:
-                self._write_reg(dst, cb(self.sp * 2))
-
-        # --- Overlay ---
-        elif op == Opcode.OVERLAY_LOAD:
-            overlay_id = imm & 0x7
-            if overlay_id >= 8:
-                self.error_illegal_inst = True
-                self.halted = True
-            else:
-                entry = self.overlay_table[overlay_id]
-                if entry["length"] == 0:
-                    self.error_illegal_inst = True
-                    self.halted = True
-                else:
-                    cb = self.callbacks.get("overlay_load")
-                    if cb:
-                        words = cb(entry["l2_addr"], entry["length"])
-                        for i, w in enumerate(words):
-                            self.iram[i] = w
-                        self.pc = 0
-                    else:
-                        self.error_illegal_inst = True
-                        self.halted = True
-
-        # --- 寄存器算术 ---
-        elif op == Opcode.ADD_R:
-            self._write_reg(dst, self._read_reg(src1) + self._read_reg(src2))
-
-        elif op == Opcode.SUB_R:
-            self._write_reg(dst, self._read_reg(src1) - self._read_reg(src2))
-
-        elif op == Opcode.MUL_R:
-            self._write_reg(dst, self._read_reg(src1) * self._read_reg(src2))
-
-        elif op == Opcode.SHL_R:
-            self._write_reg(dst, self._read_reg(src1) << (imm & 0xF))
-
-        elif op == Opcode.SHR_R:
-            # 逻辑右移: 先转为无符号16-bit再移位
-            val = self._read_reg(src1) & 0xFFFF
-            self._write_reg(dst, val >> (imm & 0xF))
-
-        elif op == Opcode.AND_R:
-            self._write_reg(dst, self._read_reg(src1) & self._read_reg(src2))
-
-        elif op == Opcode.OR_R:
-            self._write_reg(dst, self._read_reg(src1) | self._read_reg(src2))
-
-        elif op == Opcode.CMP_R:
-            mode = imm & 0x3
-            a, b = self._read_reg(src1), self._read_reg(src2)
-            if mode == 0:    # less than
-                self._write_reg(dst, 1 if a < b else 0)
-            elif mode == 1:  # equal
-                self._write_reg(dst, 1 if a == b else 0)
-            elif mode == 2:  # max
-                self._write_reg(dst, max(a, b))
-            elif mode == 3:  # min
-                self._write_reg(dst, min(a, b))
-
-        # --- 保留 opcode ---
+        handler = self._dispatch.get(inst.opcode)
+        if handler is not None:
+            handler(inst)
         else:
             self.error_illegal_inst = True
             self.halted = True
+
+    # --- 数据移动 handlers ---
+
+    def _exec_nop(self, inst):
+        pass
+
+    def _exec_load_imm(self, inst):
+        self._write_reg(inst.dst, sign_extend_14(inst.imm))
+
+    def _exec_load_l1(self, inst):
+        cb = self._cb_l1_read
+        if cb:
+            addr = (self._read_reg(inst.src1) + inst.imm) * 2
+            self._write_reg(inst.dst, cb(addr))
+
+    def _exec_store_l1(self, inst):
+        cb = self._cb_l1_write
+        if cb:
+            addr = (self._read_reg(inst.src1) + inst.imm) * 2
+            cb(addr, self._read_reg(inst.src2))
+
+    def _exec_load_l1_r(self, inst):
+        cb = self._cb_l1_read
+        if cb:
+            word_addr = self._read_reg(inst.src1) + self._read_reg(inst.src2)
+            self._write_reg(inst.dst, cb(word_addr * 2))
+
+    def _exec_store_l1_r(self, inst):
+        cb = self._cb_l1_write
+        if cb:
+            word_addr = self._read_reg(inst.src1) + self._read_reg(inst.src2)
+            cb(word_addr * 2, self._read_reg(inst.dst))
+
+    def _exec_load_imm16(self, inst):
+        self._write_reg(inst.dst, inst.imm16 & 0xFFFF)
+
+    def _exec_load_l1_v(self, inst):
+        cb = self.callbacks.get("load_l1_v")
+        if cb:
+            addr = self._read_reg(inst.src1) * 16
+            self._write_reg(inst.dst, cb(addr))
+
+    def _exec_move(self, inst):
+        self._write_reg(inst.dst, self._read_reg(inst.src1))
+
+    def _exec_l2_load_v(self, inst):
+        cb = self.callbacks.get("l2_load_v")
+        if cb:
+            l1_addr = self._read_reg(inst.dst) * 16
+            l2_addr = (self._read_reg(inst.src1) + sign_extend_14(inst.imm)) * 16
+            cb(l1_addr, l2_addr)
+        self.stalled = True
+        self.stall_reason = "l2_load_v"
+
+    def _exec_l2_store_v(self, inst):
+        cb = self.callbacks.get("l2_store_v")
+        if cb:
+            l1_addr = self._read_reg(inst.src2) * 16
+            l2_addr = (self._read_reg(inst.src1) + sign_extend_14(inst.imm)) * 16
+            cb(l1_addr, l2_addr)
+        self.stalled = True
+        self.stall_reason = "l2_store_v"
+
+    # --- 计算触发 handlers ---
+
+    def _exec_mac_start(self, inst):
+        cb = self.callbacks.get("mac_start")
+        if cb:
+            cb(self._read_reg(inst.src1) * 16, self._read_reg(inst.src2) * 16, inst.imm)
+
+    def _exec_mac_config(self, inst):
+        cb = self.callbacks.get("mac_config")
+        if cb:
+            cb(inst.imm)
+
+    def _exec_vec_op(self, inst):
+        cb = self.callbacks.get("vec_op")
+        if cb:
+            imm = inst.imm
+            opcode = imm & 0xF
+            lane_mask = (imm >> 4) & 0xFF
+            input_fp32 = bool((imm >> 12) & 0x1)
+            output_fp32 = bool((imm >> 13) & 0x1)
+            cb(self._read_reg(inst.dst) * 16, self._read_reg(inst.src1) * 16,
+               self._read_reg(inst.src2) * 16, opcode, lane_mask,
+               input_fp32, output_fp32)
+
+    def _exec_lut_exec(self, inst):
+        cb = self.callbacks.get("lut_exec")
+        if cb:
+            imm = inst.imm
+            count = imm & 0xFF
+            input_fp32 = bool((imm >> 8) & 0x1)
+            output_fp32 = bool((imm >> 9) & 0x1)
+            cb(self._read_reg(inst.dst) * 16, self._read_reg(inst.src1) * 16,
+               count, input_fp32, output_fp32)
+
+    def _exec_reduce_op(self, inst):
+        cb = self.callbacks.get("reduce_op")
+        if cb:
+            imm = inst.imm
+            reduce_op = imm & 0x7
+            length = (imm >> 3) & 0xF
+            fp32_accum = bool((imm >> 7) & 0x1)
+            result = cb(inst.dst, self._read_reg(inst.src1) * 16, reduce_op, length, fp32_accum)
+            if result is not None:
+                if isinstance(result[0], np.ndarray):
+                    prefix_cb = self.callbacks.get("reduce_prefix_write")
+                    if prefix_cb:
+                        prefix_cb(self._read_reg(inst.src1) * 16, result[0])
+                else:
+                    self._write_reg(inst.dst, result[0])
+                    if len(result) > 1 and inst.dst + 1 < self.NUM_REGS:
+                        self._write_reg(inst.dst + 1, result[1])
+
+    def _exec_pq_push(self, inst):
+        cb = self.callbacks.get("pq_push")
+        if cb:
+            cb(self._read_reg(inst.src1) * 16, self._read_reg(inst.src1))
+
+    def _exec_pq_pop(self, inst):
+        cb = self.callbacks.get("pq_pop")
+        if cb:
+            value, index = cb()
+            self._write_reg(inst.dst, value)
+            if inst.dst + 1 < self.NUM_REGS:
+                self._write_reg(inst.dst + 1, index)
+
+    def _exec_pq_reset(self, inst):
+        cb = self.callbacks.get("pq_reset")
+        if cb:
+            cb((inst.imm & 0x7) + 1)
+
+    # --- 配置 handlers ---
+
+    def _exec_set_route(self, inst):
+        cb = self.callbacks.get("set_route")
+        if cb:
+            cb(self._read_reg(inst.src1) & 0xFF)
+
+    def _exec_set_lut(self, inst):
+        cb = self.callbacks.get("set_lut")
+        if cb:
+            cb(self._read_reg(inst.src1) * 16, inst.imm)
+
+    def _exec_set_prec(self, inst):
+        cb = self.callbacks.get("set_prec")
+        if cb:
+            cb(inst.imm & 0x3)
+
+    def _exec_config_msg(self, inst):
+        cb = self.callbacks.get("config_msg")
+        if cb:
+            cb(self._read_reg(inst.src1), inst.imm & 0x7)
+
+    def _exec_mac_set_scale(self, inst):
+        cb = self.callbacks.get("mac_set_scale")
+        if cb:
+            cb(self._read_reg(inst.src1) * 16)
+
+    # --- DMA handlers ---
+
+    def _exec_dma_req(self, inst):
+        cb = self.callbacks.get("dma_req")
+        if cb:
+            imm = inst.imm
+            base_sel = (imm >> 10) & 0x3
+            direction = (imm >> 12) & 0x3
+            length = (imm & 0x3FF) * 16
+            cb(self._read_reg(inst.src1) * 16, self._read_reg(inst.src2) * 16,
+               length, base_sel, direction)
+
+    def _exec_dma_req_2d(self, inst):
+        cb = self.callbacks.get("dma_req_2d")
+        if cb:
+            cb(self._read_reg(inst.dst), self._read_reg(inst.src1),
+               self._read_reg(inst.src2), inst.imm)
+
+    def _exec_swap_buffer(self, inst):
+        cb = self.callbacks.get("swap_buffer")
+        if cb:
+            cb()
+
+    def _exec_dma_wait(self, inst):
+        cb = self.callbacks.get("dma_wait")
+        if cb:
+            cb()
+
+    # --- 同步 handlers ---
+
+    def _exec_wait_done(self, inst):
+        cb = self.callbacks.get("wait_done")
+        if cb:
+            cb(inst.imm & 0xF)
+
+    def _exec_wait_msg(self, inst):
+        cb = self.callbacks.get("wait_msg")
+        if cb:
+            cb(inst.imm & 0x7)
+        self.stalled = True
+        self.stall_reason = "wait_msg"
+
+    def _exec_barrier(self, inst):
+        cb = self.callbacks.get("barrier")
+        if cb:
+            cb(inst.imm)
+        self.stalled = True
+        self.stall_reason = "barrier"
+
+    def _exec_send_msg(self, inst):
+        cb = self.callbacks.get("send_msg")
+        if cb:
+            imm = inst.imm
+            target = imm & 0x3F
+            msg_type = (imm >> 6) & 0x7
+            result = cb(self._read_reg(inst.src1) * 16, self._read_reg(inst.src2) * 16,
+                        target, msg_type)
+            if result is False:
+                self.stalled = True
+                self.stall_reason = "send_busy"
+                self.pc -= 1
+
+    # --- 控制流 handlers ---
+
+    def _exec_loop_start(self, inst):
+        used = {reg_idx for _, reg_idx in self._loop_stack}
+        lc_reg = None
+        for r in self.LOOP_REGS:
+            if r not in used:
+                lc_reg = r
+                break
+        if lc_reg is None:
+            raise RuntimeError("循环嵌套超过3级")
+        self._write_reg(lc_reg, inst.imm)
+        self._loop_stack.append((self.pc, lc_reg))
+
+    def _exec_loop_end(self, inst):
+        if not self._loop_stack:
+            raise RuntimeError("LOOP_END没有匹配的LOOP_START")
+        loop_pc, lc_reg = self._loop_stack[-1]
+        count = self._read_reg(lc_reg) - 1
+        if count > 0:
+            self._write_reg(lc_reg, count)
+            self.pc = loop_pc
+        else:
+            self._write_reg(lc_reg, 0)
+            self._loop_stack.pop()
+
+    def _exec_branch_if(self, inst):
+        if self._read_reg(inst.src1) != 0:
+            self.pc += sign_extend_14(inst.imm) - 1
+
+    def _exec_branch(self, inst):
+        self.pc += sign_extend_14(inst.imm) - 1
+
+    def _exec_halt(self, inst):
+        self.halted = True
+
+    # --- 子程序 handlers ---
+
+    def _exec_call(self, inst):
+        if len(self.ras) >= self.RAS_DEPTH:
+            self.error_illegal_inst = True
+            self.halted = True
+        else:
+            self.ras.append(self.pc)
+            self.pc = inst.imm & (self.IRAM_SIZE - 1)
+
+    def _exec_ret(self, inst):
+        if not self.ras:
+            self.error_illegal_inst = True
+            self.halted = True
+        else:
+            self.pc = self.ras.pop()
+
+    def _exec_push(self, inst):
+        cb = self._cb_l1_write
+        if cb:
+            cb(self.sp * 2, self._read_reg(inst.dst))
+        self.sp += 1
+
+    def _exec_pop(self, inst):
+        self.sp -= 1
+        cb = self._cb_l1_read
+        if cb:
+            self._write_reg(inst.dst, cb(self.sp * 2))
+
+    # --- Overlay handler ---
+
+    def _exec_overlay_load(self, inst):
+        overlay_id = inst.imm & 0x7
+        if overlay_id >= 8:
+            self.error_illegal_inst = True
+            self.halted = True
+        else:
+            entry = self.overlay_table[overlay_id]
+            if entry["length"] == 0:
+                self.error_illegal_inst = True
+                self.halted = True
+            else:
+                cb = self.callbacks.get("overlay_load")
+                if cb:
+                    words = cb(entry["l2_addr"], entry["length"])
+                    for i, w in enumerate(words):
+                        self.iram[i] = w
+                    self.pc = 0
+                else:
+                    self.error_illegal_inst = True
+                    self.halted = True
+
+    # --- 寄存器算术 handlers ---
+
+    def _exec_add_r(self, inst):
+        self._write_reg(inst.dst, self._read_reg(inst.src1) + self._read_reg(inst.src2))
+
+    def _exec_sub_r(self, inst):
+        self._write_reg(inst.dst, self._read_reg(inst.src1) - self._read_reg(inst.src2))
+
+    def _exec_mul_r(self, inst):
+        self._write_reg(inst.dst, self._read_reg(inst.src1) * self._read_reg(inst.src2))
+
+    def _exec_shl_r(self, inst):
+        self._write_reg(inst.dst, self._read_reg(inst.src1) << (inst.imm & 0xF))
+
+    def _exec_shr_r(self, inst):
+        val = self._read_reg(inst.src1) & 0xFFFF
+        self._write_reg(inst.dst, val >> (inst.imm & 0xF))
+
+    def _exec_and_r(self, inst):
+        self._write_reg(inst.dst, self._read_reg(inst.src1) & self._read_reg(inst.src2))
+
+    def _exec_or_r(self, inst):
+        self._write_reg(inst.dst, self._read_reg(inst.src1) | self._read_reg(inst.src2))
+
+    def _exec_cmp_r(self, inst):
+        mode = inst.imm & 0x3
+        a, b = self._read_reg(inst.src1), self._read_reg(inst.src2)
+        if mode == 0:
+            self._write_reg(inst.dst, 1 if a < b else 0)
+        elif mode == 1:
+            self._write_reg(inst.dst, 1 if a == b else 0)
+        elif mode == 2:
+            self._write_reg(inst.dst, max(a, b))
+        elif mode == 3:
+            self._write_reg(inst.dst, min(a, b))

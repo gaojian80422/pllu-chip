@@ -23,6 +23,20 @@ class MeshNetwork:
         self.cols = cols
         self.units = [MessageUnit(pllu_id=i) for i in range(rows * cols)]
         self._forward_queue: list[tuple[int, int, Message]] = []
+        # 预计算邻居表 (拓扑固定)
+        self._neighbor_table: list[list[int | None]] = []
+        for pllu_id in range(rows * cols):
+            r, c = pllu_id // cols, pllu_id % cols
+            neighbors: list[int | None] = [None] * NUM_PORTS
+            if r > 0:
+                neighbors[PORT_NORTH] = (r - 1) * cols + c
+            if c < cols - 1:
+                neighbors[PORT_EAST] = r * cols + (c + 1)
+            if r < rows - 1:
+                neighbors[PORT_SOUTH] = (r + 1) * cols + c
+            if c > 0:
+                neighbors[PORT_WEST] = r * cols + (c - 1)
+            self._neighbor_table.append(neighbors)
 
     def _rc(self, pllu_id: int) -> tuple[int, int]:
         return pllu_id // self.cols, pllu_id % self.cols
@@ -31,17 +45,7 @@ class MeshNetwork:
         return row * self.cols + col
 
     def get_neighbors(self, pllu_id: int) -> list[int | None]:
-        r, c = self._rc(pllu_id)
-        neighbors = [None] * NUM_PORTS
-        if r > 0:
-            neighbors[PORT_NORTH] = self._id(r - 1, c)
-        if c < self.cols - 1:
-            neighbors[PORT_EAST] = self._id(r, c + 1)
-        if r < self.rows - 1:
-            neighbors[PORT_SOUTH] = self._id(r + 1, c)
-        if c > 0:
-            neighbors[PORT_WEST] = self._id(r, c - 1)
-        return neighbors
+        return self._neighbor_table[pllu_id]
 
     def tick(self):
         # Phase 1: process forward queue from last cycle

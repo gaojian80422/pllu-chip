@@ -104,8 +104,14 @@ def encode(inst: Instruction) -> int:
             (inst.imm & 0x3FFF))
 
 
+_decode_cache: dict[int, Instruction] = {}
+
+
 def decode(word: int) -> Instruction:
-    """32-bit uint → Instruction"""
+    """32-bit uint → Instruction (带缓存, 同一 word 只解码一次)"""
+    cached = _decode_cache.get(word)
+    if cached is not None:
+        return cached
     raw_opcode = (word >> 26) & 0x3F
     try:
         opcode = Opcode(raw_opcode)
@@ -113,18 +119,21 @@ def decode(word: int) -> Instruction:
         opcode = Opcode.RESERVED
     if opcode == Opcode.LOAD_IMM16:
         # 特殊解码: imm16 在 bit[21:6]
-        return Instruction(
+        inst = Instruction(
             opcode=opcode,
             dst=(word >> 22) & 0xF,
             imm16=(word >> 6) & 0xFFFF,
         )
-    return Instruction(
-        opcode=opcode,
-        dst=(word >> 22) & 0xF,
-        src1=(word >> 18) & 0xF,
-        src2=(word >> 14) & 0xF,
-        imm=word & 0x3FFF,
-    )
+    else:
+        inst = Instruction(
+            opcode=opcode,
+            dst=(word >> 22) & 0xF,
+            src1=(word >> 18) & 0xF,
+            src2=(word >> 14) & 0xF,
+            imm=word & 0x3FFF,
+        )
+    _decode_cache[word] = inst
+    return inst
 
 
 def sign_extend_14(val: int) -> int:

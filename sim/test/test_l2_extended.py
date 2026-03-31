@@ -614,6 +614,7 @@ class TestL2FpgaVsAsicSize:
                 # 不调用 super().__init__()，直接用 FPGA SIZE
                 import numpy as np
                 self.data = np.zeros(self.SIZE, dtype=np.uint8)
+                self.ecc_enabled = False
                 num_ecc = self.SIZE // self.ECC_BLOCK_SIZE
                 self.ecc_store = np.zeros(num_ecc, dtype=np.uint16)
                 self.ecc_double_error = False
@@ -653,6 +654,7 @@ class TestL2FpgaVsAsicSize:
             def __init__(self):
                 import numpy as np
                 self.data = np.zeros(self.SIZE, dtype=np.uint8)
+                self.ecc_enabled = False
                 num_ecc = self.SIZE // self.ECC_BLOCK_SIZE
                 self.ecc_store = np.zeros(num_ecc, dtype=np.uint16)
                 self.ecc_double_error = False
@@ -706,7 +708,7 @@ class TestL2Ecc:
 
     def test_single_bit_correction(self):
         """单 bit 纠错: 写入数据→注入1-bit翻转→读回时ECC自动纠正"""
-        l2 = L2Sram()
+        l2 = L2Sram(ecc_enabled=True)
         addr = 0x1000  # 16B对齐地址
         data = bytes([0xA5] * 16)
 
@@ -727,7 +729,7 @@ class TestL2Ecc:
 
     def test_double_bit_detection(self):
         """双 bit 错误检测: 写入数据→注入2-bit翻转→读取时ecc_double_error置位"""
-        l2 = L2Sram()
+        l2 = L2Sram(ecc_enabled=True)
         addr = 0x2000  # 16B对齐地址
         data = bytes([0x3C] * 16)
 
