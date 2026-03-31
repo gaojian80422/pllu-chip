@@ -4,7 +4,7 @@
 
 **仿真 + RTL 测试大规模扩展完成 (8 轮)**
 
-- 2563 sim+compiler 测试通过 (sim 1669 + compiler 854)
+- 2642 sim+compiler 测试通过 (sim 1748 + compiler 854)
 - RTL cocotb 新增 362 测试 (11 轮累计):
   - 轮1: VecAlu FP32(25) + LutUnit FP32(9) + ReduceUnit(16) + Mesh(8)
   - 轮2: DMA Controller(8) + PriorityQueue(9) + Sequencer(13)
@@ -66,6 +66,12 @@
   - test_call_ret_extended.py(15): 算术/分支/循环/边界/确定性
   - test_loader_extended.py(15): 多层模型/权重完整性/RoPE/程序段/错误边界
   - test_input_refresh_extended.py(15): 基本gather/数据模式/多维/L2地址/边界
+- **轮14 sim 扩展测试**: 5 个 E2E/集成/故障模块 (75 函数/79 items)
+  - test_e2e_attention_extended.py(15): QKV投影/attention分数/多头/全链路
+  - test_e2e_backpressure_extended.py(15): DMA压力/Barrier压力/L1内存/集成
+  - test_integration_msg_extended.py(15): 消息模式/Barrier模式/组合/边界
+  - test_fault_injection_extended.py(15): ISA/MAC/VEC/LUT/DMA故障场景
+  - test_e2e_stability_extended.py(15): 多token/层深/精度链/全Transformer稳定性
 
 ## 下一步
 
