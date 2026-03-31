@@ -4,7 +4,7 @@
 
 **仿真 + RTL 测试大规模扩展完成 (8 轮)**
 
-- 2756 sim+compiler 测试通过 (sim 1748 + compiler 1008)
+- 2815 sim+compiler 测试通过 (sim 1748 + compiler 1067)
 - RTL cocotb 新增 362 测试 (11 轮累计):
   - 轮1: VecAlu FP32(25) + LutUnit FP32(9) + ReduceUnit(16) + Mesh(8)
   - 轮2: DMA Controller(8) + PriorityQueue(9) + Sequencer(13)
@@ -84,6 +84,12 @@
   - test_l2_layout_extended.py(15): region完整性/64 PLLU偏移/KV cache多配置/溢出检测
   - test_weight_packer_extended.py(15): FP16多形状/INT4边界/per-channel/精度往返
   - test_lowering_pipeline_extended.py(15): 混合op管线/K分块/分布式M-tiling/精度模式
+- **轮17 compiler 扩展测试**: 5 个编译器模块 extended 测试 (59 函数)
+  - test_tile_analysis_extended.py(15): 精度变种/极端K维/M分块/属性完整性
+  - test_dma_insertion_extended.py(10): K2/K3分块DMA流水/swap_buffer/passthrough
+  - test_l1_layout_extended.py(15): K/M分块边界/自定义布局/区域完整性
+  - test_subroutine_extraction_extended.py(10): 签名比较/标记识别/重复提取/sentinel
+  - test_l1_allocation_extended.py(10): 地址一致性/非gemm分配/自定义布局
 
 ## 下一步
 
