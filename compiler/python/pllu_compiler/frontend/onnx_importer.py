@@ -106,7 +106,7 @@ class OnnxImporter:
     # 模型配置检测
     # ----------------------------------------------------------
 
-    def detect_model_config(self) -> CompilerHeader:
+    def detect_model_config(self, head_dim_hint: int = 0) -> CompilerHeader:
         """从 ONNX 图中的权重 tensor 名称推断模型配置
 
         检测逻辑:
@@ -115,6 +115,10 @@ class OnnxImporter:
         - 从 q_proj.weight shape 推断 hidden_dim / num_heads
         - 从 k_proj.weight shape 推断 num_kv_heads（GQA）
         - 从 gate_proj/up_proj.weight shape 推断 ffn_dim
+
+        参数:
+            head_dim_hint: 可选的 head_dim 提示值（>0 时直接使用，跳过自动推断）。
+                           当模型配置已知时传入，避免从形状推断的歧义。
 
         返回:
             填充好的 CompilerHeader（无法推断的字段保持默认值）
@@ -176,18 +180,33 @@ class OnnxImporter:
                 kv_out_dim = shape[0]
 
         if q_out_dim > 0 and hidden_dim > 0:
-            # 典型 head_dim：128 for 7B，64 for smaller models
-            # 从 q_out_dim 和 hidden_dim 逼近 head_dim
-            # 尝试常见 head_dim 值（64, 128, 256）
-            for candidate_head_dim in (256, 128, 80, 64, 32):
-                if q_out_dim % candidate_head_dim == 0:
-                    head_dim = candidate_head_dim
-                    num_heads = q_out_dim // head_dim
-                    break
-            if head_dim == 0:
-                # 无法匹配常见值，回退到 q_out_dim
-                head_dim = q_out_dim
-                num_heads = 1
+            if head_dim_hint > 0 and q_out_dim % head_dim_hint == 0:
+                # 用户提供了可信的 head_dim，直接使用（绕过推断歧义）
+                head_dim = head_dim_hint
+                num_heads = q_out_dim // head_dim
+            else:
+                # 自动推断：从常见候选（从大到小）中选第一个能同时整除 q_out_dim 和 kv_out_dim 的值。
+                # 注意：从权重形状推断存在歧义（如 q_out=64 可以是 4×16 或 2×32），
+                #       此处选较大的 head_dim（与主流 7B+ LLM 的 64/128 head_dim 对齐）。
+                _COMMON_HEAD_DIMS = (256, 128, 80, 64, 32, 16, 8)
+                best_head_dim = 0
+                best_num_heads = 0
+                for candidate_head_dim in _COMMON_HEAD_DIMS:
+                    if q_out_dim % candidate_head_dim != 0:
+                        continue
+                    if kv_out_dim > 0 and kv_out_dim % candidate_head_dim != 0:
+                        continue
+                    best_head_dim = candidate_head_dim
+                    best_num_heads = q_out_dim // candidate_head_dim
+                    break  # 从大到小，第一个满足的就是最大值
+
+                if best_head_dim > 0:
+                    head_dim = best_head_dim
+                    num_heads = best_num_heads
+                else:
+                    # 兜底：head_dim = q_out_dim，num_heads = 1
+                    head_dim = q_out_dim
+                    num_heads = 1
 
         if kv_out_dim > 0 and head_dim > 0:
             num_kv_heads = kv_out_dim // head_dim
