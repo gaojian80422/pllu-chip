@@ -2,7 +2,7 @@
 
 ## 当前状态
 
-- 2805 sim+compiler 测试通过
+- 2855 sim+compiler 测试通过
 - RTL cocotb 362 测试通过 (11 轮, 45 模块全覆盖)
 - **Fused Attention (Online Softmax)**: 突破 8-token 限制，支持任意长度序列
 - E2E: Qwen2.5-0.5B-Instruct "你是？" (21 token chat template) CPU vs PLLU **完全一致**
