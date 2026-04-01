@@ -5,6 +5,13 @@ import json
 from pathlib import Path
 import numpy as np
 import pytest
+from pytest_failure_collector import FailureCollectorPlugin
+
+
+def pytest_configure(config):
+    """注册失败收集插件"""
+    output_dir = Path("regression_results") / "failures"
+    config.pluginmanager.register(FailureCollectorPlugin(output_dir), "failure_collector")
 
 PLLU_RANDOM_SEED = int(os.environ.get("PLLU_RANDOM_SEED", "2026"))
 PLLU_RANDOM_ROUNDS = int(os.environ.get("PLLU_RANDOM_ROUNDS", "20"))

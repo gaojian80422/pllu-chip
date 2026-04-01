@@ -101,3 +101,42 @@ class TestCoverageModel:
         group, values = cp.export()
         assert group == "reduce_op"
         assert values == {"SUM", "MAX"}
+
+
+class TestFailureCollector:
+    """失败收集插件测试"""
+
+    def test_collect_failure_info(self, tmp_path):
+        from pytest_failure_collector import FailureRecord
+        record = FailureRecord(
+            nodeid="test_foo.py::test_bar",
+            seed=12345,
+            error_message="assert 1 == 2",
+            traceback="File test_foo.py, line 10\nassert 1 == 2",
+            waveform_path="/tmp/sim_build/dump.vcd",
+        )
+        path = tmp_path / "failures"
+        record.save(path)
+        saved = json.loads((path / "test_foo_py__test_bar.json").read_text())
+        assert saved["seed"] == 12345
+        assert saved["nodeid"] == "test_foo.py::test_bar"
+        assert "assert 1 == 2" in saved["error_message"]
+        assert saved["waveform_path"] == "/tmp/sim_build/dump.vcd"
+
+    def test_failure_record_without_waveform(self, tmp_path):
+        from pytest_failure_collector import FailureRecord
+        record = FailureRecord(
+            nodeid="test_foo.py::test_baz",
+            seed=None,
+            error_message="timeout",
+            traceback="...",
+        )
+        path = tmp_path / "failures"
+        record.save(path)
+        saved = json.loads((path / "test_foo_py__test_baz.json").read_text())
+        assert saved["waveform_path"] is None
+
+    def test_sanitize_nodeid_for_filename(self):
+        from pytest_failure_collector import sanitize_nodeid
+        assert sanitize_nodeid("test_foo.py::TestClass::test_bar[param]") == \
+            "test_foo_py__TestClass__test_bar_param_"
