@@ -161,3 +161,111 @@ def test_dma_basic_roundtrip(dma_env, cov):
 
     cov.hit("dma_direction", "DRAM_TO_L1")
     cov.hit("dma_size", "tiny_16-64")
+
+
+# ---------------------------------------------------------------------------
+# Nightly: 对齐覆盖 × 4方向 × 多种size
+# ---------------------------------------------------------------------------
+
+@pytest.mark.nightly
+def test_dma_alignment_coverage(rng, dma_env, cov):
+    """对齐偏移×size×全部DmaDirection传输验证数据完整性"""
+    dma, l1, l2, dram = dma_env
+
+    align_offsets = [0, 4, 8, 16]   # 16字节对齐后的额外偏移（单位字节, 均为16倍数）
+    sizes = [16, 32, 64, 128]
+    all_directions = list(DmaDirection)
+
+    for align in align_offsets:
+        for size in sizes:
+            for direction in all_directions:
+                # 重置 l1 状态
+                l1.__init__()
+
+                test_data = rng.integers(0, 256, size=size, dtype=np.uint8)
+
+                if direction == DmaDirection.DRAM_TO_L1:
+                    # 写入DRAM指定偏移，DMA搬到L1
+                    dram_offset = align
+                    l1_offset = 0
+                    dram[dram_offset:dram_offset + size] = bytes(test_data)
+                    dma.set_base(DmaBaseSel.WEIGHT, 0)
+                    error = dma.transfer(
+                        read_offset=dram_offset, write_offset=l1_offset,
+                        length=size, base_sel=DmaBaseSel.WEIGHT,
+                        direction=DmaDirection.DRAM_TO_L1,
+                    )
+                    assert error is None, (
+                        f"DRAM→L1 align={align} size={size}: {error}"
+                    )
+                    l1.swap_buffer()
+                    result = l1.read_block(l1_offset, size)
+                    np.testing.assert_array_equal(
+                        result, test_data,
+                        err_msg=f"DRAM→L1 align={align} size={size} 数据不一致",
+                    )
+
+                elif direction == DmaDirection.L1_TO_DRAM:
+                    # 写入L1计算侧，swap后DMA侧可见，再搬到DRAM
+                    l1_offset = align
+                    dram_offset = align + size  # 避免与写入区域重叠
+                    l1.write_block(l1_offset, test_data.tobytes(), is_dma=False)
+                    # 让DMA侧能读到该数据
+                    l1.swap_buffer()
+                    dma.set_base(DmaBaseSel.KV, 0)
+                    error = dma.transfer(
+                        read_offset=l1_offset, write_offset=dram_offset,
+                        length=size, base_sel=DmaBaseSel.KV,
+                        direction=DmaDirection.L1_TO_DRAM,
+                    )
+                    assert error is None, (
+                        f"L1→DRAM align={align} size={size}: {error}"
+                    )
+                    result = np.frombuffer(
+                        bytes(dram[dram_offset:dram_offset + size]), dtype=np.uint8
+                    )
+                    np.testing.assert_array_equal(
+                        result, test_data,
+                        err_msg=f"L1→DRAM align={align} size={size} 数据不一致",
+                    )
+
+                elif direction == DmaDirection.L2_TO_L1:
+                    l2_offset = align
+                    l1_offset = 0
+                    l2.write_block(l2_offset, test_data.tobytes())
+                    error = dma.transfer(
+                        read_offset=l2_offset, write_offset=l1_offset,
+                        length=size, base_sel=DmaBaseSel.L2_DIRECT,
+                        direction=DmaDirection.L2_TO_L1,
+                    )
+                    assert error is None, (
+                        f"L2→L1 align={align} size={size}: {error}"
+                    )
+                    l1.swap_buffer()
+                    result = l1.read_block(l1_offset, size)
+                    np.testing.assert_array_equal(
+                        result, test_data,
+                        err_msg=f"L2→L1 align={align} size={size} 数据不一致",
+                    )
+
+                elif direction == DmaDirection.L1_TO_L2:
+                    l1_offset = align
+                    l2_offset = size + align  # 避免与 L2_TO_L1 测试数据重叠
+                    # 写入L1 DMA侧
+                    l1.write_block(l1_offset, test_data.tobytes(), is_dma=True)
+                    error = dma.transfer(
+                        read_offset=l1_offset, write_offset=l2_offset,
+                        length=size, base_sel=DmaBaseSel.L2_DIRECT,
+                        direction=DmaDirection.L1_TO_L2,
+                    )
+                    assert error is None, (
+                        f"L1→L2 align={align} size={size}: {error}"
+                    )
+                    result = l2.read_block(l2_offset, size)
+                    np.testing.assert_array_equal(
+                        result, test_data,
+                        err_msg=f"L1→L2 align={align} size={size} 数据不一致",
+                    )
+
+                cov.hit("dma_alignment", f"align_{align}")
+                cov.hit("dma_direction", direction.name)
