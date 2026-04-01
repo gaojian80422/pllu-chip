@@ -40,9 +40,16 @@ def cov():
     return _coverage
 
 COVERAGE_TARGETS = {
+    # 原有
     "isa_opcode": 42, "mac_mode": 3, "vec_op": 16, "lut_func": 6,
     "reduce_op": 6, "dma_direction": 12, "dma_size": 4, "stall_type": 4,
     "interrupt_src": 8, "fp16_edge": 6, "barrier_mask": 3, "error_path": 5,
+    # 新增
+    "mmio_register": 20,       # MMIO 寄存器访问覆盖
+    "dma_alignment": 4,        # DMA 对齐模式: 0/4/8/16
+    "loop_depth": 4,           # 循环嵌套深度: 0/1/2/3
+    "reg_pair": 16,            # 寄存器对组合覆盖 (R0-R15 作为 dst)
+    "boundary_value": 8,       # 边界值覆盖: imm min/max, reg min/max 等
 }
 
 def pytest_sessionfinish(session, exitstatus):
