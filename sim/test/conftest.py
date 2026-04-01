@@ -59,3 +59,11 @@ def pytest_sessionfinish(session, exitstatus):
             "coverage": f"{len(hits)/target*100:.0f}%" if target > 0 else "N/A",
         }
     out.write_text(json.dumps(full_report, indent=2, ensure_ascii=False))
+
+    # 新增：持久化到 CoverageDb
+    from coverage_db import CoverageDb
+    db = CoverageDb(Path(".coverage_db"))
+    db.load()
+    for group, data in report.items():
+        db.record(group, set(data["hits"]))
+    db.save()
