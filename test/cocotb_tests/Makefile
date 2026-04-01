@@ -7,6 +7,11 @@ ifeq ($(SIM),verilator)
 EXTRA_ARGS += --Wno-WIDTHTRUNC --Wno-WIDTHEXPAND --Wno-CASEINCOMPLETE
 endif
 
+# 覆盖率收集（通过 COVERAGE=1 启用）
+ifdef COVERAGE
+EXTRA_ARGS += --coverage
+endif
+
 # PlluSimTop 需要 LiteDRAM 行为模型
 ifeq ($(TOPLEVEL),PlluSimTop)
 VERILOG_SOURCES += $(PWD)/../../external/litedram/build/litedram_core.v
