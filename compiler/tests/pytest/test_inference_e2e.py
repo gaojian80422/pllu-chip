@@ -68,7 +68,7 @@ class TestTinyInferenceE2E:
                 cwd=str(Path(__file__).resolve().parents[3]),
             )
             assert result.returncode == 0, f"推理失败: {result.stderr}"
-            assert "Generated" in result.stdout or "token" in result.stderr.lower()
+            assert "token" in result.stdout.lower() or "token" in result.stderr.lower()
 
 
 @pytest.mark.slow

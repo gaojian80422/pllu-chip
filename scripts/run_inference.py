@@ -257,12 +257,12 @@ def make_exp_lut_tuple(n: int = 256, x_min: float = -17.0,
 
 
 def make_reciprocal_lut_tuple(n: int = 256, x_min: float = 1.0,
-                               x_max: float = 8.0) -> tuple:
-    """生成 reciprocal LUT 表元组 (用于 8-lane softmax 归一化)。
+                               x_max: float = 2.0) -> tuple:
+    """生成 reciprocal LUT 表元组。
 
-    当前 attention softmax microprogram 直接把 `sum(exp)` 喂给 reciprocal LUT，
-    且动态长度只支持 `1..8` active lanes，因此这里使用线性输入域 `[1, 8]`。
-    若后续 softmax 扩到 >8 lanes，需要同步重新设计 reciprocal 路径。
+    范围 [1.0, 2.0): 配合 FP16 指数归一化使用。
+    任意 FP16 正数先归一化到 [1.0, 2.0) (提取尾数),
+    在此范围上查表得到高精度 reciprocal, 再调回原指数。
     """
     x = np.linspace(x_min, x_max, n, dtype=np.float64)
     y = (1.0 / x).astype(np.float16)
@@ -955,7 +955,7 @@ def _read_hidden_state(tile: Tile, model: dict) -> np.ndarray:
 
 
 def run_single_token(tile: Tile, model: dict, embedding: np.ndarray,
-                     position: int) -> tuple:
+                     position: int, verbose: bool = False) -> tuple:
     """执行单 token 推理。
 
     对于 attention 模型 (num_kv_heads > 0)，RISC-V 逐层执行：
@@ -974,7 +974,7 @@ def run_single_token(tile: Tile, model: dict, embedding: np.ndarray,
     is_attention_model = num_kv_heads > 0
 
     if is_attention_model:
-        return _run_single_token_attention(tile, model, embedding, position)
+        return _run_single_token_attention(tile, model, embedding, position, verbose=verbose)
     else:
         return _run_single_token_simple(tile, model, embedding, position)
 
@@ -996,7 +996,7 @@ def _run_single_token_simple(tile: Tile, model: dict, embedding: np.ndarray,
 
 
 def _run_single_token_attention(tile: Tile, model: dict, embedding: np.ndarray,
-                                 position: int) -> tuple:
+                                 position: int, verbose: bool = False) -> tuple:
     """Attention 模型的单 token 推理: RISC-V 驱动逐层执行。"""
     meta = model["meta"]
     num_layers = meta["num_layers"]
@@ -1014,8 +1014,9 @@ def _run_single_token_attention(tile: Tile, model: dict, embedding: np.ndarray,
         num_layers=num_layers)
 
     # 准备 L1 (embedding 写入, 寄存器初始化)
-    print(f"    [debug] prepare_pllu_l1 pos={position}...",
-          file=sys.stderr, flush=True)
+    if verbose:
+        print(f"    [debug] prepare_pllu_l1 pos={position}...",
+              file=sys.stderr, flush=True)
     prepare_pllu_l1(tile, model, embedding, position)
 
     # 重置 Sequencer 执行状态 (上一个 token 最后一层 HALT 后未清除)
@@ -1030,8 +1031,9 @@ def _run_single_token_attention(tile: Tile, model: dict, embedding: np.ndarray,
         pllu.sequencer.cycle_count = 0
         pllu.reset_lut_cycle()
     tile.barrier.reset()
-    print(f"    [debug] sequencer reset done, starting layers...",
-          file=sys.stderr, flush=True)
+    if verbose:
+        print(f"    [debug] sequencer reset done, starting layers...",
+              file=sys.stderr, flush=True)
 
     total_cycles = 0
     t0 = time.time()
@@ -1053,8 +1055,9 @@ def _run_single_token_attention(tile: Tile, model: dict, embedding: np.ndarray,
         total_cycles += cycles
         layer_elapsed = time.time() - layer_t0
 
-        print(f"  layer {layer}/{num_layers}: {cycles} cycles, "
-              f"{layer_elapsed:.1f}s", file=sys.stderr, flush=True)
+        if verbose:
+            print(f"  layer {layer}/{num_layers}: {cycles} cycles, "
+                  f"{layer_elapsed:.1f}s", file=sys.stderr, flush=True)
 
         _check_halt_status(tile, label=f"layer {layer}")
 
@@ -1153,7 +1156,8 @@ def dry_run(tile: Tile, model: dict) -> tuple:
 # ============================================================
 
 def generate(model_dir: str, prompt: str, max_tokens: int,
-             tokenizer_name: str = None, verbose: bool = False) -> list:
+             tokenizer_name: str = None, verbose: bool = False,
+             chat: bool = False) -> list:
     """主推理循环。
 
     Args:
@@ -1162,6 +1166,7 @@ def generate(model_dir: str, prompt: str, max_tokens: int,
         max_tokens: 最大生成 token 数
         tokenizer_name: HuggingFace tokenizer 名称 (可选)
         verbose: 是否打印详细信息
+        chat: 是否使用聊天模板格式化输入
 
     Returns:
         生成的 token ID 列表
@@ -1189,7 +1194,17 @@ def generate(model_dir: str, prompt: str, max_tokens: int,
         try:
             from transformers import AutoTokenizer
             tokenizer = AutoTokenizer.from_pretrained(tokenizer_name)
-            prompt_tokens = tokenizer.encode(prompt)
+            if chat:
+                messages = [
+                    {"role": "system", "content": "You are a helpful assistant."},
+                    {"role": "user", "content": prompt},
+                ]
+                prompt_tokens = tokenizer.apply_chat_template(
+                    messages, add_generation_prompt=True,
+                    return_dict=False,
+                )
+            else:
+                prompt_tokens = tokenizer.encode(prompt)
         except ImportError:
             print("[inference] transformers 未安装, 使用字符编码", file=sys.stderr)
             prompt_tokens = [ord(c) % vocab_size for c in prompt]
@@ -1223,15 +1238,23 @@ def generate(model_dir: str, prompt: str, max_tokens: int,
     tile = setup_tile(model)
 
     # 6. Token 循环
-    print("\n[inference] 开始推理:")
+    #   Prefill: 处理 prompt 中全部 token, 最后一步产出第 1 个输出 token
+    #   Decode:  自回归生成剩余 max_tokens-1 个 token
+    #   因此循环总步数 = num_prompt + max_tokens - 1
+    num_prompt = len(prompt_tokens)
+    print(f"\n[PLLU] 开始推理 (prefill {num_prompt} tokens, "
+          f"最大输出 {max_tokens} tokens)")
     generated_tokens = []
     next_token = None
 
     total_prefill_cycles = 0
     total_decode_cycles = 0
+    t_start = time.time()
 
-    for pos in range(len(prompt_tokens) + max_tokens):
-        if pos < len(prompt_tokens):
+    import warnings
+    total_steps = num_prompt + max_tokens - 1
+    for pos in range(total_steps):
+        if pos < num_prompt:
             current_token = prompt_tokens[pos]
             phase = "prefill"
         else:
@@ -1244,22 +1267,25 @@ def generate(model_dir: str, prompt: str, max_tokens: int,
         embedding = model["embed"][current_token].astype(np.float16)
 
         # 运行一个 token
-        print(f"  [{phase}] pos={pos}: 开始 run_single_token...",
-              file=sys.stderr, flush=True)
-        hidden, cycles, elapsed = run_single_token(tile, model, embedding, pos)
-        print(f"  [{phase}] pos={pos}: run_single_token 完成, {cycles} cycles, {elapsed:.1f}s",
-              file=sys.stderr, flush=True)
+        if verbose:
+            print(f"  [{phase}] pos={pos}: run_single_token...",
+                  file=sys.stderr, flush=True)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            hidden, cycles, elapsed = run_single_token(
+                tile, model, embedding, pos, verbose=verbose)
 
         # 统计
         if phase == "prefill":
             total_prefill_cycles += cycles
+            pct = (pos + 1) * 100 // num_prompt
+            elapsed_total = time.time() - t_start
+            print(f"[PLLU] prefill: {pos+1}/{num_prompt} ({pct}%) "
+                  f"{elapsed_total:.0f}s", flush=True)
         else:
             total_decode_cycles += cycles
 
         # Final RMSNorm + LM Head
-        print(f"  [{phase}] pos={pos}: 开始 Final RMSNorm + LM Head...",
-              file=sys.stderr, flush=True)
-        t_lm = time.time()
         h = hidden.astype(np.float32)
         if model.get("final_norm") is not None:
             gamma = model["final_norm"].astype(np.float32)
@@ -1267,38 +1293,40 @@ def generate(model_dir: str, prompt: str, max_tokens: int,
             h = (h / rms) * gamma
         logits = h @ model["lm_head"].astype(np.float32).T
         next_token = int(np.argmax(logits))
-        print(f"  [{phase}] pos={pos}: LM Head 完成, {time.time()-t_lm:.1f}s, next={next_token}",
-              file=sys.stderr, flush=True)
 
-        # 输出: decode 阶段记录 current_token (= 上一步预测的 next_token)
-        if phase == "decode":
-            generated_tokens.append(current_token)
-            if tokenizer:
-                text = tokenizer.decode([current_token])
-            else:
-                text = chr(current_token) if 32 <= current_token < 128 else f"[{current_token}]"
-            print(text, end="", flush=True)
-
-            # EOS 检测
-            if tokenizer and current_token == getattr(tokenizer, "eos_token_id", None):
-                break
-
-        if verbose or (pos < len(prompt_tokens)):
-            sys.stderr.flush()
-            sys.stdout.flush()
+        if verbose:
             print(f"  [{phase}] pos={pos} token={current_token} "
-                  f"cycles={cycles} time={elapsed:.2f}s "
-                  f"next={next_token}",
+                  f"cycles={cycles} time={elapsed:.2f}s next={next_token}",
                   file=sys.stderr, flush=True)
 
+        # 输出 token: prefill 最后一步 + 每个 decode 步
+        if pos >= num_prompt - 1:
+            generated_tokens.append(next_token)
+            if tokenizer:
+                text = tokenizer.decode([next_token], skip_special_tokens=True)
+            else:
+                text = chr(next_token) if 32 <= next_token < 128 else f"[{next_token}]"
+            token_idx = len(generated_tokens)
+            print(f"[PLLU] token {token_idx}/{max_tokens}: {text!r}  "
+                  f"(id={next_token}, {elapsed:.1f}s)", flush=True)
+
+            # EOS 检测
+            if tokenizer and next_token == getattr(tokenizer, "eos_token_id", None):
+                break
+
     # 7. 总结
-    print(f"\n\n[inference] 生成 {len(generated_tokens)} tokens")
-    print(f"[inference] Prefill: {total_prefill_cycles} cycles "
-          f"({len(prompt_tokens)} tokens)")
-    if generated_tokens:
-        avg_decode = total_decode_cycles / len(generated_tokens)
-        print(f"[inference] Decode: {total_decode_cycles} cycles "
-              f"({len(generated_tokens)} tokens, avg={avg_decode:.0f} cycles/token)")
+    if tokenizer and generated_tokens:
+        full_text = tokenizer.decode(generated_tokens, skip_special_tokens=True)
+    else:
+        full_text = "".join(
+            chr(t) if 32 <= t < 128 else f"[{t}]" for t in generated_tokens
+        )
+
+    total_time = time.time() - t_start
+    print(f"\n[PLLU] 完整输出: {full_text}")
+    print(f"[PLLU] 统计: prefill {num_prompt} tokens ({total_prefill_cycles} cycles), "
+          f"decode {len(generated_tokens)} tokens ({total_decode_cycles} cycles)")
+    print(f"[PLLU] 总耗时: {total_time:.1f}s")
 
     return generated_tokens
 
@@ -1331,6 +1359,10 @@ def main():
         "--verbose", "-v", action="store_true",
         help="打印详细信息 (微程序反汇编等)",
     )
+    parser.add_argument(
+        "--chat", action="store_true",
+        help="使用聊天模板格式化输入 (适用于 Instruct 模型)",
+    )
     args = parser.parse_args()
 
     generate(
@@ -1339,6 +1371,7 @@ def main():
         max_tokens=args.max_tokens,
         tokenizer_name=args.tokenizer,
         verbose=args.verbose,
+        chat=args.chat,
     )
 
 

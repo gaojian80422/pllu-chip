@@ -284,13 +284,17 @@ def test_export_weights_layer_order_is_numerical():
 
 
 def test_softmax_reciprocal_lut_tuple_matches_linear_sum_domain():
-    """softmax reciprocal LUT 应直接覆盖当前 8-lane sum(exp) 线性域。"""
+    """softmax reciprocal LUT 覆盖归一化域 [1.0, 2.0)。
+
+    fused attention 使用 FP16 指数归一化: 任意正数先映射到 [1.0, 2.0)
+    再查 reciprocal LUT，因此 LUT 范围必须是 [1.0, 2.0]。
+    """
     table, xmin, xmax = make_reciprocal_lut_tuple()
     assert xmin == 1.0
-    assert xmax == 8.0
+    assert xmax == 2.0
 
     lut = LutUnit()
     lut.load_table(table, xmin, xmax)
-    out = lut.lookup(np.array([1.0, 8.0], dtype=np.float16))
+    out = lut.lookup(np.array([1.0, 2.0], dtype=np.float16))
     assert abs(float(out[0]) - 1.0) < 0.02
-    assert abs(float(out[1]) - 0.125) < 0.01
+    assert abs(float(out[1]) - 0.5) < 0.01
