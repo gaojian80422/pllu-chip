@@ -179,12 +179,26 @@ class TestQwen05BE2E:
         assert "linalg." in ir_text
         assert "arith." in ir_text
 
+    @staticmethod
+    def _build_model_config(config):
+        """从 HuggingFace config 构建 model_config 字典。"""
+        num_heads = config.num_attention_heads
+        hidden_size = config.hidden_size
+        return {
+            "num_heads": num_heads,
+            "num_kv_heads": getattr(config, "num_key_value_heads", num_heads),
+            "head_dim": hidden_size // max(num_heads, 1),
+            "max_seq_len": getattr(config, "max_position_embeddings", 2048),
+            "hidden_dim": hidden_size,
+            "num_pllus": 64,
+        }
+
     def test_single_layer_linalg_to_pllu_high(self):
         """linalg_to_pllu_high: 真实 decoder layer 的 linalg IR 转换。
 
-        当前编译器尚未覆盖所有 linalg.generic pattern（如 GQA attention
-        的复杂 reshape/transpose），预期此测试以 xfail 标记。
-        待编译器扩展 pattern 后此测试将自动变绿。
+        验证 Qwen2.5-0.5B 的 GQA attention（num_heads=14, num_kv_heads=2）
+        能被正确匹配为完整的 attention composite，包含 KV cache store/load、
+        symbolic GEMM、head remap barriers 等。
         """
         import torch
         from torch_mlir.fx import export_and_import
@@ -193,6 +207,7 @@ class TestQwen05BE2E:
             _get_transformer_decompositions,
         )
         from pllu_compiler.passes.linalg_to_pllu_high import linalg_to_pllu_high
+        from pllu_compiler.backend.ir_format import module_to_simple_high_ir
 
         model = self._load_model()
         layer = model.model.layers[0].eval()
@@ -228,28 +243,28 @@ class TestQwen05BE2E:
             )
 
         project_module = _bridge_mlir_contexts(linalg_module)
+        model_config = self._build_model_config(model.config)
+        pllu_high = linalg_to_pllu_high(project_module, model_config=model_config)
 
-        # 当前预期失败: linalg_to_pllu_high 无法匹配所有 linalg.generic
-        # 原因: Qwen decoder layer 的 GQA attention 产生的 reshape/transpose
-        #       pattern 尚未在编译器中实现
-        try:
-            pllu_high = linalg_to_pllu_high(project_module)
-        except Exception as e:
-            pytest.xfail(
-                f"linalg_to_pllu_high 尚未覆盖所有 pattern: "
-                f"{type(e).__name__}: {str(e)[:200]}"
-            )
-
-        # 若意外成功，验证基本属性
-        ir_text = str(pllu_high)
+        ir_text = module_to_simple_high_ir(pllu_high)
         assert "pllu_high." in ir_text
+
+        # GQA attention composite 应包含完整的 attention 子图
+        assert "pllu_high.barrier" in ir_text, "缺少 head remap barriers"
+        assert "pllu_high.dma_store_result" in ir_text, "缺少 KV cache store"
+        assert "pllu_high.input_load" in ir_text, "缺少 KV cache load"
+        assert "pllu_high.softmax 2" in ir_text, "缺少 symbolic softmax"
+        assert "pllu_high.rope" in ir_text, "缺少 RoPE"
+
+        # 验证 FFN 子图也正确
+        assert "pllu_high.activation silu" in ir_text, "缺少 SiLU 激活"
+        assert "pllu_high.rms_norm" in ir_text, "缺少 RMSNorm"
 
     def test_single_layer_full_compile(self):
         """端到端: 单个 decoder layer → torch-mlir → PlluHigh → .pllu。
 
-        当前预期 xfail（linalg_to_pllu_high 阶段无法匹配所有 pattern）。
-        此测试作为回归门卡：一旦编译器支持完整 decoder layer，
-        此测试将自动通过并捕获任何后续退化。
+        完整编译管线: Qwen2.5-0.5B decoder layer (GQA: 14 Q heads, 2 KV heads)
+        经过 linalg_to_pllu_high + compile_high_module_to_pllu 生成 .pllu 文件。
         """
         import torch
         import tempfile
@@ -296,14 +311,8 @@ class TestQwen05BE2E:
             )
 
         project_module = _bridge_mlir_contexts(linalg_module)
-
-        try:
-            pllu_high = linalg_to_pllu_high(project_module)
-        except Exception as e:
-            pytest.xfail(
-                f"linalg_to_pllu_high 阶段失败: "
-                f"{type(e).__name__}: {str(e)[:200]}"
-            )
+        model_config = self._build_model_config(model.config)
+        pllu_high = linalg_to_pllu_high(project_module, model_config=model_config)
 
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "qwen_layer0.pllu"
