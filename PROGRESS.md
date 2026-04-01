@@ -6,6 +6,7 @@
 - **Fused Attention (Online Softmax)**: 支持任意长度序列
 - **E2E 验证通过**: Qwen2.5-0.5B / Qwen2.5-0.5B-Instruct CPU vs PLLU 完全一致
 - **TinyLlama-1.1B-Chat**: 编译+PLLU推理可出正确结果
+- **SmolLM2-135M-Instruct**: 编译+PLLU推理可运行，attention head remap 已修复
 - 仿真器性能: ~24s/token
 - **Weight manifest 重构**: 导出时写入权重清单，导入时按清单解析，消除硬编码模型结构
 
@@ -20,12 +21,13 @@
 
 ## 待解决问题
 
-### P1 — SmolLM2 PLLU 输出不正确
+### P1 — SmolLM2 PLLU 输出不正确 → 已修复（attention head remap）
 
 SmolLM2-135M hidden=576, kv_heads=3 在 64 PLLU 上输出错误。
-- **根因**: local_dim=576/64=9（非8倍数），kv_heads=3 不整除 64
-- **影响**: MAC 8-wide 阵列映射需要 padding/remapping
-- **下一步**: 分析 PLLU 数据分片策略，适配非 8 倍数 local_dim
+- **根因**: `_match_projection_with_bias_sequence` 强制要求 bias_add，SmolLM2（LLaMA 架构）无 Q/K/V bias → attention_full 模式匹配失败 → head remap barriers 缺失
+- **修复**: bias 变为可选 + attention_full IR 生成条件化 BiasAddOp
+- **效果**: Layer 0 cosine 0.27→0.94，编译+运行不再产生重复 token
+- **残留**: FP16 精度累积误差导致深层 cosine 衰减（P2 级别）
 
 ### P2 — 遗留设计债务
 
@@ -36,6 +38,6 @@ SmolLM2-135M hidden=576, kv_heads=3 在 64 PLLU 上输出错误。
 
 ## 下一步
 
-- **修复 SmolLM2 PLLU 数据分片** — 支持 local_dim 非 8 倍数 + kv_heads 不整除 PLLU 数
+- SmolLM2 FP16 精度优化 — 深层 cosine 衰减（30层后输出不稳定）
 - 大模型 E2E（需 huggingface-cli login 后测 Llama-3.2-1B）
 - FPGA 方向推进

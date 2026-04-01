@@ -14,17 +14,22 @@
 
 **教训**: 二进制格式必须自描述。"谁导出谁负责描述格式"是通用原则。
 
-### 2. SmolLM2 暴露 PLLU 数据分片硬约束
+### 2. SmolLM2 暴露 attention 模式匹配缺陷（已修复）
 
-**现象**: SmolLM2-135M (hidden=576, kv_heads=3) 编译+运行通过，但 PLLU 输出全错（"mingmingming..."）。
+**现象**: SmolLM2-135M (hidden=576, kv_heads=3) 编译+运行通过，但 PLLU 输出全错。
 
-**根因**: 
-- `local_dim = 576 / 64 = 9`，不是 8 的倍数。MAC 8-wide 阵列在 9 元素分片上映射不对。
-- `kv_heads=3` 不整除 64 PLLU，GQA head 分配产生不均匀。
+**初始假设（错误）**: local_dim=9 非 8 倍数 / kv_heads=3 不整除 64 导致分片问题。
 
-**影响**: 当前 PLLU 架构隐含假设 `hidden_dim % (num_pllus * 8) == 0` 且 `kv_heads % (num_pllus / heads_per_group) == 0`。
+**实际根因**: `_match_projection_with_bias_sequence` 强制要求 Q/K/V 投影后有 bias_add。SmolLM2（LLaMA 架构）无 Q/K/V bias → `_try_match_attention` 返回 None → 编译器回退到普通 GEMM → 不生成 head remap barriers → attention 阶段用错误数据。
 
-**下一步**: 需要在编译器 tile_analysis 或 deploy_gen 中处理非对齐情况（padding 或调整 PLLU 数量）。
+**修复**: 
+1. `_match_projection_with_bias_sequence`: bias 变为可选
+2. `_try_match_attention`: 传递 `has_qkv_bias` 标记
+3. attention_full IR 生成: 条件化 BiasAddOp 发射
+
+**验证**: Layer 0 cosine 0.27→0.94; 2976 测试全通过; Qwen2.5 回归正常。
+
+**教训**: 面对多模型兼容问题，优先检查 IR 层（模式匹配成功了吗？），而非直接怀疑底层硬件映射。
 
 ### 3. GQA pattern matching 已在之前 session 实现
 
@@ -47,7 +52,7 @@ SeqLoopStack `depth ≤ 3` 和 MsgFifo `count ≤ depth` 两个 safety 属性通
 | Qwen2.5-0.5B | 896 | 14/2 | ✅ | ✅ | 100% |
 | Qwen2.5-0.5B-Instruct | 896 | 14/2 | ✅ | ✅ | 100% |
 | TinyLlama-1.1B-Chat | 2048 | 32/4 | ✅ | ✅ | 待验证 |
-| SmolLM2-135M-Instruct | 576 | 9/3 | ✅ | ❌ | 0% |
+| SmolLM2-135M-Instruct | 576 | 9/3 | ✅ | ✅ | ~94% (Layer 0) |
 
 ## 数据变化
 

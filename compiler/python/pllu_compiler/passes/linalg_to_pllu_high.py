@@ -697,7 +697,10 @@ def _skip_precision_casts(features: list[dict], start: int, end: int | None = No
 def _match_projection_with_bias_sequence(
     features: list[dict], start: int, expected_out_dim: int
 ) -> tuple[int, dict] | None:
-    """匹配 q/k/v 投影的 `batch_matmul -> [cast] -> bias_add -> [broadcast]`。"""
+    """匹配 q/k/v 投影: `batch_matmul -> [cast] -> [bias_add] -> [broadcast]`。
+
+    bias 为可选——LLaMA/SmolLM2 等模型的 Q/K/V 投影没有 bias。
+    """
     if start >= len(features):
         return None
 
@@ -710,18 +713,20 @@ def _match_projection_with_bias_sequence(
         return None
 
     i = _skip_precision_casts(features, start + 1)
-    if i >= len(features):
-        return None
 
-    bias = _match_bias_add(features[i]["op"])
-    if bias is None or bias["bias_dim"] != expected_out_dim:
-        return None
-    i += 1
+    # bias 是可选的（LLaMA 系列无 Q/K/V bias）
+    has_bias = False
+    if i < len(features):
+        bias = _match_bias_add(features[i]["op"])
+        if bias is not None and bias["bias_dim"] == expected_out_dim:
+            has_bias = True
+            i += 1
 
     if i < len(features) and _match_generic_broadcast(features[i]["op"]):
         i += 1
 
-    return (i, {"hidden_dim": matmul["k"], "out_dim": expected_out_dim})
+    return (i, {"hidden_dim": matmul["k"], "out_dim": expected_out_dim,
+                "has_bias": has_bias})
 
 
 def _match_raw_qk_rope_identity_block(
@@ -890,6 +895,9 @@ def _try_match_attention(features: list[dict], start: int,
     tail_len, _ = tail
     i += tail_len
 
+    has_qkv_bias = (q_params.get("has_bias", False)
+                     and k_params.get("has_bias", False)
+                     and v_params.get("has_bias", False))
     return (i - start, {
         "hidden_dim": hidden_dim,
         "head_dim": head_dim,
@@ -898,6 +906,7 @@ def _try_match_attention(features: list[dict], start: int,
         "num_pllus": num_pllus,
         "q_dim": q_dim,
         "kv_dim": kv_dim,
+        "has_qkv_bias": has_qkv_bias,
     })
 
 
@@ -1286,16 +1295,19 @@ def linalg_to_pllu_high(linalg_module: ir.Module,
                             q_dim = params["q_dim"]
                             kv_dim = params["kv_dim"]
                             head_size = head_bytes(hd)
+                            has_qkv_bias = params.get("has_qkv_bias", True)
 
                             # q/k/v 投影阶段仍沿用 64 路分布式 matmul。
                             # 各自结束后用特殊 barrier marker 触发 runtime remap，
                             # 将 full vector 重排到 per-PLLU head buffer。
                             GemmOp.build(m=1, k=hidden_dim, n=q_dim, precision=2)
-                            BiasAddOp.build(bias_dim=q_dim, num_pllus=num_pllus)
+                            if has_qkv_bias:
+                                BiasAddOp.build(bias_dim=q_dim, num_pllus=num_pllus)
                             BarrierHighOp.build(mask=ATTN_Q_HEAD_REMAP_MARKER)
 
                             GemmOp.build(m=1, k=hidden_dim, n=kv_dim, precision=2)
-                            BiasAddOp.build(bias_dim=kv_dim, num_pllus=num_pllus)
+                            if has_qkv_bias:
+                                BiasAddOp.build(bias_dim=kv_dim, num_pllus=num_pllus)
                             BarrierHighOp.build(mask=ATTN_K_HEAD_REMAP_MARKER)
                             InputLoadOp.build(
                                 l2_offset=k_head_buf_offset(hd) // 16,
@@ -1314,7 +1326,8 @@ def linalg_to_pllu_high(linalg_module: ir.Module,
                                 size=head_size, base_sel=1, kv_store=1)
 
                             GemmOp.build(m=1, k=hidden_dim, n=kv_dim, precision=2)
-                            BiasAddOp.build(bias_dim=kv_dim, num_pllus=num_pllus)
+                            if has_qkv_bias:
+                                BiasAddOp.build(bias_dim=kv_dim, num_pllus=num_pllus)
                             BarrierHighOp.build(mask=ATTN_V_HEAD_REMAP_MARKER)
                             InputLoadOp.build(
                                 l2_offset=v_head_buf_offset(hd) // 16,
