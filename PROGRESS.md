@@ -11,6 +11,8 @@
 - FP16 饱和截断: 匹配硬件行为, 防止 inf 雪崩
 - V6 验证修复: VEC_OP/LUT_EXEC/REDUCE_OP imm 按无符号范围检查
 
+- **Phase 1 回归基础设施完成**: 4级回归(smoke/nightly/long_run/pre_release)、CoverageDb持久化、CoverPoint/CoverCross建模、失败收集插件、统一回归入口run_regression.py、Verilator覆盖率收集
+
 ## 下一步
 
 - 性能优化（当前每 token ~24s 仿真时间）
