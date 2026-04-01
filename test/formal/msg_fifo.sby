@@ -1,14 +1,22 @@
 # SymbiYosys 形式验证配置: MsgFifo
 # 验证: FIFO count 永不超过 depth (4), full/empty 标志与 count 一致
 #
-# 运行: sby -f test/formal/msg_fifo.sby  (从项目根目录)
+# Task 'bmc':   BMC depth 15（快速验证，有界）
+# Task 'prove': k-induction depth 15（无界证明）
+#
+# 运行: sby -f test/formal/msg_fifo.sby        # bmc + prove
+#        sby -f test/formal/msg_fifo.sby bmc    # 仅 bmc
+#        sby -f test/formal/msg_fifo.sby prove  # 仅 prove
 
 [tasks]
 bmc
+prove
 
 [options]
 bmc: mode bmc
 bmc: depth 15
+prove: mode prove
+prove: depth 15
 
 [engines]
 smtbmc z3
