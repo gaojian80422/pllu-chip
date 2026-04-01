@@ -30,4 +30,6 @@ markers = [
     "smoke: 快速回归, <10s, CI每次跑",
     "nightly: 含随机大轮数, <5min, 每日跑",
     "slow: 长稳定性测试, >5min, 手动/周末跑",
+    "long_run: E2E推理+长序列+压力, 每周/里程碑",
+    "pre_release: 全量+随机种子矩阵+覆盖率, 发版前",
 ]
