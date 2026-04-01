@@ -140,3 +140,39 @@ class TestFailureCollector:
         from pytest_failure_collector import sanitize_nodeid
         assert sanitize_nodeid("test_foo.py::TestClass::test_bar[param]") == \
             "test_foo_py__TestClass__test_bar_param_"
+
+
+class TestRegressionRunner:
+    """回归入口脚本测试"""
+
+    def test_level_to_markers(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "run_regression", "scripts/run_regression.py"
+        )
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+
+        assert mod.level_to_pytest_args("smoke") == ["-m", "smoke"]
+        assert mod.level_to_pytest_args("nightly") == ["-m", "smoke or nightly"]
+        assert mod.level_to_pytest_args("long_run") == ["-m", "smoke or nightly or long_run"]
+        assert mod.level_to_pytest_args("pre_release") == []  # 全量运行，无 marker 过滤
+
+    def test_level_includes_correct_suites(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location(
+            "run_regression", "scripts/run_regression.py"
+        )
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+
+        suites = mod.level_to_suites("smoke")
+        assert "sim" in suites
+        assert "compiler" in suites
+        assert "cocotb" not in suites
+
+        suites = mod.level_to_suites("nightly")
+        assert "cocotb" in suites
+
+        suites = mod.level_to_suites("pre_release")
+        assert "cocotb" in suites
