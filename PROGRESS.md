@@ -12,6 +12,7 @@
 - V6 验证修复: VEC_OP/LUT_EXEC/REDUCE_OP imm 按无符号范围检查
 
 - **Phase 1 回归基础设施完成**: 4级回归(smoke/nightly/long_run/pre_release)、CoverageDb持久化、CoverPoint/CoverCross建模、失败收集插件、统一回归入口run_regression.py、Verilator覆盖率收集
+- **Phase 2 随机验证体系完成**: RandomGen框架、9个域升级/新增(ISA/DMA/L2/Reduce/VEC/LUT/MAC/Barrier/Message/Exception)、覆盖率驱动运行脚本
 
 ## 下一步
 
