@@ -20,6 +20,8 @@
   - numpy 参考实现（有限输出、确定性、多层稳定性）通过验证
 - **Phase 3 编译器功能补全**: 算子审计(29 op 全覆盖)、GQA pattern 12 测试通过、边界维度 46 测试、错误诊断改进(3 类 silent fail 修复)、Llama 缩小版编译+E2E 19 测试通过
 
+- **Phase 4 形式验证扩展**: 属性登记表(26 proven + 6 deferred)、4 个新 SVA 属性(SEQ-L1/DMA-P1/L1-S4/BAR-L1) BMC PASS、2 个 k-induction 无界证明(SeqLoopStack/MsgFifo)、批量运行脚本 run_formal_all.py、12 模块全 PASS、pytest 2976 passed 无回退
+
 ## 下一步
 
 - 性能优化（当前每 token ~24s 仿真时间）

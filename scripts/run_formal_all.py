@@ -16,7 +16,8 @@ import time
 from pathlib import Path
 
 FORMAL_DIR = Path(__file__).resolve().parent.parent / "test" / "formal"
-REPORT_DIR = Path(__file__).resolve().parent.parent / "regression_results"
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+REPORT_DIR = PROJECT_ROOT / "regression_results"
 
 
 def find_sby_files(module_filter: str = "") -> list[Path]:
@@ -33,14 +34,18 @@ def check_sby_available() -> bool:
 
 
 def run_sby(sby_path: Path, task: str = "") -> dict:
-    """运行单个 SymbiYosys 任务，返回结果字典。"""
+    """运行单个 SymbiYosys 任务，返回结果字典。
+
+    sby 的 [files] 路径相对于项目根目录，因此必须从项目根执行。
+    sby_path 传入绝对路径以确保 sby 能定位配置文件。
+    """
     cmd = ["sby", "-f", str(sby_path)]
     if task:
         cmd.append(task)
     start = time.time()
     result = subprocess.run(
         cmd,
-        cwd=FORMAL_DIR,
+        cwd=PROJECT_ROOT,
         capture_output=True,
         text=True,
         timeout=600,
