@@ -35,11 +35,17 @@
 #     bash scripts/run_llama_demo.sh "1+1=" 10 Qwen/Qwen2.5-0.5B-Instruct --chat
 #     → PLLU: 1+1=2
 #
-# --- 编译通过但推理驱动权重布局不兼容 (待修复) ---
+# --- 编译+运行通过，PLLU 输出有差异 (需调试 PLLU 数据分片) ---
 #
-#   HuggingFaceTB/SmolLM2-135M-Instruct  576h/9heads/3kv   30层  编译OK 推理权重reshape失败
-#   HuggingFaceTB/SmolLM2-360M-Instruct  960h/15heads/5kv  32层  同上
-#   TinyLlama/TinyLlama-1.1B-Chat-v1.0   2048h/32heads/4kv 22层  编译+推理OK(PLLU可出结果)
+#   HuggingFaceTB/SmolLM2-135M-Instruct  576h/9heads/3kv   30层  编译OK 运行OK 输出不正确
+#     原因: hidden=576 / 64 PLLU = 9 (非8倍数), kv_heads=3 不整除64
+#   HuggingFaceTB/SmolLM2-360M-Instruct  960h/15heads/5kv  32层  同上预期
+#
+# --- 编译+运行通过，PLLU 可出结果 ---
+#
+#   TinyLlama/TinyLlama-1.1B-Chat-v1.0   2048h/32heads/4kv 22层  编译+推理OK
+#     bash scripts/run_llama_demo.sh "Write a haiku about AI" 15 TinyLlama/TinyLlama-1.1B-Chat-v1.0 --chat
+#     → PLLU: Intelligence evolving, Artificial intelligence takes flight, Future unknown.
 #
 # --- 需要认证 (gated) ---
 #
