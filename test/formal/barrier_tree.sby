@@ -1,5 +1,6 @@
 # SymbiYosys 形式验证配置: BarrierTree
 # 验证: released 粘性 (除非 barrierReset) + arrived bits 单调递增
+#       + BAR-L1: timeout 精确触发 + errorTimeout sticky (barrier_timeout_props)
 #
 # 运行: sby -f test/formal/barrier_tree.sby  (从项目根目录)
 
@@ -15,7 +16,9 @@ smtbmc z3
 
 [script]
 read -formal BarrierTree.v
+read -formal barrier_timeout.sv
 prep -top BarrierTree
 
 [files]
 rtl/gen/formal/BarrierTree.v
+test/formal/props/barrier_timeout.sv

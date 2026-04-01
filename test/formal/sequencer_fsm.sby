@@ -1,5 +1,6 @@
 # SymbiYosys 形式验证配置: Sequencer FSM
 # 验证: SeqLoopStack depthReg <= 3 + overflow 正确性
+#       + SEQ-L1: stall 在有限周期内释放 (sequencer_liveness_props)
 #
 # boolector 3.2.4 (源码编译) 1秒内完成 (z3 需>10分钟)
 #
@@ -17,7 +18,9 @@ smtbmc boolector
 
 [script]
 read -formal Sequencer.v
+read -formal sequencer_liveness.sv
 prep -top Sequencer
 
 [files]
 rtl/gen/formal/Sequencer.v
+test/formal/props/sequencer_liveness.sv

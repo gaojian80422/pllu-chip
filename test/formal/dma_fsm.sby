@@ -1,5 +1,6 @@
 # SymbiYosys 形式验证配置: DmaController FSM
 # 验证: 队列计数 <= depth, IDLE+empty → !busy, FSM 状态合法
+#       + DMA-P1: 完成脉冲与请求 1:1 对应 (dma_completion_props)
 #
 # 使用轻量包装器 (仅 FSM + 队列计数逻辑, 无 Mem),
 # 断言与 DmaController.scala GenerationFlags.formal 中的断言等价
@@ -18,7 +19,9 @@ smtbmc z3
 
 [script]
 read -formal dma_fsm_formal.v
+read -formal dma_completion.sv
 prep -top DmaFsmFormal
 
 [files]
 test/formal/dma_fsm_formal.v
+test/formal/props/dma_completion.sv

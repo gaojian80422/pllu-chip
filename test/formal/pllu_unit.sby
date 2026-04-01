@@ -1,5 +1,6 @@
 # SymbiYosys 形式验证配置: PlluUnit
 # 验证: L1 grant互斥 + 双缓冲不变式 + halted/busy状态一致性
+#       + L1-S4: 双缓冲隔离恒等（MAC/DMA 访问不同半区）
 #
 # PlluUnit含L1 SRAM(1KB, 极小配置)和Sequencer(256条IRAM),
 # Verilog约1.3MB, 使用较小depth
@@ -18,6 +19,7 @@ smtbmc boolector
 
 [script]
 read -formal PlluUnitFormal.v
+read -formal l1_double_buffer.sv
 prep -top PlluUnitFormal
 memory_map
 setundef -anyseq -undriven
@@ -25,3 +27,4 @@ opt -full
 
 [files]
 rtl/gen/formal/PlluUnitFormal.v
+test/formal/props/l1_double_buffer.sv
