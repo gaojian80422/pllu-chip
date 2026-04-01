@@ -143,3 +143,65 @@ def test_vec_all_ops_once(rng, cov):
         except (ValueError, RuntimeError):
             # 跳过不支持通用输入的操作(如保留操作码)
             pass
+
+
+@pytest.mark.nightly
+def test_vec_numerical_accuracy(rng, rounds, cov):
+    """简单操作 vs numpy 参考值数值精度验证
+
+    对 ADD/SUB/MUL/MAX/MIN 随机生成 FP16 8-lane 输入, 执行 vec_execute,
+    对比 numpy 参考结果:
+    - NaN 允许匹配 NaN
+    - Inf 精确匹配
+    - 其余用 rtol=1e-2 容差
+    """
+    simple_ops = [VecOp.ADD, VecOp.SUB, VecOp.MUL, VecOp.MAX, VecOp.MIN]
+
+    def _numpy_ref(op, a_f32, b_f32):
+        if op == VecOp.ADD:
+            return a_f32 + b_f32
+        elif op == VecOp.SUB:
+            return a_f32 - b_f32
+        elif op == VecOp.MUL:
+            return a_f32 * b_f32
+        elif op == VecOp.MAX:
+            return np.maximum(a_f32, b_f32)
+        elif op == VecOp.MIN:
+            return np.minimum(a_f32, b_f32)
+        raise ValueError(f"未知操作: {op}")
+
+    for _ in range(rounds):
+        op = simple_ops[int(rng.integers(0, len(simple_ops)))]
+        a = rng.standard_normal(8).astype(np.float16)
+        b = rng.standard_normal(8).astype(np.float16)
+
+        result = vec_execute(op, a, b)
+
+        # numpy 参考: FP16 → FP32 计算 → FP16 饱和截断
+        a_f32 = a.astype(np.float32)
+        b_f32 = b.astype(np.float32)
+        ref_f32 = _numpy_ref(op, a_f32, b_f32)
+        # 与硬件行为一致: 有限溢出截断到 ±65504
+        ref_f32 = np.where(np.isfinite(ref_f32),
+                           np.clip(ref_f32, -65504.0, 65504.0),
+                           ref_f32)
+        ref = ref_f32.astype(np.float16)
+
+        res_f32 = result.astype(np.float32)
+        ref_f32_cast = ref.astype(np.float32)
+
+        for i in range(8):
+            r = res_f32[i]
+            e = ref_f32_cast[i]
+            if np.isnan(e):
+                assert np.isnan(r), \
+                    f"{op.name} lane {i}: 期望 NaN, 实际 {r}"
+            elif np.isinf(e):
+                assert r == e, \
+                    f"{op.name} lane {i}: 期望 {e}, 实际 {r}"
+            else:
+                assert abs(r - e) <= 1e-2 * max(abs(e), 1.0), \
+                    f"{op.name} lane {i}: 期望 {e}, 实际 {r}, " \
+                    f"误差 {abs(r - e):.6f}"
+
+        cov.hit("vec_op", op.name)
