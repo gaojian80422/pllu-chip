@@ -61,9 +61,9 @@ def cpu_reference_generate(model_id: str, prompt: str, max_tokens: int,
     t0 = time.time()
     tokenizer = AutoTokenizer.from_pretrained(model_id)
     model = AutoModelForCausalLM.from_pretrained(
-        model_id, torch_dtype=torch.float16, device_map="cpu",
+        model_id, torch_dtype=torch.float16,
         attn_implementation="eager",
-    )
+    ).cpu()
     model.eval()
     load_time = time.time() - t0
     print(f"[CPU] 模型加载完成 ({load_time:.1f}s)")

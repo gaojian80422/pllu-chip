@@ -18,12 +18,23 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 
-# 参数解析
+# 参数解析：先提取位置参数，再收集额外 flag
 PROMPT="${1:?用法: bash scripts/run_llama_demo.sh \"提示词\" [max_tokens] [model_id] [--chat] [--recompile]}"
-MAX_TOKENS="${2:-5}"
-MODEL="${3:-meta-llama/Llama-3.2-1B}"
-shift 3 2>/dev/null || true
-EXTRA_ARGS="$*"
+MAX_TOKENS="5"
+MODEL="meta-llama/Llama-3.2-1B"
+EXTRA_ARGS=""
+
+# $2 开始：数字视为 max_tokens，非 -- 开头的字符串视为 model，-- 开头的收集为 extra
+shift
+for arg in "$@"; do
+    if [[ "$arg" =~ ^[0-9]+$ ]]; then
+        MAX_TOKENS="$arg"
+    elif [[ "$arg" == --* ]]; then
+        EXTRA_ARGS="$EXTRA_ARGS $arg"
+    else
+        MODEL="$arg"
+    fi
+done
 
 # 激活环境
 unset PYTHONPATH 2>/dev/null || true
