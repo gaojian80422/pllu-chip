@@ -74,11 +74,14 @@ def cpu_reference_generate(model_id: str, prompt: str, max_tokens: int,
             {"role": "system", "content": "You are a helpful assistant."},
             {"role": "user", "content": prompt},
         ]
-        input_ids = tokenizer.apply_chat_template(
-            messages, add_generation_prompt=True, return_tensors="pt",
+        token_list = tokenizer.apply_chat_template(
+            messages, add_generation_prompt=True,
+            tokenize=True, return_dict=False,
         )
+        input_ids = torch.tensor([token_list], dtype=torch.long)
     else:
-        input_ids = tokenizer.encode(prompt, return_tensors="pt")
+        token_list = tokenizer.encode(prompt)
+        input_ids = torch.tensor([token_list], dtype=torch.long)
 
     num_prompt = input_ids.shape[1]
     print(f"[CPU] 提示: '{prompt}' -> {num_prompt} tokens")

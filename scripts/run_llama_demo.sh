@@ -1,30 +1,64 @@
 #!/bin/bash
-# Llama 编译+推理演示：CPU 参考 vs PLLU 仿真对比
+# PLLU-T1 编译+推理演示：CPU 参考 vs PLLU 仿真对比
 #
 # 用法:
-#   bash scripts/run_llama_demo.sh "The capital of France is"
-#   bash scripts/run_llama_demo.sh "1+1=" 10
-#   bash scripts/run_llama_demo.sh "What is AI?" 20 meta-llama/Llama-3.2-1B-Instruct --chat
-#   bash scripts/run_llama_demo.sh "你好" 5 Qwen/Qwen2.5-0.5B
+#   bash scripts/run_llama_demo.sh "提示词"
+#   bash scripts/run_llama_demo.sh "提示词" 10
+#   bash scripts/run_llama_demo.sh "提示词" 10 模型ID
+#   bash scripts/run_llama_demo.sh "提示词" 10 模型ID --chat
 #
 # 参数:
-#   $1  提示词 (必填)
-#   $2  最大输出 token 数 (默认: 5)
-#   $3  模型 ID (默认: meta-llama/Llama-3.2-1B)
-#   $4+ 额外参数 (--chat, --recompile, --cpu-only, --pllu-only)
+#   $1       提示词 (必填)
+#   数字     最大输出 token 数 (默认: 5)
+#   字符串   HuggingFace 模型 ID (默认: Qwen/Qwen2.5-0.5B)
+#   --chat   使用聊天模板 (Instruct 模型)
+#   --recompile  强制重新编译
+#   --cpu-only   仅 CPU 参考
+#   --pllu-only  仅 PLLU 仿真
+#
+# ============================================================
+# 已验证模型 (CPU vs PLLU 完全一致)
+# ============================================================
+#
+# --- 非对话模型 ---
+#
+#   Qwen/Qwen2.5-0.5B          896h/14heads/2kv  24层  完全一致
+#     bash scripts/run_llama_demo.sh "1+1=" 10 Qwen/Qwen2.5-0.5B
+#     → CPU: 2，2+2=4，3+    PLLU: 2，2+2=4，3+    10/10 match
+#
+# --- 对话模型 (需 --chat) ---
+#
+#   Qwen/Qwen2.5-0.5B-Instruct 896h/14heads/2kv  24层  完全一致
+#     bash scripts/run_llama_demo.sh "你好，你是谁？" 15 Qwen/Qwen2.5-0.5B-Instruct --chat
+#     → PLLU: 我是来自阿里云的超大规模语言模型，我叫通义千
+#
+#     bash scripts/run_llama_demo.sh "1+1=" 10 Qwen/Qwen2.5-0.5B-Instruct --chat
+#     → PLLU: 1+1=2
+#
+# --- 编译通过但推理驱动权重布局不兼容 (待修复) ---
+#
+#   HuggingFaceTB/SmolLM2-135M-Instruct  576h/9heads/3kv   30层  编译OK 推理权重reshape失败
+#   HuggingFaceTB/SmolLM2-360M-Instruct  960h/15heads/5kv  32层  同上
+#   TinyLlama/TinyLlama-1.1B-Chat-v1.0   2048h/32heads/4kv 22层  编译+推理OK(PLLU可出结果)
+#
+# --- 需要认证 (gated) ---
+#
+#   meta-llama/Llama-3.2-1B               需 huggingface-cli login
+#   meta-llama/Llama-3.2-1B-Instruct      需 huggingface-cli login
+#
+# ============================================================
 
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 
-# 参数解析：先提取位置参数，再收集额外 flag
-PROMPT="${1:?用法: bash scripts/run_llama_demo.sh \"提示词\" [max_tokens] [model_id] [--chat] [--recompile]}"
+# 参数解析：数字=max_tokens, --开头=flag, 其他=model
+PROMPT="${1:?用法: bash scripts/run_llama_demo.sh \"提示词\" [max_tokens] [model_id] [--chat]}"
 MAX_TOKENS="5"
-MODEL="meta-llama/Llama-3.2-1B"
+MODEL="Qwen/Qwen2.5-0.5B"
 EXTRA_ARGS=""
 
-# $2 开始：数字视为 max_tokens，非 -- 开头的字符串视为 model，-- 开头的收集为 extra
 shift
 for arg in "$@"; do
     if [[ "$arg" =~ ^[0-9]+$ ]]; then
@@ -43,7 +77,7 @@ source "$PROJECT_ROOT/compiler/.venv311/bin/activate"
 cd "$PROJECT_ROOT"
 
 echo "============================================================"
-echo "  PLLU-T1 Llama 推理演示"
+echo "  PLLU-T1 推理演示"
 echo "============================================================"
 echo "  模型:     $MODEL"
 echo "  提示词:   $PROMPT"
