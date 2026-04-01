@@ -122,3 +122,35 @@ def test_lut_each_function_once(rng, cov):
                 f"{name}(0): 误差 {diff.max():.4f} >= 0.5"
 
         cov.hit("lut_func", name)
+
+
+@pytest.mark.nightly
+def test_lut_boundary_inputs(cov):
+    """边界输入验证: 每种函数测试 input_min/input_max/midpoint/0.0
+
+    验证边界点输入后结果 shape 正确且有限。
+    """
+    for name, maker in FUNC_TABLE_MAKERS.items():
+        table, x_min, x_max = maker()
+        lut = LutUnit()
+        lut.load_table(table, x_min, x_max)
+
+        boundary_values = [
+            ("input_min", float(x_min)),
+            ("input_max", float(x_max)),
+            ("midpoint", (float(x_min) + float(x_max)) / 2.0),
+            ("zero", 0.0),
+        ]
+
+        for bv_name, bv in boundary_values:
+            inputs = np.full(8, bv, dtype=np.float16)
+            result = lut.lookup(inputs)
+
+            assert result.shape == (8,), \
+                f"{name} boundary={bv_name}: shape 应为 (8,), 实际 {result.shape}"
+            assert np.all(np.isfinite(result)), \
+                f"{name} boundary={bv_name}: 结果含非有限值 {result}"
+
+            cov.hit("boundary_value", bv_name)
+
+        cov.hit("lut_func", name)
