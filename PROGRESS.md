@@ -18,6 +18,7 @@
   - OnnxImporter.detect_model_config() 新增 head_dim_hint 参数解决推断歧义
   - 缩小版 Llama GQA 2:1/4:1 配置编译到 .pllu 通过验证
   - numpy 参考实现（有限输出、确定性、多层稳定性）通过验证
+- **Phase 3 编译器功能补全**: 算子审计(29 op 全覆盖)、GQA pattern 12 测试通过、边界维度 46 测试、错误诊断改进(3 类 silent fail 修复)、Llama 缩小版编译+E2E 19 测试通过
 
 ## 下一步
 
