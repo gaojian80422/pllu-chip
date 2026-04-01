@@ -23,6 +23,7 @@ include = ["sim*"]
 
 [tool.pytest.ini_options]
 testpaths = ["sim/test"]
+pythonpath = ["sim/test"]
 python_files = ["test_*.py"]
 python_functions = ["test_*"]
 addopts = "-v --tb=short"
