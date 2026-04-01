@@ -97,6 +97,17 @@ def _run_high_pipeline(
         if issue.level == "error":
             import sys
             print(f"[verify] {issue.code}: {issue.message}", file=sys.stderr)
+    if not verify_result.passed:
+        error_codes = [i.code for i in verify_result.issues if i.level == "error"]
+        error_messages = "; ".join(
+            f"{i.code}: {i.message}"
+            for i in verify_result.issues
+            if i.level == "error"
+        )
+        raise ValueError(
+            f"编译后 IR 静态验证失败（{len(error_codes)} 项错误: {', '.join(error_codes)}）。"
+            f"详情: {error_messages}"
+        )
 
     # Module → 机器码
     instructions = encode_module(module)

@@ -15,6 +15,7 @@ Phase 1 务实选择——后续 Phase 3 将用 C++ MLIR pass 替换。
 import re
 import sys
 import os
+import warnings
 from typing import Optional
 
 # ============================================================
@@ -195,6 +196,12 @@ def _lower_op(op_name: str, args_str: str) -> list:
         try:
             num_layers = int(args_str.strip())
         except ValueError:
+            warnings.warn(
+                f"lowering: pllu_high.layer_loop 参数解析失败（args={args_str!r}），"
+                f"使用默认值 num_layers=1。",
+                category=UserWarning,
+                stacklevel=3,
+            )
             num_layers = 1
         return [
             f"{indent}pllu_low.loop_start {num_layers}",
@@ -262,6 +269,12 @@ def _lower_op(op_name: str, args_str: str) -> list:
             k_val = int(parts[1]) if len(parts) > 1 else 1
             precision = int(parts[3]) if len(parts) > 3 else 0
         except (ValueError, IndexError):
+            warnings.warn(
+                f"lowering: pllu_high.gemm 参数解析失败（args={args_str!r}），"
+                f"使用默认值 k=1, precision=0。请检查 gemm 参数格式 'M,K,N,precision'。",
+                category=UserWarning,
+                stacklevel=3,
+            )
             k_val = 1
             precision = 0
         mac_imm = _GEMM_PRECISION.get(precision, 0)
@@ -458,6 +471,12 @@ def _lower_op(op_name: str, args_str: str) -> list:
         try:
             k_val = int(args_str.strip())
         except ValueError:
+            warnings.warn(
+                f"lowering: pllu_high.topk 参数解析失败（args={args_str!r}），"
+                f"使用默认值 k=4。",
+                category=UserWarning,
+                stacklevel=3,
+            )
             k_val = 4
         ops = [
             f"{indent}pllu_low.pq_reset {k_val - 1}",  # imm=k-1（硬件约定 k=imm+1）
@@ -547,8 +566,14 @@ def _lower_op(op_name: str, args_str: str) -> list:
             f"{indent}pllu_low.lut_exec 10, 5, 8",
         ]
 
-    # ---- 未知 op：生成 nop 占位，避免 IR 断裂 ----
-    # 这是保守策略，确保框架鲁棒性
+    # ---- 未知 op：发出警告并生成 nop 占位，避免 IR 断裂 ----
+    # 保守策略: 不崩溃，但必须让调用方感知到有 op 未被处理
+    warnings.warn(
+        f"lowering: 未识别的 PlluHigh op '{op_name}'（参数: {args_str!r}），"
+        f"已替换为 nop 占位。请检查 op 名称或为其添加 lowering 规则。",
+        category=UserWarning,
+        stacklevel=3,
+    )
     return [f"{indent}pllu_low.nop  // UNHANDLED: {op_name} {args_str}"]
 
 

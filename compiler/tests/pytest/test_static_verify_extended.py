@@ -33,12 +33,15 @@ def _make_ir_multiline(*ops: str) -> str:
 class TestMultipleErrors:
 
     def test_v3_and_v4_combined(self):
-        """4级嵌套(V3) + barrier在branch_if后(V4) 同时报出"""
+        """4级嵌套(V3 error) + barrier在branch_if后(V4 warning) 同时报出
+
+        V3 是 error 导致 passed=False；V4 降级为 warning，仅提示不阻断。
+        """
         result = verify_pllu_low_ir(_make_ir(
             "pllu_low.loop_start 4",
             "pllu_low.loop_start 4",
             "pllu_low.loop_start 4",
-            "pllu_low.loop_start 4",      # V3: 4级嵌套
+            "pllu_low.loop_start 4",      # V3: 4级嵌套 (error)
             "pllu_low.nop",
             "pllu_low.loop_end",
             "pllu_low.loop_end",
@@ -46,14 +49,16 @@ class TestMultipleErrors:
             "pllu_low.loop_end",
             "pllu_low.load_imm 3, 1",
             "pllu_low.branch_if 3, 2",
-            "pllu_low.barrier 255",       # V4: branch_if后的barrier
+            "pllu_low.barrier 255",       # V4: branch_if后的barrier (warning)
             "pllu_low.halt",
         ))
         v3_errors = [i for i in result.issues if i.code == "V3"]
-        v4_errors = [i for i in result.issues if i.code == "V4"]
+        v4_issues = [i for i in result.issues if i.code == "V4"]
         assert len(v3_errors) >= 1
-        assert len(v4_errors) >= 1
-        assert result.passed is False
+        assert v3_errors[0].level == "error"
+        assert len(v4_issues) >= 1
+        assert v4_issues[0].level == "warning"  # V4 降级为 warning
+        assert result.passed is False            # V3 error 使 passed=False
 
     def test_v5_and_v6_combined(self):
         """V5(DMA配对断裂) + V6(立即数超范围) 同时报出"""

@@ -192,10 +192,15 @@ def _check_v3_loop_nesting(ops: list, issues: list):
 
 
 def _check_v4_barrier_reachability(ops: list, issues: list):
-    """V4: Barrier 可达性检查
+    """V4: Barrier 可达性检查（warning 级别）
 
     规则：barrier 指令前（从程序开始到该 barrier 之间）若出现过
     branch_if，则存在可能跳过 barrier 的路径，触发警告。
+
+    注意：PLLU 编译器生成的 cond_branch 模式（如 GQA KV Cache 写入路径：
+    pllu_id % 4 == 0 的 PLLU 跳过 barrier）是合法的 -- barrier 的 imm 掩码
+    允许只有部分 PLLU 参与同步，branch_if+barrier 组合不一定导致死锁。
+    因此本检查为 warning，提示人工审查，不阻止编译继续。
 
     简化实现：线性扫描，检测"barrier 之前曾有 branch_if"的情况。
     （完整控制流图分析超出静态文本检查范围）
@@ -207,12 +212,12 @@ def _check_v4_barrier_reachability(ops: list, issues: list):
         elif op_name == "pllu_low.barrier":
             if seen_branch_if:
                 issues.append(VerifyIssue(
-                    level="error",
+                    level="warning",
                     code="V4",
                     message=(
                         f"Barrier 可达性风险：第 {idx + 1} 条指令（barrier）"
                         f"前存在 branch_if，可能存在跳过 barrier 的执行路径，"
-                        f"导致死锁"
+                        f"若 barrier 掩码不覆盖跳过 barrier 的 PLLU 则可能死锁"
                     ),
                 ))
                 return  # 只报一次

@@ -201,7 +201,11 @@ class TestStaticVerify:
         assert len(v4_errors) == 0
 
     def test_v4_barrier_after_branch_if(self):
-        """branch_if 后出现 barrier，报 V4 error"""
+        """branch_if 后出现 barrier，报 V4 warning（不阻止编译通过）
+
+        注: V4 降级为 warning，因为 PLLU cond_branch+barrier 在 GQA KV Cache
+        写入等合法场景中是正确的（barrier.imm 掩码控制参与 PLLU 集合）。
+        """
         from pllu_compiler.passes.static_verify import verify_pllu_low_ir
 
         ir = _make_ir(
@@ -211,10 +215,10 @@ class TestStaticVerify:
             "pllu_low.halt",
         )
         result = verify_pllu_low_ir(ir)
-        v4_errors = [i for i in result.issues if i.code == "V4"]
-        assert len(v4_errors) == 1
-        assert v4_errors[0].level == "error"
-        assert result.passed is False
+        v4_issues = [i for i in result.issues if i.code == "V4"]
+        assert len(v4_issues) == 1
+        assert v4_issues[0].level == "warning"  # 降级为 warning
+        assert result.passed is True             # warning 不影响 passed
 
     # ------------------------------------------------------------------
     # V5: DMA 配对

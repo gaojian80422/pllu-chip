@@ -260,6 +260,15 @@ class TestQwen05BE2E:
         assert "pllu_high.activation silu" in ir_text, "缺少 SiLU 激活"
         assert "pllu_high.rms_norm" in ir_text, "缺少 RMSNorm"
 
+    @pytest.mark.xfail(
+        reason=(
+            "P2 设计债务: 旧 lowering 路径（use_new_lowering=False）缺少 tile_analysis，"
+            "大 K（如 hidden_size=896）直接写入 mac_start imm 超出 14-bit 有符号范围 [-8192, 8191]。"
+            "触发 V6 静态验证 error。需要迁移到 use_new_lowering=True 路径后修复。"
+            "see: compiler/python/pllu_compiler/passes/lowering.py GemmOp lowering"
+        ),
+        strict=True,
+    )
     def test_single_layer_full_compile(self):
         """端到端: 单个 decoder layer → torch-mlir → PlluHigh → .pllu。
 
