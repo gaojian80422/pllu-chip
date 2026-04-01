@@ -14,6 +14,11 @@
 - **Phase 1 回归基础设施完成**: 4级回归(smoke/nightly/long_run/pre_release)、CoverageDb持久化、CoverPoint/CoverCross建模、失败收集插件、统一回归入口run_regression.py、Verilator覆盖率收集
 - **Phase 2 随机验证体系完成**: RandomGen框架、9个域升级/新增(ISA/DMA/L2/Reduce/VEC/LUT/MAC/Barrier/Message/Exception)、覆盖率驱动运行脚本
 
+- **Phase 3 T5+T6 完成**: Llama OnnxImporter 适配 + E2E 编译/仿真测试（19 个新测试）
+  - OnnxImporter.detect_model_config() 新增 head_dim_hint 参数解决推断歧义
+  - 缩小版 Llama GQA 2:1/4:1 配置编译到 .pllu 通过验证
+  - numpy 参考实现（有限输出、确定性、多层稳定性）通过验证
+
 ## 下一步
 
 - 性能优化（当前每 token ~24s 仿真时间）
