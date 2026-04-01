@@ -300,12 +300,18 @@ def get_lut_sequence_for_model(model_name: str) -> list:
 def _describe_layer_weights(meta: dict) -> list:
     """返回单层权重的描述列表: [(name, shape), ...] 按 sorted key 排列。
 
-    weights.bin 由 _export_weights_fp16 按 sorted(state_dict.keys()) 导出,
-    仅包含 layer_prefix.N.* 的参数。不同模型架构有不同的权重集合。
+    优先从 meta["weight_manifest"] 读取（新编译产物），
+    不存在时退回硬编码逻辑（旧编译产物向后兼容）。
 
     Returns:
         [(param_name, (dim0, dim1, ...)), ...] 排序后列表
     """
+    # 新编译产物: 从 weight_manifest 直接读取
+    manifest = meta.get("weight_manifest")
+    if manifest is not None:
+        return [(entry["name"], tuple(entry["shape"])) for entry in manifest]
+
+    # 旧编译产物 fallback: 硬编码模型结构
     model_name = meta["model_name"]
     hidden = meta["hidden_dim"]
     ffn = meta["ffn_dim"]
@@ -322,7 +328,7 @@ def _describe_layer_weights(meta: dict) -> list:
             ("norm.weight", (hidden,)),
         ]
     else:
-        # Qwen2/通用 Transformer decoder layer
+        # Qwen2/通用 Transformer decoder layer (含 q/k/v bias)
         # sorted keys under layers.N.:
         return [
             ("input_layernorm.weight", (hidden,)),
@@ -341,7 +347,17 @@ def _describe_layer_weights(meta: dict) -> list:
 
 
 def _projection_names_for_model(meta: dict) -> list[str]:
-    """返回新 lowering 运行时实际 DMA 读取的投影顺序。"""
+    """返回新 lowering 运行时实际 DMA 读取的投影顺序。
+
+    优先从 meta["dma_projection_order"] 读取（新编译产物），
+    不存在时退回硬编码逻辑（旧编译产物向后兼容）。
+    """
+    # 新编译产物: 从 dma_projection_order 直接读取
+    dma_order = meta.get("dma_projection_order")
+    if dma_order is not None:
+        return list(dma_order)
+
+    # 旧编译产物 fallback: 硬编码投影顺序
     if meta["model_name"] == "tiny":
         return ["gate_proj.weight", "down_proj.weight"]
     return [
@@ -356,7 +372,17 @@ def _projection_names_for_model(meta: dict) -> list[str]:
 
 
 def _gamma_names_for_model(meta: dict) -> list[str]:
-    """返回新 lowering 运行时需要单独 DMA 的 gamma 顺序。"""
+    """返回新 lowering 运行时需要单独 DMA 的 gamma 顺序。
+
+    优先从 meta["dma_gamma_order"] 读取（新编译产物），
+    不存在时退回硬编码逻辑（旧编译产物向后兼容）。
+    """
+    # 新编译产物: 从 dma_gamma_order 直接读取（顺序与参数表槽位对应）
+    dma_gamma = meta.get("dma_gamma_order")
+    if dma_gamma is not None:
+        return list(dma_gamma)
+
+    # 旧编译产物 fallback
     if meta["model_name"] == "tiny":
         return ["norm.weight"]
     return [
@@ -366,7 +392,20 @@ def _gamma_names_for_model(meta: dict) -> list[str]:
 
 
 def _bias_names_for_model(meta: dict) -> list[str]:
-    """返回新 lowering 运行时需要单独 DMA 的 bias 顺序。"""
+    """返回新 lowering 运行时需要单独 DMA 的 bias 顺序。
+
+    优先从 meta["dma_bias_order"] 读取（新编译产物），
+    不存在时退回硬编码逻辑（旧编译产物向后兼容）。
+
+    注意: bias 的 DMA 顺序（q/k/v）与 sorted key 顺序（k/q/v）不同，
+    因此必须从编译器写入的 dma_bias_order 读取，不能从 weight_manifest 推断。
+    """
+    # 新编译产物: 从 dma_bias_order 直接读取（顺序与参数表槽位对应）
+    dma_bias = meta.get("dma_bias_order")
+    if dma_bias is not None:
+        return list(dma_bias)
+
+    # 旧编译产物 fallback
     if meta["model_name"] == "tiny":
         return []
     return [

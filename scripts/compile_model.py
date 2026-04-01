@@ -168,23 +168,27 @@ def _compile_single_layer(layer: torch.nn.Module, hidden_dim: int,
 def _export_weights_fp16(
     model: torch.nn.Module,
     layer_prefix: str = "layers",
-) -> tuple[bytes, dict[str, list[int]]]:
-    """导出所有层权重为拼接的 FP16 二进制，同时追踪 gamma 偏移。
+) -> tuple[bytes, dict]:
+    """导出所有层权重为拼接的 FP16 二进制，同时追踪 gamma 偏移和权重 manifest。
 
     按层序号排列，层内按 state_dict sorted key 顺序。
     仅包含 decoder 层权重（匹配 layer_prefix.N.* 的参数）。
 
     返回:
-        (权重字节流, gamma_info) 其中 gamma_info 为:
-          {"gamma_offsets": [offset_bytes, ...]}
+        (权重字节流, info) 其中 info 为:
+          {
+            "gamma_offsets": [offset_bytes, ...],
+            "weight_manifest": [{"name": str, "shape": [int, ...]}, ...]
+          }
+        weight_manifest 记录第 0 层的层内短名（不含 layer_prefix.N. 前缀）
+        及形状，顺序与 weights.bin 实际排列一致（sorted by key）。
         gamma_offsets 按 sorted key 顺序记录每层的 layernorm gamma DRAM 偏移。
-        对于 Qwen: 每层 2 个 (input_layernorm, post_attention_layernorm)。
-        对于 tiny: 每层 1 个 (norm)。
     """
     buf = bytearray()
     state = model.state_dict()
 
     gamma_offsets: list[int] = []
+    weight_manifest: list[dict] = []
     _GAMMA_SUFFIXES = ("layernorm.weight", "norm.weight")
 
     import re
@@ -204,10 +208,21 @@ def _export_weights_fp16(
             tensor = state[name].detach().cpu().to(torch.float16).numpy()
             buf.extend(tensor.tobytes())
 
-            if layer_idx == 0 and name.endswith(_GAMMA_SUFFIXES):
-                gamma_offsets.append(current_offset)
+            if layer_idx == 0:
+                # 提取层内短名（去掉 "model.layers.0." 或 "layers.0." 前缀）
+                m = layer_pattern.match(name)
+                short_name = m.group(3) if m else name
+                weight_manifest.append({
+                    "name": short_name,
+                    "shape": list(tensor.shape),
+                })
+                if name.endswith(_GAMMA_SUFFIXES):
+                    gamma_offsets.append(current_offset)
 
-    return bytes(buf), {"gamma_offsets": gamma_offsets}
+    return bytes(buf), {
+        "gamma_offsets": gamma_offsets,
+        "weight_manifest": weight_manifest,
+    }
 
 
 def _export_embedding(model: torch.nn.Module) -> np.ndarray:
@@ -228,8 +243,21 @@ _aligned_slice_bytes = aligned_slice_bytes
 
 def _build_metadata(header: CompilerHeader, num_instructions: int,
                     use_new_lowering: bool = False,
-                    verify_target: str = "asic") -> dict:
-    """构造 metadata.json 字典。"""
+                    verify_target: str = "asic",
+                    weight_manifest: list | None = None,
+                    dma_projection_order: list[str] | None = None,
+                    dma_bias_order: list[str] | None = None,
+                    dma_gamma_order: list[str] | None = None) -> dict:
+    """构造 metadata.json 字典。
+
+    参数:
+        weight_manifest:       层内权重的 [{"name": str, "shape": [...]}] 列表，
+                               顺序与 weights.bin 实际排列一致（sorted key）。
+                               由 _export_weights_fp16 返回的 info["weight_manifest"] 提供。
+        dma_projection_order:  DMA 读取投影矩阵的顺序（层内短名列表）。
+        dma_bias_order:        DMA 读取 bias 的顺序（层内短名列表）。
+        dma_gamma_order:       DMA 读取 gamma（RMSNorm 权重）的顺序（层内短名列表）。
+    """
     meta = {
         "model_name": header.model_name,
         "num_layers": header.num_layers,
@@ -247,6 +275,14 @@ def _build_metadata(header: CompilerHeader, num_instructions: int,
     }
     if use_new_lowering:
         meta["lowering"] = "new"
+    if weight_manifest is not None:
+        meta["weight_manifest"] = weight_manifest
+    if dma_projection_order is not None:
+        meta["dma_projection_order"] = dma_projection_order
+    if dma_bias_order is not None:
+        meta["dma_bias_order"] = dma_bias_order
+    if dma_gamma_order is not None:
+        meta["dma_gamma_order"] = dma_gamma_order
     return meta
 
 
@@ -451,6 +487,60 @@ def _get_bias_dims_for_model(model_name: str, hidden_dim: int,
     ]
 
 
+def _projection_names_for_model(meta: dict) -> list[str]:
+    """返回新 lowering 运行时实际 DMA 读取的投影顺序（层内短名）。
+
+    顺序与 _get_projections_for_model 中投影列表一一对应，
+    用于写入 metadata.json 的 dma_projection_order 字段。
+    """
+    model_name = meta.get("model_name", "")
+    if model_name == "tiny":
+        return ["gate_proj.weight", "down_proj.weight"]
+    return [
+        "self_attn.q_proj.weight",
+        "self_attn.k_proj.weight",
+        "self_attn.v_proj.weight",
+        "self_attn.o_proj.weight",
+        "mlp.gate_proj.weight",
+        "mlp.up_proj.weight",
+        "mlp.down_proj.weight",
+    ]
+
+
+def _gamma_names_for_model(meta: dict) -> list[str]:
+    """返回新 lowering 运行时需要单独 DMA 的 gamma 顺序（层内短名）。
+
+    顺序与参数表 GAMMA_OFFSET_BASE 槽位一一对应，写入 metadata.json 的
+    dma_gamma_order 字段。
+    """
+    model_name = meta.get("model_name", "")
+    if model_name == "tiny":
+        return ["norm.weight"]
+    return [
+        "input_layernorm.weight",
+        "post_attention_layernorm.weight",
+    ]
+
+
+def _bias_names_for_model(meta: dict) -> list[str]:
+    """返回新 lowering 运行时需要单独 DMA 的 bias 顺序（层内短名）。
+
+    顺序与参数表 BIAS_OFFSET_BASE 槽位一一对应，写入 metadata.json 的
+    dma_bias_order 字段。bias 顺序（q/k/v）由编译器决定，与 sorted key
+    顺序（k/q/v）不同，因此需要显式记录。
+    """
+    model_name = meta.get("model_name", "")
+    if model_name == "tiny":
+        return []
+    # HF attention 模型: 按 q/k/v 投影顺序（由编译器参数表决定）
+    # 注意: sorted key 顺序为 k/q/v，而编译器 DMA 顺序为 q/k/v
+    return [
+        "self_attn.q_proj.bias",
+        "self_attn.k_proj.bias",
+        "self_attn.v_proj.bias",
+    ]
+
+
 # ============================================================
 # Tiny 模型编译
 # ============================================================
@@ -545,9 +635,17 @@ def compile_tiny(output_dir: Path, use_new_lowering: bool = False,
     print(f"[compile] 写出 {params_path} ({len(layer_params)} bytes)")
 
     # 9. 写出 metadata.json
+    _meta_hint = {"model_name": "tiny"}
+    dma_projection_order = _projection_names_for_model(_meta_hint)
+    dma_gamma_order = _gamma_names_for_model(_meta_hint)
+    dma_bias_order = _bias_names_for_model(_meta_hint)
     metadata = _build_metadata(
         header, len(single_layer_insts), use_new_lowering=use_new_lowering,
-        verify_target=verify_target)
+        verify_target=verify_target,
+        weight_manifest=gamma_info.get("weight_manifest"),
+        dma_projection_order=dma_projection_order,
+        dma_gamma_order=dma_gamma_order,
+        dma_bias_order=dma_bias_order)
     meta_path = output_dir / "metadata.json"
     meta_path.write_text(json.dumps(metadata, indent=2, ensure_ascii=False) + "\n")
     print(f"[compile] 写出 {meta_path}")
@@ -709,10 +807,13 @@ def compile_hf(model_id: str, output_dir: Path,
     projections = _get_projections_for_model(
         model_type, hidden_size, ffn_dim,
         num_kv_heads=num_kv_heads, head_dim=head_dim)
-    bias_dims = _get_bias_dims_for_model(
-        model_type, hidden_size,
-        num_kv_heads=num_kv_heads, head_dim=head_dim,
-    )
+    # 从 weight_manifest 动态推断 bias_dims（有些模型无 bias，如 llama/SmolLM2）
+    manifest = gamma_info.get("weight_manifest", [])
+    manifest_map = {e["name"]: e["shape"] for e in manifest}
+    # 按 dma_bias_order（q/k/v 顺序）检查实际是否存在；默认先用硬编码的 q/k/v 名单过滤
+    _candidate_bias_names = _bias_names_for_model({"model_name": model_type})
+    _actual_bias_names = [n for n in _candidate_bias_names if n in manifest_map]
+    bias_dims = [manifest_map[n][0] for n in _actual_bias_names]
     num_pllus_for_param = 64  # HF 模型使用 64 PLLU
     # KV cache max_seq_len 受 L2 容量限制 (6MB)
     # total_bytes = num_layers * num_kv_heads * 2 * kv_max_seq * head_dim * 2
@@ -744,9 +845,26 @@ def compile_hf(model_id: str, output_dir: Path,
     print(f"[compile] 写出 {params_path} ({len(layer_params)} bytes)")
 
     # 9. 写出 metadata.json
+    # 构造 dma_projection_order：从 _projection_names_for_model 推断
+    _meta_tmp = {
+        "model_name": model_type,
+        "hidden_dim": hidden_size,
+        "ffn_dim": ffn_dim,
+        "num_kv_heads": num_kv_heads,
+        "head_dim": head_dim,
+    }
+    dma_projection_order = _projection_names_for_model(_meta_tmp)
+    dma_gamma_order = _gamma_names_for_model(_meta_tmp)
+    # dma_bias_order 使用实际存在于 manifest 的 bias 名字（过滤掉模型无 bias 的情况）
+    # 注意: 必须始终写入（即使是空列表），以区分「新编译无 bias」和「旧编译无此字段」
+    dma_bias_order = _actual_bias_names
     metadata = _build_metadata(header, len(single_layer_insts),
                                use_new_lowering=True,
-                               verify_target=verify_target)
+                               verify_target=verify_target,
+                               weight_manifest=gamma_info.get("weight_manifest"),
+                               dma_projection_order=dma_projection_order,
+                               dma_gamma_order=dma_gamma_order,
+                               dma_bias_order=dma_bias_order)
     # 记录 KV cache 有效 max_seq_len (可能被 L2 容量截断)
     if kv_max_seq != max_seq_len:
         metadata["kv_max_seq_len"] = kv_max_seq
