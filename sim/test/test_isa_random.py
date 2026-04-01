@@ -125,3 +125,96 @@ def test_random_field_boundaries(rng, rounds):
                     f"边界值往返失败: {op.name}.{field_name}={boundary_val} "
                     f"inst={inst} decoded={decoded}"
                 )
+
+
+# ---------------------------------------------------------------------------
+# Nightly: 链式指令依赖测试
+# ---------------------------------------------------------------------------
+
+@pytest.mark.nightly
+def test_instruction_sequence_dependencies(rng, rounds, cov):
+    """生成3条链式指令（前一条dst作为后一条src1），验证encode→decode往返正确性"""
+    from random_gen import RandomGen
+    gen = RandomGen(rng)
+
+    for _ in range(rounds):
+        # 随机选3个不同opcode，要求都有dst和src1字段
+        ops_with_dst_src1 = [
+            op for op in VALID_OPCODES
+            if "dst" in set(INST_META[op].operands) and "src1" in set(INST_META[op].operands)
+        ]
+        if len(ops_with_dst_src1) < 3:
+            continue
+
+        chain = []
+        prev_dst = None
+        for i in range(3):
+            op = gen.constrained_choice(ops_with_dst_src1)
+            meta = INST_META[op]
+            used = set(meta.operands)
+            kwargs = {"opcode": op}
+            for f in ("dst", "src1", "src2", "imm"):
+                if f not in used:
+                    kwargs[f] = 0
+                elif f == "src1" and prev_dst is not None:
+                    # 链式依赖: 用前一条的 dst 作为 src1
+                    kwargs[f] = prev_dst
+                elif f in ("dst", "src1", "src2"):
+                    kwargs[f] = gen.constrained_int(0, 15)
+                else:  # imm
+                    kwargs[f] = gen.constrained_int(0, 0x3FFF)
+            inst = Instruction(**kwargs)
+            prev_dst = inst.dst
+            chain.append(inst)
+
+        # 验证每条指令的 encode→decode 往返
+        for inst in chain:
+            word = encode(inst)
+            decoded = decode(word)
+            assert decoded == inst, (
+                f"链式指令往返失败: {inst.opcode.name} "
+                f"inst={inst} word=0x{word:08X} decoded={decoded}"
+            )
+            cov.hit("isa_opcode", inst.opcode.name)
+            cov.hit("reg_pair", f"R{inst.dst}")
+
+
+# ---------------------------------------------------------------------------
+# Nightly: 含imm操作数的边界立即数测试
+# ---------------------------------------------------------------------------
+
+@pytest.mark.nightly
+def test_boundary_immediates(rng, cov):
+    """对含imm操作数的opcode测试边界立即数值"""
+    from random_gen import RandomGen
+    gen = RandomGen(rng)
+
+    boundary_values = [0, 1, 0x1FFF, 0x2000, 0x3FFF]
+
+    # 只测试包含 imm 字段的 opcode
+    ops_with_imm = [
+        op for op in VALID_OPCODES
+        if "imm" in set(INST_META[op].operands)
+    ]
+
+    for op in ops_with_imm:
+        meta = INST_META[op]
+        used = set(meta.operands)
+        for bv in boundary_values:
+            kwargs = {"opcode": op}
+            for f in ("dst", "src1", "src2", "imm"):
+                if f not in used:
+                    kwargs[f] = 0
+                elif f == "imm":
+                    kwargs[f] = bv
+                elif f in ("dst", "src1", "src2"):
+                    kwargs[f] = gen.constrained_int(0, 15)
+            inst = Instruction(**kwargs)
+            word = encode(inst)
+            decoded = decode(word)
+            assert decoded == inst, (
+                f"边界立即数往返失败: {op.name} imm={bv:#06x} "
+                f"inst={inst} word=0x{word:08X} decoded={decoded}"
+            )
+            cov.hit("isa_opcode", op.name)
+            cov.hit("boundary_value", f"imm_{bv}")
