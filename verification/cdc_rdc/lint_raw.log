@@ -1,0 +1,155 @@
+Lint AsyncFifo ... - V e r i l a t i o n   R e p o r t: Verilator 5.047 devel rev vUNKNOWN-built20260320-9180eeb
+- Verilator: Built from 0.032 MB sources in 2 modules, into 0.022 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.025 s (elab=0.002, cvt=0.012, bld=0.000); cpu 0.024 s on 1 threads; allocated 19.895 MB
+OK
+Lint Axi4ToAxiLite4 ... - V e r i l a t i o n   R e p o r t: Verilator 5.047 devel rev vUNKNOWN-built20260320-9180eeb
+- Verilator: Built from 0.032 MB sources in 2 modules, into 0.011 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.012 s (elab=0.001, cvt=0.006, bld=0.000); cpu 0.012 s on 1 threads; allocated 19.758 MB
+OK
+Lint AxiCdcBridge ... - V e r i l a t i o n   R e p o r t: Verilator 5.047 devel rev vUNKNOWN-built20260320-9180eeb
+- Verilator: Built from 0.042 MB sources in 2 modules, into 0.048 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.031 s (elab=0.003, cvt=0.015, bld=0.000); cpu 0.031 s on 1 threads; allocated 20.590 MB
+OK
+Lint AxiInterconnect ... - V e r i l a t i o n   R e p o r t: Verilator 5.047 devel rev vUNKNOWN-built20260320-9180eeb
+- Verilator: Built from 0.051 MB sources in 2 modules, into 0.067 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.038 s (elab=0.004, cvt=0.018, bld=0.000); cpu 0.038 s on 1 threads; allocated 20.672 MB
+OK
+Lint AxiLite4SimpleArbiter ... - V e r i l a t i o n   R e p o r t: Verilator 5.047 devel rev vUNKNOWN-built20260320-9180eeb
+- Verilator: Built from 0.044 MB sources in 2 modules, into 0.044 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.031 s (elab=0.003, cvt=0.012, bld=0.000); cpu 0.031 s on 1 threads; allocated 20.418 MB
+OK
+Lint BarrierTree ... - V e r i l a t i o n   R e p o r t: Verilator 5.047 devel rev vUNKNOWN-built20260320-9180eeb
+- Verilator: Built from 0.031 MB sources in 2 modules, into 0.021 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.018 s (elab=0.001, cvt=0.007, bld=0.000); cpu 0.018 s on 1 threads; allocated 19.828 MB
+OK
+Lint DmaController ... - V e r i l a t i o n   R e p o r t: Verilator 5.047 devel rev vUNKNOWN-built20260320-9180eeb
+- Verilator: Built from 0.078 MB sources in 2 modules, into 0.161 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.046 s (elab=0.004, cvt=0.031, bld=0.000); cpu 0.046 s on 1 threads; allocated 23.930 MB
+OK
+Lint DmaRequestArbiter ... FAIL
+Lint FeedbackMux ... - V e r i l a t i o n   R e p o r t: Verilator 5.047 devel rev vUNKNOWN-built20260320-9180eeb
+- Verilator: Built from 0.031 MB sources in 2 modules, into 0.012 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.017 s (elab=0.001, cvt=0.006, bld=0.000); cpu 0.017 s on 1 threads; allocated 19.746 MB
+OK
+Lint GlobalCtrl ... - V e r i l a t i o n   R e p o r t: Verilator 5.047 devel rev vUNKNOWN-built20260320-9180eeb
+- Verilator: Built from 0.042 MB sources in 2 modules, into 0.034 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.029 s (elab=0.003, cvt=0.013, bld=0.000); cpu 0.029 s on 1 threads; allocated 20.406 MB
+OK
+Lint GpioCtrl ... - V e r i l a t i o n   R e p o r t: Verilator 5.047 devel rev vUNKNOWN-built20260320-9180eeb
+- Verilator: Built from 0.039 MB sources in 2 modules, into 0.024 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.022 s (elab=0.002, cvt=0.009, bld=0.000); cpu 0.022 s on 1 threads; allocated 20.098 MB
+OK
+Lint InterruptCtrl ... - V e r i l a t i o n   R e p o r t: Verilator 5.047 devel rev vUNKNOWN-built20260320-9180eeb
+- Verilator: Built from 0.039 MB sources in 2 modules, into 0.025 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.022 s (elab=0.002, cvt=0.009, bld=0.000); cpu 0.022 s on 1 threads; allocated 20.094 MB
+OK
+Lint L1Sram ... - V e r i l a t i o n   R e p o r t: Verilator 5.047 devel rev vUNKNOWN-built20260320-9180eeb
+- Verilator: Built from 0.037 MB sources in 2 modules, into 0.044 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.016 s (elab=0.001, cvt=0.009, bld=0.000); cpu 0.016 s on 1 threads; allocated 20.160 MB
+OK
+Lint L2Sram ... - V e r i l a t i o n   R e p o r t: Verilator 5.047 devel rev vUNKNOWN-built20260320-9180eeb
+- Verilator: Built from 0.423 MB sources in 2 modules, into 1.488 MB in 4 C++ files needing 0.000 MB
+- Verilator: Walltime 0.401 s (elab=0.046, cvt=0.260, bld=0.000); cpu 0.401 s on 1 threads; allocated 48.965 MB
+OK
+Lint LutUnit ... - V e r i l a t i o n   R e p o r t: Verilator 5.047 devel rev vUNKNOWN-built20260320-9180eeb
+- Verilator: Built from 0.133 MB sources in 2 modules, into 0.357 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.100 s (elab=0.012, cvt=0.052, bld=0.000); cpu 0.100 s on 1 threads; allocated 24.438 MB
+OK
+Lint MacArray ... - V e r i l a t i o n   R e p o r t: Verilator 5.047 devel rev vUNKNOWN-built20260320-9180eeb
+- Verilator: Built from 0.660 MB sources in 2 modules, into 1.802 MB in 5 C++ files needing 0.000 MB
+- Verilator: Walltime 0.544 s (elab=0.068, cvt=0.363, bld=0.000); cpu 0.544 s on 1 threads; allocated 47.527 MB
+OK
+Lint MacArrayV1 ... - V e r i l a t i o n   R e p o r t: Verilator 5.047 devel rev vUNKNOWN-built20260320-9180eeb
+- Verilator: Built from 0.500 MB sources in 2 modules, into 1.389 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.406 s (elab=0.057, cvt=0.255, bld=0.000); cpu 0.406 s on 1 threads; allocated 42.211 MB
+OK
+Lint MacArrayV2 ... - V e r i l a t i o n   R e p o r t: Verilator 5.047 devel rev vUNKNOWN-built20260320-9180eeb
+- Verilator: Built from 0.543 MB sources in 2 modules, into 1.613 MB in 4 C++ files needing 0.000 MB
+- Verilator: Walltime 0.440 s (elab=0.058, cvt=0.279, bld=0.000); cpu 0.440 s on 1 threads; allocated 42.090 MB
+OK
+Lint MeshInterconnect ... - V e r i l a t i o n   R e p o r t: Verilator 5.047 devel rev vUNKNOWN-built20260320-9180eeb
+- Verilator: Built from 0.034 MB sources in 2 modules, into 0.013 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.009 s (elab=0.001, cvt=0.004, bld=0.000); cpu 0.009 s on 1 threads; allocated 19.980 MB
+OK
+Lint MmioDecoder ... - V e r i l a t i o n   R e p o r t: Verilator 5.047 devel rev vUNKNOWN-built20260320-9180eeb
+- Verilator: Built from 0.065 MB sources in 2 modules, into 0.100 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.047 s (elab=0.006, cvt=0.022, bld=0.000); cpu 0.047 s on 1 threads; allocated 21.301 MB
+OK
+Lint MsgFifo ... - V e r i l a t i o n   R e p o r t: Verilator 5.047 devel rev vUNKNOWN-built20260320-9180eeb
+- Verilator: Built from 0.031 MB sources in 2 modules, into 0.021 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.017 s (elab=0.001, cvt=0.008, bld=0.000); cpu 0.017 s on 1 threads; allocated 19.832 MB
+OK
+Lint MsgInterface ... FAIL
+Lint PlluAsicTop ... FAIL
+Lint PlluCluster ... FAIL
+Lint PlluDebugBridge ... - V e r i l a t i o n   R e p o r t: Verilator 5.047 devel rev vUNKNOWN-built20260320-9180eeb
+- Verilator: Built from 0.033 MB sources in 2 modules, into 0.024 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.021 s (elab=0.002, cvt=0.009, bld=0.000); cpu 0.021 s on 1 threads; allocated 19.918 MB
+OK
+Lint PlluFpgaTop ... FAIL
+Lint PlluL2Bridge ... FAIL
+Lint PlluSimTop ... FAIL
+Lint PlluUnit ... FAIL
+Lint PriorityQueue ... - V e r i l a t i o n   R e p o r t: Verilator 5.047 devel rev vUNKNOWN-built20260320-9180eeb
+- Verilator: Built from 0.043 MB sources in 2 modules, into 0.075 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.036 s (elab=0.004, cvt=0.017, bld=0.000); cpu 0.036 s on 1 threads; allocated 20.680 MB
+OK
+Lint PulseSync ... FAIL
+Lint ReduceUnit ... - V e r i l a t i o n   R e p o r t: Verilator 5.047 devel rev vUNKNOWN-built20260320-9180eeb
+- Verilator: Built from 0.550 MB sources in 2 modules, into 1.683 MB in 5 C++ files needing 0.000 MB
+- Verilator: Walltime 0.433 s (elab=0.057, cvt=0.278, bld=0.000); cpu 0.433 s on 1 threads; allocated 42.766 MB
+OK
+Lint RiscvSram ... - V e r i l a t i o n   R e p o r t: Verilator 5.047 devel rev vUNKNOWN-built20260320-9180eeb
+- Verilator: Built from 0.035 MB sources in 2 modules, into 0.037 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.026 s (elab=0.002, cvt=0.012, bld=0.000); cpu 0.026 s on 1 threads; allocated 20.082 MB
+OK
+Lint RiscvSubsystem ... FAIL
+Lint SdController ... - V e r i l a t i o n   R e p o r t: Verilator 5.047 devel rev vUNKNOWN-built20260320-9180eeb
+- Verilator: Built from 0.064 MB sources in 2 modules, into 0.070 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.043 s (elab=0.006, cvt=0.017, bld=0.000); cpu 0.042 s on 1 threads; allocated 21.223 MB
+OK
+Lint SeqDecode ... - V e r i l a t i o n   R e p o r t: Verilator 5.047 devel rev vUNKNOWN-built20260320-9180eeb
+- Verilator: Built from 0.107 MB sources in 2 modules, into 0.046 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.051 s (elab=0.006, cvt=0.015, bld=0.000); cpu 0.051 s on 1 threads; allocated 23.508 MB
+OK
+Lint SeqLoopStack ... - V e r i l a t i o n   R e p o r t: Verilator 5.047 devel rev vUNKNOWN-built20260320-9180eeb
+- Verilator: Built from 0.034 MB sources in 2 modules, into 0.025 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.021 s (elab=0.001, cvt=0.009, bld=0.000); cpu 0.021 s on 1 threads; allocated 20.043 MB
+OK
+Lint SeqRegFile ... - V e r i l a t i o n   R e p o r t: Verilator 5.047 devel rev vUNKNOWN-built20260320-9180eeb
+- Verilator: Built from 0.035 MB sources in 2 modules, into 0.052 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.027 s (elab=0.002, cvt=0.013, bld=0.000); cpu 0.027 s on 1 threads; allocated 20.328 MB
+OK
+Lint Sequencer ... FAIL
+Lint SpiFlashCtrl ... - V e r i l a t i o n   R e p o r t: Verilator 5.047 devel rev vUNKNOWN-built20260320-9180eeb
+- Verilator: Built from 0.042 MB sources in 2 modules, into 0.036 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.027 s (elab=0.003, cvt=0.012, bld=0.000); cpu 0.027 s on 1 threads; allocated 20.172 MB
+OK
+Lint Sync2FF ... - V e r i l a t i o n   R e p o r t: Verilator 5.047 devel rev vUNKNOWN-built20260320-9180eeb
+- Verilator: Built from 0.030 MB sources in 2 modules, into 0.012 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.013 s (elab=0.001, cvt=0.005, bld=0.000); cpu 0.013 s on 1 threads; allocated 19.824 MB
+OK
+Lint TempAlert ... - V e r i l a t i o n   R e p o r t: Verilator 5.047 devel rev vUNKNOWN-built20260320-9180eeb
+- Verilator: Built from 0.029 MB sources in 2 modules, into 0.009 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.012 s (elab=0.000, cvt=0.003, bld=0.000); cpu 0.012 s on 1 threads; allocated 19.805 MB
+OK
+Lint TimerCtrl ... - V e r i l a t i o n   R e p o r t: Verilator 5.047 devel rev vUNKNOWN-built20260320-9180eeb
+- Verilator: Built from 0.039 MB sources in 2 modules, into 0.027 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.025 s (elab=0.002, cvt=0.010, bld=0.000); cpu 0.025 s on 1 threads; allocated 20.020 MB
+OK
+Lint UartCtrl ... - V e r i l a t i o n   R e p o r t: Verilator 5.047 devel rev vUNKNOWN-built20260320-9180eeb
+- Verilator: Built from 0.049 MB sources in 2 modules, into 0.047 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.035 s (elab=0.004, cvt=0.016, bld=0.000); cpu 0.035 s on 1 threads; allocated 20.594 MB
+OK
+Lint VecAlu ... - V e r i l a t i o n   R e p o r t: Verilator 5.047 devel rev vUNKNOWN-built20260320-9180eeb
+- Verilator: Built from 1.001 MB sources in 2 modules, into 2.239 MB in 5 C++ files needing 0.000 MB
+- Verilator: Walltime 0.901 s (elab=0.134, cvt=0.598, bld=0.000); cpu 0.901 s on 1 threads; allocated 65.059 MB
+OK
+Lint Watchdog ... - V e r i l a t i o n   R e p o r t: Verilator 5.047 devel rev vUNKNOWN-built20260320-9180eeb
+- Verilator: Built from 0.030 MB sources in 2 modules, into 0.013 MB in 3 C++ files needing 0.000 MB
+- Verilator: Walltime 0.014 s (elab=0.001, cvt=0.005, bld=0.000); cpu 0.014 s on 1 threads; allocated 19.836 MB
+OK
+
+=== Lint Summary ===
+PASS=35 FAIL=11 SKIP=9
+Failed: DmaRequestArbiter MsgInterface PlluAsicTop PlluCluster PlluFpgaTop PlluL2Bridge PlluSimTop PlluUnit PulseSync RiscvSubsystem Sequencer

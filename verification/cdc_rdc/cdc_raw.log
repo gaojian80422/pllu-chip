@@ -1,0 +1,2 @@
+=== CDC Violations ===
+  WARN: PlluFpgaTop.v: multi-clock(clk_core, clk_dram, clk_io) without sync module
