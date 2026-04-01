@@ -35,6 +35,8 @@ from sim.debug import DebugUnit
 from sim.mac import MacArray, MacMode
 from sim.test.test_utils import cosine_similarity, numpy_layernorm
 
+pytestmark = pytest.mark.smoke
+
 
 def _enc(opcode, **kwargs):
     """快捷编码"""

@@ -11,6 +11,8 @@ import numpy as np
 import pytest
 from sim.reduce import reduce_execute, ReduceOp
 
+pytestmark = pytest.mark.smoke
+
 
 # ============================================================
 # test_sum_overflow_int32 (FP16域的溢出, 接近FP16 max)

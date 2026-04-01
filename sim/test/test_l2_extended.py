@@ -23,6 +23,8 @@ import pytest
 from sim.l2_sram import L2Sram
 from sim.priority_queue import PriorityQueue
 
+pytestmark = pytest.mark.smoke
+
 
 # ============================================================================
 # L2 cycle-accurate 仲裁模型 (Python参考实现, 对标 RTL L2Sram.v)

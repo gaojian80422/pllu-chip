@@ -7,6 +7,8 @@ from sim.isa import Opcode, Instruction, encode
 
 from sim.test.test_utils import cosine_similarity
 
+pytestmark = pytest.mark.smoke
+
 
 class TestGemmBasic:
     """基本 GEMM: 每 PLLU 独立做 8×8 FP16 矩阵乘"""

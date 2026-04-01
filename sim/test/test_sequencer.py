@@ -10,6 +10,8 @@ from sim.isa import Opcode, Instruction, encode, sign_extend_14
 from sim.assembler import assemble
 from sim.sequencer import Sequencer
 
+pytestmark = pytest.mark.smoke
+
 
 def _make_seq(program_text: str, callbacks=None) -> Sequencer:
     """辅助: 从汇编文本创建并加载Sequencer"""

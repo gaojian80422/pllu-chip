@@ -15,6 +15,8 @@ from sim.tile import Tile
 
 from sim.test.test_utils import cosine_similarity, softmax_fp32
 
+pytestmark = pytest.mark.smoke
+
 
 class TestAttention:
     """单头 scaled dot-product attention"""

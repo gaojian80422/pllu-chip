@@ -5,6 +5,9 @@ import numpy as np
 from sim.tile import Tile
 from sim.isa import Opcode, Instruction, encode
 
+import pytest
+pytestmark = pytest.mark.smoke
+
 
 def test_barrier_release_refreshes_l2_input_broadcast():
     """special barrier release 后应把各 PLLU 的本地 shard gather 到 L2 input_base。"""

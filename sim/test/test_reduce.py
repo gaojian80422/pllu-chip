@@ -11,6 +11,8 @@ import pytest
 from sim.reduce import reduce_execute, ReduceOp
 from sim.priority_queue import PriorityQueue
 
+pytestmark = pytest.mark.smoke
+
 
 # === SUM ===
 

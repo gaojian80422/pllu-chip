@@ -12,6 +12,8 @@ import numpy as np
 import pytest
 from sim.l1_sram import L1Sram
 
+pytestmark = pytest.mark.smoke
+
 
 @pytest.fixture
 def l1():

@@ -2,6 +2,8 @@
 import pytest
 from sim.barrier import BarrierUnit
 
+pytestmark = pytest.mark.smoke
+
 
 class TestBarrierBasic:
     def test_create(self):

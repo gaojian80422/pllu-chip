@@ -13,6 +13,8 @@ from sim.lut import (
     make_exp_table, make_tanh_table, make_reciprocal_table,
 )
 
+pytestmark = pytest.mark.smoke
+
 
 @pytest.fixture
 def lut():

@@ -6,6 +6,8 @@ from sim.pllu import Pllu
 from sim.mesh import MeshNetwork
 from sim.barrier import BarrierUnit
 
+pytestmark = pytest.mark.smoke
+
 
 def run_system(nodes: list[Pllu], mesh: MeshNetwork,
                barrier: BarrierUnit, max_cycles: int = 1000) -> int:

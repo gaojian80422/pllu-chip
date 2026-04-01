@@ -7,6 +7,8 @@ import pytest
 from sim.isa import Opcode, Instruction, encode
 from sim.sequencer import Sequencer
 
+pytestmark = pytest.mark.smoke
+
 
 def _enc(opcode, **kw):
     return encode(Instruction(opcode, **kw))

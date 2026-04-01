@@ -6,6 +6,8 @@ import pytest
 from sim.tile import Tile
 from sim.isa import Opcode, Instruction, encode
 
+pytestmark = pytest.mark.smoke
+
 
 # ---------------------------------------------------------------------------
 # 辅助函数

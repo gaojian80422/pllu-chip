@@ -19,6 +19,8 @@ from sim.lut import make_silu_table
 from sim.barrier import BarrierUnit
 from sim.message import MessageUnit
 
+pytestmark = pytest.mark.smoke
+
 
 # ============================================================
 # Step 6.1: 固件协同验证

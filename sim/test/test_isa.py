@@ -12,6 +12,8 @@ from sim.isa import (
 from sim.assembler import assemble_line, assemble
 from sim.disassembler import disassemble
 
+pytestmark = pytest.mark.smoke
+
 
 # === Opcode枚举 ===
 

@@ -12,6 +12,8 @@ from sim.pllu import Pllu
 from sim.tile import Tile
 from sim.isa import Opcode, Instruction, encode
 
+pytestmark = pytest.mark.nightly
+
 
 # ============================================================
 # DMA 压力测试

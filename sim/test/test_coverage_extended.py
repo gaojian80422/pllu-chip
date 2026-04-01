@@ -32,6 +32,8 @@ from sim.message import MessageUnit, Message
 from sim.pllu import Pllu
 from sim.assembler import assemble_line
 
+pytestmark = pytest.mark.smoke
+
 
 def _enc(opcode, **kwargs):
     """快捷编码"""

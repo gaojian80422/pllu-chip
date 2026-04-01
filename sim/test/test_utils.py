@@ -5,6 +5,9 @@ cosine_similarity / numpy_layernorm / numpy_silu / softmax_fp32
 """
 import numpy as np
 
+import pytest
+pytestmark = pytest.mark.smoke
+
 
 def cosine_similarity(a, b):
     """余弦相似度"""

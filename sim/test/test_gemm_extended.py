@@ -11,6 +11,8 @@ from sim.tile import Tile
 from sim.isa import Opcode, Instruction, encode
 from sim.test.test_utils import cosine_similarity
 
+pytestmark = pytest.mark.smoke
+
 
 # ---------------------------------------------------------------------------
 # 辅助: 构建 Tile GEMM 微程序 (与 test_gemm.py 完全相同的指令序列)

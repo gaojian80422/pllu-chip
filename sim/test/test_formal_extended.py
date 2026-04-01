@@ -20,6 +20,8 @@ from sim.barrier import BarrierUnit
 from sim.message import MessageUnit
 from sim.debug import DebugUnit
 
+pytestmark = pytest.mark.smoke
+
 
 def _enc(opcode, **kwargs):
     """快捷编码"""

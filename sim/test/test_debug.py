@@ -6,6 +6,8 @@ from sim.pllu import Pllu
 from sim.tile import Tile
 from sim.isa import Opcode, Instruction, encode
 
+pytestmark = pytest.mark.smoke
+
 
 def test_debug_unit_basic_counting():
     """基本计数: 非 stall 周期递增 cycles 和 alive"""

@@ -16,6 +16,8 @@ from sim.loader import (
 from sim.test.fixtures.gen_test_pllu import generate_minimal_model, generate_test_file
 from sim.isa import Opcode, Instruction, encode, decode
 
+pytestmark = pytest.mark.smoke
+
 
 class TestGenTestPllu:
     """测试夹具生成验证"""

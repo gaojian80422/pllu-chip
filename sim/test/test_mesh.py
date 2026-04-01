@@ -3,6 +3,8 @@ import pytest
 from sim.mesh import MeshNetwork
 from sim.message import Message, MessageUnit
 
+pytestmark = pytest.mark.smoke
+
 
 class TestMeshTopology:
     def test_create_2x2(self):

@@ -19,6 +19,8 @@ from sim.isa import Opcode, Instruction, encode
 
 from sim.test.test_utils import cosine_similarity, numpy_layernorm
 
+pytestmark = pytest.mark.smoke
+
 
 # ── L1 内存布局 (逻辑地址, 16B-slot 单位) ────────────
 # slot  0 ~ 0:  x 数据           (8×FP16 = 16B = 1 slot)

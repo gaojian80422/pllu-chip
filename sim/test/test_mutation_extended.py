@@ -25,6 +25,8 @@ from sim.l1_sram import L1Sram
 from sim.l2_sram import L2Sram
 from sim.isa import Opcode, Instruction, encode, decode
 
+pytestmark = pytest.mark.smoke
+
 
 def _enc(opcode, **kwargs):
     return encode(Instruction(opcode=opcode, **kwargs))

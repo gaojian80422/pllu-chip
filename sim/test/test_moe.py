@@ -8,6 +8,8 @@ from sim.test.moe_helper import (
 )
 from sim.tile import Tile
 
+pytestmark = pytest.mark.smoke
+
 
 class TestMoEInfra:
 

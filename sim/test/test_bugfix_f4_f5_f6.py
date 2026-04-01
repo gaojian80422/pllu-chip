@@ -13,6 +13,8 @@ from sim.pllu import Pllu
 from sim.vec import vec_execute, VecOp
 from sim.isa import Opcode, Instruction, encode
 
+pytestmark = pytest.mark.smoke
+
 
 # ========== F4: DMA_REQ_2D 继承语义 ==========
 

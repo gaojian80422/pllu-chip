@@ -12,6 +12,8 @@ from sim.dma import DmaController, DmaDirection, DmaBaseSel
 from sim.l1_sram import L1Sram
 from sim.l2_sram import L2Sram
 
+pytestmark = pytest.mark.smoke
+
 
 @pytest.fixture
 def setup_dma():

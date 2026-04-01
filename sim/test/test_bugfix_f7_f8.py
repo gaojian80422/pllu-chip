@@ -12,6 +12,8 @@ from sim.dma import DmaController, DmaDirection, DmaBaseSel
 from sim.l1_sram import L1Sram
 from sim.tile import Tile
 
+pytestmark = pytest.mark.smoke
+
 
 # ========== F8a: VEC SCATTER 冲突检测 ==========
 

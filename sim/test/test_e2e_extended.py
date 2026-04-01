@@ -24,6 +24,8 @@ from sim.mac import MacArray
 from sim.l2_sram import L2Sram
 from sim.test.test_utils import cosine_similarity, numpy_layernorm, numpy_silu, softmax_fp32
 
+pytestmark = pytest.mark.nightly
+
 
 # ============================================================
 # 通用辅助函数

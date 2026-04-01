@@ -14,6 +14,8 @@ from sim.reduce import reduce_execute, ReduceOp
 from sim.sequencer import Sequencer
 from sim.pllu import Pllu
 
+pytestmark = pytest.mark.smoke
+
 
 # ===== ISA 异常处理 =====
 

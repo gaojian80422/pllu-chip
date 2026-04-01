@@ -23,6 +23,8 @@ from sim.lut import make_silu_table
 
 from sim.test.test_utils import cosine_similarity, numpy_silu
 
+pytestmark = pytest.mark.smoke
+
 
 def numpy_ffn(x, w_gate, w_up, w_down):
     """NumPy 参考 FFN (FP32 精度)"""

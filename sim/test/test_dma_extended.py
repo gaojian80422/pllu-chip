@@ -21,6 +21,8 @@ from sim.l2_sram import L2Sram
 from sim.sequencer import Sequencer
 from sim.isa import Opcode, Instruction, encode
 
+pytestmark = pytest.mark.smoke
+
 
 # ──────────────────────────────────────────────────────────
 # 通用 fixtures

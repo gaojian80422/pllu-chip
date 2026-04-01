@@ -15,6 +15,8 @@ from sim.loader import (
 from sim.test.fixtures.gen_test_pllu import generate_minimal_model
 from sim.isa import Opcode, Instruction, encode, decode
 
+pytestmark = pytest.mark.smoke
+
 
 # ---------------------------------------------------------------------------
 # 辅助函数

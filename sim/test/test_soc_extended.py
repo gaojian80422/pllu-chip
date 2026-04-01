@@ -25,6 +25,8 @@ from sim.dma import DmaController, DmaDirection, DmaBaseSel
 from sim.message import MessageUnit
 from sim.barrier import BarrierUnit
 
+pytestmark = pytest.mark.smoke
+
 
 def _enc(opcode, **kwargs):
     """快捷编码"""

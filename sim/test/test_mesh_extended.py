@@ -14,6 +14,8 @@ from sim.mesh import MeshNetwork
 from sim.message import (Message, MessageUnit, NUM_PORTS,
                          PORT_NORTH, PORT_EAST, PORT_SOUTH, PORT_WEST)
 
+pytestmark = pytest.mark.smoke
+
 
 def _first_hop_port(mesh, src_id, dst_id):
     """计算 XY 路由的第一跳端口方向"""

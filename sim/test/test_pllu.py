@@ -6,6 +6,8 @@ from sim.pllu import Pllu
 from sim.isa import Opcode, Instruction, encode
 from sim.lut import make_silu_table
 
+pytestmark = pytest.mark.smoke
+
 
 class TestL2Sram:
     def test_read_write_block(self):

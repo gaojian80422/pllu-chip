@@ -11,6 +11,8 @@ from sim.feedback import FeedbackBus
 from sim.l1_sram import L1Sram
 from sim.dma import DmaController, DmaDirection, DmaBaseSel
 
+pytestmark = pytest.mark.smoke
+
 
 # === Feedback Bus ===
 

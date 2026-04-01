@@ -2,6 +2,8 @@
 import pytest
 from sim.message import Message, RouteEntry, MessageUnit
 
+pytestmark = pytest.mark.smoke
+
 
 class TestMessage:
     """Message 数据结构测试"""

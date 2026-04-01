@@ -11,6 +11,8 @@ import pytest
 from sim.isa import Opcode, Instruction, encode, decode
 from sim.sequencer import Sequencer
 
+pytestmark = pytest.mark.smoke
+
 
 # --- 辅助 ---
 

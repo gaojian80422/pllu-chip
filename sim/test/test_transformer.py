@@ -25,6 +25,8 @@ from sim.lut import make_silu_table
 
 from sim.test.test_utils import cosine_similarity, numpy_layernorm, numpy_silu, softmax_fp32
 
+pytestmark = pytest.mark.smoke
+
 
 # ── 常量 ──────────────────────────────────────────────
 

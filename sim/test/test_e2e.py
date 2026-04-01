@@ -20,6 +20,8 @@ EPS = np.float32(1e-5)
 
 from sim.test.test_utils import cosine_similarity, numpy_layernorm, numpy_silu
 
+pytestmark = pytest.mark.nightly
+
 
 class TestEndToEnd:
 

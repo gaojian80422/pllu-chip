@@ -9,6 +9,8 @@ import numpy as np
 import pytest
 from sim.vec import vec_execute, VecOp, LANES
 
+pytestmark = pytest.mark.smoke
+
 
 def _fp16(vals):
     return np.array(vals, dtype=np.float16)

@@ -27,6 +27,8 @@ from sim.message import MessageUnit, Message, TX_FIFO_DEPTH
 from sim.barrier import BarrierUnit
 from sim.mesh import MeshNetwork
 
+pytestmark = pytest.mark.smoke
+
 
 # ============================================================
 # Step 7.1: 边界/异常压力

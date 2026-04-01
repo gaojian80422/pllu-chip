@@ -12,6 +12,8 @@ import pytest
 from sim.isa import Opcode, Instruction, encode
 from sim.sequencer import Sequencer
 
+pytestmark = pytest.mark.smoke
+
 
 def make_word(opcode, dst=0, src1=0, src2=0, imm=0):
     """编码一条指令"""

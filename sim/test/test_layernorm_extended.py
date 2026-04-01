@@ -12,6 +12,8 @@ from sim.isa import Opcode, Instruction, encode
 from sim.vec import vec_execute, VecOp
 from sim.test.test_utils import cosine_similarity, numpy_layernorm
 
+pytestmark = pytest.mark.smoke
+
 
 # ── 常量 ────────────────────────────────────────────────
 ELEMS_PER_PLLU = 8

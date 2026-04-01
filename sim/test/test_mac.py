@@ -10,6 +10,8 @@ import numpy as np
 import pytest
 from sim.mac import MacArray, MacMode
 
+pytestmark = pytest.mark.smoke
+
 
 @pytest.fixture
 def mac():
