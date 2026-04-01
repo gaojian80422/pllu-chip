@@ -137,6 +137,20 @@ def main():
             r = run_cocotb_suite(args.cocotb_sim)
             results.append(r)
 
+    # RTL 覆盖率收集（仅 pre_release + --coverage）
+    if args.coverage and "cocotb" in suites:
+        print(f"\n{'='*60}")
+        print(f"  收集 RTL 代码覆盖率")
+        print(f"{'='*60}")
+        cov_result = subprocess.run(
+            [sys.executable, "scripts/collect_verilator_coverage.py"],
+            cwd=PROJECT_ROOT, capture_output=True, text=True
+        )
+        if cov_result.returncode == 0:
+            print("  RTL 覆盖率收集完成")
+        else:
+            print(f"  RTL 覆盖率收集失败: {cov_result.stderr[-200:]}")
+
     # 汇总
     summary = generate_summary(results, args.level)
     summary_path = Path("regression_results") / "summary.json"
