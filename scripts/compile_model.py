@@ -327,7 +327,7 @@ def _generate_new_param_table(projections: list[tuple[int, int]],
     local_dim = hidden_dim // max(num_pllus, 1) if hidden_dim > 0 else 0
     gamma_slice_bytes = _aligned_slice_bytes(local_dim) if local_dim > 0 else 0
     # 参数表 slot 容量上限 (由 ParamTableLayout 地址空间决定)
-    MAX_GAMMA_SLOTS = 2   # GAMMA_OFFSET_BASE 只分配了 4B (2 × 2B)
+    MAX_GAMMA_SLOTS = 3   # GAMMA_OFFSET_BASE 分配了 6B (3 × 2B)
     MAX_BIAS_SLOTS = 8    # BIAS_OFFSET_BASE 只分配了 16B (8 × 2B)
     gamma_list = gamma_offsets or []
     bias_list = bias_dims or []
@@ -398,8 +398,8 @@ def _generate_new_param_table(projections: list[tuple[int, int]],
     # 写入 gamma DRAM 偏移 (×16B 单位)
     if gamma_offsets:
         for i, _goff in enumerate(gamma_offsets):
-            if i >= 2:
-                break  # 最多 2 个 gamma slot
+            if i >= MAX_GAMMA_SLOTS:
+                break
             val = (i * gamma_slice_bytes) // 16
             st.pack_into("<H", table,
                           ParamTableLayout.GAMMA_OFFSET_BASE + i * 2,

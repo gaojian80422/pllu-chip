@@ -2,7 +2,7 @@
 
 ## 当前状态
 
-- 2822+ sim+compiler 测试通过, RTL cocotb 362 测试通过
+- 2878 sim+compiler 测试通过 (0 failed), RTL cocotb 362 测试通过
 - **Fused Attention (Online Softmax)**: 支持任意长度序列
 - **E2E 验证通过**: Qwen2.5-0.5B / Qwen2.5-0.5B-Instruct CPU vs PLLU 完全一致
 - **TinyLlama-1.1B-Chat**: 编译+PLLU推理可出正确结果
@@ -28,12 +28,20 @@
 ### P1 — 精度
 
 - **OI-ATTN-1**: SmolLM2-360M cosine=0.013, M-tile readback 排除，需进一步调查
-- **OI-LN-1**: LayerNorm pattern 已正确区分(✅)，但 lowering 的 mean subtraction 寄存器交互有 bug。结构已改为 mean_sub → 委托 _lower_rms_norm，但输出仍 ~1.0（gamma值）
 
 ### P2 — 已修复
 
+- ~~OI-LN-1~~: LayerNorm lowering 两个 bug 已修复 ✅
+  - R4(scratch 区地址)未在 `_lower_rms_norm` 中初始化 → 添加显式 `LoadImm R4`
+  - `norm_idx_map` 未注册 LayerNormOp → gamma 索引错误（多 LN 模型）
 - ~~OI-IRAM-1~~: overlay_split 强制切分保留 OVERLAY_LOAD 空间 ✅ (bootstrap=4096)
 - ~~OI-LN-pattern~~: LayerNorm 不再被误匹配为 RmsNorm ✅ (subf 负检查)
+
+### P2 — 已修复 (本次)
+
+- ~~ParamTableLayout slot 越界~~: GAMMA_OFFSET_BASE 从 2 slot 扩展到 3 slot ✅（final_norm 需要第 3 个 gamma slot）
+- ~~static_verify V1~~: IRAM 超限从 error 降为 warning ✅（overlay_split 可处理）
+- ~~test_layer_norm 断言过时~~: 适配 mean_sub + RmsNorm 委托实现 ✅
 
 ### P2 — 遗留
 
@@ -41,7 +49,7 @@
 
 ## 下一步
 
-- **LayerNorm lowering 调试**: mean subtraction 写入 output 区后被 _lower_rms_norm 读取的数据路径验证
+- **Pythia-70m E2E 验证**: LayerNorm lowering 已修复，需重新编译+推理验证 CPU 一致性
 - SmolLM2-360M 精度根因分析（非 readback 问题，需更深入的 MAC/DMA 追踪）
-- 多模态: SmolVLM-256M 结构分析完成，等 LayerNorm 修复后可推进
+- 多模态: SmolVLM-256M 结构分析完成，LayerNorm 已修复可推进
 - FPGA 方向推进

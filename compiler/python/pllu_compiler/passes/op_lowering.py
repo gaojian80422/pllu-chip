@@ -1303,6 +1303,7 @@ def _lower_rms_norm(op, ip):
     eps = hi.RmsNormOp.eps(op)
     with ip:
         _mark_sub_begin("rmsnorm")
+        lo.LoadImmOp.build(4, scratch_vec)
         lo.LoadImmOp.build(6, residual_vec)
         _emit_chunked_map_from_output(
             "max", total_elems=local_dim,
@@ -2269,7 +2270,8 @@ def op_lowering_pass(module: Module) -> Module:
             if op_name == "func.return":
                 continue
 
-            if op_name == hi.RmsNormOp.OPERATION_NAME:
+            if op_name in (hi.RmsNormOp.OPERATION_NAME,
+                          hi.LayerNormOp.OPERATION_NAME):
                 _ctx.norm_idx_map[id(op)] = norm_counter
                 norm_counter += 1
             if op_name == hi.BiasAddOp.OPERATION_NAME:

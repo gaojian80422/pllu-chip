@@ -122,6 +122,6 @@ class TestParamTableLayout:
         assert hasattr(ParamTableLayout, 'KV_V_HEAD_OFFSET')
         assert hasattr(ParamTableLayout, 'KV_WRITE_SIZE')
         # 不与 GAMMA 重叠
-        assert ParamTableLayout.KV_K_HEAD_OFFSET >= ParamTableLayout.GAMMA_OFFSET_BASE + 4
+        assert ParamTableLayout.KV_K_HEAD_OFFSET >= ParamTableLayout.GAMMA_OFFSET_BASE + 6
         # 不超过 TOTAL_SIZE
         assert ParamTableLayout.KV_WRITE_SIZE + 2 <= ParamTableLayout.TOTAL_SIZE

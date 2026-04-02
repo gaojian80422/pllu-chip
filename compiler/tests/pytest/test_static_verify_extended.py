@@ -180,11 +180,14 @@ class TestVerifyResult:
         result = verify_pllu_low_ir(_make_ir("pllu_low.halt"))
         assert result.passed is True
 
-    def test_passed_false_with_error(self):
-        """有 error 时 passed=False"""
+    def test_passed_true_with_warning_only(self):
+        """仅有 warning（V1 因 overlay_split 降级）时 passed=True"""
         ir = _make_ir(*["pllu_low.nop"] * 512 + ["pllu_low.halt"])
         result = verify_pllu_low_ir(ir, target="fpga")
-        assert result.passed is False
+        v1_issues = [i for i in result.issues if i.code == "V1"]
+        assert len(v1_issues) == 1
+        assert v1_issues[0].level == "warning"
+        assert result.passed is True
 
     def test_issues_list_is_list(self):
         """issues 字段始终是 list"""

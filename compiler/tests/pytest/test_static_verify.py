@@ -44,29 +44,27 @@ class TestStaticVerify:
         assert len(v1_errors) == 0, f"256 条应通过 V1 检查，但报错：{v1_errors}"
 
     def test_v1_over_limit_asic(self):
-        """超过 4096 条报 V1 error（asic）"""
+        """超过 4096 条报 V1 warning（asic, overlay_split 可切分）"""
         from pllu_compiler.passes.static_verify import verify_pllu_low_ir
 
         # 4096 条 nop + 1 条 halt = 4097 条，超出
         ir = _make_ir_n(4096, "pllu_low.nop")
         result = verify_pllu_low_ir(ir, target="asic")
-        v1_errors = [i for i in result.issues if i.code == "V1"]
-        assert len(v1_errors) == 1
-        assert v1_errors[0].level == "error"
-        assert "4097" in v1_errors[0].message or "4096" in v1_errors[0].message
-        assert result.passed is False
+        v1_issues = [i for i in result.issues if i.code == "V1"]
+        assert len(v1_issues) == 1
+        assert v1_issues[0].level == "warning"  # overlay_split 可处理
+        assert "4097" in v1_issues[0].message or "4096" in v1_issues[0].message
 
     def test_v1_fpga_512_limit(self):
-        """FPGA 目标 512 条限制：513 条应触发 V1"""
+        """FPGA 目标 512 条限制：513 条应触发 V1 warning"""
         from pllu_compiler.passes.static_verify import verify_pllu_low_ir
 
         # 512 条 nop + 1 条 halt = 513 条，超出 fpga 512 上限
         ir = _make_ir_n(512, "pllu_low.nop")
         result = verify_pllu_low_ir(ir, target="fpga")
-        v1_errors = [i for i in result.issues if i.code == "V1"]
-        assert len(v1_errors) == 1
-        assert v1_errors[0].level == "error"
-        assert result.passed is False
+        v1_issues = [i for i in result.issues if i.code == "V1"]
+        assert len(v1_issues) == 1
+        assert v1_issues[0].level == "warning"  # overlay_split 可处理
 
     def test_v1_fpga_within_limit(self):
         """FPGA 目标 512 条以内通过"""

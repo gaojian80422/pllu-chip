@@ -827,7 +827,7 @@ class TestCompoundOpsLowering:
         assert SetLutOp.src1(set_lut) == 12
 
     def test_layer_norm(self):
-        """LayerNormOp → 5 条指令"""
+        """LayerNormOp → mean_sub + 委托 RmsNorm (含 L2 全局归约 + rsqrt LUT)"""
         from pllu_compiler.passes.op_lowering import op_lowering_pass
         with _make_ctx(), Location.unknown():
             mod = Module.create()
@@ -836,8 +836,14 @@ class TestCompoundOpsLowering:
                                   l2_temp_base=0)
         result = op_lowering_pass(mod)
         names = _names(result)
-        assert names.count(ReduceOpOp.OPERATION_NAME) == 2   # mean + var
-        assert names.count(VecOpOp.OPERATION_NAME) == 3       # sub + sq + scale
+        # mean_sub 段: sum reduce + VEC sub
+        # rmsnorm 段: max reduce + sum reduce + rsqrt LUT + SCALE + gamma MUL
+        assert names.count(VecOpOp.OPERATION_NAME) > 5
+        assert names.count(ReduceOpOp.OPERATION_NAME) > 5
+        assert SetLutOp.OPERATION_NAME in names       # rsqrt LUT
+        assert LutExecOp.OPERATION_NAME in names      # LUT exec
+        assert DmaReqOp.OPERATION_NAME in names       # gamma DMA
+        assert BarrierOp.OPERATION_NAME in names       # L2 global reduce
 
     def test_rope(self):
         """RopeOp → VEC MUL/SUB/ADD rotate_half 指令序列"""

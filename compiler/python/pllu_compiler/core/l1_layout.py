@@ -162,13 +162,14 @@ class ParamTableLayout:
     K_REMAINDER_BASE = 0x60      # k_remainder[0..15], 32B
     STEP_UNITS_BASE = 0x80       # step_units[0..15], 32B
     M_TILE_STRIDE_BASE = 0xA0    # M-tile DRAM stride [0..15], 32B (×16B 单位)
-    GAMMA_OFFSET_BASE = 0xC0     # gamma DRAM offset, 4B (2 slots × 2B)
+    GAMMA_OFFSET_BASE = 0xC0     # gamma DRAM offset, 6B (3 slots × 2B)
     # slot 0: input_layernorm gamma offset (×16B 单位)
     # slot 1: post_attention_layernorm gamma offset (×16B 单位)
-    KV_K_HEAD_OFFSET = 0xC4     # K-cache per-PLLU head 偏移 (×16B 单位), 2B
-    KV_V_HEAD_OFFSET = 0xC6     # V-cache per-PLLU head 偏移 (×16B 单位), 2B
-    KV_WRITE_SIZE = 0xC8        # 单 token KV 写入 DMA 长度 (units), 2B
-    OUTPUT_BASE_UNITS = 0xCA    # per-PLLU L2 输出基址 (×16B 单位), 2B
+    # slot 2: final_norm gamma offset (×16B 单位, LayerLoop 外)
+    KV_K_HEAD_OFFSET = 0xC6     # K-cache per-PLLU head 偏移 (×16B 单位), 2B
+    KV_V_HEAD_OFFSET = 0xC8     # V-cache per-PLLU head 偏移 (×16B 单位), 2B
+    KV_WRITE_SIZE = 0xCA        # 单 token KV 写入 DMA 长度 (units), 2B
+    OUTPUT_BASE_UNITS = 0xCC    # per-PLLU L2 输出基址 (×16B 单位), 2B
     BIAS_OFFSET_BASE = 0xD0     # bias DRAM offset, 16B (最多 8 slots × 2B)
     # Qwen: slot 0-2 = q/k/v bias
     # Pythia: slot 0-5 = qkv_bias, dense_bias, up_bias, down_bias, ln1_bias, ln2_bias
@@ -182,7 +183,7 @@ class ParamTableLayout:
         K_REMAINDER_BASE: MAX_PROJECTIONS,
         STEP_UNITS_BASE: MAX_PROJECTIONS,
         M_TILE_STRIDE_BASE: MAX_PROJECTIONS,
-        GAMMA_OFFSET_BASE: 2,
+        GAMMA_OFFSET_BASE: 3,
         BIAS_OFFSET_BASE: 8,
         KV_K_HEAD_OFFSET: 1,
         KV_V_HEAD_OFFSET: 1,
