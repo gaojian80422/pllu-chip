@@ -699,10 +699,24 @@ def setup_tile(model: dict) -> Tile:
     tile._weight_layer_stride = layer_stride
 
     # 2. 加载微程序到所有 PLLU IRAM
+    # 若有 overlay 段, 先预扩展 IRAM 到完整大小, 确保 CALL 目标不被
+    # IRAM_SIZE 掩码截断 (子程序可能位于 overlay 区域)
+    overlay_segments = model.get("overlay_segments", [])
+    if overlay_segments:
+        max_addr = len(model["instructions"])
+        for seg in overlay_segments:
+            seg_end = seg.get("load_addr", max_addr) + len(seg["instructions"])
+            max_addr = max(max_addr, seg_end)
+        for pllu in tile.pllus:
+            if max_addr > pllu.sequencer.IRAM_SIZE:
+                new_size = 1
+                while new_size < max_addr:
+                    new_size <<= 1
+                pllu.sequencer.iram.extend([0] * (new_size - pllu.sequencer.IRAM_SIZE))
+                pllu.sequencer.IRAM_SIZE = new_size
     tile.load_program(model["instructions"])
 
     # 2b. Overlay 段配置: 将编译产出的 overlay 段注册到 sequencer
-    overlay_segments = model.get("overlay_segments", [])
     if overlay_segments:
         # 构建 overlay_id → instructions 映射
         _overlay_map = {

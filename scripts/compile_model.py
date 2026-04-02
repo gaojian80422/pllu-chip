@@ -762,6 +762,11 @@ def compile_hf(model_id: str, output_dir: Path,
     layer = paths["layers"][0].eval()
     rotary_emb = paths["rotary_emb"]
 
+    # GPT-NeoX: 强制 sequential residual 模式 (避免 parallel attention 导致
+    # torch.export CSE 合并两个 norm 的计算, 使编译器只能检测到 1 个 norm)
+    if hasattr(layer, "use_parallel_residual"):
+        layer.use_parallel_residual = False
+
     class DecoderLayerWrapper(torch.nn.Module):
         """通用包装: 只接受 hidden_states，内部计算 position_embeddings。"""
         def __init__(self, decoder_layer, rotary):
@@ -776,7 +781,8 @@ def compile_hf(model_id: str, output_dir: Path,
             )
             cos_sin = self.rotary(hidden_states, position_ids)
             return self.decoder_layer(
-                hidden_states, position_embeddings=cos_sin,
+                hidden_states,
+                position_embeddings=cos_sin,
             )
 
     wrapper = DecoderLayerWrapper(layer, rotary_emb).eval()

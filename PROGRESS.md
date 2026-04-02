@@ -27,8 +27,8 @@
 
 ### P1 — 精度
 
-- **OI-ATTN-1**: SmolLM2-360M — 编译恢复(✅), 但 Layer 0 cosine=-0.04, 输出值异常大(~760), 非 norm 问题, 可能是 GEMM/DMA 寻址相关
-- **OI-LN-2**: Pythia-70m — hidden_dim 修复 16→512(✅), 但 torch.export 对 GPT-NeoX parallel attention 做了 CSE 优化(共享 norm 计算+分别应用 gamma/beta), 编译器需要专门支持此模式
+- **OI-ATTN-1**: SmolLM2-360M — 编译恢复(✅), Layer 0 输出值异常大(~760), 非 norm 问题
+- **OI-LN-2**: Pythia-70m — sequential mode(✅) + dual norm(✅) + overlay 修复(✅), 但 Layer 0 仍 ≈ gamma, 需 debug_e2e 逐步追踪
 
 ### P2 — 已修复
 

@@ -78,6 +78,30 @@ def overlay_split_pass(instructions: list[int],
             "needs_overlay": False,
         }
 
+    # 子程序保护: 扫描 CALL 目标, 确保所有子程序在 bootstrap 内
+    # 子程序由 subroutine_extraction 放置在指令尾部,
+    # 如果 CALL 目标超出首段范围, 扩展首段包含子程序
+    call_targets = set()
+    for word in instructions:
+        inst = decode(word)
+        if inst.opcode == Opcode.CALL:
+            call_targets.add(inst.imm)
+    if call_targets:
+        max_call_target = max(call_targets)
+        first_end = segments[0][1]
+        if max_call_target > first_end:
+            # 扩展首段到包含所有子程序
+            segments[0] = (segments[0][0], max(first_end, total - 1))
+            # 重新切分: 只保留首段 (子程序需要全在 bootstrap)
+            segments = [segments[0]]
+
+    if len(segments) <= 1:
+        return {
+            "bootstrap": instructions,
+            "overlays": [],
+            "needs_overlay": False,
+        }
+
     # 构建结果
     overlay_load_inst = lambda oid: encode(Instruction(Opcode.OVERLAY_LOAD, imm=oid))
 
