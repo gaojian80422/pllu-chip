@@ -32,7 +32,8 @@ torch-mlir 实际输出与手工 IR 的主要差异:
 from mlir import ir
 from pllu import register_pllu_dialects
 from pllu.dialects.pllu_high import (
-    GemmOp, ElementwiseOp, BiasAddOp, ActivationOp, RmsNormOp, SoftmaxOp, RopeOp,
+    GemmOp, ElementwiseOp, BiasAddOp, ActivationOp, RmsNormOp, LayerNormOp,
+    SoftmaxOp, RopeOp,
     DmaStoreResultOp, InputLoadOp, BarrierHighOp, SwapBufferHighOp,
 )
 from pllu_compiler.core.attention_layout import (
@@ -542,6 +543,62 @@ def _consume_rms_norm_tail(features: list[dict], start: int, limit: int) -> int:
     return end
 
 
+def _try_match_layer_norm(features: list[dict], start: int) -> int | None:
+    """尝试从 start 位置匹配 LayerNorm 复合 pattern。
+
+    LayerNorm(x) = (x - mean(x)) / sqrt(var(x) + eps) * gamma + beta
+    torch-mlir 典型序列（8-11 op）：
+      1. addf reduction（求 mean 的 sum）
+      2. divf（sum / hidden_dim = mean）
+      3. subf（x - mean）← 关键区别
+      4. mulf/fpowi（(x-mean)² 求方差）
+      5. addf reduction（方差 sum）
+      6. divf（var = sum / hidden_dim）
+      7. addf（var + eps）
+      8. rsqrt（rsqrt(var+eps)）
+      9. mulf（centered_x * rsqrt）
+      10. mulf（result * gamma）— 可选
+      11. addf（result + beta）— 可选
+
+    关键区分标志: 窗口内有 arith.subf（减均值步骤），RmsNorm 没有。
+    """
+    remaining = len(features) - start
+    if remaining < 5:
+        return None
+
+    window = min(remaining, 12)
+    has_subf = False
+    has_rsqrt = False
+    has_reduction = False
+    subf_idx = -1
+    rsqrt_idx = -1
+    reduction_count = 0
+
+    for i in range(start, start + window):
+        f = features[i]
+        if f["name"] != "linalg.generic":
+            continue
+        if f["body_ops"] == {"arith.subf"} and not f["has_reduction"]:
+            has_subf = True
+            subf_idx = i
+        if "math.rsqrt" in f["body_ops"]:
+            has_rsqrt = True
+            rsqrt_idx = i
+        if f["has_reduction"] and "arith.addf" in f["body_ops"]:
+            has_reduction = True
+            reduction_count += 1
+
+    # LayerNorm 必须同时有: subf（减均值）、rsqrt、至少 2 次 reduction
+    if not (has_subf and has_rsqrt and reduction_count >= 2):
+        return None
+    # subf 必须在 rsqrt 之前（先减均值，再算方差的逆平方根）
+    if subf_idx >= rsqrt_idx:
+        return None
+
+    end = _consume_rms_norm_tail(features, rsqrt_idx + 1, start + window)
+    return end - start
+
+
 def _try_match_rms_norm(features: list[dict], start: int) -> int | None:
     """尝试从 start 位置匹配 RMSNorm 复合 pattern。
 
@@ -555,16 +612,10 @@ def _try_match_rms_norm(features: list[dict], start: int) -> int | None:
       6. mulf（result * gamma）— 可选
 
     匹配策略：
-    1. 窗口 3-7 个 op
+    1. 窗口 3-9 个 op
     2. 必须有 math.rsqrt + arith.addf reduction
-    3. 消费到 rsqrt 后的所有连续 mulf op（x乘法 + gamma乘法）
-
-    Args:
-        features: 全部 op 特征列表
-        start: 起始索引
-
-    Returns:
-        消费的 op 数量，或 None（不匹配时）
+    3. 不能有 arith.subf（有 subf 是 LayerNorm，由 _try_match_layer_norm 处理）
+    4. 消费到 rsqrt 后的所有连续 mulf op（x乘法 + gamma乘法）
     """
     remaining = len(features) - start
     if remaining < 3:
@@ -580,6 +631,7 @@ def _try_match_rms_norm(features: list[dict], start: int) -> int | None:
     has_rsqrt = False
     has_self_mul = False
     has_reduction = False
+    has_subf = False
     rsqrt_idx = -1
 
     for i in range(start, start + window):
@@ -591,14 +643,16 @@ def _try_match_rms_norm(features: list[dict], start: int) -> int | None:
             has_self_mul = True
         if f["has_reduction"] and "arith.addf" in f["body_ops"]:
             has_reduction = True
+        if f["body_ops"] == {"arith.subf"} and not f["has_reduction"]:
+            has_subf = True
 
-        # 三个关键特征都找到 → 匹配成功
-        if has_rsqrt and has_self_mul and has_reduction:
+        # 三个关键特征都找到 → 匹配成功（但排除 LayerNorm）
+        if has_rsqrt and has_self_mul and has_reduction and not has_subf:
             end = _consume_rms_norm_tail(features, rsqrt_idx + 1, start + window)
             return end - start
 
-    # 放宽条件：rsqrt + reduction 即可（self_mul 可能被吸收到其他 op 中）
-    if has_rsqrt and has_reduction:
+    # 放宽条件：rsqrt + reduction 即可（但仍排除 LayerNorm）
+    if has_rsqrt and has_reduction and not has_subf:
         end = _consume_rms_norm_tail(features, rsqrt_idx + 1, start + window)
         return end - start
 
@@ -1112,6 +1166,15 @@ def linalg_to_pllu_high(linalg_module: ir.Module,
                 i += attn_len
                 continue
 
+        # LayerNorm 必须在 RmsNorm 之前匹配（LayerNorm 含 subf，RmsNorm 不含）
+        # 分解为 mean_sub + rms_norm，复用已验证的 RmsNorm lowering
+        ln_len = _try_match_layer_norm(features, i)
+        if ln_len is not None:
+            hidden_dim = _infer_hidden_dim(features[i]["op"])
+            matched_ops.append(("layer_norm", {"hidden_dim": hidden_dim}))
+            i += ln_len
+            continue
+
         rms_len = _try_match_rms_norm(features, i)
         if rms_len is not None:
             hidden_dim = _infer_hidden_dim(features[i]["op"])
@@ -1285,6 +1348,19 @@ def linalg_to_pllu_high(linalg_module: ir.Module,
                             if params.get("vector_dim", 0) > 0:
                                 op.attributes["vector_dim"] = _i32_attr(params["vector_dim"])
                                 op.attributes["num_pllus"] = _i32_attr(params["num_pllus"])
+                        elif op_type == "layer_norm":
+                            # 分解: LayerNorm(x) = RmsNorm(x - mean(x)) * gamma
+                            # 先减均值，再做 RmsNorm
+                            _num_pllus = (
+                                model_config.get("num_pllus", 64)
+                                if model_config else 64
+                            )
+                            LayerNormOp.build(
+                                hidden_dim=params["hidden_dim"],
+                                eps=1e-5,
+                                num_pllus=_num_pllus,
+                                l2_temp_base=0x78000,
+                            )
                         elif op_type == "rms_norm":
                             RmsNormOp.build(
                                 hidden_dim=params["hidden_dim"],

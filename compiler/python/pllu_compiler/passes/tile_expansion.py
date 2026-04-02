@@ -199,7 +199,8 @@ def _expand_gemm(op, ip: InsertionPoint, proj_counter: list):
 
     # M 块写回 + M 循环结束
     if m_tiles > 1:
-        # readback 总元素数 = m_tiles * m_tile (含可能的尾部填充)
+        # readback 总元素数 = m_tiles * m_tile (每个 StoreTileResult 总是写满 m_tile 个,
+        # 最后一块不足的零填充，readback 必须与 R15 推进的总量一致)
         readback_elems = m_tiles * m_tile
         with ip:
             StoreTileResultOp.build(m_offset=0, size=m_tile)

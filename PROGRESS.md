@@ -8,7 +8,8 @@
 - **TinyLlama-1.1B-Chat**: 编译+PLLU推理可出正确结果
 - **SmolLM2-135M-Instruct**: 编译+PLLU推理 Layer 0 cosine=0.999996 vs CPU
 - **多架构支持**: compile_hf 泛化支持 Llama/Qwen/GPTNeoX/Phi/StableLM
-- **Overlay 验证**: Pythia-70m 5083 条指令动态切分执行成功
+- **Overlay 验证**: Pythia-70m 5083→5154 条指令动态切分执行成功
+- **Pattern matcher 修复**: LayerNorm/RmsNorm 正确区分（subf 负检查）
 - 仿真器性能: ~24s/token (Qwen 0.5B), ~5s/token (Pythia 70M)
 
 ### 已验证模型矩阵
@@ -19,32 +20,28 @@
 | Qwen2.5-0.5B-Instruct | qwen2 | 896 | 14/2 | ✅ | ✅ | 100% | |
 | TinyLlama-1.1B-Chat | llama | 2048 | 32/4 | ✅ | ✅ | 待验证 | |
 | SmolLM2-135M-Instruct | llama | 576 | 9/3 | ✅ | ✅ | 99.9996% (L0) | |
-| SmolLM2-360M-Instruct | llama | 960 | 15/5 | ✅ | ✅ | ❌ L0 cos=0.013 | P1: 15 heads/64 PLLUs 不整除 |
-| **Pythia-70m** | gpt_neox | 512 | 8/8 | ✅ | ✅ | ❌ token 不匹配 | **首个非 Llama 架构**, overlay 验证 |
-
-### 新增功能
-
-- **GELU 激活**: pattern matcher + gelu_gate LUT 策略 (类比 SiLU 用 sigmoid)
-- **通用模型适配器**: `_resolve_model_paths()` 自动检测 Llama/GPTNeoX 路径
-- **Fused QKV 拆分**: 虚拟权重名 `:q/:k/:v` 自动切片 fused QKV 权重
-- **Overlay 集成**: overlay_split_pass 接入 compile_model.py + run_inference.py
+| SmolLM2-360M-Instruct | llama | 960 | 15/5 | ✅ | ✅ | ❌ | P1: 需进一步调查 |
+| Pythia-70m | gpt_neox | 512 | 8/8 | ✅ | ✅ | ❌ | LayerNorm lowering 调试中 |
 
 ## 待解决问题
 
 ### P1 — 精度
 
-- **OI-ATTN-1**: 15 heads / 64 PLLUs 不整除时 head remap 数据分布错误 (SmolLM2-360M cos=0.013)
-- **OI-LN-1**: LayerNorm 被错误匹配为 RmsNorm（影响 Pythia 等 GPTNeoX 架构）
+- **OI-ATTN-1**: SmolLM2-360M cosine=0.013, M-tile readback 排除，需进一步调查
+- **OI-LN-1**: LayerNorm pattern 已正确区分(✅)，但 lowering 的 mean subtraction 寄存器交互有 bug。结构已改为 mean_sub → 委托 _lower_rms_norm，但输出仍 ~1.0（gamma值）
 
-### P2 — 遗留设计债务
+### P2 — 已修复
+
+- ~~OI-IRAM-1~~: overlay_split 强制切分保留 OVERLAY_LOAD 空间 ✅ (bootstrap=4096)
+- ~~OI-LN-pattern~~: LayerNorm 不再被误匹配为 RmsNorm ✅ (subf 负检查)
+
+### P2 — 遗留
 
 - OI-RTL-1: DDR PHY CDC 集成（需 DDR IP 选型后处理）
-- OI-IRAM-1: overlay_split bootstrap 段可能超限 1 条（HALT 非边界时 append OVERLAY_LOAD）
-- OI-VERIFY-1: V1 IRAM 检查已改为 warning（overlay 处理溢出），需确保 ASIC 目标仍阻断
 
 ## 下一步
 
-- 多模态: SmolVLM-256M (文本=SmolLM2-135M，视觉=SigLIP ViT-768) 结构分析中
-- LayerNorm pattern matcher (解决 Pythia 精度)
-- Head remap 修复（非整除 heads/PLLUs）
+- **LayerNorm lowering 调试**: mean subtraction 写入 output 区后被 _lower_rms_norm 读取的数据路径验证
+- SmolLM2-360M 精度根因分析（非 readback 问题，需更深入的 MAC/DMA 追踪）
+- 多模态: SmolVLM-256M 结构分析完成，等 LayerNorm 修复后可推进
 - FPGA 方向推进

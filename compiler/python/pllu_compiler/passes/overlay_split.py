@@ -48,9 +48,9 @@ def overlay_split_pass(instructions: list[int],
         if seg_len > max_phase_size:
             # 需要在此之前切分 — 使用上一个 HALT 作为切分点
             # (如果 segments 非空，上一段已经处理过；这说明两个 HALT 间距太大)
-            # 强制在 max_phase_size 处切分
-            segments.append((seg_start, seg_start + max_phase_size - 1))
-            seg_start = seg_start + max_phase_size
+            # 强制在 max_phase_size-1 处切分，留 1 条空间给 OVERLAY_LOAD
+            segments.append((seg_start, seg_start + max_phase_size - 2))
+            seg_start = seg_start + max_phase_size - 1
         # 把到 halt_pos 为止的部分作为一段
         if halt_pos >= seg_start:
             segments.append((seg_start, halt_pos))

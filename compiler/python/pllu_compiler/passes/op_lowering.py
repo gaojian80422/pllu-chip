@@ -1498,23 +1498,87 @@ def _lower_rms_norm(op, ip):
 
 
 def _lower_layer_norm(op, ip):
-    """LayerNormOp → reduce(sum) + sub + mul(square) + reduce(sum,var) + mul(scale)
+    """LayerNormOp → mean subtraction + 委托 RmsNorm
 
-    LayerNorm: (x - mean) / sqrt(var + eps) × γ
-    5 步展开:
-      1. reduce_sum → R6 (局部 sum for mean)
-      2. vec_sub(x, mean) → R5
-      3. vec_mul(R5, R5) → R7 = (x - mean)²
-      4. reduce_sum(R7) → R8 (variance)
-      5. vec_mul(R5, R8) → R5 (归一化，简化实现)
+    LayerNorm(x) = RmsNorm(x - mean(x)) * gamma
+    先做全局 mean subtraction，centered x 写到 output 区，
+    然后直接调用 _lower_rms_norm 处理后续（x² sum → rsqrt → gamma）。
     """
-    reduce_sum_imm = _encode_reduce_imm("sum", 8, fp32=True)
+    hidden_dim = hi.LayerNormOp.hidden_dim(op)
+    num_pllus = max(hi.LayerNormOp.num_pllus(op), 1)
+    local_dim = max(1, hidden_dim // num_pllus)
+    chunk_slots = max(1, (local_dim + 7) // 8)
+    residual_vec = _RESIDUAL_VEC_BASE
+    scratch_vec = _SCRATCH_VEC_BASE
+    packed_slot_base = scratch_vec + chunk_slots
+    packed_slots = max(1, (chunk_slots + 7) // 8)
+    temp_slot_base = packed_slot_base + packed_slots
+    global_scalar_slot = temp_slot_base + packed_slots
+    global_load_slot_base = global_scalar_slot + 1
+    global_packed_slot_base = global_load_slot_base + num_pllus
+    global_packed_slots = max(1, (num_pllus + 7) // 8)
+    global_temp_slot_base = global_packed_slot_base + global_packed_slots
+    const_recip_dim_slot = global_temp_slot_base + global_packed_slots
+    mean_vec_slot = const_recip_dim_slot + 1
+
+    recip_dim_bits = _fp16_bits(1.0 / hidden_dim)
+
     with ip:
-        lo.ReduceOpOp.build(6, 5, reduce_sum_imm)  # R6 = sum(R5) for mean
-        lo.VecOpOp.build(5, 5, 6, 1)               # R5 = R5 - R6 (SUB)
-        lo.VecOpOp.build(7, 5, 5, 2)               # R7 = R5 * R5
-        lo.ReduceOpOp.build(8, 7, reduce_sum_imm)  # R8 = sum(R7)
-        lo.VecOpOp.build(5, 5, 8, 2)               # R5 = R5 * R8 (scale)
+        _mark_sub_begin("layernorm_mean_sub")
+
+        # 1. 保存原始 x 到 residual
+        lo.LoadImmOp.build(6, residual_vec)
+        _emit_chunked_map_from_output(
+            "max", total_elems=local_dim,
+            first_dst_reg=6, dst_slot_base=residual_vec,
+        )
+
+        # 2. 局部 sum(x) → 全局 sum → mean
+        for chunk in range(chunk_slots):
+            active = min(8, local_dim - chunk * 8)
+            src_reg = 6 if chunk == 0 else 12
+            if chunk > 0:
+                lo.LoadImmOp.build(12, residual_vec + chunk)
+            lo.ReduceOpOp.build(11, src_reg, _encode_reduce_imm("sum", active, fp32=True))
+            lo.StoreL1Op.build(11, 0, _store_word_imm(packed_slot_base + chunk // 8, chunk % 8))
+        if chunk_slots > 1:
+            _emit_reduce_packed_scalars(chunk_slots, packed_slot_base, temp_slot_base, "sum")
+        _emit_global_scalar_reduce(
+            num_pllus=num_pllus, scalar_slot=global_scalar_slot,
+            load_slot_base=global_load_slot_base,
+            packed_slot_base=global_packed_slot_base,
+            temp_slot_base=global_temp_slot_base, reduce_op_name="sum",
+        )
+        # mean = global_sum * (1/hidden_dim)
+        lo.StoreL1Op.build(11, 0, _store_word_imm(global_scalar_slot, 0))
+        _emit_load_u16_fixed(12, recip_dim_bits, temp_reg=15)
+        lo.StoreL1Op.build(12, 0, _store_word_imm(const_recip_dim_slot, 0))
+        lo.LoadImmOp.build(12, global_scalar_slot)
+        lo.LoadImmOp.build(15, const_recip_dim_slot)
+        lo.VecOpOp.build(12, 12, 15, _encode_vec_imm("mul", 1))
+        # 读回 mean 标量
+        lo.LoadL1Op.build(11, 0, _store_word_imm(global_scalar_slot, 0))
+
+        # 3. 填充 mean → 全 lane VEC slot
+        for lane in range(8):
+            lo.StoreL1Op.build(11, 0, _store_word_imm(mean_vec_slot, lane))
+
+        # 4. x - mean → output (R5 区)
+        lo.LoadImmOp.build(15, mean_vec_slot)
+        for chunk in range(chunk_slots):
+            active = min(8, local_dim - chunk * 8)
+            if chunk == 0:
+                lo.VecOpOp.build(5, 6, 15, _encode_vec_imm("sub", active))
+            else:
+                lo.LoadImmOp.build(7, residual_vec + chunk)
+                lo.LoadImmOp.build(12, chunk)
+                lo.VecOpOp.build(12, 7, 15, _encode_vec_imm("sub", active))
+
+        _mark_sub_end("layernorm_mean_sub")
+
+    # centered x 现在在 output 区，委托 RmsNorm 处理后续
+    # RmsNorm 会做: 保存residual → x² → sum → rsqrt → scale → gamma
+    _lower_rms_norm(op, ip)
 
 
 def _lower_rope(op, ip):
