@@ -2,7 +2,7 @@
 
 ## 当前状态
 
-- 2948 sim+compiler 测试通过 (0 failed), RTL cocotb 362 测试通过
+- 2878 sim+compiler 测试通过 (0 failed), RTL cocotb 362 测试通过
 - **Fused Attention (Online Softmax)**: 支持任意长度序列
 - **E2E 验证通过** (历史): Qwen2.5-0.5B 曾 100% CPU 一致, 当前因依赖版本变化需重新验证
 - **TinyLlama-1.1B-Chat**: 编译+PLLU推理可出正确结果
