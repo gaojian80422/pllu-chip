@@ -517,21 +517,36 @@ def _consume_rms_norm_tail(features: list[dict], start: int, limit: int) -> int:
     """消费 rsqrt 之后的尾部 pattern。
 
     支持以下 torch-mlir 常见形式:
-      - mulf
+      - broadcast, mulf (normalize), mulf (gamma), addf (beta)
       - mulf, mulf
       - mulf, truncf/extf, mulf
 
-    其中第二个 mulf 对应 gamma 缩放；中间的 precision cast 是混合精度中间步骤。
+    broadcast = linalg.generic 空 body（标量广播到向量）;
+    mulf = gamma 缩放; addf = beta 偏移 (LayerNorm);
+    中间的 precision cast 是混合精度中间步骤。
     """
     end = start
     while end < limit:
         f = features[end]
+        # mulf (normalize × rsqrt, or gamma multiply)
         if (f["name"] == "linalg.generic"
                 and f["body_ops"] == {"arith.mulf"}
                 and not f["has_reduction"]):
             end += 1
             continue
-
+        # addf (beta add for LayerNorm)
+        if (f["name"] == "linalg.generic"
+                and f["body_ops"] == {"arith.addf"}
+                and not f["has_reduction"]):
+            end += 1
+            continue
+        # broadcast (scalar → vector, 空 body_ops)
+        if (f["name"] == "linalg.generic"
+                and len(f["body_ops"]) == 0
+                and not f["has_reduction"]):
+            end += 1
+            continue
+        # precision cast + mulf
         if (_is_precision_cast_feature(f)
                 and end + 1 < limit
                 and features[end + 1]["name"] == "linalg.generic"
@@ -572,7 +587,7 @@ def _try_match_layer_norm(features: list[dict], start: int) -> int | None:
     if start_body & _ROPE_OPS:
         return None
 
-    window = min(remaining, 12)
+    window = min(remaining, 18)  # 扩大窗口: norm 体 ~11 op + broadcast/gamma/beta ~5 op
     has_subf = False
     has_rsqrt = False
     has_reduction = False
@@ -614,7 +629,9 @@ def _try_match_layer_norm(features: list[dict], start: int) -> int | None:
     if subf_dim < 32:
         return None
 
-    end = _consume_rms_norm_tail(features, rsqrt_idx + 1, start + window)
+    # tail 消费: rsqrt 之后的 broadcast/mulf(gamma)/addf(beta), 允许超出 window
+    tail_limit = min(rsqrt_idx + 6, len(features))  # tail 最多 5 个 op
+    end = _consume_rms_norm_tail(features, rsqrt_idx + 1, tail_limit)
     # 返回 (匹配长度, 从 subf 推断的 hidden_dim)
     return end - start, subf_dim
 

@@ -28,7 +28,7 @@
 ### P1 — 精度
 
 - **OI-ATTN-1**: SmolLM2-360M — 编译恢复(✅), Layer 0 输出值异常大(~760), 非 norm 问题
-- **OI-LN-2**: Pythia-70m — sequential mode(✅) + dual norm(✅) + overlay 修复(✅), 但 Layer 0 仍 ≈ gamma, 需 debug_e2e 逐步追踪
+- **OI-LN-2**: Pythia-70m — sequential mode(✅) + dual norm(✅) + overlay 修复(✅) + tail 消费(✅) + IR 清理(✅), 但 Layer 0 仍 ≈ gamma。独立 LayerNorm 测试 cos=0.99, 全 pipeline cos=-0.04, 差异在 pipeline 上下文中
 
 ### P2 — 已修复
 
