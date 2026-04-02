@@ -43,7 +43,7 @@ from pllu_compiler.core.l1_layout import _WEIGHT_BYTES_PER_K, ParamTableLayout, 
 from pllu_compiler.core.attention_layout import kv_head_for_pllu
 from sim.tile import Tile
 from sim.isa import decode, Opcode
-from sim.lut import make_sigmoid_table
+from sim.lut import make_sigmoid_table, make_gelu_gate_table
 
 
 # ============================================================
@@ -154,6 +154,23 @@ def load_compiled_model(model_dir: Path) -> dict:
     layer_params = (model_dir / "layer_params.bin").read_bytes()
     final_norm_path = model_dir / "final_norm.npy"
     final_norm = np.load(final_norm_path) if final_norm_path.exists() else None
+    final_norm_bias_path = model_dir / "final_norm_bias.npy"
+    final_norm_bias = np.load(final_norm_bias_path) if final_norm_bias_path.exists() else None
+
+    # 加载 overlay 段（如果存在）
+    overlay_segments = []
+    if "overlay" in meta:
+        overlay_dir = model_dir / "overlays"
+        for seg_info in meta["overlay"]["segments"]:
+            ov_path = overlay_dir / f"overlay_{seg_info['overlay_id']}.bin"
+            ov_data = ov_path.read_bytes()
+            ov_insts = list(struct.unpack(f"<{seg_info['size']}I", ov_data))
+            overlay_segments.append({
+                "overlay_id": seg_info["overlay_id"],
+                "instructions": ov_insts,
+            })
+        print(f"[inference] Overlay: bootstrap={meta['overlay']['bootstrap_size']} 条 + "
+              f"{len(overlay_segments)} overlay 段")
 
     return {
         "meta": meta,
@@ -164,7 +181,9 @@ def load_compiled_model(model_dir: Path) -> dict:
         "embed": embed,
         "lm_head": lm_head,
         "final_norm": final_norm,
+        "final_norm_bias": final_norm_bias,
         "layer_params": layer_params,
+        "overlay_segments": overlay_segments,
     }
 
 
@@ -270,8 +289,15 @@ def get_lut_sequence_for_model(model_name: str) -> list:
     exp = make_exp_lut_tuple()
     recip = make_reciprocal_lut_tuple()
 
+    gelu_gate_table, gelu_gate_min, gelu_gate_max = make_gelu_gate_table()
+    gelu_gate = (gelu_gate_table, gelu_gate_min, gelu_gate_max)
+
     if model_name == "tiny":
         return [rsqrt, sigmoid]
+    elif model_name == "gpt_neox":
+        # GPTNeoX (Pythia): LayerNorm1, softmax(exp+recip), LayerNorm2, gelu_gate
+        # LayerNorm 内部也用 rsqrt LUT, GELU(x) = x * gelu_gate(x)
+        return [rsqrt, exp, recip, rsqrt, gelu_gate]
     else:
         # 完整 Transformer decoder: RMSNorm1, softmax(exp+recip), RMSNorm2, sigmoid
         # SiLU(x) = x * sigmoid(x)，由微程序在 LUT_EXEC 后乘法实现
@@ -433,6 +459,28 @@ def _packed_matrix_bytes(shape: tuple[int, int], precision: int, num_pllus: int)
 _aligned_slice_bytes = aligned_slice_bytes
 
 
+def _resolve_virtual_weight(name: str, shape_map: dict, meta: dict) -> tuple:
+    """解析虚拟权重名（含 :q/:k/:v 后缀）为实际 shape。
+
+    对于 fused QKV (如 'attention.query_key_value.weight:q')，
+    从基础权重形状中切分出对应的 Q/K/V 部分。
+    """
+    if ":" not in name:
+        return shape_map[name]
+    base_name, suffix = name.rsplit(":", 1)
+    base_shape = shape_map[base_name]
+    hidden_dim = meta["hidden_dim"]
+    num_heads = meta.get("num_heads", 1)
+    num_kv_heads = meta.get("num_kv_heads", num_heads)
+    head_dim = meta.get("head_dim", hidden_dim // max(num_heads, 1))
+    kv_dim = num_kv_heads * head_dim
+    if suffix == "q":
+        return (hidden_dim, base_shape[1]) if len(base_shape) == 2 else (hidden_dim,)
+    elif suffix in ("k", "v"):
+        return (kv_dim, base_shape[1]) if len(base_shape) == 2 else (kv_dim,)
+    return base_shape
+
+
 def _packed_pllu_layer_size(meta: dict, num_pllus: int, precision: int) -> int:
     """计算单层在单个 PLLU DRAM 中的总字节数（gamma + bias + 投影）。"""
     shape_map = dict(_describe_layer_weights(meta))
@@ -441,16 +489,37 @@ def _packed_pllu_layer_size(meta: dict, num_pllus: int, precision: int) -> int:
         local_dim = meta["hidden_dim"] // num_pllus
         total += _aligned_slice_bytes(local_dim)
     for name in _bias_names_for_model(meta):
-        bias_dim = shape_map[name][0]
+        shape = _resolve_virtual_weight(name, shape_map, meta)
+        bias_dim = shape[0]
         assert bias_dim % num_pllus == 0, (
             f"{name} 长度 {bias_dim} 不能被 num_pllus={num_pllus} 整除"
         )
         total += _aligned_slice_bytes(bias_dim // num_pllus)
     for name in _projection_names_for_model(meta):
-        shape = shape_map[name]
+        shape = _resolve_virtual_weight(name, shape_map, meta)
         assert len(shape) == 2, f"{name} 不是 2D 权重矩阵"
         total += _packed_matrix_bytes(shape, precision, num_pllus)
     return total
+
+
+def _get_virtual_tensor(name: str, tensors: dict, meta: dict) -> np.ndarray:
+    """获取虚拟权重张量（处理 fused QKV 的 :q/:k/:v 后缀）。"""
+    if ":" not in name:
+        return tensors[name]
+    base_name, suffix = name.rsplit(":", 1)
+    base = tensors[base_name]
+    hidden_dim = meta["hidden_dim"]
+    num_heads = meta.get("num_heads", 1)
+    num_kv_heads = meta.get("num_kv_heads", num_heads)
+    head_dim = meta.get("head_dim", hidden_dim // max(num_heads, 1))
+    kv_dim = num_kv_heads * head_dim
+    if suffix == "q":
+        return base[:hidden_dim] if base.ndim == 1 else base[:hidden_dim, :]
+    elif suffix == "k":
+        return base[hidden_dim:hidden_dim + kv_dim] if base.ndim == 1 else base[hidden_dim:hidden_dim + kv_dim, :]
+    elif suffix == "v":
+        return base[hidden_dim + kv_dim:hidden_dim + 2 * kv_dim] if base.ndim == 1 else base[hidden_dim + kv_dim:hidden_dim + 2 * kv_dim, :]
+    return base
 
 
 def _pack_pllu_dram_weights(
@@ -496,7 +565,7 @@ def _pack_pllu_dram_weights(
         buf.extend(padded.tobytes())
 
     for name in _bias_names_for_model(meta):
-        bias = tensors[name]
+        bias = _get_virtual_tensor(name, tensors, meta)
         assert bias.ndim == 1, f"{name} 不是 1D bias"
         bias_dim = bias.shape[0]
         assert bias_dim % num_pllus == 0, (
@@ -511,7 +580,7 @@ def _pack_pllu_dram_weights(
         buf.extend(padded.tobytes())
 
     for name in _projection_names_for_model(meta):
-        w = tensors[name]
+        w = _get_virtual_tensor(name, tensors, meta)
         assert w.ndim == 2, f"{name} 不是 2D 权重矩阵"
         out_dim, in_dim = w.shape
         assert out_dim % num_pllus == 0, (
@@ -632,15 +701,32 @@ def setup_tile(model: dict) -> Tile:
     # 2. 加载微程序到所有 PLLU IRAM
     tile.load_program(model["instructions"])
 
-    # 2b. Overlay 段表配置 (如果编译产出含 overlay 段)
-    if "overlays" in model and model["overlays"]:
-        overlays = model["overlays"]
+    # 2b. Overlay 段配置: 将编译产出的 overlay 段注册到 sequencer
+    overlay_segments = model.get("overlay_segments", [])
+    if overlay_segments:
+        # 构建 overlay_id → instructions 映射
+        _overlay_map = {
+            seg["overlay_id"]: seg["instructions"]
+            for seg in overlay_segments
+        }
+
+        def _make_overlay_callback(ov_map):
+            """创建 overlay_load callback 闭包。"""
+            def cb(l2_addr, length):
+                # l2_addr 即 overlay_id（编码在段表中）
+                return ov_map.get(l2_addr, [])
+            return cb
+
         for pllu in tile.pllus:
-            for i, overlay in enumerate(overlays):
-                pllu.sequencer.overlay_table[i] = {
-                    "l2_addr": overlay["l2_addr"],
-                    "length": overlay["length"],
+            # 配置段表: 用 overlay_id 作为 l2_addr（回调内部按 id 查找）
+            for seg in overlay_segments:
+                oid = seg["overlay_id"]
+                pllu.sequencer.overlay_table[oid] = {
+                    "l2_addr": oid,
+                    "length": len(seg["instructions"]),
                 }
+            # 注册 overlay_load 回调
+            pllu.sequencer.callbacks["overlay_load"] = _make_overlay_callback(_overlay_map)
 
     # 3. 写 R1=pllu_id
     tile.write_pllu_ids()
@@ -1176,12 +1262,19 @@ def generate(model_dir: str, prompt: str, max_tokens: int,
         else:
             total_decode_cycles += cycles
 
-        # Final RMSNorm + LM Head
+        # Final Norm + LM Head
         h = hidden.astype(np.float32)
         if model.get("final_norm") is not None:
             gamma = model["final_norm"].astype(np.float32)
-            rms = np.sqrt(np.mean(h ** 2) + 1e-6)
-            h = (h / rms) * gamma
+            if model.get("final_norm_bias") is not None:
+                # LayerNorm: (x - mean) / sqrt(var + eps) * gamma + beta
+                mean = np.mean(h)
+                var = np.mean((h - mean) ** 2)
+                h = (h - mean) / np.sqrt(var + 1e-5) * gamma + model["final_norm_bias"].astype(np.float32)
+            else:
+                # RMSNorm: x / sqrt(mean(x^2) + eps) * gamma
+                rms = np.sqrt(np.mean(h ** 2) + 1e-6)
+                h = (h / rms) * gamma
         logits = h @ model["lm_head"].astype(np.float32).T
         next_token = int(np.argmax(logits))
 

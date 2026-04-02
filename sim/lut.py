@@ -79,6 +79,19 @@ def make_gelu_table(n: int = 256, x_min: float = -8.0,
     return y.astype(np.float16), x_min, x_max
 
 
+def make_gelu_gate_table(n: int = 256, x_min: float = -8.0,
+                         x_max: float = 8.0) -> tuple:
+    """GELU gate: g(x) = 0.5 * (1 + erf(x/sqrt(2))), 值域 [0, 1]。
+
+    用于 GELU(x) = x * g(x) 的 LUT+MUL 策略，类比 SiLU 用 sigmoid LUT。
+    避免直接存 GELU 值导致大 |x| 时 FP16 溢出。
+    """
+    from scipy.special import erf  # type: ignore
+    x = np.linspace(x_min, x_max, n, dtype=np.float64)
+    y = 0.5 * (1.0 + erf(x / np.sqrt(2.0)))
+    return y.astype(np.float16), x_min, x_max
+
+
 def make_silu_table(n: int = 256, x_min: float = -12.0,
                     x_max: float = 12.0) -> tuple:
     """SiLU(Swish): range [-12, 12] (R9扩展范围)"""

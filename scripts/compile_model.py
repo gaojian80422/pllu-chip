@@ -46,6 +46,7 @@ from pllu_compiler.common.model import (
     CompilerProgram,
 )
 from pllu_compiler.backend.pllu_writer import PlluWriter
+from pllu_compiler.passes.overlay_split import overlay_split_pass
 
 # 项目根目录
 ROOT = Path(__file__).resolve().parent.parent
@@ -327,7 +328,7 @@ def _generate_new_param_table(projections: list[tuple[int, int]],
     gamma_slice_bytes = _aligned_slice_bytes(local_dim) if local_dim > 0 else 0
     # 参数表 slot 容量上限 (由 ParamTableLayout 地址空间决定)
     MAX_GAMMA_SLOTS = 2   # GAMMA_OFFSET_BASE 只分配了 4B (2 × 2B)
-    MAX_BIAS_SLOTS = 4    # BIAS_OFFSET_BASE 只分配了 8B (4 × 2B)
+    MAX_BIAS_SLOTS = 8    # BIAS_OFFSET_BASE 只分配了 16B (8 × 2B)
     gamma_list = gamma_offsets or []
     bias_list = bias_dims or []
     if len(gamma_list) > MAX_GAMMA_SLOTS:
@@ -446,12 +447,23 @@ def _get_projections_for_model(model_name: str, hidden_dim: int,
 
     注意力投影 + FFN 投影:
       - tiny: gate_proj + down_proj (无 attention)
-      - qwen2 等完整 Transformer: q/k/v/o_proj + gate/up/down_proj (7 个)
+      - gpt_neox: q/k/v/o + up/down (6 个, fused QKV 拆分为 3 个)
+      - qwen2 等: q/k/v/o + gate/up/down (7 个, SwiGLU)
     """
     if model_name == "tiny":
         return [(hidden_dim, ffn_dim), (ffn_dim, hidden_dim)]
+    kv_dim = num_kv_heads * head_dim if num_kv_heads > 0 else hidden_dim
+    if model_name == "gpt_neox":
+        # GPTNeoX: 标准 MLP (无 gate_proj), fused QKV 拆分后
+        return [
+            (hidden_dim, hidden_dim),  # q (from fused QKV)
+            (hidden_dim, kv_dim),      # k (from fused QKV)
+            (hidden_dim, kv_dim),      # v (from fused QKV)
+            (hidden_dim, hidden_dim),  # dense (output proj)
+            (hidden_dim, ffn_dim),     # dense_h_to_4h (up)
+            (ffn_dim, hidden_dim),     # dense_4h_to_h (down)
+        ]
     else:
-        kv_dim = num_kv_heads * head_dim if num_kv_heads > 0 else hidden_dim
         return [
             (hidden_dim, hidden_dim),  # q_proj
             (hidden_dim, kv_dim),      # k_proj
@@ -486,10 +498,20 @@ def _projection_names_for_model(meta: dict) -> list[str]:
 
     顺序与 _get_projections_for_model 中投影列表一一对应，
     用于写入 metadata.json 的 dma_projection_order 字段。
+    GPTNeoX 的 fused QKV 拆分为虚拟条目 (切片标记 :q/:k/:v)。
     """
     model_name = meta.get("model_name", "")
     if model_name == "tiny":
         return ["gate_proj.weight", "down_proj.weight"]
+    if model_name == "gpt_neox":
+        return [
+            "attention.query_key_value.weight:q",
+            "attention.query_key_value.weight:k",
+            "attention.query_key_value.weight:v",
+            "attention.dense.weight",
+            "mlp.dense_h_to_4h.weight",
+            "mlp.dense_4h_to_h.weight",
+        ]
     return [
         "self_attn.q_proj.weight",
         "self_attn.k_proj.weight",
@@ -520,14 +542,19 @@ def _bias_names_for_model(meta: dict) -> list[str]:
     """返回新 lowering 运行时需要单独 DMA 的 bias 顺序（层内短名）。
 
     顺序与参数表 BIAS_OFFSET_BASE 槽位一一对应，写入 metadata.json 的
-    dma_bias_order 字段。bias 顺序（q/k/v）由编译器决定，与 sorted key
-    顺序（k/q/v）不同，因此需要显式记录。
+    dma_bias_order 字段。
     """
     model_name = meta.get("model_name", "")
     if model_name == "tiny":
         return []
-    # HF attention 模型: 按 q/k/v 投影顺序（由编译器参数表决定）
-    # 注意: sorted key 顺序为 k/q/v，而编译器 DMA 顺序为 q/k/v
+    if model_name == "gpt_neox":
+        # GPTNeoX: fused QKV bias + dense bias + FFN biases
+        return [
+            "attention.query_key_value.bias:q",
+            "attention.query_key_value.bias:k",
+            "attention.query_key_value.bias:v",
+        ]
+    # Qwen: 按 q/k/v 投影顺序（由编译器参数表决定）
     return [
         "self_attn.q_proj.bias",
         "self_attn.k_proj.bias",
@@ -640,9 +667,46 @@ def compile_tiny(output_dir: Path,
 # HuggingFace 模型编译
 # ============================================================
 
+def _resolve_model_paths(hf_model) -> dict:
+    """根据 HuggingFace 模型架构解析关键组件路径。
+
+    支持: Llama/Qwen/SmolLM (model.layers), GPTNeoX/Pythia (gpt_neox.layers),
+          StableLM (model.layers), Phi (model.layers)
+    """
+    # GPTNeoX (Pythia)
+    if hasattr(hf_model, "gpt_neox"):
+        backbone = hf_model.gpt_neox
+        return {
+            "layers": backbone.layers,
+            "rotary_emb": backbone.rotary_emb,
+            "embed_tokens": backbone.embed_in,
+            "final_norm": backbone.final_layer_norm,
+            "lm_head": hf_model.embed_out,
+            "layer_prefix": "gpt_neox.layers",
+        }
+    # Llama/Qwen/SmolLM/StableLM/Phi (model.layers)
+    if hasattr(hf_model, "model") and hasattr(hf_model.model, "layers"):
+        backbone = hf_model.model
+        norm_attr = "norm"
+        if hasattr(backbone, "final_layernorm"):
+            norm_attr = "final_layernorm"
+        return {
+            "layers": backbone.layers,
+            "rotary_emb": getattr(backbone, "rotary_emb", None),
+            "embed_tokens": backbone.embed_tokens,
+            "final_norm": getattr(backbone, norm_attr),
+            "lm_head": hf_model.lm_head,
+            "layer_prefix": "model.layers",
+        }
+    raise ValueError(
+        f"不支持的模型架构: {type(hf_model).__name__}。"
+        f"顶层子模块: {[n for n, _ in hf_model.named_children()]}"
+    )
+
+
 def compile_hf(model_id: str, output_dir: Path,
                verify_target: str = "sim") -> None:
-    """编译 HuggingFace 模型 (如 Qwen/Qwen2.5-0.5B)。"""
+    """编译 HuggingFace 模型 (Llama/Qwen/SmolLM/Pythia/StableLM/Phi 等)。"""
     from transformers import AutoModelForCausalLM
 
     print(f"[compile] 加载 HuggingFace 模型: {model_id}")
@@ -652,6 +716,9 @@ def compile_hf(model_id: str, output_dir: Path,
         attn_implementation="eager",
     )
     hf_model.eval()
+
+    # 解析架构特定路径
+    paths = _resolve_model_paths(hf_model)
 
     config = hf_model.config
     num_heads = config.num_attention_heads
@@ -689,19 +756,18 @@ def compile_hf(model_id: str, output_dir: Path,
 
     print(f"[compile] 模型配置: hidden={hidden_size}, heads={num_heads}, "
           f"kv_heads={num_kv_heads}, head_dim={head_dim}, ffn={ffn_dim}, "
-          f"layers={num_layers}, vocab={vocab_size}")
+          f"layers={num_layers}, vocab={vocab_size}, arch={model_type}")
 
     # 包装单层 + rotary_emb 供 torch-mlir trace
-    layer = hf_model.model.layers[0].eval()
-    rotary_emb = hf_model.model.rotary_emb
+    layer = paths["layers"][0].eval()
+    rotary_emb = paths["rotary_emb"]
 
-    class QwenLayerWrapper(torch.nn.Module):
-        """简化包装: 只接受 hidden_states，内部计算 position_embeddings。"""
-        def __init__(self, decoder_layer, rotary, config):
+    class DecoderLayerWrapper(torch.nn.Module):
+        """通用包装: 只接受 hidden_states，内部计算 position_embeddings。"""
+        def __init__(self, decoder_layer, rotary):
             super().__init__()
             self.decoder_layer = decoder_layer
             self.rotary = rotary
-            self.config = config
 
         def forward(self, hidden_states):
             position_ids = torch.zeros(
@@ -713,7 +779,7 @@ def compile_hf(model_id: str, output_dir: Path,
                 hidden_states, position_embeddings=cos_sin,
             )
 
-    wrapper = QwenLayerWrapper(layer, rotary_emb, hf_model.config).eval()
+    wrapper = DecoderLayerWrapper(layer, rotary_emb).eval()
 
     # 1. 编译单层
     print("[compile] 编译单层 (torch-mlir → PlluHigh → PlluLow → ISA)...")
@@ -741,6 +807,29 @@ def compile_hf(model_id: str, output_dir: Path,
         program_insts = assemble_inference_program(single_layer_insts, num_layers)
     print(f"[compile] 微程序共 {len(program_insts)} 条指令")
 
+    # 2b. Overlay split: 超过 IRAM 容量时切分为多段动态加载
+    IRAM_LIMIT = 4096
+    overlay_result = overlay_split_pass(program_insts, max_phase_size=IRAM_LIMIT)
+    if overlay_result["needs_overlay"]:
+        n_segs = 1 + len(overlay_result["overlays"])
+        boot_len = len(overlay_result["bootstrap"])
+        ov_lens = [len(o["instructions"]) for o in overlay_result["overlays"]]
+        print(f"[compile] Overlay split: {len(program_insts)} 条 → {n_segs} 段 "
+              f"(bootstrap={boot_len}, overlays={ov_lens})")
+        # 写出 overlay 段数据（供推理驱动加载到 L2）
+        import struct as _st
+        overlay_dir = output_dir / "overlays"
+        overlay_dir.mkdir(exist_ok=True)
+        for ov in overlay_result["overlays"]:
+            ov_path = overlay_dir / f"overlay_{ov['overlay_id']}.bin"
+            ov_data = _st.pack(f"<{len(ov['instructions'])}I", *ov['instructions'])
+            ov_path.write_bytes(ov_data)
+            print(f"[compile] 写出 {ov_path} ({len(ov['instructions'])} 条指令)")
+        # bootstrap 作为主程序写入 .pllu
+        program_insts = overlay_result["bootstrap"]
+    else:
+        print(f"[compile] 无需 overlay (指令数 {len(program_insts)} ≤ {IRAM_LIMIT})")
+
     # 3. 生成 RoPE 表
     print("[compile] 生成 RoPE cos/sin 预计算表...")
     cos_table, sin_table = generate_rope_tables(
@@ -761,7 +850,7 @@ def compile_hf(model_id: str, output_dir: Path,
     print(f"[compile] 写出 {pllu_path} ({pllu_path.stat().st_size} bytes)")
 
     # 5. 导出层权重
-    weights_bin, gamma_info = _export_weights_fp16(hf_model, layer_prefix="model.layers")
+    weights_bin, gamma_info = _export_weights_fp16(hf_model, layer_prefix=paths["layer_prefix"])
     weights_path = output_dir / "weights.bin"
     weights_path.write_bytes(weights_bin)
     print(f"[compile] 写出 {weights_path} ({len(weights_bin)} bytes)")
@@ -769,22 +858,29 @@ def compile_hf(model_id: str, output_dir: Path,
         print(f"[compile] gamma 偏移: {gamma_info['gamma_offsets']}")
 
     # 6. 导出 embedding 表
-    embed = hf_model.model.embed_tokens.weight.detach().cpu().to(torch.float16).numpy()
+    embed = paths["embed_tokens"].weight.detach().cpu().to(torch.float16).numpy()
     embed_path = output_dir / "embed.npy"
     np.save(embed_path, embed)
     print(f"[compile] 写出 {embed_path} ({embed.shape}, {embed.dtype})")
 
     # 7. 导出 LM Head
-    lm_head = hf_model.lm_head.weight.detach().cpu().to(torch.float16).numpy()
+    lm_head = paths["lm_head"].weight.detach().cpu().to(torch.float16).numpy()
     lm_head_path = output_dir / "lm_head.npy"
     np.save(lm_head_path, lm_head)
     print(f"[compile] 写出 {lm_head_path} ({lm_head.shape}, {lm_head.dtype})")
 
-    # 7b. 导出 final RMSNorm 权重 (model.model.norm.weight)
-    final_norm = hf_model.model.norm.weight.detach().cpu().to(torch.float16).numpy()
+    # 7b. 导出 final norm 权重
+    final_norm_module = paths["final_norm"]
+    final_norm = final_norm_module.weight.detach().cpu().to(torch.float16).numpy()
     final_norm_path = output_dir / "final_norm.npy"
     np.save(final_norm_path, final_norm)
     print(f"[compile] 写出 {final_norm_path} ({final_norm.shape}, {final_norm.dtype})")
+    # LayerNorm 有 bias，一并导出
+    if hasattr(final_norm_module, "bias") and final_norm_module.bias is not None:
+        final_norm_bias = final_norm_module.bias.detach().cpu().to(torch.float16).numpy()
+        final_norm_bias_path = output_dir / "final_norm_bias.npy"
+        np.save(final_norm_bias_path, final_norm_bias)
+        print(f"[compile] 写出 {final_norm_bias_path} ({final_norm_bias.shape})")
 
     # 8. 生成层参数表 (含 KV cache 参数)
     projections = _get_projections_for_model(
@@ -850,6 +946,15 @@ def compile_hf(model_id: str, output_dir: Path,
     # 记录 KV cache 有效 max_seq_len (可能被 L2 容量截断)
     if kv_max_seq != max_seq_len:
         metadata["kv_max_seq_len"] = kv_max_seq
+    # 记录 overlay 信息
+    if overlay_result["needs_overlay"]:
+        metadata["overlay"] = {
+            "bootstrap_size": len(overlay_result["bootstrap"]),
+            "segments": [
+                {"overlay_id": o["overlay_id"], "size": len(o["instructions"])}
+                for o in overlay_result["overlays"]
+            ],
+        }
     # 记录 RoPE base theta (不同模型可能不同，Qwen2.5 用 1e6)
     rope_params = getattr(hf_model.config, "rope_parameters", None)
     if rope_params and "rope_theta" in rope_params:

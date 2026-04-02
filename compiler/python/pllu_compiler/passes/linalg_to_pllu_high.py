@@ -269,6 +269,33 @@ def _match_generic_sigmoid(op) -> bool:
     return body_ops == expected
 
 
+def _match_generic_gelu(op) -> bool:
+    """匹配 GELU 激活 pattern: linalg.generic body 包含 erf 分解。
+
+    GELU(x) = 0.5 * x * (1 + erf(x / sqrt(2)))
+    分解为 5 个 arith/math op: math.erf, math.sqrt, arith.addf, arith.mulf, arith.divf。
+    允许 body 中额外包含 arith.constant。
+
+    Args:
+        op: MLIR Operation
+
+    Returns:
+        True 如果匹配 GELU pattern，否则 False
+    """
+    if str(op.name) != "linalg.generic":
+        return False
+    if len(op.regions) == 0:
+        return False
+    body = op.regions[0].blocks[0]
+    body_ops = {
+        str(bop.name)
+        for bop in body.operations
+        if str(bop.name) not in ("linalg.yield", "arith.constant")
+    }
+    expected = {"math.erf", "math.sqrt", "arith.addf", "arith.mulf", "arith.divf"}
+    return body_ops == expected
+
+
 def _match_generic_broadcast(op) -> bool:
     """匹配 broadcast/identity pattern: linalg.generic body 只有 linalg.yield。
 
@@ -1142,6 +1169,18 @@ def linalg_to_pllu_high(linalg_module: ir.Module,
             i += 1
             continue
 
+        # GELU 单 op（5 op body: erf+sqrt+addf+mulf+divf）
+        if _match_generic_gelu(f["op"]):
+            matched_ops.append((
+                "activation_gelu",
+                {
+                    "vector_dim": _infer_output_last_dim(f["op"]),
+                    "num_pllus": target_num_pllus,
+                },
+            ))
+            i += 1
+            continue
+
         bias_add = _match_bias_add(f["op"])
         if bias_add is not None:
             bias_add["num_pllus"] = target_num_pllus
@@ -1240,8 +1279,9 @@ def linalg_to_pllu_high(linalg_module: ir.Module,
                                 bias_dim=params["bias_dim"],
                                 num_pllus=params["num_pllus"],
                             )
-                        elif op_type == "activation_silu":
-                            op = ActivationOp.build("silu")
+                        elif op_type in ("activation_silu", "activation_gelu"):
+                            act_name = op_type.split("_", 1)[1]
+                            op = ActivationOp.build(act_name)
                             if params.get("vector_dim", 0) > 0:
                                 op.attributes["vector_dim"] = _i32_attr(params["vector_dim"])
                                 op.attributes["num_pllus"] = _i32_attr(params["num_pllus"])

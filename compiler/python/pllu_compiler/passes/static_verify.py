@@ -127,15 +127,20 @@ _REDUCE_ARGMAX_CODE = 2
 # ============================================================
 
 def _check_v1_iram(ops: list, target: str, issues: list):
-    """V1: IRAM 容量检查 — 指令总数不超过目标平台上限"""
+    """V1: IRAM 容量检查 — 指令总数不超过目标平台上限
+
+    超出时报 warning（非 error），因为 overlay_split_pass 可将程序
+    按 HALT 边界切分为多段动态加载。
+    """
     limit = _IRAM_LIMIT.get(target, _IRAM_LIMIT["asic"])
     count = len(ops)
     if count > limit:
         issues.append(VerifyIssue(
-            level="error",
+            level="warning",
             code="V1",
             message=(
                 f"IRAM 超出容量：{count} 条指令，{target} 平台上限 {limit} 条"
+                f"（将由 overlay_split 切分为多段动态加载）"
             ),
         ))
 

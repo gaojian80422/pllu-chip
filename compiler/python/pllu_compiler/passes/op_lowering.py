@@ -1142,16 +1142,18 @@ def _lower_bias_add(op, ip):
 
 
 def _lower_activation(op, ip):
-    """ActivationOp → sigmoid LUT + VEC_MUL 实现 SiLU
+    """ActivationOp → gate LUT + VEC_MUL 实现 SiLU/GELU
 
-    SiLU(x) = x * sigmoid(x)。直接用 SiLU LUT 在 |x|>12 时会截断到
-    LUT 边界值 ~12，丢失幅值信息。改用 sigmoid LUT + 乘法：
-    sigmoid 在 x>12 时→1.0，x<-12 时→0.0，乘以原始 x 天然处理溢出。
+    SiLU(x) = x * sigmoid(x), GELU(x) = x * gelu_gate(x)。
+    统一使用 gate LUT + 乘法策略:
+      - SiLU: sigmoid LUT (值域 0~1)
+      - GELU: gelu_gate LUT = 0.5*(1+erf(x/sqrt(2))) (值域 0~1)
+    避免直接存激活值导致大 |x| 时 FP16 溢出。
 
     流程:
       1. 保存原始 x 到残差区 (LUT_EXEC 会就地覆盖 R5)
-      2. sigmoid LUT: R5 = sigmoid(x)
-      3. 就地乘法: residual = x * sigmoid(x) = SiLU(x)
+      2. gate LUT: R5 = gate(x)
+      3. 就地乘法: residual = x * gate(x)
     """
     lut_addr = _get_l1(op, "lut_addr", _LAYOUT.lut_start)
     lut_slot = lut_addr >> 4
