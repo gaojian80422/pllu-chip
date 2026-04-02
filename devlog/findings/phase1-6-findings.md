@@ -57,7 +57,7 @@ SeqLoopStack `depth ≤ 3` 和 MsgFifo `count ≤ depth` 两个 safety 属性通
 | Qwen2.5-0.5B | 896 | 14/2 | ✅ | ✅ | 100% |
 | Qwen2.5-0.5B-Instruct | 896 | 14/2 | ✅ | ✅ | 100% |
 | TinyLlama-1.1B-Chat | 2048 | 32/4 | ✅ | ✅ | 待验证 |
-| SmolLM2-135M-Instruct | 576 | 9/3 | ✅ | ✅ | ~94% (Layer 0) |
+| SmolLM2-135M-Instruct | 576 | 9/3 | ✅ | ✅ | 99.9996% (Layer 0) |
 
 ## 数据变化
 

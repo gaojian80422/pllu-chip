@@ -1,7 +1,7 @@
 # 遗留问题 + Waiver 清单
 
 **芯片**: PLLU-T1  
-**日期**: 2026-04-01  
+**日期**: 2026-04-02  
 **版本**: Phase 6 Signoff
 
 ---
@@ -13,8 +13,8 @@
 | ID | 描述 | 来源 | 位置 | 处理计划 |
 |----|------|------|------|---------|
 | OI-RTL-1 | `clk_dram` DDR PHY 未集成，CDC-1 实际时序参数未验证 | Phase 5 | `rtl/src/main/scala/pllu/soc/` | DDR IP 集成后做完整 SDC/XDC 时序约束 |
-| OI-RTL-2 | GbE 中断（`gbe_irq_rx/tx`）缺少 `Sync2FF`，直连 `clk_core` | Phase 5 | `rtl/src/main/scala/pllu/soc/PlluSocCore.scala` | 流片前在 PlluSocCore 插入 Sync2FF |
-| OI-COMP-1 | 旧 lowering 路径 14-bit imm 溢出（peephole 优化中的立即数截断） | Phase 3 | `compiler/` lowering pass | FPGA 验证前修复立即数范围检查 |
+| OI-RTL-2 | ~~GbE 中断缺少 Sync2FF~~ → **已修复**: PlluSocCore 插入 Sync2FF | Phase 5 | `PlluSocCore.scala` | ✅ 已关闭 |
+| OI-COMP-1 | 旧 lowering 路径 14-bit imm 溢出（旧路径已弃用，所有 attention 模型走新 lowering） | Phase 3 | `compiler/` lowering pass | 旧路径退役时一并清理 |
 | OI-COMP-2 | `CondBranchOp` 未实现（attention 阶段跳过非活跃 PLLU 的调度） | Phase 3 | `compiler/` PlluHigh dialect | 大模型验证前实现 |
 | OI-COMP-3 | 真实大模型（7B+）E2E 未测试，仅缩小版验证通过 | Phase 3/6 | 验证环境 | 下载权重后补充 |
 
@@ -66,7 +66,7 @@
 
 | 类别 | 状态 |
 |------|------|
-| 全量回归 (2976 tests) | ✅ 0 失败 |
+| 全量回归 (2977 tests) | ✅ 0 失败 |
 | Nightly 随机验证 (93 tests) | ✅ 0 失败 |
 | 功能覆盖 (305 bins / 19 域) | ✅ 全覆盖 |
 | RTL cocotb (362 tests / 45 模块) | ✅ 0 失败 |

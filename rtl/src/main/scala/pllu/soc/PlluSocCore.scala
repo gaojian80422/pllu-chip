@@ -4,6 +4,7 @@ import spinal.core._
 import spinal.lib._
 import spinal.lib.bus.amba4.axilite._
 import pllu._
+import pllu.cdc.Sync2FF
 
 /** PlluSocCore — 芯片顶层集成模块
   *
@@ -443,14 +444,20 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
   // ==========================================================================
   val plluAnyError = plluCluster.io.plluError.map(_.orR).reduce(_ || _)
 
+  // GbE 中断信号从 clk_io (125MHz) 跨域到 clk_core (500MHz)
+  val gbeIrqRxSync = Sync2FF()
+  val gbeIrqTxSync = Sync2FF()
+  gbeIrqRxSync.io.din := io.gbe_irq_rx
+  gbeIrqTxSync.io.din := io.gbe_irq_tx
+
   interruptCtrl.io.sources := Cat(
     uartCtrl.io.irq,           // bit 7: UART RX
     plluAnyError,              // bit 6: PLLU异常
     timerCtrl.io.irq,          // bit 5: Timer
     watchdog.io.timeout,       // bit 4: Watchdog超时
     tempAlert.io.alert,        // bit 3: 温度告警
-    io.gbe_irq_tx,             // bit 2: GbE_tx
-    io.gbe_irq_rx,             // bit 1: GbE_rx
+    gbeIrqTxSync.io.dout,      // bit 2: GbE_tx (Sync2FF from clk_io)
+    gbeIrqRxSync.io.dout,      // bit 1: GbE_rx (Sync2FF from clk_io)
     dmaController.io.done      // bit 0: DMA完成
   )
 

@@ -6,9 +6,18 @@
 - **Fused Attention (Online Softmax)**: 支持任意长度序列
 - **E2E 验证通过**: Qwen2.5-0.5B / Qwen2.5-0.5B-Instruct CPU vs PLLU 完全一致
 - **TinyLlama-1.1B-Chat**: 编译+PLLU推理可出正确结果
-- **SmolLM2-135M-Instruct**: 编译+PLLU推理可运行，attention head remap 已修复
+- **SmolLM2-135M-Instruct**: 编译+PLLU推理 Layer 0 cosine=0.999996 vs CPU
 - 仿真器性能: ~24s/token
 - **Weight manifest 重构**: 导出时写入权重清单，导入时按清单解析，消除硬编码模型结构
+
+### 已验证模型矩阵
+
+| 模型 | hidden | heads/kv | 编译 | PLLU E2E | CPU 一致 |
+|------|--------|----------|------|---------|---------|
+| Qwen2.5-0.5B | 896 | 14/2 | ✅ | ✅ | 100% (top token) |
+| Qwen2.5-0.5B-Instruct | 896 | 14/2 | ✅ | ✅ | 100% |
+| TinyLlama-1.1B-Chat | 2048 | 32/4 | ✅ | ✅ | 待验证 |
+| SmolLM2-135M-Instruct | 576 | 9/3 | ✅ | ✅ | 99.9996% (Layer 0) |
 
 ### Phase 1-6 验证路线图（全部完成）
 
@@ -21,19 +30,19 @@
 
 ## 待解决问题
 
-### P1 — SmolLM2 PLLU 输出不正确 → 已修复（attention head remap + K-tile 寄存器冲突）
-
-SmolLM2-135M hidden=576, kv_heads=3 在 64 PLLU 上输出错误。
-- **修复 1**: bias 变为可选 + attention_full IR 生成条件化 BiasAddOp (cosine 0.27→0.94)
-- **修复 2**: `_lower_input_load` epilogue InputLoad 用 R4 代替 R12 存放 L2 偏移，避免覆盖 prologue 设置的 step 值。K_tiles=2 时 DmaPrefetch 用错误步长读取 DRAM 权重 (cosine 0.94→0.999996)
-- **根因**: `_lower_input_load` 和 `_lower_dma_prefetch` 共用 R12 寄存器导致冲突。仅 K_tiles≥2 的投影受影响（如 down_proj K=1536）
-
 ### P2 — 遗留设计债务
 
-- OI-COMP-1: 旧 lowering 14-bit imm 溢出
-- OI-COMP-2: CondBranchOp 未实现
-- OI-RTL-2: GbE 中断缺 Sync2FF
-- OI-RTL-1: DDR PHY CDC 集成
+- ~~OI-RTL-2: GbE 中断缺 Sync2FF~~ → 已修复
+- OI-COMP-1: 旧 lowering 14-bit imm 溢出（旧路径已弃用，新 lowering 不受影响）
+- OI-COMP-2: CondBranchOp 未实现（暂无模型需要）
+- OI-RTL-1: DDR PHY CDC 集成（需 DDR IP 选型后处理）
+
+## 已完成
+
+- SmolLM2 attention head remap (bias 可选) + K-tile 寄存器冲突修复 → cosine 0.27→0.999996
+- OI-RTL-2: GbE 中断 Sync2FF CDC 同步
+- Weight manifest 多模型兼容
+- Phase 1-6 验证路线图
 
 ## 下一步
 
