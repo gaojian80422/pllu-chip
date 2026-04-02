@@ -660,6 +660,24 @@ PLLU ISA 的 LOAD_IMM 使用 14-bit 符号扩展立即数，有效范围 [-8192,
 
 DMA 2D 传输继承上一次 1D 传输的锁存地址（latchedDramAddr, latchedL1Addr），不从 io_srcOffset 重新计算。cocotb 测试 2D DMA 时必须：(1) 先完成一次 1D DMA_REQ 来初始化锁存地址；(2) 然后发 io_req2d。直接测 2D 会用到未定义的锁存值，导致地址错误。
 
+## 逐 barrier 精度诊断法
+
+**问题**: 仿真器 E2E 输出 cosine=0.94 vs CPU，但 numpy FP16 全链 cosine=1.0，误差源不明。
+
+**方法**: 在 tile.run() 的每个 barrier 释放时捕获中间向量（monkey-patch `_refresh_input_broadcast`/`_remap_attention_projection`/`_concat_attention_outputs`），逐步与 CPU FP32 参考对比 cosine。误差起源定位到两个相邻 barrier 之间的具体操作。
+
+**效果**: 快速锁定 down projection（K_tiles=2 的唯一投影）为误差源。后续 MAC trace 确认权重加载错误，最终定位到寄存器冲突。
+
+**关键教训**: 编译器 lowering 的寄存器分配 bug 可以伪装成"FP16 精度不足"。逐 barrier 诊断能区分"数学精度"和"数据错误"——前者表现为全局均匀退化，后者表现为特定操作的突变。
+
+## 编译器寄存器冲突的诊断模式
+
+**症状**: MAC 计算结果 accum vs ref cos=1.0（MAC 本身正确），但 accum vs expected cos<1.0（与原始权重不匹配）。
+
+**含义**: MAC 收到了错误的数据。追踪 MAC trace 中的权重来源，与 DRAM 中各投影的打包权重逐一比对（cosine 匹配），可精确定位哪个 K-tile 的权重来自错误地址。
+
+**根因模式**: 多个 lowering pass 共享同一寄存器（如 R12 被 InputLoad 和 DmaPrefetch 同时使用），中间被覆盖。仅在特定 K-tiling 配置（K_tiles≥2）下触发。
+
 ## L1 SRAM 双缓冲测试可见性规则
 
 L1 SRAM 使用双缓冲 (addr[15] XOR active_buf)：DMA 写入非活跃缓冲区，MAC/Seq 从活跃缓冲区读取。cocotb 测试中 DMA→MAC 路径必须插入 swap。DMA→DMA 路径（同缓冲区）可直接读回验证。Debug 端口的缓冲区选择行为需要额外确认。

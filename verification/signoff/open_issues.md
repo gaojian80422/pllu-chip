@@ -13,10 +13,10 @@
 | ID | 描述 | 来源 | 位置 | 处理计划 |
 |----|------|------|------|---------|
 | OI-RTL-1 | `clk_dram` DDR PHY 未集成，CDC-1 实际时序参数未验证 | Phase 5 | `rtl/src/main/scala/pllu/soc/` | DDR IP 集成后做完整 SDC/XDC 时序约束 |
-| OI-RTL-2 | ~~GbE 中断缺少 Sync2FF~~ → **已修复**: PlluSocCore 插入 Sync2FF | Phase 5 | `PlluSocCore.scala` | ✅ 已关闭 |
-| OI-COMP-1 | 旧 lowering 路径 14-bit imm 溢出（旧路径已弃用，所有 attention 模型走新 lowering） | Phase 3 | `compiler/` lowering pass | 旧路径退役时一并清理 |
-| OI-COMP-2 | `CondBranchOp` 未实现（attention 阶段跳过非活跃 PLLU 的调度） | Phase 3 | `compiler/` PlluHigh dialect | 大模型验证前实现 |
-| OI-COMP-3 | 真实大模型（7B+）E2E 未测试，仅缩小版验证通过 | Phase 3/6 | 验证环境 | 下载权重后补充 |
+| OI-RTL-2 | ~~GbE 中断缺少 Sync2FF~~ | Phase 5 | `PlluSocCore.scala` | ✅ 已关闭 |
+| OI-COMP-1 | ~~旧 lowering 路径 14-bit imm 溢出~~ | Phase 3 | 已删除 | ✅ 已关闭（旧路径整体删除） |
+| OI-COMP-2 | ~~CondBranchOp 未实现~~ | Phase 3 | `op_lowering.py` | ✅ 已实现 (pllu_active_lt/pllu_mod) |
+| OI-COMP-3 | 真实大模型（7B+）E2E 未测试（Llama-3.2 访问被拒） | Phase 3/6 | 验证环境 | 寻找替代开放模型 |
 
 ### P2 — 形式验证 Deferred（工具或约束环境限制）
 
@@ -74,6 +74,6 @@
 | Lint/CDC/RDC | ✅ (2 waiver，有说明) |
 | E2E 模型验证 | ✅ Qwen/Llama 通过 |
 | **P0/P1 阻塞问题** | **0** |
-| **P2 遗留问题** | **5（记录在案）** |
+| **P2 遗留问题** | **2（OI-RTL-1 DDR CDC + OI-COMP-3 大模型 E2E）** |
 
 **Phase 1-6 验证闭环完成，具备 FPGA 前验证条件。**

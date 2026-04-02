@@ -1,5 +1,15 @@
 # pllu-chip 已完成项目
 
+## SmolLM2 精度修复 + 编译器清理 (2026-04-02)
+
+- **K-tile 寄存器冲突修复**: `_lower_input_load` epilogue 用 R12 存 L2 偏移覆盖 DmaPrefetch step → 改用 R4。SmolLM2 cosine 0.94→0.999996
+- **Attention head remap**: bias 可选 + attention_full IR 条件化 BiasAddOp。SmolLM2 cosine 0.27→0.94
+- **删除旧 lowering 路径**: lowering.py (978行) + 3 测试文件删除，compile_pipeline 始终走 5-pass pipeline
+- **CondBranchOp 实现**: 支持 pllu_active_lt / pllu_mod 条件，生成 CMP_R+BRANCH_IF 序列
+- **GbE 中断 Sync2FF**: PlluSocCore 的 gbe_irq_rx/tx 插入 CDC 同步器
+- Weight manifest 重构: 导出时写入权重清单，消除硬编码模型结构
+- Phase 1-6 验证路线图全部完成
+
 ## E2E 验证
 
 - Qwen2.5-0.5B-Instruct 对比验证通过
