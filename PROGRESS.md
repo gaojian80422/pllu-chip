@@ -4,7 +4,7 @@
 
 - 2878 sim+compiler 测试通过 (0 failed), RTL cocotb 362 测试通过
 - **Fused Attention (Online Softmax)**: 支持任意长度序列
-- **E2E 验证通过**: Qwen2.5-0.5B / Qwen2.5-0.5B-Instruct CPU vs PLLU 完全一致
+- **E2E 验证通过** (历史): Qwen2.5-0.5B 曾 100% CPU 一致, 当前因依赖版本变化需重新验证
 - **TinyLlama-1.1B-Chat**: 编译+PLLU推理可出正确结果
 - **SmolLM2-135M-Instruct**: 编译+PLLU推理 Layer 0 cosine=0.999996 vs CPU
 - **多架构支持**: compile_hf 泛化支持 Llama/Qwen/GPTNeoX/Phi/StableLM
@@ -16,8 +16,8 @@
 
 | 模型 | 架构 | hidden | heads/kv | 编译 | PLLU E2E | CPU 一致 | 备注 |
 |------|------|--------|----------|------|---------|---------|------|
-| Qwen2.5-0.5B | qwen2 | 896 | 14/2 | ✅ | ✅ | 100% | |
-| Qwen2.5-0.5B-Instruct | qwen2 | 896 | 14/2 | ✅ | ✅ | 100% | |
+| Qwen2.5-0.5B | qwen2 | 896 | 14/2 | ✅ | ✅ | ❓ | 依赖变化后需重新验证 |
+| Qwen2.5-0.5B-Instruct | qwen2 | 896 | 14/2 | ✅ | ✅ | ❓ | 同上 |
 | TinyLlama-1.1B-Chat | llama | 2048 | 32/4 | ✅ | ✅ | 待验证 | |
 | SmolLM2-135M-Instruct | llama | 576 | 9/3 | ✅ | ✅ | 99.9996% (L0) | |
 | SmolLM2-360M-Instruct | llama | 960 | 15/5 | ✅ | ✅ | ❌ | P1: 输出值异常大, GEMM/DMA 寻址 |
@@ -50,8 +50,7 @@
 
 ## 下一步
 
-- **SmolLM2-360M 精度**: 编译已恢复, 需追踪 GEMM 输出值异常大的根因 (可能 K-tile/DMA stride 问题)
-- **GPT-NeoX parallel attention**: torch.export CSE 共享 norm → 需前端支持分别应用 gamma/beta
+- **E2E 精度回归调查**: Qwen/SmolLM/Pythia 的 E2E 输出与 CPU 不一致, 经验证为预存问题(原始代码也复现), 疑似 torch-mlir/transformers 依赖版本变化
 - **LayerNorm bias (beta)**: Pythia 等模型需要, 当前只有 gamma 无 beta
 - 多模态: SmolVLM-256M 结构分析完成，LayerNorm 已修复可推进
 - FPGA 方向推进
