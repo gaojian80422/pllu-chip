@@ -29,7 +29,12 @@
 
 **验证**: Layer 0 cosine 0.27→0.94; 2976 测试全通过; Qwen2.5 回归正常。
 
-**教训**: 面对多模型兼容问题，优先检查 IR 层（模式匹配成功了吗？），而非直接怀疑底层硬件映射。
+**精度后续分析**:
+修复后 Layer 0 cosine=0.94 的原因: attention 阶段 cosine=1.0 完美，误差来自 FFN 的 FP16 累积。19/64 PLLUs 的 per-shard cosine<0.9（主要是非 attention 活跃 PLLU）。属 FP16 固有限制（P3 级别），需硬件混合精度解决。
+
+**教训**: 
+1. 面对多模型兼容问题，优先检查 IR 层（模式匹配成功了吗？），而非直接怀疑底层硬件映射
+2. 诊断脚本中必须完整处理所有 barrier handler（漏掉 Q/K/V remap 会导致完全错误的诊断结论）
 
 ### 3. GQA pattern matching 已在之前 session 实现
 
