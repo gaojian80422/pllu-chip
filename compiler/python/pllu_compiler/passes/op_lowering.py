@@ -907,7 +907,7 @@ def _lower_dma_prefetch(op, ip):
     """DmaPrefetchHighOp → add_r R7 偏移递增 + dma_req
 
     循环体/epilogue 中使用：先 R7 += R12 (step)，再发起 DMA。
-    R7 = DMA 源偏移 (寄存器)，R4 = L1 权重目标 (寄存器)，R12 = step (寄存器)。
+    R7 = DMA 源偏移 (寄存器)，R8 = L1 权重目标 (寄存器)，R12 = step (寄存器)。
     """
     size = hi.DmaPrefetchHighOp.size(op)
     base_sel = hi.DmaPrefetchHighOp.base_sel(op)
@@ -947,9 +947,19 @@ def _lower_input_load(op, ip):
         | ((direction & 0x3) << 12)
     )
     with ip:
-        src_reg = 10 if use_k_offset_reg > 0 else 12
-        if use_k_offset_reg <= 0:
-            lo.LoadImmOp.build(12, l2_offset)
+        if use_k_offset_reg > 0:
+            src_reg = 10
+        elif l2_offset != 0:
+            # epilogue (K_tiles=2): 使用 R4 而非 R12 存放非零 L2 偏移，
+            # 避免覆盖 prologue 设置的 R12 (step)。DmaPrefetch 依赖
+            # R12 保持 step 值来计算下一个 K-tile 的 DRAM 地址。
+            src_reg = 4
+            lo.LoadImmOp.build(4, l2_offset)
+        else:
+            # prologue (l2_offset=0): 使用 R12 安全，因为 TiledGemm
+            # prologue 会紧接着从参数表重新加载 R12=step。
+            src_reg = 12
+            lo.LoadImmOp.build(12, 0)
         lo.DmaReqOp.build(src_reg, 9, dma_imm)  # src=L2 偏移, dst=R9
         lo.DmaWaitOp.build()
         if use_k_offset_reg > 0 and advance_k_offset > 0:

@@ -1009,7 +1009,7 @@ class TestInputLoadLowering:
         assert length_units == 256 // 16
 
     def test_input_load_registers(self):
-        """普通 input_load 用 R12 scratch 做 L2 源地址，dst=R9。"""
+        """普通 input_load (l2_offset=0) 用 R12 scratch 做 L2 源地址，dst=R9。"""
         from pllu_compiler.passes.op_lowering import op_lowering_pass
         from pllu.dialects.pllu_high import InputLoadOp
         with _make_ctx(), Location.unknown():
@@ -1023,6 +1023,27 @@ class TestInputLoadLowering:
         assert LoadImmOp.dst(load_imm_ops[0]) == 12
         dma_ops = [o for o in ops if DmaReqOp.isa(o)]
         assert DmaReqOp.src1(dma_ops[0]) == 12  # src = R12 (L2 scratch)
+        assert DmaReqOp.src2(dma_ops[0]) == 9   # dst = R9 (L1)
+
+    def test_input_load_nonzero_offset_uses_r4(self):
+        """epilogue input_load (l2_offset>0) 用 R4 避免覆盖 R12 (step)。
+
+        K_tiles=2 的 epilogue InputLoad 必须使用 R4 而非 R12，
+        因为 DmaPrefetch 依赖 R12 保持 prologue 加载的 step 值。
+        """
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        from pllu.dialects.pllu_high import InputLoadOp
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                InputLoadOp.build(l2_offset=127, size=1040)
+        result = op_lowering_pass(mod)
+        ops = _ops_list(result)
+        load_imm_ops = [o for o in ops if LoadImmOp.isa(o)]
+        assert len(load_imm_ops) >= 1
+        assert LoadImmOp.dst(load_imm_ops[0]) == 4
+        dma_ops = [o for o in ops if DmaReqOp.isa(o)]
+        assert DmaReqOp.src1(dma_ops[0]) == 4   # src = R4 (避免覆盖 R12)
         assert DmaReqOp.src2(dma_ops[0]) == 9   # dst = R9 (L1)
 
     def test_input_load_can_use_k_offset_reg(self):

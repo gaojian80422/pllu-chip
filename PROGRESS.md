@@ -2,7 +2,7 @@
 
 ## 当前状态
 
-- 2976 sim+compiler 测试通过, RTL cocotb 362 测试通过
+- 2977 sim+compiler 测试通过, RTL cocotb 362 测试通过
 - **Fused Attention (Online Softmax)**: 支持任意长度序列
 - **E2E 验证通过**: Qwen2.5-0.5B / Qwen2.5-0.5B-Instruct CPU vs PLLU 完全一致
 - **TinyLlama-1.1B-Chat**: 编译+PLLU推理可出正确结果
@@ -21,13 +21,12 @@
 
 ## 待解决问题
 
-### P1 — SmolLM2 PLLU 输出不正确 → 已修复（attention head remap）
+### P1 — SmolLM2 PLLU 输出不正确 → 已修复（attention head remap + K-tile 寄存器冲突）
 
 SmolLM2-135M hidden=576, kv_heads=3 在 64 PLLU 上输出错误。
-- **根因**: `_match_projection_with_bias_sequence` 强制要求 bias_add，SmolLM2（LLaMA 架构）无 Q/K/V bias → attention_full 模式匹配失败 → head remap barriers 缺失
-- **修复**: bias 变为可选 + attention_full IR 生成条件化 BiasAddOp
-- **效果**: Layer 0 cosine 0.27→0.94，编译+运行不再产生重复 token
-- **精度分析**: Attention cosine=1.0; numpy FP16 模拟 FFN 全链 cosine=1.0; 真实仿真 cos=0.94 → 误差在仿真器具体执行路径中 (P2)
+- **修复 1**: bias 变为可选 + attention_full IR 生成条件化 BiasAddOp (cosine 0.27→0.94)
+- **修复 2**: `_lower_input_load` epilogue InputLoad 用 R4 代替 R12 存放 L2 偏移，避免覆盖 prologue 设置的 step 值。K_tiles=2 时 DmaPrefetch 用错误步长读取 DRAM 权重 (cosine 0.94→0.999996)
+- **根因**: `_lower_input_load` 和 `_lower_dma_prefetch` 共用 R12 寄存器导致冲突。仅 K_tiles≥2 的投影受影响（如 down_proj K=1536）
 
 ### P2 — 遗留设计债务
 
@@ -38,6 +37,5 @@ SmolLM2-135M hidden=576, kv_heads=3 在 64 PLLU 上输出错误。
 
 ## 下一步
 
-- **SmolLM2 仿真器精度**: numpy FP16 模拟全链 cosine=1.0 但真实仿真 cos=0.94。误差不是 FP16 固有限制，而是仿真器执行路径特有。需 barrier hook 逐步抓取仿真器中间值对比
 - 大模型 E2E（需 huggingface-cli login 后测 Llama-3.2-1B）
 - FPGA 方向推进
