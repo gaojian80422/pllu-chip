@@ -21,13 +21,14 @@
 | TinyLlama-1.1B-Chat | llama | 2048 | 32/4 | ✅ | ✅ | 待验证 | |
 | SmolLM2-135M-Instruct | llama | 576 | 9/3 | ✅ | ✅ | 99.9996% (L0) | |
 | SmolLM2-360M-Instruct | llama | 960 | 15/5 | ✅ | ✅ | ❌ | P1: 需进一步调查 |
-| Pythia-70m | gpt_neox | 512 | 8/8 | ✅ | ✅ | ❌ | LayerNorm lowering 调试中 |
+| Pythia-70m | gpt_neox | 512 | 8/8 | ✅ | ✅ | ❌ | P1: parallel norm + LN bias 未实现 |
 
 ## 待解决问题
 
 ### P1 — 精度
 
-- **OI-ATTN-1**: SmolLM2-360M cosine=0.013, M-tile readback 排除，需进一步调查
+- **OI-ATTN-1**: SmolLM2-360M — 当前 torch-mlir 报 `tm_tensor.attention` dialect 未注册，无法编译
+- **OI-LN-2**: Pythia-70m — LayerNorm pattern 匹配修复 hidden_dim 16→512，但 GPT-NeoX parallel attention 结构只检测到 1/2 个 norm，需要前端支持 parallel norm 模式
 
 ### P2 — 已修复
 
@@ -49,7 +50,7 @@
 
 ## 下一步
 
-- **Pythia-70m E2E 验证**: LayerNorm lowering 已修复，需重新编译+推理验证 CPU 一致性
-- SmolLM2-360M 精度根因分析（非 readback 问题，需更深入的 MAC/DMA 追踪）
+- **GPT-NeoX parallel attention 前端**: torch-mlir trace 只产出 1 个 LayerNorm（需 2 个），且 LN bias 未实现
+- **SmolLM2-360M**: torch-mlir `tm_tensor.attention` dialect 兼容性解决
 - 多模态: SmolVLM-256M 结构分析完成，LayerNorm 已修复可推进
 - FPGA 方向推进

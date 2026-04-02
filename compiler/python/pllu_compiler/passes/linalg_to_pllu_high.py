@@ -566,6 +566,12 @@ def _try_match_layer_norm(features: list[dict], start: int) -> int | None:
     if remaining < 5:
         return None
 
+    # 起始 op 不能是 RoPE / 三角函数等非 norm 操作
+    _ROPE_OPS = {"math.sin", "math.cos", "math.atan2", "arith.negf"}
+    start_body = features[start].get("body_ops", set())
+    if start_body & _ROPE_OPS:
+        return None
+
     window = min(remaining, 12)
     has_subf = False
     has_rsqrt = False
@@ -573,10 +579,14 @@ def _try_match_layer_norm(features: list[dict], start: int) -> int | None:
     subf_idx = -1
     rsqrt_idx = -1
     reduction_count = 0
+    first_reduction_idx = -1
 
     for i in range(start, start + window):
         f = features[i]
         if f["name"] != "linalg.generic":
+            continue
+        # 跳过含三角函数的 op（RoPE 残留）
+        if f["body_ops"] & _ROPE_OPS:
             continue
         if f["body_ops"] == {"arith.subf"} and not f["has_reduction"]:
             has_subf = True
@@ -587,6 +597,8 @@ def _try_match_layer_norm(features: list[dict], start: int) -> int | None:
         if f["has_reduction"] and "arith.addf" in f["body_ops"]:
             has_reduction = True
             reduction_count += 1
+            if first_reduction_idx < 0:
+                first_reduction_idx = i
 
     # LayerNorm 必须同时有: subf（减均值）、rsqrt、至少 2 次 reduction
     if not (has_subf and has_rsqrt and reduction_count >= 2):
@@ -594,9 +606,17 @@ def _try_match_layer_norm(features: list[dict], start: int) -> int | None:
     # subf 必须在 rsqrt 之前（先减均值，再算方差的逆平方根）
     if subf_idx >= rsqrt_idx:
         return None
+    # 第一个 reduction 必须在 subf 之前（先求 mean sum，再做 x - mean）
+    if first_reduction_idx >= 0 and first_reduction_idx > subf_idx:
+        return None
+    # 维度一致性: subf 操作的 tensor 维度必须 >= 32 (排除 RoPE 等小维度误匹配)
+    subf_dim = _infer_hidden_dim(features[subf_idx]["op"])
+    if subf_dim < 32:
+        return None
 
     end = _consume_rms_norm_tail(features, rsqrt_idx + 1, start + window)
-    return end - start
+    # 返回 (匹配长度, 从 subf 推断的 hidden_dim)
+    return end - start, subf_dim
 
 
 def _try_match_rms_norm(features: list[dict], start: int) -> int | None:
@@ -1168,9 +1188,9 @@ def linalg_to_pllu_high(linalg_module: ir.Module,
 
         # LayerNorm 必须在 RmsNorm 之前匹配（LayerNorm 含 subf，RmsNorm 不含）
         # 分解为 mean_sub + rms_norm，复用已验证的 RmsNorm lowering
-        ln_len = _try_match_layer_norm(features, i)
-        if ln_len is not None:
-            hidden_dim = _infer_hidden_dim(features[i]["op"])
+        ln_result = _try_match_layer_norm(features, i)
+        if ln_result is not None:
+            ln_len, hidden_dim = ln_result
             matched_ops.append(("layer_norm", {"hidden_dim": hidden_dim}))
             i += ln_len
             continue
