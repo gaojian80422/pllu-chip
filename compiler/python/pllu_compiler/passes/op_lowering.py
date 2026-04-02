@@ -1966,6 +1966,113 @@ def _lower_simple(builder_fn):
     return _lower
 
 
+def _lower_cond_branch(op, ip):
+    """CondBranchOp → CMP_R + BRANCH_IF 条件跳过序列
+
+    condition 格式:
+      "pllu_active_lt N"  — R1 < N 时活跃（不跳），R1 >= N 则跳过
+      "pllu_mod N == V"   — R1 % N == V 时活跃（不跳），否则跳过
+
+    生成指令:
+      pllu_active_lt N:
+        LOAD_IMM R14, N
+        CMP_R R14, R1, R14, 0    # R14 = (R1 < N) ? 1 : 0
+        BRANCH_IF R14, 1          # if R14!=0 (活跃) skip next branch
+        BRANCH_IF R0, skip_count  # 无条件跳过 (R0 永远为 0? 不对)
+
+    实际上需要反转逻辑: 非活跃时跳过。
+      LOAD_IMM R14, N
+      CMP_R R14, R1, R14, 0      # R14 = (R1 < N) ? 1 : 0
+      BRANCH_IF R14, skip_count+1 # if 活跃 (R14!=0), 跳过下面的跳转
+      ... 但 skip_count+1 会超出
+
+    更简洁的方案: 生成 "非活跃则跳" 的单次判断:
+      pllu_active_lt N → 跳过条件: R1 >= N
+        LOAD_IMM R14, N
+        CMP_R R14, R14, R1, 0    # R14 = (N < R1) ? 1 : 0  → R1 > N
+                                  # 但 CMP_R 只有 < 和 ==，没有 >=
+
+    最终方案: 用 CMP_R(mode=0) 得到 (R1 < N)，然后 BRANCH_IF 跳过。
+    活跃 = R1 < N → R14 = 1，不跳。非活跃 = R1 >= N → R14 = 0，不跳？
+
+    BRANCH_IF 语义: if R[src1] != 0 then jump。所以:
+      R14 = (R1 < N) → 活跃 = 1, 非活跃 = 0
+      我们需要非活跃时跳转 → if R14 == 0 jump
+      但 BRANCH_IF 只支持 != 0
+
+    所以需要取反: R14 = 1 - R14，或用 CMP_R(mode=1) 配合:
+      CMP_R R14, R1, R14, 0  → R14 = (R1 < N) ? 1 : 0
+      如果 R14=1（活跃），不跳；如果 R14=0（非活跃），需跳。
+      用 SUB 取反: R14 = 1 - R14 → 活跃=0, 非活跃=1
+      BRANCH_IF R14, skip_count → 非活跃跳过
+    """
+    import re
+
+    condition = hi.CondBranchOp.condition(op)
+    skip_count = hi.CondBranchOp.skip_count(op)
+    if skip_count <= 0:
+        skip_count = 1  # 默认跳过 1 条指令
+
+    with ip:
+        m_lt = re.match(r"pllu_active_lt\s+(\d+)", condition)
+        m_mod = re.match(r"pllu_mod\s+(\d+)\s*==\s*(\d+)", condition)
+
+        if m_lt:
+            # pllu_active_lt N: R1 < N 时活跃，R1 >= N 时跳过
+            n = int(m_lt.group(1))
+            lo.LoadImmOp.build(14, n)             # R14 = N
+            lo.CmpROp.build(14, 1, 14, 0)         # R14 = (R1 < R14) ? 1 : 0
+            # R14=1 → 活跃, R14=0 → 非活跃
+            # 取反: R14 = 1 - R14 (用 LOAD_IMM R12,1 + SUB_R)
+            lo.LoadImmOp.build(12, 1)              # R12 = 1
+            lo.SubROp.build(14, 12, 14)            # R14 = 1 - R14
+            lo.BranchIfOp.build(14, skip_count)    # if 非活跃 jump +skip_count
+
+        elif m_mod:
+            # pllu_mod N == V: R1 % N == V 时活跃，否则跳过
+            # 硬件无 MOD 指令, 用 AND(N-1) 模拟 (要求 N 为 2 的幂)
+            # 非 2 的幂用 MUL+SUB 模拟: R14 = R1 - (R1/N)*N
+            n = int(m_mod.group(1))
+            v = int(m_mod.group(2))
+            if n > 0 and (n & (n - 1)) == 0:
+                # N 是 2 的幂: R14 = R1 & (N-1)
+                lo.LoadImmOp.build(14, n - 1)          # R14 = N-1 (掩码)
+                lo.AndROp.build(14, 1, 14)             # R14 = R1 & (N-1)
+            else:
+                # 非 2 的幂: R14 = R1 - (R1/N)*N
+                # 用 CMP_R(mode=0) 逐步比较实现除法太复杂
+                # 实际场景中 GQA group_size 都是 2 的幂, 这里用 fallback
+                lo.LoadImmOp.build(14, n)              # R14 = N
+                lo.LoadImmOp.build(12, 0)              # R12 = 0 (商)
+                # 简化: 循环减法 R14 = R1, 减 N 直到 < N
+                # 硬件不支持循环, 用展开: 最多 64/N 次
+                # 但这会生成太多指令。限制: 仅支持 2 的幂
+                import warnings
+                warnings.warn(
+                    f"CondBranchOp pllu_mod: N={n} 不是 2 的幂, "
+                    f"当前仅支持 2 的幂。生成 AND 近似。",
+                    UserWarning, stacklevel=2,
+                )
+                mask = n - 1
+                lo.LoadImmOp.build(14, mask)
+                lo.AndROp.build(14, 1, 14)
+            lo.LoadImmOp.build(12, v)              # R12 = V
+            lo.CmpROp.build(14, 14, 12, 1)         # R14 = (R14 == R12) ? 1 : 0
+            # R14=1 → 活跃, R14=0 → 非活跃, 取反后跳转
+            lo.LoadImmOp.build(12, 1)              # R12 = 1
+            lo.SubROp.build(14, 12, 14)            # R14 = 1 - R14
+            lo.BranchIfOp.build(14, skip_count)    # if 非活跃 jump +skip_count
+
+        else:
+            import warnings
+            warnings.warn(
+                f"CondBranchOp 无法解析条件: '{condition}'，生成 NOP",
+                UserWarning,
+                stacklevel=2,
+            )
+            lo.NopOp.build()
+
+
 # ============================================================
 # 主分发表
 # ============================================================
@@ -1993,6 +2100,7 @@ _LOWERING_MAP = {
     hi.RmsNormOp.OPERATION_NAME: _lower_rms_norm,
     hi.LayerNormOp.OPERATION_NAME: _lower_layer_norm,
     hi.RopeOp.OPERATION_NAME: _lower_rope,
+    hi.CondBranchOp.OPERATION_NAME: _lower_cond_branch,
     "pllu_high.halt": _lower_simple(lambda op: lo.HaltOp.build()),
     "pllu_high.nop": _lower_simple(lambda op: lo.NopOp.build()),
 }

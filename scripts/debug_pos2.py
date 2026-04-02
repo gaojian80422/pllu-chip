@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from scripts.run_inference import (
     load_pllu_program, setup_tile, prepare_pllu_l1,
-    _set_attention_layer_bases, _check_halt_status, _is_new_lowering,
+    _set_attention_layer_bases, _check_halt_status,
     run_single_token,
 )
 from sim.isa import decode, Opcode, sign_extend_14

@@ -20,7 +20,7 @@ from pllu.dialects.pllu_low import (
     MacConfigOp, MacStartOp, MacSetScaleOp, LoadImmOp, LoadL1Op, AddROp, MulROp, ShlROp,
     LoopStartOp, LoopEndOp, DmaReqOp, DmaWaitOp, SwapBufferOp,
     VecOpOp, SetLutOp, LutExecOp, ReduceOpOp, BarrierOp, L2LoadVOp, L2StoreVOp, StoreL1Op,
-    NopOp, CmpROp, BranchIfOp, DmaReq2dOp, HaltOp,
+    NopOp, CmpROp, BranchIfOp, DmaReq2dOp, HaltOp, AndROp, SubROp,
 )
 from pllu_compiler.core.l1_layout import ParamTableLayout, L1Layout
 
@@ -1599,3 +1599,93 @@ class TestDynamicGemmDmaDirection:
         )
         assert any((VecOpOp.imm(o) & 0xF) == 14 for o in vec_ops)  # SCALE
         assert any((VecOpOp.imm(o) & 0xF) == 0 for o in vec_ops)   # ADD
+
+
+class TestCondBranchLowering:
+    """CondBranchOp → CMP_R + BRANCH_IF 条件跳过"""
+
+    def test_pllu_active_lt(self):
+        """pllu_active_lt N → LOAD_IMM + CMP_R + LOAD_IMM + SUB_R + BRANCH_IF"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        from pllu.dialects.pllu_high import CondBranchOp
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                CondBranchOp.build("pllu_active_lt 14", skip_count=3)
+        result = op_lowering_pass(mod)
+        names = _names(result)
+        assert LoadImmOp.OPERATION_NAME in names
+        assert CmpROp.OPERATION_NAME in names
+        assert SubROp.OPERATION_NAME in names
+        assert BranchIfOp.OPERATION_NAME in names
+
+        ops = _ops_list(result)
+        # LOAD_IMM R14, 14
+        load_ops = [o for o in ops if LoadImmOp.isa(o)]
+        assert any(LoadImmOp.dst(o) == 14 and LoadImmOp.imm(o) == 14 for o in load_ops)
+        # CMP_R R14, R1, R14, 0 (less-than)
+        cmp_ops = [o for o in ops if CmpROp.isa(o)]
+        assert len(cmp_ops) == 1
+        assert CmpROp.dst(cmp_ops[0]) == 14
+        assert CmpROp.src1(cmp_ops[0]) == 1   # R1 = pllu_id
+        assert CmpROp.imm(cmp_ops[0]) == 0    # mode 0 = less-than
+        # BRANCH_IF R14, 3
+        br_ops = [o for o in ops if BranchIfOp.isa(o)]
+        assert len(br_ops) == 1
+        assert BranchIfOp.src1(br_ops[0]) == 14
+        assert BranchIfOp.imm(br_ops[0]) == 3
+
+    def test_pllu_mod_power_of_two(self):
+        """pllu_mod 4 == 0 → AND + CMP_R + BRANCH_IF"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        from pllu.dialects.pllu_high import CondBranchOp
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                CondBranchOp.build("pllu_mod 4 == 0", skip_count=2)
+        result = op_lowering_pass(mod)
+        ops = _ops_list(result)
+
+        # AND_R R14, R1, R14 (mask = 3 = 4-1)
+        and_ops = [o for o in ops if AndROp.isa(o)]
+        assert len(and_ops) == 1
+        assert AndROp.dst(and_ops[0]) == 14
+        assert AndROp.src1(and_ops[0]) == 1   # R1 = pllu_id
+        # CMP_R R14, R14, R12, 1 (equality check)
+        cmp_ops = [o for o in ops if CmpROp.isa(o)]
+        assert len(cmp_ops) == 1
+        assert CmpROp.imm(cmp_ops[0]) == 1    # mode 1 = equality
+        # BRANCH_IF skip_count=2
+        br_ops = [o for o in ops if BranchIfOp.isa(o)]
+        assert len(br_ops) == 1
+        assert BranchIfOp.imm(br_ops[0]) == 2
+
+    def test_unknown_condition_warns(self):
+        """无法解析的条件字符串生成 NOP + 警告"""
+        import warnings
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        from pllu.dialects.pllu_high import CondBranchOp
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                CondBranchOp.build("some_unknown_condition")
+        with warnings.catch_warnings(record=True) as w:
+            warnings.simplefilter("always")
+            result = op_lowering_pass(mod)
+        assert any("无法解析条件" in str(warning.message) for warning in w)
+        ops = _ops_list(result)
+        assert any(NopOp.isa(o) for o in ops)
+
+    def test_default_skip_count(self):
+        """skip_count 默认为 0 时使用 1"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        from pllu.dialects.pllu_high import CondBranchOp
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                CondBranchOp.build("pllu_active_lt 9")  # skip_count=0 default
+        result = op_lowering_pass(mod)
+        ops = _ops_list(result)
+        br_ops = [o for o in ops if BranchIfOp.isa(o)]
+        assert len(br_ops) == 1
+        assert BranchIfOp.imm(br_ops[0]) == 1  # 默认 skip 1

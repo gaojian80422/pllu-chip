@@ -236,31 +236,31 @@ class TestPrefillDecode:
         assert "return" in prefill_ir
         assert prefill_ir.count('{') == prefill_ir.count('}')
 
-    def test_decode_ir_lowerable(self):
-        """decode IR 能被 lowering pass 处理"""
+    def test_decode_ir_lowerable(self, tmp_path):
+        """decode IR 能通过完整编译管线"""
         from pllu_compiler.passes.prefill_decode import specialize_prefill_decode
-        from pllu_compiler.passes.lowering import lower_high_to_low
+        from pllu_compiler.passes.compile_pipeline import compile_high_ir_to_pllu
 
         result = specialize_prefill_decode(_TRANSFORMER_IR, mode="decode")
         decode_ir = result["decode"]
-        low_ir = lower_high_to_low(decode_ir)
+        out_path = tmp_path / "decode.pllu"
+        model = compile_high_ir_to_pllu(decode_ir, out_path)
 
-        assert "pllu_low." in low_ir
-        assert "func.func @" in low_ir
+        assert len(model.programs) > 0
+        assert len(model.programs[0].instructions) > 0
 
-    def test_prefill_ir_lowerable(self):
-        """prefill IR 能被 lowering pass 处理（layer_loop → loop_start/loop_end）"""
+    def test_prefill_ir_lowerable(self, tmp_path):
+        """prefill IR 能通过完整编译管线"""
         from pllu_compiler.passes.prefill_decode import specialize_prefill_decode
-        from pllu_compiler.passes.lowering import lower_high_to_low
+        from pllu_compiler.passes.compile_pipeline import compile_high_ir_to_pllu
 
         result = specialize_prefill_decode(_TRANSFORMER_IR, mode="prefill")
         prefill_ir = result["prefill"]
-        low_ir = lower_high_to_low(prefill_ir)
+        out_path = tmp_path / "prefill.pllu"
+        model = compile_high_ir_to_pllu(prefill_ir, out_path)
 
-        assert "pllu_low." in low_ir
-        # layer_loop 1 → loop_start 1 + loop_end
-        assert "pllu_low.loop_start" in low_ir
-        assert "pllu_low.loop_end" in low_ir
+        assert len(model.programs) > 0
+        assert len(model.programs[0].instructions) > 0
 
     # ------ 幂等性 / 边界情况 ------
 

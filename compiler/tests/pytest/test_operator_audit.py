@@ -96,6 +96,7 @@ _OPS_WITH_LOWERING = {
     "RmsNormOp",
     "LayerNormOp",
     "RopeOp",
+    "CondBranchOp",
 }
 
 # 高层抽象 Op——在到达 op_lowering 之前就被前置 pass 展开，不需要 lowering
@@ -120,8 +121,6 @@ _OPS_MISSING_LOWERING = {
     "DmaStoreHighOp",
     # 集合通信，由 barrier + L2 共享实现，无单独 lowering
     "AllGatherOp",
-    # 条件分支，复杂控制流，尚未实现
-    "CondBranchOp",
     # 量化，实际量化参数由权重打包器在编译期处理
     "QuantizeOp",
 }

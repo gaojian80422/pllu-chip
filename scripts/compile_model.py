@@ -37,10 +37,7 @@ import torch
 # 编译器组件（延迟导入中的依赖关系由 venv 保证）
 from pllu_compiler.frontend.torch_mlir_importer import TorchMlirImporter
 from pllu_compiler.passes.compile_pipeline import compile_high_module_to_pllu
-from pllu_compiler.backend.program_assembler import (
-    assemble_inference_program,
-    generate_layer_param_table,
-)
+from pllu_compiler.backend.program_assembler import assemble_inference_program
 from pllu_compiler.backend.rope_gen import generate_rope_tables
 from pllu_compiler.core.l1_layout import L1Layout, ParamTableLayout, _WEIGHT_BYTES_PER_K, aligned_slice_bytes
 from pllu_compiler.common.model import (
@@ -138,7 +135,6 @@ class TinyModel(torch.nn.Module):
 # ============================================================
 
 def _compile_single_layer(layer: torch.nn.Module, hidden_dim: int,
-                          use_new_lowering: bool = False,
                           verify_target: str = "sim") -> list[int]:
     """编译单层: torch-mlir → PlluHigh → PlluLow → ISA 指令列表。
 
@@ -158,7 +154,7 @@ def _compile_single_layer(layer: torch.nn.Module, hidden_dim: int,
     with tempfile.TemporaryDirectory() as tmp:
         out_path = Path(tmp) / "layer.pllu"
         result = compile_high_module_to_pllu(
-            high_module, out_path, use_new_lowering=use_new_lowering,
+            high_module, out_path,
             verify_target=verify_target,
         )
 
@@ -242,7 +238,6 @@ _aligned_slice_bytes = aligned_slice_bytes
 
 
 def _build_metadata(header: CompilerHeader, num_instructions: int,
-                    use_new_lowering: bool = False,
                     verify_target: str = "asic",
                     weight_manifest: list | None = None,
                     dma_projection_order: list[str] | None = None,
@@ -272,9 +267,8 @@ def _build_metadata(header: CompilerHeader, num_instructions: int,
         "max_seq_len": header.max_seq_len,
         "num_instructions_per_layer": num_instructions,
         "verify_target": verify_target,
+        "lowering": "new",
     }
-    if use_new_lowering:
-        meta["lowering"] = "new"
     if weight_manifest is not None:
         meta["weight_manifest"] = weight_manifest
     if dma_projection_order is not None:
@@ -545,12 +539,11 @@ def _bias_names_for_model(meta: dict) -> list[str]:
 # Tiny 模型编译
 # ============================================================
 
-def compile_tiny(output_dir: Path, use_new_lowering: bool = False,
+def compile_tiny(output_dir: Path,
                  verify_target: str = "sim") -> None:
     """编译内置微型模型。"""
-    lowering_tag = "新 lowering" if use_new_lowering else "旧 lowering"
-    print(f"[compile] 构建 tiny 模型 (hidden=64, heads=4, kv_heads=2, "
-          f"head_dim=16, ffn=128, layers=2, vocab=256) [{lowering_tag}]")
+    print("[compile] 构建 tiny 模型 (hidden=64, heads=4, kv_heads=2, "
+          "head_dim=16, ffn=128, layers=2, vocab=256)")
 
     model = TinyModel().eval()
     header = model.make_header()
@@ -559,7 +552,6 @@ def compile_tiny(output_dir: Path, use_new_lowering: bool = False,
     print("[compile] 编译单层 (torch-mlir → PlluHigh → PlluLow → ISA)...")
     single_layer_insts = _compile_single_layer(
         model.get_single_layer(), model.hidden_dim,
-        use_new_lowering=use_new_lowering,
         verify_target=verify_target,
     )
     print(f"[compile] 单层产出 {len(single_layer_insts)} 条指令")
@@ -610,26 +602,17 @@ def compile_tiny(output_dir: Path, use_new_lowering: bool = False,
     print(f"[compile] 写出 {lm_head_path} ({lm_head.shape}, {lm_head.dtype})")
 
     # 8. 生成层参数表
-    if use_new_lowering:
-        projections = _get_projections_for_model(
-            "tiny", model.hidden_dim, model.ffn_dim)
-        bias_dims = _get_bias_dims_for_model("tiny", model.hidden_dim)
-        num_pllus = 8 if model.hidden_dim <= 128 else 64
-        layer_params = _generate_new_param_table(
-            projections, precision=header.quant_type,
-            num_pllus=num_pllus,
-            gamma_offsets=gamma_info["gamma_offsets"],
-            bias_dims=bias_dims)
-        print(f"[compile] 新 lowering 参数表: {len(projections)} 个投影, "
-              f"{len(gamma_info['gamma_offsets'])} 个 gamma, {len(bias_dims)} 个 bias")
-    else:
-        weight_size_per_layer = (
-            len(weights_bin) // model.num_layers if model.num_layers > 0 else 0)
-        layer_params = generate_layer_param_table(
-            num_layers=model.num_layers,
-            weight_base=0,
-            weight_size_per_layer=weight_size_per_layer,
-        )
+    projections = _get_projections_for_model(
+        "tiny", model.hidden_dim, model.ffn_dim)
+    bias_dims = _get_bias_dims_for_model("tiny", model.hidden_dim)
+    num_pllus = 8 if model.hidden_dim <= 128 else 64
+    layer_params = _generate_new_param_table(
+        projections, precision=header.quant_type,
+        num_pllus=num_pllus,
+        gamma_offsets=gamma_info["gamma_offsets"],
+        bias_dims=bias_dims)
+    print(f"[compile] 参数表: {len(projections)} 个投影, "
+          f"{len(gamma_info['gamma_offsets'])} 个 gamma, {len(bias_dims)} 个 bias")
     params_path = output_dir / "layer_params.bin"
     params_path.write_bytes(layer_params)
     print(f"[compile] 写出 {params_path} ({len(layer_params)} bytes)")
@@ -640,7 +623,7 @@ def compile_tiny(output_dir: Path, use_new_lowering: bool = False,
     dma_gamma_order = _gamma_names_for_model(_meta_hint)
     dma_bias_order = _bias_names_for_model(_meta_hint)
     metadata = _build_metadata(
-        header, len(single_layer_insts), use_new_lowering=use_new_lowering,
+        header, len(single_layer_insts),
         verify_target=verify_target,
         weight_manifest=gamma_info.get("weight_manifest"),
         dma_projection_order=dma_projection_order,
@@ -742,7 +725,7 @@ def compile_hf(model_id: str, output_dir: Path,
     with tempfile.TemporaryDirectory() as tmp:
         out_path = Path(tmp) / "layer.pllu"
         result = compile_high_module_to_pllu(
-            high_module, out_path, use_new_lowering=True,
+            high_module, out_path,
             num_pllus=64,
             verify_target=verify_target)
 
@@ -859,7 +842,6 @@ def compile_hf(model_id: str, output_dir: Path,
     # 注意: 必须始终写入（即使是空列表），以区分「新编译无 bias」和「旧编译无此字段」
     dma_bias_order = _actual_bias_names
     metadata = _build_metadata(header, len(single_layer_insts),
-                               use_new_lowering=True,
                                verify_target=verify_target,
                                weight_manifest=gamma_info.get("weight_manifest"),
                                dma_projection_order=dma_projection_order,
@@ -896,10 +878,6 @@ def main():
         help="输出目录路径",
     )
     parser.add_argument(
-        "--new-lowering", action="store_true",
-        help="使用新 5-pass lowering pipeline (DMA 自驱动权重加载)",
-    )
-    parser.add_argument(
         "--target", choices=["asic", "fpga", "sim"], default="sim",
         help="静态验证目标平台（默认: sim，允许先放宽 IRAM 约束做功能验证）",
     )
@@ -911,7 +889,6 @@ def main():
     if args.model == "tiny":
         compile_tiny(
             output_dir,
-            use_new_lowering=args.new_lowering,
             verify_target=args.target,
         )
     else:

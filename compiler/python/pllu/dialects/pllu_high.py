@@ -664,14 +664,25 @@ class LayerLoopOp:
 
 
 class CondBranchOp:
-    """条件分支（condition 为字符串条件描述）"""
+    """条件分支: 满足条件则跳过后续 skip_count 条 PlluLow 指令
+
+    condition 格式:
+      "pllu_active_lt N"  — R1 < N 时活跃（不跳），R1 >= N 跳过
+      "pllu_mod N == V"   — R1 % N == V 时活跃（不跳），否则跳过
+
+    skip_count: lowering 后跳过的 PlluLow 指令数。
+      若为 0，由 lowering pass 根据后续 op 自动计算（预留）。
+    """
     OPERATION_NAME = "pllu_high.cond_branch"
 
     @staticmethod
-    def build(condition):
+    def build(condition, skip_count=0):
         return Operation.create(
             CondBranchOp.OPERATION_NAME,
-            attributes={"condition": _str_attr(condition)},
+            attributes={
+                "condition": _str_attr(condition),
+                "skip_count": _i32_attr(skip_count),
+            },
         )
 
     @staticmethod
@@ -681,6 +692,10 @@ class CondBranchOp:
     @staticmethod
     def condition(op) -> str:
         return _get_str(op, "condition")
+
+    @staticmethod
+    def skip_count(op) -> int:
+        return _get_i32(op, "skip_count", 0)
 
 
 class QuantizeOp:

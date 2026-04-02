@@ -360,40 +360,21 @@ class TestImportModel:
 
 
 class TestIRToLowering:
-    """生成的 IR → lowering → ISA 编码（基本冒烟测试）"""
+    """生成的 IR → lowering pipeline → ISA 编码（基本冒烟测试）"""
 
-    def test_ir_can_be_lowered(self, tmp_path):
-        """generate_pllu_high_ir() 输出能被 lower_high_to_low() 处理"""
+    def test_ir_can_be_compiled(self, tmp_path):
+        """generate_pllu_high_ir() 输出能通过完整编译管线"""
         from pllu_compiler.frontend.onnx_importer import OnnxImporter
-        from pllu_compiler.passes.lowering import lower_high_to_low
+        from pllu_compiler.passes.compile_pipeline import compile_high_ir_to_pllu
 
         path = tmp_path / "model.onnx"
         _make_tiny_transformer_onnx(path, num_layers=1, hidden_dim=32)
         importer = OnnxImporter(path)
         ir, _ = importer.import_model()
 
-        # lower 不应抛出异常
-        low_ir = lower_high_to_low(ir)
-        assert "pllu_low." in low_ir
-
-    def test_ir_can_be_encoded(self, tmp_path):
-        """lowered IR 能被 ISA 编码器处理，返回非空指令列表"""
-        from pllu_compiler.frontend.onnx_importer import OnnxImporter
-        from pllu_compiler.passes.lowering import lower_high_to_low
-        from pllu_compiler.backend.isa_encoder import encode_pllu_low_ir
-
-        path = tmp_path / "model.onnx"
-        _make_tiny_transformer_onnx(path, num_layers=1, hidden_dim=32)
-        importer = OnnxImporter(path)
-        ir, _ = importer.import_model()
-
-        low_ir = lower_high_to_low(ir)
-        instructions = encode_pllu_low_ir(low_ir)
-        assert len(instructions) > 0
-        # 所有指令都是 32-bit 无符号整数
-        for inst in instructions:
-            assert isinstance(inst, int)
-            assert 0 <= inst <= 0xFFFF_FFFF
+        out_path = tmp_path / "model.pllu"
+        result = compile_high_ir_to_pllu(ir, out_path, verify_target="sim")
+        assert len(result.programs[0].instructions) > 0
 
 
 class TestFullPipeline:

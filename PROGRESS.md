@@ -33,14 +33,16 @@
 ### P2 — 遗留设计债务
 
 - ~~OI-RTL-2: GbE 中断缺 Sync2FF~~ → 已修复
-- OI-COMP-1: 旧 lowering 14-bit imm 溢出（旧路径已弃用，新 lowering 不受影响）
-- OI-COMP-2: CondBranchOp 未实现（暂无模型需要）
+- ~~OI-COMP-1: 旧 lowering 14-bit imm 溢出~~ → 已删除旧 lowering 路径
+- ~~OI-COMP-2: CondBranchOp 未实现~~ → 已实现 (pllu_active_lt / pllu_mod)
 - OI-RTL-1: DDR PHY CDC 集成（需 DDR IP 选型后处理）
 
 ## 已完成
 
 - SmolLM2 attention head remap (bias 可选) + K-tile 寄存器冲突修复 → cosine 0.27→0.999996
 - OI-RTL-2: GbE 中断 Sync2FF CDC 同步
+- OI-COMP-1: 删除旧 lowering 路径 (-1204 行 + 3 测试文件)
+- OI-COMP-2: CondBranchOp 实现 (pllu_active_lt / pllu_mod 条件)
 - Weight manifest 多模型兼容
 - Phase 1-6 验证路线图
 

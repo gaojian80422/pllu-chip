@@ -249,18 +249,18 @@ class TestOperatorFusion:
         assert 'func.func @' in result
         assert 'return' in result
 
-    def test_ir_still_valid_lowering(self):
-        """融合后 IR 仍能被 lowering pass 处理（pllu_high ops 可正常 lower）"""
+    def test_ir_still_valid_lowering(self, tmp_path):
+        """融合后 IR 仍能通过完整编译管线（pllu_high ops 可正常 lower）"""
         from pllu_compiler.passes.operator_fusion import fuse_operators
-        from pllu_compiler.passes.lowering import lower_high_to_low
+        from pllu_compiler.passes.compile_pipeline import compile_high_ir_to_pllu
 
         fused = fuse_operators(_MULTI_FUSION_IR)
-        low_ir = lower_high_to_low(fused)
+        out_path = tmp_path / "fused.pllu"
+        model = compile_high_ir_to_pllu(fused, out_path)
 
-        # lowering 后应包含 PlluLow 指令
-        assert 'pllu_low.' in low_ir
-        # 应包含 func.func 结构
-        assert 'func.func @' in low_ir
+        # 编译成功应产出指令
+        assert len(model.programs) > 0
+        assert len(model.programs[0].instructions) > 0
 
     def test_ir_still_parseable(self):
         """融合后 IR 仍可被 MLIR Python API 解析"""

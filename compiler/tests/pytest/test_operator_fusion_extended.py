@@ -193,10 +193,10 @@ class TestEdgeCases:
         stats = count_fusions(ir)
         assert stats['norm_gemm'] >= 1
 
-    def test_fused_ir_still_lowerable(self):
-        """融合后 IR 仍可被 lowering pass 处理"""
+    def test_fused_ir_still_lowerable(self, tmp_path):
+        """融合后 IR 仍可通过完整编译管线"""
         from pllu_compiler.passes.operator_fusion import fuse_operators
-        from pllu_compiler.passes.lowering import lower_high_to_low
+        from pllu_compiler.passes.compile_pipeline import compile_high_ir_to_pllu
 
         ir = '''func.func @test() {
             pllu_high.gemm 64, 4096, 1, 2
@@ -205,8 +205,9 @@ class TestEdgeCases:
             return
         }'''
         fused = fuse_operators(ir)
-        low_ir = lower_high_to_low(fused)
-        assert 'pllu_low.' in low_ir
+        out_path = tmp_path / "fused.pllu"
+        model = compile_high_ir_to_pllu(fused, out_path)
+        assert len(model.programs[0].instructions) > 0
 
     def test_multiple_softmax_atomic(self):
         """多个 softmax 各自独立标记为原子"""
