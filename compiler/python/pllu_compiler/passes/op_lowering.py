@@ -2272,7 +2272,7 @@ def op_lowering_pass(module: Module) -> Module:
 
             if op_name in (hi.RmsNormOp.OPERATION_NAME,
                           hi.LayerNormOp.OPERATION_NAME):
-                _ctx.norm_idx_map[id(op)] = norm_counter
+                _ctx.norm_idx_map[id(op)] = norm_counter % 2
                 norm_counter += 1
             if op_name == hi.BiasAddOp.OPERATION_NAME:
                 _ctx.bias_idx_map[id(op)] = bias_counter

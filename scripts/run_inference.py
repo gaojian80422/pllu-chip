@@ -225,9 +225,9 @@ NEW_R3_PARAM_BASE = 0x3F00    # 参数表基地址 (LOAD_L1 word 寻址)
 def make_lut_l1_data(table: np.ndarray, range_min: float,
                      range_max: float) -> bytes:
     """将 LUT 表打包为 L1 存储格式: range_min(2B) + range_max(2B) + entries(N*2B)。"""
-    header = np.array([range_min, range_max], dtype=np.float16)
-    full = np.concatenate([header, table.astype(np.float16)])
-    return full.tobytes()
+    header = np.array([range_min, range_max], dtype=np.float32)
+    full_data = table.astype(np.float16)
+    return header.tobytes() + full_data.tobytes()
 
 
 def make_rsqrt_lut_data(n_entries: int = 256,

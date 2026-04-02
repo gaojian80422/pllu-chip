@@ -2,7 +2,7 @@
 
 ## 当前状态
 
-- 2878 sim+compiler 测试通过 (0 failed), RTL cocotb 362 测试通过
+- 2948 sim+compiler 测试通过 (0 failed), RTL cocotb 362 测试通过
 - **Fused Attention (Online Softmax)**: 支持任意长度序列
 - **E2E 验证通过** (历史): Qwen2.5-0.5B 曾 100% CPU 一致, 当前因依赖版本变化需重新验证
 - **TinyLlama-1.1B-Chat**: 编译+PLLU推理可出正确结果
@@ -50,7 +50,8 @@
 
 ## 下一步
 
-- **E2E 精度回归调查**: Qwen/SmolLM/Pythia 的 E2E 输出与 CPU 不一致, 经验证为预存问题(原始代码也复现), 疑似 torch-mlir/transformers 依赖版本变化
+- **E2E 编译管线回归**: 当前管线产出 7334 条指令(旧 1564 条), 子程序提取效率下降, E2E 推理不正确。根因: 中间 commits 修改了 lowering/scheduling/peephole 导致指令序列变化, 需逐 commit 二分编译器代码
+- **LUT 数据格式已修复**: make_lut_l1_data FP16→FP32 header 匹配 sim c02b223d 的 SET_LUT 变更
 - **LayerNorm bias (beta)**: Pythia 等模型需要, 当前只有 gamma 无 beta
 - 多模态: SmolVLM-256M 结构分析完成，LayerNorm 已修复可推进
 - FPGA 方向推进
