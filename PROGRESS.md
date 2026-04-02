@@ -27,7 +27,7 @@ SmolLM2-135M hidden=576, kv_heads=3 在 64 PLLU 上输出错误。
 - **根因**: `_match_projection_with_bias_sequence` 强制要求 bias_add，SmolLM2（LLaMA 架构）无 Q/K/V bias → attention_full 模式匹配失败 → head remap barriers 缺失
 - **修复**: bias 变为可选 + attention_full IR 生成条件化 BiasAddOp
 - **效果**: Layer 0 cosine 0.27→0.94，编译+运行不再产生重复 token
-- **精度分析**: Attention cosine=1.0 完美; FFN 阶段 FP16 累积误差 (Layer 0 cos=0.94), 30 层后输出不可用 (P2)
+- **精度分析**: Attention cosine=1.0; numpy FP16 模拟 FFN 全链 cosine=1.0; 真实仿真 cos=0.94 → 误差在仿真器具体执行路径中 (P2)
 
 ### P2 — 遗留设计债务
 
@@ -38,6 +38,6 @@ SmolLM2-135M hidden=576, kv_heads=3 在 64 PLLU 上输出错误。
 
 ## 下一步
 
-- **SmolLM2 FFN 精度**: 单层 cos=0.94, 30 层累积后输出乱码。需排查 FFN 阶段哪个操作引入主要误差
+- **SmolLM2 仿真器精度**: numpy FP16 模拟全链 cosine=1.0 但真实仿真 cos=0.94。误差不是 FP16 固有限制，而是仿真器执行路径特有。需 barrier hook 逐步抓取仿真器中间值对比
 - 大模型 E2E（需 huggingface-cli login 后测 Llama-3.2-1B）
 - FPGA 方向推进
