@@ -84,11 +84,15 @@ def _cpu_generate(model_id: str, prompt: str, max_tokens: int,
 
     num_prompt = input_ids.shape[1]
     with torch.no_grad():
+        # repetition_penalty=1.0 禁用重复惩罚: 部分 Instruct 模型的
+        # generation_config 默认 repetition_penalty>1, 这是应用层行为,
+        # PLLU 硬件不实现。CPU 参考必须用 raw greedy 以公平对比。
         outputs = model.generate(
             input_ids,
             max_new_tokens=max_tokens,
             do_sample=False,
             temperature=1.0,
+            repetition_penalty=1.0,
             pad_token_id=tokenizer.eos_token_id,
         )
     return outputs[0][num_prompt:].tolist()

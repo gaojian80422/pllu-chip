@@ -144,7 +144,7 @@ def _match_scalar_broadcast_matmul(op) -> bool:
       - linalg.matmul:       [M,1] × [1,1] -> [M,1]
       - linalg.batch_matmul: [B,M,1] × [B,1,1] -> [B,M,1]
 
-    这类 op 语义上只是“标量扩展/缩放”，常见于 RoPE 频率表等主机侧预计算，
+    这类 op 语义上只是"标量扩展/缩放"，常见于 RoPE 频率表等主机侧预计算，
     不应降为硬件 GEMM。
     """
     matmul = _match_matmul(op)
@@ -1365,15 +1365,30 @@ def linalg_to_pllu_high(linalg_module: ir.Module,
                                 op.attributes["vector_dim"] = _i32_attr(params["vector_dim"])
                                 op.attributes["num_pllus"] = _i32_attr(params["num_pllus"])
                             # FFN gate*up: gate 分支先经 SiLU，再跑 up_proj，mul 时需读取
-                            # “下一次 swap 后可见”的 residual half。
+                            # SiLU 结果。up_proj M-tile 循环 + readback 的 SWAP_BUFFER
+                            # 次数决定 SiLU 数据是在同一 buffer half 还是另一半。
+                            # 奇数次 SWAP → 另一半 (src2_future_half=1)
+                            # 偶数次 SWAP → 同一半 (src2_future_half=0)
                             if (
                                 params.get("op") == "mul"
                                 and idx >= 2
                                 and matched_ops[idx - 1][0] == "gemm"
-                                and matched_ops[idx - 2][0] == "activation_silu"
-                                and params.get("vector_dim", 0) >= 128
+                                and matched_ops[idx - 2][0] in ("activation_silu", "activation_gelu")
+                                and params.get("vector_dim", 0) > 0
+                                and params.get("num_pllus", 1) > 0
                             ):
-                                op.attributes["src2_future_half"] = _i32_attr(1)
+                                import math
+                                _np = max(params["num_pllus"], 1)
+                                _local_ffn = params["vector_dim"] // _np
+                                _up_m_tiles = math.ceil(_local_ffn / 8)
+                                # readback 方式: ≤3 units 用 L2_LOAD_V (无 SWAP),
+                                # >3 units 用 DMA+SWAP
+                                _readback_elems = _up_m_tiles * 8
+                                _readback_units = max(1, (_readback_elems * 2) // 16)
+                                _readback_swap = 1 if _readback_units > 3 else 0
+                                _total_swaps = _up_m_tiles + _readback_swap
+                                if _total_swaps % 2 == 1:
+                                    op.attributes["src2_future_half"] = _i32_attr(1)
                         elif op_type == "bias_add":
                             BiasAddOp.build(
                                 bias_dim=params["bias_dim"],
