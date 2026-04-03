@@ -1342,13 +1342,19 @@ def _lower_rms_norm(op, ip):
         )
         lo.StoreL1Op.build(11, 0, _store_word_imm(scratch_vec, 0))
         # sqrt(fp16_max) ≈ 255.9；按 global max(abs(x)) 选择最小够用的缩放。
+        # sqrt(FP16_MAX) ≈ 255.9。prescale 需要保证 (max/prescale)² < 65504。
+        # 最大 prescale=256 → 最大安全值 = 256 × 255.9 ≈ 65510 ≈ FP16 全范围。
         prescale_threshold_bits = [
             _fp16_bits(240.0),
             _fp16_bits(480.0),
             _fp16_bits(960.0),
             _fp16_bits(1920.0),
+            _fp16_bits(3840.0),
+            _fp16_bits(7680.0),
+            _fp16_bits(15360.0),
+            _fp16_bits(30720.0),
         ]
-        pre_square_divs = [1.0, 2.0, 4.0, 8.0, 16.0]
+        pre_square_divs = [1.0, 2.0, 4.0, 8.0, 16.0, 32.0, 64.0, 128.0, 256.0]
         prescale_cmp_block_len = 3   # LOAD_IMM16 + CMP_R + BRANCH_IF
         prescale_case_block_len = 5  # 2×(LOAD_IMM16 + STORE_L1) + BRANCH
         total_prescale_instr = len(pre_square_divs) * prescale_case_block_len

@@ -277,6 +277,8 @@ class TestAllCompilerTestsPass:
                 "-v", "--tb=short",
                 # 排除自身，避免递归触发
                 f"--ignore={__file__}",
+                # 排除 E2E 模型回归测试（需要 HF 模型 + 长时间推理）
+                "-m", "not e2e",
             ],
             capture_output=True,
             text=True,

@@ -778,7 +778,7 @@ class TestCompoundOpsLowering:
         names = _names(result)
         assert names.count(VecOpOp.OPERATION_NAME) == 17     # abs/prescale/eps_adjust/post-LUT 修正
         assert names.count(ReduceOpOp.OPERATION_NAME) == 28   # 循环化: 2×(loop 2 + packed 9) + local 6
-        assert names.count(StoreL1Op.OPERATION_NAME) == 46    # packed scalars + prescale/bucket 常量
+        assert names.count(StoreL1Op.OPERATION_NAME) == 54    # packed scalars + prescale/bucket 常量 (9级 prescale)
         assert names.count(SetLutOp.OPERATION_NAME) == 1     # rsqrt LUT
         assert names.count(LutExecOp.OPERATION_NAME) == 1    # rsqrt exec
         assert names.count(LoadL1Op.OPERATION_NAME) == 3     # max bits + sum bits + gamma DRAM offset
@@ -787,8 +787,8 @@ class TestCompoundOpsLowering:
         assert names.count(L2StoreVOp.OPERATION_NAME) == 2   # 写 local max/sum 到共享 L2
         assert names.count(L2LoadVOp.OPERATION_NAME) == 4    # 循环化: 2×(首次+循环体)
         assert names.count(BarrierOp.OPERATION_NAME) == 2    # max/sum 两轮全局归约同步
-        assert names.count(CmpROp.OPERATION_NAME) == 7       # prescale 4 + sum bucket 3
-        assert names.count(BranchIfOp.OPERATION_NAME) == 7   # prescale 4 + sum bucket 3
+        assert names.count(CmpROp.OPERATION_NAME) == 11      # prescale 8 + sum bucket 3
+        assert names.count(BranchIfOp.OPERATION_NAME) == 11  # prescale 8 + sum bucket 3
 
     def test_rms_norm_reloads_r6_residual_base_after_softmax(self):
         """前序 reduce 污染 R6 后，RmsNormOp 入口应恢复 residual 基址。"""

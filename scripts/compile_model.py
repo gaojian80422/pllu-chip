@@ -791,14 +791,25 @@ def compile_hf(model_id: str, output_dir: Path,
     print("[compile] 编译单层 (torch-mlir → PlluHigh → PlluLow → ISA)...")
     x = torch.randn(1, 1, hidden_size, dtype=torch.float16)
 
-    importer = TorchMlirImporter(wrapper, x)
+    num_pllus = 8 if hidden_size <= 128 else 64
+    model_config = {
+        "num_heads": num_heads,
+        "num_kv_heads": num_kv_heads,
+        "head_dim": head_dim,
+        "max_seq_len": max_seq_len,
+        "hidden_dim": hidden_size,
+        "num_pllus": num_pllus,
+        "num_layers": num_layers,
+    }
+
+    importer = TorchMlirImporter(wrapper, x, model_config=model_config)
     high_module, _ = importer.import_model()
 
     with tempfile.TemporaryDirectory() as tmp:
         out_path = Path(tmp) / "layer.pllu"
         result = compile_high_module_to_pllu(
             high_module, out_path,
-            num_pllus=64,
+            num_pllus=num_pllus,
             verify_target=verify_target)
 
     single_layer_insts = result.programs[0].instructions

@@ -719,3 +719,19 @@ L1 SRAM 使用双缓冲 (addr[15] XOR active_buf)：DMA 写入非活跃缓冲区
 ## 自由运行计数器的测试方法
 
 时隙计数器 (slotCounter) 是自由运行的 mod-8 计数器，复位后起始值不确定。测试应验证相邻周期递增关系 `(slot[i]+1)%8 == slot[i+1]`，而非假设从 0 开始。同理适用于任何自由运行的时序信号。
+
+## 默认值静默降级 — num_pllus=1 教训
+
+当 wrapper model 不暴露原始 config 时，frontend 的 `num_pllus` 默认值 1 导致每个 PLLU 处理完整维度（7334 条指令 vs 正确的 1131 条）。编译不报错、测试不失败、只有 E2E 推理输出错误。**教训**: 关键参数默认值不应该静默降级，应该在编译时发出警告或要求显式传入。
+
+## 隔离实验定位精度问题
+
+当多个模型/架构失败时，设计控制变量实验：固定模型改 prompt 长度、固定 prompt 改模型。结果显示 Qwen 8-token 长 prompt 正确 (排除 prompt 长度假设)，SmolLM2 1-token 仍错 (确认为架构/模型问题)。**关键**: 先隔离，再深挖。
+
+## RMSNorm prescale 范围必须覆盖完整 FP16
+
+RMSNorm x² 计算需要 prescale 防止 FP16 溢出。不同模型的中间层值差异巨大 (Qwen max=1664, SmolLM2 max=25840)。prescale 级数必须覆盖到 sqrt(FP16_MAX)≈256 倍。初始 4 级 (max prescale=16) 只够 Qwen，扩展到 9 级 (max=256) 后覆盖完整 FP16 范围。
+
+## E2E 回归测试基础设施
+
+在 `test_e2e_model_regression.py` 中，每个模型的 E2E 测试: compile_hf(tmp_path) → PLLU generate → CPU reference → token 对比。关键设计: (1) 使用 tmp_path 保证无缓存 (2) 用 `@pytest.mark.e2e` 与日常快速测试分离 (3) 元测试 `test_all_compiler_tests_pass` 需 `-m "not e2e"` 排除。

@@ -90,15 +90,19 @@ class TorchMlirImporter:
     的 FX graph export，产出更高质量的 linalg IR。
     """
 
-    def __init__(self, model, sample_input):
+    def __init__(self, model, sample_input, model_config: dict | None = None):
         """初始化导入器。
 
         参数:
             model:        PyTorch nn.Module 实例（需 eval 模式）
             sample_input: 模型前向推理的示例输入 tensor
+            model_config: 可选的模型配置字典，覆盖自动检测。
+                          包含 num_heads, num_kv_heads, head_dim,
+                          max_seq_len, hidden_dim, num_pllus 等。
         """
         self.model = model
         self.sample_input = sample_input
+        self._model_config_override = model_config
 
     def import_model(self) -> tuple[ir.Module, CompilerModel]:
         """主入口: PyTorch → linalg → PlluHigh Module + CompilerModel。
@@ -131,7 +135,7 @@ class TorchMlirImporter:
             )
 
         project_module = _bridge_mlir_contexts(linalg_module)
-        model_config = self._build_model_config()
+        model_config = self._model_config_override or self._build_model_config()
         pllu_high_module = linalg_to_pllu_high(
             project_module, model_config=model_config)
 

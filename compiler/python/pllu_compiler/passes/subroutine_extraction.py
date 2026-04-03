@@ -68,6 +68,40 @@ def _op_signature(op) -> tuple:
     return (name, tuple(sorted(attrs.items())))
 
 
+def _print_signature_diff(sub_id: str, ref_sigs: list, other_sigs: list):
+    """打印两组签名的详细差异，用于诊断提取失败"""
+    len_ref, len_other = len(ref_sigs), len(other_sigs)
+    if len_ref != len_other:
+        print(f"  [diff] sub.id={sub_id}: 指令数不同 ({len_ref} vs {len_other})",
+              file=sys.stderr)
+    n = min(len_ref, len_other)
+    diffs_shown = 0
+    for i in range(n):
+        if ref_sigs[i] != other_sigs[i]:
+            ref_name, ref_attrs = ref_sigs[i]
+            oth_name, oth_attrs = other_sigs[i]
+            if ref_name != oth_name:
+                print(f"  [diff] sub.id={sub_id} 指令#{i}: op 不同 "
+                      f"{ref_name} vs {oth_name}", file=sys.stderr)
+            else:
+                # 找到不同的属性
+                ref_dict = dict(ref_attrs)
+                oth_dict = dict(oth_attrs)
+                all_keys = set(ref_dict) | set(oth_dict)
+                for k in sorted(all_keys):
+                    rv = ref_dict.get(k, "<missing>")
+                    ov = oth_dict.get(k, "<missing>")
+                    if rv != ov:
+                        print(f"  [diff] sub.id={sub_id} 指令#{i} {ref_name}: "
+                              f"attr '{k}' = {rv} vs {ov}", file=sys.stderr)
+            diffs_shown += 1
+            if diffs_shown >= 10:
+                remaining = sum(1 for j in range(i+1, n) if ref_sigs[j] != other_sigs[j])
+                if remaining:
+                    print(f"  [diff] ... 还有 {remaining} 处差异", file=sys.stderr)
+                break
+
+
 def _is_marker_nop(op) -> bool:
     """检查 op 是否为子程序标记 NOP"""
     if str(op.name) != lo.NopOp.OPERATION_NAME:
@@ -180,10 +214,13 @@ def subroutine_extraction_pass(module: Module) -> Module:
             ref_sigs = _region_body_signatures(ops, group[0])
             all_same = True
             for r in group[1:]:
-                if _region_body_signatures(ops, r) != ref_sigs:
+                other_sigs = _region_body_signatures(ops, r)
+                if other_sigs != ref_sigs:
                     all_same = False
                     print(f"[subroutine_extraction] 警告: sub.id={sub_id} "
                           f"的实例指令序列不一致，跳过", file=sys.stderr)
+                    # 详细诊断: 打印签名差异
+                    _print_signature_diff(sub_id, ref_sigs, other_sigs)
                     break
             if all_same and len(ref_sigs) > 0:
                 extractable_ids.append(sub_id)

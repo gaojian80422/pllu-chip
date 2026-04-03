@@ -3,37 +3,33 @@
 ## 当前状态
 
 - 2878 sim+compiler 测试通过 (0 failed), RTL cocotb 362 测试通过
+- **E2E 回归已修复**: Qwen2.5-0.5B 编译 1131 条指令, 推理 3/3 token 100% 匹配 CPU
 - **Fused Attention (Online Softmax)**: 支持任意长度序列
 - **多架构支持**: compile_hf 泛化支持 Llama/Qwen/GPTNeoX/Phi/StableLM
 - **Overlay 验证**: 动态切分执行机制 + 子程序保护
 - **Pattern matcher**: LayerNorm/RmsNorm 正确区分 + RoPE 误匹配排除 + tail 完整消费
 
-### 已验证模型矩阵
+### 已验证模型矩阵 (E2E 回归测试 2026-04-03)
 
-| 模型 | 架构 | hidden | heads/kv | 编译 | PLLU E2E | CPU 一致 | 备注 |
-|------|------|--------|----------|------|---------|---------|------|
-| Qwen2.5-0.5B | qwen2 | 896 | 14/2 | ✅ | ✅ | ❓ | P1: 编译管线回归 |
-| Qwen2.5-0.5B-Instruct | qwen2 | 896 | 14/2 | ✅ | ✅ | ❓ | 同上 |
-| TinyLlama-1.1B-Chat | llama | 2048 | 32/4 | ✅ | ✅ | 待验证 | |
-| SmolLM2-135M-Instruct | llama | 576 | 9/3 | ✅ | ✅ | ❓ | 同上 |
-| SmolLM2-360M-Instruct | llama | 960 | 15/5 | ✅ | ✅ | ❌ | P1: 输出值异常大 |
-| Pythia-70m | gpt_neox | 512 | 8/8 | ✅ | ✅ | ❌ | P1: sequential mode 已实现 |
+| 模型 | 架构 | hidden | heads/kv | 指令数 | CPU 一致 | 备注 |
+|------|------|--------|----------|--------|---------|------|
+| Qwen2.5-0.5B | qwen2 | 896 | 14/2 | 1161 | ✅ 100% | 基准模型, 3/3 token |
+| SmolLM2-135M-Instruct | llama | 576 | 9/3 | 1066 | ✅ 短prompt | 隔离实验 1-4 tok ✅, 6 tok EOS (精度边缘) |
+| SmolLM2-360M-Instruct | llama | 960 | 15/5 | 1105 | ❌ | P1: hidden 余弦=-0.04, 非 prescale 问题 |
+| Pythia-70m | gpt_neox | 512 | 8/8 | 1524 | ⚠️ EOS | P2: 子程序签名不匹配 |
+| TinyLlama-1.1B-Chat | llama | 2048 | 32/4 | — | — | P2: torch-mlir 编译极慢 |
 
 ## 待解决问题
 
-### P0 — E2E 编译管线回归
+### P1 — 活跃
 
-子程序提取效率下降: 当前 7334 条 vs 旧版 1564 条, 导致 E2E 推理不正确。
-
-**根因链**: 中间 commits 修改 lowering/scheduling/peephole → 子程序体签名变化 → 提取率下降 → 7334 条程序中存在功能差异。旧版 1564 条编译产物 + 旧运行时 → 正确; 新编译 → 错误。需逐 commit 二分编译器 passes。
-
-### P1 — 精度
-
-- **OI-ATTN-1**: SmolLM2-360M — 编译通过, Layer 0 输出值异常大(~760)
-- **OI-LN-2**: Pythia-70m — sequential mode + dual norm + overlay 修复 + tail 消费 + IR 清理全部完成, 但编译管线回归影响精度
+- **SmolLM2-360M**: hidden state 余弦=-0.04 (几乎正交), CPU max=20 vs PLLU max=5.8。非 prescale 问题 (中间层 max_abs 仅 1048)。可能是 heads=15 (奇数) 或其他维度特定 bug
+- **SmolLM2-135M 长 prompt**: 6+ token prompt 输出 EOS。短 prompt (1-4 tok) 正确。精度边缘
 
 ### P2 — 已修复 (本轮)
 
+- ~~**P0 E2E 回归**~~: compile_hf 的 DecoderLayerWrapper 缺少 config → num_pllus=1 → elementwise/activation 处理全维度 → 7334 条指令。修复: 传递 model_config 到 TorchMlirImporter ✅
+- ~~**P1 RMSNorm prescale 溢出**~~: prescale 最大 16, 只支持 max_abs<4094。SmolLM2 中间层 max_abs=25840 → x² 溢出。修复: 扩展 prescale 到 256 (9 级阈值) ✅ SmolLM2-135M 从 ❌→✅
 - ~~OI-LN-1~~: `_lower_rms_norm` R4 未初始化 → 添加显式 `LoadImm R4` ✅
 - ~~norm_idx_map~~: LayerNormOp 未注册 → gamma 索引错误 ✅ (% 2 取模复用 slot)
 - ~~ParamTable slot 越界~~: 尝试 3-slot 扩展后发现破坏子程序签名 → 撤销, 改用 `norm_idx % 2` ✅
@@ -53,7 +49,8 @@
 
 ## 下一步
 
-1. **E2E 编译管线回归二分**: 逐 commit 二分 lowering/scheduling/peephole, 定位子程序签名变化的具体 commit
-2. **LayerNorm bias**: 在 `_lower_layer_norm` 后添加 beta DMA + VEC ADD
-3. 多模态: SmolVLM-256M 结构分析完成，LayerNorm 已修复可推进
-4. FPGA 方向推进
+1. **SmolLM2-360M 精度**: hidden state 完全错误 (cos=-0.04), 非 prescale 问题, 需单独调查
+2. **SmolLM2-135M 长 prompt**: 6+ token 输出 EOS, 可能需 FP32 中间值或其他精度提升
+3. **Pythia 子程序签名**: 两个 LayerNorm scratch 地址不同导致 l2_reduce_sum 签名不匹配
+4. **LayerNorm bias**: 在 `_lower_layer_norm` 后添加 beta DMA + VEC ADD
+5. FPGA 方向推进
