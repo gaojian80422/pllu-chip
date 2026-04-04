@@ -548,11 +548,13 @@ def _bias_names_for_model(meta: dict) -> list[str]:
     if model_name == "tiny":
         return []
     if model_name == "gpt_neox":
-        # GPTNeoX: fused QKV bias + dense bias + FFN biases
+        # GPTNeoX: fused QKV bias + LN beta (input/post_attention)
         return [
             "attention.query_key_value.bias:q",
             "attention.query_key_value.bias:k",
             "attention.query_key_value.bias:v",
+            "input_layernorm.bias",
+            "post_attention_layernorm.bias",
         ]
     # Qwen: 按 q/k/v 投影顺序（由编译器参数表决定）
     return [
@@ -972,6 +974,12 @@ def compile_hf(model_id: str, output_dir: Path,
                 for o in overlay_result["overlays"]
             ],
         }
+    # 记录 norm eps (不同模型不同: Qwen=1e-6, Llama/SmolLM2=1e-5, GPT-NeoX=1e-5)
+    norm_eps = getattr(config, "rms_norm_eps",
+                       getattr(config, "layer_norm_eps",
+                               getattr(config, "layer_norm_epsilon", 1e-6)))
+    metadata["norm_eps"] = float(norm_eps)
+
     # 记录 RoPE base theta (不同模型可能不同，Qwen2.5 用 1e6)
     rope_params = getattr(hf_model.config, "rope_parameters", None)
     if rope_params and "rope_theta" in rope_params:

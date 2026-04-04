@@ -20,7 +20,7 @@ from pllu.dialects.pllu_low import (
     MacConfigOp, MacStartOp, MacSetScaleOp, LoadImmOp, LoadL1Op, AddROp, MulROp, ShlROp,
     LoopStartOp, LoopEndOp, DmaReqOp, DmaWaitOp, SwapBufferOp,
     VecOpOp, SetLutOp, LutExecOp, ReduceOpOp, BarrierOp, L2LoadVOp, L2StoreVOp, StoreL1Op,
-    NopOp, CmpROp, BranchIfOp, DmaReq2dOp, HaltOp, AndROp, SubROp,
+    NopOp, CmpROp, BranchIfOp, DmaReq2dOp, HaltOp, AndROp, OrROp, ShrROp, SubROp,
 )
 from pllu_compiler.core.l1_layout import ParamTableLayout, L1Layout
 
@@ -776,19 +776,22 @@ class TestCompoundOpsLowering:
                 RmsNormOp.build(hidden_dim=896, eps=1e-5, num_pllus=64)
         result = op_lowering_pass(mod)
         names = _names(result)
-        assert names.count(VecOpOp.OPERATION_NAME) == 17     # abs/prescale/eps_adjust/post-LUT 修正
+        assert names.count(VecOpOp.OPERATION_NAME) == 18     # 去掉 sum bucket 后，新增 normalized-rsqrt 前后处理
         assert names.count(ReduceOpOp.OPERATION_NAME) == 28   # 循环化: 2×(loop 2 + packed 9) + local 6
-        assert names.count(StoreL1Op.OPERATION_NAME) == 54    # packed scalars + prescale/bucket 常量 (9级 prescale)
+        assert names.count(StoreL1Op.OPERATION_NAME) == 47    # packed scalars + prescale常量 + normalized-rsqrt 临时标量
         assert names.count(SetLutOp.OPERATION_NAME) == 1     # rsqrt LUT
         assert names.count(LutExecOp.OPERATION_NAME) == 1    # rsqrt exec
-        assert names.count(LoadL1Op.OPERATION_NAME) == 3     # max bits + sum bits + gamma DRAM offset
+        assert names.count(LoadL1Op.OPERATION_NAME) == 5     # max bits(reload) + normalized-rsqrt 输入/输出 + gamma DRAM offset
         assert names.count(DmaReqOp.OPERATION_NAME) == 1     # gamma DMA
         assert names.count(DmaWaitOp.OPERATION_NAME) == 1    # gamma DMA wait
         assert names.count(L2StoreVOp.OPERATION_NAME) == 2   # 写 local max/sum 到共享 L2
         assert names.count(L2LoadVOp.OPERATION_NAME) == 4    # 循环化: 2×(首次+循环体)
         assert names.count(BarrierOp.OPERATION_NAME) == 2    # max/sum 两轮全局归约同步
-        assert names.count(CmpROp.OPERATION_NAME) == 11      # prescale 8 + sum bucket 3
-        assert names.count(BranchIfOp.OPERATION_NAME) == 11  # prescale 8 + sum bucket 3
+        assert names.count(CmpROp.OPERATION_NAME) == 8       # 仅保留 pre-square prescale 8 档比较
+        assert names.count(BranchIfOp.OPERATION_NAME) == 8   # 仅保留 pre-square prescale 8 档分派
+        assert names.count(AndROp.OPERATION_NAME) >= 3       # normalized-rsqrt: mantissa/exponent/parity 提取
+        assert names.count(OrROp.OPERATION_NAME) >= 1        # normalized-rsqrt: 重建 [1,4) 规范化输入
+        assert names.count(ShrROp.OPERATION_NAME) >= 2       # normalized-rsqrt: 指数提取 + 折半
 
     def test_rms_norm_reloads_r6_residual_base_after_softmax(self):
         """前序 reduce 污染 R6 后，RmsNormOp 入口应恢复 residual 基址。"""
@@ -1289,6 +1292,116 @@ class TestRmsNormGamma:
         last_vec = vec_ops[-1]
         assert VecOpOp.imm(last_vec) == 2
         assert VecOpOp.dst(last_vec) == 12
+
+
+class TestRmsNormSimNumerical:
+    """仿真器级 E2E: RmsNormOp lowering → encode → Tile.run → 数值对比"""
+
+    def test_normalized_rsqrt_e2e_accuracy(self):
+        """编译 RmsNormOp 微码并在仿真器中执行，验证输出 vs numpy 参考。"""
+        import numpy as np
+        import struct
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        from pllu_compiler.core.l1_layout import L1Layout
+        from pllu_compiler.core.l2_layout import L2Layout
+        from sim.tile import Tile
+        from sim.isa import Instruction, Opcode, encode as isa_encode
+        from scripts.run_inference import make_rsqrt_lut_tuple, make_lut_l1_data
+        from mlir.ir import IntegerAttr as MlirIntAttr
+
+        hidden_dim = 576
+        num_pllus = 64
+        local_dim = hidden_dim // num_pllus
+        eps = 1e-5
+
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                op = RmsNormOp.build(hidden_dim=hidden_dim, eps=eps,
+                                     num_pllus=num_pllus,
+                                     l2_temp_base=0x78000)
+                op.attributes["l1.lut_addr"] = _i32_attr(L1Layout().lut_start)
+        result = op_lowering_pass(mod)
+
+        from pllu_compiler.backend.isa_encoder import _build_op_map
+        op_map = _build_op_map()
+        instr_words = []
+        for op in result.body.operations:
+            op_name = str(op.name)
+            if op_name not in op_map:
+                continue
+            opcode = op_map[op_name]
+            kwargs = {"dst": 0, "src1": 0, "src2": 0, "imm": 0, "imm16": 0}
+            for field in ("dst", "src1", "src2", "imm", "imm16"):
+                try:
+                    kwargs[field] = MlirIntAttr(op.attributes[field]).value
+                except (KeyError, IndexError):
+                    pass
+            instr_words.append(isa_encode(Instruction(opcode=opcode, **kwargs)))
+        instr_words.append(isa_encode(Instruction(Opcode.HALT)))
+
+        tile = Tile(rows=8, cols=8, dram_size=64 * 1024)
+        tile.load_program(instr_words)
+        l2 = L2Layout()
+
+        rng = np.random.default_rng(42)
+        x_full = rng.standard_normal(hidden_dim).astype(np.float16)
+
+        rsqrt_lut, lut_min, lut_max = make_rsqrt_lut_tuple()
+        gamma = np.ones(local_dim, dtype=np.float16)
+        gamma_offset = 0
+        lut_bytes = make_lut_l1_data(rsqrt_lut, lut_min, lut_max)
+
+        for i, pllu in enumerate(tile.pllus):
+            shard = x_full[i * local_dim:(i + 1) * local_dim]
+            for is_dma in (False, True):
+                pllu.l1.write_block(0x0000, shard.tobytes(), is_dma=is_dma)
+                pllu.l1.write_block(L1Layout().lut_start, lut_bytes, is_dma=is_dma)
+
+            pllu.dma.set_base(0, 0)  # DRAM
+            gamma_dram_addr = gamma_offset + i * local_dim * 2
+            tile.dram[gamma_dram_addr:gamma_dram_addr + local_dim * 2] = gamma.tobytes()
+
+            param_base = 0x7E00
+            pllu.l1.write_block(param_base, b'\x00' * 256)
+            pllu.l1.write_block(param_base, b'\x00' * 256, is_dma=True)
+            import struct
+            param_data = bytearray(256)
+            gamma_slot = ParamTableLayout.slot_index(
+                ParamTableLayout.GAMMA_OFFSET_BASE, 0)
+            struct.pack_into('<H', param_data, gamma_slot * 2,
+                            gamma_dram_addr // 16)
+            pllu.l1.write_block(param_base, bytes(param_data))
+            pllu.l1.write_block(param_base, bytes(param_data), is_dma=True)
+
+            pllu.sequencer.regs[1] = i
+            pllu.sequencer.regs[3] = param_base // 2
+
+            pllu.set_preloaded_luts([(rsqrt_lut, lut_min, lut_max)])
+
+        tile.l2.write_block(l2.input_base, x_full.astype(np.float16).tobytes())
+        tile.configure_input_refresh({hidden_dim}, src_addr=0x0000,
+                                     l2_base=l2.input_base)
+
+        cycles = tile.run(max_cycles=500_000)
+        assert cycles < 500_000, f"未在限定周期内 HALT: {cycles}"
+
+        parts = []
+        for pllu in tile.pllus:
+            raw = pllu.l1.read_block(0x0000, local_dim * 2)
+            parts.append(np.frombuffer(raw, dtype=np.float16).copy())
+        sim_out = np.concatenate(parts).astype(np.float32)
+
+        x_f32 = x_full.astype(np.float32)
+        rms = np.sqrt(np.mean(x_f32 ** 2) + eps)
+        ref_out = (x_f32 / rms) * gamma[0].astype(np.float32)
+
+        cos_sim = float(np.dot(sim_out, ref_out) /
+                        (np.linalg.norm(sim_out) * np.linalg.norm(ref_out) + 1e-30))
+        max_rel = float(np.max(np.abs(sim_out - ref_out) /
+                        (np.abs(ref_out) + 1e-6)))
+        assert cos_sim > 0.999, f"cos_sim={cos_sim:.6f}, 期望 > 0.999"
+        assert max_rel < 0.05, f"max_rel={max_rel:.4f}, 期望 < 5%"
 
 
 # ============================================================

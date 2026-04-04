@@ -84,8 +84,8 @@ _LAYOUT = L1Layout()
 _RESIDUAL_VEC_BASE = _LAYOUT.activation_start >> 4                   # VEC slot 0x100
 _SCRATCH_SIZE = 0x100  # 256B = 16 VEC slots, 残差向量最大占用
 _SCRATCH_VEC_BASE = (_LAYOUT.activation_start + _SCRATCH_SIZE) >> 4  # VEC slot 0x110
-# RMSNorm 动态预缩放: 按 sum(x²) 量级分 4 bucket, 最大缩放因子 = 4096 = 64²
-# 对应 case_scales[3] = 1/4096, 保证 LUT 输入不溢出 (见 _lower_rms_norm)
+# RMSNorm x² 归约统一先乘 1/4096，保证 local/global SUM(fp32_accum→fp16)
+# 的中间写回保持有限值；最终标量再由 rsqrt + 常量补回。
 _RMS_LUT_SCALE = 4096.0
 
 # ---------- attention 精度开关 ----------
@@ -300,7 +300,8 @@ def _emit_global_scalar_reduce(num_pllus: int, scalar_slot: int,
                                load_slot_base: int, packed_slot_base: int,
                                temp_slot_base: int,
                                reduce_op_name: str = "sum",
-                               barrier_mask: int = _RMS_GLOBAL_REDUCE_MARKER):
+                               barrier_mask: int = _RMS_GLOBAL_REDUCE_MARKER,
+                               sub_id: str = ""):
     """将每个 PLLU 的局部标量经 L2 汇聚归约为全局标量（PUSH/POP 循环化版本）。
 
     约定:
@@ -309,8 +310,10 @@ def _emit_global_scalar_reduce(num_pllus: int, scalar_slot: int,
     - 每个 16B block 只使用 lane0，其余 lane 内容忽略
 
     用 PUSH/POP 保存 R8/R9，循环内复用它们做 L2 计数和 packed word 地址。
+    sub_id 为空时自动生成 "l2_reduce_{op}"，也可显式传入以区分不同上下文。
     """
-    _mark_sub_begin(f"l2_reduce_{reduce_op_name}")
+    tag = sub_id if sub_id else f"l2_reduce_{reduce_op_name}"
+    _mark_sub_begin(tag)
     lo.StoreL1Op.build(11, 0, _store_word_imm(scalar_slot, 0))
     lo.LoadImmOp.build(12, scalar_slot)
     lo.L2StoreVOp.build(src2=12, src1=1, imm=0)
@@ -347,7 +350,7 @@ def _emit_global_scalar_reduce(num_pllus: int, scalar_slot: int,
 
     _emit_reduce_packed_scalars(
         num_pllus, packed_slot_base, temp_slot_base, reduce_op_name=reduce_op_name)
-    _mark_sub_end(f"l2_reduce_{reduce_op_name}")
+    _mark_sub_end(tag)
 
 
 def _emit_rms_prescale_case(pre_square_div: float, const_pre_square_slot: int,
@@ -362,17 +365,52 @@ def _emit_rms_prescale_case(pre_square_div: float, const_pre_square_slot: int,
     lo.BranchOp.build(branch_to_tail)
 
 
-def _emit_rms_scale_case(scale: float, hidden_dim: int, eps: float,
-                         const_recip_slot: int, const_eps_slot: int,
-                         const_post_lut_slot: int, branch_to_tail: int) -> None:
-    """写入一组 RMSNorm scale/eps/post-lut 常量，并跳到公共尾部。"""
-    _emit_load_u16_fixed(12, _fp16_bits(scale))
-    lo.StoreL1Op.build(12, 0, _store_word_imm(const_recip_slot, 0))
-    _emit_load_u16_fixed(12, _fp16_bits(eps * scale * hidden_dim))
-    lo.StoreL1Op.build(12, 0, _store_word_imm(const_eps_slot, 0))
-    _emit_load_u16_fixed(12, _fp16_bits(np.sqrt(scale * hidden_dim)))
-    lo.StoreL1Op.build(12, 0, _store_word_imm(const_post_lut_slot, 0))
-    lo.BranchOp.build(branch_to_tail)
+def _emit_normalized_rsqrt_scalar(src_slot: int, temp_slot: int) -> None:
+    """对 slot[0] 中的正 FP16 标量执行 normalized-rsqrt。
+
+    思路与 reciprocal epilogue 类似：
+      1. 提取 FP16 指数/尾数，把输入规范化到 [1, 4)。
+      2. 对规范化后的 mantissa 域执行 rsqrt LUT (调用前须先 SET_LUT)。
+      3. 把原指数减半后补回，得到 rsqrt(x)。
+
+    前置条件：
+      - 输入必须是 normal FP16 正数 (E >= 1)。subnormal (E=0) 会产生错误结果。
+        RMSNorm 中 sum(x²) + eps 始终 > 6e-8 (eps >= 1e-6)，安全满足此条件。
+      - 调用前 rsqrt LUT 已加载到 [1, 4) 域 (SET_LUT)。
+
+    寄存器使用: R7, R10, R11, R12, R15 (调用者须确保不与活跃值冲突)。
+    """
+    src_word = _store_word_imm(src_slot, 0)
+    temp_word = _store_word_imm(temp_slot, 0)
+
+    lo.LoadL1Op.build(10, 0, src_word)             # R10 = input fp16 bits
+    lo.LoadImm16Op.build(15, 0x03FF)               # mantissa mask
+    lo.AndROp.build(11, 10, 15)                    # R11 = mantissa bits
+    lo.ShrROp.build(12, 10, 10)                    # R12 = bits >> 10
+    lo.LoadImmOp.build(15, 0x1F)
+    lo.AndROp.build(12, 12, 15)                    # R12 = biased exponent E
+    lo.LoadImmOp.build(15, 1)
+    lo.AndROp.build(7, 12, 15)                     # R7 = E parity
+
+    # E 为奇数时，x 已是 1.xxx * 2^(2k)；E 为偶数时提升到 2.xxx * 2^(2k)。
+    lo.LoadImmOp.build(15, 16)
+    lo.SubROp.build(15, 15, 7)                     # R15 = 16 - parity(E)
+    lo.ShlROp.build(15, 15, 10)                    # R15 = normalized exponent bits
+    lo.OrROp.build(11, 11, 15)                     # R11 = normalized input in [1, 4)
+
+    lo.StoreL1Op.build(11, 0, temp_word)
+    lo.LoadImmOp.build(15, temp_slot)
+    lo.LutExecOp.build(15, 15, 1)
+    lo.LoadL1Op.build(10, 0, temp_word)            # R10 = rsqrt(normalized)
+
+    # floor((E - 15) / 2) = (E >> 1) - 8 + parity(E)
+    lo.ShrROp.build(12, 12, 1)                     # R12 = E >> 1
+    lo.LoadImmOp.build(15, 8)
+    lo.SubROp.build(12, 12, 15)
+    lo.AddROp.build(12, 12, 7)                     # R12 = floor((E - 15) / 2)
+    lo.ShlROp.build(12, 12, 10)
+    lo.SubROp.build(10, 10, 12)                    # R10 = rsqrt(input)
+    lo.StoreL1Op.build(10, 0, src_word)
 
 
 def _softmax_fixed_len_instr_count() -> int:
@@ -557,6 +595,11 @@ def _lower_attention_qk_head_local(op, ip):
                | ((1 & 0x3) << 10)    # base_sel=1 (KV)
                | ((2 & 0x3) << 12))   # direction=2 (L2→L1)
 
+    import math
+    sqrt_hd = int(math.sqrt(k_size))
+    assert sqrt_hd * sqrt_hd == k_size, f"head_dim={k_size} 必须是完全平方数"
+    q_scale_bits = _fp16_bits(1.0 / float(sqrt_hd))
+
     with ip:
         # --- Prologue ---
         lo.LoadL1Op.build(7, 3, head_slot)    # R7 = KV K head offset
@@ -565,6 +608,15 @@ def _lower_attention_qk_head_local(op, ip):
         lo.AddROp.build(11, 2, 4)             # R11 = R2 + 1 (循环上界)
 
         lo.LoadImmOp.build(15, 0)             # R15 = 0 (循环计数器)
+
+        # 先把 Q 预缩放到 Q/sqrt(head_dim)，避免点积 reduce 在缩放前先溢出。
+        _emit_load_u16_fixed(10, q_scale_bits)
+        lo.StoreL1Op.build(10, 0, _store_word_imm(mul_temp_slot, 0))
+        lo.LoadImmOp.build(10, mul_temp_slot)
+        for c in range(head_chunks):
+            q_slot = q_compute_base + c
+            lo.LoadImmOp.build(4, q_slot)
+            lo.VecOpOp.build(4, 4, 10, _encode_vec_imm("scale"))
 
         # 清零输出 slot 全部 8 lane —— score*V 会读取全部 8 lane,
         # 未清零的 lane 保留旧数据 (如 V projection 输出),
@@ -624,34 +676,21 @@ def _lower_attention_qk_head_local(op, ip):
         reduce_sum_fp32 = (8 << 3) | 0 | (1 << 7)  # fp32_accum=1
         lo.ReduceOpOp.build(4, 12, reduce_sum_fp32); loop_instr_count += 1
 
-        # 3b. 缩放: score /= sqrt(head_dim)
-        # attention pattern matching 吞掉了 scale op，需要在此补上。
-        # 技巧: FP16 除以 2^n 等价于 int16 位模式减去 n<<10 (指数域减 n)。
-        # head_dim 必须是 2 的幂，sqrt 也是 2 的幂 → n = log2(sqrt(head_dim))。
-        import math
-        sqrt_hd = int(math.sqrt(k_size))
-        assert sqrt_hd * sqrt_hd == k_size, f"head_dim={k_size} 必须是完全平方数"
-        exp_shift = int(math.log2(sqrt_hd))
-        assert (1 << exp_shift) == sqrt_hd, f"sqrt(head_dim)={sqrt_hd} 必须是 2 的幂"
-        scale_sub = exp_shift << 10
-        lo.LoadImmOp.build(12, scale_sub);         loop_instr_count += 1
-        lo.SubROp.build(4, 4, 12);                 loop_instr_count += 1
-
-        # 4. STORE_L1_R: L1[(R5+R15)*2] = R4 → score[token_idx]
+        # 3b. STORE_L1_R: L1[(R5+R15)*2] = R4 → score[token_idx]
         lo.StoreL1ROp.build(4, 5, 15);             loop_instr_count += 1
 
-        # 5. R7 += KV_WRITE_SIZE (下一个 K token 的 DMA 偏移)
+        # 4. R7 += KV_WRITE_SIZE (下一个 K token 的 DMA 偏移)
         lo.LoadL1Op.build(12, 3, step_slot);       loop_instr_count += 1
         lo.AddROp.build(7, 7, 12);                 loop_instr_count += 1
 
-        # 6. R15 += 1
+        # 5. R15 += 1
         lo.LoadImmOp.build(4, 1);                  loop_instr_count += 1
         lo.AddROp.build(15, 15, 4);                loop_instr_count += 1
 
-        # 7. CMP: R4 = (R15 < R11) = (R15 < R2+1)
+        # 6. CMP: R4 = (R15 < R11) = (R15 < R2+1)
         lo.CmpROp.build(4, 15, 11, 0);            loop_instr_count += 1
 
-        # 8. BRANCH_IF: if R4 != 0, loop back
+        # 7. BRANCH_IF: if R4 != 0, loop back
         lo.BranchIfOp.build(4, -loop_instr_count)
 
 
@@ -1290,8 +1329,9 @@ def _lower_rms_norm(op, ip):
     temp_slot_base = packed_slot_base + packed_slots
     const_pre_square_slot = temp_slot_base + packed_slots
     const_eps_adjust_slot = const_pre_square_slot + 1
-    const_recip_slot = const_eps_adjust_slot + 1
-    const_eps_slot = const_recip_slot + 1
+    const_sum_prescale_slot = const_eps_adjust_slot + 1
+    rsqrt_temp_slot = const_sum_prescale_slot + 1
+    const_eps_slot = rsqrt_temp_slot + 1
     const_post_lut_slot = const_eps_slot + 1
     global_scalar_slot = const_post_lut_slot + 1
     global_load_slot_base = global_scalar_slot + 1
@@ -1383,6 +1423,17 @@ def _lower_rms_norm(op, ip):
                 const_eps_adjust_slot=const_eps_adjust_slot,
                 branch_to_tail=branch_to_tail,
             )
+        lo.LoadL1Op.build(12, 0, raw_max_word)
+        # 以下三个常量不依赖运行时 bucket（normalized rsqrt 已消除 bucket 需求），
+        # 仅依赖编译期已知的 hidden_dim / eps / sum_prescale，放在 prescale dispatch
+        # 尾部是为了与 LoadL1Op(raw_max_word) 共享 R12 的值。
+        sum_prescale = 1.0 / _RMS_LUT_SCALE
+        _emit_load_u16_fixed(15, _fp16_bits(sum_prescale))
+        lo.StoreL1Op.build(15, 0, _store_word_imm(const_sum_prescale_slot, 0))
+        _emit_load_u16_fixed(12, _fp16_bits(eps * hidden_dim * sum_prescale))
+        lo.StoreL1Op.build(12, 0, _store_word_imm(const_eps_slot, 0))
+        _emit_load_u16_fixed(12, _fp16_bits(np.sqrt(hidden_dim * sum_prescale)))
+        lo.StoreL1Op.build(12, 0, _store_word_imm(const_post_lut_slot, 0))
         lo.LoadImmOp.build(15, const_pre_square_slot)
         _emit_chunked_scale_from_residual(
             total_elems=local_dim,
@@ -1393,6 +1444,13 @@ def _lower_rms_norm(op, ip):
             "mul", total_elems=local_dim,
             first_dst_reg=4, dst_slot_base=scratch_vec,
         )
+        # 对大值 bucket，先把每个 x^2 chunk 乘 1/4096，再做 local/global reduce。
+        # 该预缩放现在始终开启，保证归约中间值不会先溢出成 inf。
+        lo.LoadImmOp.build(12, const_sum_prescale_slot)
+        for chunk, active in _iter_chunks(local_dim):
+            lo.LoadImmOp.build(4, scratch_vec + chunk)
+            lo.VecOpOp.build(4, 4, 12, _encode_vec_imm("scale", active))
+        lo.LoadImmOp.build(4, scratch_vec)
 
         if chunk_slots == 1:
             lo.ReduceOpOp.build(11, 4, _encode_reduce_imm("sum", local_dim, fp32=True))
@@ -1419,64 +1477,13 @@ def _lower_rms_norm(op, ip):
             temp_slot_base=global_temp_slot_base,
         )
         lo.StoreL1Op.build(11, 0, _store_word_imm(scratch_vec, 0))
-        # global sum(x^2) 量级跨层跨度很大：layer0 约 1e-1，深层可到 1e4+。
-        # pre-square prescale 只负责把本地 x*x 拉回安全区，这里的 bucket 仍然专注 LUT 输入区间。
-        # 运行时按 sum 的量级分 bucket 选择预缩放，避免：
-        # 1) 小值直接喂线性 LUT 时分辨率过差
-        # 2) 大值乘大 scale 后打满 LUT 上界
-        # case 0: sum < 1.5625  -> scale = 64
-        # case 1: sum < 100     -> scale = 1
-        # case 2: sum < 6400    -> scale = 1/64
-        # case 3: else          -> scale = 1/4096
-        threshold_bits = [
-            _fp16_bits(1.5625),
-            _fp16_bits(100.0),
-            _fp16_bits(6400.0),
-        ]
-        case_scales = [64.0, 1.0, 1.0 / 64.0, 1.0 / 4096.0]
-        cmp_block_len = 3    # LOAD_IMM16 + CMP_R + BRANCH_IF
-        case_block_len = 7   # 3×(LOAD_IMM16 + STORE_L1) + BRANCH
-        total_case_instr = len(case_scales) * case_block_len
-        raw_sum_word = _store_word_imm(scratch_vec, 0)
-        lo.LoadL1Op.build(12, 0, raw_sum_word)  # R12 = global sum(x^2) 的 fp16 位模式
-        for idx, threshold in enumerate(threshold_bits):
-            _emit_load_u16_fixed(7, threshold, temp_reg=15)
-            lo.CmpROp.build(11, 12, 7, 0)  # R11 = (sum_bits < threshold_bits)
-            remaining_cmp = (len(threshold_bits) - idx - 1) * cmp_block_len
-            default_case_instr = case_block_len
-            preceding_cases = idx * case_block_len
-            branch_to_case = remaining_cmp + default_case_instr + preceding_cases + 1
-            lo.BranchIfOp.build(11, branch_to_case)
-
-        case_tail_jumps = [
-            total_case_instr - case_block_len + 1,
-            total_case_instr - case_block_len * 2 + 1,
-            total_case_instr - case_block_len * 3 + 1,
-            1,
-        ]
-        for scale, branch_to_tail in zip(
-            [case_scales[-1], case_scales[0], case_scales[1], case_scales[2]],
-            case_tail_jumps,
-        ):
-            _emit_rms_scale_case(
-                scale=scale,
-                hidden_dim=hidden_dim,
-                eps=eps,
-                const_recip_slot=const_recip_slot,
-                const_eps_slot=const_eps_slot,
-                const_post_lut_slot=const_post_lut_slot,
-                branch_to_tail=branch_to_tail,
-            )
-
-        lo.LoadImmOp.build(12, const_recip_slot)
-        lo.VecOpOp.build(4, 4, 12, _encode_vec_imm("mul", 1))
         lo.LoadImmOp.build(12, const_eps_slot)
         lo.LoadImmOp.build(7, const_eps_adjust_slot)
         lo.VecOpOp.build(12, 12, 7, _encode_vec_imm("mul", 1))
         lo.VecOpOp.build(4, 4, 12, _encode_vec_imm("add", 1))
         lo.LoadImmOp.build(12, lut_slot)
-        lo.SetLutOp.build(12, 256)             # 加载 rsqrt LUT
-        lo.LutExecOp.build(4, 4, 1)            # R4 area[0] = rsqrt(mean(x²)+eps)
+        lo.SetLutOp.build(12, 256)             # 加载 normalized rsqrt LUT ([1, 4))
+        _emit_normalized_rsqrt_scalar(scratch_vec, rsqrt_temp_slot)
         lo.LoadImmOp.build(12, const_post_lut_slot)
         lo.VecOpOp.build(4, 4, 12, _encode_vec_imm("mul", 1))
         lo.LoadImmOp.build(12, const_pre_square_slot)
@@ -1555,6 +1562,7 @@ def _lower_layer_norm(op, ip):
             load_slot_base=global_load_slot_base,
             packed_slot_base=global_packed_slot_base,
             temp_slot_base=global_temp_slot_base, reduce_op_name="sum",
+            sub_id="l2_reduce_sum_mean",
         )
         # mean = global_sum * (1/hidden_dim)
         lo.StoreL1Op.build(11, 0, _store_word_imm(global_scalar_slot, 0))
@@ -1586,6 +1594,24 @@ def _lower_layer_norm(op, ip):
     # centered x 现在在 output 区，委托 RmsNorm 处理后续
     # RmsNorm 会做: 保存residual → x² → sum → rsqrt → scale → gamma
     _lower_rms_norm(op, ip)
+
+    # LayerNorm beta (可选): gamma 之后加 bias
+    if hi.LayerNormOp.has_bias(op):
+        beta_idx = _ctx.bias_idx_map.get(id(op), 0)
+        beta_slot = ParamTableLayout.slot_index(
+            ParamTableLayout.BIAS_OFFSET_BASE, beta_idx)
+        scratch_slot = _SCRATCH_VEC_BASE
+        beta_compute_slot = _dma_visible_slot(scratch_slot)
+        with ip:
+            lo.LoadL1Op.build(7, 3, beta_slot)
+            lo.LoadImmOp.build(4, scratch_slot)
+            lo.DmaReqOp.build(7, 4, _dma_imm_param(local_dim * 2))
+            lo.DmaWaitOp.build()
+            lo.LoadImmOp.build(12, beta_compute_slot)
+            _emit_chunked_inplace_vec(
+                "add", total_elems=local_dim,
+                first_src2_reg=12, src2_slot_base=beta_compute_slot,
+            )
 
 
 def _lower_rope(op, ip):
@@ -1748,10 +1774,8 @@ def _lower_fused_attention(qk_op, softmax_op, value_op, ip):
     add_1lane = _encode_vec_imm("add", active_lanes=1)
     sub_imm = _encode_vec_imm("sub")
 
-    # score /= sqrt(head_dim)
     sqrt_hd = int(math.sqrt(k_size))
-    exp_shift = int(math.log2(sqrt_hd))
-    scale_sub = exp_shift << 10
+    q_scale_bits = _fp16_bits(1.0 / float(sqrt_hd))
 
     # REDUCE imm
     reduce_sum_fp32 = (8 << 3) | 0 | (1 << 7)  # SUM, length=8, fp32
@@ -1772,6 +1796,15 @@ def _lower_fused_attention(qk_op, softmax_op, value_op, ip):
 
         # R15 = 0
         lo.LoadImmOp.build(15, 0)
+
+        # 先把 Q 预缩放到 Q/sqrt(head_dim)，避免 score reduce 在缩放前先溢出。
+        _emit_load_u16_fixed(12, q_scale_bits)
+        lo.StoreL1Op.build(12, 0, _store_word_imm(exp_scalar_slot, 0))
+        lo.LoadImmOp.build(14, exp_scalar_slot)
+        for c in range(head_chunks):
+            qs = q_compute_base + c
+            lo.LoadImmOp.build(4, qs)
+            lo.VecOpOp.build(4, 4, 14, _encode_vec_imm("scale"))
 
         # R6 = -65504 (FP16 最小值, 初始 max)
         lo.LoadImm16Op.build(6, _fp16_bits(-65504.0))
@@ -1833,11 +1866,6 @@ def _lower_fused_attention(qk_op, softmax_op, value_op, ip):
             lo.LoadImmOp.build(12, qk_acc_slot);   loop_instr_count += 1
             lo.NopOp.build();                      loop_instr_count += 1
         lo.ReduceOpOp.build(4, 12, reduce_sum_fp32); loop_instr_count += 1
-
-        # scale: R4 /= sqrt(head_dim)
-        lo.LoadImmOp.build(12, scale_sub);         loop_instr_count += 1
-        lo.SubROp.build(4, 4, 12);                 loop_instr_count += 1
-        # R4 = score
 
         # --- 3. Online softmax: max, correction, weight ---
         # 注意: 寄存器 ALU 是整数运算，FP16 减法必须用 VEC SUB
@@ -2280,6 +2308,10 @@ def op_lowering_pass(module: Module) -> Module:
                           hi.LayerNormOp.OPERATION_NAME):
                 _ctx.norm_idx_map[id(op)] = norm_counter % 2
                 norm_counter += 1
+                if (op_name == hi.LayerNormOp.OPERATION_NAME
+                        and hi.LayerNormOp.has_bias(op)):
+                    _ctx.bias_idx_map[id(op)] = bias_counter
+                    bias_counter += 1
             if op_name == hi.BiasAddOp.OPERATION_NAME:
                 _ctx.bias_idx_map[id(op)] = bias_counter
                 bias_counter += 1

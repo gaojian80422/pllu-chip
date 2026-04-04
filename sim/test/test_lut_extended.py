@@ -9,6 +9,7 @@
 """
 import numpy as np
 import pytest
+from scripts.run_inference import make_rsqrt_lut_tuple
 from sim.lut import (LutUnit, make_gelu_table, make_sigmoid_table,
                      make_tanh_table, make_exp_table, make_silu_table,
                      make_reciprocal_table)
@@ -19,6 +20,21 @@ pytestmark = pytest.mark.smoke
 @pytest.fixture
 def lut():
     return LutUnit()
+
+
+class TestNormalizedRsqrtLut:
+    """RMSNorm 的 normalized-rsqrt LUT 精度回归。"""
+
+    def test_rsqrt_lut_matches_normalized_domain(self, lut):
+        """[1, 4) 域上的 rsqrt 线性插值应贴近 FP32 参考。"""
+        table, x_min, x_max = make_rsqrt_lut_tuple()
+        lut.load_table(table, x_min, x_max)
+
+        xs = np.array([1.0, 1.25, 1.5, 2.0, 2.75, 3.5, 3.9], dtype=np.float16)
+        ref = (1.0 / np.sqrt(xs.astype(np.float32))).astype(np.float32)
+        out = lut.lookup(xs).astype(np.float32)
+
+        np.testing.assert_allclose(out, ref, rtol=2e-3, atol=2e-3)
 
 
 # ============================================================

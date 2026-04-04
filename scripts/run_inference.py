@@ -231,22 +231,22 @@ def make_lut_l1_data(table: np.ndarray, range_min: float,
 
 
 def make_rsqrt_lut_data(n_entries: int = 256,
-                        range_min: float = 1e-5,
-                        range_max: float = 100.0) -> bytes:
+                        range_min: float = 1.0,
+                        range_max: float = 4.0) -> bytes:
     """生成 reciprocal sqrt LUT 的 L1 数据 (用于 RMSNorm)。
 
-    前提: RMSNorm 的 mean(x²) 经动态预缩放后落入 [range_min, range_max]。
-    range_min=1e-5 而非 0 是因为 1/sqrt(0) 为 inf，但 RMSNorm 中 eps=1e-6
-    保证 variance+eps > 0，加上预缩放后实际输入不会低于此下界。
+    RMSNorm lowering 会先把正 FP16 标量规范化到 [1, 4) mantissa 域，
+    再用 LUT 近似 rsqrt，最后把原指数的一半补回。
+    这样可以避免直接在 [1e-5, 100] 线性采样时，小值段分辨率过差。
     """
     x = np.linspace(range_min, range_max, n_entries, dtype=np.float32)
     y = (1.0 / np.sqrt(x)).astype(np.float16)
     return make_lut_l1_data(y, range_min, range_max)
 
 
-def make_rsqrt_lut_tuple(n: int = 256, x_min: float = 1e-5,
-                          x_max: float = 100.0) -> tuple:
-    """生成 rsqrt LUT 表元组 (用于预加载)。"""
+def make_rsqrt_lut_tuple(n: int = 256, x_min: float = 1.0,
+                          x_max: float = 4.0) -> tuple:
+    """生成 normalized-rsqrt LUT 表元组 (用于预加载)。"""
     x = np.linspace(x_min, x_max, n, dtype=np.float32)
     y = (1.0 / np.sqrt(x)).astype(np.float16)
     return y, x_min, x_max
@@ -1280,14 +1280,15 @@ def generate(model_dir: str, prompt: str, max_tokens: int,
         h = hidden.astype(np.float32)
         if model.get("final_norm") is not None:
             gamma = model["final_norm"].astype(np.float32)
+            norm_eps = model["meta"].get("norm_eps", 1e-6)
             if model.get("final_norm_bias") is not None:
                 # LayerNorm: (x - mean) / sqrt(var + eps) * gamma + beta
                 mean = np.mean(h)
                 var = np.mean((h - mean) ** 2)
-                h = (h - mean) / np.sqrt(var + 1e-5) * gamma + model["final_norm_bias"].astype(np.float32)
+                h = (h - mean) / np.sqrt(var + norm_eps) * gamma + model["final_norm_bias"].astype(np.float32)
             else:
                 # RMSNorm: x / sqrt(mean(x^2) + eps) * gamma
-                rms = np.sqrt(np.mean(h ** 2) + 1e-6)
+                rms = np.sqrt(np.mean(h ** 2) + norm_eps)
                 h = (h / rms) * gamma
         logits = h @ model["lm_head"].astype(np.float32).T
         next_token = int(np.argmax(logits))

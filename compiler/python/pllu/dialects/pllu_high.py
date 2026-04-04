@@ -263,12 +263,12 @@ class MoeFfnOp:
 # ============================================================
 
 class LayerNormOp:
-    """Layer Normalization（含 eps 浮点精度参数）"""
+    """Layer Normalization（含 eps 浮点精度参数，可选 bias/beta）"""
     OPERATION_NAME = "pllu_high.layer_norm"
 
     @staticmethod
-    def build(hidden_dim, eps, num_pllus, l2_temp_base):
-        """构造 layer_norm op，eps 为浮点数"""
+    def build(hidden_dim, eps, num_pllus, l2_temp_base, has_bias=0):
+        """构造 layer_norm op，eps 为浮点数，has_bias=1 表示带 beta 偏置"""
         return Operation.create(
             LayerNormOp.OPERATION_NAME,
             attributes={
@@ -276,6 +276,7 @@ class LayerNormOp:
                 "eps": _f32_attr(eps),
                 "num_pllus": _i32_attr(num_pllus),
                 "l2_temp_base": _i32_attr(l2_temp_base),
+                "has_bias": _i32_attr(has_bias),
             },
         )
 
@@ -298,6 +299,10 @@ class LayerNormOp:
     @staticmethod
     def l2_temp_base(op) -> int:
         return _get_i32(op, "l2_temp_base")
+
+    @staticmethod
+    def has_bias(op) -> int:
+        return _get_i32(op, "has_bias")
 
 
 class RmsNormOp:

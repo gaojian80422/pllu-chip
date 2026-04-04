@@ -632,8 +632,14 @@ def _try_match_layer_norm(features: list[dict], start: int) -> int | None:
     # tail 消费: rsqrt 之后的 broadcast/mulf(gamma)/addf(beta), 允许超出 window
     tail_limit = min(rsqrt_idx + 6, len(features))  # tail 最多 5 个 op
     end = _consume_rms_norm_tail(features, rsqrt_idx + 1, tail_limit)
-    # 返回 (匹配长度, 从 subf 推断的 hidden_dim)
-    return end - start, subf_dim
+    # 检测 tail 中是否包含 beta (addf without reduction)
+    has_beta = any(
+        features[i]["name"] == "linalg.generic"
+        and features[i]["body_ops"] == {"arith.addf"}
+        and not features[i]["has_reduction"]
+        for i in range(rsqrt_idx + 1, end)
+    )
+    return end - start, subf_dim, has_beta
 
 
 def _try_match_rms_norm(features: list[dict], start: int) -> int | None:
@@ -1207,8 +1213,11 @@ def linalg_to_pllu_high(linalg_module: ir.Module,
         # 分解为 mean_sub + rms_norm，复用已验证的 RmsNorm lowering
         ln_result = _try_match_layer_norm(features, i)
         if ln_result is not None:
-            ln_len, hidden_dim = ln_result
-            matched_ops.append(("layer_norm", {"hidden_dim": hidden_dim}))
+            ln_len, hidden_dim, has_beta = ln_result
+            matched_ops.append(("layer_norm", {
+                "hidden_dim": hidden_dim,
+                "has_bias": 1 if has_beta else 0,
+            }))
             i += ln_len
             continue
 
@@ -1401,8 +1410,6 @@ def linalg_to_pllu_high(linalg_module: ir.Module,
                                 op.attributes["vector_dim"] = _i32_attr(params["vector_dim"])
                                 op.attributes["num_pllus"] = _i32_attr(params["num_pllus"])
                         elif op_type == "layer_norm":
-                            # 分解: LayerNorm(x) = RmsNorm(x - mean(x)) * gamma
-                            # 先减均值，再做 RmsNorm
                             _num_pllus = (
                                 model_config.get("num_pllus", 64)
                                 if model_config else 64
@@ -1412,6 +1419,7 @@ def linalg_to_pllu_high(linalg_module: ir.Module,
                                 eps=1e-5,
                                 num_pllus=_num_pllus,
                                 l2_temp_base=0x78000,
+                                has_bias=params.get("has_bias", 0),
                             )
                         elif op_type == "rms_norm":
                             RmsNormOp.build(
