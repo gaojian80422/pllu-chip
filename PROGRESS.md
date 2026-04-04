@@ -51,16 +51,16 @@
 - ~~**LayerNorm bias**~~: `LayerNormOp` 新增 `has_bias` 属性，lowering 末尾条件执行 beta DMA + VEC ADD。前端 `_try_match_layer_norm` 检测 tail 中的 `addf` 并传递 `has_bias`。`_bias_names_for_model` gpt_neox 追加 LN bias ✅
 - ~~**final_norm eps 硬编码**~~: `compile_model.py` 从 HF config 提取 `norm_eps` 到 metadata.json，`run_inference.py` 读取 `meta["norm_eps"]` 替代硬编码 `1e-6` ✅
 
-### P2 — 遗留
+### P2 — 遗留 (深层诊断完成，待修复)
 
 - OI-RTL-1: DDR PHY CDC 集成（需 DDR IP 选型后处理）
-- SmolLM2-360M: layer0 cos=0.99 但 layer1+ 恶化到 0.74→0.21; heads=15 非标配置
-- Pythia-70m: 编译 8-bias slot 正确, 但推理仍输出垃圾; 需逐层调试
-- TinyLlama-1.1B: 模型加载极慢 (from_pretrained 25min+), 非编译器问题
+- **SmolLM2-360M attention 失效**: layer0 cos=0.99 正确, 但 layer1 attn_concat cos=-0.07。per-head attention 输出 norm 只有 CPU 的 26%。疑似 num_heads=15 < num_pllus=64 时非活跃 PLLU 的 fused attention 循环污染 KV cache
+- **Pythia-70m IR 结构错误**: attention 未被前端识别(0 remap barrier), 单层产出 18 个 SET_LUT(正常应 5 个)。LayerNorm1 输出 cos=0.05。根因是 GPT-NeoX fused QKV 结构不匹配 attention pattern matcher
+- **TinyLlama-1.1B**: 模型权重未下载完成(缓存仅 config/tokenizer)，纯网络限速问题
 
 ## 下一步
 
-1. **SmolLM2-360M**: layer1 首个偏差层定位 (attention 还是 FFN?)
-2. **Pythia-70m**: 逐层对比定位首个偏差 (可能是 LN bias DMA 路径或 fused QKV 映射)
-3. **TinyLlama-1.1B**: 尝试 FP16 加载或预缓存模型
+1. **SmolLM2-360M**: fused attention 对 num_heads < num_pllus 的非活跃 PLLU 处理——添加 CondBranch 跳过或修正 KV cache 写入
+2. **Pythia-70m**: 修复 GPT-NeoX attention pattern 匹配 (fused QKV → 独立 Q/K/V 的 IR 转换)
+3. **TinyLlama-1.1B**: 手动下载权重或换更快的网络环境
 4. FPGA 方向推进
