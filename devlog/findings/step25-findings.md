@@ -46,3 +46,32 @@ GPT-NeoX 的 `rotary_pct=0.25`（Pythia-70m: rotary_dim=16, head_dim=64），
 - `model_config` 透传 `rope_dim` 到 pattern matcher 和 `attention_full` 参数
 - `_lower_rope`: 用 `rope_dim`（而非 `head_dim`）控制旋转范围
 - RoPE 预计算表使用正确的 `rope_dim`
+
+## F4: Pythia-70m E2E 验证结果
+
+### 编译进展 (显著改善)
+- 指令数: **1564 → 1107** (减少 457 条)
+- Attention remap barriers 出现: Q(0x1E01) + K(0x1E02) + V(0x1E03) + concat(0x1E04)
+- 确认 fused QKV pattern matcher + attention_full 路径生效
+
+### 推理问题 (P1)
+- 所有 position 输出 token=32 ('?')
+- CPU 参考: "the capital of" (ids=253,5347,273)
+
+### 根因: SET_LUT 预加载序列不对齐
+- 程序中只有 **4 个 SET_LUT**，预加载序列有 **5 个 LUT** (rsqrt, exp, recip, rsqrt, gelu_gate)
+- **LayerNorm1 的 rsqrt SET_LUT 缺失** — 0~36 指令只有 init + Q projection，无 norm
+- 导致 fused attention 的 SET_LUT 消费了错误的预加载 LUT:
+  - SET_LUT[353] 得到 rsqrt (应该是 exp) → softmax 用 rsqrt 做指数 → 垃圾
+  - 后续所有 LUT 全部错位
+
+### 推测根因
+LayerNorm1 可能未被 pattern matcher 识别为 LayerNorm。
+GPT-NeoX 的 LayerNorm 在 torch-mlir trace 中的 IR 结构可能与 Llama 的 RMSNorm 不同，
+导致 `_try_match_layer_norm` 失败。LayerNorm 相关 ops 被当作独立 elementwise 编译，
+丢失了 SET_LUT (rsqrt) 发出。
+
+### 修复方向
+1. 确认 LayerNorm1 pattern matching 是否工作 (加 debug prints)
+2. 如果 LayerNorm1 未识别，修复 pattern matcher
+3. 或者修改 LUT 预加载机制使其与实际 SET_LUT 数量对齐
