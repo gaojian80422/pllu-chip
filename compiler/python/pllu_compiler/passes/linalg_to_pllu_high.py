@@ -46,10 +46,100 @@ from pllu_compiler.core.attention_layout import (
     q_head_buf_offset,
     v_head_buf_offset,
 )
+from pllu_compiler.core.l1_layout import L1Layout
+from pllu_compiler.core.parallel_residual_layout import (
+    PARALLEL_REFRESH_SLOT1_MARKER,
+    PARALLEL_REFRESH_SLOT2_MARKER,
+    parallel_refresh_slot_offset,
+)
+
+_HIGH_LAYOUT = L1Layout()
 
 
 def _i32_attr(value: int):
     return ir.IntegerAttr.get(ir.IntegerType.get_signless(32), int(value))
+
+
+def _emit_elementwise_add(vector_dim: int, num_pllus: int,
+                          src2_future_half: bool = False):
+    op = ElementwiseOp.build("add")
+    op.attributes["vector_dim"] = _i32_attr(vector_dim)
+    op.attributes["num_pllus"] = _i32_attr(num_pllus)
+    if src2_future_half:
+        op.attributes["src2_future_half"] = _i32_attr(1)
+    return op
+
+
+def _emit_attention_full_ops(params: dict):
+    """发出 attention_full 对应的 PlluHigh ops。"""
+    hidden_dim = params["hidden_dim"]
+    hd = params["head_dim"]
+    ms = params["max_seq_len"]
+    nkv = params["num_kv_heads"]
+    num_pllus = params["num_pllus"]
+    q_dim = params["q_dim"]
+    kv_dim = params["kv_dim"]
+    head_size = head_bytes(hd)
+    has_qkv_bias = params.get("has_qkv_bias", True)
+    rd = params.get("rope_dim", hd)
+
+    GemmOp.build(m=1, k=hidden_dim, n=q_dim, precision=2)
+    if has_qkv_bias:
+        BiasAddOp.build(bias_dim=q_dim, num_pllus=num_pllus)
+    BarrierHighOp.build(mask=ATTN_Q_HEAD_REMAP_MARKER)
+
+    GemmOp.build(m=1, k=hidden_dim, n=kv_dim, precision=2)
+    if has_qkv_bias:
+        BiasAddOp.build(bias_dim=kv_dim, num_pllus=num_pllus)
+    BarrierHighOp.build(mask=ATTN_K_HEAD_REMAP_MARKER)
+    InputLoadOp.build(
+        l2_offset=k_head_buf_offset(hd) // 16,
+        size=head_size,
+        base_sel=2,
+    )
+    SwapBufferHighOp.build()
+    RopeOp.build(head_dim=hd, rope_dim=rd)
+    SwapBufferHighOp.build()
+    num_q_heads = params["num_heads"]
+    DmaStoreResultOp.build(
+        src_addr=0, dst_offset=0,
+        size=head_size, base_sel=1, kv_store=1,
+        num_active_pllus=num_q_heads)
+
+    GemmOp.build(m=1, k=hidden_dim, n=kv_dim, precision=2)
+    if has_qkv_bias:
+        BiasAddOp.build(bias_dim=kv_dim, num_pllus=num_pllus)
+    BarrierHighOp.build(mask=ATTN_V_HEAD_REMAP_MARKER)
+    InputLoadOp.build(
+        l2_offset=v_head_buf_offset(hd) // 16,
+        size=head_size,
+        base_sel=2,
+    )
+    DmaStoreResultOp.build(
+        src_addr=0, dst_offset=0,
+        size=head_size, base_sel=1, kv_store=2,
+        num_active_pllus=num_q_heads)
+
+    InputLoadOp.build(
+        l2_offset=q_head_buf_offset(hd),
+        size=head_size,
+        base_sel=2,
+    )
+    SwapBufferHighOp.build()
+    RopeOp.build(head_dim=hd, rope_dim=rd)
+    SwapBufferHighOp.build()
+    GemmOp.build(
+        m=ms, k=hd, n=1, precision=2,
+        m_symbolic=2, dma_direction=2, dma_base_sel=1,
+        activation_source=0,
+    )
+    SoftmaxOp.build(length_symbolic=2)
+    GemmOp.build(
+        m=1, k=ms, n=hd, precision=2,
+        k_symbolic=2, dma_direction=2, dma_base_sel=1,
+        activation_source=1,
+    )
+    BarrierHighOp.build(mask=ATTN_OUTPUT_CONCAT_MARKER)
 
 
 class UnmatchedLinalgOpsError(Exception):
@@ -612,10 +702,11 @@ def _try_match_layer_norm(features: list[dict], start: int) -> int | None:
         # 跳过含三角函数的 op（RoPE 残留）
         if f["body_ops"] & _INVALID_START:
             continue
-        if f["body_ops"] == {"arith.subf"} and not f["has_reduction"]:
+        if (f["body_ops"] == {"arith.subf"} and not f["has_reduction"]
+                and subf_idx < 0):
             has_subf = True
             subf_idx = i
-        if "math.rsqrt" in f["body_ops"]:
+        if "math.rsqrt" in f["body_ops"] and rsqrt_idx < 0:
             has_rsqrt = True
             rsqrt_idx = i
         if f["has_reduction"] and "arith.addf" in f["body_ops"]:
@@ -1394,6 +1485,125 @@ def linalg_to_pllu_high(linalg_module: ir.Module,
                 )
                 block = func.regions[0].blocks.append()
                 with ir.InsertionPoint(block):
+                    parallel_gpt_neox = (
+                        model_config is not None
+                        and model_config.get("model_name") == "gpt_neox"
+                        and model_config.get("parallel_residual", False)
+                    )
+                    if parallel_gpt_neox:
+                        op_types = [op_type for op_type, _ in matched_ops]
+                        expected = [
+                            "layer_norm", "layer_norm",
+                            "attention_full",
+                            "gemm", "bias_add",
+                            "gemm", "bias_add", "activation_gelu",
+                            "gemm", "bias_add",
+                            "elementwise", "elementwise",
+                        ]
+                        if op_types[:len(expected)] != expected:
+                            raise ValueError(
+                                "GPT-NeoX parallel residual 匹配序列不符合预期: "
+                                f"{op_types}"
+                            )
+
+                        ln1_params = matched_ops[0][1]
+                        ln2_params = matched_ops[1][1]
+                        attn_params = matched_ops[2][1]
+                        o_gemm = matched_ops[3][1]
+                        o_bias = matched_ops[4][1]
+                        up_gemm = matched_ops[5][1]
+                        up_bias = matched_ops[6][1]
+                        act_params = matched_ops[7][1]
+                        down_gemm = matched_ops[8][1]
+                        down_bias = matched_ops[9][1]
+
+                        hidden_dim = model_config.get("hidden_dim", attn_params["hidden_dim"])
+                        num_pllus = model_config.get("num_pllus", 64)
+                        ffn_dim = model_config.get("ffn_dim", up_gemm["n"])
+                        local_hidden_bytes = (hidden_dim // num_pllus) * 2
+                        slot1_offset = parallel_refresh_slot_offset(hidden_dim, ffn_dim, 1)
+                        slot2_offset = parallel_refresh_slot_offset(hidden_dim, ffn_dim, 2)
+                        slot1_units = slot1_offset // 16
+                        slot2_units = slot2_offset // 16
+
+                        # 保存原始 x 的 full vector，供后续按 PLLU 本地 shard 恢复
+                        BarrierHighOp.build(mask=PARALLEL_REFRESH_SLOT1_MARKER)
+
+                        # 分支 A: ln1(x) -> attention -> o_proj
+                        LayerNormOp.build(
+                            hidden_dim=ln1_params["hidden_dim"],
+                            eps=1e-5,
+                            num_pllus=num_pllus,
+                            l2_temp_base=0x78000,
+                            has_bias=ln1_params.get("has_bias", 0),
+                        )
+                        _emit_attention_full_ops(attn_params)
+                        GemmOp.build(m=o_gemm["m"], k=o_gemm["k"], n=o_gemm["n"], precision=2)
+                        BiasAddOp.build(
+                            bias_dim=o_bias["bias_dim"],
+                            num_pllus=o_bias["num_pllus"],
+                        )
+
+                        # 保存 attn_out 的 full vector，供最终 merge 时按本地 shard 恢复
+                        BarrierHighOp.build(mask=PARALLEL_REFRESH_SLOT2_MARKER)
+
+                        # 恢复原始 x 的本地 shard，供分支 B: ln2(x) -> mlp
+                        load = InputLoadOp.build(
+                            l2_offset=slot1_units,
+                            size=local_hidden_bytes,
+                            base_sel=3,
+                            dst_addr=_HIGH_LAYOUT.output_start,
+                        )
+                        load.attributes["use_pllu_shard_offset"] = _i32_attr(1)
+                        load.attributes["shard_units"] = _i32_attr(local_hidden_bytes // 16)
+                        ln2 = LayerNormOp.build(
+                            hidden_dim=ln2_params["hidden_dim"],
+                            eps=1e-5,
+                            num_pllus=num_pllus,
+                            l2_temp_base=0x78000,
+                            has_bias=ln2_params.get("has_bias", 0),
+                        )
+                        ln2.attributes["input_future_half"] = _i32_attr(1)
+                        GemmOp.build(m=up_gemm["m"], k=up_gemm["k"], n=up_gemm["n"], precision=2)
+                        BiasAddOp.build(
+                            bias_dim=up_bias["bias_dim"],
+                            num_pllus=up_bias["num_pllus"],
+                        )
+                        act = ActivationOp.build("gelu")
+                        act.attributes["vector_dim"] = _i32_attr(act_params["vector_dim"])
+                        act.attributes["num_pllus"] = _i32_attr(act_params["num_pllus"])
+                        GemmOp.build(m=down_gemm["m"], k=down_gemm["k"], n=down_gemm["n"], precision=2)
+                        BiasAddOp.build(
+                            bias_dim=down_bias["bias_dim"],
+                            num_pllus=down_bias["num_pllus"],
+                        )
+
+                        # merge 1: mlp_out + attn_out
+                        load = InputLoadOp.build(
+                            l2_offset=slot2_units,
+                            size=local_hidden_bytes,
+                            base_sel=3,
+                            dst_addr=_HIGH_LAYOUT.activation_start,
+                        )
+                        load.attributes["use_pllu_shard_offset"] = _i32_attr(1)
+                        load.attributes["shard_units"] = _i32_attr(local_hidden_bytes // 16)
+                        _emit_elementwise_add(hidden_dim, num_pllus, src2_future_half=True)
+
+                        # merge 2: (mlp_out + attn_out) + x
+                        load = InputLoadOp.build(
+                            l2_offset=slot1_units,
+                            size=local_hidden_bytes,
+                            base_sel=3,
+                            dst_addr=_HIGH_LAYOUT.activation_start,
+                        )
+                        load.attributes["use_pllu_shard_offset"] = _i32_attr(1)
+                        load.attributes["shard_units"] = _i32_attr(local_hidden_bytes // 16)
+                        _emit_elementwise_add(hidden_dim, num_pllus, src2_future_half=True)
+
+                        ir.Operation.create("pllu_high.halt")
+                        ir.Operation.create("func.return")
+                        return pllu_module
+
                     for idx, (op_type, params) in enumerate(matched_ops):
                         if op_type == "gemm":
                             GemmOp.build(

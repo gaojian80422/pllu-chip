@@ -41,6 +41,11 @@ if str(_PROJECT_ROOT) not in sys.path:
 
 from pllu_compiler.core.l1_layout import _WEIGHT_BYTES_PER_K, ParamTableLayout, aligned_slice_bytes
 from pllu_compiler.core.attention_layout import kv_head_for_pllu
+from pllu_compiler.core.parallel_residual_layout import (
+    PARALLEL_REFRESH_SLOT1_MARKER,
+    PARALLEL_REFRESH_SLOT2_MARKER,
+    parallel_refresh_slot_offset,
+)
 from sim.tile import Tile
 from sim.isa import decode, Opcode
 from sim.lut import make_sigmoid_table, make_gelu_gate_table
@@ -683,13 +688,35 @@ def setup_tile(model: dict) -> Tile:
     )
 
     tile = Tile(rows, cols, dram_size=dram_size)
+    refresh_dims = {
+        int(meta.get("hidden_dim", 0)),
+        int(meta.get("ffn_dim", 0)),
+    }
+    extra_refresh = None
+    if meta.get("model_name") == "gpt_neox" and meta.get("parallel_residual"):
+        extra_refresh = {
+            PARALLEL_REFRESH_SLOT1_MARKER: (
+                int(meta.get("hidden_dim", 0)),
+                parallel_refresh_slot_offset(
+                    int(meta.get("hidden_dim", 0)),
+                    int(meta.get("ffn_dim", 0)),
+                    1,
+                ),
+            ),
+            PARALLEL_REFRESH_SLOT2_MARKER: (
+                int(meta.get("hidden_dim", 0)),
+                parallel_refresh_slot_offset(
+                    int(meta.get("hidden_dim", 0)),
+                    int(meta.get("ffn_dim", 0)),
+                    2,
+                ),
+            ),
+        }
     tile.configure_input_refresh(
-        vector_dims={
-            int(meta.get("hidden_dim", 0)),
-            int(meta.get("ffn_dim", 0)),
-        },
+        vector_dims=refresh_dims,
         src_addr=0x0000,
         l2_base=0x000000,
+        extra_markers=extra_refresh,
     )
     if meta.get("num_kv_heads", 0) > 0 and meta.get("head_dim", 0) > 0:
         tile.configure_attention_phase(

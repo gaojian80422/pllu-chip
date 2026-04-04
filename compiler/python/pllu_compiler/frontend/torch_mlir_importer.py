@@ -167,11 +167,14 @@ class TorchMlirImporter:
         hidden_size = getattr(config, "hidden_size", 0)
         num_pllus = 8 if hidden_size <= 128 else 64
         return {
+            "model_name": getattr(config, "model_type", ""),
+            "parallel_residual": bool(getattr(config, "use_parallel_residual", False)),
             "num_heads": num_heads,
             "num_kv_heads": getattr(config, "num_key_value_heads", num_heads),
             "head_dim": hidden_size // max(num_heads, 1),
             "max_seq_len": getattr(config, "max_position_embeddings", 2048),
             "hidden_dim": hidden_size,
+            "ffn_dim": getattr(config, "intermediate_size", 0),
             "num_pllus": num_pllus,
         }
 

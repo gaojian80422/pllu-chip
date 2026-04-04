@@ -1023,20 +1023,21 @@ class InputLoadOp:
     OPERATION_NAME = "pllu_high.input_load"
 
     @staticmethod
-    def build(l2_offset, size, kv_read=0, base_sel=3):
+    def build(l2_offset, size, kv_read=0, base_sel=3, dst_addr=None):
         """构造 input_load op
         kv_read: 0=普通输入加载, 1=K-cache read, 2=V-cache read
         base_sel: kv_read=0 时使用的 DMA 基址；默认 3=L2_DIRECT
+        dst_addr: L1 目标字节地址；0 表示使用默认 output_start
         """
-        return Operation.create(
-            InputLoadOp.OPERATION_NAME,
-            attributes={
-                "l2_offset": _i32_attr(l2_offset),
-                "size": _i32_attr(size),
-                "kv_read": _i32_attr(kv_read),
-                "base_sel": _i32_attr(base_sel),
-            },
-        )
+        attrs = {
+            "l2_offset": _i32_attr(l2_offset),
+            "size": _i32_attr(size),
+            "kv_read": _i32_attr(kv_read),
+            "base_sel": _i32_attr(base_sel),
+        }
+        if dst_addr is not None:
+            attrs["dst_addr"] = _i32_attr(dst_addr)
+        return Operation.create(InputLoadOp.OPERATION_NAME, attributes=attrs)
 
     @staticmethod
     def isa(op):
@@ -1059,6 +1060,11 @@ class InputLoadOp:
     def base_sel(op) -> int:
         """普通输入加载时使用的 DMA 基地址选择。"""
         return _get_i32(op, "base_sel", 3)
+
+    @staticmethod
+    def dst_addr(op) -> int:
+        """L1 目标字节地址；0 表示使用默认 output_start。"""
+        return _get_i32(op, "dst_addr", 0)
 
 
 # ============================================================

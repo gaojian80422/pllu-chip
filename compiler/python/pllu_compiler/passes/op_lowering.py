@@ -271,12 +271,13 @@ def _emit_chunked_inplace_vec(op_name: str, total_elems: int,
 
 def _emit_chunked_map_from_output(op_name: str, total_elems: int,
                                   first_dst_reg: int, dst_slot_base: int,
-                                  src_slot_base: int = 0):
+                                  src_slot_base: int = 0,
+                                  first_src_reg: int = 5):
     """对 `out = f(input_chunk)` 形式的向量操作发出按 8-lane 分块的 VEC_OP。"""
     for chunk, active in _iter_chunks(total_elems):
         imm = _encode_vec_imm(op_name, active)
         if chunk == 0:
-            lo.VecOpOp.build(first_dst_reg, 5, 5, imm)
+            lo.VecOpOp.build(first_dst_reg, first_src_reg, first_src_reg, imm)
         else:
             lo.LoadImmOp.build(12, dst_slot_base + chunk)
             lo.LoadImmOp.build(7, src_slot_base + chunk)
@@ -1003,6 +1004,10 @@ def _lower_input_load(op, ip):
     length_units = max(1, size // 16)
     direction = 2  # L2→L1
     base_sel = hi.InputLoadOp.base_sel(op)
+    has_dst_addr = "dst_addr" in op.attributes
+    dst_addr = hi.InputLoadOp.dst_addr(op)
+    use_pllu_shard_offset = _get_i32(op, "use_pllu_shard_offset", 0)
+    shard_units = _get_i32(op, "shard_units", 0)
     use_k_offset_reg = _get_i32(op, "use_k_offset_reg", 0)
     advance_k_offset = _get_i32(op, "advance_k_offset", 0)
     dma_imm = (
@@ -1011,7 +1016,14 @@ def _lower_input_load(op, ip):
         | ((direction & 0x3) << 12)
     )
     with ip:
-        if use_k_offset_reg > 0:
+        if use_pllu_shard_offset > 0:
+            # src = l2_offset + pllu_id * shard_units
+            lo.LoadImmOp.build(10, l2_offset)
+            lo.LoadImmOp.build(4, shard_units)
+            lo.MulROp.build(12, 1, 4)
+            lo.AddROp.build(10, 10, 12)
+            src_reg = 10
+        elif use_k_offset_reg > 0:
             src_reg = 10
         elif l2_offset != 0:
             # epilogue (K_tiles=2): 使用 R4 而非 R12 存放非零 L2 偏移，
@@ -1024,7 +1036,11 @@ def _lower_input_load(op, ip):
             # prologue 会紧接着从参数表重新加载 R12=step。
             src_reg = 12
             lo.LoadImmOp.build(12, 0)
-        lo.DmaReqOp.build(src_reg, 9, dma_imm)  # src=L2 偏移, dst=R9
+        if has_dst_addr:
+            lo.LoadImmOp.build(14, dst_addr >> 4)
+            lo.DmaReqOp.build(src_reg, 14, dma_imm)  # src=L2 偏移, dst=自定义 L1 addr
+        else:
+            lo.DmaReqOp.build(src_reg, 9, dma_imm)   # src=L2 偏移, dst=R9 (默认 output)
         lo.DmaWaitOp.build()
         if use_k_offset_reg > 0 and advance_k_offset > 0:
             lo.AddROp.build(10, 10, 4)
@@ -1117,6 +1133,7 @@ def _lower_dma_store_result(op, ip):
     size = hi.DmaStoreResultOp.size(op)
     base_sel = hi.DmaStoreResultOp.base_sel(op)
     length_units = max(1, size // 16)
+
     direction = 3 if base_sel in (2, 3) else 1
     dma_imm = (length_units & 0x3FF) | ((base_sel & 0x3) << 10) | ((direction & 0x3) << 12)
     with ip:
@@ -1571,9 +1588,13 @@ def _lower_layer_norm(op, ip):
     hidden_dim = hi.LayerNormOp.hidden_dim(op)
     num_pllus = max(hi.LayerNormOp.num_pllus(op), 1)
     local_dim = max(1, hidden_dim // num_pllus)
+    input_future_half = _get_i32(op, "input_future_half", 0) > 0
     chunk_slots = max(1, (local_dim + 7) // 8)
     residual_vec = _RESIDUAL_VEC_BASE
     scratch_vec = _SCRATCH_VEC_BASE
+    input_slot_base = _LAYOUT.output_start >> 4
+    if input_future_half:
+        input_slot_base = _dma_visible_slot(input_slot_base)
     packed_slot_base = scratch_vec + chunk_slots
     packed_slots = max(1, (chunk_slots + 7) // 8)
     temp_slot_base = packed_slot_base + packed_slots
@@ -1592,9 +1613,13 @@ def _lower_layer_norm(op, ip):
 
         # 1. 保存原始 x 到 residual
         lo.LoadImmOp.build(6, residual_vec)
+        if input_future_half:
+            lo.LoadImmOp.build(15, input_slot_base)
         _emit_chunked_map_from_output(
             "max", total_elems=local_dim,
             first_dst_reg=6, dst_slot_base=residual_vec,
+            src_slot_base=input_slot_base,
+            first_src_reg=15 if input_future_half else 5,
         )
 
         # 2. 局部 sum(x) → 全局 sum → mean

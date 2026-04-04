@@ -783,11 +783,6 @@ def compile_hf(model_id: str, output_dir: Path,
     layer = paths["layers"][0].eval()
     rotary_emb = paths["rotary_emb"]
 
-    # GPT-NeoX: 强制 sequential residual 模式 (避免 parallel attention 导致
-    # torch.export CSE 合并两个 norm 的计算, 使编译器只能检测到 1 个 norm)
-    if hasattr(layer, "use_parallel_residual"):
-        layer.use_parallel_residual = False
-
     class DecoderLayerWrapper(torch.nn.Module):
         """通用包装: 只接受 hidden_states，内部计算 position_embeddings。"""
         def __init__(self, decoder_layer, rotary):
@@ -806,7 +801,60 @@ def compile_hf(model_id: str, output_dir: Path,
                 position_embeddings=cos_sin,
             )
 
-    wrapper = DecoderLayerWrapper(layer, rotary_emb).eval()
+    class GPTNeoXParallelResidualWrapper(torch.nn.Module):
+        """显式展开 GPT-NeoX parallel residual 语义。
+
+        HuggingFace 默认 `use_parallel_residual=True` 时，`torch.export` / torch-mlir
+        容易把两次 LayerNorm 的统计子图做 CSE 合并，导致下游 pattern matcher
+        只能识别到 1 个 LayerNorm。这里在前端显式展开：
+
+          x_out = x + attn(ln1(x)) + mlp(ln2(x))
+
+        并对第二个 LN 输入做一次 `clone()`，作为稳定的导出边界，确保两个
+        LayerNorm 在图中保持独立。
+        """
+        def __init__(self, decoder_layer, rotary):
+            super().__init__()
+            self.input_layernorm = decoder_layer.input_layernorm
+            self.post_attention_layernorm = decoder_layer.post_attention_layernorm
+            self.post_attention_dropout = decoder_layer.post_attention_dropout
+            self.post_mlp_dropout = decoder_layer.post_mlp_dropout
+            self.attention = decoder_layer.attention
+            self.mlp = decoder_layer.mlp
+            self.rotary = rotary
+
+        def forward(self, hidden_states):
+            position_ids = torch.zeros(
+                1, hidden_states.shape[1],
+                dtype=torch.long, device=hidden_states.device,
+            )
+            cos_sin = self.rotary(hidden_states, position_ids)
+
+            residual = hidden_states
+            ln1 = self.input_layernorm(hidden_states)
+            # `x + zeros_like(x)` 作为稳定导出边界，避免两次 LN 的统计子图被 CSE 合并，
+            # 同时保持与 `x` 数学等价。
+            ln2 = self.post_attention_layernorm(hidden_states + torch.zeros_like(hidden_states))
+
+            attn_output = self.attention(
+                ln1,
+                attention_mask=None,
+                position_embeddings=cos_sin,
+            )[0]
+            attn_output = self.post_attention_dropout(attn_output)
+
+            mlp_output = self.mlp(ln2)
+            mlp_output = self.post_mlp_dropout(mlp_output)
+
+            # 顺序写成两次二元 add，避免导出成难处理的 n-ary operator
+            hidden_states = residual + attn_output
+            hidden_states = hidden_states + mlp_output
+            return hidden_states
+
+    if model_type == "gpt_neox":
+        wrapper = GPTNeoXParallelResidualWrapper(layer, rotary_emb).eval()
+    else:
+        wrapper = DecoderLayerWrapper(layer, rotary_emb).eval()
 
     # 1. 编译单层
     print("[compile] 编译单层 (torch-mlir → PlluHigh → PlluLow → ISA)...")
@@ -814,12 +862,15 @@ def compile_hf(model_id: str, output_dir: Path,
 
     num_pllus = 8 if hidden_size <= 128 else 64
     model_config = {
+        "model_name": model_type,
+        "parallel_residual": bool(getattr(layer, "use_parallel_residual", False)),
         "num_heads": num_heads,
         "num_kv_heads": num_kv_heads,
         "head_dim": head_dim,
         "rope_dim": rope_dim,
         "max_seq_len": max_seq_len,
         "hidden_dim": hidden_size,
+        "ffn_dim": ffn_dim,
         "num_pllus": num_pllus,
         "num_layers": num_layers,
     }
@@ -1002,6 +1053,8 @@ def compile_hf(model_id: str, output_dir: Path,
                                dma_projection_order=dma_projection_order,
                                dma_gamma_order=dma_gamma_order,
                                dma_bias_order=dma_bias_order)
+    if model_type == "gpt_neox":
+        metadata["parallel_residual"] = bool(getattr(layer, "use_parallel_residual", False))
     # 记录 KV cache 有效 max_seq_len (可能被 L2 容量截断)
     if kv_max_seq != max_seq_len:
         metadata["kv_max_seq_len"] = kv_max_seq
