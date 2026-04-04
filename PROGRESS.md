@@ -61,7 +61,7 @@
 
 ## 下一步
 
-1. **SmolLM2-360M**: fused attention 对 num_heads < num_pllus 的非活跃 PLLU 处理——添加 CondBranch 跳过或修正 KV cache 写入
-2. **Pythia-70m**: 修复 GPT-NeoX attention pattern 匹配 (fused QKV → 独立 Q/K/V 的 IR 转换)
-3. **TinyLlama-1.1B**: 手动下载权重或换更快的网络环境
+1. **SmolLM2-360M FFN 幅值衰减**: KV store guard 已修(attn cos=0.98), 但 FFN norm 逐层衰减到 0.001
+2. **Pythia-70m attention 降级**: GPT-NeoX fused QKV 不匹配 attention fusion, 18 SET_LUT vs 5 预期
+3. **TinyLlama-1.1B**: 模型 2.2GB 下载限速, 需换网络环境
 4. FPGA 方向推进
