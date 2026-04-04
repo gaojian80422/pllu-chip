@@ -16,7 +16,7 @@
 | Qwen2.5-0.5B | qwen2 | 896 | 14/2 | 1161 | ✅ 100% | 基准模型, 3/3 token |
 | Qwen2.5-0.5B-Instruct | qwen2 | 896 | 14/2 | 1171 | ✅ 100% | chat 模式, 26 tok prefill + 3 decode |
 | SmolLM2-135M-Instruct | llama | 576 | 9/3 | 1080 | ✅ 7/7 tok | normalized rsqrt LUT, 1-6 tok 全匹配 |
-| SmolLM2-360M-Instruct | llama | 960 | 15/5 | 1121 | ⚠️ attn cos=0.98 | KV store guard ✅; FFN residual add 缺失 (pllu_out ≈ down_proj, 无 residual) |
+| SmolLM2-360M-Instruct | llama | 960 | 15/5 | 1121 | ⚠️ attn cos=0.98 | KV store guard ✅; FFN residual 被覆盖(SiLU 等共用 L1 residual 区), 需 L1 布局重构 |
 | Pythia-70m | gpt_neox | 512 | 8/8 | 1564 | ❌ 推理不通 | 编译正常, bias order 已修(8slot), 推理需逐层调试 |
 | TinyLlama-1.1B-Chat | llama | 2048 | 32/4 | — | — | from_pretrained 极慢 (1.1B FP32, 25min+) |
 
@@ -61,7 +61,7 @@
 
 ## 下一步
 
-1. **SmolLM2-360M FFN 幅值衰减**: KV store guard 已修(attn cos=0.98), 但 FFN norm 逐层衰减到 0.001
+1. **SmolLM2-360M FFN residual 覆盖**: SiLU/RMSNorm 共用 `_RESIDUAL_VEC_BASE` 导致 FFN 后 residual add 失效。直接改 SiLU 到 scratch 会破坏 135M，需要系统性 L1 布局重构
 2. **Pythia-70m attention 降级**: GPT-NeoX fused QKV 不匹配 attention fusion, 18 SET_LUT vs 5 预期
-3. **TinyLlama-1.1B**: 模型 2.2GB 下载限速, 需换网络环境
+3. **TinyLlama-1.1B**: 模型 2.2GB 下载限速
 4. FPGA 方向推进
