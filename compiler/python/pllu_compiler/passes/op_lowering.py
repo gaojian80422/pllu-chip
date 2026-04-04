@@ -1197,12 +1197,13 @@ def _lower_activation(op, ip):
     lut_addr = _get_l1(op, "lut_addr", _LAYOUT.lut_start)
     lut_slot = lut_addr >> 4
     local_dim = _local_vector_dim(op, default=8)
-    residual_slot = _RESIDUAL_VEC_BASE
+    # 用 scratch 区保存原始 x，不能用 _RESIDUAL_VEC_BASE（会覆盖 RMSNorm 的 residual）
+    save_slot = _SCRATCH_VEC_BASE
     with ip:
-        lo.LoadImmOp.build(6, residual_slot)
+        lo.LoadImmOp.build(6, save_slot)
         _emit_chunked_map_from_output(
             "max", total_elems=local_dim,
-            first_dst_reg=6, dst_slot_base=residual_slot,
+            first_dst_reg=6, dst_slot_base=save_slot,
         )
         lo.LoadImmOp.build(12, lut_slot)
         lo.SetLutOp.build(12, 256)
@@ -1213,7 +1214,7 @@ def _lower_activation(op, ip):
         chunk = 1
         while remaining > 0:
             active = min(8, remaining)
-            lo.LoadImmOp.build(12, residual_slot + chunk)
+            lo.LoadImmOp.build(12, save_slot + chunk)
             lo.LoadImmOp.build(7, chunk)
             lo.VecOpOp.build(12, 12, 7, _encode_vec_imm("mul", active))
             remaining -= active
