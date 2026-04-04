@@ -1009,43 +1009,43 @@ def _lower_kv_store(op, ip, kv_type):
     """KV cache store: L1[output] → L2[KV_BASE + head_offset + pos_offset]
 
     kv_type: 1=K cache, 2=V cache
-
-    生成指令:
-      LOAD_L1 R12, R3, param_kv_head_offset   # Per-PLLU head 偏移
-      LOAD_L1 R4,  R3, param_kv_write_size    # 单 token 写入跨度
-      MUL_R   R7,  R2, R4                     # position * write_size
-      ADD_R   R12, R12, R7                    # + pos_write_offset
-      DMA_REQ R5, R12, imm(dir=3, base_sel=1) # L1→L2 via KV base
-      DMA_WAIT
+    num_active_pllus > 0 时，仅 R1 < num_active_pllus 的 PLLU 执行写入。
 
     R2 = current_position, R12/R7 = scratch
     """
-    # 选择参数表 slot: K head 或 V head 偏移
     if kv_type == 1:
         head_slot = ParamTableLayout.slot_index(ParamTableLayout.KV_K_HEAD_OFFSET, 0)
     else:
         head_slot = ParamTableLayout.slot_index(ParamTableLayout.KV_V_HEAD_OFFSET, 0)
     write_size_slot = ParamTableLayout.slot_index(ParamTableLayout.KV_WRITE_SIZE, 0)
 
-    # DMA imm: 使用 op 中的 size 计算 length_units
     size = hi.DmaStoreResultOp.size(op)
     src_addr = hi.DmaStoreResultOp.src_addr(op)
+    num_active = _get_i32(op, "num_active_pllus", 0)
     length_units = max(1, size // 16)
-    direction = 3   # L1→L2
-    base_sel = 1    # KV base
+    direction = 3
+    base_sel = 1
     dma_imm = (length_units & 0x3FF) | ((base_sel & 0x3) << 10) | ((direction & 0x3) << 12)
 
+    kv_body_len = 6 + (1 if src_addr != 0 else 0)
+
     with ip:
-        # 读 head 偏移 → R12
-        lo.LoadL1Op.build(12, 3, head_slot)       # R12 = head offset (×16B)
-        lo.LoadL1Op.build(4, 3, write_size_slot)   # R4 = write size (units)
-        lo.MulROp.build(7, 2, 4)                   # R7 = position * write size
-        lo.AddROp.build(12, 12, 7)                 # R12 += pos_write_offset
+        if num_active > 0:
+            # 非活跃 PLLU (R1 >= num_active) 跳过 KV store，
+            # 防止多个 PLLU 写同一 KV cache slot 导致数据覆盖。
+            lo.LoadImmOp.build(14, num_active)
+            lo.CmpROp.build(14, 1, 14, 0)         # R14 = (R1 < num_active)
+            lo.BranchIfOp.build(14, 2)             # 活跃: 跳过下面的 skip branch
+            lo.BranchOp.build(kv_body_len + 1)     # 非活跃: 跳过整个 KV body
+
+        lo.LoadL1Op.build(12, 3, head_slot)
+        lo.LoadL1Op.build(4, 3, write_size_slot)
+        lo.MulROp.build(7, 2, 4)
+        lo.AddROp.build(12, 12, 7)
         src_reg = 5
         if src_addr != 0:
             lo.LoadImmOp.build(4, src_addr >> 4)
             src_reg = 4
-        # DMA: R[src_reg](L1 src) → R12(L2 dst), dir=3(L1→L2), base_sel=1(KV)
         lo.DmaReqOp.build(src_reg, 12, dma_imm)
         lo.DmaWaitOp.build()
 

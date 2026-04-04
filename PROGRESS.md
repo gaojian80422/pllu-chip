@@ -16,7 +16,7 @@
 | Qwen2.5-0.5B | qwen2 | 896 | 14/2 | 1161 | ✅ 100% | 基准模型, 3/3 token |
 | Qwen2.5-0.5B-Instruct | qwen2 | 896 | 14/2 | 1171 | ✅ 100% | chat 模式, 26 tok prefill + 3 decode |
 | SmolLM2-135M-Instruct | llama | 576 | 9/3 | 1080 | ✅ 7/7 tok | normalized rsqrt LUT, 1-6 tok 全匹配 |
-| SmolLM2-360M-Instruct | llama | 960 | 15/5 | 1109 | ❌ L1 cos=0.74 | layer0 正确(cos=0.99), layer1+ 急剧恶化; heads=15 非标配置 |
+| SmolLM2-360M-Instruct | llama | 960 | 15/5 | 1121 | ⚠️ L0 cos=0.997 | 修复: KV store guard; attention cos=0.98; 但 FFN 幅值逐层衰减 |
 | Pythia-70m | gpt_neox | 512 | 8/8 | 1564 | ❌ 推理不通 | 编译正常, bias order 已修(8slot), 推理需逐层调试 |
 | TinyLlama-1.1B-Chat | llama | 2048 | 32/4 | — | — | from_pretrained 极慢 (1.1B FP32, 25min+) |
 
@@ -54,7 +54,8 @@
 ### P2 — 遗留 (深层诊断完成，待修复)
 
 - OI-RTL-1: DDR PHY CDC 集成（需 DDR IP 选型后处理）
-- **SmolLM2-360M attention 失效**: layer0 cos=0.99 正确, 但 layer1 attn_concat cos=-0.07。per-head attention 输出 norm 只有 CPU 的 26%。疑似 num_heads=15 < num_pllus=64 时非活跃 PLLU 的 fused attention 循环污染 KV cache
+- ~~**SmolLM2-360M KV cache 覆盖**~~: 非活跃 PLLU 写同一 KV cache slot 覆盖正确数据。修复: `_lower_kv_store` 加 `num_active_pllus` guard，非活跃 PLLU 跳过 KV store ✅ (attn concat cos: -0.07→0.98)
+- **SmolLM2-360M FFN 幅值衰减**: attention 修复后 layer0 cos=0.997，但 norm_ratio 从 layer1 的 0.49 逐层衰减到 layer4 的 0.001。方向准但幅值丢失
 - **Pythia-70m IR 结构错误**: attention 未被前端识别(0 remap barrier), 单层产出 18 个 SET_LUT(正常应 5 个)。LayerNorm1 输出 cos=0.05。根因是 GPT-NeoX fused QKV 结构不匹配 attention pattern matcher
 - **TinyLlama-1.1B**: 模型权重未下载完成(缓存仅 config/tokenizer)，纯网络限速问题
 

@@ -974,9 +974,11 @@ class DmaStoreResultOp:
     OPERATION_NAME = "pllu_high.dma_store_result"
 
     @staticmethod
-    def build(src_addr, dst_offset, size, base_sel, kv_store=0):
+    def build(src_addr, dst_offset, size, base_sel, kv_store=0,
+              num_active_pllus=0):
         """构造 dma_store_result op
         kv_store: 0=普通写回, 1=K-cache store, 2=V-cache store
+        num_active_pllus: >0 时仅 pllu_id < N 的 PLLU 执行 KV store
         """
         return Operation.create(
             DmaStoreResultOp.OPERATION_NAME,
@@ -986,6 +988,7 @@ class DmaStoreResultOp:
                 "size": _i32_attr(size),
                 "base_sel": _i32_attr(base_sel),
                 "kv_store": _i32_attr(kv_store),
+                "num_active_pllus": _i32_attr(num_active_pllus),
             },
         )
 

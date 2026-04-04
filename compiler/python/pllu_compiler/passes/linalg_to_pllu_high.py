@@ -1026,6 +1026,7 @@ def _try_match_attention(features: list[dict], start: int,
         "hidden_dim": hidden_dim,
         "head_dim": head_dim,
         "max_seq_len": max_seq,
+        "num_heads": num_heads,
         "num_kv_heads": num_kv_heads,
         "num_pllus": num_pllus,
         "q_dim": q_dim,
@@ -1497,9 +1498,11 @@ def linalg_to_pllu_high(linalg_module: ir.Module,
                             # SWAP: 旋转后的 K 在计算半区,
                             # DmaStoreResultOp 需要从 DMA 半区读
                             SwapBufferHighOp.build()
+                            num_q_heads = params["num_heads"]
                             DmaStoreResultOp.build(
                                 src_addr=0, dst_offset=0,
-                                size=head_size, base_sel=1, kv_store=1)
+                                size=head_size, base_sel=1, kv_store=1,
+                                num_active_pllus=num_q_heads)
 
                             GemmOp.build(m=1, k=hidden_dim, n=kv_dim, precision=2)
                             if has_qkv_bias:
@@ -1512,7 +1515,8 @@ def linalg_to_pllu_high(linalg_module: ir.Module,
                             )
                             DmaStoreResultOp.build(
                                 src_addr=0, dst_offset=0,
-                                size=head_size, base_sel=1, kv_store=2)
+                                size=head_size, base_sel=1, kv_store=2,
+                                num_active_pllus=num_q_heads)
 
                             InputLoadOp.build(
                                 l2_offset=q_head_buf_offset(hd),
