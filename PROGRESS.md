@@ -9,16 +9,16 @@
 - **Overlay 验证**: 动态切分执行机制 + 子程序保护
 - **Pattern matcher**: LayerNorm/RmsNorm 正确区分 + RoPE 误匹配排除 + tail 完整消费
 
-### 已验证模型矩阵 (E2E 回归测试 2026-04-03)
+### 已验证模型矩阵 (E2E 回归测试 2026-04-04)
 
 | 模型 | 架构 | hidden | heads/kv | 指令数 | CPU 一致 | 备注 |
 |------|------|--------|----------|--------|---------|------|
 | Qwen2.5-0.5B | qwen2 | 896 | 14/2 | 1161 | ✅ 100% | 基准模型, 3/3 token |
 | Qwen2.5-0.5B-Instruct | qwen2 | 896 | 14/2 | 1171 | ✅ 100% | chat 模式, 26 tok prefill + 3 decode |
-| SmolLM2-135M-Instruct | llama | 576 | 9/3 | 1080 | ✅ 6 tok verified | 修复: normalized rsqrt LUT；`The capital of France is/the/located` 首 token 与 CPU 一致 |
-| SmolLM2-360M-Instruct | llama | 960 | 15/5 | 1105 | ✅ layer cos=0.99 | 修复: FFN buffer parity bug |
-| Pythia-70m | gpt_neox | 512 | 8/8 | — | 待验证 | 修复: 子程序签名拆分 + LN bias + eps 元数据化 |
-| TinyLlama-1.1B-Chat | llama | 2048 | 32/4 | — | — | P2: torch-mlir 编译极慢 |
+| SmolLM2-135M-Instruct | llama | 576 | 9/3 | 1080 | ✅ 7/7 tok | normalized rsqrt LUT, 1-6 tok 全匹配 |
+| SmolLM2-360M-Instruct | llama | 960 | 15/5 | 1109 | ❌ cos=0.009 | heads=15 不能被 64 PLLU 整除, 需 head 映射修复 |
+| Pythia-70m | gpt_neox | 512 | 8/8 | 1564 | ❌ hidden 不相关 | GPT-NeoX 架构需进一步调试 (LN bias 已加但推理流不通) |
+| TinyLlama-1.1B-Chat | llama | 2048 | 32/4 | — | — | HF 模型加载限速 (需设 HF_TOKEN) |
 
 ## 待解决问题
 
@@ -54,9 +54,13 @@
 ### P2 — 遗留
 
 - OI-RTL-1: DDR PHY CDC 集成（需 DDR IP 选型后处理）
+- SmolLM2-360M: heads=15 不能被 64 PLLU 整除，head→PLLU 映射需修复
+- Pythia-70m: GPT-NeoX 推理流不通（编译正常 1564 条，但 hidden 与 CPU 不相关）
+- TinyLlama-1.1B: 需设 HF_TOKEN 或预下载模型才能编译
 
 ## 下一步
 
-1. **Pythia-70m E2E 验证**: 编译 + 推理回归（需要实际跑验证）
-2. **TinyLlama-1.1B**: torch-mlir 编译极慢，需调查
-3. FPGA 方向推进
+1. **SmolLM2-360M head 映射**: heads=15/kv=5 非标配置的 attention head→PLLU 分配修复
+2. **Pythia-70m 推理调试**: 编译已通，推理输出全乱，需逐层对比定位首个偏差
+3. **TinyLlama-1.1B**: 设置 HF_TOKEN 后重试编译
+4. FPGA 方向推进
