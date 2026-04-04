@@ -503,7 +503,12 @@ def _packed_pllu_layer_size(meta: dict, num_pllus: int, precision: int) -> int:
 
 
 def _get_virtual_tensor(name: str, tensors: dict, meta: dict) -> np.ndarray:
-    """获取虚拟权重张量（处理 fused QKV 的 :q/:k/:v 后缀）。"""
+    """获取虚拟权重张量（处理 fused QKV 的 :q/:k/:v 后缀）。
+
+    GPT-NeoX 的 fused QKV 权重按 per-head interleave 排列:
+      [Q_h0|K_h0|V_h0|Q_h1|K_h1|V_h1|...]
+    即 reshape 为 [num_heads, 3*head_dim, ...] 后，Q=[:, :hd], K=[:, hd:2hd], V=[:, 2hd:]。
+    """
     if ":" not in name:
         return tensors[name]
     base_name, suffix = name.rsplit(":", 1)
@@ -513,6 +518,30 @@ def _get_virtual_tensor(name: str, tensors: dict, meta: dict) -> np.ndarray:
     num_kv_heads = meta.get("num_kv_heads", num_heads)
     head_dim = meta.get("head_dim", hidden_dim // max(num_heads, 1))
     kv_dim = num_kv_heads * head_dim
+    model_name = meta.get("model_name", "")
+
+    if model_name == "gpt_neox":
+        if base.ndim == 1:
+            # bias: [3*H] → reshape [num_heads, 3*head_dim]
+            reshaped = base.reshape(num_heads, 3 * head_dim)
+            if suffix == "q":
+                return reshaped[:, :head_dim].reshape(-1)
+            elif suffix == "k":
+                return reshaped[:num_kv_heads, head_dim:2*head_dim].reshape(-1)
+            elif suffix == "v":
+                return reshaped[:num_kv_heads, 2*head_dim:].reshape(-1)
+        else:
+            # weight: [3*H, K] → reshape [num_heads, 3*head_dim, K]
+            reshaped = base.reshape(num_heads, 3 * head_dim, -1)
+            if suffix == "q":
+                return reshaped[:, :head_dim, :].reshape(hidden_dim, -1)
+            elif suffix == "k":
+                return reshaped[:num_kv_heads, head_dim:2*head_dim, :].reshape(kv_dim, -1)
+            elif suffix == "v":
+                return reshaped[:num_kv_heads, 2*head_dim:, :].reshape(kv_dim, -1)
+        return base
+
+    # 默认: 简单 stacked 拆分 [Q_all|K_all|V_all]
     if suffix == "q":
         return base[:hidden_dim] if base.ndim == 1 else base[:hidden_dim, :]
     elif suffix == "k":
