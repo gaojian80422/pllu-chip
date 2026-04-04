@@ -548,13 +548,17 @@ def _bias_names_for_model(meta: dict) -> list[str]:
     if model_name == "tiny":
         return []
     if model_name == "gpt_neox":
-        # GPTNeoX: fused QKV bias + LN beta (input/post_attention)
+        # GPTNeoX: 顺序必须与 op_lowering_pass 的 bias_counter 一致
+        # LN1 beta → QKV bias × 3 → O proj bias → LN2 beta → MLP up → MLP down
         return [
+            "input_layernorm.bias",
             "attention.query_key_value.bias:q",
             "attention.query_key_value.bias:k",
             "attention.query_key_value.bias:v",
-            "input_layernorm.bias",
+            "attention.dense.bias",
             "post_attention_layernorm.bias",
+            "mlp.dense_h_to_4h.bias",
+            "mlp.dense_4h_to_h.bias",
         ]
     # Qwen: 按 q/k/v 投影顺序（由编译器参数表决定）
     return [
@@ -908,10 +912,30 @@ def compile_hf(model_id: str, output_dir: Path,
     # 从 weight_manifest 动态推断 bias_dims（有些模型无 bias，如 llama/SmolLM2）
     manifest = gamma_info.get("weight_manifest", [])
     manifest_map = {e["name"]: e["shape"] for e in manifest}
-    # 按 dma_bias_order（q/k/v 顺序）检查实际是否存在；默认先用硬编码的 q/k/v 名单过滤
+    # 按 dma_bias_order 检查实际是否存在；带 :q/:k/:v 后缀的名字匹配基名
     _candidate_bias_names = _bias_names_for_model({"model_name": model_type})
-    _actual_bias_names = [n for n in _candidate_bias_names if n in manifest_map]
-    bias_dims = [manifest_map[n][0] for n in _actual_bias_names]
+
+    def _bias_exists(name: str) -> bool:
+        if name in manifest_map:
+            return True
+        base = name.split(":")[0]
+        return base in manifest_map
+
+    def _bias_dim(name: str) -> int:
+        if name in manifest_map:
+            return manifest_map[name][0]
+        base = name.split(":")[0]
+        if base in manifest_map:
+            total = manifest_map[base][0]
+            suffix = name.split(":")[-1] if ":" in name else ""
+            if suffix in ("q", "k", "v"):
+                n_heads = {"q": num_heads, "k": num_kv_heads, "v": num_kv_heads}
+                return n_heads[suffix] * head_dim
+            return total
+        return 0
+
+    _actual_bias_names = [n for n in _candidate_bias_names if _bias_exists(n)]
+    bias_dims = [_bias_dim(n) for n in _actual_bias_names]
     num_pllus_for_param = 64  # HF 模型使用 64 PLLU
     # KV cache max_seq_len 受 L2 容量限制 (6MB)
     # total_bytes = num_layers * num_kv_heads * 2 * kv_max_seq * head_dim * 2

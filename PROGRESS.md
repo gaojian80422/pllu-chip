@@ -16,9 +16,9 @@
 | Qwen2.5-0.5B | qwen2 | 896 | 14/2 | 1161 | ✅ 100% | 基准模型, 3/3 token |
 | Qwen2.5-0.5B-Instruct | qwen2 | 896 | 14/2 | 1171 | ✅ 100% | chat 模式, 26 tok prefill + 3 decode |
 | SmolLM2-135M-Instruct | llama | 576 | 9/3 | 1080 | ✅ 7/7 tok | normalized rsqrt LUT, 1-6 tok 全匹配 |
-| SmolLM2-360M-Instruct | llama | 960 | 15/5 | 1109 | ❌ cos=0.009 | heads=15 不能被 64 PLLU 整除, 需 head 映射修复 |
-| Pythia-70m | gpt_neox | 512 | 8/8 | 1564 | ❌ hidden 不相关 | GPT-NeoX 架构需进一步调试 (LN bias 已加但推理流不通) |
-| TinyLlama-1.1B-Chat | llama | 2048 | 32/4 | — | — | HF 模型加载限速 (需设 HF_TOKEN) |
+| SmolLM2-360M-Instruct | llama | 960 | 15/5 | 1109 | ❌ L1 cos=0.74 | layer0 正确(cos=0.99), layer1+ 急剧恶化; heads=15 非标配置 |
+| Pythia-70m | gpt_neox | 512 | 8/8 | 1564 | ❌ 推理不通 | 编译正常, bias order 已修(8slot), 推理需逐层调试 |
+| TinyLlama-1.1B-Chat | llama | 2048 | 32/4 | — | — | from_pretrained 极慢 (1.1B FP32, 25min+) |
 
 ## 待解决问题
 
@@ -54,13 +54,13 @@
 ### P2 — 遗留
 
 - OI-RTL-1: DDR PHY CDC 集成（需 DDR IP 选型后处理）
-- SmolLM2-360M: heads=15 不能被 64 PLLU 整除，head→PLLU 映射需修复
-- Pythia-70m: GPT-NeoX 推理流不通（编译正常 1564 条，但 hidden 与 CPU 不相关）
-- TinyLlama-1.1B: 需设 HF_TOKEN 或预下载模型才能编译
+- SmolLM2-360M: layer0 cos=0.99 但 layer1+ 恶化到 0.74→0.21; heads=15 非标配置
+- Pythia-70m: 编译 8-bias slot 正确, 但推理仍输出垃圾; 需逐层调试
+- TinyLlama-1.1B: 模型加载极慢 (from_pretrained 25min+), 非编译器问题
 
 ## 下一步
 
-1. **SmolLM2-360M head 映射**: heads=15/kv=5 非标配置的 attention head→PLLU 分配修复
-2. **Pythia-70m 推理调试**: 编译已通，推理输出全乱，需逐层对比定位首个偏差
-3. **TinyLlama-1.1B**: 设置 HF_TOKEN 后重试编译
+1. **SmolLM2-360M**: layer1 首个偏差层定位 (attention 还是 FFN?)
+2. **Pythia-70m**: 逐层对比定位首个偏差 (可能是 LN bias DMA 路径或 fused QKV 映射)
+3. **TinyLlama-1.1B**: 尝试 FP16 加载或预缓存模型
 4. FPGA 方向推进
