@@ -1199,14 +1199,17 @@ def _lower_activation(op, ip):
       2. gate LUT: R5 = gate(x)
       3. 就地乘法: scratch = x * gate(x)
 
+    两种输出模式:
+      - result_in_scratch=1: 结果留在 scratch，供后续 elementwise mul 消费
+      - 否则: 结果从 scratch 回写到 output 区，供后续 gemm/refresh 使用
+
     使用 scratch 而非 residual 区，避免覆盖 RMSNorm 保存的残差。
-    后续 SiLU*up elementwise mul 通过 _ctx.activation_result_in_scratch
-    标志从 scratch 区读取。
     """
     lut_addr = _get_l1(op, "lut_addr", _LAYOUT.lut_start)
     lut_slot = lut_addr >> 4
     local_dim = _local_vector_dim(op, default=8)
     temp_slot = _SCRATCH_VEC_BASE
+    result_in_scratch = _get_i32(op, "result_in_scratch", 0) > 0
     with ip:
         lo.LoadImmOp.build(6, temp_slot)
         _emit_chunked_map_from_output(
@@ -1227,7 +1230,20 @@ def _lower_activation(op, ip):
             lo.VecOpOp.build(12, 12, 7, _encode_vec_imm("mul", active))
             remaining -= active
             chunk += 1
-    _ctx.activation_result_in_scratch = True
+        if not result_in_scratch:
+            # standalone GELU 等：把 scratch 结果拷回 output 区
+            copy_imm = _encode_vec_imm("max", first_lanes)
+            lo.VecOpOp.build(5, 6, 6, copy_imm)
+            remaining = local_dim - first_lanes
+            chunk = 1
+            while remaining > 0:
+                active = min(8, remaining)
+                lo.LoadImmOp.build(12, chunk)
+                lo.LoadImmOp.build(7, temp_slot + chunk)
+                lo.VecOpOp.build(12, 7, 7, _encode_vec_imm("max", active))
+                remaining -= active
+                chunk += 1
+    _ctx.activation_result_in_scratch = result_in_scratch
 
 
 def _lower_barrier(op, ip):

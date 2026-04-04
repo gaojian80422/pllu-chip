@@ -12,7 +12,14 @@
 
 from mlir.ir import Module, InsertionPoint, IntegerAttr, Location
 
-from pllu.dialects.pllu_high import RmsNormOp, ElementwiseOp, BarrierHighOp, GemmOp
+from pllu.dialects.pllu_high import (
+    RmsNormOp,
+    LayerNormOp,
+    ActivationOp,
+    ElementwiseOp,
+    BarrierHighOp,
+    GemmOp,
+)
 
 
 def _walk_ops(module: Module):
@@ -29,6 +36,15 @@ def _refresh_dim_for_op(op) -> int:
     """返回需要刷新的 full vector 维度；0 表示无需插入 marker。"""
     if RmsNormOp.isa(op):
         return RmsNormOp.hidden_dim(op)
+    if LayerNormOp.isa(op):
+        return LayerNormOp.hidden_dim(op)
+
+    if ActivationOp.isa(op):
+        if "vector_dim" not in op.attributes:
+            return 0
+        vector_dim = IntegerAttr(op.attributes["vector_dim"]).value
+        if vector_dim >= 128:
+            return vector_dim
 
     if ElementwiseOp.isa(op):
         op_name = ElementwiseOp.op_name(op)

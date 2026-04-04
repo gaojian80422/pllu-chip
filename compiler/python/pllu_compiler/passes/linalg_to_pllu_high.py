@@ -591,6 +591,10 @@ def _try_match_layer_norm(features: list[dict], start: int) -> int | None:
     start_body = features[start].get("body_ops", set())
     if not start_body or start_body & _INVALID_START:
         return None
+    # LayerNorm 应从第一步 mean-reduction 开始，而不是从前面的 bias/residual add
+    # 或其他普通 elementwise generic 开始。
+    if not (features[start].get("has_reduction", False) and "arith.addf" in start_body):
+        return None
 
     window = min(remaining, 18)  # 扩大窗口: norm 体 ~11 op + broadcast/gamma/beta ~5 op
     has_subf = False
@@ -1437,6 +1441,14 @@ def linalg_to_pllu_high(linalg_module: ir.Module,
                             if params.get("vector_dim", 0) > 0:
                                 op.attributes["vector_dim"] = _i32_attr(params["vector_dim"])
                                 op.attributes["num_pllus"] = _i32_attr(params["num_pllus"])
+                            # SwiGLU/GEGLU: 激活结果需暂存在 scratch，供后续 mul 消费。
+                            if (
+                                idx + 2 < len(matched_ops)
+                                and matched_ops[idx + 1][0] == "gemm"
+                                and matched_ops[idx + 2][0] == "elementwise"
+                                and matched_ops[idx + 2][1].get("op") == "mul"
+                            ):
+                                op.attributes["result_in_scratch"] = _i32_attr(1)
                         elif op_type == "layer_norm":
                             _num_pllus = (
                                 model_config.get("num_pllus", 64)

@@ -4,7 +4,7 @@
 
 - 2846+ sim+compiler 核心测试通过 (0 failed)
 - **E2E 回归已修复**: Qwen2.5-0.5B + SmolLM2-360M 均 100% 匹配 CPU
-- **Pythia-70m 持续进展**: O projection 恢复 + QKV interleave 拆分修复
+- **Pythia-70m 结构性问题基本清空**: LN refresh + O bias/residual + standalone GELU 已修复
 
 ### 已验证模型矩阵
 
@@ -14,27 +14,35 @@
 | Qwen2.5-0.5B-Instruct | qwen2 | 896 | 14/2 | 1171 | ✅ 100% | chat 模式 |
 | SmolLM2-135M-Instruct | llama | 576 | 9/3 | 1080 | ✅ 7/7 tok | |
 | SmolLM2-360M-Instruct | llama | 960 | 15/5 | 1121 | ✅ 3/3 tok | L1 布局修复 |
-| Pythia-70m | gpt_neox | 512 | 8/8 | 1118 | ⚠️ '???' → 'eto' | 3 bug 已修, 输出有意义但不匹配 |
+| Pythia-70m | gpt_neox | 512 | 8/8 | 1140 | ⚠️ decode 第3步 layer5 NaN | 单 token/pos0 几乎精确；decode 前两步已对齐编译参考 CPU |
 
 ## Pythia-70m 已修复问题链
 
-1. ~~**Fused QKV pattern match**~~: 单投影 (n=q+2kv) 不匹配 → 添加 fused QKV 路径 ✅
-2. ~~**LayerNorm 窗口吞掉 O projection**~~: 18-feature 窗口扫描跳过 matmul → 起始 feature 必须是合理 norm op ✅
-3. ~~**QKV interleave 拆分**~~: GPT-NeoX 按 per-head [Q_h|K_h|V_h] 排列 → reshape+slice ✅
+1. ~~fused QKV pattern match~~ ✅
+2. ~~LayerNorm 窗口吞掉 O projection~~ ✅
+3. ~~GPT-NeoX fused QKV per-head interleave 拆分~~ ✅
+4. ~~LayerNorm 后缺 refresh_dim512~~ ✅
+5. ~~LayerNorm 仍从 O bias / residual add 起匹配~~ ✅
+6. ~~standalone GELU 结果只留在 scratch~~ ✅
+7. ~~ActivationOp 后缺 refresh_dim2048~~ ✅
 
-## 待解决问题
+## 当前剩余问题
 
-### P1 — Pythia 剩余偏差
+### P1 — 活跃
 
-- QKV 权重拆分已验证 (cosine=1.0)，但推理仍输出 'eto' 而非 CPU 的 'the capital of'
-- 需要逐层 barrier 诊断定位首个偏差来源 (attention/FFN/norm/bias/parity)
+- **Pythia-70m decode 第 3 步 NaN**: 使用编译一致的 CPU 参考（`use_parallel_residual=False`）时：
+  - decode step1: PLLU = CPU = `,`
+  - decode step2: PLLU = CPU = `,`
+  - decode step3: PLLU layer5 首次 NaN，输出 EOS；CPU 仍输出 `,`
+- 单 token / pos0 的逐层 cosine 已达：layer0-4 ≈ 0.999, layer5 ≈ 0.98
+- 说明剩余问题集中在**长序列 decode 的 layer5 数值稳定性**，不是主结构错误
 
 ### P2 — 遗留
 
 - OI-RTL-1: DDR PHY CDC 集成
-- **TinyLlama-1.1B**: 模型权重未下载
+- TinyLlama-1.1B: 模型权重未下载
 
 ## 下一步
 
-1. Pythia 逐层 hidden state 对比 (需修复 CPU 参考的 RoPE 调用)
+1. Pythia decode-step3 / layer5 barrier 级诊断（定位首个 NaN 子步骤）
 2. FPGA 方向推进
