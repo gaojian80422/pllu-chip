@@ -100,6 +100,31 @@ class TestDmaReq:
         seq.run()
         assert calls[0][2] == 1023 * 16
 
+    def test_dma_req_uses_unsigned_reg_offsets(self):
+        """DMA_REQ 地址形成应按无符号16-bit解释寄存器值。
+
+        例如 KV head offset 57344 (0xE000) 在寄存器文件中会以
+        signed16 形式表现为 -8192，但 DMA 取地址时必须恢复为 57344。
+        """
+        calls = []
+        seq = Sequencer(callbacks={"dma_req": lambda *a: calls.append(a)})
+        imm = (0 << 12) | (1 << 10) | 1
+        seq.load_program([
+            encode(Instruction(Opcode.LOAD_IMM16, dst=1, imm16=0xE000)),  # signed16 = -8192
+            encode(Instruction(Opcode.LOAD_IMM16, dst=2, imm16=0xF000)),  # signed16 = -4096
+            make_word(Opcode.DMA_REQ, src1=1, src2=2, imm=imm),
+            make_word(Opcode.HALT),
+        ])
+        seq.run()
+
+        assert len(calls) == 1
+        dram_addr, l1_addr, length, base_sel, direction = calls[0]
+        assert dram_addr == 0xE000 * 16
+        assert l1_addr == 0xF000 * 16
+        assert length == 16
+        assert base_sel == 1
+        assert direction == 0
+
 
 class TestDmaReq2D:
     """DMA_REQ_2D 指令"""

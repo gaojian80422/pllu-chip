@@ -134,6 +134,15 @@ class Sequencer:
             return 0  # R0 = 零寄存器
         return self.regs[idx]
 
+    def _read_reg_u16(self, idx: int) -> int:
+        """按无符号 16-bit 解释寄存器值。
+
+        地址/偏移类寄存器（DMA/L2/L1 向量地址）在参数表中常用 16-bit 无符号值，
+        不能直接用 `_read_reg()` 的有符号解释，否则高位偏移（如 KV head7）
+        会变成负数。
+        """
+        return self._read_reg(idx) & 0xFFFF
+
     def _write_reg(self, idx: int, val):
         if idx == 0:
             return  # R0 写忽略
@@ -280,7 +289,7 @@ class Sequencer:
     def _exec_load_l1_v(self, inst):
         cb = self.callbacks.get("load_l1_v")
         if cb:
-            addr = self._read_reg(inst.src1) * 16
+            addr = self._read_reg_u16(inst.src1) * 16
             self._write_reg(inst.dst, cb(addr))
 
     def _exec_move(self, inst):
@@ -289,8 +298,8 @@ class Sequencer:
     def _exec_l2_load_v(self, inst):
         cb = self.callbacks.get("l2_load_v")
         if cb:
-            l1_addr = self._read_reg(inst.dst) * 16
-            l2_addr = (self._read_reg(inst.src1) + sign_extend_14(inst.imm)) * 16
+            l1_addr = self._read_reg_u16(inst.dst) * 16
+            l2_addr = ((self._read_reg_u16(inst.src1) + sign_extend_14(inst.imm)) & 0xFFFF) * 16
             cb(l1_addr, l2_addr)
         self.stalled = True
         self.stall_reason = "l2_load_v"
@@ -298,8 +307,8 @@ class Sequencer:
     def _exec_l2_store_v(self, inst):
         cb = self.callbacks.get("l2_store_v")
         if cb:
-            l1_addr = self._read_reg(inst.src2) * 16
-            l2_addr = (self._read_reg(inst.src1) + sign_extend_14(inst.imm)) * 16
+            l1_addr = self._read_reg_u16(inst.src2) * 16
+            l2_addr = ((self._read_reg_u16(inst.src1) + sign_extend_14(inst.imm)) & 0xFFFF) * 16
             cb(l1_addr, l2_addr)
         self.stalled = True
         self.stall_reason = "l2_store_v"
@@ -309,7 +318,9 @@ class Sequencer:
     def _exec_mac_start(self, inst):
         cb = self.callbacks.get("mac_start")
         if cb:
-            cb(self._read_reg(inst.src1) * 16, self._read_reg(inst.src2) * 16, inst.imm)
+            cb(self._read_reg_u16(inst.src1) * 16,
+               self._read_reg_u16(inst.src2) * 16,
+               inst.imm)
 
     def _exec_mac_config(self, inst):
         cb = self.callbacks.get("mac_config")
@@ -324,8 +335,10 @@ class Sequencer:
             lane_mask = (imm >> 4) & 0xFF
             input_fp32 = bool((imm >> 12) & 0x1)
             output_fp32 = bool((imm >> 13) & 0x1)
-            cb(self._read_reg(inst.dst) * 16, self._read_reg(inst.src1) * 16,
-               self._read_reg(inst.src2) * 16, opcode, lane_mask,
+            cb(self._read_reg_u16(inst.dst) * 16,
+               self._read_reg_u16(inst.src1) * 16,
+               self._read_reg_u16(inst.src2) * 16,
+               opcode, lane_mask,
                input_fp32, output_fp32)
 
     def _exec_lut_exec(self, inst):
@@ -335,7 +348,8 @@ class Sequencer:
             count = imm & 0xFF
             input_fp32 = bool((imm >> 8) & 0x1)
             output_fp32 = bool((imm >> 9) & 0x1)
-            cb(self._read_reg(inst.dst) * 16, self._read_reg(inst.src1) * 16,
+            cb(self._read_reg_u16(inst.dst) * 16,
+               self._read_reg_u16(inst.src1) * 16,
                count, input_fp32, output_fp32)
 
     def _exec_reduce_op(self, inst):
@@ -345,7 +359,8 @@ class Sequencer:
             reduce_op = imm & 0x7
             length = (imm >> 3) & 0xF
             fp32_accum = bool((imm >> 7) & 0x1)
-            result = cb(inst.dst, self._read_reg(inst.src1) * 16, reduce_op, length, fp32_accum)
+            result = cb(inst.dst, self._read_reg_u16(inst.src1) * 16,
+                        reduce_op, length, fp32_accum)
             if result is not None:
                 if isinstance(result[0], np.ndarray):
                     prefix_cb = self.callbacks.get("reduce_prefix_write")
@@ -359,7 +374,7 @@ class Sequencer:
     def _exec_pq_push(self, inst):
         cb = self.callbacks.get("pq_push")
         if cb:
-            cb(self._read_reg(inst.src1) * 16, self._read_reg(inst.src1))
+            cb(self._read_reg_u16(inst.src1) * 16, self._read_reg(inst.src1))
 
     def _exec_pq_pop(self, inst):
         cb = self.callbacks.get("pq_pop")
@@ -384,7 +399,7 @@ class Sequencer:
     def _exec_set_lut(self, inst):
         cb = self.callbacks.get("set_lut")
         if cb:
-            cb(self._read_reg(inst.src1) * 16, inst.imm)
+            cb(self._read_reg_u16(inst.src1) * 16, inst.imm)
 
     def _exec_set_prec(self, inst):
         cb = self.callbacks.get("set_prec")
@@ -399,7 +414,7 @@ class Sequencer:
     def _exec_mac_set_scale(self, inst):
         cb = self.callbacks.get("mac_set_scale")
         if cb:
-            cb(self._read_reg(inst.src1) * 16)
+            cb(self._read_reg_u16(inst.src1) * 16)
 
     # --- DMA handlers ---
 
@@ -410,7 +425,8 @@ class Sequencer:
             base_sel = (imm >> 10) & 0x3
             direction = (imm >> 12) & 0x3
             length = (imm & 0x3FF) * 16
-            cb(self._read_reg(inst.src1) * 16, self._read_reg(inst.src2) * 16,
+            cb(self._read_reg_u16(inst.src1) * 16,
+               self._read_reg_u16(inst.src2) * 16,
                length, base_sel, direction)
 
     def _exec_dma_req_2d(self, inst):

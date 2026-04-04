@@ -736,9 +736,22 @@ def compile_hf(model_id: str, output_dir: Path,
     num_layers = config.num_hidden_layers
     vocab_size = config.vocab_size
     max_seq_len = getattr(config, "max_position_embeddings", 2048)
-    # 部分 RoPE 支持 (GPT-NeoX: rotary_pct < 1.0)
-    rotary_pct = getattr(config, "rotary_pct", 1.0)
-    rope_dim = int(head_dim * rotary_pct) if rotary_pct < 1.0 else head_dim
+    # 部分 RoPE 支持:
+    # 1. 优先读取真实模块属性 `attention.rotary_ndims`（GPT-NeoX/Pythia）
+    # 2. 否则回退到 config.rotary_pct
+    # 3. 最后默认 full head_dim
+    rope_dim = None
+    try:
+        sample_layer = paths["layers"][0]
+        attn = getattr(sample_layer, "attention", None)
+        rotary_ndims = getattr(attn, "rotary_ndims", None)
+        if rotary_ndims is not None and int(rotary_ndims) > 0:
+            rope_dim = int(rotary_ndims)
+    except Exception:
+        rope_dim = None
+    if rope_dim is None:
+        rotary_pct = getattr(config, "rotary_pct", 1.0)
+        rope_dim = int(head_dim * rotary_pct) if rotary_pct < 1.0 else head_dim
     # 限制 max_seq_len 以适应 L2 RoPE 区域 (512KB = 262144B)
     # RoPE 表大小 = 2 * max_seq_len * rope_dim * 2B
     max_rope_bytes = 512 * 1024  # L2 RoPE 区域 512KB

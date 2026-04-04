@@ -108,10 +108,11 @@ class TestRopeGen:
         )
 
     def test_high_frequency_last_position(self):
-        """高频分量 (j=rope_dim-1) 在 position=1 时频率最低
+        """后半维重复前半维的频率。
 
-        theta_{rope_dim-1} = 1 / base^(2*(rope_dim-1)/head_dim)
-        当 rope_dim = head_dim//2 时，指数趋近于 1，对应最低角频率。
+        标准 RoPE / GPT-NeoX 语义下，rope_dim 维只生成 rope_dim/2 个独立频率，
+        后半维重复前半维，对应 rotate_half 的前/后半配对。
+        因此 j=rope_dim-1 与 j=rope_dim/2-1 使用同一频率。
         """
         head_dim = 64
         rope_dim = head_dim // 2  # = 32
@@ -119,9 +120,10 @@ class TestRopeGen:
 
         cos_table, sin_table = generate_rope_tables(max_seq_len, head_dim, rope_dim=rope_dim)
 
-        # 手动计算 j=rope_dim-1 的角度
+        # j=rope_dim-1 对应最后一个重复频率，其独立频率索引是 half_dim-1
+        half_dim = rope_dim // 2
         j = rope_dim - 1
-        theta = 1.0 / (10000.0 ** (2.0 * j / head_dim))
+        theta = 1.0 / (10000.0 ** (2.0 * (half_dim - 1) / rope_dim))
         angle_pos1 = 1.0 * theta
         expected_cos = math.cos(angle_pos1)
         expected_sin = math.sin(angle_pos1)
@@ -135,6 +137,18 @@ class TestRopeGen:
         assert abs(sin_val - expected_sin) < 1e-2, (
             f"j={j}: sin 期望 {expected_sin:.6f}，实际 {sin_val:.6f}"
         )
+
+    def test_second_half_repeats_first_half(self):
+        """后半维应与前半维逐元素相同。"""
+        max_seq_len = 8
+        head_dim = 64
+        rope_dim = 16
+
+        cos_table, sin_table = generate_rope_tables(max_seq_len, head_dim, rope_dim=rope_dim)
+
+        half = rope_dim // 2
+        np.testing.assert_array_equal(cos_table[:, :half], cos_table[:, half:])
+        np.testing.assert_array_equal(sin_table[:, :half], sin_table[:, half:])
 
     def test_default_rope_dim_is_half_head_dim(self):
         """默认 rope_dim 应为 head_dim // 2"""

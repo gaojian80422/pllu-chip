@@ -9,6 +9,16 @@ hardware_spec.md §3.4:
 import numpy as np
 from enum import IntEnum
 
+_FP16_MAX = np.float32(65504.0)
+
+
+def _saturate_fp16_scalar(x) -> np.float16:
+    """有限值按硬件语义饱和到 FP16 范围，NaN/Inf 原样保留。"""
+    xf = np.float32(x)
+    if np.isfinite(xf):
+        xf = np.clip(xf, -_FP16_MAX, _FP16_MAX)
+    return np.float16(xf)
+
 
 class ReduceOp(IntEnum):
     SUM = 0
@@ -38,8 +48,8 @@ def reduce_execute(op: int, data: np.ndarray, fp32_accum: bool = False) -> tuple
 
     if op == ReduceOp.SUM:
         if fp32_accum:
-            return (np.float16(np.sum(d.astype(np.float32))),)
-        return (np.float16(np.sum(d)),)
+            return (_saturate_fp16_scalar(np.sum(d.astype(np.float32))),)
+        return (_saturate_fp16_scalar(np.sum(d)),)
 
     elif op == ReduceOp.MAX:
         return (np.float16(np.max(d)),)
@@ -66,8 +76,8 @@ def reduce_execute(op: int, data: np.ndarray, fp32_accum: bool = False) -> tuple
 
     elif op == ReduceOp.CUSTOM:
         if fp32_accum:
-            return (np.float16(np.sum(d.astype(np.float32))),)
-        return (np.float16(np.sum(d)),)
+            return (_saturate_fp16_scalar(np.sum(d.astype(np.float32))),)
+        return (_saturate_fp16_scalar(np.sum(d)),)
 
     else:
         raise ValueError(f"未知Reduce操作码: {op}")

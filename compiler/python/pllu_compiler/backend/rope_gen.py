@@ -40,15 +40,23 @@ def generate_rope_tables(
     if rope_dim is None:
         rope_dim = head_dim // 2
 
-    # 频率向量：theta_j = 1 / base^(2j / head_dim)，j = 0..rope_dim-1
-    # 使用 float64 中间精度，最后截断为 float16
-    freqs = 1.0 / (base ** (np.arange(0, rope_dim, dtype=np.float64) * 2.0 / head_dim))
+    if rope_dim % 2 != 0:
+        raise ValueError(f"rope_dim={rope_dim} 必须为偶数")
+
+    # 频率向量遵循标准 RoPE / GPT-NeoX 语义：
+    # 仅前半维生成独立频率，后半维重复一遍，对应 rotate_half(x) 的前/后半配对。
+    # 例如 rope_dim=16 时使用 8 个频率，最终 cos/sin 表 shape 仍为 (max_seq_len, 16)。
+    half_dim = rope_dim // 2
+    # 对 partial RoPE，频率指数使用参与旋转的维度数 rope_dim，
+    # 与 HuggingFace GPT-NeoX 的 rotary_ndims 语义保持一致。
+    freqs = 1.0 / (base ** (np.arange(0, half_dim, dtype=np.float64) * 2.0 / rope_dim))
 
     # 位置向量：[0, 1, ..., max_seq_len-1]
     positions = np.arange(max_seq_len, dtype=np.float64)
 
-    # 外积得到每个 (position, j) 组合的角度
-    angles = np.outer(positions, freqs)  # shape: (max_seq_len, rope_dim)
+    # 外积得到每个 (position, j) 组合的角度，后半维重复频率
+    angles_half = np.outer(positions, freqs)  # shape: (max_seq_len, rope_dim/2)
+    angles = np.concatenate([angles_half, angles_half], axis=1)
 
     # 计算 cos/sin 并转为 float16 存储到 .pllu 文件
     cos_table = np.cos(angles).astype(np.float16)

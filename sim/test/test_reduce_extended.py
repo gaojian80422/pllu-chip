@@ -40,6 +40,13 @@ class TestSumOverflow:
         assert np.isfinite(result[0])
         assert abs(float(result[0]) - 64000.0) < 200
 
+    def test_sum_fp32_accum_saturates_finite_overflow(self):
+        """FP32 累加后写回 FP16 标量时，有限值溢出应饱和到 65504。"""
+        data = np.full(8, np.float16(9000.0))  # 9000*8 = 72000 > 65504
+        result = reduce_execute(ReduceOp.SUM, data, fp32_accum=True)
+        assert np.isfinite(result[0])
+        assert float(result[0]) == 65504.0
+
     def test_sum_exact_boundary(self):
         """恰好边界: 8192*8=65536 > 65504"""
         data = np.full(8, np.float16(8192.0))

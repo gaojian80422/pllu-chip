@@ -893,22 +893,17 @@ def prepare_pllu_l1(tile: Tile, model: dict, embedding: np.ndarray,
         pllu.reset_lut_cycle()
 
         # --- RoPE cos/sin 预写入 (position-dependent) ---
-        # Qwen RoPE: inv_freq = 1/base^(arange(0,dim,2)/dim), 32 个频率
-        # emb = cat(freq, freq) → 64 个 angle → cos/sin
+        # 优先使用编译时嵌入 .pllu 的精确 RoPE 表，支持部分 RoPE (rope_dim < head_dim)。
         if model.get("cos_table") is not None:
-            head_dim = meta.get("head_dim", 64)
-            half_dim = head_dim // 2
-            base = float(meta.get("rope_base", meta.get("rope_theta", 1000000.0)))
-            inv_freq = 1.0 / (base ** (np.arange(0, half_dim, dtype=np.float64)
-                                        * 2.0 / head_dim))
-            angle = float(position) * inv_freq
-            cos_half = np.cos(angle).astype(np.float16)
-            sin_half = np.sin(angle).astype(np.float16)
-            cos_pos = np.concatenate([cos_half, cos_half])
-            sin_pos = np.concatenate([sin_half, sin_half])
+            rope_dim = int(meta.get("rope_dim", meta.get("head_dim", 64)))
+            cos_pos = model["cos_table"][position][:rope_dim].astype(np.float16)
+            sin_pos = model["sin_table"][position][:rope_dim].astype(np.float16)
             cos_bytes = cos_pos.tobytes()
             sin_bytes = sin_pos.tobytes()
             for is_dma in (False, True):
+                # 先清空完整 128B 区域，避免较小 rope_dim 时残留旧 token 数据
+                pllu.l1.write_block(ADDR_ROPE_COS, bytes(128), is_dma=is_dma)
+                pllu.l1.write_block(ADDR_ROPE_SIN, bytes(128), is_dma=is_dma)
                 pllu.l1.write_block(ADDR_ROPE_COS, cos_bytes, is_dma=is_dma)
                 pllu.l1.write_block(ADDR_ROPE_SIN, sin_bytes, is_dma=is_dma)
 
