@@ -657,7 +657,7 @@ class TestExistingOpsLowering:
         ]
 
     def test_activation_silu(self):
-        from pllu_compiler.passes.op_lowering import op_lowering_pass, _SCRATCH_VEC_BASE
+        from pllu_compiler.passes.op_lowering import op_lowering_pass, _RESIDUAL_VEC_BASE
         with _make_ctx(), Location.unknown():
             mod = Module.create()
             with InsertionPoint(mod.body):
@@ -674,7 +674,7 @@ class TestExistingOpsLowering:
             o for o in _ops_list(result)
             if LoadImmOp.isa(o) and LoadImmOp.dst(o) == 6
         ]
-        assert any(LoadImmOp.imm(o) == _SCRATCH_VEC_BASE for o in load_imm_r6)
+        assert any(LoadImmOp.imm(o) == _RESIDUAL_VEC_BASE for o in load_imm_r6)
 
     def test_barrier(self):
         from pllu_compiler.passes.op_lowering import op_lowering_pass
