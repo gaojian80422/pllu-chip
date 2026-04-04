@@ -215,12 +215,36 @@ class Pllu:
             self.lut.load_table(table, -1.0, 1.0)
 
     def _on_reduce_op(self, dst_reg: int, src_addr: int, op: int, length: int,
-                      fp32_accum: bool = False):
-        """REDUCE_OP: L1读数据 → reduce_execute → 返回tuple"""
+                      fp32_accum: bool = False,
+                      input_fp32: bool = False,
+                      output_fp32: bool = False):
+        """REDUCE_OP: L1读数据 → reduce_execute → 返回tuple/原地写回L1。
+
+        output_fp32=True 时，把标量结果写回 `src_addr` 开头的 FP32 lane0，
+        其余 lane 清零，供后续 VEC/LUT 直接按 FP32 标量向量读取。
+        """
         count = min(max(1, length), 8) if length > 0 else 8
-        data = self.l1.read_block(src_addr, count * 2)
-        values = np.frombuffer(data, dtype=np.float16)[:count]
-        return reduce_execute(op, values, fp32_accum=fp32_accum)
+        elem_bytes = 4 if input_fp32 else 2
+        dtype = np.float32 if input_fp32 else np.float16
+        data = self.l1.read_block(src_addr, count * elem_bytes)
+        values = np.frombuffer(data, dtype=dtype)[:count]
+        result = reduce_execute(
+            op, values,
+            fp32_accum=fp32_accum,
+            input_fp32=input_fp32,
+            output_fp32=output_fp32,
+        )
+        if output_fp32 and result is not None:
+            value = result[0]
+            if isinstance(value, np.ndarray):
+                arr = np.asarray(value, dtype=np.float32)
+                self.l1.write_block(src_addr, arr.tobytes())
+            else:
+                vec = np.zeros(8, dtype=np.float32)
+                vec[0] = np.float32(value)
+                self.l1.write_block(src_addr, vec.tobytes())
+            return None
+        return result
 
     def _on_reduce_prefix_write(self, addr: int, data_array):
         """PREFIX_SUM 结果写回L1"""

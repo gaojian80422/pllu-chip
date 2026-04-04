@@ -47,6 +47,30 @@ class TestSumOverflow:
         assert np.isfinite(result[0])
         assert float(result[0]) == 65504.0
 
+    def test_sum_fp32_input_fp32_output(self):
+        """FP32 输入 + FP32 输出路径应保留高精度标量。"""
+        data = np.array([10000.0, 10000.0, 10000.0, 10000.0,
+                         10000.0, 10000.0, 10000.0, 10000.0], dtype=np.float32)
+        result = reduce_execute(
+            ReduceOp.SUM, data,
+            fp32_accum=True,
+            input_fp32=True,
+            output_fp32=True,
+        )
+        assert isinstance(result[0], np.float32)
+        assert float(result[0]) == 80000.0
+
+    def test_max_fp32_input_fp32_output(self):
+        """FP32 MAX 路径应返回真实 FP32 标量，不截断到 FP16。"""
+        data = np.array([1.25, 2.5], dtype=np.float32)
+        result = reduce_execute(
+            ReduceOp.MAX, data,
+            input_fp32=True,
+            output_fp32=True,
+        )
+        assert isinstance(result[0], np.float32)
+        assert float(result[0]) == 2.5
+
     def test_sum_exact_boundary(self):
         """恰好边界: 8192*8=65536 > 65504"""
         data = np.full(8, np.float16(8192.0))

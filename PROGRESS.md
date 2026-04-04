@@ -2,9 +2,9 @@
 
 ## 当前状态
 
-- **2847 tests 通过**: sim + compiler 核心测试 0 failed
-- **E2E 回归已修复**: Qwen2.5-0.5B + SmolLM2-360M 均 100% 匹配 CPU
-- **Pythia-70m 不再 NaN/崩溃**: 结构链路、RoPE、KV cache、online softmax 饱和已修复
+- **2851 tests 通过**: sim + compiler 核心测试 0 failed
+- **E2E 回归已修复**: Qwen2.5-0.5B、SmolLM2-360M、Pythia-70m 均已打通
+- **Pythia-70m 最终修复**: fused attention 标量路径 FP32 化，消除最后一点 top-1 排序差
 
 ### 已验证模型矩阵
 
@@ -14,7 +14,7 @@
 | Qwen2.5-0.5B-Instruct | qwen2 | 896 | 14/2 | 1171 | ✅ 100% | |
 | SmolLM2-135M-Instruct | llama | 576 | 9/3 | 1080 | ✅ 7/7 tok | |
 | SmolLM2-360M-Instruct | llama | 960 | 15/5 | 1121 | ✅ 3/3 tok | " Paris." |
-| Pythia-70m | gpt_neox | 512 | 8/8 | 958 | ⚠️ 边缘排序差 | 当前 PLLU=`[' of', ',', ' of']`, 编译一致 CPU=`[',', ',', ',']` |
+| Pythia-70m | gpt_neox | 512 | 8/8 | 949 | ✅ 3/3 tok* | 编译一致 CPU 参考（`use_parallel_residual=False`）输出 `',,,'` |
 
 ## Pythia-70m 已修复问题链
 
@@ -27,23 +27,18 @@
 7. ~~ActivationOp 后缺 refresh_dim2048~~ ✅
 8. ~~KV head offset signed16 溢出~~ ✅
 9. ~~partial RoPE 表语义与 HF 不一致~~ ✅
-10. ~~Reduce SUM(fp32_accum) 溢出成 inf~~ ✅
+10. ~~Reduce SUM(fp32_accum) 溢出成 inf/NaN~~ ✅
+11. ~~fused attention score/max/sum_exp 走 FP16 标量路径~~ ✅
 
 ## 当前剩余问题
-
-### P1 — 活跃
-
-- **Pythia-70m top-1 边缘排序差**:
-  - 与编译一致 CPU 参考（`use_parallel_residual=False`）相比，三步 `logits cosine ≈ 0.9999985`
-  - 但 top-1 仍有细微差异：PLLU 首/三步选 `' of'`，CPU float32 选 `','`
-  - 现已不是结构错误，也不是 NaN，而是高相似 logits 的边缘排序差
 
 ### P2 — 遗留
 
 - OI-RTL-1: DDR PHY CDC 集成
 - TinyLlama-1.1B: 模型权重未下载
+- **Pythia 与原始 HF 默认语义差异**: 当前编译路径仍以 `use_parallel_residual=False` 作为语义基准（为避免 export/CSE 破坏 pattern 识别）
 
 ## 下一步
 
-1. Pythia logits 级精调：定位 `','` vs `' of'` 的最后幅值差来源（可能是 attention score 饱和/最终 hidden norm 微差）
+1. 若需要，还可继续推进 `use_parallel_residual=True` 原始 GPT-NeoX 语义编译支持
 2. FPGA 方向推进

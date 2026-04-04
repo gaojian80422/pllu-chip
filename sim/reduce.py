@@ -30,32 +30,42 @@ class ReduceOp(IntEnum):
     CUSTOM = 6
 
 
-def reduce_execute(op: int, data: np.ndarray, fp32_accum: bool = False) -> tuple:
+def reduce_execute(op: int, data: np.ndarray, fp32_accum: bool = False,
+                   input_fp32: bool = False,
+                   output_fp32: bool = False) -> tuple:
     """执行归约操作
 
     Args:
         op: ReduceOp操作码
-        data: FP16输入数组(1-8个元素)
+        data: FP16/FP32 输入数组(1-8个元素)
         fp32_accum: True=FP32累积后截断FP16(SUM/PREFIX_SUM), False=FP16累积
+        input_fp32: True=输入元素视为FP32
+        output_fp32: True=标量/前缀和结果保持FP32
 
     Returns:
         SUM/MAX/MIN: (result_value,)
         ARGMAX/ARGMIN: (index, value)
         PREFIX_SUM: (prefix_sum_array,)
     """
-    d = np.asarray(data, dtype=np.float16)
+    if input_fp32:
+        d = np.asarray(data, dtype=np.float32)
+    else:
+        d = np.asarray(data, dtype=np.float16)
     n = len(d)
 
     if op == ReduceOp.SUM:
-        if fp32_accum:
-            return (_saturate_fp16_scalar(np.sum(d.astype(np.float32))),)
-        return (_saturate_fp16_scalar(np.sum(d)),)
+        acc = np.sum(d.astype(np.float32)) if (fp32_accum or input_fp32) else np.sum(d)
+        if output_fp32:
+            return (np.float32(acc),)
+        return (_saturate_fp16_scalar(acc),)
 
     elif op == ReduceOp.MAX:
-        return (np.float16(np.max(d)),)
+        value = np.max(d.astype(np.float32)) if input_fp32 else np.max(d)
+        return (np.float32(value),) if output_fp32 else (np.float16(value),)
 
     elif op == ReduceOp.MIN:
-        return (np.float16(np.min(d)),)
+        value = np.min(d.astype(np.float32)) if input_fp32 else np.min(d)
+        return (np.float32(value),) if output_fp32 else (np.float16(value),)
 
     elif op == ReduceOp.ARGMAX:
         idx = int(np.argmax(d))
@@ -66,6 +76,10 @@ def reduce_execute(op: int, data: np.ndarray, fp32_accum: bool = False) -> tuple
         return (idx, d[idx])
 
     elif op == ReduceOp.PREFIX_SUM:
+        if output_fp32:
+            if fp32_accum or input_fp32:
+                return (np.cumsum(d.astype(np.float32)).astype(np.float32),)
+            return (np.cumsum(d.astype(np.float32)).astype(np.float32),)
         if fp32_accum:
             result = np.cumsum(d.astype(np.float32))
             clamped = np.where(np.isfinite(result), np.clip(result, -65504.0, 65504.0), result)
@@ -75,9 +89,10 @@ def reduce_execute(op: int, data: np.ndarray, fp32_accum: bool = False) -> tuple
         return (clamped.astype(np.float16),)
 
     elif op == ReduceOp.CUSTOM:
-        if fp32_accum:
-            return (_saturate_fp16_scalar(np.sum(d.astype(np.float32))),)
-        return (_saturate_fp16_scalar(np.sum(d)),)
+        acc = np.sum(d.astype(np.float32)) if (fp32_accum or input_fp32) else np.sum(d)
+        if output_fp32:
+            return (np.float32(acc),)
+        return (_saturate_fp16_scalar(acc),)
 
     else:
         raise ValueError(f"未知Reduce操作码: {op}")

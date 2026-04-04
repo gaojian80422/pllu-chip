@@ -359,13 +359,24 @@ class Sequencer:
             reduce_op = imm & 0x7
             length = (imm >> 3) & 0xF
             fp32_accum = bool((imm >> 7) & 0x1)
-            result = cb(inst.dst, self._read_reg_u16(inst.src1) * 16,
-                        reduce_op, length, fp32_accum)
+            input_fp32 = bool((imm >> 8) & 0x1)
+            output_fp32_to_l1 = bool((imm >> 9) & 0x1)
+            try:
+                result = cb(inst.dst, self._read_reg_u16(inst.src1) * 16,
+                            reduce_op, length, fp32_accum,
+                            input_fp32=input_fp32,
+                            output_fp32=output_fp32_to_l1)
+            except TypeError as e:
+                # 兼容旧测试/回调签名: reduce_cb(dst, src, op, len, fp32_accum)
+                if "unexpected keyword argument" not in str(e):
+                    raise
+                result = cb(inst.dst, self._read_reg_u16(inst.src1) * 16,
+                            reduce_op, length, fp32_accum)
             if result is not None:
                 if isinstance(result[0], np.ndarray):
                     prefix_cb = self.callbacks.get("reduce_prefix_write")
                     if prefix_cb:
-                        prefix_cb(self._read_reg(inst.src1) * 16, result[0])
+                        prefix_cb(self._read_reg_u16(inst.src1) * 16, result[0])
                 else:
                     self._write_reg(inst.dst, result[0])
                     if len(result) > 1 and inst.dst + 1 < self.NUM_REGS:
