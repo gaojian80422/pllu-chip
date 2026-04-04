@@ -857,17 +857,19 @@ def _match_raw_qk_rope_identity_block(
     features: list[dict], start: int, num_heads: int,
     num_kv_heads: int, head_dim: int
 ) -> int | None:
-    """匹配 Qwen position=0 trace 中的 raw Q/K RoPE DAG + K/V broadcast。
+    """匹配 position=0 trace 中的 Q/K RoPE identity DAG + 可选 K/V broadcast。
 
-    当前 torch-mlir trace 将 RoPE 展成一组 elementwise/broadcast generic。
-    对现有 Qwen compile 路径，这组算子来自 position_ids=0 的导出图，
-    在数值上等价于 identity；这里仅消费它们，避免破坏 Q 的 live-range。
+    torch-mlir trace 将 RoPE 展成 (mulf, negf, mulf, addf) × 2 共 8 个
+    elementwise generic。支持:
+      - 全维 RoPE (Qwen/Llama): tail_dim = head_dim 或 head_dim//2
+      - 部分 RoPE (GPT-NeoX): tail_dim = rotary_dim (< head_dim)
+    尾部广播可选 (GQA 需要 K/V broadcast, MHA 不需要)。
     """
     expected = [
         {"arith.mulf"}, {"arith.negf"}, {"arith.mulf"}, {"arith.addf"},
         {"arith.mulf"}, {"arith.negf"}, {"arith.mulf"}, {"arith.addf"},
     ]
-    if start + 9 >= len(features):
+    if start + 8 > len(features):
         return None
 
     for idx, body_ops in enumerate(expected):
@@ -884,20 +886,22 @@ def _match_raw_qk_rope_identity_block(
         return None
     if len(q_dims) < 4 or len(k_dims) < 4:
         return None
-    valid_tail_dims = {head_dim}
-    if head_dim % 2 == 0:
-        valid_tail_dims.add(head_dim // 2)
-    if q_dims[1] != num_heads or q_dims[-1] not in valid_tail_dims:
+    if q_dims[1] != num_heads or q_dims[-1] < 1 or q_dims[-1] > head_dim:
         return None
-    if k_dims[1] != num_kv_heads or k_dims[-1] not in valid_tail_dims:
+    if k_dims[1] != num_kv_heads or k_dims[-1] < 1 or k_dims[-1] > head_dim:
         return None
 
-    if not _match_generic_broadcast(features[start + 8]["op"]):
-        return None
-    if not _match_generic_broadcast(features[start + 9]["op"]):
-        return None
+    consumed = 8
+    for _ in range(2):
+        if start + consumed < len(features):
+            if _match_generic_broadcast(features[start + consumed]["op"]):
+                consumed += 1
+            else:
+                break
+        else:
+            break
 
-    return 10
+    return consumed
 
 
 def _try_match_attention_tail(features: list[dict], start: int,
@@ -977,62 +981,80 @@ def _try_match_attention_tail(features: list[dict], start: int,
 
 def _try_match_attention(features: list[dict], start: int,
                          model_config: dict) -> tuple[int, dict] | None:
-    """匹配完整 QKV attention 前缀，并在 qk 前显式保住 Q 的 live-range。"""
+    """匹配完整 QKV attention 前缀，并在 qk 前显式保住 Q 的 live-range。
+
+    支持两种 QKV 投影模式:
+      - 标准: 3 个独立 batch_matmul (Q/K/V 各一个)
+      - Fused QKV: 1 个 batch_matmul (n = q_dim + 2*kv_dim)，如 GPT-NeoX/Pythia
+    """
     num_heads = model_config["num_heads"]
     head_dim = model_config["head_dim"]
     max_seq = model_config["max_seq_len"]
     num_kv_heads = model_config.get("num_kv_heads", num_heads)
     num_pllus = model_config.get("num_pllus", 1)
+    rope_dim = model_config.get("rope_dim", head_dim)
     q_dim = num_heads * head_dim
     kv_dim = num_kv_heads * head_dim
 
+    def _try_rope_and_tail(i, hidden_dim, has_qkv_bias):
+        """公共尾部: RoPE identity block (可选) + attention tail。"""
+        rope_len = _match_raw_qk_rope_identity_block(
+            features, i, num_heads=num_heads,
+            num_kv_heads=num_kv_heads, head_dim=head_dim,
+        )
+        if rope_len is not None:
+            i += rope_len
+
+        tail = _try_match_attention_tail(features, i, model_config)
+        if tail is None:
+            return None
+        tail_len, _ = tail
+        i += tail_len
+        return (i - start, {
+            "hidden_dim": hidden_dim,
+            "head_dim": head_dim,
+            "max_seq_len": max_seq,
+            "num_heads": num_heads,
+            "num_kv_heads": num_kv_heads,
+            "num_pllus": num_pllus,
+            "q_dim": q_dim,
+            "kv_dim": kv_dim,
+            "has_qkv_bias": has_qkv_bias,
+            "rope_dim": rope_dim,
+        })
+
+    # --- Path 1: 标准 3 个独立投影 (Qwen/Llama/SmolLM) ---
     q_proj = _match_projection_with_bias_sequence(features, start, q_dim)
-    if q_proj is None:
-        return None
-    i, q_params = q_proj
+    if q_proj is not None:
+        i, q_params = q_proj
+        k_proj = _match_projection_with_bias_sequence(features, i, kv_dim)
+        if k_proj is not None:
+            i, k_params = k_proj
+            v_proj = _match_projection_with_bias_sequence(features, i, kv_dim)
+            if v_proj is not None:
+                i, v_params = v_proj
+                hidden_dim = q_params["hidden_dim"]
+                if (k_params["hidden_dim"] == hidden_dim
+                        and v_params["hidden_dim"] == hidden_dim):
+                    has_bias = (q_params.get("has_bias", False)
+                                and k_params.get("has_bias", False)
+                                and v_params.get("has_bias", False))
+                    result = _try_rope_and_tail(i, hidden_dim, has_bias)
+                    if result is not None:
+                        return result
 
-    k_proj = _match_projection_with_bias_sequence(features, i, kv_dim)
-    if k_proj is None:
-        return None
-    i, k_params = k_proj
+    # --- Path 2: Fused QKV 单投影 (GPT-NeoX/Pythia) ---
+    total_qkv = q_dim + 2 * kv_dim
+    fused = _match_projection_with_bias_sequence(features, start, total_qkv)
+    if fused is not None:
+        i, fused_params = fused
+        hidden_dim = fused_params["hidden_dim"]
+        has_bias = fused_params.get("has_bias", False)
+        result = _try_rope_and_tail(i, hidden_dim, has_bias)
+        if result is not None:
+            return result
 
-    v_proj = _match_projection_with_bias_sequence(features, i, kv_dim)
-    if v_proj is None:
-        return None
-    i, v_params = v_proj
-
-    hidden_dim = q_params["hidden_dim"]
-    if k_params["hidden_dim"] != hidden_dim or v_params["hidden_dim"] != hidden_dim:
-        return None
-
-    rope_len = _match_raw_qk_rope_identity_block(
-        features, i, num_heads=num_heads,
-        num_kv_heads=num_kv_heads, head_dim=head_dim,
-    )
-    if rope_len is None:
-        return None
-    i += rope_len
-
-    tail = _try_match_attention_tail(features, i, model_config)
-    if tail is None:
-        return None
-    tail_len, _ = tail
-    i += tail_len
-
-    has_qkv_bias = (q_params.get("has_bias", False)
-                     and k_params.get("has_bias", False)
-                     and v_params.get("has_bias", False))
-    return (i - start, {
-        "hidden_dim": hidden_dim,
-        "head_dim": head_dim,
-        "max_seq_len": max_seq,
-        "num_heads": num_heads,
-        "num_kv_heads": num_kv_heads,
-        "num_pllus": num_pllus,
-        "q_dim": q_dim,
-        "kv_dim": kv_dim,
-        "has_qkv_bias": has_qkv_bias,
-    })
+    return None
 
 
 def _try_match_rope(features: list[dict], start: int) -> tuple[int, dict] | None:
@@ -1494,7 +1516,8 @@ def linalg_to_pllu_high(linalg_module: ir.Module,
                             # SWAP: InputLoadOp DMA 写入 DMA 半区,
                             # RoPE VEC 需要从计算半区读
                             SwapBufferHighOp.build()
-                            RopeOp.build(head_dim=hd, rope_dim=hd)
+                            rd = params.get("rope_dim", hd)
+                            RopeOp.build(head_dim=hd, rope_dim=rd)
                             # SWAP: 旋转后的 K 在计算半区,
                             # DmaStoreResultOp 需要从 DMA 半区读
                             SwapBufferHighOp.build()
@@ -1526,7 +1549,7 @@ def linalg_to_pllu_high(linalg_module: ir.Module,
                             # SWAP: InputLoadOp DMA 写入 DMA 半区,
                             # RoPE VEC 需要从计算半区读
                             SwapBufferHighOp.build()
-                            RopeOp.build(head_dim=hd, rope_dim=hd)
+                            RopeOp.build(head_dim=hd, rope_dim=rd)
                             # SWAP: 恢复原始 buffer 状态。
                             # Q 回到 DMA 半区, Q@K^T 用 _dma_visible_slot 读。
                             # 不恢复会导致后续残差/FFN 操作地址偏移。

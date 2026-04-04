@@ -103,6 +103,7 @@ class LoweringContext:
     """op_lowering_pass 的每次调用局部状态，避免全局可变字典。"""
     norm_idx_map: dict  # RmsNormOp id → norm_idx (gamma 参数表 slot 索引)
     bias_idx_map: dict  # BiasAddOp id → bias_idx (q/k/v 出现顺序)
+    activation_result_in_scratch: bool = False  # SiLU/GELU 结果在 scratch 区
 
 # 当前 pass 上下文（由 op_lowering_pass 每次调用时重建）
 _ctx = LoweringContext(norm_idx_map={}, bias_idx_map={})
@@ -1139,14 +1140,18 @@ def _lower_elementwise(op, ip):
     """
     elem_op = hi.ElementwiseOp.op_name(op)
     local_dim = _local_vector_dim(op, default=8)
-    residual_slot = _RESIDUAL_VEC_BASE
+    if elem_op == "mul" and _ctx.activation_result_in_scratch:
+        src2_slot = _SCRATCH_VEC_BASE
+        _ctx.activation_result_in_scratch = False
+    else:
+        src2_slot = _RESIDUAL_VEC_BASE
     if _get_i32(op, "src2_future_half", 0) > 0:
-        residual_slot = _dma_visible_slot(residual_slot)
+        src2_slot = _dma_visible_slot(src2_slot)
     with ip:
-        lo.LoadImmOp.build(6, residual_slot)
+        lo.LoadImmOp.build(6, src2_slot)
         _emit_chunked_inplace_vec(
             elem_op, total_elems=local_dim,
-            first_src2_reg=6, src2_slot_base=residual_slot,
+            first_src2_reg=6, src2_slot_base=src2_slot,
         )
 
 
@@ -1190,19 +1195,23 @@ def _lower_activation(op, ip):
     避免直接存激活值导致大 |x| 时 FP16 溢出。
 
     流程:
-      1. 保存原始 x 到残差区 (LUT_EXEC 会就地覆盖 R5)
+      1. 保存原始 x 到 scratch 区 (LUT_EXEC 会就地覆盖 R5)
       2. gate LUT: R5 = gate(x)
-      3. 就地乘法: residual = x * gate(x)
+      3. 就地乘法: scratch = x * gate(x)
+
+    使用 scratch 而非 residual 区，避免覆盖 RMSNorm 保存的残差。
+    后续 SiLU*up elementwise mul 通过 _ctx.activation_result_in_scratch
+    标志从 scratch 区读取。
     """
     lut_addr = _get_l1(op, "lut_addr", _LAYOUT.lut_start)
     lut_slot = lut_addr >> 4
     local_dim = _local_vector_dim(op, default=8)
-    residual_slot = _RESIDUAL_VEC_BASE
+    temp_slot = _SCRATCH_VEC_BASE
     with ip:
-        lo.LoadImmOp.build(6, residual_slot)
+        lo.LoadImmOp.build(6, temp_slot)
         _emit_chunked_map_from_output(
             "max", total_elems=local_dim,
-            first_dst_reg=6, dst_slot_base=residual_slot,
+            first_dst_reg=6, dst_slot_base=temp_slot,
         )
         lo.LoadImmOp.build(12, lut_slot)
         lo.SetLutOp.build(12, 256)
@@ -1213,11 +1222,12 @@ def _lower_activation(op, ip):
         chunk = 1
         while remaining > 0:
             active = min(8, remaining)
-            lo.LoadImmOp.build(12, residual_slot + chunk)
+            lo.LoadImmOp.build(12, temp_slot + chunk)
             lo.LoadImmOp.build(7, chunk)
             lo.VecOpOp.build(12, 12, 7, _encode_vec_imm("mul", active))
             remaining -= active
             chunk += 1
+    _ctx.activation_result_in_scratch = True
 
 
 def _lower_barrier(op, ip):
@@ -1630,7 +1640,8 @@ def _lower_rope(op, ip):
     每对 VEC slot (i, i+half_slots) 独立处理。
     """
     head_dim = hi.RopeOp.head_dim(op)
-    half_slots = head_dim // 8 // 2  # head_dim=64 → 4
+    rope_dim = hi.RopeOp.rope_dim(op)
+    half_slots = rope_dim // 8 // 2  # head_dim=64,rope_dim=64 → 4; rope_dim=16 → 1
 
     SLOT_COS = 0x7A00 // 16   # 0x7A0
     SLOT_SIN = 0x7A80 // 16   # 0x7A8

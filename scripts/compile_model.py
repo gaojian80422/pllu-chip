@@ -736,9 +736,11 @@ def compile_hf(model_id: str, output_dir: Path,
     num_layers = config.num_hidden_layers
     vocab_size = config.vocab_size
     max_seq_len = getattr(config, "max_position_embeddings", 2048)
+    # 部分 RoPE 支持 (GPT-NeoX: rotary_pct < 1.0)
+    rotary_pct = getattr(config, "rotary_pct", 1.0)
+    rope_dim = int(head_dim * rotary_pct) if rotary_pct < 1.0 else head_dim
     # 限制 max_seq_len 以适应 L2 RoPE 区域 (512KB = 262144B)
     # RoPE 表大小 = 2 * max_seq_len * rope_dim * 2B
-    rope_dim = hidden_size // safe_heads
     max_rope_bytes = 512 * 1024  # L2 RoPE 区域 512KB
     max_seq_for_l2 = max_rope_bytes // (2 * rope_dim * 2)
     if max_seq_len > max_seq_for_l2:
@@ -756,7 +758,7 @@ def compile_hf(model_id: str, output_dir: Path,
         ffn_dim=ffn_dim,
         vocab_size=vocab_size,
         quant_type=2,  # FP16
-        rope_dim=head_dim,
+        rope_dim=rope_dim,
         max_seq_len=max_seq_len,
     )
 
@@ -802,6 +804,7 @@ def compile_hf(model_id: str, output_dir: Path,
         "num_heads": num_heads,
         "num_kv_heads": num_kv_heads,
         "head_dim": head_dim,
+        "rope_dim": rope_dim,
         "max_seq_len": max_seq_len,
         "hidden_dim": hidden_size,
         "num_pllus": num_pllus,
@@ -858,7 +861,7 @@ def compile_hf(model_id: str, output_dir: Path,
     cos_table, sin_table = generate_rope_tables(
         max_seq_len=max_seq_len,
         head_dim=head_dim,
-        rope_dim=head_dim,
+        rope_dim=rope_dim,
     )
 
     # 4. 写出 model.pllu
