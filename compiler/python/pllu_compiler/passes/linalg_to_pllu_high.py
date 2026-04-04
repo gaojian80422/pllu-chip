@@ -581,10 +581,15 @@ def _try_match_layer_norm(features: list[dict], start: int) -> int | None:
     if remaining < 5:
         return None
 
-    # 起始 op 不能是 RoPE / 三角函数等非 norm 操作
-    _ROPE_OPS = {"math.sin", "math.cos", "math.atan2", "arith.negf"}
+    # 起始 op 必须是 linalg.generic (排除 matmul 等被窗口意外吞入)
+    if features[start]["name"] != "linalg.generic":
+        return None
+    # 起始 op 必须是合理的 norm 起点: addf/mulf reduction 或 elementwise,
+    # 排除 precision cast, RoPE, broadcast/identity 等非 norm 操作
+    _INVALID_START = {"math.sin", "math.cos", "math.atan2", "arith.negf",
+                      "arith.truncf", "arith.extf"}
     start_body = features[start].get("body_ops", set())
-    if start_body & _ROPE_OPS:
+    if not start_body or start_body & _INVALID_START:
         return None
 
     window = min(remaining, 18)  # 扩大窗口: norm 体 ~11 op + broadcast/gamma/beta ~5 op
@@ -601,7 +606,7 @@ def _try_match_layer_norm(features: list[dict], start: int) -> int | None:
         if f["name"] != "linalg.generic":
             continue
         # 跳过含三角函数的 op（RoPE 残留）
-        if f["body_ops"] & _ROPE_OPS:
+        if f["body_ops"] & _INVALID_START:
             continue
         if f["body_ops"] == {"arith.subf"} and not f["has_reduction"]:
             has_subf = True
