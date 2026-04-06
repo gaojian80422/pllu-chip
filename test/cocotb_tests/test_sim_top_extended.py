@@ -16,15 +16,25 @@ from cocotb.triggers import RisingEdge
 CLK_PERIOD_NS = 10
 
 
+def _reset_signal(dut):
+    """兼容不同 SpinalHDL 版本生成的顶层复位端口名。"""
+    if hasattr(dut, "reset"):
+        return dut.reset
+    if hasattr(dut, "inReset"):
+        return dut.inReset
+    raise AttributeError("PlluSimTop 缺少 reset/inReset 复位端口")
+
+
 async def reset_tile(dut, cycles=5):
-    dut.reset.value = 1
+    reset = _reset_signal(dut)
+    reset.value = 1
     dut.io_dramRdData.value = 0
     dut.io_dramGrant.value = 0
     dut.io_uartRx.value = 1
     dut.io_gpioIn.value = 0
     for _ in range(cycles):
         await RisingEdge(dut.clk)
-    dut.reset.value = 0
+    reset.value = 0
     await RisingEdge(dut.clk)
 
 
@@ -37,12 +47,16 @@ async def test_reset_outputs_stable(dut):
     """复位期间 LED=0, gpioOut=0, uartTx=idle"""
     cocotb.start_soon(Clock(dut.clk, CLK_PERIOD_NS, unit="ns").start())
 
-    dut.reset.value = 1
+    reset = _reset_signal(dut)
+    reset.value = 1
     dut.io_dramRdData.value = 0
     dut.io_dramGrant.value = 0
     dut.io_uartRx.value = 1
     dut.io_gpioIn.value = 0
 
+    # Icarus 在 t=0 的首个边沿可能仍保留未解析态；等待一个时钟让 reset
+    # 和顶层输出传播稳定，再检查“复位期间输出恒定”。
+    await RisingEdge(dut.clk)
     for _ in range(10):
         await RisingEdge(dut.clk)
         led = int(dut.io_led.value)
@@ -50,7 +64,7 @@ async def test_reset_outputs_stable(dut):
         assert led == 0, f"reset: LED should be 0, got {led}"
         assert gpio_out == 0, f"reset: gpioOut should be 0, got {gpio_out}"
 
-    dut.reset.value = 0
+    reset.value = 0
 
     dut._log.info("test_reset_outputs_stable PASSED")
 

@@ -42,6 +42,14 @@ def _refresh_dim_for_op(op) -> int:
     if ActivationOp.isa(op):
         if "vector_dim" not in op.attributes:
             return 0
+        if (
+            "result_in_scratch" in op.attributes
+            and IntegerAttr(op.attributes["result_in_scratch"]).value > 0
+        ):
+            # SwiGLU/GEGLU 的激活结果保存在 scratch，output 区只暂存 gate(x)。
+            # 若此时插 refresh，会把错误语义的数据 gather 到 L2，污染后续
+            # 仍需消费原 full-input 的 gemm（例如 up_proj）。
+            return 0
         vector_dim = IntegerAttr(op.attributes["vector_dim"]).value
         if vector_dim >= 128:
             return vector_dim

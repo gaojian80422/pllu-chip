@@ -778,7 +778,7 @@ class TestCompoundOpsLowering:
                 RmsNormOp.build(hidden_dim=896, eps=1e-5, num_pllus=64)
         result = op_lowering_pass(mod)
         names = _names(result)
-        assert names.count(VecOpOp.OPERATION_NAME) == 18     # 去掉 sum bucket 后，新增 normalized-rsqrt 前后处理
+        assert names.count(VecOpOp.OPERATION_NAME) == 20     # residual 镜像写双 half 后新增 2 个 vec_op
         assert names.count(ReduceOpOp.OPERATION_NAME) == 28   # 循环化: 2×(loop 2 + packed 9) + local 6
         assert names.count(StoreL1Op.OPERATION_NAME) == 47    # packed scalars + prescale常量 + normalized-rsqrt 临时标量
         assert names.count(SetLutOp.OPERATION_NAME) == 1     # rsqrt LUT
@@ -1107,6 +1107,62 @@ class TestInputLoadLowering:
         imm = DmaReqOp.imm(dma_ops[0])
         base_sel = (imm >> 10) & 0x3
         assert base_sel == 2
+
+    def test_input_load_supports_custom_dst_addr(self):
+        """parallel residual restore 可显式写回自定义 L1 目标地址。"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        from pllu.dialects.pllu_high import InputLoadOp
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                InputLoadOp.build(l2_offset=0, size=128, dst_addr=0x1200)
+        result = op_lowering_pass(mod)
+        ops = _ops_list(result)
+        load_imm_ops = [o for o in ops if LoadImmOp.isa(o)]
+        dst_load = next(o for o in load_imm_ops if LoadImmOp.dst(o) == 14)
+        dma = next(o for o in ops if DmaReqOp.isa(o))
+        assert LoadImmOp.imm(dst_load) == 0x1200 >> 4
+        assert DmaReqOp.src1(dma) == 12
+        assert DmaReqOp.src2(dma) == 14
+
+    def test_input_load_supports_pllu_shard_offset(self):
+        """parallel residual restore 可按 pllu_id 自动计算 L2 shard 偏移。"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        from pllu.dialects.pllu_high import InputLoadOp
+        from pllu.dialects.pllu_low import LoadImm16Op
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                op = InputLoadOp.build(l2_offset=0x400, size=128)
+                op.attributes["use_pllu_shard_offset"] = _i32_attr(1)
+                op.attributes["shard_units"] = _i32_attr(8)
+        result = op_lowering_pass(mod)
+        ops = _ops_list(result)
+        load_l2_base = next(
+            o for o in ops
+            if (LoadImmOp.isa(o) and LoadImmOp.dst(o) == 10)
+            or (LoadImm16Op.isa(o) and LoadImm16Op.dst(o) == 10)
+        )
+        load_shard_units = next(
+            o for o in ops
+            if LoadImmOp.isa(o) and LoadImmOp.dst(o) == 4
+        )
+        mul = next(o for o in ops if MulROp.isa(o))
+        add = next(o for o in ops if AddROp.isa(o))
+        dma = next(o for o in ops if DmaReqOp.isa(o))
+        if LoadImmOp.isa(load_l2_base):
+            assert LoadImmOp.imm(load_l2_base) == 0x400
+        else:
+            assert LoadImm16Op.imm16(load_l2_base) == 0x400
+        assert LoadImmOp.imm(load_shard_units) == 8
+        assert MulROp.dst(mul) == 12
+        assert MulROp.src1(mul) == 1
+        assert MulROp.src2(mul) == 4
+        assert AddROp.dst(add) == 10
+        assert AddROp.src1(add) == 10
+        assert AddROp.src2(add) == 12
+        assert DmaReqOp.src1(dma) == 10
+        assert DmaReqOp.src2(dma) == 9
 
 
 # ============================================================

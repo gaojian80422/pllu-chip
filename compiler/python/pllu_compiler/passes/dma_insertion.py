@@ -101,6 +101,7 @@ def dma_insertion_pass(module: Module, layout: L1Layout | None = None) -> Module
             size = k_size * wbpk
             # src_offset = proj_idx（OpLowering 通过参数表转换为实际地址）
             src_offset = TiledGemmOp.proj_idx(op)
+            weight_base_sel = IntegerAttr(op.attributes["dma_base_sel"]).value if "dma_base_sel" in op.attributes else base_sel
 
             # 输入加载大小: k_size * 2 bytes (FP16 激活)
             input_load_size = k_size * 2
@@ -117,7 +118,7 @@ def dma_insertion_pass(module: Module, layout: L1Layout | None = None) -> Module
                     load.attributes["advance_k_offset"] = _i32_attr(1)
                     DmaPrefetchHighOp.build(
                         src_offset=src_offset, dst_addr=weight_addr,
-                        size=size, base_sel=base_sel,
+                        size=size, base_sel=weight_base_sel,
                     )
                     DmaWaitHighOp.build()
                     SwapBufferHighOp.build()
@@ -131,7 +132,7 @@ def dma_insertion_pass(module: Module, layout: L1Layout | None = None) -> Module
                     InputLoadOp.build(l2_offset=0, size=input_load_size)
                     DmaLoadWeightOp.build(
                         src_offset=src_offset, dst_addr=weight_addr,
-                        size=size, base_sel=base_sel,
+                        size=size, base_sel=weight_base_sel,
                     )
                     DmaWaitHighOp.build()
                     SwapBufferHighOp.build()
@@ -148,7 +149,7 @@ def dma_insertion_pass(module: Module, layout: L1Layout | None = None) -> Module
                         InputLoadOp.build(l2_offset=input_offset_units, size=input_load_size)
                     DmaPrefetchHighOp.build(
                         src_offset=src_offset, dst_addr=weight_addr,
-                        size=size, base_sel=base_sel,
+                        size=size, base_sel=weight_base_sel,
                     )
                     DmaWaitHighOp.build()
                     SwapBufferHighOp.build()

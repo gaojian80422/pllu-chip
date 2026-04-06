@@ -106,7 +106,12 @@ class Tile:
         aligned_bytes = head_bytes(cfg["head_dim"])
         buf = np.zeros(aligned_bytes // 2, dtype=np.float16)
         buf[:cfg["head_dim"]] = head_vec.astype(np.float16)
-        act_base = pllu.dma.base_regs[2]
+        headbuf_bases = getattr(self, "_attention_headbuf_base_per_pllu", None)
+        if headbuf_bases is not None:
+            act_base = headbuf_bases[pllu.pllu_id]
+        else:
+            output_bases = getattr(self, "_output_base_per_pllu", None)
+            act_base = output_bases[pllu.pllu_id] if output_bases is not None else pllu.dma.base_regs[2]
         self.l2.write_block(act_base + offset, buf.tobytes())
 
     def _remap_attention_projection(self, kind: str) -> None:

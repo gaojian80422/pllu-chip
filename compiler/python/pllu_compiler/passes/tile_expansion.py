@@ -132,10 +132,16 @@ def _expand_gemm(op, ip: InsertionPoint, proj_counter: list):
     # m_size 模板值：M 循环内用 m_tile，单块用 m_remainder
     m_size_tpl = m_remainder if m_tiles == 1 else m_tile
 
+    def _attach_static_dma_attrs(gemm_op):
+        if dma_direction > 0:
+            gemm_op.attributes["dma_direction"] = _i32_attr(dma_direction)
+        if dma_base_sel > 0:
+            gemm_op.attributes["dma_base_sel"] = _i32_attr(dma_base_sel)
+
     if k_tiles == 1:
         # 单块：prologue == epilogue，is_first_k=1 且 is_last_k=1
         with ip:
-            TiledGemmOp.build(
+            gemm = TiledGemmOp.build(
                 m_offset=0, k_offset=0,
                 m_size=m_size_tpl, k_size=k_remainder,
                 precision=precision,
@@ -143,11 +149,12 @@ def _expand_gemm(op, ip: InsertionPoint, proj_counter: list):
                 proj_idx=proj_idx,
                 activation_source=activation_source,
             )
+            _attach_static_dma_attrs(gemm)
 
     elif k_tiles == 2:
         # 两块：prologue + epilogue，无硬件循环
         with ip:
-            TiledGemmOp.build(
+            gemm = TiledGemmOp.build(
                 m_offset=0, k_offset=0,
                 m_size=m_size_tpl, k_size=k_tile,
                 precision=precision,
@@ -155,7 +162,8 @@ def _expand_gemm(op, ip: InsertionPoint, proj_counter: list):
                 proj_idx=proj_idx,
                 activation_source=activation_source,
             )
-            TiledGemmOp.build(
+            _attach_static_dma_attrs(gemm)
+            gemm = TiledGemmOp.build(
                 m_offset=0, k_offset=k_tile,
                 m_size=m_size_tpl, k_size=k_remainder,
                 precision=precision,
@@ -163,12 +171,13 @@ def _expand_gemm(op, ip: InsertionPoint, proj_counter: list):
                 proj_idx=proj_idx,
                 activation_source=activation_source,
             )
+            _attach_static_dma_attrs(gemm)
 
     else:
         # K_tiles≥3：prologue + loop(K_tiles-2) + epilogue
         with ip:
             # Prologue
-            TiledGemmOp.build(
+            gemm = TiledGemmOp.build(
                 m_offset=0, k_offset=0,
                 m_size=m_size_tpl, k_size=k_tile,
                 precision=precision,
@@ -176,9 +185,10 @@ def _expand_gemm(op, ip: InsertionPoint, proj_counter: list):
                 proj_idx=proj_idx,
                 activation_source=activation_source,
             )
+            _attach_static_dma_attrs(gemm)
             # K 硬件循环（体内 k_offset=0，由寄存器运算处理实际偏移）
             TileLoopOp.build(dim="k", count=k_tiles - 2, tile_size=k_tile, remainder=k_remainder)
-            TiledGemmOp.build(
+            gemm = TiledGemmOp.build(
                 m_offset=0, k_offset=0,
                 m_size=m_size_tpl, k_size=k_tile,
                 precision=precision,
@@ -186,9 +196,10 @@ def _expand_gemm(op, ip: InsertionPoint, proj_counter: list):
                 proj_idx=proj_idx,
                 activation_source=activation_source,
             )
+            _attach_static_dma_attrs(gemm)
             TileLoopEndOp.build(dim="k")
             # Epilogue
-            TiledGemmOp.build(
+            gemm = TiledGemmOp.build(
                 m_offset=0, k_offset=0,
                 m_size=m_size_tpl, k_size=k_remainder,
                 precision=precision,
@@ -196,6 +207,7 @@ def _expand_gemm(op, ip: InsertionPoint, proj_counter: list):
                 proj_idx=proj_idx,
                 activation_source=activation_source,
             )
+            _attach_static_dma_attrs(gemm)
 
     # M 块写回 + M 循环结束
     if m_tiles > 1:

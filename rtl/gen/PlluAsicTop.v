@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : PlluAsicTop
-// Git hash  : cd22535bf768266af2545b660eb5458f2bbb8f37
+// Git hash  : 8ca1c9ed2fc6fcd70ae582b32452ee872ad2a9a9
 
 `timescale 1ns/1ps
 
@@ -1832,6 +1832,8 @@ module PlluSocCore (
   wire                spiFlashCtrl_1_io_spi_mosi;
   wire                spiFlashCtrl_1_io_spi_cs_n;
   wire                tempAlert_1_io_alert;
+  wire                gbeIrqRxSync_io_dout;
+  wire                gbeIrqTxSync_io_dout;
   wire       [127:0]  l2Bridge_io_plluRdData_0;
   wire       [127:0]  l2Bridge_io_plluRdData_1;
   wire       [127:0]  l2Bridge_io_plluRdData_2;
@@ -2007,10 +2009,10 @@ module PlluSocCore (
   reg        [22:0]   l2AxiAdapter_wrEffAddr;
   reg        [127:0]  l2AxiAdapter_wrEffData128;
   reg        [15:0]   l2AxiAdapter_wrEffMask16;
-  wire                when_PlluSocCore_l144;
-  wire       [1:0]    switch_PlluSocCore_l153;
-  wire                when_PlluSocCore_l177;
-  wire                when_PlluSocCore_l185;
+  wire                when_PlluSocCore_l145;
+  wire       [1:0]    switch_PlluSocCore_l154;
+  wire                when_PlluSocCore_l178;
+  wire                when_PlluSocCore_l186;
   reg                 l2AxiAdapter_rIdle;
   reg        [22:0]   l2AxiAdapter_rAddr;
   reg        [1:0]    l2AxiAdapter_rWordSel;
@@ -2018,10 +2020,10 @@ module PlluSocCore (
   reg                 l2AxiAdapter_rDataValid;
   reg                 l2AxiAdapter_rReqPending;
   reg                 l2AxiAdapter_rWaitCy;
-  wire                when_PlluSocCore_l201;
-  wire                when_PlluSocCore_l209;
+  wire                when_PlluSocCore_l202;
+  wire                when_PlluSocCore_l210;
   reg        [31:0]   _zz_l2AxiAdapter_rDataReg;
-  wire                when_PlluSocCore_l232;
+  wire                when_PlluSocCore_l233;
   reg                 dmaAxiSlave_wIdle;
   reg        [31:0]   dmaAxiSlave_awAddr;
   reg        [31:0]   dmaAxiSlave_wData;
@@ -2035,81 +2037,81 @@ module PlluSocCore (
   wire       [5:0]    dmaAxiSlave_writeOffset;
   wire                dmaAxiSlave_isBaseRegWrite;
   reg        [19:0]   dmaAxiSlave_timeoutCfgReg;
-  wire                when_PlluSocCore_l322;
+  wire                when_PlluSocCore_l323;
   reg                 dmaAxiSlave_bPending;
-  wire                when_PlluSocCore_l337;
+  wire                when_PlluSocCore_l338;
   reg                 dmaAxiSlave_rIdle;
   reg                 dmaAxiSlave_rValid;
   reg        [31:0]   dmaAxiSlave_rData;
   wire       [5:0]    dmaAxiSlave_readOffset;
-  wire                when_PlluSocCore_l353;
-  wire                when_PlluSocCore_l379;
+  wire                when_PlluSocCore_l354;
+  wire                when_PlluSocCore_l380;
   wire                plluAnyError;
   reg        [63:0]   errorBits;
-  wire                when_PlluSocCore_l555;
-  wire                when_PlluSocCore_l555_1;
-  wire                when_PlluSocCore_l555_2;
-  wire                when_PlluSocCore_l555_3;
-  wire                when_PlluSocCore_l555_4;
-  wire                when_PlluSocCore_l555_5;
-  wire                when_PlluSocCore_l555_6;
-  wire                when_PlluSocCore_l555_7;
-  wire                when_PlluSocCore_l555_8;
-  wire                when_PlluSocCore_l555_9;
-  wire                when_PlluSocCore_l555_10;
-  wire                when_PlluSocCore_l555_11;
-  wire                when_PlluSocCore_l555_12;
-  wire                when_PlluSocCore_l555_13;
-  wire                when_PlluSocCore_l555_14;
-  wire                when_PlluSocCore_l555_15;
-  wire                when_PlluSocCore_l555_16;
-  wire                when_PlluSocCore_l555_17;
-  wire                when_PlluSocCore_l555_18;
-  wire                when_PlluSocCore_l555_19;
-  wire                when_PlluSocCore_l555_20;
-  wire                when_PlluSocCore_l555_21;
-  wire                when_PlluSocCore_l555_22;
-  wire                when_PlluSocCore_l555_23;
-  wire                when_PlluSocCore_l555_24;
-  wire                when_PlluSocCore_l555_25;
-  wire                when_PlluSocCore_l555_26;
-  wire                when_PlluSocCore_l555_27;
-  wire                when_PlluSocCore_l555_28;
-  wire                when_PlluSocCore_l555_29;
-  wire                when_PlluSocCore_l555_30;
-  wire                when_PlluSocCore_l555_31;
-  wire                when_PlluSocCore_l555_32;
-  wire                when_PlluSocCore_l555_33;
-  wire                when_PlluSocCore_l555_34;
-  wire                when_PlluSocCore_l555_35;
-  wire                when_PlluSocCore_l555_36;
-  wire                when_PlluSocCore_l555_37;
-  wire                when_PlluSocCore_l555_38;
-  wire                when_PlluSocCore_l555_39;
-  wire                when_PlluSocCore_l555_40;
-  wire                when_PlluSocCore_l555_41;
-  wire                when_PlluSocCore_l555_42;
-  wire                when_PlluSocCore_l555_43;
-  wire                when_PlluSocCore_l555_44;
-  wire                when_PlluSocCore_l555_45;
-  wire                when_PlluSocCore_l555_46;
-  wire                when_PlluSocCore_l555_47;
-  wire                when_PlluSocCore_l555_48;
-  wire                when_PlluSocCore_l555_49;
-  wire                when_PlluSocCore_l555_50;
-  wire                when_PlluSocCore_l555_51;
-  wire                when_PlluSocCore_l555_52;
-  wire                when_PlluSocCore_l555_53;
-  wire                when_PlluSocCore_l555_54;
-  wire                when_PlluSocCore_l555_55;
-  wire                when_PlluSocCore_l555_56;
-  wire                when_PlluSocCore_l555_57;
-  wire                when_PlluSocCore_l555_58;
-  wire                when_PlluSocCore_l555_59;
-  wire                when_PlluSocCore_l555_60;
-  wire                when_PlluSocCore_l555_61;
-  wire                when_PlluSocCore_l555_62;
-  wire                when_PlluSocCore_l555_63;
+  wire                when_PlluSocCore_l562;
+  wire                when_PlluSocCore_l562_1;
+  wire                when_PlluSocCore_l562_2;
+  wire                when_PlluSocCore_l562_3;
+  wire                when_PlluSocCore_l562_4;
+  wire                when_PlluSocCore_l562_5;
+  wire                when_PlluSocCore_l562_6;
+  wire                when_PlluSocCore_l562_7;
+  wire                when_PlluSocCore_l562_8;
+  wire                when_PlluSocCore_l562_9;
+  wire                when_PlluSocCore_l562_10;
+  wire                when_PlluSocCore_l562_11;
+  wire                when_PlluSocCore_l562_12;
+  wire                when_PlluSocCore_l562_13;
+  wire                when_PlluSocCore_l562_14;
+  wire                when_PlluSocCore_l562_15;
+  wire                when_PlluSocCore_l562_16;
+  wire                when_PlluSocCore_l562_17;
+  wire                when_PlluSocCore_l562_18;
+  wire                when_PlluSocCore_l562_19;
+  wire                when_PlluSocCore_l562_20;
+  wire                when_PlluSocCore_l562_21;
+  wire                when_PlluSocCore_l562_22;
+  wire                when_PlluSocCore_l562_23;
+  wire                when_PlluSocCore_l562_24;
+  wire                when_PlluSocCore_l562_25;
+  wire                when_PlluSocCore_l562_26;
+  wire                when_PlluSocCore_l562_27;
+  wire                when_PlluSocCore_l562_28;
+  wire                when_PlluSocCore_l562_29;
+  wire                when_PlluSocCore_l562_30;
+  wire                when_PlluSocCore_l562_31;
+  wire                when_PlluSocCore_l562_32;
+  wire                when_PlluSocCore_l562_33;
+  wire                when_PlluSocCore_l562_34;
+  wire                when_PlluSocCore_l562_35;
+  wire                when_PlluSocCore_l562_36;
+  wire                when_PlluSocCore_l562_37;
+  wire                when_PlluSocCore_l562_38;
+  wire                when_PlluSocCore_l562_39;
+  wire                when_PlluSocCore_l562_40;
+  wire                when_PlluSocCore_l562_41;
+  wire                when_PlluSocCore_l562_42;
+  wire                when_PlluSocCore_l562_43;
+  wire                when_PlluSocCore_l562_44;
+  wire                when_PlluSocCore_l562_45;
+  wire                when_PlluSocCore_l562_46;
+  wire                when_PlluSocCore_l562_47;
+  wire                when_PlluSocCore_l562_48;
+  wire                when_PlluSocCore_l562_49;
+  wire                when_PlluSocCore_l562_50;
+  wire                when_PlluSocCore_l562_51;
+  wire                when_PlluSocCore_l562_52;
+  wire                when_PlluSocCore_l562_53;
+  wire                when_PlluSocCore_l562_54;
+  wire                when_PlluSocCore_l562_55;
+  wire                when_PlluSocCore_l562_56;
+  wire                when_PlluSocCore_l562_57;
+  wire                when_PlluSocCore_l562_58;
+  wire                when_PlluSocCore_l562_59;
+  wire                when_PlluSocCore_l562_60;
+  wire                when_PlluSocCore_l562_61;
+  wire                when_PlluSocCore_l562_62;
+  wire                when_PlluSocCore_l562_63;
 
   assign _zz_dmaAxiSlave_rData_1 = dmaController_1_io_queueCnt;
   assign _zz_dmaAxiSlave_rData = {10'd0, _zz_dmaAxiSlave_rData_1};
@@ -4995,6 +4997,18 @@ module PlluSocCore (
     .io_threshold (globalCtrl_1_io_tempThreshold[15:0]), //i
     .io_alert     (tempAlert_1_io_alert               )  //o
   );
+  Sync2FF gbeIrqRxSync (
+    .io_din                    (io_gbe_irq_rx            ), //i
+    .io_dout                   (gbeIrqRxSync_io_dout     ), //o
+    .io_clk_core               (io_clk_core              ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1)  //i
+  );
+  Sync2FF gbeIrqTxSync (
+    .io_din                    (io_gbe_irq_tx            ), //i
+    .io_dout                   (gbeIrqTxSync_io_dout     ), //o
+    .io_clk_core               (io_clk_core              ), //i
+    .syncResetArea_syncReset_1 (syncResetArea_syncReset_1)  //i
+  );
   PlluL2Bridge l2Bridge (
     .io_plluReq_0              (plluCluster_1_io_l2Req_0           ), //i
     .io_plluReq_1              (plluCluster_1_io_l2Req_1           ), //i
@@ -5397,12 +5411,12 @@ module PlluSocCore (
   assign l2AxiAdapter_effAddr = (l2AxiAdapter_awGot ? l2AxiAdapter_awAddr : axiInterconnect_1_io_slv1_aw_payload_addr[22 : 0]);
   assign l2AxiAdapter_effData = (l2AxiAdapter_wGot ? l2AxiAdapter_wData : axiInterconnect_1_io_slv1_w_payload_data);
   assign l2AxiAdapter_effStrb = (l2AxiAdapter_wGot ? l2AxiAdapter_wStrb : axiInterconnect_1_io_slv1_w_payload_strb);
-  assign when_PlluSocCore_l144 = (l2AxiAdapter_doWrite && (! l2AxiAdapter_wrReqPending));
-  assign switch_PlluSocCore_l153 = l2AxiAdapter_effAddr[3 : 2];
-  assign when_PlluSocCore_l177 = (l2AxiAdapter_wrReqPending && l2Sram_1_io_rvGrant);
-  assign when_PlluSocCore_l185 = (l2AxiAdapter_wrBPending && axiInterconnect_1_io_slv1_b_ready);
-  assign when_PlluSocCore_l201 = (l2AxiAdapter_rIdle && axiInterconnect_1_io_slv1_ar_valid);
-  assign when_PlluSocCore_l209 = (l2AxiAdapter_rReqPending && l2Sram_1_io_rvGrant);
+  assign when_PlluSocCore_l145 = (l2AxiAdapter_doWrite && (! l2AxiAdapter_wrReqPending));
+  assign switch_PlluSocCore_l154 = l2AxiAdapter_effAddr[3 : 2];
+  assign when_PlluSocCore_l178 = (l2AxiAdapter_wrReqPending && l2Sram_1_io_rvGrant);
+  assign when_PlluSocCore_l186 = (l2AxiAdapter_wrBPending && axiInterconnect_1_io_slv1_b_ready);
+  assign when_PlluSocCore_l202 = (l2AxiAdapter_rIdle && axiInterconnect_1_io_slv1_ar_valid);
+  assign when_PlluSocCore_l210 = (l2AxiAdapter_rReqPending && l2Sram_1_io_rvGrant);
   always @(*) begin
     case(l2AxiAdapter_rWordSel)
       2'b00 : begin
@@ -5420,7 +5434,7 @@ module PlluSocCore (
     endcase
   end
 
-  assign when_PlluSocCore_l232 = (l2AxiAdapter_rDataValid && axiInterconnect_1_io_slv1_r_ready);
+  assign when_PlluSocCore_l233 = (l2AxiAdapter_rDataValid && axiInterconnect_1_io_slv1_r_ready);
   assign l2Sram_1_io_rvReq = (l2AxiAdapter_wrReqPending || l2AxiAdapter_rReqPending);
   assign l2Sram_1_io_rvAddr = (l2AxiAdapter_wrReqPending ? l2AxiAdapter_wrEffAddr : l2AxiAdapter_rAddr);
   assign io_rvDramAxi_aw_valid = axiInterconnect_1_io_slv2_aw_valid;
@@ -5446,12 +5460,12 @@ module PlluSocCore (
   assign dmaAxiSlave_writeOffset = dmaAxiSlave_effAddr[5 : 0];
   assign dmaAxiSlave_isBaseRegWrite = (dmaAxiSlave_doWrite && (((dmaAxiSlave_writeOffset == 6'h20) || (dmaAxiSlave_writeOffset == 6'h24)) || (dmaAxiSlave_writeOffset == 6'h28)));
   assign dmaController_1_io_baseRegSel = dmaAxiSlave_writeOffset[3 : 2];
-  assign when_PlluSocCore_l322 = (dmaAxiSlave_doWrite && (dmaAxiSlave_writeOffset == 6'h2c));
-  assign when_PlluSocCore_l337 = (dmaAxiSlave_bPending && mmioDecoder_1_io_slv_2_b_ready);
+  assign when_PlluSocCore_l323 = (dmaAxiSlave_doWrite && (dmaAxiSlave_writeOffset == 6'h2c));
+  assign when_PlluSocCore_l338 = (dmaAxiSlave_bPending && mmioDecoder_1_io_slv_2_b_ready);
   assign dmaAxiSlave_readOffset = mmioDecoder_1_io_slv_2_ar_payload_addr[5 : 0];
   always @(*) begin
     dmaController_1_io_clearTimeoutError = 1'b0;
-    if(when_PlluSocCore_l353) begin
+    if(when_PlluSocCore_l354) begin
       case(dmaAxiSlave_readOffset)
         6'h0 : begin
         end
@@ -5468,7 +5482,7 @@ module PlluSocCore (
 
   always @(*) begin
     dmaController_1_io_clearOverflowError = 1'b0;
-    if(when_PlluSocCore_l353) begin
+    if(when_PlluSocCore_l354) begin
       case(dmaAxiSlave_readOffset)
         6'h0 : begin
         end
@@ -5483,8 +5497,8 @@ module PlluSocCore (
     end
   end
 
-  assign when_PlluSocCore_l353 = (dmaAxiSlave_rIdle && mmioDecoder_1_io_slv_2_ar_valid);
-  assign when_PlluSocCore_l379 = (dmaAxiSlave_rValid && mmioDecoder_1_io_slv_2_r_ready);
+  assign when_PlluSocCore_l354 = (dmaAxiSlave_rIdle && mmioDecoder_1_io_slv_2_ar_valid);
+  assign when_PlluSocCore_l380 = (dmaAxiSlave_rValid && mmioDecoder_1_io_slv_2_r_ready);
   assign io_gbe_axi_aw_valid = mmioDecoder_1_io_slv_3_aw_valid;
   assign io_gbe_axi_aw_payload_addr = mmioDecoder_1_io_slv_3_aw_payload_addr;
   assign io_gbe_axi_aw_payload_prot = mmioDecoder_1_io_slv_3_aw_payload_prot;
@@ -5508,7 +5522,7 @@ module PlluSocCore (
   assign timerCtrl_1_io_axi_aw_payload_addr = mmioDecoder_1_io_slv_8_aw_payload_addr[7:0];
   assign timerCtrl_1_io_axi_ar_payload_addr = mmioDecoder_1_io_slv_8_ar_payload_addr[7:0];
   assign plluAnyError = (((((((((((_zz_plluAnyError || _zz_plluAnyError_9) || (|plluCluster_1_io_plluError_54)) || (|plluCluster_1_io_plluError_55)) || (|plluCluster_1_io_plluError_56)) || (|plluCluster_1_io_plluError_57)) || (|plluCluster_1_io_plluError_58)) || (|plluCluster_1_io_plluError_59)) || (|plluCluster_1_io_plluError_60)) || (|plluCluster_1_io_plluError_61)) || (|plluCluster_1_io_plluError_62)) || (|plluCluster_1_io_plluError_63));
-  assign interruptCtrl_1_io_sources = {uartCtrl_1_io_irq,{plluAnyError,{timerCtrl_1_io_irq,{watchdog_1_io_timeout,{tempAlert_1_io_alert,{io_gbe_irq_tx,{io_gbe_irq_rx,dmaController_1_io_done}}}}}}};
+  assign interruptCtrl_1_io_sources = {uartCtrl_1_io_irq,{plluAnyError,{timerCtrl_1_io_irq,{watchdog_1_io_timeout,{tempAlert_1_io_alert,{gbeIrqTxSync_io_dout,{gbeIrqRxSync_io_dout,dmaController_1_io_done}}}}}}};
   assign globalCtrl_1_io_chipStatus = {{30'h0,(((((((((_zz_io_chipStatus || _zz_io_chipStatus_9) || (|plluCluster_1_io_plluError_56)) || (|plluCluster_1_io_plluError_57)) || (|plluCluster_1_io_plluError_58)) || (|plluCluster_1_io_plluError_59)) || (|plluCluster_1_io_plluError_60)) || (|plluCluster_1_io_plluError_61)) || (|plluCluster_1_io_plluError_62)) || (|plluCluster_1_io_plluError_63))},(|plluCluster_1_io_plluBusy)};
   assign plluCluster_1_io_barrierReset = (|globalCtrl_1_io_plluStop);
   always @(*) begin
@@ -5647,460 +5661,460 @@ module PlluSocCore (
   assign plluCluster_1_io_dmaL1Req_63 = (dmaController_1_io_l1Req && (dmaArbiter_io_outPlluId == 6'h3f));
   always @(*) begin
     dmaController_1_io_l1Grant = 1'b0;
-    if(when_PlluSocCore_l555) begin
+    if(when_PlluSocCore_l562) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_0;
     end
-    if(when_PlluSocCore_l555_1) begin
+    if(when_PlluSocCore_l562_1) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_1;
     end
-    if(when_PlluSocCore_l555_2) begin
+    if(when_PlluSocCore_l562_2) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_2;
     end
-    if(when_PlluSocCore_l555_3) begin
+    if(when_PlluSocCore_l562_3) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_3;
     end
-    if(when_PlluSocCore_l555_4) begin
+    if(when_PlluSocCore_l562_4) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_4;
     end
-    if(when_PlluSocCore_l555_5) begin
+    if(when_PlluSocCore_l562_5) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_5;
     end
-    if(when_PlluSocCore_l555_6) begin
+    if(when_PlluSocCore_l562_6) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_6;
     end
-    if(when_PlluSocCore_l555_7) begin
+    if(when_PlluSocCore_l562_7) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_7;
     end
-    if(when_PlluSocCore_l555_8) begin
+    if(when_PlluSocCore_l562_8) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_8;
     end
-    if(when_PlluSocCore_l555_9) begin
+    if(when_PlluSocCore_l562_9) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_9;
     end
-    if(when_PlluSocCore_l555_10) begin
+    if(when_PlluSocCore_l562_10) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_10;
     end
-    if(when_PlluSocCore_l555_11) begin
+    if(when_PlluSocCore_l562_11) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_11;
     end
-    if(when_PlluSocCore_l555_12) begin
+    if(when_PlluSocCore_l562_12) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_12;
     end
-    if(when_PlluSocCore_l555_13) begin
+    if(when_PlluSocCore_l562_13) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_13;
     end
-    if(when_PlluSocCore_l555_14) begin
+    if(when_PlluSocCore_l562_14) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_14;
     end
-    if(when_PlluSocCore_l555_15) begin
+    if(when_PlluSocCore_l562_15) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_15;
     end
-    if(when_PlluSocCore_l555_16) begin
+    if(when_PlluSocCore_l562_16) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_16;
     end
-    if(when_PlluSocCore_l555_17) begin
+    if(when_PlluSocCore_l562_17) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_17;
     end
-    if(when_PlluSocCore_l555_18) begin
+    if(when_PlluSocCore_l562_18) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_18;
     end
-    if(when_PlluSocCore_l555_19) begin
+    if(when_PlluSocCore_l562_19) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_19;
     end
-    if(when_PlluSocCore_l555_20) begin
+    if(when_PlluSocCore_l562_20) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_20;
     end
-    if(when_PlluSocCore_l555_21) begin
+    if(when_PlluSocCore_l562_21) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_21;
     end
-    if(when_PlluSocCore_l555_22) begin
+    if(when_PlluSocCore_l562_22) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_22;
     end
-    if(when_PlluSocCore_l555_23) begin
+    if(when_PlluSocCore_l562_23) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_23;
     end
-    if(when_PlluSocCore_l555_24) begin
+    if(when_PlluSocCore_l562_24) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_24;
     end
-    if(when_PlluSocCore_l555_25) begin
+    if(when_PlluSocCore_l562_25) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_25;
     end
-    if(when_PlluSocCore_l555_26) begin
+    if(when_PlluSocCore_l562_26) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_26;
     end
-    if(when_PlluSocCore_l555_27) begin
+    if(when_PlluSocCore_l562_27) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_27;
     end
-    if(when_PlluSocCore_l555_28) begin
+    if(when_PlluSocCore_l562_28) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_28;
     end
-    if(when_PlluSocCore_l555_29) begin
+    if(when_PlluSocCore_l562_29) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_29;
     end
-    if(when_PlluSocCore_l555_30) begin
+    if(when_PlluSocCore_l562_30) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_30;
     end
-    if(when_PlluSocCore_l555_31) begin
+    if(when_PlluSocCore_l562_31) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_31;
     end
-    if(when_PlluSocCore_l555_32) begin
+    if(when_PlluSocCore_l562_32) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_32;
     end
-    if(when_PlluSocCore_l555_33) begin
+    if(when_PlluSocCore_l562_33) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_33;
     end
-    if(when_PlluSocCore_l555_34) begin
+    if(when_PlluSocCore_l562_34) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_34;
     end
-    if(when_PlluSocCore_l555_35) begin
+    if(when_PlluSocCore_l562_35) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_35;
     end
-    if(when_PlluSocCore_l555_36) begin
+    if(when_PlluSocCore_l562_36) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_36;
     end
-    if(when_PlluSocCore_l555_37) begin
+    if(when_PlluSocCore_l562_37) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_37;
     end
-    if(when_PlluSocCore_l555_38) begin
+    if(when_PlluSocCore_l562_38) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_38;
     end
-    if(when_PlluSocCore_l555_39) begin
+    if(when_PlluSocCore_l562_39) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_39;
     end
-    if(when_PlluSocCore_l555_40) begin
+    if(when_PlluSocCore_l562_40) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_40;
     end
-    if(when_PlluSocCore_l555_41) begin
+    if(when_PlluSocCore_l562_41) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_41;
     end
-    if(when_PlluSocCore_l555_42) begin
+    if(when_PlluSocCore_l562_42) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_42;
     end
-    if(when_PlluSocCore_l555_43) begin
+    if(when_PlluSocCore_l562_43) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_43;
     end
-    if(when_PlluSocCore_l555_44) begin
+    if(when_PlluSocCore_l562_44) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_44;
     end
-    if(when_PlluSocCore_l555_45) begin
+    if(when_PlluSocCore_l562_45) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_45;
     end
-    if(when_PlluSocCore_l555_46) begin
+    if(when_PlluSocCore_l562_46) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_46;
     end
-    if(when_PlluSocCore_l555_47) begin
+    if(when_PlluSocCore_l562_47) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_47;
     end
-    if(when_PlluSocCore_l555_48) begin
+    if(when_PlluSocCore_l562_48) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_48;
     end
-    if(when_PlluSocCore_l555_49) begin
+    if(when_PlluSocCore_l562_49) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_49;
     end
-    if(when_PlluSocCore_l555_50) begin
+    if(when_PlluSocCore_l562_50) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_50;
     end
-    if(when_PlluSocCore_l555_51) begin
+    if(when_PlluSocCore_l562_51) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_51;
     end
-    if(when_PlluSocCore_l555_52) begin
+    if(when_PlluSocCore_l562_52) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_52;
     end
-    if(when_PlluSocCore_l555_53) begin
+    if(when_PlluSocCore_l562_53) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_53;
     end
-    if(when_PlluSocCore_l555_54) begin
+    if(when_PlluSocCore_l562_54) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_54;
     end
-    if(when_PlluSocCore_l555_55) begin
+    if(when_PlluSocCore_l562_55) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_55;
     end
-    if(when_PlluSocCore_l555_56) begin
+    if(when_PlluSocCore_l562_56) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_56;
     end
-    if(when_PlluSocCore_l555_57) begin
+    if(when_PlluSocCore_l562_57) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_57;
     end
-    if(when_PlluSocCore_l555_58) begin
+    if(when_PlluSocCore_l562_58) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_58;
     end
-    if(when_PlluSocCore_l555_59) begin
+    if(when_PlluSocCore_l562_59) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_59;
     end
-    if(when_PlluSocCore_l555_60) begin
+    if(when_PlluSocCore_l562_60) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_60;
     end
-    if(when_PlluSocCore_l555_61) begin
+    if(when_PlluSocCore_l562_61) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_61;
     end
-    if(when_PlluSocCore_l555_62) begin
+    if(when_PlluSocCore_l562_62) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_62;
     end
-    if(when_PlluSocCore_l555_63) begin
+    if(when_PlluSocCore_l562_63) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_63;
     end
   end
 
   always @(*) begin
     dmaController_1_io_l1RdData = 128'h0;
-    if(when_PlluSocCore_l555) begin
+    if(when_PlluSocCore_l562) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_0;
     end
-    if(when_PlluSocCore_l555_1) begin
+    if(when_PlluSocCore_l562_1) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_1;
     end
-    if(when_PlluSocCore_l555_2) begin
+    if(when_PlluSocCore_l562_2) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_2;
     end
-    if(when_PlluSocCore_l555_3) begin
+    if(when_PlluSocCore_l562_3) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_3;
     end
-    if(when_PlluSocCore_l555_4) begin
+    if(when_PlluSocCore_l562_4) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_4;
     end
-    if(when_PlluSocCore_l555_5) begin
+    if(when_PlluSocCore_l562_5) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_5;
     end
-    if(when_PlluSocCore_l555_6) begin
+    if(when_PlluSocCore_l562_6) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_6;
     end
-    if(when_PlluSocCore_l555_7) begin
+    if(when_PlluSocCore_l562_7) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_7;
     end
-    if(when_PlluSocCore_l555_8) begin
+    if(when_PlluSocCore_l562_8) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_8;
     end
-    if(when_PlluSocCore_l555_9) begin
+    if(when_PlluSocCore_l562_9) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_9;
     end
-    if(when_PlluSocCore_l555_10) begin
+    if(when_PlluSocCore_l562_10) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_10;
     end
-    if(when_PlluSocCore_l555_11) begin
+    if(when_PlluSocCore_l562_11) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_11;
     end
-    if(when_PlluSocCore_l555_12) begin
+    if(when_PlluSocCore_l562_12) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_12;
     end
-    if(when_PlluSocCore_l555_13) begin
+    if(when_PlluSocCore_l562_13) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_13;
     end
-    if(when_PlluSocCore_l555_14) begin
+    if(when_PlluSocCore_l562_14) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_14;
     end
-    if(when_PlluSocCore_l555_15) begin
+    if(when_PlluSocCore_l562_15) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_15;
     end
-    if(when_PlluSocCore_l555_16) begin
+    if(when_PlluSocCore_l562_16) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_16;
     end
-    if(when_PlluSocCore_l555_17) begin
+    if(when_PlluSocCore_l562_17) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_17;
     end
-    if(when_PlluSocCore_l555_18) begin
+    if(when_PlluSocCore_l562_18) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_18;
     end
-    if(when_PlluSocCore_l555_19) begin
+    if(when_PlluSocCore_l562_19) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_19;
     end
-    if(when_PlluSocCore_l555_20) begin
+    if(when_PlluSocCore_l562_20) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_20;
     end
-    if(when_PlluSocCore_l555_21) begin
+    if(when_PlluSocCore_l562_21) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_21;
     end
-    if(when_PlluSocCore_l555_22) begin
+    if(when_PlluSocCore_l562_22) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_22;
     end
-    if(when_PlluSocCore_l555_23) begin
+    if(when_PlluSocCore_l562_23) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_23;
     end
-    if(when_PlluSocCore_l555_24) begin
+    if(when_PlluSocCore_l562_24) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_24;
     end
-    if(when_PlluSocCore_l555_25) begin
+    if(when_PlluSocCore_l562_25) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_25;
     end
-    if(when_PlluSocCore_l555_26) begin
+    if(when_PlluSocCore_l562_26) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_26;
     end
-    if(when_PlluSocCore_l555_27) begin
+    if(when_PlluSocCore_l562_27) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_27;
     end
-    if(when_PlluSocCore_l555_28) begin
+    if(when_PlluSocCore_l562_28) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_28;
     end
-    if(when_PlluSocCore_l555_29) begin
+    if(when_PlluSocCore_l562_29) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_29;
     end
-    if(when_PlluSocCore_l555_30) begin
+    if(when_PlluSocCore_l562_30) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_30;
     end
-    if(when_PlluSocCore_l555_31) begin
+    if(when_PlluSocCore_l562_31) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_31;
     end
-    if(when_PlluSocCore_l555_32) begin
+    if(when_PlluSocCore_l562_32) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_32;
     end
-    if(when_PlluSocCore_l555_33) begin
+    if(when_PlluSocCore_l562_33) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_33;
     end
-    if(when_PlluSocCore_l555_34) begin
+    if(when_PlluSocCore_l562_34) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_34;
     end
-    if(when_PlluSocCore_l555_35) begin
+    if(when_PlluSocCore_l562_35) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_35;
     end
-    if(when_PlluSocCore_l555_36) begin
+    if(when_PlluSocCore_l562_36) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_36;
     end
-    if(when_PlluSocCore_l555_37) begin
+    if(when_PlluSocCore_l562_37) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_37;
     end
-    if(when_PlluSocCore_l555_38) begin
+    if(when_PlluSocCore_l562_38) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_38;
     end
-    if(when_PlluSocCore_l555_39) begin
+    if(when_PlluSocCore_l562_39) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_39;
     end
-    if(when_PlluSocCore_l555_40) begin
+    if(when_PlluSocCore_l562_40) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_40;
     end
-    if(when_PlluSocCore_l555_41) begin
+    if(when_PlluSocCore_l562_41) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_41;
     end
-    if(when_PlluSocCore_l555_42) begin
+    if(when_PlluSocCore_l562_42) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_42;
     end
-    if(when_PlluSocCore_l555_43) begin
+    if(when_PlluSocCore_l562_43) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_43;
     end
-    if(when_PlluSocCore_l555_44) begin
+    if(when_PlluSocCore_l562_44) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_44;
     end
-    if(when_PlluSocCore_l555_45) begin
+    if(when_PlluSocCore_l562_45) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_45;
     end
-    if(when_PlluSocCore_l555_46) begin
+    if(when_PlluSocCore_l562_46) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_46;
     end
-    if(when_PlluSocCore_l555_47) begin
+    if(when_PlluSocCore_l562_47) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_47;
     end
-    if(when_PlluSocCore_l555_48) begin
+    if(when_PlluSocCore_l562_48) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_48;
     end
-    if(when_PlluSocCore_l555_49) begin
+    if(when_PlluSocCore_l562_49) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_49;
     end
-    if(when_PlluSocCore_l555_50) begin
+    if(when_PlluSocCore_l562_50) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_50;
     end
-    if(when_PlluSocCore_l555_51) begin
+    if(when_PlluSocCore_l562_51) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_51;
     end
-    if(when_PlluSocCore_l555_52) begin
+    if(when_PlluSocCore_l562_52) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_52;
     end
-    if(when_PlluSocCore_l555_53) begin
+    if(when_PlluSocCore_l562_53) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_53;
     end
-    if(when_PlluSocCore_l555_54) begin
+    if(when_PlluSocCore_l562_54) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_54;
     end
-    if(when_PlluSocCore_l555_55) begin
+    if(when_PlluSocCore_l562_55) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_55;
     end
-    if(when_PlluSocCore_l555_56) begin
+    if(when_PlluSocCore_l562_56) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_56;
     end
-    if(when_PlluSocCore_l555_57) begin
+    if(when_PlluSocCore_l562_57) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_57;
     end
-    if(when_PlluSocCore_l555_58) begin
+    if(when_PlluSocCore_l562_58) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_58;
     end
-    if(when_PlluSocCore_l555_59) begin
+    if(when_PlluSocCore_l562_59) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_59;
     end
-    if(when_PlluSocCore_l555_60) begin
+    if(when_PlluSocCore_l562_60) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_60;
     end
-    if(when_PlluSocCore_l555_61) begin
+    if(when_PlluSocCore_l562_61) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_61;
     end
-    if(when_PlluSocCore_l555_62) begin
+    if(when_PlluSocCore_l562_62) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_62;
     end
-    if(when_PlluSocCore_l555_63) begin
+    if(when_PlluSocCore_l562_63) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_63;
     end
   end
 
-  assign when_PlluSocCore_l555 = (dmaArbiter_io_outPlluId == 6'h0);
-  assign when_PlluSocCore_l555_1 = (dmaArbiter_io_outPlluId == 6'h01);
-  assign when_PlluSocCore_l555_2 = (dmaArbiter_io_outPlluId == 6'h02);
-  assign when_PlluSocCore_l555_3 = (dmaArbiter_io_outPlluId == 6'h03);
-  assign when_PlluSocCore_l555_4 = (dmaArbiter_io_outPlluId == 6'h04);
-  assign when_PlluSocCore_l555_5 = (dmaArbiter_io_outPlluId == 6'h05);
-  assign when_PlluSocCore_l555_6 = (dmaArbiter_io_outPlluId == 6'h06);
-  assign when_PlluSocCore_l555_7 = (dmaArbiter_io_outPlluId == 6'h07);
-  assign when_PlluSocCore_l555_8 = (dmaArbiter_io_outPlluId == 6'h08);
-  assign when_PlluSocCore_l555_9 = (dmaArbiter_io_outPlluId == 6'h09);
-  assign when_PlluSocCore_l555_10 = (dmaArbiter_io_outPlluId == 6'h0a);
-  assign when_PlluSocCore_l555_11 = (dmaArbiter_io_outPlluId == 6'h0b);
-  assign when_PlluSocCore_l555_12 = (dmaArbiter_io_outPlluId == 6'h0c);
-  assign when_PlluSocCore_l555_13 = (dmaArbiter_io_outPlluId == 6'h0d);
-  assign when_PlluSocCore_l555_14 = (dmaArbiter_io_outPlluId == 6'h0e);
-  assign when_PlluSocCore_l555_15 = (dmaArbiter_io_outPlluId == 6'h0f);
-  assign when_PlluSocCore_l555_16 = (dmaArbiter_io_outPlluId == 6'h10);
-  assign when_PlluSocCore_l555_17 = (dmaArbiter_io_outPlluId == 6'h11);
-  assign when_PlluSocCore_l555_18 = (dmaArbiter_io_outPlluId == 6'h12);
-  assign when_PlluSocCore_l555_19 = (dmaArbiter_io_outPlluId == 6'h13);
-  assign when_PlluSocCore_l555_20 = (dmaArbiter_io_outPlluId == 6'h14);
-  assign when_PlluSocCore_l555_21 = (dmaArbiter_io_outPlluId == 6'h15);
-  assign when_PlluSocCore_l555_22 = (dmaArbiter_io_outPlluId == 6'h16);
-  assign when_PlluSocCore_l555_23 = (dmaArbiter_io_outPlluId == 6'h17);
-  assign when_PlluSocCore_l555_24 = (dmaArbiter_io_outPlluId == 6'h18);
-  assign when_PlluSocCore_l555_25 = (dmaArbiter_io_outPlluId == 6'h19);
-  assign when_PlluSocCore_l555_26 = (dmaArbiter_io_outPlluId == 6'h1a);
-  assign when_PlluSocCore_l555_27 = (dmaArbiter_io_outPlluId == 6'h1b);
-  assign when_PlluSocCore_l555_28 = (dmaArbiter_io_outPlluId == 6'h1c);
-  assign when_PlluSocCore_l555_29 = (dmaArbiter_io_outPlluId == 6'h1d);
-  assign when_PlluSocCore_l555_30 = (dmaArbiter_io_outPlluId == 6'h1e);
-  assign when_PlluSocCore_l555_31 = (dmaArbiter_io_outPlluId == 6'h1f);
-  assign when_PlluSocCore_l555_32 = (dmaArbiter_io_outPlluId == 6'h20);
-  assign when_PlluSocCore_l555_33 = (dmaArbiter_io_outPlluId == 6'h21);
-  assign when_PlluSocCore_l555_34 = (dmaArbiter_io_outPlluId == 6'h22);
-  assign when_PlluSocCore_l555_35 = (dmaArbiter_io_outPlluId == 6'h23);
-  assign when_PlluSocCore_l555_36 = (dmaArbiter_io_outPlluId == 6'h24);
-  assign when_PlluSocCore_l555_37 = (dmaArbiter_io_outPlluId == 6'h25);
-  assign when_PlluSocCore_l555_38 = (dmaArbiter_io_outPlluId == 6'h26);
-  assign when_PlluSocCore_l555_39 = (dmaArbiter_io_outPlluId == 6'h27);
-  assign when_PlluSocCore_l555_40 = (dmaArbiter_io_outPlluId == 6'h28);
-  assign when_PlluSocCore_l555_41 = (dmaArbiter_io_outPlluId == 6'h29);
-  assign when_PlluSocCore_l555_42 = (dmaArbiter_io_outPlluId == 6'h2a);
-  assign when_PlluSocCore_l555_43 = (dmaArbiter_io_outPlluId == 6'h2b);
-  assign when_PlluSocCore_l555_44 = (dmaArbiter_io_outPlluId == 6'h2c);
-  assign when_PlluSocCore_l555_45 = (dmaArbiter_io_outPlluId == 6'h2d);
-  assign when_PlluSocCore_l555_46 = (dmaArbiter_io_outPlluId == 6'h2e);
-  assign when_PlluSocCore_l555_47 = (dmaArbiter_io_outPlluId == 6'h2f);
-  assign when_PlluSocCore_l555_48 = (dmaArbiter_io_outPlluId == 6'h30);
-  assign when_PlluSocCore_l555_49 = (dmaArbiter_io_outPlluId == 6'h31);
-  assign when_PlluSocCore_l555_50 = (dmaArbiter_io_outPlluId == 6'h32);
-  assign when_PlluSocCore_l555_51 = (dmaArbiter_io_outPlluId == 6'h33);
-  assign when_PlluSocCore_l555_52 = (dmaArbiter_io_outPlluId == 6'h34);
-  assign when_PlluSocCore_l555_53 = (dmaArbiter_io_outPlluId == 6'h35);
-  assign when_PlluSocCore_l555_54 = (dmaArbiter_io_outPlluId == 6'h36);
-  assign when_PlluSocCore_l555_55 = (dmaArbiter_io_outPlluId == 6'h37);
-  assign when_PlluSocCore_l555_56 = (dmaArbiter_io_outPlluId == 6'h38);
-  assign when_PlluSocCore_l555_57 = (dmaArbiter_io_outPlluId == 6'h39);
-  assign when_PlluSocCore_l555_58 = (dmaArbiter_io_outPlluId == 6'h3a);
-  assign when_PlluSocCore_l555_59 = (dmaArbiter_io_outPlluId == 6'h3b);
-  assign when_PlluSocCore_l555_60 = (dmaArbiter_io_outPlluId == 6'h3c);
-  assign when_PlluSocCore_l555_61 = (dmaArbiter_io_outPlluId == 6'h3d);
-  assign when_PlluSocCore_l555_62 = (dmaArbiter_io_outPlluId == 6'h3e);
-  assign when_PlluSocCore_l555_63 = (dmaArbiter_io_outPlluId == 6'h3f);
+  assign when_PlluSocCore_l562 = (dmaArbiter_io_outPlluId == 6'h0);
+  assign when_PlluSocCore_l562_1 = (dmaArbiter_io_outPlluId == 6'h01);
+  assign when_PlluSocCore_l562_2 = (dmaArbiter_io_outPlluId == 6'h02);
+  assign when_PlluSocCore_l562_3 = (dmaArbiter_io_outPlluId == 6'h03);
+  assign when_PlluSocCore_l562_4 = (dmaArbiter_io_outPlluId == 6'h04);
+  assign when_PlluSocCore_l562_5 = (dmaArbiter_io_outPlluId == 6'h05);
+  assign when_PlluSocCore_l562_6 = (dmaArbiter_io_outPlluId == 6'h06);
+  assign when_PlluSocCore_l562_7 = (dmaArbiter_io_outPlluId == 6'h07);
+  assign when_PlluSocCore_l562_8 = (dmaArbiter_io_outPlluId == 6'h08);
+  assign when_PlluSocCore_l562_9 = (dmaArbiter_io_outPlluId == 6'h09);
+  assign when_PlluSocCore_l562_10 = (dmaArbiter_io_outPlluId == 6'h0a);
+  assign when_PlluSocCore_l562_11 = (dmaArbiter_io_outPlluId == 6'h0b);
+  assign when_PlluSocCore_l562_12 = (dmaArbiter_io_outPlluId == 6'h0c);
+  assign when_PlluSocCore_l562_13 = (dmaArbiter_io_outPlluId == 6'h0d);
+  assign when_PlluSocCore_l562_14 = (dmaArbiter_io_outPlluId == 6'h0e);
+  assign when_PlluSocCore_l562_15 = (dmaArbiter_io_outPlluId == 6'h0f);
+  assign when_PlluSocCore_l562_16 = (dmaArbiter_io_outPlluId == 6'h10);
+  assign when_PlluSocCore_l562_17 = (dmaArbiter_io_outPlluId == 6'h11);
+  assign when_PlluSocCore_l562_18 = (dmaArbiter_io_outPlluId == 6'h12);
+  assign when_PlluSocCore_l562_19 = (dmaArbiter_io_outPlluId == 6'h13);
+  assign when_PlluSocCore_l562_20 = (dmaArbiter_io_outPlluId == 6'h14);
+  assign when_PlluSocCore_l562_21 = (dmaArbiter_io_outPlluId == 6'h15);
+  assign when_PlluSocCore_l562_22 = (dmaArbiter_io_outPlluId == 6'h16);
+  assign when_PlluSocCore_l562_23 = (dmaArbiter_io_outPlluId == 6'h17);
+  assign when_PlluSocCore_l562_24 = (dmaArbiter_io_outPlluId == 6'h18);
+  assign when_PlluSocCore_l562_25 = (dmaArbiter_io_outPlluId == 6'h19);
+  assign when_PlluSocCore_l562_26 = (dmaArbiter_io_outPlluId == 6'h1a);
+  assign when_PlluSocCore_l562_27 = (dmaArbiter_io_outPlluId == 6'h1b);
+  assign when_PlluSocCore_l562_28 = (dmaArbiter_io_outPlluId == 6'h1c);
+  assign when_PlluSocCore_l562_29 = (dmaArbiter_io_outPlluId == 6'h1d);
+  assign when_PlluSocCore_l562_30 = (dmaArbiter_io_outPlluId == 6'h1e);
+  assign when_PlluSocCore_l562_31 = (dmaArbiter_io_outPlluId == 6'h1f);
+  assign when_PlluSocCore_l562_32 = (dmaArbiter_io_outPlluId == 6'h20);
+  assign when_PlluSocCore_l562_33 = (dmaArbiter_io_outPlluId == 6'h21);
+  assign when_PlluSocCore_l562_34 = (dmaArbiter_io_outPlluId == 6'h22);
+  assign when_PlluSocCore_l562_35 = (dmaArbiter_io_outPlluId == 6'h23);
+  assign when_PlluSocCore_l562_36 = (dmaArbiter_io_outPlluId == 6'h24);
+  assign when_PlluSocCore_l562_37 = (dmaArbiter_io_outPlluId == 6'h25);
+  assign when_PlluSocCore_l562_38 = (dmaArbiter_io_outPlluId == 6'h26);
+  assign when_PlluSocCore_l562_39 = (dmaArbiter_io_outPlluId == 6'h27);
+  assign when_PlluSocCore_l562_40 = (dmaArbiter_io_outPlluId == 6'h28);
+  assign when_PlluSocCore_l562_41 = (dmaArbiter_io_outPlluId == 6'h29);
+  assign when_PlluSocCore_l562_42 = (dmaArbiter_io_outPlluId == 6'h2a);
+  assign when_PlluSocCore_l562_43 = (dmaArbiter_io_outPlluId == 6'h2b);
+  assign when_PlluSocCore_l562_44 = (dmaArbiter_io_outPlluId == 6'h2c);
+  assign when_PlluSocCore_l562_45 = (dmaArbiter_io_outPlluId == 6'h2d);
+  assign when_PlluSocCore_l562_46 = (dmaArbiter_io_outPlluId == 6'h2e);
+  assign when_PlluSocCore_l562_47 = (dmaArbiter_io_outPlluId == 6'h2f);
+  assign when_PlluSocCore_l562_48 = (dmaArbiter_io_outPlluId == 6'h30);
+  assign when_PlluSocCore_l562_49 = (dmaArbiter_io_outPlluId == 6'h31);
+  assign when_PlluSocCore_l562_50 = (dmaArbiter_io_outPlluId == 6'h32);
+  assign when_PlluSocCore_l562_51 = (dmaArbiter_io_outPlluId == 6'h33);
+  assign when_PlluSocCore_l562_52 = (dmaArbiter_io_outPlluId == 6'h34);
+  assign when_PlluSocCore_l562_53 = (dmaArbiter_io_outPlluId == 6'h35);
+  assign when_PlluSocCore_l562_54 = (dmaArbiter_io_outPlluId == 6'h36);
+  assign when_PlluSocCore_l562_55 = (dmaArbiter_io_outPlluId == 6'h37);
+  assign when_PlluSocCore_l562_56 = (dmaArbiter_io_outPlluId == 6'h38);
+  assign when_PlluSocCore_l562_57 = (dmaArbiter_io_outPlluId == 6'h39);
+  assign when_PlluSocCore_l562_58 = (dmaArbiter_io_outPlluId == 6'h3a);
+  assign when_PlluSocCore_l562_59 = (dmaArbiter_io_outPlluId == 6'h3b);
+  assign when_PlluSocCore_l562_60 = (dmaArbiter_io_outPlluId == 6'h3c);
+  assign when_PlluSocCore_l562_61 = (dmaArbiter_io_outPlluId == 6'h3d);
+  assign when_PlluSocCore_l562_62 = (dmaArbiter_io_outPlluId == 6'h3e);
+  assign when_PlluSocCore_l562_63 = (dmaArbiter_io_outPlluId == 6'h3f);
   assign io_dram_req = dmaController_1_io_dramReq;
   assign io_dram_wr = dmaController_1_io_dramWr;
   assign io_dram_addr = dmaController_1_io_dramAddr;
@@ -6154,13 +6168,13 @@ module PlluSocCore (
           l2AxiAdapter_wGot <= 1'b1;
         end
       end
-      if(when_PlluSocCore_l144) begin
+      if(when_PlluSocCore_l145) begin
         l2AxiAdapter_wIdle <= 1'b0;
         l2AxiAdapter_wrReqPending <= 1'b1;
         l2AxiAdapter_wrEffAddr <= l2AxiAdapter_effAddr;
         l2AxiAdapter_wrEffData128 <= 128'h0;
         l2AxiAdapter_wrEffMask16 <= 16'h0;
-        case(switch_PlluSocCore_l153)
+        case(switch_PlluSocCore_l154)
           2'b00 : begin
             l2AxiAdapter_wrEffData128[31 : 0] <= l2AxiAdapter_effData;
             l2AxiAdapter_wrEffMask16[3 : 0] <= l2AxiAdapter_effStrb;
@@ -6181,21 +6195,21 @@ module PlluSocCore (
         l2AxiAdapter_awGot <= 1'b0;
         l2AxiAdapter_wGot <= 1'b0;
       end
-      if(when_PlluSocCore_l177) begin
+      if(when_PlluSocCore_l178) begin
         l2AxiAdapter_wrReqPending <= 1'b0;
         l2AxiAdapter_wrBPending <= 1'b1;
       end
-      if(when_PlluSocCore_l185) begin
+      if(when_PlluSocCore_l186) begin
         l2AxiAdapter_wrBPending <= 1'b0;
         l2AxiAdapter_wIdle <= 1'b1;
       end
-      if(when_PlluSocCore_l201) begin
+      if(when_PlluSocCore_l202) begin
         l2AxiAdapter_rAddr <= axiInterconnect_1_io_slv1_ar_payload_addr[22 : 0];
         l2AxiAdapter_rWordSel <= axiInterconnect_1_io_slv1_ar_payload_addr[3 : 2];
         l2AxiAdapter_rIdle <= 1'b0;
         l2AxiAdapter_rReqPending <= 1'b1;
       end
-      if(when_PlluSocCore_l209) begin
+      if(when_PlluSocCore_l210) begin
         l2AxiAdapter_rReqPending <= 1'b0;
         l2AxiAdapter_rWaitCy <= 1'b1;
       end
@@ -6204,7 +6218,7 @@ module PlluSocCore (
         l2AxiAdapter_rDataReg <= _zz_l2AxiAdapter_rDataReg;
         l2AxiAdapter_rDataValid <= 1'b1;
       end
-      if(when_PlluSocCore_l232) begin
+      if(when_PlluSocCore_l233) begin
         l2AxiAdapter_rDataValid <= 1'b0;
         l2AxiAdapter_rIdle <= 1'b1;
       end
@@ -6218,7 +6232,7 @@ module PlluSocCore (
           dmaAxiSlave_wGot <= 1'b1;
         end
       end
-      if(when_PlluSocCore_l322) begin
+      if(when_PlluSocCore_l323) begin
         dmaAxiSlave_timeoutCfgReg <= dmaAxiSlave_effData[19 : 0];
       end
       if(dmaAxiSlave_doWrite) begin
@@ -6227,11 +6241,11 @@ module PlluSocCore (
         dmaAxiSlave_awGot <= 1'b0;
         dmaAxiSlave_wGot <= 1'b0;
       end
-      if(when_PlluSocCore_l337) begin
+      if(when_PlluSocCore_l338) begin
         dmaAxiSlave_bPending <= 1'b0;
         dmaAxiSlave_wIdle <= 1'b1;
       end
-      if(when_PlluSocCore_l353) begin
+      if(when_PlluSocCore_l354) begin
         dmaAxiSlave_rIdle <= 1'b0;
         dmaAxiSlave_rValid <= 1'b1;
         case(dmaAxiSlave_readOffset)
@@ -6249,7 +6263,7 @@ module PlluSocCore (
           end
         endcase
       end
-      if(when_PlluSocCore_l379) begin
+      if(when_PlluSocCore_l380) begin
         dmaAxiSlave_rValid <= 1'b0;
         dmaAxiSlave_rIdle <= 1'b1;
       end
@@ -7216,6 +7230,32 @@ module PlluL2Bridge (
   always @(posedge io_clk_core) begin
     if(when_PlluL2Bridge_l50) begin
       readWinIdReg <= arb_io_winId;
+    end
+  end
+
+
+endmodule
+
+//Sync2FF_1 replaced by Sync2FF
+
+module Sync2FF (
+  input  wire          io_din,
+  output wire          io_dout,
+  input  wire          io_clk_core,
+  input  wire          syncResetArea_syncReset_1
+);
+
+  (* ASYNC_REG = "TRUE" , async_reg = "true" *) reg                 stage0;
+  (* ASYNC_REG = "TRUE" *) reg                 stage1;
+
+  assign io_dout = stage1;
+  always @(posedge io_clk_core) begin
+    if(syncResetArea_syncReset_1) begin
+      stage0 <= 1'b0;
+      stage1 <= 1'b0;
+    end else begin
+      stage0 <= io_din;
+      stage1 <= stage0;
     end
   end
 

@@ -2,19 +2,22 @@
 
 ## 当前状态
 
-- **2851 tests 通过**: sim + compiler 核心测试 0 failed
-- **E2E 回归已修复**: Qwen2.5-0.5B、SmolLM2-360M、Pythia-70m 全部打通
-- **GPT-NeoX 默认语义支持完成**: Pythia-70m 已对齐 HuggingFace 默认 `use_parallel_residual=True`
+- **最新 Python 全量通过**: `2895 passed, 40 skipped, 7 deselected`
+- **最新模型矩阵全通过**: `test_e2e_model_regression.py` 共 7 项全部通过
+- **最新 RTL 双仿真全通过**: Verilator `81/81`、Icarus `81/81`
+- **Qwen 长 chat 已修复**: `rope_theta` 现正确传入 RoPE 表生成，`"What is 1+1?"` chat 严格 E2E 3/3 token 对齐
+- **TinyLlama 已打通**: 已修复 residual half 与 dual weight window，原始长 chat E2E 恢复 CPU 一致
 
 ### 已验证模型矩阵
 
 | 模型 | 架构 | hidden | heads/kv | 指令数 | CPU 一致 | 备注 |
 |------|------|--------|----------|--------|---------|------|
-| Qwen2.5-0.5B | qwen2 | 896 | 14/2 | 1161 | ✅ 100% | 3/3 token |
-| Qwen2.5-0.5B-Instruct | qwen2 | 896 | 14/2 | 1171 | ✅ 100% | |
-| SmolLM2-135M-Instruct | llama | 576 | 9/3 | 1080 | ✅ 7/7 tok | |
-| SmolLM2-360M-Instruct | llama | 960 | 15/5 | 1121 | ✅ 3/3 tok | " Paris." |
-| Pythia-70m | gpt_neox | 512 | 8/8 | 934 | ✅ 3/3 tok | 默认 `use_parallel_residual=True`，输出 `" the capital of"` |
+| Qwen2.5-0.5B | qwen2 | 896 | 14/2 | 1181 | ✅ 3/3 tok | `raw_greedy + float32` |
+| Qwen2.5-0.5B-Instruct | qwen2 | 896 | 14/2 | 1181 | ✅ 3/3 tok | 短 prompt 主回归 + 长 chat slow 回归 |
+| SmolLM2-135M-Instruct | llama | 576 | 9/3 | 1086 | ✅ 3/3 tok | `raw_greedy + float32` |
+| SmolLM2-360M-Instruct | llama | 960 | 15/5 | 1115 | ✅ 3/3 tok | `raw_greedy + float32` |
+| Pythia-70m | gpt_neox | 512 | 8/8 | 996 | ✅ 3/3 tok | 默认 `use_parallel_residual=True`，输出 `" the capital of"` |
+| TinyLlama-1.1B-Chat | llama | 2048 | 32/4 | 1399 | ✅ 3/3 tok | 长 chat prompt `"What is the meaning of life?"` |
 
 ## Pythia-70m 已修复问题链
 
@@ -36,9 +39,8 @@
 ### P2 — 遗留
 
 - OI-RTL-1: DDR PHY CDC 集成
-- TinyLlama-1.1B: 模型权重未下载
 
 ## 下一步
 
-1. TinyLlama-1.1B / 更大模型继续验证
-2. FPGA 方向推进
+1. FPGA 方向推进
+2. 如需扩矩阵，继续验证更大模型/新模型

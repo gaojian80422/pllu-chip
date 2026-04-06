@@ -47,6 +47,7 @@ from pllu_compiler.core.attention_layout import (
     v_head_buf_offset,
 )
 from pllu_compiler.core.l1_layout import L1Layout
+from pllu_compiler.core.l2_layout import L2Layout
 from pllu_compiler.core.parallel_residual_layout import (
     PARALLEL_REFRESH_SLOT1_MARKER,
     PARALLEL_REFRESH_SLOT2_MARKER,
@@ -82,6 +83,9 @@ def _emit_attention_full_ops(params: dict):
     head_size = head_bytes(hd)
     has_qkv_bias = params.get("has_qkv_bias", True)
     rd = params.get("rope_dim", hd)
+    l2 = L2Layout()
+    act_base_units = l2.attention_headbuf_base // 16
+    act_shard_units = l2.attention_headbuf_stride // 16
 
     GemmOp.build(m=1, k=hidden_dim, n=q_dim, precision=2)
     if has_qkv_bias:
@@ -92,11 +96,13 @@ def _emit_attention_full_ops(params: dict):
     if has_qkv_bias:
         BiasAddOp.build(bias_dim=kv_dim, num_pllus=num_pllus)
     BarrierHighOp.build(mask=ATTN_K_HEAD_REMAP_MARKER)
-    InputLoadOp.build(
-        l2_offset=k_head_buf_offset(hd) // 16,
+    load = InputLoadOp.build(
+        l2_offset=act_base_units + k_head_buf_offset(hd) // 16,
         size=head_size,
-        base_sel=2,
+        base_sel=3,
     )
+    load.attributes["use_pllu_shard_offset"] = _i32_attr(1)
+    load.attributes["shard_units"] = _i32_attr(act_shard_units)
     SwapBufferHighOp.build()
     RopeOp.build(head_dim=hd, rope_dim=rd)
     SwapBufferHighOp.build()
@@ -110,21 +116,25 @@ def _emit_attention_full_ops(params: dict):
     if has_qkv_bias:
         BiasAddOp.build(bias_dim=kv_dim, num_pllus=num_pllus)
     BarrierHighOp.build(mask=ATTN_V_HEAD_REMAP_MARKER)
-    InputLoadOp.build(
-        l2_offset=v_head_buf_offset(hd) // 16,
+    load = InputLoadOp.build(
+        l2_offset=act_base_units + v_head_buf_offset(hd) // 16,
         size=head_size,
-        base_sel=2,
+        base_sel=3,
     )
+    load.attributes["use_pllu_shard_offset"] = _i32_attr(1)
+    load.attributes["shard_units"] = _i32_attr(act_shard_units)
     DmaStoreResultOp.build(
         src_addr=0, dst_offset=0,
         size=head_size, base_sel=1, kv_store=2,
         num_active_pllus=num_q_heads)
 
-    InputLoadOp.build(
-        l2_offset=q_head_buf_offset(hd),
+    load = InputLoadOp.build(
+        l2_offset=act_base_units + q_head_buf_offset(hd) // 16,
         size=head_size,
-        base_sel=2,
+        base_sel=3,
     )
+    load.attributes["use_pllu_shard_offset"] = _i32_attr(1)
+    load.attributes["shard_units"] = _i32_attr(act_shard_units)
     SwapBufferHighOp.build()
     RopeOp.build(head_dim=hd, rope_dim=rd)
     SwapBufferHighOp.build()
@@ -1722,6 +1732,9 @@ def linalg_to_pllu_high(linalg_module: ir.Module,
                             kv_dim = params["kv_dim"]
                             head_size = head_bytes(hd)
                             has_qkv_bias = params.get("has_qkv_bias", True)
+                            l2 = L2Layout()
+                            act_base_units = l2.attention_headbuf_base // 16
+                            act_shard_units = l2.attention_headbuf_stride // 16
 
                             # q/k/v 投影阶段仍沿用 64 路分布式 matmul。
                             # 各自结束后用特殊 barrier marker 触发 runtime remap，
@@ -1735,11 +1748,13 @@ def linalg_to_pllu_high(linalg_module: ir.Module,
                             if has_qkv_bias:
                                 BiasAddOp.build(bias_dim=kv_dim, num_pllus=num_pllus)
                             BarrierHighOp.build(mask=ATTN_K_HEAD_REMAP_MARKER)
-                            InputLoadOp.build(
-                                l2_offset=k_head_buf_offset(hd) // 16,
+                            load = InputLoadOp.build(
+                                l2_offset=act_base_units + k_head_buf_offset(hd) // 16,
                                 size=head_size,
-                                base_sel=2,
+                                base_sel=3,
                             )
+                            load.attributes["use_pllu_shard_offset"] = _i32_attr(1)
+                            load.attributes["shard_units"] = _i32_attr(act_shard_units)
                             # SWAP: InputLoadOp DMA 写入 DMA 半区,
                             # RoPE VEC 需要从计算半区读
                             SwapBufferHighOp.build()
@@ -1758,21 +1773,25 @@ def linalg_to_pllu_high(linalg_module: ir.Module,
                             if has_qkv_bias:
                                 BiasAddOp.build(bias_dim=kv_dim, num_pllus=num_pllus)
                             BarrierHighOp.build(mask=ATTN_V_HEAD_REMAP_MARKER)
-                            InputLoadOp.build(
-                                l2_offset=v_head_buf_offset(hd) // 16,
+                            load = InputLoadOp.build(
+                                l2_offset=act_base_units + v_head_buf_offset(hd) // 16,
                                 size=head_size,
-                                base_sel=2,
+                                base_sel=3,
                             )
+                            load.attributes["use_pllu_shard_offset"] = _i32_attr(1)
+                            load.attributes["shard_units"] = _i32_attr(act_shard_units)
                             DmaStoreResultOp.build(
                                 src_addr=0, dst_offset=0,
                                 size=head_size, base_sel=1, kv_store=2,
                                 num_active_pllus=num_q_heads)
 
-                            InputLoadOp.build(
-                                l2_offset=q_head_buf_offset(hd),
+                            load = InputLoadOp.build(
+                                l2_offset=act_base_units + q_head_buf_offset(hd) // 16,
                                 size=head_size,
-                                base_sel=2,
+                                base_sel=3,
                             )
+                            load.attributes["use_pllu_shard_offset"] = _i32_attr(1)
+                            load.attributes["shard_units"] = _i32_attr(act_shard_units)
                             # SWAP: InputLoadOp DMA 写入 DMA 半区,
                             # RoPE VEC 需要从计算半区读
                             SwapBufferHighOp.build()

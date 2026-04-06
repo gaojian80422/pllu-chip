@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : PlluSimTop
-// Git hash  : cd22535bf768266af2545b660eb5458f2bbb8f37
+// Git hash  : 8ca1c9ed2fc6fcd70ae582b32452ee872ad2a9a9
 
 `timescale 1ns/1ps
 
@@ -16,8 +16,8 @@ module PlluSimTop (
   output wire [2:0]    io_led,
   input  wire [7:0]    io_gpioIn,
   output wire [7:0]    io_gpioOut,
-  input  wire          clk,
-  input  wire          reset
+  input  wire          inReset,
+  input  wire          clk
 );
 
   wire                socCore_io_rst_io_n;
@@ -131,11 +131,11 @@ module PlluSimTop (
     .io_gpioIn                    (io_gpioIn[7:0]                            ), //i
     .io_gpioOut                   (socCore_io_gpioOut[7:0]                   ), //o
     .clk                          (clk                                       ), //i
-    .reset                        (reset                                     )  //i
+    .inReset                      (inReset                                   )  //i
   );
   LiteDramBlackBox litedram (
     .clk         (clk                                      ), //i
-    .rst         (reset                                    ), //i
+    .rst         (inReset                                  ), //i
     .axi_awvalid (socCore_io_rvDramAxi_aw_valid            ), //i
     .axi_awready (litedram_axi_awready                     ), //o
     .axi_awaddr  (litedram_axi_awaddr[31:0]                ), //i
@@ -152,22 +152,22 @@ module PlluSimTop (
     .axi_rready  (socCore_io_rvDramAxi_r_ready             ), //i
     .axi_rdata   (litedram_axi_rdata[31:0]                 )  //o
   );
-  assign socCore_io_rst_io_n = (! reset);
+  assign socCore_io_rst_io_n = (! inReset);
   assign litedram_axi_awaddr = socCore_io_rvDramAxi_aw_payload_addr;
   assign litedram_axi_araddr = socCore_io_rvDramAxi_ar_payload_addr;
-  assign io_dramReq = socCore_io_dram_req;
-  assign io_dramWr = socCore_io_dram_wr;
-  assign io_dramAddr = socCore_io_dram_addr;
-  assign io_dramWrData = socCore_io_dram_wrData;
-  assign io_uartTx = socCore_io_uartTx;
-  assign io_led = socCore_io_led;
-  assign io_gpioOut = socCore_io_gpioOut;
+  assign io_dramReq = (inReset ? 1'b0 : socCore_io_dram_req);
+  assign io_dramWr = (inReset ? 1'b0 : socCore_io_dram_wr);
+  assign io_dramAddr = (inReset ? 32'h0 : socCore_io_dram_addr);
+  assign io_dramWrData = (inReset ? 128'h0 : socCore_io_dram_wrData);
+  assign io_uartTx = (inReset ? 1'b1 : socCore_io_uartTx);
+  assign io_led = (inReset ? 3'b000 : socCore_io_led);
+  assign io_gpioOut = (inReset ? 8'h0 : socCore_io_gpioOut);
   assign when_AxiStubs_l35 = ((when_AxiStubs_l25 && (_zz_when_AxiStubs_l35 || (when_AxiStubs_l25 && socCore_io_gbe_axi_aw_valid))) && (_zz_when_AxiStubs_l35_1 || (when_AxiStubs_l25 && socCore_io_gbe_axi_w_valid)));
   assign when_AxiStubs_l44 = (_zz_when_AxiStubs_l44 && socCore_io_gbe_axi_b_ready);
   assign when_AxiStubs_l53 = (_zz_when_AxiStubs_l53 && socCore_io_gbe_axi_ar_valid);
   assign when_AxiStubs_l62 = (_zz_when_AxiStubs_l62 && socCore_io_gbe_axi_r_ready);
-  always @(posedge clk or posedge reset) begin
-    if(reset) begin
+  always @(posedge clk or posedge inReset) begin
+    if(inReset) begin
       when_AxiStubs_l25 <= 1'b1;
       _zz_when_AxiStubs_l35 <= 1'b0;
       _zz_when_AxiStubs_l35_1 <= 1'b0;
@@ -266,7 +266,7 @@ module PlluSocCore (
   input  wire [7:0]    io_gpioIn,
   output wire [7:0]    io_gpioOut,
   input  wire          clk,
-  input  wire          reset
+  input  wire          inReset
 );
 
   wire                plluCluster_1_io_dmaL1Req_0;
@@ -690,6 +690,8 @@ module PlluSocCore (
   wire                spiFlashCtrl_1_io_spi_mosi;
   wire                spiFlashCtrl_1_io_spi_cs_n;
   wire                tempAlert_1_io_alert;
+  wire                gbeIrqRxSync_io_dout;
+  wire                gbeIrqTxSync_io_dout;
   wire       [127:0]  l2Bridge_io_plluRdData_0;
   wire       [127:0]  l2Bridge_io_plluRdData_1;
   wire       [127:0]  l2Bridge_io_plluRdData_2;
@@ -722,10 +724,10 @@ module PlluSocCore (
   reg        [22:0]   l2AxiAdapter_wrEffAddr;
   reg        [127:0]  l2AxiAdapter_wrEffData128;
   reg        [15:0]   l2AxiAdapter_wrEffMask16;
-  wire                when_PlluSocCore_l144;
-  wire       [1:0]    switch_PlluSocCore_l153;
-  wire                when_PlluSocCore_l177;
-  wire                when_PlluSocCore_l185;
+  wire                when_PlluSocCore_l145;
+  wire       [1:0]    switch_PlluSocCore_l154;
+  wire                when_PlluSocCore_l178;
+  wire                when_PlluSocCore_l186;
   reg                 l2AxiAdapter_rIdle;
   reg        [22:0]   l2AxiAdapter_rAddr;
   reg        [1:0]    l2AxiAdapter_rWordSel;
@@ -733,10 +735,10 @@ module PlluSocCore (
   reg                 l2AxiAdapter_rDataValid;
   reg                 l2AxiAdapter_rReqPending;
   reg                 l2AxiAdapter_rWaitCy;
-  wire                when_PlluSocCore_l201;
-  wire                when_PlluSocCore_l209;
+  wire                when_PlluSocCore_l202;
+  wire                when_PlluSocCore_l210;
   reg        [31:0]   _zz_l2AxiAdapter_rDataReg;
-  wire                when_PlluSocCore_l232;
+  wire                when_PlluSocCore_l233;
   reg                 dmaAxiSlave_wIdle;
   reg        [31:0]   dmaAxiSlave_awAddr;
   reg        [31:0]   dmaAxiSlave_wData;
@@ -750,21 +752,21 @@ module PlluSocCore (
   wire       [5:0]    dmaAxiSlave_writeOffset;
   wire                dmaAxiSlave_isBaseRegWrite;
   reg        [19:0]   dmaAxiSlave_timeoutCfgReg;
-  wire                when_PlluSocCore_l322;
+  wire                when_PlluSocCore_l323;
   reg                 dmaAxiSlave_bPending;
-  wire                when_PlluSocCore_l337;
+  wire                when_PlluSocCore_l338;
   reg                 dmaAxiSlave_rIdle;
   reg                 dmaAxiSlave_rValid;
   reg        [31:0]   dmaAxiSlave_rData;
   wire       [5:0]    dmaAxiSlave_readOffset;
-  wire                when_PlluSocCore_l353;
-  wire                when_PlluSocCore_l379;
+  wire                when_PlluSocCore_l354;
+  wire                when_PlluSocCore_l380;
   wire                plluAnyError;
   reg        [3:0]    errorBits;
-  wire                when_PlluSocCore_l555;
-  wire                when_PlluSocCore_l555_1;
-  wire                when_PlluSocCore_l555_2;
-  wire                when_PlluSocCore_l555_3;
+  wire                when_PlluSocCore_l562;
+  wire                when_PlluSocCore_l562_1;
+  wire                when_PlluSocCore_l562_2;
+  wire                when_PlluSocCore_l562_3;
 
   assign _zz_dmaAxiSlave_rData_1 = dmaController_1_io_queueCnt;
   assign _zz_dmaAxiSlave_rData = {12'd0, _zz_dmaAxiSlave_rData_1};
@@ -877,7 +879,7 @@ module PlluSocCore (
     .io_plluError_2   (plluCluster_1_io_plluError_2[7:0]     ), //o
     .io_plluError_3   (plluCluster_1_io_plluError_3[7:0]     ), //o
     .clk              (clk                                   ), //i
-    .reset            (reset                                 )  //i
+    .inReset          (inReset                               )  //i
   );
   L2Sram l2Sram_1 (
     .io_dmaReq     (dmaController_1_io_l2Req          ), //i
@@ -900,7 +902,7 @@ module PlluSocCore (
     .io_rvRdData   (l2Sram_1_io_rvRdData[127:0]       ), //o
     .io_rvGrant    (l2Sram_1_io_rvGrant               ), //o
     .clk           (clk                               ), //i
-    .reset         (reset                             )  //i
+    .inReset       (inReset                           )  //i
   );
   DmaController dmaController_1 (
     .io_req                (dmaArbiter_io_outReq                 ), //i
@@ -946,7 +948,7 @@ module PlluSocCore (
     .io_queueCnt           (dmaController_1_io_queueCnt[3:0]     ), //o
     .io_plluId             (dmaController_1_io_plluId[5:0]       ), //i
     .clk                   (clk                                  ), //i
-    .reset                 (reset                                )  //i
+    .inReset               (inReset                              )  //i
   );
   DmaRequestArbiter dmaArbiter (
     .io_plluReq_0     (plluCluster_1_io_dmaReq_0          ), //i
@@ -1001,7 +1003,7 @@ module PlluSocCore (
     .io_plluDone_2    (dmaArbiter_io_plluDone_2           ), //o
     .io_plluDone_3    (dmaArbiter_io_plluDone_3           ), //o
     .clk              (clk                                ), //i
-    .reset            (reset                              )  //i
+    .inReset          (inReset                            )  //i
   );
   RiscvSubsystem riscvSubsystem_1 (
     .io_axiMaster_aw_valid        (riscvSubsystem_1_io_axiMaster_aw_valid             ), //o
@@ -1026,7 +1028,7 @@ module PlluSocCore (
     .io_irq                       (interruptCtrl_1_io_irq                             ), //i
     .io_timerIrq                  (timerCtrl_1_io_irq                                 ), //i
     .clk                          (clk                                                ), //i
-    .reset                        (reset                                              )  //i
+    .inReset                      (inReset                                            )  //i
   );
   AxiInterconnect axiInterconnect_1 (
     .io_mst_aw_valid         (riscvSubsystem_1_io_axiMaster_aw_valid             ), //i
@@ -1125,7 +1127,7 @@ module PlluSocCore (
     .io_slv3_r_payload_data  (mmioDecoder_1_io_mst_r_payload_data[31:0]          ), //i
     .io_slv3_r_payload_resp  (mmioDecoder_1_io_mst_r_payload_resp[1:0]           ), //i
     .clk                     (clk                                                ), //i
-    .reset                   (reset                                              )  //i
+    .inReset                 (inReset                                            )  //i
   );
   MmioDecoder mmioDecoder_1 (
     .io_mst_aw_valid          (axiInterconnect_1_io_slv3_aw_valid             ), //i
@@ -1319,7 +1321,7 @@ module PlluSocCore (
     .io_slv_8_r_payload_data  (timerCtrl_1_io_axi_r_payload_data[31:0]        ), //i
     .io_slv_8_r_payload_resp  (timerCtrl_1_io_axi_r_payload_resp[1:0]         ), //i
     .clk                      (clk                                            ), //i
-    .reset                    (reset                                          )  //i
+    .inReset                  (inReset                                        )  //i
   );
   RiscvSram riscvSram_1 (
     .io_axi_aw_valid        (axiInterconnect_1_io_slv0_aw_valid            ), //i
@@ -1342,7 +1344,7 @@ module PlluSocCore (
     .io_axi_r_payload_data  (riscvSram_1_io_axi_r_payload_data[31:0]       ), //o
     .io_axi_r_payload_resp  (riscvSram_1_io_axi_r_payload_resp[1:0]        ), //o
     .clk                    (clk                                           ), //i
-    .reset                  (reset                                         )  //i
+    .inReset                (inReset                                       )  //i
   );
   GlobalCtrl globalCtrl_1 (
     .io_axi_aw_valid        (mmioDecoder_1_io_slv_0_aw_valid            ), //i
@@ -1374,7 +1376,7 @@ module PlluSocCore (
     .io_wdtReload           (globalCtrl_1_io_wdtReload                  ), //o
     .io_tempThreshold       (globalCtrl_1_io_tempThreshold[15:0]        ), //o
     .clk                    (clk                                        ), //i
-    .reset                  (reset                                      )  //i
+    .inReset                (inReset                                    )  //i
   );
   InterruptCtrl interruptCtrl_1 (
     .io_axi_aw_valid        (mmioDecoder_1_io_slv_7_aw_valid            ), //i
@@ -1399,13 +1401,13 @@ module PlluSocCore (
     .io_sources             (interruptCtrl_1_io_sources[7:0]            ), //i
     .io_irq                 (interruptCtrl_1_io_irq                     ), //o
     .clk                    (clk                                        ), //i
-    .reset                  (reset                                      )  //i
+    .inReset                (inReset                                    )  //i
   );
   Watchdog watchdog_1 (
     .io_reload  (globalCtrl_1_io_wdtReload), //i
     .io_timeout (watchdog_1_io_timeout    ), //o
     .clk        (clk                      ), //i
-    .reset      (reset                    )  //i
+    .inReset    (inReset                  )  //i
   );
   PlluDebugBridge plluDebugBridge_1 (
     .io_axi_aw_valid        (mmioDecoder_1_io_slv_1_aw_valid              ), //i
@@ -1432,7 +1434,7 @@ module PlluSocCore (
     .io_debugWrEn           (plluDebugBridge_1_io_debugWrEn               ), //o
     .io_debugRdData         (plluCluster_1_io_debugRdData[31:0]           ), //i
     .clk                    (clk                                          ), //i
-    .reset                  (reset                                        )  //i
+    .inReset                (inReset                                      )  //i
   );
   AxiCdcBridge axiCdcBridge_1 (
     .io_axiIn_aw_valid         (1'b0                                         ), //i
@@ -1476,7 +1478,7 @@ module PlluSocCore (
     .io_axiOut_r_payload_data  (32'h0                                        ), //i
     .io_axiOut_r_payload_resp  (2'b00                                        ), //i
     .clk                       (clk                                          ), //i
-    .reset                     (reset                                        )  //i
+    .inReset                   (inReset                                      )  //i
   );
   UartCtrl uartCtrl_1 (
     .io_axi_aw_valid        (mmioDecoder_1_io_slv_5_aw_valid            ), //i
@@ -1502,7 +1504,7 @@ module PlluSocCore (
     .io_uart_rx             (io_uartRx                                  ), //i
     .io_irq                 (uartCtrl_1_io_irq                          ), //o
     .clk                    (clk                                        ), //i
-    .reset                  (reset                                      )  //i
+    .inReset                (inReset                                    )  //i
   );
   GpioCtrl gpioCtrl_1 (
     .io_axi_aw_valid        (mmioDecoder_1_io_slv_6_aw_valid            ), //i
@@ -1529,7 +1531,7 @@ module PlluSocCore (
     .io_temp_adc            (16'h0                                      ), //i
     .io_temp_out            (gpioCtrl_1_io_temp_out[15:0]               ), //o
     .clk                    (clk                                        ), //i
-    .reset                  (reset                                      )  //i
+    .inReset                (inReset                                    )  //i
   );
   TimerCtrl timerCtrl_1 (
     .io_axi_aw_valid        (mmioDecoder_1_io_slv_8_aw_valid            ), //i
@@ -1553,7 +1555,7 @@ module PlluSocCore (
     .io_axi_r_payload_resp  (timerCtrl_1_io_axi_r_payload_resp[1:0]     ), //o
     .io_irq                 (timerCtrl_1_io_irq                         ), //o
     .clk                    (clk                                        ), //i
-    .reset                  (reset                                      )  //i
+    .inReset                (inReset                                    )  //i
   );
   SpiFlashCtrl spiFlashCtrl_1 (
     .io_axi_aw_valid        (mmioDecoder_1_io_slv_4_aw_valid            ), //i
@@ -1580,12 +1582,24 @@ module PlluSocCore (
     .io_spi_miso            (io_spi_miso                                ), //i
     .io_spi_cs_n            (spiFlashCtrl_1_io_spi_cs_n                 ), //o
     .clk                    (clk                                        ), //i
-    .reset                  (reset                                      )  //i
+    .inReset                (inReset                                    )  //i
   );
   TempAlert tempAlert_1 (
     .io_temp_adc  (gpioCtrl_1_io_temp_out[15:0]       ), //i
     .io_threshold (globalCtrl_1_io_tempThreshold[15:0]), //i
     .io_alert     (tempAlert_1_io_alert               )  //o
+  );
+  Sync2FF gbeIrqRxSync (
+    .io_din  (io_gbe_irq_rx       ), //i
+    .io_dout (gbeIrqRxSync_io_dout), //o
+    .clk     (clk                 ), //i
+    .inReset (inReset             )  //i
+  );
+  Sync2FF gbeIrqTxSync (
+    .io_din  (io_gbe_irq_tx       ), //i
+    .io_dout (gbeIrqTxSync_io_dout), //o
+    .clk     (clk                 ), //i
+    .inReset (inReset             )  //i
   );
   PlluL2Bridge l2Bridge (
     .io_plluReq_0    (plluCluster_1_io_l2Req_0          ), //i
@@ -1619,7 +1633,7 @@ module PlluSocCore (
     .io_l2RdData     (l2Sram_1_io_plluRdData[127:0]     ), //i
     .io_l2Grant      (l2Sram_1_io_plluGrant             ), //i
     .clk             (clk                               ), //i
-    .reset           (reset                             )  //i
+    .inReset         (inReset                           )  //i
   );
   assign riscvSram_1_io_axi_aw_payload_addr = axiInterconnect_1_io_slv0_aw_payload_addr[16:0];
   assign riscvSram_1_io_axi_ar_payload_addr = axiInterconnect_1_io_slv0_ar_payload_addr[16:0];
@@ -1629,12 +1643,12 @@ module PlluSocCore (
   assign l2AxiAdapter_effAddr = (l2AxiAdapter_awGot ? l2AxiAdapter_awAddr : axiInterconnect_1_io_slv1_aw_payload_addr[22 : 0]);
   assign l2AxiAdapter_effData = (l2AxiAdapter_wGot ? l2AxiAdapter_wData : axiInterconnect_1_io_slv1_w_payload_data);
   assign l2AxiAdapter_effStrb = (l2AxiAdapter_wGot ? l2AxiAdapter_wStrb : axiInterconnect_1_io_slv1_w_payload_strb);
-  assign when_PlluSocCore_l144 = (l2AxiAdapter_doWrite && (! l2AxiAdapter_wrReqPending));
-  assign switch_PlluSocCore_l153 = l2AxiAdapter_effAddr[3 : 2];
-  assign when_PlluSocCore_l177 = (l2AxiAdapter_wrReqPending && l2Sram_1_io_rvGrant);
-  assign when_PlluSocCore_l185 = (l2AxiAdapter_wrBPending && axiInterconnect_1_io_slv1_b_ready);
-  assign when_PlluSocCore_l201 = (l2AxiAdapter_rIdle && axiInterconnect_1_io_slv1_ar_valid);
-  assign when_PlluSocCore_l209 = (l2AxiAdapter_rReqPending && l2Sram_1_io_rvGrant);
+  assign when_PlluSocCore_l145 = (l2AxiAdapter_doWrite && (! l2AxiAdapter_wrReqPending));
+  assign switch_PlluSocCore_l154 = l2AxiAdapter_effAddr[3 : 2];
+  assign when_PlluSocCore_l178 = (l2AxiAdapter_wrReqPending && l2Sram_1_io_rvGrant);
+  assign when_PlluSocCore_l186 = (l2AxiAdapter_wrBPending && axiInterconnect_1_io_slv1_b_ready);
+  assign when_PlluSocCore_l202 = (l2AxiAdapter_rIdle && axiInterconnect_1_io_slv1_ar_valid);
+  assign when_PlluSocCore_l210 = (l2AxiAdapter_rReqPending && l2Sram_1_io_rvGrant);
   always @(*) begin
     case(l2AxiAdapter_rWordSel)
       2'b00 : begin
@@ -1652,7 +1666,7 @@ module PlluSocCore (
     endcase
   end
 
-  assign when_PlluSocCore_l232 = (l2AxiAdapter_rDataValid && axiInterconnect_1_io_slv1_r_ready);
+  assign when_PlluSocCore_l233 = (l2AxiAdapter_rDataValid && axiInterconnect_1_io_slv1_r_ready);
   assign l2Sram_1_io_rvReq = (l2AxiAdapter_wrReqPending || l2AxiAdapter_rReqPending);
   assign l2Sram_1_io_rvAddr = (l2AxiAdapter_wrReqPending ? l2AxiAdapter_wrEffAddr : l2AxiAdapter_rAddr);
   assign io_rvDramAxi_aw_valid = axiInterconnect_1_io_slv2_aw_valid;
@@ -1678,12 +1692,12 @@ module PlluSocCore (
   assign dmaAxiSlave_writeOffset = dmaAxiSlave_effAddr[5 : 0];
   assign dmaAxiSlave_isBaseRegWrite = (dmaAxiSlave_doWrite && (((dmaAxiSlave_writeOffset == 6'h20) || (dmaAxiSlave_writeOffset == 6'h24)) || (dmaAxiSlave_writeOffset == 6'h28)));
   assign dmaController_1_io_baseRegSel = dmaAxiSlave_writeOffset[3 : 2];
-  assign when_PlluSocCore_l322 = (dmaAxiSlave_doWrite && (dmaAxiSlave_writeOffset == 6'h2c));
-  assign when_PlluSocCore_l337 = (dmaAxiSlave_bPending && mmioDecoder_1_io_slv_2_b_ready);
+  assign when_PlluSocCore_l323 = (dmaAxiSlave_doWrite && (dmaAxiSlave_writeOffset == 6'h2c));
+  assign when_PlluSocCore_l338 = (dmaAxiSlave_bPending && mmioDecoder_1_io_slv_2_b_ready);
   assign dmaAxiSlave_readOffset = mmioDecoder_1_io_slv_2_ar_payload_addr[5 : 0];
   always @(*) begin
     dmaController_1_io_clearTimeoutError = 1'b0;
-    if(when_PlluSocCore_l353) begin
+    if(when_PlluSocCore_l354) begin
       case(dmaAxiSlave_readOffset)
         6'h0 : begin
         end
@@ -1700,7 +1714,7 @@ module PlluSocCore (
 
   always @(*) begin
     dmaController_1_io_clearOverflowError = 1'b0;
-    if(when_PlluSocCore_l353) begin
+    if(when_PlluSocCore_l354) begin
       case(dmaAxiSlave_readOffset)
         6'h0 : begin
         end
@@ -1715,8 +1729,8 @@ module PlluSocCore (
     end
   end
 
-  assign when_PlluSocCore_l353 = (dmaAxiSlave_rIdle && mmioDecoder_1_io_slv_2_ar_valid);
-  assign when_PlluSocCore_l379 = (dmaAxiSlave_rValid && mmioDecoder_1_io_slv_2_r_ready);
+  assign when_PlluSocCore_l354 = (dmaAxiSlave_rIdle && mmioDecoder_1_io_slv_2_ar_valid);
+  assign when_PlluSocCore_l380 = (dmaAxiSlave_rValid && mmioDecoder_1_io_slv_2_r_ready);
   assign io_gbe_axi_aw_valid = mmioDecoder_1_io_slv_3_aw_valid;
   assign io_gbe_axi_aw_payload_addr = mmioDecoder_1_io_slv_3_aw_payload_addr;
   assign io_gbe_axi_aw_payload_prot = mmioDecoder_1_io_slv_3_aw_payload_prot;
@@ -1740,7 +1754,7 @@ module PlluSocCore (
   assign timerCtrl_1_io_axi_aw_payload_addr = mmioDecoder_1_io_slv_8_aw_payload_addr[7:0];
   assign timerCtrl_1_io_axi_ar_payload_addr = mmioDecoder_1_io_slv_8_ar_payload_addr[7:0];
   assign plluAnyError = ((((|plluCluster_1_io_plluError_0) || (|plluCluster_1_io_plluError_1)) || (|plluCluster_1_io_plluError_2)) || (|plluCluster_1_io_plluError_3));
-  assign interruptCtrl_1_io_sources = {uartCtrl_1_io_irq,{plluAnyError,{timerCtrl_1_io_irq,{watchdog_1_io_timeout,{tempAlert_1_io_alert,{io_gbe_irq_tx,{io_gbe_irq_rx,dmaController_1_io_done}}}}}}};
+  assign interruptCtrl_1_io_sources = {uartCtrl_1_io_irq,{plluAnyError,{timerCtrl_1_io_irq,{watchdog_1_io_timeout,{tempAlert_1_io_alert,{gbeIrqTxSync_io_dout,{gbeIrqRxSync_io_dout,dmaController_1_io_done}}}}}}};
   assign globalCtrl_1_io_chipStatus = {{30'h0,((((|plluCluster_1_io_plluError_0) || (|plluCluster_1_io_plluError_1)) || (|plluCluster_1_io_plluError_2)) || (|plluCluster_1_io_plluError_3))},(|plluCluster_1_io_plluBusy)};
   assign plluCluster_1_io_barrierReset = (|globalCtrl_1_io_plluStop);
   always @(*) begin
@@ -1764,40 +1778,40 @@ module PlluSocCore (
   assign plluCluster_1_io_dmaL1Addr_3 = dmaController_1_io_l1Addr[14:0];
   always @(*) begin
     dmaController_1_io_l1Grant = 1'b0;
-    if(when_PlluSocCore_l555) begin
+    if(when_PlluSocCore_l562) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_0;
     end
-    if(when_PlluSocCore_l555_1) begin
+    if(when_PlluSocCore_l562_1) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_1;
     end
-    if(when_PlluSocCore_l555_2) begin
+    if(when_PlluSocCore_l562_2) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_2;
     end
-    if(when_PlluSocCore_l555_3) begin
+    if(when_PlluSocCore_l562_3) begin
       dmaController_1_io_l1Grant = plluCluster_1_io_dmaL1Grant_3;
     end
   end
 
   always @(*) begin
     dmaController_1_io_l1RdData = 128'h0;
-    if(when_PlluSocCore_l555) begin
+    if(when_PlluSocCore_l562) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_0;
     end
-    if(when_PlluSocCore_l555_1) begin
+    if(when_PlluSocCore_l562_1) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_1;
     end
-    if(when_PlluSocCore_l555_2) begin
+    if(when_PlluSocCore_l562_2) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_2;
     end
-    if(when_PlluSocCore_l555_3) begin
+    if(when_PlluSocCore_l562_3) begin
       dmaController_1_io_l1RdData = plluCluster_1_io_dmaL1RdData_3;
     end
   end
 
-  assign when_PlluSocCore_l555 = (dmaController_1_io_plluId == 6'h0);
-  assign when_PlluSocCore_l555_1 = (dmaController_1_io_plluId == 6'h01);
-  assign when_PlluSocCore_l555_2 = (dmaController_1_io_plluId == 6'h02);
-  assign when_PlluSocCore_l555_3 = (dmaController_1_io_plluId == 6'h03);
+  assign when_PlluSocCore_l562 = (dmaController_1_io_plluId == 6'h0);
+  assign when_PlluSocCore_l562_1 = (dmaController_1_io_plluId == 6'h01);
+  assign when_PlluSocCore_l562_2 = (dmaController_1_io_plluId == 6'h02);
+  assign when_PlluSocCore_l562_3 = (dmaController_1_io_plluId == 6'h03);
   assign io_dram_req = dmaController_1_io_dramReq;
   assign io_dram_wr = dmaController_1_io_dramWr;
   assign io_dram_addr = dmaController_1_io_dramAddr;
@@ -1809,8 +1823,8 @@ module PlluSocCore (
   assign io_spi_clk = spiFlashCtrl_1_io_spi_clk;
   assign io_spi_mosi = spiFlashCtrl_1_io_spi_mosi;
   assign io_spi_csN = spiFlashCtrl_1_io_spi_cs_n;
-  always @(posedge clk or posedge reset) begin
-    if(reset) begin
+  always @(posedge clk or posedge inReset) begin
+    if(inReset) begin
       l2AxiAdapter_wIdle <= 1'b1;
       l2AxiAdapter_awAddr <= 23'h0;
       l2AxiAdapter_wData <= 32'h0;
@@ -1851,13 +1865,13 @@ module PlluSocCore (
           l2AxiAdapter_wGot <= 1'b1;
         end
       end
-      if(when_PlluSocCore_l144) begin
+      if(when_PlluSocCore_l145) begin
         l2AxiAdapter_wIdle <= 1'b0;
         l2AxiAdapter_wrReqPending <= 1'b1;
         l2AxiAdapter_wrEffAddr <= l2AxiAdapter_effAddr;
         l2AxiAdapter_wrEffData128 <= 128'h0;
         l2AxiAdapter_wrEffMask16 <= 16'h0;
-        case(switch_PlluSocCore_l153)
+        case(switch_PlluSocCore_l154)
           2'b00 : begin
             l2AxiAdapter_wrEffData128[31 : 0] <= l2AxiAdapter_effData;
             l2AxiAdapter_wrEffMask16[3 : 0] <= l2AxiAdapter_effStrb;
@@ -1878,21 +1892,21 @@ module PlluSocCore (
         l2AxiAdapter_awGot <= 1'b0;
         l2AxiAdapter_wGot <= 1'b0;
       end
-      if(when_PlluSocCore_l177) begin
+      if(when_PlluSocCore_l178) begin
         l2AxiAdapter_wrReqPending <= 1'b0;
         l2AxiAdapter_wrBPending <= 1'b1;
       end
-      if(when_PlluSocCore_l185) begin
+      if(when_PlluSocCore_l186) begin
         l2AxiAdapter_wrBPending <= 1'b0;
         l2AxiAdapter_wIdle <= 1'b1;
       end
-      if(when_PlluSocCore_l201) begin
+      if(when_PlluSocCore_l202) begin
         l2AxiAdapter_rAddr <= axiInterconnect_1_io_slv1_ar_payload_addr[22 : 0];
         l2AxiAdapter_rWordSel <= axiInterconnect_1_io_slv1_ar_payload_addr[3 : 2];
         l2AxiAdapter_rIdle <= 1'b0;
         l2AxiAdapter_rReqPending <= 1'b1;
       end
-      if(when_PlluSocCore_l209) begin
+      if(when_PlluSocCore_l210) begin
         l2AxiAdapter_rReqPending <= 1'b0;
         l2AxiAdapter_rWaitCy <= 1'b1;
       end
@@ -1901,7 +1915,7 @@ module PlluSocCore (
         l2AxiAdapter_rDataReg <= _zz_l2AxiAdapter_rDataReg;
         l2AxiAdapter_rDataValid <= 1'b1;
       end
-      if(when_PlluSocCore_l232) begin
+      if(when_PlluSocCore_l233) begin
         l2AxiAdapter_rDataValid <= 1'b0;
         l2AxiAdapter_rIdle <= 1'b1;
       end
@@ -1915,7 +1929,7 @@ module PlluSocCore (
           dmaAxiSlave_wGot <= 1'b1;
         end
       end
-      if(when_PlluSocCore_l322) begin
+      if(when_PlluSocCore_l323) begin
         dmaAxiSlave_timeoutCfgReg <= dmaAxiSlave_effData[19 : 0];
       end
       if(dmaAxiSlave_doWrite) begin
@@ -1924,11 +1938,11 @@ module PlluSocCore (
         dmaAxiSlave_awGot <= 1'b0;
         dmaAxiSlave_wGot <= 1'b0;
       end
-      if(when_PlluSocCore_l337) begin
+      if(when_PlluSocCore_l338) begin
         dmaAxiSlave_bPending <= 1'b0;
         dmaAxiSlave_wIdle <= 1'b1;
       end
-      if(when_PlluSocCore_l353) begin
+      if(when_PlluSocCore_l354) begin
         dmaAxiSlave_rIdle <= 1'b0;
         dmaAxiSlave_rValid <= 1'b1;
         case(dmaAxiSlave_readOffset)
@@ -1946,7 +1960,7 @@ module PlluSocCore (
           end
         endcase
       end
-      if(when_PlluSocCore_l379) begin
+      if(when_PlluSocCore_l380) begin
         dmaAxiSlave_rValid <= 1'b0;
         dmaAxiSlave_rIdle <= 1'b1;
       end
@@ -1988,7 +2002,7 @@ module PlluL2Bridge (
   input  wire [127:0]  io_l2RdData,
   input  wire          io_l2Grant,
   input  wire          clk,
-  input  wire          reset
+  input  wire          inReset
 );
 
   wire                arb_io_done;
@@ -2014,7 +2028,7 @@ module PlluL2Bridge (
     .io_winId  (arb_io_winId[1:0]), //o
     .io_anyReq (arb_io_anyReq    ), //o
     .clk       (clk              ), //i
-    .reset     (reset            )  //i
+    .inReset   (inReset          )  //i
   );
   always @(*) begin
     case(arb_io_selId)
@@ -2057,8 +2071,8 @@ module PlluL2Bridge (
   assign io_plluRdData_1 = io_l2RdData;
   assign io_plluRdData_2 = io_l2RdData;
   assign io_plluRdData_3 = io_l2RdData;
-  always @(posedge clk or posedge reset) begin
-    if(reset) begin
+  always @(posedge clk or posedge inReset) begin
+    if(inReset) begin
       readGrantPending <= 1'b0;
     end else begin
       if(when_PlluL2Bridge_l50) begin
@@ -2073,6 +2087,32 @@ module PlluL2Bridge (
   always @(posedge clk) begin
     if(when_PlluL2Bridge_l50) begin
       readWinIdReg <= arb_io_winId;
+    end
+  end
+
+
+endmodule
+
+//Sync2FF_1 replaced by Sync2FF
+
+module Sync2FF (
+  input  wire          io_din,
+  output wire          io_dout,
+  input  wire          clk,
+  input  wire          inReset
+);
+
+  (* ASYNC_REG = "TRUE" , async_reg = "true" *) reg                 stage0;
+  (* ASYNC_REG = "TRUE" *) reg                 stage1;
+
+  assign io_dout = stage1;
+  always @(posedge clk or posedge inReset) begin
+    if(inReset) begin
+      stage0 <= 1'b0;
+      stage1 <= 1'b0;
+    end else begin
+      stage0 <= io_din;
+      stage1 <= stage0;
     end
   end
 
@@ -2115,7 +2155,7 @@ module SpiFlashCtrl (
   input  wire          io_spi_miso,
   output wire          io_spi_cs_n,
   input  wire          clk,
-  input  wire          reset
+  input  wire          inReset
 );
 
   reg        [15:0]   clkDiv;
@@ -2281,8 +2321,8 @@ module SpiFlashCtrl (
   assign when_SpiFlashCtrl_l179 = (((((io_axi_w_valid && io_axi_w_ready) && io_axi_aw_valid) && io_axi_aw_ready) && (io_axi_aw_payload_addr[7 : 2] == 6'h0)) && (! busy));
   assign when_SpiFlashCtrl_l188 = ((((io_axi_w_valid && io_axi_w_ready) && io_axi_aw_valid) && io_axi_aw_ready) && (io_axi_aw_payload_addr[7 : 2] == 6'h02));
   assign ctrlBits = {{{29'h0,cphaReg},cpolReg},csReg};
-  always @(posedge clk or posedge reset) begin
-    if(reset) begin
+  always @(posedge clk or posedge inReset) begin
+    if(inReset) begin
       clkDiv <= 16'h000a;
       csReg <= 1'b1;
       cpolReg <= 1'b0;
@@ -2403,7 +2443,7 @@ module TimerCtrl (
   output wire [1:0]    io_axi_r_payload_resp,
   output wire          io_irq,
   input  wire          clk,
-  input  wire          reset
+  input  wire          inReset
 );
 
   reg        [31:0]   count;
@@ -2538,8 +2578,8 @@ module TimerCtrl (
   assign writeToCTRL = ((((io_axi_w_valid && io_axi_w_ready) && io_axi_aw_valid) && io_axi_aw_ready) && (io_axi_aw_payload_addr[7 : 2] == 6'h02));
   assign when_TimerCtrl_l73 = io_axi_w_payload_data[2];
   assign io_irq = matched;
-  always @(posedge clk or posedge reset) begin
-    if(reset) begin
+  always @(posedge clk or posedge inReset) begin
+    if(inReset) begin
       count <= 32'h0;
       cmp <= 32'hffffffff;
       enable <= 1'b0;
@@ -2630,7 +2670,7 @@ module GpioCtrl (
   input  wire [15:0]   io_temp_adc,
   output wire [15:0]   io_temp_out,
   input  wire          clk,
-  input  wire          reset
+  input  wire          inReset
 );
 
   reg        [2:0]    outReg;
@@ -2757,8 +2797,8 @@ module GpioCtrl (
   assign factory_readOccur = (io_axi_r_valid && io_axi_r_ready);
   assign io_gpio_out = outReg;
   assign io_temp_out = io_temp_adc;
-  always @(posedge clk or posedge reset) begin
-    if(reset) begin
+  always @(posedge clk or posedge inReset) begin
+    if(inReset) begin
       outReg <= 3'b000;
       dirReg <= 3'b000;
       factory_writeJoinEvent_translated_haltWhen_rValid <= 1'b0;
@@ -2830,7 +2870,7 @@ module UartCtrl (
   input  wire          io_uart_rx,
   output wire          io_irq,
   input  wire          clk,
-  input  wire          reset
+  input  wire          inReset
 );
 
   wire       [7:0]    txMem_spinal_port1;
@@ -3165,8 +3205,8 @@ module UartCtrl (
   assign when_UartCtrl_l285 = ((((io_axi_w_valid && io_axi_w_ready) && io_axi_aw_valid) && io_axi_aw_ready) && (io_axi_aw_payload_addr[7 : 2] == 6'h0));
   assign readFireRxData = ((io_axi_ar_valid && io_axi_ar_ready) && (io_axi_ar_payload_addr[7 : 2] == 6'h01));
   assign io_irq = rxValid;
-  always @(posedge clk or posedge reset) begin
-    if(reset) begin
+  always @(posedge clk or posedge inReset) begin
+    if(inReset) begin
       baudDiv <= 16'h043c;
       baudCnt <= 16'h0;
       txWPtr <= 3'b000;
@@ -3380,7 +3420,7 @@ module AxiCdcBridge (
   input  wire [31:0]   io_axiOut_r_payload_data,
   input  wire [1:0]    io_axiOut_r_payload_resp,
   input  wire          clk,
-  input  wire          reset
+  input  wire          inReset
 );
 
   reg                 awReqToggle;
@@ -3503,8 +3543,8 @@ module AxiCdcBridge (
   assign io_axiIn_r_valid = rValid;
   assign io_axiIn_r_payload_data = rDataCapt[31 : 0];
   assign io_axiIn_r_payload_resp = rDataCapt[33 : 32];
-  always @(posedge clk or posedge reset) begin
-    if(reset) begin
+  always @(posedge clk or posedge inReset) begin
+    if(inReset) begin
       awReqToggle <= 1'b0;
       awDataHold <= 8'h0;
       awBusy <= 1'b0;
@@ -3713,7 +3753,7 @@ module PlluDebugBridge (
   output wire          io_debugWrEn,
   input  wire [31:0]   io_debugRdData,
   input  wire          clk,
-  input  wire          reset
+  input  wire          inReset
 );
 
   reg                 bPending;
@@ -3766,8 +3806,8 @@ module PlluDebugBridge (
     end
   end
 
-  always @(posedge clk or posedge reset) begin
-    if(reset) begin
+  always @(posedge clk or posedge inReset) begin
+    if(inReset) begin
       bPending <= 1'b0;
       wrAddrReg <= 10'h0;
       wrDataReg <= 32'h0;
@@ -3809,7 +3849,7 @@ module Watchdog (
   input  wire          io_reload,
   output wire          io_timeout,
   input  wire          clk,
-  input  wire          reset
+  input  wire          inReset
 );
 
   reg        [28:0]   counter;
@@ -3817,8 +3857,8 @@ module Watchdog (
 
   assign when_Watchdog_l29 = (counter != 29'h0);
   assign io_timeout = (counter == 29'h0);
-  always @(posedge clk or posedge reset) begin
-    if(reset) begin
+  always @(posedge clk or posedge inReset) begin
+    if(inReset) begin
       counter <= 29'h1fffffff;
     end else begin
       if(io_reload) begin
@@ -3857,7 +3897,7 @@ module InterruptCtrl (
   input  wire [7:0]    io_sources,
   output wire          io_irq,
   input  wire          clk,
-  input  wire          reset
+  input  wire          inReset
 );
 
   reg        [7:0]    pending;
@@ -3985,8 +4025,8 @@ module InterruptCtrl (
   assign writeToClear = ((((io_axi_w_valid && io_axi_w_ready) && io_axi_aw_valid) && io_axi_aw_ready) && (io_axi_aw_payload_addr[7 : 2] == 6'h02));
   assign clearVal = (writeToClear ? io_axi_w_payload_data[7 : 0] : 8'h0);
   assign io_irq = (|(pending & enable));
-  always @(posedge clk or posedge reset) begin
-    if(reset) begin
+  always @(posedge clk or posedge inReset) begin
+    if(inReset) begin
       pending <= 8'h0;
       enable <= 8'h0;
       factory_writeJoinEvent_translated_haltWhen_rValid <= 1'b0;
@@ -4062,7 +4102,7 @@ module GlobalCtrl (
   output wire          io_wdtReload,
   output wire [15:0]   io_tempThreshold,
   input  wire          clk,
-  input  wire          reset
+  input  wire          inReset
 );
 
   wire       [15:0]   _zz_factory_readRsp_data;
@@ -4221,8 +4261,8 @@ module GlobalCtrl (
   assign io_wdtReload = wdtReg;
   assign when_GlobalCtrl_l169 = ((((io_axi_w_valid && io_axi_w_ready) && io_axi_aw_valid) && io_axi_aw_ready) && (io_axi_aw_payload_addr[7 : 2] == 6'h0e));
   assign io_tempThreshold = tempThresholdReg;
-  always @(posedge clk or posedge reset) begin
-    if(reset) begin
+  always @(posedge clk or posedge inReset) begin
+    if(inReset) begin
       factory_writeJoinEvent_translated_haltWhen_rValid <= 1'b0;
       io_axi_ar_rValid <= 1'b0;
       enableReg <= 4'b0000;
@@ -4310,7 +4350,7 @@ module RiscvSram (
   output wire [31:0]   io_axi_r_payload_data,
   output wire [1:0]    io_axi_r_payload_resp,
   input  wire          clk,
-  input  wire          reset
+  input  wire          inReset
 );
 
   wire       [7:0]    mem0_spinal_port1;
@@ -4444,8 +4484,8 @@ module RiscvSram (
   assign io_axi_r_payload_data = {{{mem3_spinal_port1,mem2_spinal_port1},mem1_spinal_port1},mem0_spinal_port1};
   assign io_axi_r_payload_resp = 2'b00;
   assign when_RiscvSram_l111 = ((! rIdle) && io_axi_r_ready);
-  always @(posedge clk or posedge reset) begin
-    if(reset) begin
+  always @(posedge clk or posedge inReset) begin
+    if(inReset) begin
       wIdle <= 1'b1;
       awAddrReg <= 17'h0;
       wDataReg <= 32'h0;
@@ -4679,7 +4719,7 @@ module MmioDecoder (
   input  wire [31:0]   io_slv_8_r_payload_data,
   input  wire [1:0]    io_slv_8_r_payload_resp,
   input  wire          clk,
-  input  wire          reset
+  input  wire          inReset
 );
 
   reg                 when_AxiLiteCrossbar_l53;
@@ -5197,8 +5237,8 @@ module MmioDecoder (
   assign io_mst_r_payload_data = (_zz_io_mst_r_valid ? 32'hdeadbeef : _zz_io_mst_r_payload_data);
   assign io_mst_r_payload_resp = (_zz_io_mst_r_valid ? 2'b11 : _zz_io_mst_r_payload_resp);
   assign when_AxiLiteCrossbar_l213 = (((! _zz_io_mst_ar_ready) && io_mst_r_ready) && (_zz_io_mst_r_valid || _zz_io_mst_r_valid_2));
-  always @(posedge clk or posedge reset) begin
-    if(reset) begin
+  always @(posedge clk or posedge inReset) begin
+    if(inReset) begin
       when_AxiLiteCrossbar_l53 <= 1'b1;
       _zz_io_mst_b_valid <= 1'b0;
       _zz_io_slv_0_b_ready <= 4'b0000;
@@ -5372,7 +5412,7 @@ module AxiInterconnect (
   input  wire [31:0]   io_slv3_r_payload_data,
   input  wire [1:0]    io_slv3_r_payload_resp,
   input  wire          clk,
-  input  wire          reset
+  input  wire          inReset
 );
 
   reg                 when_AxiLiteCrossbar_l53;
@@ -5672,8 +5712,8 @@ module AxiInterconnect (
   assign io_mst_r_payload_data = (_zz_io_mst_r_valid ? 32'hdeadbeef : _zz_io_mst_r_payload_data);
   assign io_mst_r_payload_resp = (_zz_io_mst_r_valid ? 2'b11 : _zz_io_mst_r_payload_resp);
   assign when_AxiLiteCrossbar_l213 = (((! _zz_io_mst_ar_ready) && io_mst_r_ready) && (_zz_io_mst_r_valid || _zz_io_mst_r_valid_2));
-  always @(posedge clk or posedge reset) begin
-    if(reset) begin
+  always @(posedge clk or posedge inReset) begin
+    if(inReset) begin
       when_AxiLiteCrossbar_l53 <= 1'b1;
       _zz_io_mst_b_valid <= 1'b0;
       _zz_io_slv0_b_ready <= 3'b000;
@@ -5773,7 +5813,7 @@ module RiscvSubsystem (
   input  wire          io_irq,
   input  wire          io_timerIrq,
   input  wire          clk,
-  input  wire          reset
+  input  wire          inReset
 );
 
   wire       [7:0]    cpu_externalInterruptArray;
@@ -5934,7 +5974,7 @@ module RiscvSubsystem (
     .dBusAxi_r_payload_resp    (arbiter_io_dbus_r_payload_resp[1:0] ), //i
     .dBusAxi_r_payload_last    (1'b1                                ), //i
     .clk                       (clk                                 ), //i
-    .reset                     (reset                               )  //i
+    .inReset                   (inReset                             )  //i
   );
   AxiLite4SimpleArbiter arbiter (
     .io_ibus_aw_valid        (1'b0                                ), //i
@@ -5995,7 +6035,7 @@ module RiscvSubsystem (
     .io_out_r_payload_data   (io_axiMaster_r_payload_data[31:0]   ), //i
     .io_out_r_payload_resp   (io_axiMaster_r_payload_resp[1:0]    ), //i
     .clk                     (clk                                 ), //i
-    .reset                   (reset                               )  //i
+    .inReset                 (inReset                             )  //i
   );
   assign cpu_externalInterruptArray = {7'd0, _zz_externalInterruptArray};
   always @(*) begin
@@ -6029,8 +6069,8 @@ module RiscvSubsystem (
   assign io_axiMaster_ar_payload_addr = arbiter_io_out_ar_payload_addr;
   assign io_axiMaster_ar_payload_prot = arbiter_io_out_ar_payload_prot;
   assign io_axiMaster_r_ready = arbiter_io_out_r_ready;
-  always @(posedge clk or posedge reset) begin
-    if(reset) begin
+  always @(posedge clk or posedge inReset) begin
+    if(inReset) begin
       cpu_iBusAxi_ar_rValid <= 1'b0;
     end else begin
       if(cpu_iBusAxi_ar_ready) begin
@@ -6110,7 +6150,7 @@ module DmaRequestArbiter (
   output wire          io_plluDone_2,
   output wire          io_plluDone_3,
   input  wire          clk,
-  input  wire          reset
+  input  wire          inReset
 );
 
   wire       [1:0]    arb_io_selId;
@@ -6135,7 +6175,7 @@ module DmaRequestArbiter (
     .io_winId  (arb_io_winId[1:0]), //o
     .io_anyReq (arb_io_anyReq    ), //o
     .clk       (clk              ), //i
-    .reset     (reset            )  //i
+    .inReset   (inReset          )  //i
   );
   always @(*) begin
     case(arb_io_selId)
@@ -6243,7 +6283,7 @@ module DmaController (
   output wire [3:0]    io_queueCnt,
   input  wire [5:0]    io_plluId,
   input  wire          clk,
-  input  wire          reset
+  input  wire          inReset
 );
   localparam DmaState_IDLE = 4'd0;
   localparam DmaState_DISPATCH_READ = 4'd1;
@@ -7374,8 +7414,8 @@ module DmaController (
 
   assign dequeueNow = (state_3 == DmaState_DISPATCH_SETUP);
   assign when_DmaController_l630 = (enqueue && dequeueNow);
-  always @(posedge clk or posedge reset) begin
-    if(reset) begin
+  always @(posedge clk or posedge inReset) begin
+    if(inReset) begin
       baseRegs_0 <= 32'h0;
       baseRegs_1 <= 32'h0;
       baseRegs_2 <= 32'h0;
@@ -7836,7 +7876,7 @@ module L2Sram (
   output wire [127:0]  io_rvRdData,
   output wire          io_rvGrant,
   input  wire          clk,
-  input  wire          reset
+  input  wire          inReset
 );
 
   reg        [127:0]  banks_0_mem_spinal_port0;
@@ -8127,8 +8167,8 @@ module L2Sram (
   assign io_dmaRdData = banks_0_rdData;
   assign io_plluRdData = banks_0_rdData;
   assign io_rvRdData = banks_0_rdData;
-  always @(posedge clk or posedge reset) begin
-    if(reset) begin
+  always @(posedge clk or posedge inReset) begin
+    if(inReset) begin
       banks_0_rvStarveCtr <= 8'h0;
     end else begin
       if(when_L2Sram_l106) begin
@@ -8250,7 +8290,7 @@ module PlluCluster (
   output wire [7:0]    io_plluError_2,
   output wire [7:0]    io_plluError_3,
   input  wire          clk,
-  input  wire          reset
+  input  wire          inReset
 );
 
   reg                 pllus_0_io_debugWrEn;
@@ -8521,7 +8561,7 @@ module PlluCluster (
     .io_start       (pllus_0_io_start             ), //i
     .io_stop        (pllus_0_io_stop              ), //i
     .clk            (clk                          ), //i
-    .reset          (reset                        )  //i
+    .inReset        (inReset                      )  //i
   );
   PlluUnit_1 pllus_1 (
     .io_dmaReq      (pllus_1_io_dmaReq            ), //o
@@ -8583,7 +8623,7 @@ module PlluCluster (
     .io_start       (pllus_1_io_start             ), //i
     .io_stop        (pllus_1_io_stop              ), //i
     .clk            (clk                          ), //i
-    .reset          (reset                        )  //i
+    .inReset        (inReset                      )  //i
   );
   PlluUnit_2 pllus_2 (
     .io_dmaReq      (pllus_2_io_dmaReq            ), //o
@@ -8645,7 +8685,7 @@ module PlluCluster (
     .io_start       (pllus_2_io_start             ), //i
     .io_stop        (pllus_2_io_stop              ), //i
     .clk            (clk                          ), //i
-    .reset          (reset                        )  //i
+    .inReset        (inReset                      )  //i
   );
   PlluUnit_3 pllus_3 (
     .io_dmaReq      (pllus_3_io_dmaReq            ), //o
@@ -8707,7 +8747,7 @@ module PlluCluster (
     .io_start       (pllus_3_io_start             ), //i
     .io_stop        (pllus_3_io_stop              ), //i
     .clk            (clk                          ), //i
-    .reset          (reset                        )  //i
+    .inReset        (inReset                      )  //i
   );
   MeshInterconnect mesh (
     .io_txValid_0_0 (pllus_0_io_txValid_0      ), //i
@@ -8814,7 +8854,7 @@ module PlluCluster (
     .io_errorTimeout (barrier_io_errorTimeout), //o
     .io_barrierReset (io_barrierReset        ), //i
     .clk             (clk                    ), //i
-    .reset           (reset                  )  //i
+    .inReset         (inReset                )  //i
   );
   always @(*) begin
     arriveVec[0] = pllus_0_io_barrierReq;
@@ -9033,7 +9073,7 @@ module AxiLite4SimpleArbiter (
   input  wire [31:0]   io_out_r_payload_data,
   input  wire [1:0]    io_out_r_payload_resp,
   input  wire          clk,
-  input  wire          reset
+  input  wire          inReset
 );
   localparam State_2_IDLE = 2'd0;
   localparam State_2_DBUS_WR = 2'd1;
@@ -9469,8 +9509,8 @@ module AxiLite4SimpleArbiter (
   assign when_AxiLite4SimpleArbiter_l178 = (io_out_b_valid && io_dbus_b_ready);
   assign when_AxiLite4SimpleArbiter_l198 = (io_out_r_valid && io_dbus_r_ready);
   assign when_AxiLite4SimpleArbiter_l217 = (io_out_r_valid && io_ibus_r_ready);
-  always @(posedge clk or posedge reset) begin
-    if(reset) begin
+  always @(posedge clk or posedge inReset) begin
+    if(inReset) begin
       state_3 <= State_2_IDLE;
       fairCnt <= 3'b000;
       savedAddr <= 32'h0;
@@ -9606,7 +9646,7 @@ module VexRiscv (
   input  wire [1:0]    dBusAxi_r_payload_resp,
   input  wire          dBusAxi_r_payload_last,
   input  wire          clk,
-  input  wire          reset
+  input  wire          inReset
 );
   localparam ShiftCtrlEnum_DISABLE_1 = 2'd0;
   localparam ShiftCtrlEnum_SLL_1 = 2'd1;
@@ -10889,7 +10929,7 @@ module VexRiscv (
     .io_occupancy          (IBusSimplePlugin_rspJoin_rspBuffer_c_io_occupancy             ), //o
     .io_availability       (IBusSimplePlugin_rspJoin_rspBuffer_c_io_availability          ), //o
     .clk                   (clk                                                           ), //i
-    .reset                 (reset                                                         )  //i
+    .inReset               (inReset                                                       )  //i
   );
   `ifndef SYNTHESIS
   always @(*) begin
@@ -13161,8 +13201,8 @@ module VexRiscv (
   assign dBusAxi_w_payload_last = 1'b1;
   assign dBusAxi_r_ready = 1'b1;
   assign dBusAxi_b_ready = 1'b1;
-  always @(posedge clk or posedge reset) begin
-    if(reset) begin
+  always @(posedge clk or posedge inReset) begin
+    if(inReset) begin
       IBusSimplePlugin_fetchPc_pcReg <= 32'h0;
       IBusSimplePlugin_fetchPc_correctionReg <= 1'b0;
       IBusSimplePlugin_fetchPc_booted <= 1'b0;
@@ -13689,7 +13729,7 @@ module RoundRobinArbiter (
   output wire [1:0]    io_winId,
   output wire          io_anyReq,
   input  wire          clk,
-  input  wire          reset
+  input  wire          inReset
 );
 
   wire       [2:0]    _zz__zz_selId;
@@ -13824,8 +13864,8 @@ module RoundRobinArbiter (
   assign io_selId = selId;
   assign io_winId = winId;
   assign io_anyReq = anyReq;
-  always @(posedge clk or posedge reset) begin
-    if(reset) begin
+  always @(posedge clk or posedge inReset) begin
+    if(inReset) begin
       rrPtr <= 2'b00;
       winId <= 2'b00;
       donePrev <= 1'b0;
@@ -13854,7 +13894,7 @@ module BarrierTree (
   output wire          io_errorTimeout,
   input  wire          io_barrierReset,
   input  wire          clk,
-  input  wire          reset
+  input  wire          inReset
 );
 
   wire       [5:0]    _zz_releasePipe;
@@ -13878,8 +13918,8 @@ module BarrierTree (
   assign when_BarrierTree_l72 = (timeoutCnt == 17'h1869f);
   assign when_BarrierTree_l69 = ((activeReg && (! releasedReg)) && (! allArrived));
   assign io_errorTimeout = errorTimeoutReg;
-  always @(posedge clk or posedge reset) begin
-    if(reset) begin
+  always @(posedge clk or posedge inReset) begin
+    if(inReset) begin
       arrivedReg <= 4'b0000;
       releasePipe <= 5'h0;
       releasedReg <= 1'b0;
@@ -14140,7 +14180,7 @@ module PlluUnit_3 (
   input  wire          io_start,
   input  wire          io_stop,
   input  wire          clk,
-  input  wire          reset
+  input  wire          inReset
 );
   localparam VecFp32State_IDLE = 3'd0;
   localparam VecFp32State_READ = 3'd1;
@@ -14625,7 +14665,7 @@ module PlluUnit_3 (
     .io_l2_rdData            (io_l2RdData[127:0]                ), //i
     .io_l2_done              (io_l2Done                         ), //i
     .clk                     (clk                               ), //i
-    .reset                   (reset                             )  //i
+    .inReset                 (inReset                           )  //i
   );
   MacArrayWrapper macArray (
     .io_start            (seq_io_mac_start              ), //i
@@ -14645,7 +14685,7 @@ module PlluUnit_3 (
     .io_result_raw       (macArray_io_result_raw[255:0] ), //o
     .io_result_fp16      (macArray_io_result_fp16[127:0]), //o
     .clk                 (clk                           ), //i
-    .reset               (reset                         )  //i
+    .inReset             (inReset                       )  //i
   );
   VecAlu vecAlu_4 (
     .io_start       (vecAlu_4_io_start           ), //i
@@ -14662,7 +14702,7 @@ module PlluUnit_3 (
     .io_result      (vecAlu_4_io_result[127:0]   ), //o
     .io_result_hi   (vecAlu_4_io_result_hi[127:0]), //o
     .clk            (clk                         ), //i
-    .reset          (reset                       )  //i
+    .inReset        (inReset                     )  //i
   );
   LutUnit lutUnit_4 (
     .io_load_en       (lutUnit_4_io_load_en            ), //i
@@ -14678,7 +14718,7 @@ module PlluUnit_3 (
     .io_exec_out      (lutUnit_4_io_exec_out[15:0]     ), //o
     .io_exec_out_fp32 (lutUnit_4_io_exec_out_fp32[31:0]), //o
     .clk              (clk                             ), //i
-    .reset            (reset                           )  //i
+    .inReset          (inReset                         )  //i
   );
   ReduceUnit reduceUnit_4 (
     .io_start      (seq_io_reduce_start              ), //i
@@ -14690,7 +14730,7 @@ module PlluUnit_3 (
     .io_result     (reduceUnit_4_io_result[31:0]     ), //o
     .io_prefix_out (reduceUnit_4_io_prefix_out[127:0]), //o
     .clk           (clk                              ), //i
-    .reset         (reset                            )  //i
+    .inReset       (inReset                          )  //i
   );
   FeedbackMux feedbackMux_4 (
     .io_config     (feedbackConfig[7:0]              ), //i
@@ -14716,7 +14756,7 @@ module PlluUnit_3 (
     .io_full       (priorityQueue_4_io_full            ), //o
     .io_done       (priorityQueue_4_io_done            ), //o
     .clk           (clk                                ), //i
-    .reset         (reset                              )  //i
+    .inReset       (inReset                            )  //i
   );
   L1Sram l1Sram_4 (
     .io_slotCounter  (l1Sram_4_io_slotCounter[2:0]   ), //o
@@ -14746,7 +14786,7 @@ module PlluUnit_3 (
     .io_dbgRdData    (l1Sram_4_io_dbgRdData[127:0]   ), //o
     .io_dbgGrant     (l1Sram_4_io_dbgGrant           ), //o
     .clk             (clk                            ), //i
-    .reset           (reset                          )  //i
+    .inReset         (inReset                        )  //i
   );
   MsgInterface msgInterface_4 (
     .io_send_req         (seq_io_msgSend_send                    ), //i
@@ -14791,7 +14831,7 @@ module PlluUnit_3 (
     .io_rxFifoAlmostFull (msgInterface_4_io_rxFifoAlmostFull     ), //o
     .io_error_route_fail (msgInterface_4_io_error_route_fail     ), //o
     .clk                 (clk                                    ), //i
-    .reset               (reset                                  )  //i
+    .inReset             (inReset                                )  //i
   );
   `ifndef SYNTHESIS
   always @(*) begin
@@ -15263,8 +15303,8 @@ module PlluUnit_3 (
   assign io_busy = (! seq_io_halted);
   assign io_halted = seq_io_halted;
   assign io_error = errorReg;
-  always @(posedge clk or posedge reset) begin
-    if(reset) begin
+  always @(posedge clk or posedge inReset) begin
+    if(inReset) begin
       vfState <= VecFp32State_IDLE;
       vecALo <= 128'h0;
       vecAHi <= 128'h0;
@@ -15514,7 +15554,7 @@ module PlluUnit_2 (
   input  wire          io_start,
   input  wire          io_stop,
   input  wire          clk,
-  input  wire          reset
+  input  wire          inReset
 );
   localparam VecFp32State_IDLE = 3'd0;
   localparam VecFp32State_READ = 3'd1;
@@ -15999,7 +16039,7 @@ module PlluUnit_2 (
     .io_l2_rdData            (io_l2RdData[127:0]                ), //i
     .io_l2_done              (io_l2Done                         ), //i
     .clk                     (clk                               ), //i
-    .reset                   (reset                             )  //i
+    .inReset                 (inReset                           )  //i
   );
   MacArrayWrapper macArray (
     .io_start            (seq_io_mac_start              ), //i
@@ -16019,7 +16059,7 @@ module PlluUnit_2 (
     .io_result_raw       (macArray_io_result_raw[255:0] ), //o
     .io_result_fp16      (macArray_io_result_fp16[127:0]), //o
     .clk                 (clk                           ), //i
-    .reset               (reset                         )  //i
+    .inReset             (inReset                       )  //i
   );
   VecAlu vecAlu_4 (
     .io_start       (vecAlu_4_io_start           ), //i
@@ -16036,7 +16076,7 @@ module PlluUnit_2 (
     .io_result      (vecAlu_4_io_result[127:0]   ), //o
     .io_result_hi   (vecAlu_4_io_result_hi[127:0]), //o
     .clk            (clk                         ), //i
-    .reset          (reset                       )  //i
+    .inReset        (inReset                     )  //i
   );
   LutUnit lutUnit_4 (
     .io_load_en       (lutUnit_4_io_load_en            ), //i
@@ -16052,7 +16092,7 @@ module PlluUnit_2 (
     .io_exec_out      (lutUnit_4_io_exec_out[15:0]     ), //o
     .io_exec_out_fp32 (lutUnit_4_io_exec_out_fp32[31:0]), //o
     .clk              (clk                             ), //i
-    .reset            (reset                           )  //i
+    .inReset          (inReset                         )  //i
   );
   ReduceUnit reduceUnit_4 (
     .io_start      (seq_io_reduce_start              ), //i
@@ -16064,7 +16104,7 @@ module PlluUnit_2 (
     .io_result     (reduceUnit_4_io_result[31:0]     ), //o
     .io_prefix_out (reduceUnit_4_io_prefix_out[127:0]), //o
     .clk           (clk                              ), //i
-    .reset         (reset                            )  //i
+    .inReset       (inReset                          )  //i
   );
   FeedbackMux feedbackMux_4 (
     .io_config     (feedbackConfig[7:0]              ), //i
@@ -16090,7 +16130,7 @@ module PlluUnit_2 (
     .io_full       (priorityQueue_4_io_full            ), //o
     .io_done       (priorityQueue_4_io_done            ), //o
     .clk           (clk                                ), //i
-    .reset         (reset                              )  //i
+    .inReset       (inReset                            )  //i
   );
   L1Sram l1Sram_4 (
     .io_slotCounter  (l1Sram_4_io_slotCounter[2:0]   ), //o
@@ -16120,7 +16160,7 @@ module PlluUnit_2 (
     .io_dbgRdData    (l1Sram_4_io_dbgRdData[127:0]   ), //o
     .io_dbgGrant     (l1Sram_4_io_dbgGrant           ), //o
     .clk             (clk                            ), //i
-    .reset           (reset                          )  //i
+    .inReset         (inReset                        )  //i
   );
   MsgInterface msgInterface_4 (
     .io_send_req         (seq_io_msgSend_send                    ), //i
@@ -16165,7 +16205,7 @@ module PlluUnit_2 (
     .io_rxFifoAlmostFull (msgInterface_4_io_rxFifoAlmostFull     ), //o
     .io_error_route_fail (msgInterface_4_io_error_route_fail     ), //o
     .clk                 (clk                                    ), //i
-    .reset               (reset                                  )  //i
+    .inReset             (inReset                                )  //i
   );
   `ifndef SYNTHESIS
   always @(*) begin
@@ -16637,8 +16677,8 @@ module PlluUnit_2 (
   assign io_busy = (! seq_io_halted);
   assign io_halted = seq_io_halted;
   assign io_error = errorReg;
-  always @(posedge clk or posedge reset) begin
-    if(reset) begin
+  always @(posedge clk or posedge inReset) begin
+    if(inReset) begin
       vfState <= VecFp32State_IDLE;
       vecALo <= 128'h0;
       vecAHi <= 128'h0;
@@ -16888,7 +16928,7 @@ module PlluUnit_1 (
   input  wire          io_start,
   input  wire          io_stop,
   input  wire          clk,
-  input  wire          reset
+  input  wire          inReset
 );
   localparam VecFp32State_IDLE = 3'd0;
   localparam VecFp32State_READ = 3'd1;
@@ -17373,7 +17413,7 @@ module PlluUnit_1 (
     .io_l2_rdData            (io_l2RdData[127:0]                ), //i
     .io_l2_done              (io_l2Done                         ), //i
     .clk                     (clk                               ), //i
-    .reset                   (reset                             )  //i
+    .inReset                 (inReset                           )  //i
   );
   MacArrayWrapper macArray (
     .io_start            (seq_io_mac_start              ), //i
@@ -17393,7 +17433,7 @@ module PlluUnit_1 (
     .io_result_raw       (macArray_io_result_raw[255:0] ), //o
     .io_result_fp16      (macArray_io_result_fp16[127:0]), //o
     .clk                 (clk                           ), //i
-    .reset               (reset                         )  //i
+    .inReset             (inReset                       )  //i
   );
   VecAlu vecAlu_4 (
     .io_start       (vecAlu_4_io_start           ), //i
@@ -17410,7 +17450,7 @@ module PlluUnit_1 (
     .io_result      (vecAlu_4_io_result[127:0]   ), //o
     .io_result_hi   (vecAlu_4_io_result_hi[127:0]), //o
     .clk            (clk                         ), //i
-    .reset          (reset                       )  //i
+    .inReset        (inReset                     )  //i
   );
   LutUnit lutUnit_4 (
     .io_load_en       (lutUnit_4_io_load_en            ), //i
@@ -17426,7 +17466,7 @@ module PlluUnit_1 (
     .io_exec_out      (lutUnit_4_io_exec_out[15:0]     ), //o
     .io_exec_out_fp32 (lutUnit_4_io_exec_out_fp32[31:0]), //o
     .clk              (clk                             ), //i
-    .reset            (reset                           )  //i
+    .inReset          (inReset                         )  //i
   );
   ReduceUnit reduceUnit_4 (
     .io_start      (seq_io_reduce_start              ), //i
@@ -17438,7 +17478,7 @@ module PlluUnit_1 (
     .io_result     (reduceUnit_4_io_result[31:0]     ), //o
     .io_prefix_out (reduceUnit_4_io_prefix_out[127:0]), //o
     .clk           (clk                              ), //i
-    .reset         (reset                            )  //i
+    .inReset       (inReset                          )  //i
   );
   FeedbackMux feedbackMux_4 (
     .io_config     (feedbackConfig[7:0]              ), //i
@@ -17464,7 +17504,7 @@ module PlluUnit_1 (
     .io_full       (priorityQueue_4_io_full            ), //o
     .io_done       (priorityQueue_4_io_done            ), //o
     .clk           (clk                                ), //i
-    .reset         (reset                              )  //i
+    .inReset       (inReset                            )  //i
   );
   L1Sram l1Sram_4 (
     .io_slotCounter  (l1Sram_4_io_slotCounter[2:0]   ), //o
@@ -17494,7 +17534,7 @@ module PlluUnit_1 (
     .io_dbgRdData    (l1Sram_4_io_dbgRdData[127:0]   ), //o
     .io_dbgGrant     (l1Sram_4_io_dbgGrant           ), //o
     .clk             (clk                            ), //i
-    .reset           (reset                          )  //i
+    .inReset         (inReset                        )  //i
   );
   MsgInterface msgInterface_4 (
     .io_send_req         (seq_io_msgSend_send                    ), //i
@@ -17539,7 +17579,7 @@ module PlluUnit_1 (
     .io_rxFifoAlmostFull (msgInterface_4_io_rxFifoAlmostFull     ), //o
     .io_error_route_fail (msgInterface_4_io_error_route_fail     ), //o
     .clk                 (clk                                    ), //i
-    .reset               (reset                                  )  //i
+    .inReset             (inReset                                )  //i
   );
   `ifndef SYNTHESIS
   always @(*) begin
@@ -18011,8 +18051,8 @@ module PlluUnit_1 (
   assign io_busy = (! seq_io_halted);
   assign io_halted = seq_io_halted;
   assign io_error = errorReg;
-  always @(posedge clk or posedge reset) begin
-    if(reset) begin
+  always @(posedge clk or posedge inReset) begin
+    if(inReset) begin
       vfState <= VecFp32State_IDLE;
       vecALo <= 128'h0;
       vecAHi <= 128'h0;
@@ -18262,7 +18302,7 @@ module PlluUnit (
   input  wire          io_start,
   input  wire          io_stop,
   input  wire          clk,
-  input  wire          reset
+  input  wire          inReset
 );
   localparam VecFp32State_IDLE = 3'd0;
   localparam VecFp32State_READ = 3'd1;
@@ -18747,7 +18787,7 @@ module PlluUnit (
     .io_l2_rdData            (io_l2RdData[127:0]                ), //i
     .io_l2_done              (io_l2Done                         ), //i
     .clk                     (clk                               ), //i
-    .reset                   (reset                             )  //i
+    .inReset                 (inReset                           )  //i
   );
   MacArrayWrapper macArray (
     .io_start            (seq_io_mac_start              ), //i
@@ -18767,7 +18807,7 @@ module PlluUnit (
     .io_result_raw       (macArray_io_result_raw[255:0] ), //o
     .io_result_fp16      (macArray_io_result_fp16[127:0]), //o
     .clk                 (clk                           ), //i
-    .reset               (reset                         )  //i
+    .inReset             (inReset                       )  //i
   );
   VecAlu vecAlu_4 (
     .io_start       (vecAlu_4_io_start           ), //i
@@ -18784,7 +18824,7 @@ module PlluUnit (
     .io_result      (vecAlu_4_io_result[127:0]   ), //o
     .io_result_hi   (vecAlu_4_io_result_hi[127:0]), //o
     .clk            (clk                         ), //i
-    .reset          (reset                       )  //i
+    .inReset        (inReset                     )  //i
   );
   LutUnit lutUnit_4 (
     .io_load_en       (lutUnit_4_io_load_en            ), //i
@@ -18800,7 +18840,7 @@ module PlluUnit (
     .io_exec_out      (lutUnit_4_io_exec_out[15:0]     ), //o
     .io_exec_out_fp32 (lutUnit_4_io_exec_out_fp32[31:0]), //o
     .clk              (clk                             ), //i
-    .reset            (reset                           )  //i
+    .inReset          (inReset                         )  //i
   );
   ReduceUnit reduceUnit_4 (
     .io_start      (seq_io_reduce_start              ), //i
@@ -18812,7 +18852,7 @@ module PlluUnit (
     .io_result     (reduceUnit_4_io_result[31:0]     ), //o
     .io_prefix_out (reduceUnit_4_io_prefix_out[127:0]), //o
     .clk           (clk                              ), //i
-    .reset         (reset                            )  //i
+    .inReset       (inReset                          )  //i
   );
   FeedbackMux feedbackMux_4 (
     .io_config     (feedbackConfig[7:0]              ), //i
@@ -18838,7 +18878,7 @@ module PlluUnit (
     .io_full       (priorityQueue_4_io_full            ), //o
     .io_done       (priorityQueue_4_io_done            ), //o
     .clk           (clk                                ), //i
-    .reset         (reset                              )  //i
+    .inReset       (inReset                            )  //i
   );
   L1Sram l1Sram_4 (
     .io_slotCounter  (l1Sram_4_io_slotCounter[2:0]   ), //o
@@ -18868,7 +18908,7 @@ module PlluUnit (
     .io_dbgRdData    (l1Sram_4_io_dbgRdData[127:0]   ), //o
     .io_dbgGrant     (l1Sram_4_io_dbgGrant           ), //o
     .clk             (clk                            ), //i
-    .reset           (reset                          )  //i
+    .inReset         (inReset                        )  //i
   );
   MsgInterface msgInterface_4 (
     .io_send_req         (seq_io_msgSend_send                    ), //i
@@ -18913,7 +18953,7 @@ module PlluUnit (
     .io_rxFifoAlmostFull (msgInterface_4_io_rxFifoAlmostFull     ), //o
     .io_error_route_fail (msgInterface_4_io_error_route_fail     ), //o
     .clk                 (clk                                    ), //i
-    .reset               (reset                                  )  //i
+    .inReset             (inReset                                )  //i
   );
   `ifndef SYNTHESIS
   always @(*) begin
@@ -19385,8 +19425,8 @@ module PlluUnit (
   assign io_busy = (! seq_io_halted);
   assign io_halted = seq_io_halted;
   assign io_error = errorReg;
-  always @(posedge clk or posedge reset) begin
-    if(reset) begin
+  always @(posedge clk or posedge inReset) begin
+    if(inReset) begin
       vfState <= VecFp32State_IDLE;
       vecALo <= 128'h0;
       vecAHi <= 128'h0;
@@ -19589,7 +19629,7 @@ module StreamFifoLowLatency (
   output wire [0:0]    io_occupancy,
   output wire [0:0]    io_availability,
   input  wire          clk,
-  input  wire          reset
+  input  wire          inReset
 );
 
   wire                fifo_io_push_ready;
@@ -19612,7 +19652,7 @@ module StreamFifoLowLatency (
     .io_occupancy          (fifo_io_occupancy             ), //o
     .io_availability       (fifo_io_availability          ), //o
     .clk                   (clk                           ), //i
-    .reset                 (reset                         )  //i
+    .inReset               (inReset                       )  //i
   );
   assign io_push_ready = fifo_io_push_ready;
   assign io_pop_valid = fifo_io_pop_valid;
@@ -19720,7 +19760,7 @@ module MsgInterface (
   output wire          io_rxFifoAlmostFull,
   output wire          io_error_route_fail,
   input  wire          clk,
-  input  wire          reset
+  input  wire          inReset
 );
   localparam SendState_IDLE = 2'd0;
   localparam SendState_ROUTE_LOOKUP = 2'd1;
@@ -19852,7 +19892,7 @@ module MsgInterface (
     .io_empty    (txFifos_0_io_empty         ), //o
     .io_count    (txFifos_0_io_count[2:0]    ), //o
     .clk         (clk                        ), //i
-    .reset       (reset                      )  //i
+    .inReset     (inReset                    )  //i
   );
   MsgFifo txFifos_1 (
     .io_push     (txPush_1                   ), //i
@@ -19863,7 +19903,7 @@ module MsgInterface (
     .io_empty    (txFifos_1_io_empty         ), //o
     .io_count    (txFifos_1_io_count[2:0]    ), //o
     .clk         (clk                        ), //i
-    .reset       (reset                      )  //i
+    .inReset     (inReset                    )  //i
   );
   MsgFifo txFifos_2 (
     .io_push     (txPush_2                   ), //i
@@ -19874,7 +19914,7 @@ module MsgInterface (
     .io_empty    (txFifos_2_io_empty         ), //o
     .io_count    (txFifos_2_io_count[2:0]    ), //o
     .clk         (clk                        ), //i
-    .reset       (reset                      )  //i
+    .inReset     (inReset                    )  //i
   );
   MsgFifo txFifos_3 (
     .io_push     (txPush_3                   ), //i
@@ -19885,7 +19925,7 @@ module MsgInterface (
     .io_empty    (txFifos_3_io_empty         ), //o
     .io_count    (txFifos_3_io_count[2:0]    ), //o
     .clk         (clk                        ), //i
-    .reset       (reset                      )  //i
+    .inReset     (inReset                    )  //i
   );
   MsgFifo_4 rxFifo (
     .io_push     (rxPushValid             ), //i
@@ -19896,7 +19936,7 @@ module MsgInterface (
     .io_empty    (rxFifo_io_empty         ), //o
     .io_count    (rxFifo_io_count[3:0]    ), //o
     .clk         (clk                     ), //i
-    .reset       (reset                   )  //i
+    .inReset     (inReset                 )  //i
   );
   `ifndef SYNTHESIS
   always @(*) begin
@@ -20265,8 +20305,8 @@ module MsgInterface (
   assign io_rx_msg_src = rxHeader[8 : 3];
   assign io_rx_msg_payload = rxPayload;
   assign rxFifo_io_pop = (io_rx_msg_ack && (! rxFifo_io_empty));
-  always @(posedge clk or posedge reset) begin
-    if(reset) begin
+  always @(posedge clk or posedge inReset) begin
+    if(inReset) begin
       rtEnable_0 <= 1'b0;
       rtEnable_1 <= 1'b0;
       rtEnable_2 <= 1'b0;
@@ -20462,7 +20502,7 @@ module L1Sram (
   output wire [127:0]  io_dbgRdData,
   output wire          io_dbgGrant,
   input  wire          clk,
-  input  wire          reset
+  input  wire          inReset
 );
 
   reg        [127:0]  mem_spinal_port0;
@@ -20682,8 +20722,8 @@ module L1Sram (
   assign io_dbgRdData = sramRdData;
   assign io_seqRdData = _zz_io_seqRdData;
   assign io_seqRdVec = sramRdData;
-  always @(posedge clk or posedge reset) begin
-    if(reset) begin
+  always @(posedge clk or posedge inReset) begin
+    if(inReset) begin
       slotCounter <= 3'b000;
       activeBuf <= 1'b0;
       seqRmwPending <= 1'b0;
@@ -20726,7 +20766,7 @@ module PriorityQueue (
   output wire          io_full,
   output wire          io_done,
   input  wire          clk,
-  input  wire          reset
+  input  wire          inReset
 );
 
   wire       [3:0]    _zz_kReg;
@@ -20882,8 +20922,8 @@ module PriorityQueue (
   assign when_PriorityQueue_l99_7 = (_zz_when_PriorityQueue_l91 == 4'b0111);
   assign when_PriorityQueue_l59 = (io_push && (! io_full));
   assign when_PriorityQueue_l107 = (io_pop && (! io_empty));
-  always @(posedge clk or posedge reset) begin
-    if(reset) begin
+  always @(posedge clk or posedge inReset) begin
+    if(inReset) begin
       entryValues_0 <= 16'h0;
       entryValues_1 <= 16'h0;
       entryValues_2 <= 16'h0;
@@ -21091,7 +21131,7 @@ module ReduceUnit (
   output wire [31:0]   io_result,
   output wire [127:0]  io_prefix_out,
   input  wire          clk,
-  input  wire          reset
+  input  wire          inReset
 );
 
   wire       [4:0]    _zz__zz_maxVal0_0_4;
@@ -31633,8 +31673,8 @@ module ReduceUnit (
   assign io_done = doneReg;
   assign io_result = resultReg;
   assign io_prefix_out = prefixOutReg;
-  always @(posedge clk or posedge reset) begin
-    if(reset) begin
+  always @(posedge clk or posedge inReset) begin
+    if(inReset) begin
       doneReg <= 1'b0;
       resultReg <= 32'h0;
       prefixOutReg <= 128'h0;
@@ -31664,7 +31704,7 @@ module LutUnit (
   output wire [15:0]   io_exec_out,
   output wire [31:0]   io_exec_out_fp32,
   input  wire          clk,
-  input  wire          reset
+  input  wire          inReset
 );
 
   reg        [15:0]   ramMem_spinal_port1;
@@ -33871,8 +33911,8 @@ module LutUnit (
   assign when_Fp16Ops_l665_1 = (_zz_when_Fp16Ops_l665_1 == 8'h0);
   assign io_exec_out = _zz_io_exec_out;
   assign io_exec_out_fp32 = c2_out_fp32;
-  always @(posedge clk or posedge reset) begin
-    if(reset) begin
+  always @(posedge clk or posedge inReset) begin
+    if(inReset) begin
       reg_rmin <= 32'hc1000000;
       reg_rmax <= 32'h41000000;
       reg_rinv <= 32'h3d800000;
@@ -33925,7 +33965,7 @@ module VecAlu (
   output reg  [127:0]  io_result,
   output reg  [127:0]  io_result_hi,
   input  wire          clk,
-  input  wire          reset
+  input  wire          inReset
 );
   localparam State_1_IDLE = 2'd0;
   localparam State_1_S0 = 2'd1;
@@ -54038,8 +54078,8 @@ module VecAlu (
   assign when_Fp16Ops_l663_7 = (s1_fp32_result_7[30 : 0] == 31'h0);
   assign when_Fp16Ops_l665_7 = (_zz_when_Fp16Ops_l665_7 == 8'h0);
   assign when_VecAlu_l505 = (_zz_when_VecAlu_l497 && (! outputFp32Reg));
-  always @(posedge clk or posedge reset) begin
-    if(reset) begin
+  always @(posedge clk or posedge inReset) begin
+    if(inReset) begin
       state_3 <= State_1_IDLE;
       opcodeReg <= 4'b0000;
       laneMaskReg <= 8'h0;
@@ -54127,7 +54167,7 @@ module MacArrayWrapper (
   output wire [255:0]  io_result_raw,
   output wire [127:0]  io_result_fp16,
   input  wire          clk,
-  input  wire          reset
+  input  wire          inReset
 );
 
   wire                macArrayV2_4_io_done;
@@ -54153,7 +54193,7 @@ module MacArrayWrapper (
     .io_result_raw       (macArrayV2_4_io_result_raw[255:0] ), //o
     .io_result_fp16      (macArrayV2_4_io_result_fp16[127:0]), //o
     .clk                 (clk                               ), //i
-    .reset               (reset                             )  //i
+    .inReset             (inReset                           )  //i
   );
   assign io_done = macArrayV2_4_io_done;
   assign io_busy = macArrayV2_4_io_busy;
@@ -54295,7 +54335,7 @@ module Sequencer (
   input  wire [127:0]  io_l2_rdData,
   input  wire          io_l2_done,
   input  wire          clk,
-  input  wire          reset
+  input  wire          inReset
 );
 
   reg        [3:0]    regFile_io_raddr2;
@@ -54565,7 +54605,7 @@ module Sequencer (
     .io_debugRegs_14 (regFile_io_debugRegs_14[15:0]), //o
     .io_debugRegs_15 (regFile_io_debugRegs_15[15:0]), //o
     .clk             (clk                          ), //i
-    .reset           (reset                        )  //i
+    .inReset         (inReset                      )  //i
   );
   SeqLoopStack loopStack (
     .io_push      (loopStack_io_push           ), //i
@@ -54582,7 +54622,7 @@ module Sequencer (
     .io_regAddr   (loopStack_io_regAddr[3:0]   ), //o
     .io_regData   (loopStack_io_regData[15:0]  ), //o
     .clk          (clk                         ), //i
-    .reset        (reset                       )  //i
+    .inReset      (inReset                     )  //i
   );
   SeqDecode decoder (
     .io_inst                  (fetchedInst[31:0]                  ), //i
@@ -55744,8 +55784,8 @@ module Sequencer (
   assign when_Sequencer_l771 = (deValid && (! flushNext));
   assign when_Sequencer_l808 = (((((running && (! haltedReg)) && deValid) && (! flushNext)) && (! isStalled)) && branchTaken);
   assign when_Sequencer_l817 = ((((running && (! haltedReg)) && deValid) && (! flushNext)) && loopJumpBack);
-  always @(posedge clk or posedge reset) begin
-    if(reset) begin
+  always @(posedge clk or posedge inReset) begin
+    if(inReset) begin
       ras_0 <= 10'h0;
       ras_1 <= 10'h0;
       ras_2 <= 10'h0;
@@ -55985,7 +56025,7 @@ module StreamFifo (
   output wire [0:0]    io_occupancy,
   output wire [0:0]    io_availability,
   input  wire          clk,
-  input  wire          reset
+  input  wire          inReset
 );
 
   reg                 oneStage_doFlush;
@@ -56044,8 +56084,8 @@ module StreamFifo (
   assign io_occupancy = oneStage_buffer_valid;
   assign io_availability = (! oneStage_buffer_valid);
   assign when_Stream_l1286 = (! oneStage_buffer_valid);
-  always @(posedge clk or posedge reset) begin
-    if(reset) begin
+  always @(posedge clk or posedge inReset) begin
+    if(inReset) begin
       io_push_rValid <= 1'b0;
     end else begin
       if(io_push_ready) begin
@@ -56130,7 +56170,7 @@ module MsgFifo_4 (
   output wire          io_empty,
   output wire [3:0]    io_count,
   input  wire          clk,
-  input  wire          reset
+  input  wire          inReset
 );
 
   wire       [143:0]  mem_spinal_port0;
@@ -56170,8 +56210,8 @@ module MsgFifo_4 (
   assign when_MsgFifo_l29 = ((! io_pop) || io_empty);
   assign when_MsgFifo_l32 = (io_pop && (! io_empty));
   assign when_MsgFifo_l34 = ((! io_push) || io_full);
-  always @(posedge clk or posedge reset) begin
-    if(reset) begin
+  always @(posedge clk or posedge inReset) begin
+    if(inReset) begin
       wrPtr <= 3'b000;
       rdPtr <= 3'b000;
       cnt <= 4'b0000;
@@ -56209,7 +56249,7 @@ module MsgFifo (
   output wire          io_empty,
   output wire [2:0]    io_count,
   input  wire          clk,
-  input  wire          reset
+  input  wire          inReset
 );
 
   wire       [143:0]  mem_spinal_port0;
@@ -56249,8 +56289,8 @@ module MsgFifo (
   assign when_MsgFifo_l29 = ((! io_pop) || io_empty);
   assign when_MsgFifo_l32 = (io_pop && (! io_empty));
   assign when_MsgFifo_l34 = ((! io_push) || io_full);
-  always @(posedge clk or posedge reset) begin
-    if(reset) begin
+  always @(posedge clk or posedge inReset) begin
+    if(inReset) begin
       wrPtr <= 2'b00;
       rdPtr <= 2'b00;
       cnt <= 3'b000;
@@ -56291,7 +56331,7 @@ module MacArrayV2 (
   output wire [255:0]  io_result_raw,
   output wire [127:0]  io_result_fp16,
   input  wire          clk,
-  input  wire          reset
+  input  wire          inReset
 );
   localparam State_IDLE = 3'd0;
   localparam State_LOAD_WEIGHT = 3'd1;
@@ -64907,8 +64947,8 @@ module MacArrayV2 (
   assign io_busy = busy_reg;
   assign io_result_raw = {{{{{{{result_raw_reg_7,result_raw_reg_6},result_raw_reg_5},result_raw_reg_4},result_raw_reg_3},result_raw_reg_2},result_raw_reg_1},result_raw_reg_0};
   assign io_result_fp16 = {{{{{{{result_fp16_reg_7,result_fp16_reg_6},result_fp16_reg_5},result_fp16_reg_4},result_fp16_reg_3},result_fp16_reg_2},result_fp16_reg_1},result_fp16_reg_0};
-  always @(posedge clk or posedge reset) begin
-    if(reset) begin
+  always @(posedge clk or posedge inReset) begin
+    if(inReset) begin
       state_3 <= State_IDLE;
       lat_mode <= 2'b00;
       lat_accum <= 1'b0;
@@ -72082,7 +72122,7 @@ module SeqLoopStack (
   output reg  [3:0]    io_regAddr,
   output reg  [15:0]   io_regData,
   input  wire          clk,
-  input  wire          reset
+  input  wire          inReset
 );
 
   wire       [3:0]    _zz__zz_io_regAddr;
@@ -72195,8 +72235,8 @@ module SeqLoopStack (
   assign when_SeqLoopStack_l63 = (2'b11 <= depthReg);
   assign _zz_io_regAddr = (4'b1101 + _zz__zz_io_regAddr);
   assign when_SeqLoopStack_l93 = (2'b00 < depthReg);
-  always @(posedge clk or posedge reset) begin
-    if(reset) begin
+  always @(posedge clk or posedge inReset) begin
+    if(inReset) begin
       stackPc_0 <= 10'h0;
       stackPc_1 <= 10'h0;
       stackPc_2 <= 10'h0;
@@ -72265,7 +72305,7 @@ module SeqRegFile (
   output wire [15:0]   io_debugRegs_14,
   output wire [15:0]   io_debugRegs_15,
   input  wire          clk,
-  input  wire          reset
+  input  wire          inReset
 );
 
   reg        [15:0]   _zz_io_rdata1;
@@ -72374,8 +72414,8 @@ module SeqRegFile (
   assign io_debugRegs_13 = regs_13;
   assign io_debugRegs_14 = regs_14;
   assign io_debugRegs_15 = regs_15;
-  always @(posedge clk or posedge reset) begin
-    if(reset) begin
+  always @(posedge clk or posedge inReset) begin
+    if(inReset) begin
       regs_0 <= 16'h0;
       regs_1 <= 16'h0;
       regs_2 <= 16'h0;

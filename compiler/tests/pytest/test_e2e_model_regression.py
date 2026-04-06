@@ -57,14 +57,32 @@ def _pllu_generate(model_dir: Path, prompt: str, max_tokens: int,
 
 
 def _cpu_generate(model_id: str, prompt: str, max_tokens: int,
-                  chat: bool = False) -> list[int]:
-    """运行 CPU 参考推理 (HuggingFace transformers greedy decode)。"""
+                  chat: bool = False,
+                  mode: str = "generate",
+                  dtype: str = "float16") -> list[int]:
+    """运行 CPU 参考推理。
+
+    mode:
+      - "generate": HuggingFace generate()，保留历史 E2E 基线
+      - "raw_greedy": 逐步 forward + argmax，严格对齐 PLLU 采样语义
+    dtype:
+      - "float16" / "float32"
+    """
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
+    dtype_map = {
+        "float16": torch.float16,
+        "float32": torch.float32,
+    }
+    if mode not in {"generate", "raw_greedy"}:
+        raise ValueError(f"unsupported cpu reference mode: {mode}")
+    if dtype not in dtype_map:
+        raise ValueError(f"unsupported cpu reference dtype: {dtype}")
+
     tokenizer = AutoTokenizer.from_pretrained(model_id)
     model = AutoModelForCausalLM.from_pretrained(
-        model_id, torch_dtype=torch.float16,
+        model_id, dtype=dtype_map[dtype],
         attn_implementation="eager",
     ).cpu().eval()
 
@@ -82,25 +100,41 @@ def _cpu_generate(model_id: str, prompt: str, max_tokens: int,
         input_ids = torch.tensor(
             [tokenizer.encode(prompt)], dtype=torch.long)
 
-    num_prompt = input_ids.shape[1]
+    if mode == "generate":
+        attention_mask = torch.ones_like(input_ids)
+        num_prompt = input_ids.shape[1]
+        with torch.no_grad():
+            # repetition_penalty=1.0 禁用重复惩罚：PLLU 只实现 raw greedy，
+            # 不实现 generation_config 中的应用层行为。
+            outputs = model.generate(
+                input_ids,
+                attention_mask=attention_mask,
+                max_new_tokens=max_tokens,
+                do_sample=False,
+                temperature=1.0,
+                repetition_penalty=1.0,
+                pad_token_id=tokenizer.eos_token_id,
+            )
+        return outputs[0][num_prompt:].tolist()
+
+    # raw_greedy: 对齐 PLLU 的逐步 logits→argmax 采样语义。
+    generated: list[int] = []
     with torch.no_grad():
-        # repetition_penalty=1.0 禁用重复惩罚: 部分 Instruct 模型的
-        # generation_config 默认 repetition_penalty>1, 这是应用层行为,
-        # PLLU 硬件不实现。CPU 参考必须用 raw greedy 以公平对比。
-        outputs = model.generate(
-            input_ids,
-            max_new_tokens=max_tokens,
-            do_sample=False,
-            temperature=1.0,
-            repetition_penalty=1.0,
-            pad_token_id=tokenizer.eos_token_id,
-        )
-    return outputs[0][num_prompt:].tolist()
+        for _ in range(max_tokens):
+            attention_mask = torch.ones_like(input_ids)
+            outputs = model(input_ids=input_ids, attention_mask=attention_mask)
+            next_token = int(outputs.logits[0, -1].argmax())
+            generated.append(next_token)
+            next_ids = torch.tensor([[next_token]], dtype=torch.long)
+            input_ids = torch.cat([input_ids, next_ids], dim=1)
+    return generated
 
 
 def _run_e2e(model_id: str, prompt: str, max_tokens: int,
              tmp_path: Path, chat: bool = False,
-             min_match_ratio: float = 1.0):
+             min_match_ratio: float = 1.0,
+             cpu_mode: str = "generate",
+             cpu_dtype: str = "float16"):
     """完整 E2E 流程: 编译 → PLLU 推理 → CPU 参考 → 对比。
 
     Args:
@@ -110,6 +144,8 @@ def _run_e2e(model_id: str, prompt: str, max_tokens: int,
         tmp_path: 编译输出目录 (每次全新)
         chat: 是否使用 chat 模板
         min_match_ratio: 最低匹配率 (1.0 = 100%)
+        cpu_mode: CPU 参考模式，generate/raw_greedy
+        cpu_dtype: CPU 参考权重 dtype，float16/float32
 
     Returns:
         (cpu_ids, pllu_ids, match_count, total) 元组
@@ -129,7 +165,9 @@ def _run_e2e(model_id: str, prompt: str, max_tokens: int,
 
     # 3. CPU 参考推理
     print(f"[E2E] CPU 参考推理")
-    cpu_ids = _cpu_generate(model_id, prompt, max_tokens, chat=chat)
+    cpu_ids = _cpu_generate(
+        model_id, prompt, max_tokens, chat=chat,
+        mode=cpu_mode, dtype=cpu_dtype)
 
     # 4. 对比
     total = max(len(cpu_ids), len(pllu_ids))
@@ -168,24 +206,42 @@ class TestQwen25_05B:
 
     def test_e2e_inference(self, tmp_path):
         cpu_ids, pllu_ids, match, total = _run_e2e(
-            self.MODEL_ID, self.PROMPT, self.MAX_TOKENS, tmp_path)
-        # Qwen2.5-0.5B 已验证 100% 匹配
+            self.MODEL_ID, self.PROMPT, self.MAX_TOKENS, tmp_path,
+            cpu_mode="raw_greedy", cpu_dtype="float32")
         assert match == total
 
 
 @pytest.mark.e2e
 @_skip_no_deps
 class TestQwen25_05B_Instruct:
-    """Qwen2.5-0.5B-Instruct (qwen2 架构, chat 模式)"""
+    """Qwen2.5-0.5B-Instruct (qwen2 架构, 短 prompt 稳定回归)"""
+
+    MODEL_ID = "Qwen/Qwen2.5-0.5B-Instruct"
+    PROMPT = "1+1="
+    MAX_TOKENS = 3
+
+    def test_e2e_inference(self, tmp_path):
+        cpu_ids, pllu_ids, match, total = _run_e2e(
+            self.MODEL_ID, self.PROMPT, self.MAX_TOKENS, tmp_path,
+            cpu_mode="raw_greedy", cpu_dtype="float32")
+        assert match == total
+
+
+@pytest.mark.e2e
+@pytest.mark.slow
+@_skip_no_deps
+class TestQwen25_05B_Instruct_LongChat:
+    """Qwen2.5-0.5B-Instruct 长 chat prompt 严格回归。"""
 
     MODEL_ID = "Qwen/Qwen2.5-0.5B-Instruct"
     PROMPT = "What is 1+1?"
     MAX_TOKENS = 3
 
     def test_e2e_inference(self, tmp_path):
-        _run_e2e(
+        cpu_ids, pllu_ids, match, total = _run_e2e(
             self.MODEL_ID, self.PROMPT, self.MAX_TOKENS, tmp_path,
-            chat=True, min_match_ratio=0.5)
+            chat=True, cpu_mode="raw_greedy", cpu_dtype="float32")
+        assert match == total
 
 
 @pytest.mark.e2e
@@ -198,9 +254,10 @@ class TestSmolLM2_135M:
     MAX_TOKENS = 3
 
     def test_e2e_inference(self, tmp_path):
-        _run_e2e(
+        cpu_ids, pllu_ids, match, total = _run_e2e(
             self.MODEL_ID, self.PROMPT, self.MAX_TOKENS, tmp_path,
-            min_match_ratio=0.5)
+            cpu_mode="raw_greedy", cpu_dtype="float32")
+        assert match == total
 
 
 @pytest.mark.e2e
@@ -213,24 +270,26 @@ class TestSmolLM2_360M:
     MAX_TOKENS = 3
 
     def test_e2e_inference(self, tmp_path):
-        _run_e2e(
+        cpu_ids, pllu_ids, match, total = _run_e2e(
             self.MODEL_ID, self.PROMPT, self.MAX_TOKENS, tmp_path,
-            min_match_ratio=0.5)
+            cpu_mode="raw_greedy", cpu_dtype="float32")
+        assert match == total
 
 
 @pytest.mark.e2e
 @_skip_no_deps
 class TestPythia70m:
-    """Pythia-70m (gpt_neox 架构, hidden=512, heads=8/8, MHA)"""
+    """Pythia-70m (gpt_neox 架构, hidden=512, heads=8/8, 默认 parallel residual)"""
 
     MODEL_ID = "EleutherAI/pythia-70m"
-    PROMPT = "The quick brown fox"
+    PROMPT = "The capital of France is"
     MAX_TOKENS = 3
 
     def test_e2e_inference(self, tmp_path):
-        _run_e2e(
+        cpu_ids, pllu_ids, match, total = _run_e2e(
             self.MODEL_ID, self.PROMPT, self.MAX_TOKENS, tmp_path,
-            min_match_ratio=0.5)
+            cpu_mode="raw_greedy", cpu_dtype="float32")
+        assert match == total
 
 
 @pytest.mark.e2e

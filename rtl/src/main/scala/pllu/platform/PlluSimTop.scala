@@ -37,6 +37,7 @@ case class PlluSimTop(cfg: PlluConfig) extends Component {
 
   // SoC 核心
   val socCore = PlluSocCore(cfg)
+  val inReset = ClockDomain.current.readResetWire
 
   // clk_io: 仿真中直接用同一时钟（简化，和原 PlluTileTop 行为一致）
   socCore.io.clk_io   := ClockDomain.current.readClockWire
@@ -73,20 +74,20 @@ case class PlluSimTop(cfg: PlluConfig) extends Component {
   socCore.io.rvDramAxi.r.payload.resp := 0
 
   // DRAM 直通
-  io.dramReq    := socCore.io.dram.req
-  io.dramWr     := socCore.io.dram.wr
-  io.dramAddr   := socCore.io.dram.addr
-  io.dramWrData := socCore.io.dram.wrData
+  io.dramReq    := Mux(inReset, False, socCore.io.dram.req)
+  io.dramWr     := Mux(inReset, False, socCore.io.dram.wr)
+  io.dramAddr   := Mux(inReset, U(0, 32 bits), socCore.io.dram.addr)
+  io.dramWrData := Mux(inReset, B(0, 128 bits), socCore.io.dram.wrData)
   socCore.io.dram.rdData := io.dramRdData
   socCore.io.dram.grant  := io.dramGrant
 
   // UART 直通
-  io.uartTx := socCore.io.uartTx
+  io.uartTx := Mux(inReset, True, socCore.io.uartTx)
   socCore.io.uartRx := io.uartRx
 
   // GPIO / LED 直通
-  io.led := socCore.io.led
-  io.gpioOut := socCore.io.gpioOut
+  io.led := Mux(inReset, B(0, 3 bits), socCore.io.led)
+  io.gpioOut := Mux(inReset, B(0, 8 bits), socCore.io.gpioOut)
   socCore.io.gpioIn := io.gpioIn
 
   // === GbE stub: AxiLite 从端，返回 0+OKAY ===

@@ -305,6 +305,37 @@ class TestL2Addressing:
 
 
 # ===========================================================================
+# 额外 marker
+# ===========================================================================
+
+class TestExtraMarkers:
+    """extra_markers 支持把 barrier imm 映射到自定义 gather 目标槽。"""
+
+    def test_extra_marker_writes_to_custom_l2_offset(self):
+        """自定义 marker 应写到 l2_base + l2_offset，而非默认 input_base。"""
+        tile = Tile(rows=1, cols=2)
+        tile.configure_input_refresh(
+            vector_dims=set(),
+            src_addr=0x0000,
+            l2_base=0x1000,
+            extra_markers={77: (4, 0x0200)},
+        )
+
+        _write_shard(tile, 0, np.array([1.0, 2.0], dtype=np.float16))
+        _write_shard(tile, 1, np.array([3.0, 4.0], dtype=np.float16))
+
+        _run_barrier(tile, imm=77)
+
+        gathered = _read_l2_fp16(tile, 0x1200, 4)
+        np.testing.assert_array_equal(
+            gathered, np.array([1.0, 2.0, 3.0, 4.0], dtype=np.float16))
+
+        default_slot = _read_l2_fp16(tile, 0x1000, 4)
+        np.testing.assert_array_equal(
+            default_slot, np.zeros(4, dtype=np.float16))
+
+
+# ===========================================================================
 # 边界 / 正确性
 # ===========================================================================
 

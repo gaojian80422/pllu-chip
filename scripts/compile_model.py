@@ -22,6 +22,7 @@
 
 import argparse
 import json
+import math
 import sys
 import tempfile
 from pathlib import Path
@@ -243,7 +244,9 @@ def _build_metadata(header: CompilerHeader, num_instructions: int,
                     weight_manifest: list | None = None,
                     dma_projection_order: list[str] | None = None,
                     dma_bias_order: list[str] | None = None,
-                    dma_gamma_order: list[str] | None = None) -> dict:
+                    dma_gamma_order: list[str] | None = None,
+                    projection_dma_base_sel: list[int] | None = None,
+                    weight_window_starts: list[int] | None = None) -> dict:
     """构造 metadata.json 字典。
 
     参数:
@@ -278,7 +281,133 @@ def _build_metadata(header: CompilerHeader, num_instructions: int,
         meta["dma_bias_order"] = dma_bias_order
     if dma_gamma_order is not None:
         meta["dma_gamma_order"] = dma_gamma_order
+    if projection_dma_base_sel is not None:
+        meta["projection_dma_base_sel"] = projection_dma_base_sel
+    if weight_window_starts is not None:
+        meta["weight_window_starts"] = weight_window_starts
     return meta
+
+
+def _compute_projection_prefix_bytes(projections: list[tuple[int, int]],
+                                     gamma_offsets: list[int] | None,
+                                     bias_dims: list[int] | None,
+                                     num_pllus: int) -> int:
+    hidden_dim = projections[0][0] if projections else 0
+    local_dim = hidden_dim // max(num_pllus, 1) if hidden_dim > 0 else 0
+    gamma_slice_bytes = _aligned_slice_bytes(local_dim) if local_dim > 0 else 0
+    gamma_total_bytes = len(gamma_offsets or []) * gamma_slice_bytes
+
+    bias_total_bytes = 0
+    for bias_dim in (bias_dims or []):
+        if bias_dim <= 0:
+            continue
+        assert bias_dim % max(num_pllus, 1) == 0, (
+            f"bias_dim={bias_dim} 不能被 num_pllus={num_pllus} 整除"
+        )
+        local_bias = bias_dim // max(num_pllus, 1)
+        bias_total_bytes += _aligned_slice_bytes(local_bias)
+
+    return gamma_total_bytes + bias_total_bytes
+
+
+def _compute_projection_offsets(projections: list[tuple[int, int]],
+                                precision: int,
+                                num_pllus: int,
+                                gamma_offsets: list[int] | None = None,
+                                bias_dims: list[int] | None = None) -> list[int]:
+    wbpk = _WEIGHT_BYTES_PER_K[precision]
+    offset = _compute_projection_prefix_bytes(
+        projections, gamma_offsets, bias_dims, num_pllus)
+    dram_offsets: list[int] = []
+    for k, m in projections:
+        dram_offsets.append(offset)
+        local_out = m // num_pllus
+        m_tiles = math.ceil(local_out / 8)
+        offset += m_tiles * k * wbpk
+    return dram_offsets
+
+
+def _plan_projection_weight_windows(projections: list[tuple[int, int]],
+                                    precision: int,
+                                    num_pllus: int,
+                                    gamma_offsets: list[int] | None = None,
+                                    bias_dims: list[int] | None = None
+                                    ) -> tuple[list[int], list[int]]:
+    """为静态投影分配 DMA weight base window。
+
+    约束来自参数表 16-bit offset × 16B，可表达的窗口大小约为 1MB。
+    当前运行时保留 base_sel=1 给 KV cache，故静态权重最多可使用两个窗口：
+    - base_sel=0
+    - base_sel=2
+    """
+    layout = L1Layout()
+    wbpk = _WEIGHT_BYTES_PER_K[precision]
+    max_window_bytes = 0x10000 * 16
+    dram_offsets = _compute_projection_offsets(
+        projections, precision, num_pllus, gamma_offsets, bias_dims)
+
+    projection_base_sel: list[int] = []
+    weight_window_starts = [0, 0, 0]
+    current_sel = 0
+
+    for i, (k, _m) in enumerate(projections):
+        kt = layout.compute_k_tiling(k, precision)
+        step_bytes = kt.k_tile * wbpk
+        max_read_offset = dram_offsets[i] + step_bytes * max(kt.k_tiles - 1, 0)
+        rel_end = max_read_offset - weight_window_starts[current_sel]
+        if rel_end >= max_window_bytes:
+            if weight_window_starts[2] != 0:
+                raise ValueError(
+                    "单层 per-PLLU 权重超过两个 16-bit DMA window；"
+                    "当前运行时仅支持 base_sel=0/2 双窗口。"
+                )
+            current_sel = 2
+            weight_window_starts[current_sel] = dram_offsets[i]
+            rel_end = max_read_offset - weight_window_starts[current_sel]
+            if rel_end >= max_window_bytes:
+                raise ValueError(
+                    f"投影 {i} (k={k}) 单独也超出 16-bit DMA window: "
+                    f"需要 {rel_end} bytes"
+                )
+        projection_base_sel.append(current_sel)
+
+    return projection_base_sel, weight_window_starts
+
+
+def _walk_high_ops(module):
+    for op in module.body.operations:
+        op_kind = str(op.operation.name) if hasattr(op, "operation") else str(op.name)
+        if op_kind == "func.func" and len(op.regions) > 0:
+            yield from op.regions[0].blocks[0].operations
+        else:
+            yield op
+
+
+def _annotate_projection_dma_bases(high_module, projection_base_sel: list[int]) -> None:
+    """按静态投影顺序给 high-level GemmOp 打上 dma_base_sel。"""
+    from mlir import ir
+    from pllu.dialects.pllu_high import GemmOp
+
+    with high_module.context:
+        proj_idx = 0
+        for op in _walk_high_ops(high_module):
+            if not GemmOp.isa(op):
+                continue
+            if GemmOp.dma_direction(op) > 0:
+                continue
+            if proj_idx >= len(projection_base_sel):
+                raise ValueError("静态投影 GemmOp 数量超出 projection_base_sel 规划")
+            base_sel = projection_base_sel[proj_idx]
+            if base_sel != 0:
+                op.attributes["dma_base_sel"] = ir.IntegerAttr.get(
+                    ir.IntegerType.get_signless(32), int(base_sel))
+            proj_idx += 1
+
+        if proj_idx != len(projection_base_sel):
+            raise ValueError(
+                f"静态投影 GemmOp 数量 {proj_idx} 与 projection_base_sel "
+                f"长度 {len(projection_base_sel)} 不一致"
+            )
 
 
 def _generate_new_param_table(projections: list[tuple[int, int]],
@@ -286,7 +415,9 @@ def _generate_new_param_table(projections: list[tuple[int, int]],
                               num_pllus: int = 8,
                               gamma_offsets: list[int] | None = None,
                               bias_dims: list[int] | None = None,
-                              model_config: dict | None = None) -> bytes:
+                              model_config: dict | None = None,
+                              projection_dma_base_sel: list[int] | None = None,
+                              weight_window_starts: list[int] | None = None) -> bytes:
     """为新 lowering pipeline 生成 ParamTableLayout 格式的参数表。
 
     每个投影存储:
@@ -351,19 +482,19 @@ def _generate_new_param_table(projections: list[tuple[int, int]],
     prefix_total_bytes = gamma_total_bytes + sum(bias_slice_bytes)
 
     # 计算每个投影的 DRAM 偏移 (累加, 含 M-tiling)
-    dram_offsets = []
-    offset = prefix_total_bytes
-    for k, m in projections:
-        dram_offsets.append(offset)
-        local_out = m // num_pllus
-        m_tiles = math.ceil(local_out / 8)
-        offset += m_tiles * k * wbpk
+    dram_offsets = _compute_projection_offsets(
+        projections, precision, num_pllus, gamma_offsets, bias_dims)
+    if projection_dma_base_sel is None:
+        projection_dma_base_sel = [0] * len(projections)
+    if weight_window_starts is None:
+        weight_window_starts = [0, 0, 0]
 
     for i, (k, m) in enumerate(projections):
         kt = layout.compute_k_tiling(k, precision)
 
         # weight_offset[i] = 投影 i 自身的 DRAM 起始偏移 (×16B 单位)
-        self_offset = dram_offsets[i] // 16
+        base_sel = projection_dma_base_sel[i]
+        self_offset = (dram_offsets[i] - weight_window_starts[base_sel]) // 16
         st.pack_into("<H", table,
                       ParamTableLayout.WEIGHT_OFFSET_BASE + i * 2,
                       self_offset & 0xFFFF)
@@ -639,11 +770,20 @@ def compile_tiny(output_dir: Path,
         "tiny", model.hidden_dim, model.ffn_dim)
     bias_dims = _get_bias_dims_for_model("tiny", model.hidden_dim)
     num_pllus = 8 if model.hidden_dim <= 128 else 64
+    projection_dma_base_sel, weight_window_starts = _plan_projection_weight_windows(
+        projections,
+        precision=header.quant_type,
+        num_pllus=num_pllus,
+        gamma_offsets=gamma_info["gamma_offsets"],
+        bias_dims=bias_dims,
+    )
     layer_params = _generate_new_param_table(
         projections, precision=header.quant_type,
         num_pllus=num_pllus,
         gamma_offsets=gamma_info["gamma_offsets"],
-        bias_dims=bias_dims)
+        bias_dims=bias_dims,
+        projection_dma_base_sel=projection_dma_base_sel,
+        weight_window_starts=weight_window_starts)
     print(f"[compile] 参数表: {len(projections)} 个投影, "
           f"{len(gamma_info['gamma_offsets'])} 个 gamma, {len(bias_dims)} 个 bias")
     params_path = output_dir / "layer_params.bin"
@@ -661,7 +801,9 @@ def compile_tiny(output_dir: Path,
         weight_manifest=gamma_info.get("weight_manifest"),
         dma_projection_order=dma_projection_order,
         dma_gamma_order=dma_gamma_order,
-        dma_bias_order=dma_bias_order)
+        dma_bias_order=dma_bias_order,
+        projection_dma_base_sel=projection_dma_base_sel,
+        weight_window_starts=weight_window_starts)
     meta_path = output_dir / "metadata.json"
     meta_path.write_text(json.dumps(metadata, indent=2, ensure_ascii=False) + "\n")
     print(f"[compile] 写出 {meta_path}")
@@ -707,6 +849,34 @@ def _resolve_model_paths(hf_model) -> dict:
     raise ValueError(
         f"不支持的模型架构: {type(hf_model).__name__}。"
         f"顶层子模块: {[n for n, _ in hf_model.named_children()]}"
+    )
+
+
+def _extract_rope_base(config) -> float:
+    """提取模型配置中的 RoPE base(theta)。"""
+    rope_params = getattr(config, "rope_parameters", None)
+    if isinstance(rope_params, dict) and "rope_theta" in rope_params:
+        return float(rope_params["rope_theta"])
+
+    rope_theta = getattr(config, "rope_theta", None)
+    if rope_theta is not None:
+        return float(rope_theta)
+
+    rope_scaling = getattr(config, "rope_scaling", None)
+    if isinstance(rope_scaling, dict) and "rope_theta" in rope_scaling:
+        return float(rope_scaling["rope_theta"])
+
+    return 10000.0
+
+
+def _generate_model_rope_tables(config, max_seq_len: int,
+                                head_dim: int, rope_dim: int):
+    """按模型配置生成 RoPE 表。"""
+    return generate_rope_tables(
+        max_seq_len=max_seq_len,
+        head_dim=head_dim,
+        rope_dim=rope_dim,
+        base=_extract_rope_base(config),
     )
 
 
@@ -861,6 +1031,19 @@ def compile_hf(model_id: str, output_dir: Path,
     x = torch.randn(1, 1, hidden_size, dtype=torch.float16)
 
     num_pllus = 8 if hidden_size <= 128 else 64
+    projections = _get_projections_for_model(
+        model_type, hidden_size, ffn_dim,
+        num_kv_heads=num_kv_heads, head_dim=head_dim)
+    bias_dims = _get_bias_dims_for_model(
+        model_type, hidden_size,
+        num_kv_heads=num_kv_heads, head_dim=head_dim)
+    projection_dma_base_sel, weight_window_starts = _plan_projection_weight_windows(
+        projections,
+        precision=header.quant_type,
+        num_pllus=num_pllus,
+        gamma_offsets=[],
+        bias_dims=bias_dims,
+    )
     model_config = {
         "model_name": model_type,
         "parallel_residual": bool(getattr(layer, "use_parallel_residual", False)),
@@ -873,10 +1056,12 @@ def compile_hf(model_id: str, output_dir: Path,
         "ffn_dim": ffn_dim,
         "num_pllus": num_pllus,
         "num_layers": num_layers,
+        "projection_dma_base_sel": projection_dma_base_sel,
     }
 
     importer = TorchMlirImporter(wrapper, x, model_config=model_config)
     high_module, _ = importer.import_model()
+    _annotate_projection_dma_bases(high_module, projection_dma_base_sel)
 
     with tempfile.TemporaryDirectory() as tmp:
         out_path = Path(tmp) / "layer.pllu"
@@ -922,11 +1107,8 @@ def compile_hf(model_id: str, output_dir: Path,
 
     # 3. 生成 RoPE 表
     print("[compile] 生成 RoPE cos/sin 预计算表...")
-    cos_table, sin_table = generate_rope_tables(
-        max_seq_len=max_seq_len,
-        head_dim=head_dim,
-        rope_dim=rope_dim,
-    )
+    cos_table, sin_table = _generate_model_rope_tables(
+        config, max_seq_len=max_seq_len, head_dim=head_dim, rope_dim=rope_dim)
 
     # 4. 写出 model.pllu
     compiler_model = CompilerModel(
@@ -1026,7 +1208,9 @@ def compile_hf(model_id: str, output_dir: Path,
         num_pllus=num_pllus_for_param,
         gamma_offsets=gamma_info["gamma_offsets"],
         bias_dims=bias_dims,
-        model_config=kv_model_config)
+        model_config=kv_model_config,
+        projection_dma_base_sel=projection_dma_base_sel,
+        weight_window_starts=weight_window_starts)
     print(f"[compile] 参数表: {len(projections)} 个投影, "
           f"{len(bias_dims)} 个 bias, KV heads={num_kv_heads}, head_dim={head_dim}")
     params_path = output_dir / "layer_params.bin"
@@ -1052,7 +1236,9 @@ def compile_hf(model_id: str, output_dir: Path,
                                weight_manifest=gamma_info.get("weight_manifest"),
                                dma_projection_order=dma_projection_order,
                                dma_gamma_order=dma_gamma_order,
-                               dma_bias_order=dma_bias_order)
+                               dma_bias_order=dma_bias_order,
+                               projection_dma_base_sel=projection_dma_base_sel,
+                               weight_window_starts=weight_window_starts)
     if model_type == "gpt_neox":
         metadata["parallel_residual"] = bool(getattr(layer, "use_parallel_residual", False))
     # 记录 KV cache 有效 max_seq_len (可能被 L2 容量截断)
@@ -1074,9 +1260,7 @@ def compile_hf(model_id: str, output_dir: Path,
     metadata["norm_eps"] = float(norm_eps)
 
     # 记录 RoPE base theta (不同模型可能不同，Qwen2.5 用 1e6)
-    rope_params = getattr(hf_model.config, "rope_parameters", None)
-    if rope_params and "rope_theta" in rope_params:
-        metadata["rope_theta"] = rope_params["rope_theta"]
+    metadata["rope_theta"] = _extract_rope_base(config)
     meta_path = output_dir / "metadata.json"
     meta_path.write_text(json.dumps(metadata, indent=2, ensure_ascii=False) + "\n")
     print(f"[compile] 写出 {meta_path}")

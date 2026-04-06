@@ -1018,7 +1018,10 @@ def _lower_input_load(op, ip):
     with ip:
         if use_pllu_shard_offset > 0:
             # src = l2_offset + pllu_id * shard_units
-            lo.LoadImmOp.build(10, l2_offset)
+            if 0 <= l2_offset <= 0xFFFF:
+                _emit_load_u16_fixed(10, l2_offset)
+            else:
+                lo.LoadImmOp.build(10, l2_offset)
             lo.LoadImmOp.build(4, shard_units)
             lo.MulROp.build(12, 1, 4)
             lo.AddROp.build(10, 10, 12)
@@ -1416,6 +1419,14 @@ def _lower_rms_norm(op, ip):
             "max", total_elems=local_dim,
             first_dst_reg=6, dst_slot_base=residual_vec,
         )
+        # residual 在后续 projection / readback 中可能跨奇数次 SWAP_BUFFER。
+        # 为避免最终 residual add 读到错误 half，这里把原始 x 镜像到另一半。
+        residual_mirror_vec = _dma_visible_slot(residual_vec)
+        lo.LoadImmOp.build(15, residual_mirror_vec)
+        _emit_chunked_map_from_output(
+            "max", total_elems=local_dim,
+            first_dst_reg=15, dst_slot_base=residual_mirror_vec,
+        )
         # 先看 global max(abs(x))，只有高风险层才打开 pre-square prescale。
         _emit_chunked_map_from_output(
             "abs", total_elems=local_dim,
@@ -1618,6 +1629,14 @@ def _lower_layer_norm(op, ip):
         _emit_chunked_map_from_output(
             "max", total_elems=local_dim,
             first_dst_reg=6, dst_slot_base=residual_vec,
+            src_slot_base=input_slot_base,
+            first_src_reg=15 if input_future_half else 5,
+        )
+        residual_mirror_vec = _dma_visible_slot(residual_vec)
+        lo.LoadImmOp.build(4, residual_mirror_vec)
+        _emit_chunked_map_from_output(
+            "max", total_elems=local_dim,
+            first_dst_reg=4, dst_slot_base=residual_mirror_vec,
             src_slot_base=input_slot_base,
             first_src_reg=15 if input_future_half else 5,
         )

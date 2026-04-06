@@ -741,6 +741,7 @@ def setup_tile(model: dict) -> Tile:
 
     pllu_weight_bases = []
     pllu_dram_offset = 0
+    weight_window_starts = list(meta.get("weight_window_starts", [0, 0, 0]))
     for i, pllu in enumerate(tile.pllus):
         pllu_weight_bases.append(pllu_dram_offset)
         for layer_idx, one_layer_weights in enumerate(layer_weights):
@@ -749,10 +750,11 @@ def setup_tile(model: dict) -> Tile:
             tile.dram_write_block(
                 pllu_dram_offset + layer_idx * layer_stride, dram_data)
         # 默认指向 layer 0，attention 路径会在逐层执行时更新。
-        pllu.dma.set_base(0, pllu_dram_offset)  # base_sel=0 (WEIGHT)
+        pllu.dma.set_base(0, pllu_dram_offset + weight_window_starts[0])  # base_sel=0 (WEIGHT)
         pllu_dram_offset += layer_stride * max(num_layers, 1)
     tile._weight_base_per_pllu = pllu_weight_bases
     tile._weight_layer_stride = layer_stride
+    tile._weight_window_starts = weight_window_starts
 
     # 2. 加载微程序到所有 PLLU IRAM
     # 若有 overlay 段, 先预扩展 IRAM 到完整大小, 确保 CALL 目标不被
@@ -844,9 +846,21 @@ def setup_tile(model: dict) -> Tile:
         for pllu in tile.pllus:
             pllu.dma.set_base(1, _l2.kv_cache_base)  # DMA_BASE_KV = 0x100000
 
-    # 7b. DMA_BASE_ACT: per-PLLU L2 临时/输出区，供通用 L1↔L2 临时搬运使用
+    # 7b. attention head buffer 基址（低地址 L2 scratch 区）
+    tile._attention_headbuf_base_per_pllu = [
+        _l2.attention_headbuf_offset(i) for i in range(len(tile.pllus))
+    ]
+
+    # 7c. DMA_BASE_ACT: 旧产物仍可能依赖 base_sel=2 作为 ACT base；
+    # 新产物在需要第二个 weight window 时复用 base2。
+    tile._output_base_per_pllu = []
     for i, pllu in enumerate(tile.pllus):
-        pllu.dma.set_base(2, _l2.pllu_output_offset(i))
+        output_base = _l2.pllu_output_offset(i)
+        tile._output_base_per_pllu.append(output_base)
+        if len(weight_window_starts) > 2 and weight_window_starts[2] > 0:
+            pllu.dma.set_base(2, pllu_weight_bases[i] + weight_window_starts[2])
+        else:
+            pllu.dma.set_base(2, output_base)
 
     # 8. 预加载 LUT 表到各 PLLU (解决 R9 寄存器复用导致 L1 数据被 MAC 覆盖)
     lut_sequence = get_lut_sequence_for_model(meta["model_name"])
@@ -1137,9 +1151,13 @@ def _set_attention_layer_bases(tile: Tile, layer_idx: int, kv_base: int) -> None
     """逐层更新 attention 模型的 DMA 基地址。"""
     weight_bases = getattr(tile, "_weight_base_per_pllu", None)
     weight_stride = getattr(tile, "_weight_layer_stride", 0)
+    weight_window_starts = getattr(tile, "_weight_window_starts", [0, 0, 0])
     for i, pllu in enumerate(tile.pllus):
         if weight_bases is not None:
-            pllu.dma.set_base(0, weight_bases[i] + layer_idx * weight_stride)
+            layer_base = weight_bases[i] + layer_idx * weight_stride
+            pllu.dma.set_base(0, layer_base + weight_window_starts[0])
+            if len(weight_window_starts) > 2 and weight_window_starts[2] > 0:
+                pllu.dma.set_base(2, layer_base + weight_window_starts[2])
         pllu.dma.set_base(1, kv_base)
 
 

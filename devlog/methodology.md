@@ -670,6 +670,38 @@ DMA 写入和计算读取访问 L1 的**不同物理半区**。任何从 DMA 加
 
 model.pllu（微程序+RoPE表）和 layer_params.bin（参数表）只依赖模型架构（hidden_dim/num_heads等），不依赖权重值。同架构不同权重的模型（如 base vs Instruct）可以只重新导出 weights.bin/embed.npy/lm_head.npy/final_norm.npy，跳过整个编译流程。验证方法：对比两个模型的 config 关键字段全部相同。
 
+## 长序列 attention 调试必须使用真实 causal CPU 参考
+
+对长 prompt / chat prompt 的 decoder layer 做手工重放时，不能直接调用：
+
+```python
+layer.self_attn(..., attention_mask=None)
+```
+
+这会丢掉 causal mask，得到的中间值即使“看起来合理”，也不能作为真实对照。更稳妥的做法是：
+
+1. 先用 `model(..., attention_mask=..., output_hidden_states=True)` 取得**真实 layer 输入 hidden**
+2. 如果需要拆 layer 内部子步骤，再从这个真实 layer 输入出发手算 `q/k/v`、softmax、context
+
+经验：只要是 `seq_len > 1` 的 attention 调试，CPU 参考的第一原则不是“能手算”，而是“不能丢掉真实 mask 路径”。
+
+## per-PLLU packed 权重超过 16-bit DMA offset 窗口时，要切双 DMA window
+
+当单层单 PLLU 的 packed 权重超过参数表 `16-bit offset × 16B` 能表达的约 1MB 窗口时，最后几个投影（典型如 `down_proj`）会直接回绕到前面的权重区。这个问题不会表现成“立即数超范围”，而是表现成：
+
+- MAC 输入激活正确
+- MAC 权重块形状/量级也“像是真的”
+- 但实际读到的是另一个投影（例如 `q_proj`）的权重
+
+更稳妥的通用方案是：
+
+1. 编译期为静态投影规划多个 `weight window`
+2. 参数表里的 `weight_offset` 改存**相对所属 window 的偏移**
+3. 运行时用不同 `DMA_BASE` 指向各 window 起点
+4. 原本占用该 `DMA_BASE` 的临时数据路径（例如 attention head buffer）迁移到 `L2_DIRECT` 绝对地址
+
+经验：一旦 packed layer 接近 1MB，不要再尝试“压缩一下 offset”或“赌不会刚好回绕”，而是尽早把 window 机制做成正式能力。
+
 ## autoregressive 生成循环中 decode 阶段记录的是 current_token
 
 decode 阶段的 `current_token`（= 上一步 prefill/decode 预测的 next_token）才是"本步实际生成的 token"。而本步执行后得到的 `next_token` 属于下一个待生成 token。如果 `append(next_token)` 则输出序列整体偏移一个位置。逐位置 top-1 对比不会暴露此 bug，只有端到端序列对比才能发现。

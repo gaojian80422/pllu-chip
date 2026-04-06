@@ -27,6 +27,11 @@ class L2Layout:
     def __init__(self):
         self.input_base = 0x000000
         self.input_size = 1 * 1024 * 1024
+        # attention head buffer 放在 input 区高地址，避免占用 DMA base2。
+        # 64 个 PLLU × 1KB = 64KB，满足 q/k/v 三个 head buffer 的对齐需求。
+        self.attention_headbuf_base = 0x0F0000
+        self.attention_headbuf_stride = 1024
+        self.attention_headbuf_size = 64 * self.attention_headbuf_stride
         self.kv_cache_base = 0x100000
         self.kv_cache_size = 6 * 1024 * 1024
         self.rope_base = 0x700000
@@ -49,6 +54,10 @@ class L2Layout:
         """Per-PLLU output area offset within L2."""
         per_pllu = self.output_size // 64
         return self.output_base + pllu_id * per_pllu
+
+    def attention_headbuf_offset(self, pllu_id: int) -> int:
+        """Per-PLLU attention head buffer base within low L2 input area."""
+        return self.attention_headbuf_base + int(pllu_id) * self.attention_headbuf_stride
 
     def kv_cache_layout(self, num_kv_heads: int, head_dim: int,
                         max_seq_len: int, num_layers: int) -> dict:
