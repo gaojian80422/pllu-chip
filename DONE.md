@@ -1,5 +1,37 @@
 # pllu-chip 已完成项目
 
+## 稳定回归收口与进度归档 (2026-04-06)
+
+- **Step 36 — Qwen 长 chat 修复**: `rope_theta` 已正确传入 RoPE 表生成，`Qwen2.5-0.5B-Instruct` 长 chat `"What is 1+1?"` 恢复严格 E2E `3/3 token` 对齐。
+- **Step 39 — TinyLlama 打通**: 修复 residual half 镜像写入、双 weight window、静态 `dma_base_sel` 传递，以及 attention head buffer 与第二个 weight window 的地址冲突。
+- **Step 40 — 全量验证收口**: Python 非模型全量 `2895 passed, 40 skipped, 7 deselected`；模型 E2E 回归矩阵 `7 passed`；RTL cocotb 双仿真 Verilator / Icarus 均 `81/81` 全通过。
+
+### 已验证模型矩阵
+
+- `Qwen2.5-0.5B`: `raw_greedy + float32`，严格 E2E `3/3 token`
+- `Qwen2.5-0.5B-Instruct`: 短 prompt 主回归 + 长 chat slow case，严格 E2E `3/3 token`
+- `SmolLM2-135M-Instruct`: `raw_greedy + float32`，严格 E2E `3/3 token`
+- `SmolLM2-360M-Instruct`: `raw_greedy + float32`，严格 E2E `3/3 token`
+- `Pythia-70m`: 默认 `use_parallel_residual=True`，严格 E2E `3/3 token`
+- `TinyLlama-1.1B-Chat`: 长 chat prompt `"What is the meaning of life?"`，严格 E2E `3/3 token`
+
+### Pythia-70m 已修复问题链
+
+- fused QKV pattern match
+- LayerNorm 窗口吞掉 O projection
+- GPT-NeoX fused QKV per-head interleave 拆分
+- LayerNorm 后缺 `refresh_dim512`
+- LayerNorm 从 O bias / residual add 起匹配
+- standalone GELU 结果只留在 scratch
+- ActivationOp 后缺 `refresh_dim2048`
+- KV head offset `signed16` 溢出
+- partial RoPE 表语义与 HF 不一致
+- `Reduce SUM(fp32_accum)` 溢出成 `inf/NaN`
+- fused attention `score/max/sum_exp` 走 FP16 标量路径
+- 默认 parallel residual 语义丢失双分支数据流
+
+- 当前阶段性结论：Qwen2.5 / SmolLM2 / Pythia / TinyLlama 当前已下载模型均恢复 CPU 对齐，主线处于稳定绿态。
+
 ## SmolLM2 精度修复 + 编译器清理 (2026-04-02)
 
 - **K-tile 寄存器冲突修复**: `_lower_input_load` epilogue 用 R12 存 L2 偏移覆盖 DmaPrefetch step → 改用 R4。SmolLM2 cosine 0.94→0.999996
