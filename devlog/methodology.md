@@ -320,6 +320,55 @@ Qwen 每个 PLLU/每层的 packed 权重已经接近 16-bit offset 上限。把 
 
 如果 `SET_LUT` 的源寄存器指到的是普通数据区（例如 `L1[0x0000]` 的输出缓冲），仿真器不会报错，只会把那里的前两个 FP16 当 `range_min/range_max`，继续把后面的 embedding/output 数据当 LUT table 读进去。由于这些值通常不是全零，也不会触发预加载 LUT fallback，于是表面现象像“rsqrt/exp 数学不对”，本质上其实是**LUT 地址错了**。经验：遇到 `LUT_EXEC` 输出明显不可能的值（如负 `rsqrt`）时，先单步看 `SET_LUT` 实际读取的是哪块 L1，而不是先怀疑 LUT 插值公式。
 
+## 先用离线回放切分责任，再决定改哪一层
+
+当多层网络里出现“layer2 以后越来越坏”的现象时，不要直接猜 attention、FFN、residual 哪个错。更稳的方法是：
+
+1. 先抓 PLLU 的中间量，如 `pre_o`、`hidden_after_attn`、`normed2`
+2. 把这些 PLLU 中间量喂回 CPU 对应的后续子层，离线重算后半段
+3. 比较“离线重算结果”和“PLLU 实际结果”是否一致
+
+判断规则：
+
+- 若离线重算几乎完全复现 PLLU，说明**当前层之后的逻辑是对的**，根因在更上游
+- 若离线重算无法复现 PLLU，说明问题就在当前子层本身
+
+这次 TinyLlama raw prompt 的真正收口，就是靠这条方法把问题从 FFN gate/mul 一路前推回 `token0 / layer0` 的 RMSNorm 标量路径。
+
+## 标量误差若近似全局同比例，优先怀疑 scalar path 而不是 vector path
+
+遇到 hidden 已经偏、但 cosine 还不算太差时，先别急着怀疑某个 shard 或某个投影权重。更有效的是直接看：
+
+- `pllu_value / cpu_value` 在大幅值维度上的分布
+
+如果观察到：
+
+- 中位数稳定在某个常数附近
+- 方差很小
+- 误差分布跨 PLLU / 跨维度都很一致
+
+那更像是：
+
+> **一个全局标量因子错了**
+
+典型来源包括：
+
+- RMSNorm / LayerNorm 的 `rsqrt` 标量
+- softmax 的 `sum_exp` reciprocal
+- 温度 / scale 常量补偿
+
+这次 TinyLlama `token0 / layer0 / normed1` 的比值几乎恒定在 `~0.4759`，正是靠这个特征把注意力从 q/k/v 数据流转回到 `normalized rsqrt` 标量路径。
+
+## 任何 FP16 bit-manip 标量算法，都要显式检查 subnormal 域
+
+对 FP16 标量做“拆 exponent / mantissa 再补指数”的算法时，不能默认输入一定是 normal。正规的检查顺序应当是：
+
+1. 先估算真实运行时标量是否可能落到 `subnormal`（`E == 0`）区间
+2. 若可能，单独设计 subnormal 分支，不能沿用 normal 的指数补偿公式
+3. 用真实模型统计值而不是人工构造常数去验证
+
+这次 `TinyLlama token0 / layer0` 的 `sum(x^2) * sum_prescale + eps_adjust` 只有 `~7.5e-06`，已经是 FP16 subnormal。旧 `normalized rsqrt` 逻辑默认 `E >= 1`，于是整体 `rsqrt` 因子被系统性压错。经验：**小模型/短 prompt 不一定更安全，反而更容易把统计量压进 subnormal 域。**
+
 ## 小参数 DMA 到 scratch 后，计算侧不能直接读同一个 logical addr
 
 L1 双缓冲下，`DMA_REQ dst=addr` 实际写的是 DMA 侧 half；下一条 `VEC_OP src2=addr` 若还用同一个 logical addr，读到的是计算侧 half 的**旧 scratch**。这类 bug 不会报错，只会表现成“bias/gamma 明明 DMA 了但数值像没乘上”。经验：凡是 `bias/gamma/小常量` 这类 DMA 后立刻被 `VEC_OP` 消费的路径，都要显式检查 **DMA 写入 logical addr** 和 **计算读取 logical addr** 是否映射到同一物理地址。

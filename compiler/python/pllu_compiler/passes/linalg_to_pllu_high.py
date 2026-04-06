@@ -71,6 +71,25 @@ def _emit_elementwise_add(vector_dim: int, num_pllus: int,
     return op
 
 
+def _kv_writer_ids(num_heads: int, num_kv_heads: int) -> list[int]:
+    """返回每个 KV 组的代表 writer PLLU id 列表。"""
+    nh = max(int(num_heads), 1)
+    nkv = max(int(num_kv_heads), 1)
+    if nkv >= nh:
+        return list(range(nh))
+    group = max(1, nh // nkv)
+    return [writer for writer in range(0, nh, group)]
+
+
+def _attach_kv_writer_ids(op, num_heads: int, num_kv_heads: int):
+    """为 KV store 标注每个 GQA 组允许写入的代表 writer。"""
+    writer_ids = _kv_writer_ids(num_heads, num_kv_heads)
+    if len(writer_ids) >= max(int(num_kv_heads), 1) and len(writer_ids) < int(num_heads):
+        op.attributes["kv_writer_ids"] = ir.ArrayAttr.get(
+            [_i32_attr(writer_id) for writer_id in writer_ids]
+        )
+
+
 def _emit_attention_full_ops(params: dict):
     """发出 attention_full 对应的 PlluHigh ops。"""
     hidden_dim = params["hidden_dim"]
@@ -107,10 +126,11 @@ def _emit_attention_full_ops(params: dict):
     RopeOp.build(head_dim=hd, rope_dim=rd)
     SwapBufferHighOp.build()
     num_q_heads = params["num_heads"]
-    DmaStoreResultOp.build(
+    k_store = DmaStoreResultOp.build(
         src_addr=0, dst_offset=0,
         size=head_size, base_sel=1, kv_store=1,
         num_active_pllus=num_q_heads)
+    _attach_kv_writer_ids(k_store, num_q_heads, nkv)
 
     GemmOp.build(m=1, k=hidden_dim, n=kv_dim, precision=2)
     if has_qkv_bias:
@@ -123,10 +143,11 @@ def _emit_attention_full_ops(params: dict):
     )
     load.attributes["use_pllu_shard_offset"] = _i32_attr(1)
     load.attributes["shard_units"] = _i32_attr(act_shard_units)
-    DmaStoreResultOp.build(
+    v_store = DmaStoreResultOp.build(
         src_addr=0, dst_offset=0,
         size=head_size, base_sel=1, kv_store=2,
         num_active_pllus=num_q_heads)
+    _attach_kv_writer_ids(v_store, num_q_heads, nkv)
 
     load = InputLoadOp.build(
         l2_offset=act_base_units + q_head_buf_offset(hd) // 16,
@@ -1764,10 +1785,11 @@ def linalg_to_pllu_high(linalg_module: ir.Module,
                             # DmaStoreResultOp 需要从 DMA 半区读
                             SwapBufferHighOp.build()
                             num_q_heads = params["num_heads"]
-                            DmaStoreResultOp.build(
+                            k_store = DmaStoreResultOp.build(
                                 src_addr=0, dst_offset=0,
                                 size=head_size, base_sel=1, kv_store=1,
                                 num_active_pllus=num_q_heads)
+                            _attach_kv_writer_ids(k_store, num_q_heads, nkv)
 
                             GemmOp.build(m=1, k=hidden_dim, n=kv_dim, precision=2)
                             if has_qkv_bias:
@@ -1780,10 +1802,11 @@ def linalg_to_pllu_high(linalg_module: ir.Module,
                             )
                             load.attributes["use_pllu_shard_offset"] = _i32_attr(1)
                             load.attributes["shard_units"] = _i32_attr(act_shard_units)
-                            DmaStoreResultOp.build(
+                            v_store = DmaStoreResultOp.build(
                                 src_addr=0, dst_offset=0,
                                 size=head_size, base_sel=1, kv_store=2,
                                 num_active_pllus=num_q_heads)
+                            _attach_kv_writer_ids(v_store, num_q_heads, nkv)
 
                             load = InputLoadOp.build(
                                 l2_offset=act_base_units + q_head_buf_offset(hd) // 16,

@@ -8,7 +8,7 @@
 - R12 = step / scale 地址 (时间分离)
 """
 import pytest
-from mlir.ir import Context, Location, InsertionPoint, Module, IntegerAttr, IntegerType
+from mlir.ir import ArrayAttr, Context, Location, InsertionPoint, Module, IntegerAttr, IntegerType
 from pllu import register_pllu_dialects
 from pllu.dialects.pllu_high import (
     TiledGemmOp, TileLoopOp, TileLoopEndOp, DmaLoadWeightOp, DmaWaitHighOp,
@@ -778,21 +778,21 @@ class TestCompoundOpsLowering:
                 RmsNormOp.build(hidden_dim=896, eps=1e-5, num_pllus=64)
         result = op_lowering_pass(mod)
         names = _names(result)
-        assert names.count(VecOpOp.OPERATION_NAME) == 20     # residual 镜像写双 half 后新增 2 个 vec_op
+        assert names.count(VecOpOp.OPERATION_NAME) == 22     # residual 镜像 + subnormal rsqrt 前后缩放
         assert names.count(ReduceOpOp.OPERATION_NAME) == 28   # 循环化: 2×(loop 2 + packed 9) + local 6
-        assert names.count(StoreL1Op.OPERATION_NAME) == 47    # packed scalars + prescale常量 + normalized-rsqrt 临时标量
+        assert names.count(StoreL1Op.OPERATION_NAME) == 51    # 含 subnormal rsqrt 的额外常量/临时标量
         assert names.count(SetLutOp.OPERATION_NAME) == 1     # rsqrt LUT
-        assert names.count(LutExecOp.OPERATION_NAME) == 1    # rsqrt exec
-        assert names.count(LoadL1Op.OPERATION_NAME) == 5     # max bits(reload) + normalized-rsqrt 输入/输出 + gamma DRAM offset
+        assert names.count(LutExecOp.OPERATION_NAME) == 2    # normal + subnormal 两条 rsqrt 路径
+        assert names.count(LoadL1Op.OPERATION_NAME) == 8     # 含 subnormal rsqrt 的额外输入/输出读取
         assert names.count(DmaReqOp.OPERATION_NAME) == 1     # gamma DMA
         assert names.count(DmaWaitOp.OPERATION_NAME) == 1    # gamma DMA wait
         assert names.count(L2StoreVOp.OPERATION_NAME) == 2   # 写 local max/sum 到共享 L2
         assert names.count(L2LoadVOp.OPERATION_NAME) == 4    # 循环化: 2×(首次+循环体)
         assert names.count(BarrierOp.OPERATION_NAME) == 2    # max/sum 两轮全局归约同步
-        assert names.count(CmpROp.OPERATION_NAME) == 8       # 仅保留 pre-square prescale 8 档比较
-        assert names.count(BranchIfOp.OPERATION_NAME) == 8   # 仅保留 pre-square prescale 8 档分派
-        assert names.count(AndROp.OPERATION_NAME) >= 3       # normalized-rsqrt: mantissa/exponent/parity 提取
-        assert names.count(OrROp.OPERATION_NAME) >= 1        # normalized-rsqrt: 重建 [1,4) 规范化输入
+        assert names.count(CmpROp.OPERATION_NAME) == 9       # 8 档 prescale + 1 条 subnormal 检测
+        assert names.count(BranchIfOp.OPERATION_NAME) == 9   # 8 档 prescale + 1 条 subnormal 分派
+        assert names.count(AndROp.OPERATION_NAME) >= 7       # normal/subnormal 两条 normalized-rsqrt 路径
+        assert names.count(OrROp.OPERATION_NAME) >= 2        # normal/subnormal 两条规范化输入重建
         assert names.count(ShrROp.OPERATION_NAME) >= 2       # normalized-rsqrt: 指数提取 + 折半
 
     def test_rms_norm_reloads_r6_residual_base_after_softmax(self):
@@ -1539,6 +1539,35 @@ class TestKvCacheStoreLowering:
         add_ops = [op for op in result.body.operations if AddROp.isa(op)]
         assert len(add_ops) >= 1
         assert AddROp.src2(add_ops[0]) == 7
+
+    def test_kv_store_writer_ids_generate_exact_writer_guard(self):
+        """kv_writer_ids 应生成精确 writer 过滤，避免组内重复覆盖同一 KV slot。"""
+        from pllu_compiler.passes.op_lowering import op_lowering_pass
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                op = DmaStoreResultOp.build(
+                    src_addr=0, dst_offset=0,
+                    size=128, base_sel=1, kv_store=1,
+                    num_active_pllus=32,
+                )
+                op.attributes["kv_writer_ids"] = ArrayAttr.get([
+                    _i32_attr(0), _i32_attr(8), _i32_attr(16), _i32_attr(24),
+                ])
+        result = op_lowering_pass(mod)
+        load_imm_r14 = [
+            LoadImmOp.imm(op) for op in result.body.operations
+            if LoadImmOp.isa(op) and LoadImmOp.dst(op) == 14
+        ]
+        # 32 是活跃 PLLU 上界，其余是允许写入的精确 writer ids
+        assert load_imm_r14[:5] == [32, 0, 8, 16, 24]
+        branch_ops = [op for op in result.body.operations if str(op.name) == "pllu_low.branch"]
+        assert len(branch_ops) >= 2, "应同时存在 active guard 和 writer guard 的 skip branch"
+        cmp_eq_ops = [
+            op for op in result.body.operations
+            if CmpROp.isa(op) and CmpROp.imm(op) == 1
+        ]
+        assert len(cmp_eq_ops) >= 4, "每个 writer id 都应生成一次精确相等比较"
 
     def test_non_kv_store_unchanged(self):
         """kv_store=0 时行为不变 (L1→DRAM, direction=1)"""

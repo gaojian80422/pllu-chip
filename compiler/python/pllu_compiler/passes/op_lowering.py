@@ -21,7 +21,7 @@
 import sys
 import numpy as np
 from dataclasses import dataclass, field
-from mlir.ir import Module, InsertionPoint, IntegerAttr, IntegerType, Location, StringAttr
+from mlir.ir import ArrayAttr, Module, InsertionPoint, IntegerAttr, IntegerType, Location, StringAttr
 
 from pllu.dialects import pllu_high as hi
 from pllu.dialects import pllu_low as lo
@@ -49,6 +49,13 @@ def _get_str(op, name, default=""):
 def _get_l1(op, name, default=0):
     """读取 op 的 l1.* 属性（由 L1Allocation pass 附加）"""
     return _get_i32(op, f"l1.{name}", default)
+
+
+def _get_i32_list(op, name):
+    try:
+        return [IntegerAttr(attr).value for attr in ArrayAttr(op.attributes[name])]
+    except (KeyError, IndexError):
+        return []
 
 
 # ============================================================
@@ -391,24 +398,12 @@ def _emit_rms_prescale_case(pre_square_div: float, const_pre_square_slot: int,
     lo.BranchOp.build(branch_to_tail)
 
 
-def _emit_normalized_rsqrt_scalar(src_slot: int, temp_slot: int) -> None:
-    """对 slot[0] 中的正 FP16 标量执行 normalized-rsqrt。
+_NORMALIZED_RSQRT_CORE_LEN = 23
+_SUBNORMAL_RSQRT_SCALE_LEN = 5
 
-    思路与 reciprocal epilogue 类似：
-      1. 提取 FP16 指数/尾数，把输入规范化到 [1, 4)。
-      2. 对规范化后的 mantissa 域执行 rsqrt LUT (调用前须先 SET_LUT)。
-      3. 把原指数减半后补回，得到 rsqrt(x)。
 
-    前置条件：
-      - 输入必须是 normal FP16 正数 (E >= 1)。subnormal (E=0) 会产生错误结果。
-        RMSNorm 中 sum(x²) + eps 始终 > 6e-8 (eps >= 1e-6)，安全满足此条件。
-      - 调用前 rsqrt LUT 已加载到 [1, 4) 域 (SET_LUT)。
-
-    寄存器使用: R7, R10, R11, R12, R15 (调用者须确保不与活跃值冲突)。
-    """
-    src_word = _store_word_imm(src_slot, 0)
-    temp_word = _store_word_imm(temp_slot, 0)
-
+def _emit_normalized_rsqrt_scalar_core(src_word: int, temp_word: int) -> None:
+    """对 normal FP16 正标量执行 normalized-rsqrt 核心序列。"""
     lo.LoadL1Op.build(10, 0, src_word)             # R10 = input fp16 bits
     lo.LoadImm16Op.build(15, 0x03FF)               # mantissa mask
     lo.AndROp.build(11, 10, 15)                    # R11 = mantissa bits
@@ -425,7 +420,7 @@ def _emit_normalized_rsqrt_scalar(src_slot: int, temp_slot: int) -> None:
     lo.OrROp.build(11, 11, 15)                     # R11 = normalized input in [1, 4)
 
     lo.StoreL1Op.build(11, 0, temp_word)
-    lo.LoadImmOp.build(15, temp_slot)
+    lo.LoadImmOp.build(15, temp_word // 8)
     lo.LutExecOp.build(15, 15, 1)
     lo.LoadL1Op.build(10, 0, temp_word)            # R10 = rsqrt(normalized)
 
@@ -437,6 +432,57 @@ def _emit_normalized_rsqrt_scalar(src_slot: int, temp_slot: int) -> None:
     lo.ShlROp.build(12, 12, 10)
     lo.SubROp.build(10, 10, 12)                    # R10 = rsqrt(input)
     lo.StoreL1Op.build(10, 0, src_word)
+
+
+def _emit_normalized_rsqrt_scalar(src_slot: int, temp_slot: int) -> None:
+    """对 slot[0] 中的正 FP16 标量执行 normalized-rsqrt。
+
+    思路与 reciprocal epilogue 类似：
+      1. 提取 FP16 指数/尾数，把输入规范化到 [1, 4)。
+      2. 对规范化后的 mantissa 域执行 rsqrt LUT (调用前须先 SET_LUT)。
+      3. 把原指数减半后补回，得到 rsqrt(x)。
+
+    前置条件：
+      - 输入是正 FP16 标量。normal 情况走直接 bit-manip 规范化；
+        subnormal 情况先放大 1024× 到 normal 域，计算后再补回 32×。
+      - 调用前 rsqrt LUT 已加载到 [1, 4) 域 (SET_LUT)。
+
+    寄存器使用: R7, R10, R11, R12, R15 (调用者须确保不与活跃值冲突)。
+    """
+    src_word = _store_word_imm(src_slot, 0)
+    temp_word = _store_word_imm(temp_slot, 0)
+    scale_1lane = _encode_vec_imm("scale", active_lanes=1)
+
+    # 先判定 exponent 是否为 0（subnormal）。
+    lo.LoadL1Op.build(10, 0, src_word)
+    lo.ShrROp.build(12, 10, 10)
+    lo.LoadImmOp.build(15, 0x1F)
+    lo.AndROp.build(12, 12, 15)
+    lo.LoadImmOp.build(15, 0)
+    lo.CmpROp.build(7, 12, 15, 1)                  # R7 = (E == 0)
+    lo.BranchIfOp.build(
+        7, _NORMALIZED_RSQRT_CORE_LEN + 2
+    )  # subnormal: 跳到下面的补偿路径
+
+    # normal path
+    _emit_normalized_rsqrt_scalar_core(src_word, temp_word)
+    lo.BranchOp.build(
+        _SUBNORMAL_RSQRT_SCALE_LEN + _NORMALIZED_RSQRT_CORE_LEN
+        + _SUBNORMAL_RSQRT_SCALE_LEN + 1
+    )
+
+    # subnormal path: 先放大 1024× 进入 normal 域，rsqrt 后再补回 sqrt(1024)=32×。
+    _emit_load_u16_fixed(15, _fp16_bits(1024.0))
+    lo.StoreL1Op.build(15, 0, temp_word)
+    lo.LoadImmOp.build(15, src_slot)
+    lo.LoadImmOp.build(12, temp_slot)
+    lo.VecOpOp.build(15, 15, 12, scale_1lane)
+    _emit_normalized_rsqrt_scalar_core(src_word, temp_word)
+    _emit_load_u16_fixed(15, _fp16_bits(32.0))
+    lo.StoreL1Op.build(15, 0, temp_word)
+    lo.LoadImmOp.build(15, src_slot)
+    lo.LoadImmOp.build(12, temp_slot)
+    lo.VecOpOp.build(15, 15, 12, scale_1lane)
 
 
 def _softmax_fixed_len_instr_count() -> int:
@@ -1066,12 +1112,14 @@ def _lower_kv_store(op, ip, kv_type):
     size = hi.DmaStoreResultOp.size(op)
     src_addr = hi.DmaStoreResultOp.src_addr(op)
     num_active = _get_i32(op, "num_active_pllus", 0)
+    writer_ids = _get_i32_list(op, "kv_writer_ids")
     length_units = max(1, size // 16)
     direction = 3
     base_sel = 1
     dma_imm = (length_units & 0x3FF) | ((base_sel & 0x3) << 10) | ((direction & 0x3) << 12)
 
     kv_body_len = 6 + (1 if src_addr != 0 else 0)
+    writer_guard_len = len(writer_ids) * 3 + (1 if writer_ids else 0)
 
     with ip:
         if num_active > 0:
@@ -1080,7 +1128,17 @@ def _lower_kv_store(op, ip, kv_type):
             lo.LoadImmOp.build(14, num_active)
             lo.CmpROp.build(14, 1, 14, 0)         # R14 = (R1 < num_active)
             lo.BranchIfOp.build(14, 2)             # 活跃: 跳过下面的 skip branch
-            lo.BranchOp.build(kv_body_len + 1)     # 非活跃: 跳过整个 KV body
+            lo.BranchOp.build(writer_guard_len + kv_body_len + 1)  # 非活跃: 跳过后续 guard + body
+
+        if writer_ids:
+            # GQA: 每个 KV 组只保留一个确定 writer，避免组内多个 PLLU 的
+            # 细微数值差异在同一 KV slot 上发生“最后写者覆盖”。
+            for idx, writer_id in enumerate(writer_ids):
+                remaining_checks = (len(writer_ids) - idx - 1) * 3
+                lo.LoadImmOp.build(14, writer_id)
+                lo.CmpROp.build(14, 1, 14, 1)         # R14 = (R1 == writer_id)
+                lo.BranchIfOp.build(14, remaining_checks + 2)
+            lo.BranchOp.build(kv_body_len + 1)        # 不在 writer 列表中: 跳过 KV body
 
         lo.LoadL1Op.build(12, 3, head_slot)
         lo.LoadL1Op.build(4, 3, write_size_slot)
