@@ -36,8 +36,8 @@ NUM_PLLUS = 64
 VENV_PYTHON = ROOT / "compiler" / ".venv311" / "bin" / "python"
 
 # ── 信号路径 (Step 56 验证通过) ──
-# SimDram: dut.simDram_1.mem[word_idx]
-# L1:      dut.socCore.plluCluster_1.pllus_{i}.l1Sram_64.mem[word_idx]
+# SimDram: dut.simDram_0.mem[word_idx]
+# L1:      dut.socCore.plluCluster_1.pllus_{i}.l1Sram.mem[word_idx]
 # IRAM:    dut.socCore.plluCluster_1.pllus_{i}.seq.iram[idx]
 # halted:  dut.socCore.plluCluster_1.pllus_{i}.io_halted
 # L2:      dut.socCore.l2Sram_1.mem[word_idx]  (需验证)
@@ -213,8 +213,16 @@ async def preload_all(dut, fixture: dict):
     """零时钟预加载所有内存 + 1 个 clock edge 刷新"""
     n = fixture["meta"]["num_pllus"]
 
-    # DRAM
-    _write_mem(dut.simDram_1.mem, 0, fixture["dram"])
+    # DRAM — 4× SimDram, 每个通道写入相同权重数据
+    # (编译器尚未实现 per-chip 分片, 所有通道暂时加载相同数据)
+    for sd_name in ["simDram_0", "simDram_1_1", "simDram_2_1", "simDram_3_1"]:
+        try:
+            sd = getattr(dut, sd_name)
+            _write_mem(sd.mem, 0, fixture["dram"])
+        except AttributeError:
+            # 旧版单 SimDram
+            _write_mem(dut.simDram_0.mem, 0, fixture["dram"])
+            break
 
     # L2 (bank-aware symbol write)
     cocotb.log.info(f"  writing L2 ({len(fixture['l2'])} bytes)...")
@@ -227,7 +235,7 @@ async def preload_all(dut, fixture: dict):
         for idx, word in enumerate(fixture["iram"]):
             pllu.seq.iram[idx].value = int(word)
         # L1
-        _write_mem(pllu.l1Sram_64.mem, 0, fixture["l1_images"][i])
+        _write_mem(pllu.l1Sram.mem, 0, fixture["l1_images"][i])
 
     # 刷新
     await RisingEdge(dut.clk)
@@ -255,7 +263,7 @@ def read_hidden_state(dut, num_pllus: int, hidden_dim: int) -> np.ndarray:
     local_dim = hidden_dim // num_pllus
     hidden = np.zeros(hidden_dim, dtype=np.float16)
     for i in range(num_pllus):
-        data = _read_mem(_pllu(dut, i).l1Sram_64.mem, 0, local_dim * 2)
+        data = _read_mem(_pllu(dut, i).l1Sram.mem, 0, local_dim * 2)
         hidden[i * local_dim:(i + 1) * local_dim] = np.frombuffer(data, dtype=np.float16)
     return hidden
 
@@ -303,7 +311,7 @@ async def test_smoke_dma_diag(dut):
     await reset_dut(dut)
 
     # 预加载 DRAM 一些数据
-    dut.simDram_1.mem[0].value = 0xAAAABBBBCCCCDDDD_1111222233334444
+    dut.simDram_0.mem[0].value = 0xAAAABBBBCCCCDDDD_1111222233334444
     await RisingEdge(dut.clk)
 
     # 检查 DmaController 和 SimDram 信号
@@ -406,16 +414,16 @@ async def test_smoke_signal_paths(dut):
 
     # SimDram
     test_val = 0xDEADBEEF_CAFEBABE_12345678_9ABCDEF0
-    dut.simDram_1.mem[0].value = test_val
+    dut.simDram_0.mem[0].value = test_val
     await RisingEdge(dut.clk)
-    assert int(dut.simDram_1.mem[0].value) == test_val
+    assert int(dut.simDram_0.mem[0].value) == test_val
     cocotb.log.info("SimDram OK")
 
     # L1
     pllu0 = _pllu(dut, 0)
-    pllu0.l1Sram_64.mem[0].value = test_val
+    pllu0.l1Sram.mem[0].value = test_val
     await RisingEdge(dut.clk)
-    assert int(pllu0.l1Sram_64.mem[0].value) == test_val
+    assert int(pllu0.l1Sram.mem[0].value) == test_val
     cocotb.log.info("L1 OK")
 
     # IRAM

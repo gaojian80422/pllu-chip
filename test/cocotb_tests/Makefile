@@ -23,7 +23,7 @@ endif
 # PlluFullSimTop: 64-PLLU fullSim 配置 (内部 SimDram, 不需要 LiteDRAM)
 ifeq ($(TOPLEVEL),PlluFullSimTop)
 ifeq ($(SIM),verilator)
-EXTRA_ARGS += --threads 4 -O2 --unroll-count 256
+EXTRA_ARGS += --threads 4 -O2 --unroll-count 256 --Wno-SYMRSVDWORD
 BUILD_ARGS += -j$(shell nproc)
 endif
 endif
