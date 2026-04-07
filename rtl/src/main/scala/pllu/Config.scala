@@ -40,4 +40,7 @@ object PlluConfig {
     iramDepth = 512)
   def sim  = PlluConfig(numPllus = 4, meshRows = 2, meshCols = 2,
     l1SizeKB = 32, l2SizeKB = 256, l2Banks = 1, dmaQueueDepth = 8)
+  def modelSim = PlluConfig(numPllus = 4, meshRows = 2, meshCols = 2,
+    l1SizeKB = 64, l2SizeKB = 256, l2Banks = 1, dmaQueueDepth = 8)
+  def fullSim = asic  // 与 asic 完全一致，差异仅在平台层
 }
