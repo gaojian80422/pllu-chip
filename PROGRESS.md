@@ -24,7 +24,8 @@
 - Step 54: 已修复 `VecAlu lane_mask=0` 兼容语义并清理模型级回归中的临时 debug 门槛；`tiny-4` RTL vs Python sim 的单 token 模型级回归已连续两轮通过，当前 bring-up 主问题已解决。
 - Step 55: 已同步 `sim/vec.py` 的 `lane_mask=0 => 0xFF` 语义，并补齐 FP16/FP32 两条 VecAlu 定向 cocotb 回归；模型级 `tiny-4` RTL 回归再次通过，当前主线已进入稳定性扩展阶段。
 - Step 56: 64-PLLU 全 RTL 仿真基础设施完成 — PlluFullSimTop 705K 行 Verilator 编译通过；Pythia-70m 首次运行发现单 DMA 瓶颈（64x 竞争）。
-- Step 57: DMA 架构深度分析 → hardware_spec v3.0：4 通道 × 512-bit scatter DMA + L1 双端口。有效带宽从 4 → ~70 GB/s，TinyLlama W4A8 从 7 → ~150 tok/s。
+- Step 57: DMA 架构深度分析 → hardware_spec v3.0：4 通道 × 512-bit scatter DMA + L1 双端口。
+- Step 58: RTL 实现完成 — L1SramDualPort (cocotb 4/4 PASS) + 4× DmaController + PlluSocCore 集成 + 4× SimDram。Verilator 编译中。
 
 ## 待解决问题
 
