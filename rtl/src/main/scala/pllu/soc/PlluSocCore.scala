@@ -566,6 +566,21 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
   }
 
   // ==========================================================================
+  // 20b. DMA scatter 端口 B 连接 (numDmaChannels >= 4)
+  //      4 通道 DMA, 各通道的 L1 端口走端口 B (不经过时隙调度)
+  //      当前阶段: L1 写入仍通过端口 A (旧路径), 端口 B 暂时 tie-off
+  //      TODO: 4× DmaController + 端口 B 路由
+  // ==========================================================================
+  if (cfg.numDmaChannels >= 4) {
+    for (i <- 0 until cfg.numPllus) {
+      plluCluster.io.dmaScatterReq(i)    := False
+      plluCluster.io.dmaScatterWr(i)     := False
+      plluCluster.io.dmaScatterAddr(i)   := U(0, cfg.l1AddrWidth bits)
+      plluCluster.io.dmaScatterWrData(i) := B(0, 128 bits)
+    }
+  }
+
+  // ==========================================================================
   // 21. DMA L2端口 → L2Sram.dma端口
   // ==========================================================================
   l2Sram.io.dmaReq    := dmaController.io.l2Req

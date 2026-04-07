@@ -37,6 +37,14 @@ case class PlluCluster(cfg: PlluConfig) extends Component {
     val dmaL1RdData = out Vec(Bits(128 bits),          cfg.numPllus)
     val dmaL1Grant  = out Vec(Bool(),                  cfg.numPllus)
 
+    // ========== DMA scatter 端口 B (仅 numDmaChannels >= 4) ==========
+    val dmaScatterReq    = ifGen(cfg.numDmaChannels >= 4)(in  Vec(Bool(),                  cfg.numPllus))
+    val dmaScatterWr     = ifGen(cfg.numDmaChannels >= 4)(in  Vec(Bool(),                  cfg.numPllus))
+    val dmaScatterAddr   = ifGen(cfg.numDmaChannels >= 4)(in  Vec(UInt(cfg.l1AddrWidth bits), cfg.numPllus))
+    val dmaScatterWrData = ifGen(cfg.numDmaChannels >= 4)(in  Vec(Bits(128 bits),          cfg.numPllus))
+    val dmaScatterRdData = ifGen(cfg.numDmaChannels >= 4)(out Vec(Bits(128 bits),          cfg.numPllus))
+    val dmaScatterGrant  = ifGen(cfg.numDmaChannels >= 4)(out Vec(Bool(),                  cfg.numPllus))
+
     // ========== Barrier控制（来自GlobalCtrl） ==========
     val barrierMask  = in  Bits(cfg.numPllus bits)
     val barrierReset = in  Bool()
@@ -162,6 +170,20 @@ case class PlluCluster(cfg: PlluConfig) extends Component {
     pllus(i).io.dmaL1WrData := io.dmaL1WrData(i)
     io.dmaL1RdData(i)       := pllus(i).io.dmaL1RdData
     io.dmaL1Grant(i)        := pllus(i).io.dmaL1Grant
+  }
+
+  // ==========================================================================
+  // DMA scatter 端口 B 透传 (仅 numDmaChannels >= 4)
+  // ==========================================================================
+  if (cfg.numDmaChannels >= 4) {
+    for (i <- 0 until cfg.numPllus) {
+      pllus(i).io.dmaScatterReq    := io.dmaScatterReq(i)
+      pllus(i).io.dmaScatterWr     := io.dmaScatterWr(i)
+      pllus(i).io.dmaScatterAddr   := io.dmaScatterAddr(i)
+      pllus(i).io.dmaScatterWrData := io.dmaScatterWrData(i)
+      io.dmaScatterRdData(i)       := pllus(i).io.dmaScatterRdData
+      io.dmaScatterGrant(i)        := pllus(i).io.dmaScatterGrant
+    }
   }
 
   // ==========================================================================

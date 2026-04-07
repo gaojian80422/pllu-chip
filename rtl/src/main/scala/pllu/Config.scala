@@ -24,6 +24,7 @@ case class PlluConfig(
   wdtWidth:      Int = 29,        // 看门狗计数器宽度（2^29/500MHz≈1s）
   rxFifoDepth:   Int = 8,         // MsgInterface RX FIFO 深度
   macVersion:    Int = 2,         // MAC阵列版本: 1=V1单周期, 2=V2脉动阵列
+  numDmaChannels: Int = 1,       // DMA通道数: 1=旧单通道, 4=scatter(各服务numPllus/4 PLLUs)
 ) {
   require(numPllus == meshRows * meshCols)
   def l1SizeBytes: Int = l1SizeKB * 1024
@@ -34,7 +35,7 @@ case class PlluConfig(
 }
 
 object PlluConfig {
-  def asic = PlluConfig(rxFifoDepth = 16)
+  def asic = PlluConfig(rxFifoDepth = 16, numDmaChannels = 4)
   def fpga = PlluConfig(numPllus = 8, meshRows = 2, meshCols = 4,
     l1SizeKB = 32, l2SizeKB = 256, l2Banks = 8, dmaQueueDepth = 8, hasPerfCtr = false,
     iramDepth = 512)
