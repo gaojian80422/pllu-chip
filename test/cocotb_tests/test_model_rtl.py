@@ -128,7 +128,7 @@ async def start_pllus(dut, num_pllus: int = NUM_PLLUS):
 
 async def wait_all_halted(dut, num_pllus: int, max_cycles: int = 2_000_000):
     """等待所有 PLLU HALT，带进度报告"""
-    report_interval = 100  # 每 100 cycle 报告一次，用于诊断启动阶段
+    report_interval = 25000
     for cycle in range(max_cycles):
         await RisingEdge(dut.clk)
         if cycle % report_interval == 0 and cycle > 0:
@@ -136,9 +136,13 @@ async def wait_all_halted(dut, num_pllus: int, max_cycles: int = 2_000_000):
                           if int(_pllu(dut, i).io_halted.value))
             # 采样 PLLU 0 的 PC
             pc0 = int(_pllu(dut, 0).seq.pc.value)
+            # DMA 诊断
+            dc = dut.socCore.dmaController_1
+            dma_req = int(dc.io_dramReq.value)
+            dma_grant = int(dc.io_dramGrant.value)
             cocotb.log.info(
                 f"  cycle {cycle}: {n_halted}/{num_pllus} halted, "
-                f"PLLU0 pc={pc0}")
+                f"PLLU0 pc={pc0}, dma_req={dma_req} grant={dma_grant}")
         all_halted = True
         for i in range(num_pllus):
             if not int(_pllu(dut, i).io_halted.value):
@@ -286,6 +290,108 @@ async def test_smoke_start_pllu(dut):
 
 
 @cocotb.test(timeout_time=120, timeout_unit="sec")
+async def test_smoke_dma_diag(dut):
+    """Smoke: 诊断 DMA 链路 — 检查 DmaController 和 SimDram 交互"""
+    await reset_dut(dut)
+
+    # 预加载 DRAM 一些数据
+    dut.simDram_1.mem[0].value = 0xAAAABBBBCCCCDDDD_1111222233334444
+    await RisingEdge(dut.clk)
+
+    # 检查 DmaController 和 SimDram 信号
+    soc = dut.socCore
+    cocotb.log.info("DMA/SimDram 信号诊断:")
+    for sig_name in ["dmaController_1_io_dramReq", "dmaController_1_io_dramWr",
+                     "dmaController_1_io_dramAddr", "dmaController_1_io_dramGrant",
+                     "simDram_1_io_dmaReq", "simDram_1_io_dmaGrant"]:
+        try:
+            val = int(getattr(soc, sig_name).value)
+            cocotb.log.info(f"  {sig_name} = {val:#x}")
+        except AttributeError:
+            cocotb.log.warning(f"  {sig_name} NOT FOUND")
+
+    # 检查是否存在信号连接问题
+    # PlluSocCore 中: io.dram.req → simDram.io.dmaReq
+    # 但 PlluSimTop 用 Mux(inReset, ...) 包装了
+    try:
+        cocotb.log.info(f"  socCore.io_dram_req exists: checking top-level wires")
+        for attr in dir(soc):
+            if "dram" in attr.lower() and ("req" in attr.lower() or "grant" in attr.lower()):
+                cocotb.log.info(f"    {attr}")
+    except Exception as e:
+        cocotb.log.error(f"  exploration failed: {e}")
+
+    # 加载一个简单的 DMA_REQ 指令到 PLLU 0
+    from sim.isa import Opcode, Instruction, encode
+    # DMA_REQ: src1=R7(srcOffset), src2=R8(dstAddr), imm=length
+    # 先设置 DMA base 寄存器
+    # 但这需要通过 DmaController MMIO...
+
+    # 更简单: 启动 PLLU 跑一小段程序，观察 DMA 信号
+    pllu0 = _pllu(dut, 0)
+    # HALT 指令
+    halt = encode(Instruction(opcode=Opcode.HALT, dst=0, src1=0, src2=0, imm=0))
+    # NOP (LOAD_IMM R0, 0)
+    nop = encode(Instruction(opcode=Opcode.LOAD_IMM, dst=0, src1=0, src2=0, imm=0))
+    pllu0.seq.iram[0].value = int(nop)
+    pllu0.seq.iram[1].value = int(halt)
+    await RisingEdge(dut.clk)
+
+    # 启动 PLLU 0
+    pllu0.seq.running.value = 1
+    for _ in range(20):
+        await RisingEdge(dut.clk)
+
+    cocotb.log.info(f"PLLU 0: running={int(pllu0.seq.running.value)}, "
+                    f"halted={int(pllu0.io_halted.value)}, "
+                    f"pc={int(pllu0.seq.pc.value)}")
+
+    # 现在用实际的 Pythia 微程序，看前几条指令能不能跑
+    # 先看 DMA 相关信号的中间状态
+    cocotb.log.info("DMA after NOP+HALT test:")
+    for sig_name in ["dmaController_1_io_dramReq", "dmaController_1_io_dramGrant"]:
+        try:
+            val = int(getattr(soc, sig_name).value)
+            cocotb.log.info(f"  {sig_name} = {val}")
+        except AttributeError:
+            pass
+
+    # 手动测试 SimDram DMA 端口: 发一个 req，看 grant 是否返回
+    cocotb.log.info("Manual SimDram DMA test:")
+    sd = dut.simDram_1
+    # 读请求
+    sd.io_dmaReq.value = 1
+    sd.io_dmaWr.value = 0
+    sd.io_dmaAddr.value = 0
+    await RisingEdge(dut.clk)
+    grant = int(sd.io_dmaGrant.value)
+    rddata = int(sd.io_dmaRdData.value)
+    cocotb.log.info(f"  req=1: grant={grant}, rddata={rddata:#034x}")
+    sd.io_dmaReq.value = 0
+    await RisingEdge(dut.clk)
+    grant2 = int(sd.io_dmaGrant.value)
+    cocotb.log.info(f"  req=0: grant={grant2}")
+
+    # 检查 DmaController FSM 状态
+    dc = soc.dmaController_1
+    for sig in ["io_dramReq", "io_dramGrant", "io_dramAddr", "io_l2Req", "io_l2Grant",
+                "io_l1Req_0", "io_l1Grant_0"]:
+        try:
+            cocotb.log.info(f"  DC.{sig} = {int(getattr(dc, sig).value)}")
+        except AttributeError:
+            cocotb.log.warning(f"  DC.{sig} NOT FOUND")
+
+    # 检查 DmaRequestArbiter
+    try:
+        arb = soc.dmaRequestArbiter_1
+        cocotb.log.info(f"  DmaArb: io_out_req={int(arb.io_out_req.value)}")
+    except AttributeError:
+        cocotb.log.warning("  DmaRequestArbiter not accessible")
+
+    cocotb.log.info("DMA diag DONE")
+
+
+@cocotb.test(timeout_time=120, timeout_unit="sec")
 async def test_smoke_signal_paths(dut):
     """Smoke: 验证 Verilator 内部信号路径可达"""
     await reset_dut(dut)
@@ -346,7 +452,7 @@ async def test_pythia_70m_single_token(dut):
         await start_pllus(dut)
 
         cocotb.log.info("waiting for HALT...")
-        cycles = await wait_all_halted(dut, meta["num_pllus"])
+        cycles = await wait_all_halted(dut, meta["num_pllus"], max_cycles=500_000)
         cocotb.log.info(f"all halted after {cycles} cycles")
 
         hidden = read_hidden_state(dut, meta["num_pllus"], meta["hidden_dim"])
