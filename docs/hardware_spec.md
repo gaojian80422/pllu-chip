@@ -1,9 +1,12 @@
 # PLLU AI推理加速芯片 · 硬件规格冻结文档
 
-> 文档版本：v2.1 | 日期：2026-03-21 | 状态：**规格更新**
+> 文档版本：v3.0 | 日期：2026-04-07 | 状态：**规格更新 — DMA 架构升级**
 >
-> 本文档是RTL设计和Python仿真器的唯一输入。所有架构决策已最终确认（8轮review，102项决策）。
+> 本文档是RTL设计和Python仿真器的唯一输入。所有架构决策已最终确认。
 > 与其他文档冲突时以本文档为准。如需修改，必须在本文档中先更新，然后同步到代码。
+>
+> v3.0 变更: DMA 从单通道 128-bit 升级为 4 通道 × 512-bit scatter DMA;
+> L1 SRAM 从单端口升级为双端口 (计算端口 + DMA 专用端口)。
 
 ---
 
@@ -12,14 +15,25 @@
 ```
 芯片名称:    PLLU-T1 (Tile 1)
 制程:        28nm
-面积:        ~40.8 mm² (6.4mm × 6.4mm)
+面积:        ~47 mm² (6.9mm × 6.9mm) [v3.0: +6mm² L1双端口+scatter DMA]
 封装:        FCBGA-400, 20×20, 0.8mm pitch
 核心时钟:    500 MHz
 IO时钟:      125 MHz
-DRAM:        4颗LPDDR5-6400, 128-bit, 87 GB/s实际
+DRAM:        4颗LPDDR5-6400, 各21.75 GB/s, 总87 GB/s
+DMA:         4通道×512-bit scatter DMA, 有效~70 GB/s (80% LPDDR5)
 算力:        W4A4 16.4 TOPS | W4A8 8.2 TOPS | FP16 4.1 TFLOPS
 功耗:        ~5.8W (全载) / ~2W (省电) / ~0.3W (深度待机)
 电源:        0.9V (核心) + 1.1V (DRAM VDD) + 1.8V (DRAM VDDQ) + 3.3V (IO)
+
+推理性能 (W4A8 decode, 单芯片):
+  Pythia-70m:        ~2000 tok/s   (compute-bound)
+  Qwen2.5-0.5B:      ~280 tok/s   (近平衡)
+  TinyLlama-1.1B:    ~150 tok/s   (memory-bound, LPDDR5 87GB/s 极限 ~158)
+  Llama-3.2-3B:       ~44 tok/s   (memory-bound)
+
+带宽平衡: 算术强度 8 FLOPS/byte (W4A8) vs 需要 47 FLOPS/byte (compute-bound)
+  → ≥0.5B 模型天然 memory-bound, 这是 LPDDR5 物理极限, 非设计缺陷
+  → 更大模型通过多芯片板卡 (§19) 线性扩展
 ```
 
 ---
@@ -36,15 +50,18 @@ pllu_tile_top
 │   │   ├── lut_unit                 # 256条目查找表 (含插值)
 │   │   ├── reduce_unit              # 归约单元 (sum/max/argmax/prefix_scan)
 │   │   ├── feedback_mux             # 反馈总线 4:4 mux 128-bit
-│   │   ├── l1_sram                  # 64KB 单端口SRAM (8-bank, 固定时隙调度, 双缓冲)
-│   │   ├── l1_scheduler             # L1访问时隙调度器
+│   │   ├── l1_sram                  # 64KB 双端口SRAM (8-bank: 计算端口+DMA端口, 双缓冲)
+│   │   ├── l1_scheduler             # L1计算端口时隙调度器
 │   │   ├── msg_interface            # 4端口消息接口 (控制信号专用, <256B)
 │   │   ├── debug_unit               # 调试 (单步/断点/性能计数器/错误检测)
 │   │   └── priority_queue           # top-k硬件队列 (k≤8)
 │   ├── mesh_interconnect            # 8×8邻居直连 128-bit 1周期/hop
 │   └── barrier_tree                 # 硬件树形归约 (6周期, 64-bit mask分组)
 ├── l2_sram                          # 8MB共享SRAM (32-bank, 3端口: DMA+PLLU+RISC-V AXI)
-├── dma_controller                   # 32条目DMA引擎 (含3个32-bit基地址寄存器)
+├── dma_scatter_engine[0:3]           # 4通道×512-bit scatter DMA (各连1颗LPDDR5, 服务16 PLLUs)
+│   ├── dram_port                    # 512-bit LPDDR5 native接口
+│   ├── scatter_crossbar             # 16路128-bit L1 DMA写入端口分发
+│   └── descriptor_queue             # 32条目描述符队列 + 3个32-bit基地址寄存器
 ├── riscv_subsys                     # RISC-V子系统
 │   ├── vexriscv_core                # RV32IMC CPU
 │   ├── sram_96kb                    # 固件+lwIP SRAM
@@ -357,49 +374,66 @@ error_illegal_inst    O     1     非法指令
 信号名                方向  位宽  说明
 ───────────────────────────────────────────────────
 clk                   I     1     clk_core
-// 单端口 (时隙复用)
-l1_addr               I     16    地址 (bit15被active_buf XOR)
-l1_wdata              I     128   写数据
-l1_rdata              O     128   读数据
-l1_wen                I     1     写使能
-l1_ren                I     1     读使能
+// 端口A: 计算端口 (时隙复用, MAC/VEC/Reduce/Sequencer)
+l1a_addr              I     16    地址 (bit15被active_buf XOR)
+l1a_wdata             I     128   写数据
+l1a_rdata             O     128   读数据
+l1a_wen               I     1     写使能
+l1a_ren               I     1     读使能
+// 端口B: DMA专用端口 (scatter DMA 写入, 无时隙限制)
+l1b_addr              I     16    地址 (bit15被active_buf XOR, DMA侧)
+l1b_wdata             I     128   写数据
+l1b_wen               I     1     写使能
+l1b_ren               I     1     读使能 (DMA 回读, L1→DRAM/L2方向)
+l1b_rdata             O     128   读数据
 // 双缓冲
 active_buf            I     1     0=计算用A(低32KB)/DMA用B(高32KB), 1=反转
-// 调试 (仅时隙7有效)
+// 调试 (端口A 时隙7)
 dbg_addr              I     16
 dbg_rdata             O     128
 dbg_en                I     1
 
-类型: 单端口SRAM, 8 banks × 8KB/bank
-固定时隙调度 (每8周期一轮):
-  周期0: MAC读激活
-  周期1: MAC读权重(双缓冲预加载行1)
-  周期2: MAC读权重(行2)
-  周期3: DMA写(如有)
-  周期4: MAC读激活(下一128-bit)
-  周期5: DMA写(如有)
-  周期6: Sequencer/DMA
-  周期7: 调试回读/空闲
-  
-  硬件: 3-bit时隙计数器 + mux → 不需要动态仲裁
+类型: 双端口SRAM, 8 banks × 8KB/bank
+  端口A (计算): 固定时隙调度 (每8周期一轮)
+    周期0: MAC读激活
+    周期1: MAC读权重(双缓冲预加载行1)
+    周期2: MAC读权重(行2)
+    周期3: VEC/Reduce 读
+    周期4: MAC读激活(下一128-bit)
+    周期5: VEC/Reduce 写
+    周期6: Sequencer读写
+    周期7: 调试回读/空闲
+  端口B (DMA): 无时隙限制, scatter DMA 控制器独占
+    每cycle可写128-bit, 带宽 8 GB/s per PLLU
+    scatter模式: 4个PLLU的端口B同时写入 → 32 GB/s per DMA通道
+
+面积: 双端口64KB SRAM ≈ 单端口 × 1.6 (28nm成熟IP)
+  单PLLU L1面积: ~0.15 mm² → ~0.24 mm²
+  64 PLLUs: ~9.6 mm² → ~15.4 mm² (+5.8 mm², 芯片总面积+14%)
 
 双缓冲: active_buf XOR地址bit15实现。计算侧和DMA永远访问不同半区。
+  端口A和端口B的active_buf相反: A用计算半区, B用DMA半区。
 
 参数表区域: Buffer A 最高512B (0x7E00-0x7FFF) 存32层DMA偏移参数
   每层: weight_offset(2B) + kv_offset(2B) + act_offset(2B) + pad(2B) = 8B
   32层 × 8B = 256B (使用LOAD_L1逐字段读取)
 ```
 
-### 4.4 DMA Controller
+### 4.4 DMA Scatter Engine (×4)
+
+4 个独立 DMA 通道，各连接 1 颗 LPDDR5，各服务 16 个 PLLUs。
+支持两种模式: scatter (DRAM→多L1) 和传统 (L2↔L1, L1↔DRAM 单点)。
 
 ```
+每通道信号:
 信号名                方向  位宽  时钟域    说明
 ───────────────────────────────────────────────────
 clk_core              I     1     clk_core
 clk_dram              I     1     clk_dram
 rst_n                 I     1
-// 请求 (clk_core)
+// 请求 (clk_core, 来自本通道16个PLLUs的仲裁器)
 req_valid             I     1     请求有效
+req_pllu_id           I     4     请求来源PLLU (0-15, 通道内编号)
 req_src_offset        I     16    源偏移(×16B)
 req_dst_addr          I     16    目标L1/L2地址(×16B)
 req_length            I     10    长度(×16B, 最大16KB)
@@ -407,28 +441,59 @@ req_base_sel          I     2     基地址: 00=WEIGHT,01=KV,10=ACT,11=L2
 req_direction         I     2     00=DRAM→L1,01=L1→DRAM,10=L2→L1,11=L1→L2
 req_ready             O     1
 req_done              O     1     完成脉冲
-// DRAM端口 (clk_dram, 连LiteDRAM native port)
+req_done_pllu_id      O     4     完成的PLLU ID
+// DRAM端口 (clk_dram, 连对应LPDDR5 chip的native port)
 dram_cmd_valid        O     1
 dram_cmd_ready        I     1
 dram_cmd_we           O     1
 dram_cmd_addr         O     32    DRAM物理地址
 dram_wdata_valid      O     1
 dram_wdata_ready      I     1
-dram_wdata            O     128
+dram_wdata            O     512   4×128-bit (LPDDR5 BL16 对齐)
 dram_rdata_valid      I     1
-dram_rdata            I     128
-// L1/L2端口 (clk_core)
-sram_addr             O     20
-sram_wdata            O     128
-sram_rdata            I     128
-sram_wen, sram_ren    O     1 each
-sram_sel              O     1     0=L1, 1=L2
+dram_rdata            I     512   4×128-bit
+// L1 DMA端口 (clk_core, scatter crossbar → 16个PLLU的L1端口B)
+l1_wr_valid[0:15]     O     1     各PLLU L1端口B写使能
+l1_wr_addr[0:15]      O     16    各PLLU L1端口B写地址
+l1_wr_data[0:15]      O     128   各PLLU L1端口B写数据
+l1_rd_valid[0:15]     O     1     各PLLU L1端口B读使能 (L1→DRAM方向)
+l1_rd_addr[0:15]      O     16
+l1_rd_data[0:15]      I     128
+// L2端口 (clk_core, 共享)
+l2_addr               O     20
+l2_wdata              O     128
+l2_rdata              I     128
+l2_wen, l2_ren        O     1 each
 
 内部:
   32条目描述符队列
   3个32-bit基地址寄存器(DMA_BASE_WEIGHT/KV/ACT, RISC-V MMIO配置)
   DRAM地址计算: DMA_BASE[base_sel] + src_offset × 16
+
+  Scatter模式 (DRAM→L1):
+    1. DRAM burst读取512-bit (4×128-bit)
+    2. 按编译器排布的PLLU交错顺序, 分发到4个PLLU的L1端口B
+    3. 每cycle写入4个PLLU (512-bit → 4×128-bit L1), 4 cycles轮转完16 PLLUs
+    4. 有效带宽: 512-bit/cycle × 500MHz = 32 GB/s per通道 (>21.75 GB/s LPDDR5, 有余量)
+
+  传统模式 (L2↔L1, L1→DRAM):
+    单个PLLU请求, 通过对应L1端口B读写
+    与scatter模式共享描述符队列, 按请求顺序调度
+
   CDC边界: req端口(clk_core) ↔ dram端口(clk_dram) 通过async_fifo
+
+通道分配 (编译器/固件配置):
+  通道0: PLLU 0-15  ↔ LPDDR5 chip 0
+  通道1: PLLU 16-31 ↔ LPDDR5 chip 1
+  通道2: PLLU 32-47 ↔ LPDDR5 chip 2
+  通道3: PLLU 48-63 ↔ LPDDR5 chip 3
+
+编译器权重排布:
+  权重按PLLU分片交错存放到对应LPDDR5:
+    chip0: [PLLU0_shard | PLLU1_shard | ... | PLLU15_shard] per projection
+    chip1: [PLLU16_shard | ... | PLLU31_shard]
+    ...
+  每4个相邻分片(128-bit each)打包为512-bit, 对齐DRAM burst
 ```
 
 ### 4.5 消息接口 (每PLLU)
@@ -856,15 +921,15 @@ PLLU ID: 第0条指令LOAD_IMM R1, <pllu_id> (RISC-V加载时填入)
 
 ```
 64×PLLU逻辑 (含MAC dequant+权重双缓冲+调试):  ~16.2 mm²
-L1 SRAM (64×64KB, 单端口):                      ~6.4 mm²
+L1 SRAM (64×64KB, 双端口):                      ~10.2 mm²  [v3.0: ×1.6]
 L2 SRAM (8MB, 32-bank):                         ~5.8 mm²
-LPDDR5 PHY (8ch):                                ~6.0 mm²
+LPDDR5 PHY (4ch):                                ~6.0 mm²
 GbE MAC + UART + GPIO + 其他:                     ~1.3 mm²
 RISC-V + 96KB SRAM + 中断/WDT:                   ~0.8 mm²
-DMA + AXI + Barrier + PLL:                        ~0.8 mm²
+DMA scatter engine ×4 + AXI + Barrier + PLL:      ~2.0 mm²  [v3.0: DMA +1.2]
 I/O ring:                                         ~4.0 mm²
 ─────────────────────────────────────────
-总计:                                             ~41.3 mm²
+总计:                                             ~46.3 mm²  [v3.0: +5.0 from v2.1]
 ```
 
 ---
