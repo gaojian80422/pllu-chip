@@ -24,8 +24,7 @@ endif
 ifeq ($(TOPLEVEL),PlluFullSimTop)
 ifeq ($(SIM),verilator)
 EXTRA_ARGS += --threads 4 -O2 --unroll-count 256
-EXTRA_ARGS += --public-flat-rw
-COMPILE_ARGS += -j8
+BUILD_ARGS += -j$(shell nproc)
 endif
 endif
 
