@@ -127,16 +127,35 @@ async def start_pllus(dut, num_pllus: int = NUM_PLLUS):
 
 
 async def wait_all_halted(dut, num_pllus: int, max_cycles: int = 2_000_000):
-    """等待所有 PLLU HALT"""
+    """等待所有 PLLU HALT，带进度报告"""
+    report_interval = 100  # 每 100 cycle 报告一次，用于诊断启动阶段
     for cycle in range(max_cycles):
         await RisingEdge(dut.clk)
+        if cycle % report_interval == 0 and cycle > 0:
+            n_halted = sum(1 for i in range(num_pllus)
+                          if int(_pllu(dut, i).io_halted.value))
+            # 采样 PLLU 0 的 PC
+            pc0 = int(_pllu(dut, 0).seq.pc.value)
+            cocotb.log.info(
+                f"  cycle {cycle}: {n_halted}/{num_pllus} halted, "
+                f"PLLU0 pc={pc0}")
         all_halted = True
         for i in range(num_pllus):
             if not int(_pllu(dut, i).io_halted.value):
                 all_halted = False
                 break
         if all_halted:
+            cocotb.log.info(f"  all {num_pllus} PLLUs halted at cycle {cycle + 1}")
             return cycle + 1
+    # 超时诊断
+    not_halted = []
+    for i in range(num_pllus):
+        if not int(_pllu(dut, i).io_halted.value):
+            pc = int(_pllu(dut, i).seq.pc.value)
+            running = int(_pllu(dut, i).seq.running.value)
+            not_halted.append(f"PLLU{i}:pc={pc},run={running}")
+    cocotb.log.error(f"TIMEOUT after {max_cycles} cycles, "
+                     f"not_halted={len(not_halted)}: {not_halted[:5]}")
     raise TimeoutError(f"PLLUs did not halt within {max_cycles} cycles")
 
 
