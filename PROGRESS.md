@@ -23,7 +23,8 @@
 - Step 53: 已为 FP16 `MAC_START` 接入专用读算写状态机并阻止其与后续 `VEC_OP` 抢 `macRd`；首个 `pc317 MAC_START` 已基本打通，当前最早根因继续前移到 `stage=3 / pc=368` 的 `LUT_EXEC count=128` 输入/输出链。
 - Step 54: 已修复 `VecAlu lane_mask=0` 兼容语义并清理模型级回归中的临时 debug 门槛；`tiny-4` RTL vs Python sim 的单 token 模型级回归已连续两轮通过，当前 bring-up 主问题已解决。
 - Step 55: 已同步 `sim/vec.py` 的 `lane_mask=0 => 0xFF` 语义，并补齐 FP16/FP32 两条 VecAlu 定向 cocotb 回归；模型级 `tiny-4` RTL 回归再次通过，当前主线已进入稳定性扩展阶段。
-- Step 56: 64-PLLU 全 RTL 仿真基础设施完成 — `PlluConfig.fullSim` + `SimDram`(128MB) + `PlluFullSimTop`(705K 行 Verilog) + Verilator 编译通过(213MB 二进制) + cocotb 信号路径验证 PASS（SimDram.mem / L1.mem / IRAM / halted 全部可直接访问）。
+- Step 56: 64-PLLU 全 RTL 仿真基础设施完成 — PlluFullSimTop 705K 行 Verilator 编译通过；Pythia-70m 首次运行发现单 DMA 瓶颈（64x 竞争）。
+- Step 57: DMA 架构深度分析 → hardware_spec v3.0：4 通道 × 512-bit scatter DMA + L1 双端口。有效带宽从 4 → ~70 GB/s，TinyLlama W4A8 从 7 → ~150 tok/s。
 
 ## 待解决问题
 
@@ -42,6 +43,7 @@
 
 ## 下一步
 
-1. 实现 `prepare_rtl_fixture.py`（编译模型 → 导出 RTL 初始化文件 + Python sim 参考）
-2. 在 `PlluFullSimTop` 上逐模型验证（Pythia-70m → SmolLM2-135M → Qwen → TinyLlama）
-3. 全模型矩阵 64-PLLU RTL 回归自动化
+1. DMA scatter engine RTL 实现（4 通道 × 512-bit + scatter crossbar）
+2. L1 SRAM 双端口改造（计算端口 + DMA 专用端口）
+3. PlluFullSimTop 集成新 DMA + 重新验证 Pythia-70m
+4. 全模型矩阵 64-PLLU RTL 回归
