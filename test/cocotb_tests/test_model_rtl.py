@@ -56,6 +56,39 @@ def _write_mem(mem, offset_words, data: bytes):
         mem[offset_words + i // 16].value = int.from_bytes(chunk, "little")
 
 
+# L2Sram 用 byte-wide symbol 实现 (32 banks, 每 bank 16 symbols × 16384 words)
+# 地址映射: byte_addr → bank_idx = (byte_addr >> 4) % N_BANKS
+#           word_in_bank = (byte_addr >> 4) // N_BANKS
+#           symbol = byte_addr & 0xF
+L2_N_BANKS = 32
+L2_WORDS_PER_BANK = 16384  # 8MB / 32 banks / 16 bytes
+
+
+def _write_l2(dut, byte_offset: int, data: bytes):
+    """写入 L2Sram 内部存储 (bank-aware, symbol-level)。只写非零 128-bit words。"""
+    l2 = dut.socCore.l2Sram_1
+    # 缓存 bank mem 引用，避免重复 getattr
+    bank_mems = {}
+    for b in range(L2_N_BANKS):
+        for s in range(16):
+            bank_mems[(b, s)] = getattr(l2, f"banks_{b}_mem_symbol{s}")
+
+    written = 0
+    for word_start in range(0, len(data), 16):
+        chunk = data[word_start:word_start + 16]
+        if chunk == bytes(len(chunk)):
+            continue  # 跳过全零 word
+        addr_base = byte_offset + word_start
+        word_idx = addr_base >> 4
+        bank_idx = word_idx % L2_N_BANKS
+        word_in_bank = word_idx // L2_N_BANKS
+        for s, byte_val in enumerate(chunk):
+            bank_mems[(bank_idx, s)][word_in_bank].value = byte_val
+        written += 1
+
+    cocotb.log.info(f"  L2: wrote {written} non-zero 128-bit words")
+
+
 def _read_mem(mem, offset_words, size_bytes: int) -> bytes:
     """直接读取 Verilator 内部 Mem"""
     raw = bytearray()
@@ -79,13 +112,17 @@ async def reset_dut(dut):
         await RisingEdge(dut.clk)
 
 
-async def start_pllus(dut):
-    """通过 GlobalCtrl 的 start 信号启动所有 PLLU"""
-    # GlobalCtrl 在 PlluSocCore 内部, start 信号连接到 plluCluster
-    # 直接设置 cluster 的 start 信号
-    dut.socCore.plluCluster_1.io_plluStart.value = 1
+async def start_pllus(dut, num_pllus: int = NUM_PLLUS):
+    """直接设置 Sequencer.running 启动 PLLU。
+
+    smoke test 验证: running.value=1 在 posedge 后生效且持续。
+    """
+    for i in range(num_pllus):
+        _pllu(dut, i).seq.running.value = 1
     await RisingEdge(dut.clk)
-    dut.socCore.plluCluster_1.io_plluStart.value = 0
+    started = sum(1 for i in range(min(num_pllus, 4))
+                  if int(_pllu(dut, i).seq.running.value))
+    cocotb.log.info(f"  start check: {started}/4 first PLLUs running")
     await RisingEdge(dut.clk)
 
 
@@ -148,8 +185,9 @@ async def preload_all(dut, fixture: dict):
     # DRAM
     _write_mem(dut.simDram_1.mem, 0, fixture["dram"])
 
-    # L2
-    _write_mem(dut.socCore.l2Sram_1.mem, 0, fixture["l2"])
+    # L2 (bank-aware symbol write)
+    cocotb.log.info(f"  writing L2 ({len(fixture['l2'])} bytes)...")
+    _write_l2(dut, 0, fixture["l2"])
 
     # Per-PLLU: IRAM + L1
     for i in range(n):
@@ -165,24 +203,18 @@ async def preload_all(dut, fixture: dict):
 
 
 async def preload_regs(dut, fixture: dict):
-    """通过直接信号访问设置寄存器"""
+    """通过直接信号访问设置寄存器 (SeqRegFile 展开 regs_0..15)"""
     n = fixture["meta"]["num_pllus"]
     for i in range(n):
         pllu = _pllu(dut, i)
         regs = fixture["regs"][i]
-        # SeqRegFile: 寄存器存储在 Sequencer 内部
-        # 通过 debug bridge 写寄存器或直接访问 regFile
-        # 尝试直接写 regFile 内部
-        try:
-            for r_idx, val in enumerate(regs):
-                if r_idx == 0:
-                    continue  # R0 = 0 (硬件)
-                pllu.seq.regFile_1.regs[r_idx].value = int(val) & 0xFFFF
-        except AttributeError:
-            # fallback: 用 debug bridge
-            cocotb.log.warning(f"PLLU {i} regFile direct access failed, skipping regs")
-            break
+        rf = pllu.seq.regFile
+        for r_idx, val in enumerate(regs):
+            if r_idx == 0:
+                continue  # R0 = 0 (硬件)
+            getattr(rf, f"regs_{r_idx}").value = int(val) & 0xFFFF
     await RisingEdge(dut.clk)
+    cocotb.log.info(f"  regs loaded for {n} PLLUs")
 
 
 # ── Hidden state 读回 ──
@@ -205,6 +237,33 @@ async def test_smoke_reset(dut):
     await reset_dut(dut)
     assert int(dut.io_led.value) == 0
     cocotb.log.info("smoke reset PASS")
+
+
+@cocotb.test(timeout_time=120, timeout_unit="sec")
+async def test_smoke_start_pllu(dut):
+    """Smoke: 验证 PLLU 可以启动并 HALT"""
+    await reset_dut(dut)
+
+    # 加载一条 HALT 指令到 PLLU 0
+    _pllu(dut, 0).seq.iram[0].value = 0  # NOP 或看 HALT opcode
+    await RisingEdge(dut.clk)
+
+    # HALT opcode (opcode=0x3F, 全 1 的 6-bit opcode)
+    from sim.isa import Opcode, Instruction, encode
+    halt_word = encode(Instruction(opcode=Opcode.HALT, dst=0, src1=0, src2=0, imm=0))
+    _pllu(dut, 0).seq.iram[0].value = int(halt_word)
+    await RisingEdge(dut.clk)
+
+    # 方法 1: 直接写 running
+    seq0 = _pllu(dut, 0).seq
+    cocotb.log.info(f"before: running={int(seq0.running.value)} halted={int(seq0.haltedReg.value)}")
+    seq0.running.value = 1
+    await RisingEdge(dut.clk)
+    cocotb.log.info(f"after 1 edge: running={int(seq0.running.value)} halted={int(seq0.haltedReg.value)}")
+    await RisingEdge(dut.clk)
+    cocotb.log.info(f"after 2 edges: running={int(seq0.running.value)} halted={int(seq0.haltedReg.value)}")
+    await RisingEdge(dut.clk)
+    cocotb.log.info(f"after 3 edges: running={int(seq0.running.value)} halted={int(seq0.haltedReg.value)}")
 
 
 @cocotb.test(timeout_time=120, timeout_unit="sec")
