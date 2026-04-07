@@ -34,8 +34,11 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
     val clk_io    = in Bool()     // 125MHz，给 UART/SPI/GbE
     val rst_io_n  = in Bool()     // clk_io 域同步复位（低有效）
 
-    // DRAM — 简单 req/grant 协议（DmaController 驱动）
-    val dram      = master(DramPort())
+    // DRAM — 简单 req/grant 协议
+    // numDmaChannels=1: 单端口 (旧)
+    // numDmaChannels=4: 4 端口 (各连 1 颗 LPDDR5)
+    val dram       = ifGen(cfg.numDmaChannels < 4)(master(DramPort()))
+    val dram4      = ifGen(cfg.numDmaChannels >= 4)(Vec(master(DramPort()), cfg.numDmaChannels))
 
     // GbE — 预留 AxiLite 接口（wrapper 决定 stub 或接真实 IP）
     val gbe_axi   = master(AxiLite4(AxiLite4Config(addressWidth = 32, dataWidth = 32)))
@@ -65,8 +68,19 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
   // ==========================================================================
   val plluCluster     = PlluCluster(cfg)
   val l2Sram          = L2Sram(cfg)
-  val dmaController   = DmaController(cfg)
-  val dmaArbiter      = DmaRequestArbiter(numPllus = cfg.numPllus)
+  // DMA: numDmaChannels=1 用 1 个 DmaController + 全局 arbiter (旧路径)
+  //      numDmaChannels=4 用 4 个 DmaController + 各 16-PLLU arbiter (scatter 路径)
+  val numDmaCh = cfg.numDmaChannels
+  val pllus_per_ch = cfg.numPllus / scala.math.max(numDmaCh, 1)
+  // 始终实例化至少 1 个 (旧路径的 dmaController 引用不变)
+  val dmaController = DmaController(cfg)
+  val dmaArbiter    = if (numDmaCh < 4) DmaRequestArbiter(numPllus = cfg.numPllus) else DmaRequestArbiter(numPllus = pllus_per_ch)
+  // 额外 3 个通道 (仅 numDmaCh >= 4)
+  val dmaControllers_extra = if (numDmaCh >= 4) (1 until numDmaCh).map(_ => DmaController(cfg)) else Nil
+  val dmaArbiters_extra    = if (numDmaCh >= 4) (1 until numDmaCh).map(_ => DmaRequestArbiter(numPllus = pllus_per_ch)) else Nil
+  // 方便引用: 所有通道的列表
+  val allDmaControllers = if (numDmaCh >= 4) dmaController +: dmaControllers_extra else Seq(dmaController)
+  val allDmaArbiters    = if (numDmaCh >= 4) dmaArbiter +: dmaArbiters_extra else Seq(dmaArbiter)
   val riscvSubsystem  = RiscvSubsystem()
   val axiInterconnect = AxiInterconnect(simMode = false)
   val mmioDecoder     = MmioDecoder()
@@ -314,16 +328,17 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
     val isBaseRegWrite = doWrite && (
       writeOffset === U"6'h20" || writeOffset === U"6'h24" || writeOffset === U"6'h28"
     )
-    dmaController.io.baseRegWr   := isBaseRegWrite
-    dmaController.io.baseRegSel  := writeOffset(3 downto 2)  // 0x20→0, 0x24→1, 0x28→2
-    dmaController.io.baseRegData := effData
-
-    // 超时配置: +0x2C
+    // 广播到所有 DMA 通道
     val timeoutCfgReg = Reg(UInt(20 bits)) init(0)
     when(doWrite && writeOffset === U"6'h2C") {
       timeoutCfgReg := effData(19 downto 0)
     }
-    dmaController.io.timeoutCfg := timeoutCfgReg
+    for (ctrl <- allDmaControllers) {
+      ctrl.io.baseRegWr   := isBaseRegWrite
+      ctrl.io.baseRegSel  := writeOffset(3 downto 2)
+      ctrl.io.baseRegData := effData
+      ctrl.io.timeoutCfg  := timeoutCfgReg
+    }
 
     val bPending = Reg(Bool()) init(False)
     when(doWrite) {
@@ -348,21 +363,28 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
     val readOffset = axi.ar.payload.addr(5 downto 0)
 
     // 读 DMA_ERROR 时清除 timeoutError/overflowError (read-to-clear)
-    dmaController.io.clearTimeoutError  := False  // 默认
-    dmaController.io.clearOverflowError := False  // 默认
+    for (ctrl <- allDmaControllers) {
+      ctrl.io.clearTimeoutError  := False
+      ctrl.io.clearOverflowError := False
+    }
     axi.ar.ready := rIdle
     when(rIdle && axi.ar.valid) {
       rIdle  := False
       rValid := True
       // 读解码
       switch(readOffset) {
-        is(U"6'h00") {  // +0x000: DMA_STATUS
-          rData := B(0, 15 bits) ## dmaController.io.busy.asBits ## dmaController.io.queueCnt.asBits.resize(16)
+        is(U"6'h00") {  // +0x000: DMA_STATUS (通道 0 状态, 4 通道时 busy = any busy)
+          val anyBusy = allDmaControllers.map(_.io.busy).reduce(_ || _)
+          rData := B(0, 15 bits) ## anyBusy.asBits ## dmaController.io.queueCnt.asBits.resize(16)
         }
         is(U"6'h04") {  // +0x004: DMA_ERROR (bit0=timeout, bit1=addrOverflow, read-to-clear)
-          rData := B(0, 30 bits) ## dmaController.io.addrOverflowError.asBits ## dmaController.io.timeoutError.asBits
-          dmaController.io.clearTimeoutError  := True
-          dmaController.io.clearOverflowError := True
+          val anyTimeout  = allDmaControllers.map(_.io.timeoutError).reduce(_ || _)
+          val anyOverflow = allDmaControllers.map(_.io.addrOverflowError).reduce(_ || _)
+          rData := B(0, 30 bits) ## anyOverflow.asBits ## anyTimeout.asBits
+          for (ctrl <- allDmaControllers) {
+            ctrl.io.clearTimeoutError  := True
+            ctrl.io.clearOverflowError := True
+          }
         }
         is(U"6'h2C") {  // +0x02C: DMA_TIMEOUT (读回当前配置)
           rData := timeoutCfgReg.asBits.resize(32)
@@ -458,7 +480,7 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
     tempAlert.io.alert,        // bit 3: 温度告警
     gbeIrqTxSync.io.dout,      // bit 2: GbE_tx (Sync2FF from clk_io)
     gbeIrqRxSync.io.dout,      // bit 1: GbE_rx (Sync2FF from clk_io)
-    dmaController.io.done      // bit 0: DMA完成
+    allDmaControllers.map(_.io.done).reduce(_ || _)  // bit 0: DMA完成 (any channel)
   )
 
   // InterruptCtrl.irq → RiscvSubsystem.irq
@@ -497,108 +519,163 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
   // watchdog.io.timeout → 中断源bit 4 (由软件决定是否复位)
 
   // ==========================================================================
-  // 19. DMA数据路径
-  //     PlluCluster → DmaRequestArbiter → DmaController
+  // 19-22. DMA 数据路径 (条件化: 单通道 vs 4 通道 scatter)
   // ==========================================================================
-  // PlluCluster → DmaRequestArbiter
-  for (i <- 0 until cfg.numPllus) {
-    dmaArbiter.io.plluReq(i)     := plluCluster.io.dmaReq(i)
-    dmaArbiter.io.plluReq2d(i)   := plluCluster.io.dmaReq2d(i)
-    dmaArbiter.io.plluSrcOfs(i)  := plluCluster.io.dmaSrcOfs(i)
-    dmaArbiter.io.plluDstAddr(i) := plluCluster.io.dmaDstAddr(i)
-    dmaArbiter.io.plluLen(i)     := plluCluster.io.dmaLen(i)
-    dmaArbiter.io.plluBaseSel(i) := plluCluster.io.dmaBaseSel(i)
-    dmaArbiter.io.plluDir(i)     := plluCluster.io.dmaDir(i)
-    dmaArbiter.io.plluDst2d(i)   := plluCluster.io.dmaDst2d(i)
-    dmaArbiter.io.plluImm2d(i)   := plluCluster.io.dmaImm2d(i)
-  }
-
-  // DmaRequestArbiter → DmaController
-  dmaController.io.req       := dmaArbiter.io.outReq
-  dmaController.io.req2d     := dmaArbiter.io.outReq2d
-  dmaController.io.srcOffset := dmaArbiter.io.outSrcOfs
-  dmaController.io.dstAddr   := dmaArbiter.io.outDstAddr
-  dmaController.io.length    := dmaArbiter.io.outLen
-  dmaController.io.baseSel   := dmaArbiter.io.outBaseSel
-  dmaController.io.direction := dmaArbiter.io.outDir
-  dmaController.io.plluId    := dmaArbiter.io.outPlluId.resize(6)
-
-  // 2D DMA 参数 (DmaRequestArbiter → DmaController)
-  // numRows = outImm2d[6:0]
-  // rowLength = outSrcOfs (R[src1]×16, 已在Sequencer做移位)
-  // srcStride = outDstAddr (R[src2]×16, 已在Sequencer做移位)
-  // dstStride = outDst2d (R[dst]的原始值, 需要×16得字节偏移)
-  dmaController.io.numRows   := dmaArbiter.io.outImm2d(6 downto 0)
-  dmaController.io.rowLength := dmaArbiter.io.outSrcOfs
-  dmaController.io.srcStride := dmaArbiter.io.outDstAddr
-  dmaController.io.dstStride := (dmaArbiter.io.outDst2d |<< 4).resized
-
-  // DmaController.done → DmaRequestArbiter → PlluCluster
-  dmaArbiter.io.outDone := dmaController.io.done
-  for (i <- 0 until cfg.numPllus) {
-    plluCluster.io.dmaDone(i) := dmaArbiter.io.plluDone(i)
-  }
-
-  // DmaController waitDma: 任一PLLU的DMA_WAIT指令激活时为True
-  dmaController.io.waitDma := plluCluster.io.plluWaitDma.reduce(_ || _)
-
-  // ==========================================================================
-  // 20. DMA L1端口 demux: DmaController.l1 → PlluCluster.dmaL1[plluId]
-  //     根据DmaController.plluId选择目标PLLU
-  // ==========================================================================
-  val dmaPlluId = dmaController.io.plluId
-
-  for (i <- 0 until cfg.numPllus) {
-    plluCluster.io.dmaL1Req(i)    := dmaController.io.l1Req && (dmaPlluId === U(i, 6 bits))
-    plluCluster.io.dmaL1Wr(i)     := dmaController.io.l1Wr
-    plluCluster.io.dmaL1Addr(i)   := dmaController.io.l1Addr.resize(cfg.l1AddrWidth)
-    plluCluster.io.dmaL1WrData(i) := dmaController.io.l1WrData
-  }
-
-  // L1 grant/rdData mux: 选中PLLU的grant/rdData回传给DmaController
-  dmaController.io.l1Grant  := False
-  dmaController.io.l1RdData := B(0, 128 bits)
-  for (i <- 0 until cfg.numPllus) {
-    when(dmaPlluId === U(i, 6 bits)) {
-      dmaController.io.l1Grant  := plluCluster.io.dmaL1Grant(i)
-      dmaController.io.l1RdData := plluCluster.io.dmaL1RdData(i)
-    }
-  }
-
-  // ==========================================================================
-  // 20b. DMA scatter 端口 B 连接 (numDmaChannels >= 4)
-  //      4 通道 DMA, 各通道的 L1 端口走端口 B (不经过时隙调度)
-  //      当前阶段: L1 写入仍通过端口 A (旧路径), 端口 B 暂时 tie-off
-  //      TODO: 4× DmaController + 端口 B 路由
-  // ==========================================================================
-  if (cfg.numDmaChannels >= 4) {
+  if (numDmaCh < 4) {
+    // ── 旧路径: 1× DmaController + 全局 arbiter ──
     for (i <- 0 until cfg.numPllus) {
-      plluCluster.io.dmaScatterReq(i)    := False
-      plluCluster.io.dmaScatterWr(i)     := False
-      plluCluster.io.dmaScatterAddr(i)   := U(0, cfg.l1AddrWidth bits)
-      plluCluster.io.dmaScatterWrData(i) := B(0, 128 bits)
+      dmaArbiter.io.plluReq(i)     := plluCluster.io.dmaReq(i)
+      dmaArbiter.io.plluReq2d(i)   := plluCluster.io.dmaReq2d(i)
+      dmaArbiter.io.plluSrcOfs(i)  := plluCluster.io.dmaSrcOfs(i)
+      dmaArbiter.io.plluDstAddr(i) := plluCluster.io.dmaDstAddr(i)
+      dmaArbiter.io.plluLen(i)     := plluCluster.io.dmaLen(i)
+      dmaArbiter.io.plluBaseSel(i) := plluCluster.io.dmaBaseSel(i)
+      dmaArbiter.io.plluDir(i)     := plluCluster.io.dmaDir(i)
+      dmaArbiter.io.plluDst2d(i)   := plluCluster.io.dmaDst2d(i)
+      dmaArbiter.io.plluImm2d(i)   := plluCluster.io.dmaImm2d(i)
+    }
+    dmaController.io.req       := dmaArbiter.io.outReq
+    dmaController.io.req2d     := dmaArbiter.io.outReq2d
+    dmaController.io.srcOffset := dmaArbiter.io.outSrcOfs
+    dmaController.io.dstAddr   := dmaArbiter.io.outDstAddr
+    dmaController.io.length    := dmaArbiter.io.outLen
+    dmaController.io.baseSel   := dmaArbiter.io.outBaseSel
+    dmaController.io.direction := dmaArbiter.io.outDir
+    dmaController.io.plluId    := dmaArbiter.io.outPlluId.resize(6)
+    dmaController.io.numRows   := dmaArbiter.io.outImm2d(6 downto 0)
+    dmaController.io.rowLength := dmaArbiter.io.outSrcOfs
+    dmaController.io.srcStride := dmaArbiter.io.outDstAddr
+    dmaController.io.dstStride := (dmaArbiter.io.outDst2d |<< 4).resized
+    dmaArbiter.io.outDone      := dmaController.io.done
+    for (i <- 0 until cfg.numPllus) {
+      plluCluster.io.dmaDone(i) := dmaArbiter.io.plluDone(i)
+    }
+    dmaController.io.waitDma := plluCluster.io.plluWaitDma.reduce(_ || _)
+
+    // L1 demux (端口 A, 时隙调度)
+    val dmaPlluId = dmaController.io.plluId
+    for (i <- 0 until cfg.numPllus) {
+      plluCluster.io.dmaL1Req(i)    := dmaController.io.l1Req && (dmaPlluId === U(i, 6 bits))
+      plluCluster.io.dmaL1Wr(i)     := dmaController.io.l1Wr
+      plluCluster.io.dmaL1Addr(i)   := dmaController.io.l1Addr.resize(cfg.l1AddrWidth)
+      plluCluster.io.dmaL1WrData(i) := dmaController.io.l1WrData
+    }
+    dmaController.io.l1Grant  := False
+    dmaController.io.l1RdData := B(0, 128 bits)
+    for (i <- 0 until cfg.numPllus) {
+      when(dmaPlluId === U(i, 6 bits)) {
+        dmaController.io.l1Grant  := plluCluster.io.dmaL1Grant(i)
+        dmaController.io.l1RdData := plluCluster.io.dmaL1RdData(i)
+      }
+    }
+
+    // L2
+    l2Sram.io.dmaReq    := dmaController.io.l2Req
+    l2Sram.io.dmaWr     := dmaController.io.l2Wr
+    l2Sram.io.dmaAddr   := dmaController.io.l2Addr
+    l2Sram.io.dmaWrData := dmaController.io.l2WrData
+    dmaController.io.l2RdData := l2Sram.io.dmaRdData
+    dmaController.io.l2Grant  := l2Sram.io.dmaGrant
+
+    // DRAM
+    io.dram.req    := dmaController.io.dramReq
+    io.dram.wr     := dmaController.io.dramWr
+    io.dram.addr   := dmaController.io.dramAddr
+    io.dram.wrData := dmaController.io.dramWrData
+    dmaController.io.dramRdData := io.dram.rdData
+    dmaController.io.dramGrant  := io.dram.grant
+
+  } else {
+    // ── 4 通道 scatter DMA: 各通道服务 pllus_per_ch 个 PLLUs ──
+    // 端口 A L1 (旧路径) tie-off — 不再使用
+    for (i <- 0 until cfg.numPllus) {
+      plluCluster.io.dmaL1Req(i)    := False
+      plluCluster.io.dmaL1Wr(i)     := False
+      plluCluster.io.dmaL1Addr(i)   := U(0, cfg.l1AddrWidth bits)
+      plluCluster.io.dmaL1WrData(i) := B(0, 128 bits)
+    }
+
+    for (ch <- 0 until numDmaCh) {
+      val ctrl = allDmaControllers(ch)
+      val arb  = allDmaArbiters(ch)
+      val base = ch * pllus_per_ch  // 全局 PLLU ID 起始
+
+      // PLLU[base..base+pllus_per_ch) → arbiter[ch]
+      for (j <- 0 until pllus_per_ch) {
+        val gi = base + j  // global index
+        arb.io.plluReq(j)     := plluCluster.io.dmaReq(gi)
+        arb.io.plluReq2d(j)   := plluCluster.io.dmaReq2d(gi)
+        arb.io.plluSrcOfs(j)  := plluCluster.io.dmaSrcOfs(gi)
+        arb.io.plluDstAddr(j) := plluCluster.io.dmaDstAddr(gi)
+        arb.io.plluLen(j)     := plluCluster.io.dmaLen(gi)
+        arb.io.plluBaseSel(j) := plluCluster.io.dmaBaseSel(gi)
+        arb.io.plluDir(j)     := plluCluster.io.dmaDir(gi)
+        arb.io.plluDst2d(j)   := plluCluster.io.dmaDst2d(gi)
+        arb.io.plluImm2d(j)   := plluCluster.io.dmaImm2d(gi)
+        plluCluster.io.dmaDone(gi) := arb.io.plluDone(j)
+      }
+
+      // arbiter → DmaController
+      ctrl.io.req       := arb.io.outReq
+      ctrl.io.req2d     := arb.io.outReq2d
+      ctrl.io.srcOffset := arb.io.outSrcOfs
+      ctrl.io.dstAddr   := arb.io.outDstAddr
+      ctrl.io.length    := arb.io.outLen
+      ctrl.io.baseSel   := arb.io.outBaseSel
+      ctrl.io.direction := arb.io.outDir
+      ctrl.io.plluId    := arb.io.outPlluId.resize(6)
+      ctrl.io.numRows   := arb.io.outImm2d(6 downto 0)
+      ctrl.io.rowLength := arb.io.outSrcOfs
+      ctrl.io.srcStride := arb.io.outDstAddr
+      ctrl.io.dstStride := (arb.io.outDst2d |<< 4).resized
+      arb.io.outDone    := ctrl.io.done
+
+      // waitDma: 本通道 PLLUs 的 DMA_WAIT
+      ctrl.io.waitDma := (base until base + pllus_per_ch).map(i =>
+        plluCluster.io.plluWaitDma(i)).reduce(_ || _)
+
+      // L1 端口 → 端口 B (scatter, 无时隙限制)
+      val localPlluId = ctrl.io.plluId(log2Up(pllus_per_ch) - 1 downto 0)
+      for (j <- 0 until pllus_per_ch) {
+        val gi = base + j
+        plluCluster.io.dmaScatterReq(gi)    := ctrl.io.l1Req && (localPlluId === U(j, log2Up(pllus_per_ch) bits))
+        plluCluster.io.dmaScatterWr(gi)     := ctrl.io.l1Wr
+        plluCluster.io.dmaScatterAddr(gi)   := ctrl.io.l1Addr.resize(cfg.l1AddrWidth)
+        plluCluster.io.dmaScatterWrData(gi) := ctrl.io.l1WrData
+      }
+      ctrl.io.l1Grant  := False
+      ctrl.io.l1RdData := B(0, 128 bits)
+      for (j <- 0 until pllus_per_ch) {
+        val gi = base + j
+        when(localPlluId === U(j, log2Up(pllus_per_ch) bits)) {
+          ctrl.io.l1Grant  := plluCluster.io.dmaScatterGrant(gi)
+          ctrl.io.l1RdData := plluCluster.io.dmaScatterRdData(gi)
+        }
+      }
+
+      // L2: 简单轮询 — 通道 0 优先 (后续可改为公平仲裁)
+      if (ch == 0) {
+        l2Sram.io.dmaReq    := ctrl.io.l2Req
+        l2Sram.io.dmaWr     := ctrl.io.l2Wr
+        l2Sram.io.dmaAddr   := ctrl.io.l2Addr
+        l2Sram.io.dmaWrData := ctrl.io.l2WrData
+        ctrl.io.l2RdData    := l2Sram.io.dmaRdData
+        ctrl.io.l2Grant     := l2Sram.io.dmaGrant
+      } else {
+        // 其他通道 L2 暂时不连接 (权重走 DRAM, L2 主要由通道 0 使用)
+        ctrl.io.l2RdData := B(0, 128 bits)
+        ctrl.io.l2Grant  := False
+      }
+
+      // DRAM: 各通道独立端口
+      io.dram4(ch).req    := ctrl.io.dramReq
+      io.dram4(ch).wr     := ctrl.io.dramWr
+      io.dram4(ch).addr   := ctrl.io.dramAddr
+      io.dram4(ch).wrData := ctrl.io.dramWrData
+      ctrl.io.dramRdData  := io.dram4(ch).rdData
+      ctrl.io.dramGrant   := io.dram4(ch).grant
     }
   }
-
-  // ==========================================================================
-  // 21. DMA L2端口 → L2Sram.dma端口
-  // ==========================================================================
-  l2Sram.io.dmaReq    := dmaController.io.l2Req
-  l2Sram.io.dmaWr     := dmaController.io.l2Wr
-  l2Sram.io.dmaAddr   := dmaController.io.l2Addr
-  l2Sram.io.dmaWrData := dmaController.io.l2WrData
-  dmaController.io.l2RdData := l2Sram.io.dmaRdData
-  dmaController.io.l2Grant  := l2Sram.io.dmaGrant
-
-  // ==========================================================================
-  // 22. DMA DRAM端口 → 外部IO
-  // ==========================================================================
-  io.dram.req    := dmaController.io.dramReq
-  io.dram.wr     := dmaController.io.dramWr
-  io.dram.addr   := dmaController.io.dramAddr
-  io.dram.wrData := dmaController.io.dramWrData
-  dmaController.io.dramRdData := io.dram.rdData
-  dmaController.io.dramGrant  := io.dram.grant
 
   // ==========================================================================
   // 23. L2 PLLU端口: 通过PlluL2Bridge公平仲裁N个PLLU的L2请求

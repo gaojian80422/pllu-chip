@@ -45,23 +45,40 @@ case class PlluSimTop(cfg: PlluConfig) extends Component {
   socCore.io.rst_io_n := !ClockDomain.current.readResetWire
 
   if (useInternalDram) {
-    // ── fullSim: SimDram 内部闭合 ──
-    val simDram = SimDram(sizeBytes = 128L * 1024 * 1024)  // 128MB
+    // ── fullSim: 4× SimDram 内部闭合 (各连 1 个 DMA 通道) ──
+    val simDrams = (0 until cfg.numDmaChannels).map { ch =>
+      val sd = SimDram(sizeBytes = 128L * 1024 * 1024)  // 128MB per chip
+      sd.setName(s"simDram_$ch")
+      // DMA DRAM 端口
+      sd.io.dmaReq    := Mux(inReset, False, socCore.io.dram4(ch).req)
+      sd.io.dmaWr     := Mux(inReset, False, socCore.io.dram4(ch).wr)
+      sd.io.dmaAddr   := Mux(inReset, U(0, 32 bits), socCore.io.dram4(ch).addr)
+      sd.io.dmaWrData := Mux(inReset, B(0, 128 bits), socCore.io.dram4(ch).wrData)
+      socCore.io.dram4(ch).rdData := sd.io.dmaRdData
+      socCore.io.dram4(ch).grant  := sd.io.dmaGrant
+      sd
+    }
 
-    // DMA DRAM 端口
-    simDram.io.dmaReq    := Mux(inReset, False, socCore.io.dram.req)
-    simDram.io.dmaWr     := Mux(inReset, False, socCore.io.dram.wr)
-    simDram.io.dmaAddr   := Mux(inReset, U(0, 32 bits), socCore.io.dram.addr)
-    simDram.io.dmaWrData := Mux(inReset, B(0, 128 bits), socCore.io.dram.wrData)
-    socCore.io.dram.rdData := simDram.io.dmaRdData
-    socCore.io.dram.grant  := simDram.io.dmaGrant
-
-    // RISC-V DRAM AXI — 直连
-    simDram.io.rvAxi.aw << socCore.io.rvDramAxi.aw
-    simDram.io.rvAxi.w  << socCore.io.rvDramAxi.w
-    socCore.io.rvDramAxi.b << simDram.io.rvAxi.b
-    simDram.io.rvAxi.ar << socCore.io.rvDramAxi.ar
-    socCore.io.rvDramAxi.r << simDram.io.rvAxi.r
+    // RISC-V DRAM AXI — 连到 SimDram[0]（RISC-V 固件只需要 1 个 DRAM 通道）
+    simDrams(0).io.rvAxi.aw << socCore.io.rvDramAxi.aw
+    simDrams(0).io.rvAxi.w  << socCore.io.rvDramAxi.w
+    socCore.io.rvDramAxi.b << simDrams(0).io.rvAxi.b
+    simDrams(0).io.rvAxi.ar << socCore.io.rvDramAxi.ar
+    socCore.io.rvDramAxi.r << simDrams(0).io.rvAxi.r
+    // 其他 SimDram 的 rvAxi tie-off
+    for (ch <- 1 until cfg.numDmaChannels) {
+      simDrams(ch).io.rvAxi.aw.valid := False
+      simDrams(ch).io.rvAxi.aw.payload.addr := U(0)
+      simDrams(ch).io.rvAxi.aw.payload.prot := B(0)
+      simDrams(ch).io.rvAxi.w.valid  := False
+      simDrams(ch).io.rvAxi.w.payload.data := B(0)
+      simDrams(ch).io.rvAxi.w.payload.strb := B(0)
+      simDrams(ch).io.rvAxi.b.ready  := True
+      simDrams(ch).io.rvAxi.ar.valid := False
+      simDrams(ch).io.rvAxi.ar.payload.addr := U(0)
+      simDrams(ch).io.rvAxi.ar.payload.prot := B(0)
+      simDrams(ch).io.rvAxi.r.ready  := True
+    }
 
   } else {
     // ── sim/modelSim: 保留现有行为 ──

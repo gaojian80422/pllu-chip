@@ -90,11 +90,13 @@ case class PlluAsicTop(cfg: PlluConfig) extends Component {
     // =========================================================================
     // 3. DRAM 端口 — placeholder (需要 LPDDR5 PHY 适配)
     // =========================================================================
-    // TODO: 接入 LPDDR5 PHY
-    socCore.io.dram.rdData := B(0, 128 bits)
-    socCore.io.dram.grant  := False
-    // DRAM 输出: 暂时只输出写数据 (占位)
-    io.dram := socCore.io.dram.wrData
+    // TODO: 接入 LPDDR5 PHY (4 通道)
+    for (ch <- 0 until cfg.numDmaChannels) {
+      socCore.io.dram4(ch).rdData := B(0, 128 bits)
+      socCore.io.dram4(ch).grant  := False
+    }
+    // DRAM 输出: 暂时只输出通道 0 写数据 (占位)
+    io.dram := socCore.io.dram4(0).wrData
 
     // =========================================================================
     // 4. RISC-V DRAM AXI — DECERR stub (TODO: 接入LPDDR5控制器后删除)
