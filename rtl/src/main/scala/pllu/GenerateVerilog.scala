@@ -26,6 +26,8 @@ object GenerateVerilog extends App {
   outCfg.generate(MsgFifo(dataWidth = 144, depth = 4))
   outCfg.generate(MsgInterface())
   outCfg.generate(L1Sram(cfg))
+  // L1SramDualPort: 双端口版本 (sim 配置用于 cocotb 单元测试)
+  outCfg.generate(L1SramDualPort(PlluConfig.sim).setDefinitionName("L1SramDualPort"))
   outCfg.generate(BarrierTree(cfg))
   // sim 配置 BarrierTree (numPllus=4) 用于 cocotb 测试
   outCfg.generate(BarrierTree(PlluConfig.sim).setDefinitionName("BarrierTreeSim"))
