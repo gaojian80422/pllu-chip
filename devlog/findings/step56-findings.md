@@ -38,8 +38,32 @@ Pythia-70m 64-PLLU RTL 首次执行：
 - 仿真速度: ~15 cycles/sec (每个 cocotb await RisingEdge 有 Python 开销)
 - 诊断方向: PC=244 对应什么指令？可能是 DMA stall (等待 grant 但 DmaController/SimDram 链路未正确响应)
 
-## 下一步调试
-1. 查看 Pythia-70m 微程序第 244 条指令是什么
-2. 检查 DMA 请求是否发出、grant 是否返回
-3. 可能需要检查 `SimDram` 的 AXI/DMA 时序是否与 `DmaController` 匹配
-4. 仿真速度优化: 减少 cocotb Python 回调频率
+## 诊断进展
+
+### DMA 正常工作（非 bug）
+- DmaController → SimDram req/grant 握手正常
+- PC 从 239→244→248→498 持续推进
+- 64 PLLU 竞争单 DMA 引擎导致每条 DMA 耗时增加
+
+### 仿真速度实测
+- **~80 cycles/sec** (Verilator 4-thread + 705K 行 RTL + cocotb)
+- 5000 cycles ≈ 60 秒仿真时间
+- Pythia-70m 单层预估需 200K+ cycles → **~40 分钟/层**
+- 6 层完整 → **~4 小时**
+
+### 速度瓶颈分析
+预估 30K-100K cycles/sec 的偏差原因:
+1. cocotb 的 `await RisingEdge` 有 Python↔C++ 上下文切换开销
+2. 705K 行 Verilog 的单次 eval 本身很慢
+3. `--threads 4` 的并行度受限于 Verilator 线程模型
+4. 之前预估基于 4-PLLU cluster (116K 行)，64-PLLU SoC (705K 行) 规模大 6 倍
+
+### 可行性评估
+Pythia-70m (6 层): ~4 小时可以接受（过夜跑）
+Qwen (24 层): ~16 小时（接受边界）
+TinyLlama (22 层, 更大): 可能 24+ 小时
+
+## 下一步
+1. 继续让 Pythia-70m 跑完（max_cycles 足够大）
+2. 如果 HALT 成功，验证 hidden state 对齐
+3. 考虑纯 Verilator C++ testbench 替代 cocotb (消除 Python 开销)

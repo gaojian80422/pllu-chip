@@ -132,8 +132,8 @@ async def wait_all_halted(dut, num_pllus: int, max_cycles: int = 2_000_000):
     优化: 不逐 cycle 检查所有 64 PLLU 的 halted 信号（Python 开销太大）。
     改为批量推进 clock，周期性采样。
     """
-    check_interval = 1000  # 每 1000 cycles 检查一次
-    report_interval = 50000
+    check_interval = 5000  # 每 5000 cycles 检查一次 (减少 Python 开销)
+    report_interval = 5000  # 首次 report 也在 5000
     cycle = 0
 
     while cycle < max_cycles:
