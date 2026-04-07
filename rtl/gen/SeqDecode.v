@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : SeqDecode
-// Git hash  : 8ca1c9ed2fc6fcd70ae582b32452ee872ad2a9a9
+// Git hash  : c28df087aaa211511a402dbd67616a9cbb6c9def
 
 `timescale 1ns/1ps
 
@@ -11,6 +11,7 @@ module SeqDecode (
   output wire [3:0]    io_decoded_src1,
   output wire [3:0]    io_decoded_src2,
   output wire [13:0]   io_decoded_imm,
+  output wire [15:0]   io_decoded_imm16,
   output reg           io_decoded_isNop,
   output reg           io_decoded_isHalt,
   output reg           io_decoded_isReserved,
@@ -19,6 +20,9 @@ module SeqDecode (
   output reg           io_decoded_isLoadImm,
   output reg           io_decoded_isLoadL1,
   output reg           io_decoded_isStoreL1,
+  output reg           io_decoded_isLoadL1R,
+  output reg           io_decoded_isStoreL1R,
+  output reg           io_decoded_isLoadImm16,
   output reg           io_decoded_isLoadL1V,
   output reg           io_decoded_isMove,
   output reg           io_decoded_isMacStart,
@@ -56,6 +60,8 @@ module SeqDecode (
   output reg           io_decoded_isCmpR,
   output reg           io_decoded_isCall,
   output reg           io_decoded_isRet,
+  output reg           io_decoded_isPush,
+  output reg           io_decoded_isPop,
   output reg           io_decoded_isL2LoadV,
   output reg           io_decoded_isL2StoreV,
   output reg           io_decoded_isStall,
@@ -75,6 +81,7 @@ module SeqDecode (
   wire       [2:0]    SRC_REDUCE;
   wire       [2:0]    SRC_PQ;
   wire       [2:0]    SRC_ALU;
+  wire       [2:0]    SRC_IMM16;
 
   assign opcode = io_inst[31 : 26];
   assign dst = io_inst[25 : 22];
@@ -86,6 +93,7 @@ module SeqDecode (
   assign io_decoded_src1 = src1;
   assign io_decoded_src2 = src2;
   assign io_decoded_imm = imm;
+  assign io_decoded_imm16 = io_inst[21 : 6];
   always @(*) begin
     io_decoded_isNop = 1'b0;
     case(opcode)
@@ -132,6 +140,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -162,6 +176,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -177,6 +193,8 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
       end
@@ -228,6 +246,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -259,6 +283,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -274,6 +300,8 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
         io_decoded_isHalt = 1'b1;
@@ -326,6 +354,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -356,6 +390,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -371,6 +407,8 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
         io_decoded_isReserved = 1'b1;
@@ -429,6 +467,14 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+        io_decoded_regWriteEn = 1'b1;
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+        io_decoded_regWriteEn = 1'b1;
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -459,6 +505,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
         io_decoded_regWriteEn = 1'b1;
       end
@@ -481,6 +529,9 @@ module SeqDecode (
         io_decoded_regWriteEn = 1'b1;
       end
       6'h2f : begin
+        io_decoded_regWriteEn = 1'b1;
+      end
+      6'h31 : begin
         io_decoded_regWriteEn = 1'b1;
       end
       default : begin
@@ -539,6 +590,14 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+        io_decoded_regWriteSrc = SRC_L1;
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+        io_decoded_regWriteSrc = SRC_IMM16;
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -569,6 +628,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
         io_decoded_regWriteSrc = SRC_ALU;
       end
@@ -592,6 +653,9 @@ module SeqDecode (
       end
       6'h2f : begin
         io_decoded_regWriteSrc = SRC_ALU;
+      end
+      6'h31 : begin
+        io_decoded_regWriteSrc = SRC_L1;
       end
       default : begin
       end
@@ -644,6 +708,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -674,6 +744,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -689,6 +761,8 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
       end
@@ -741,6 +815,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -771,6 +851,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -786,6 +868,8 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
       end
@@ -838,6 +922,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -868,6 +958,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -883,6 +975,329 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
+      end
+      default : begin
+      end
+    endcase
+  end
+
+  always @(*) begin
+    io_decoded_isLoadL1R = 1'b0;
+    case(opcode)
+      6'h0 : begin
+      end
+      6'h01 : begin
+      end
+      6'h02 : begin
+      end
+      6'h03 : begin
+      end
+      6'h04 : begin
+      end
+      6'h05 : begin
+      end
+      6'h06 : begin
+      end
+      6'h07 : begin
+      end
+      6'h08 : begin
+      end
+      6'h09 : begin
+      end
+      6'h0a : begin
+      end
+      6'h0b : begin
+      end
+      6'h0c : begin
+      end
+      6'h0d : begin
+      end
+      6'h0e : begin
+      end
+      6'h0f : begin
+      end
+      6'h10 : begin
+      end
+      6'h11 : begin
+      end
+      6'h12 : begin
+      end
+      6'h13 : begin
+      end
+      6'h14 : begin
+      end
+      6'h15 : begin
+        io_decoded_isLoadL1R = 1'b1;
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
+      6'h18 : begin
+      end
+      6'h19 : begin
+      end
+      6'h1a : begin
+      end
+      6'h1b : begin
+      end
+      6'h1c : begin
+      end
+      6'h1d : begin
+      end
+      6'h1e : begin
+      end
+      6'h1f : begin
+      end
+      6'h20 : begin
+      end
+      6'h21 : begin
+      end
+      6'h22 : begin
+      end
+      6'h23 : begin
+      end
+      6'h24 : begin
+      end
+      6'h25 : begin
+      end
+      6'h26 : begin
+      end
+      6'h27 : begin
+      end
+      6'h28 : begin
+      end
+      6'h29 : begin
+      end
+      6'h2a : begin
+      end
+      6'h2b : begin
+      end
+      6'h2c : begin
+      end
+      6'h2d : begin
+      end
+      6'h2e : begin
+      end
+      6'h2f : begin
+      end
+      6'h31 : begin
+      end
+      default : begin
+      end
+    endcase
+  end
+
+  always @(*) begin
+    io_decoded_isStoreL1R = 1'b0;
+    case(opcode)
+      6'h0 : begin
+      end
+      6'h01 : begin
+      end
+      6'h02 : begin
+      end
+      6'h03 : begin
+      end
+      6'h04 : begin
+      end
+      6'h05 : begin
+      end
+      6'h06 : begin
+      end
+      6'h07 : begin
+      end
+      6'h08 : begin
+      end
+      6'h09 : begin
+      end
+      6'h0a : begin
+      end
+      6'h0b : begin
+      end
+      6'h0c : begin
+      end
+      6'h0d : begin
+      end
+      6'h0e : begin
+      end
+      6'h0f : begin
+      end
+      6'h10 : begin
+      end
+      6'h11 : begin
+      end
+      6'h12 : begin
+      end
+      6'h13 : begin
+      end
+      6'h14 : begin
+      end
+      6'h15 : begin
+      end
+      6'h16 : begin
+        io_decoded_isStoreL1R = 1'b1;
+      end
+      6'h17 : begin
+      end
+      6'h18 : begin
+      end
+      6'h19 : begin
+      end
+      6'h1a : begin
+      end
+      6'h1b : begin
+      end
+      6'h1c : begin
+      end
+      6'h1d : begin
+      end
+      6'h1e : begin
+      end
+      6'h1f : begin
+      end
+      6'h20 : begin
+      end
+      6'h21 : begin
+      end
+      6'h22 : begin
+      end
+      6'h23 : begin
+      end
+      6'h24 : begin
+      end
+      6'h25 : begin
+      end
+      6'h26 : begin
+      end
+      6'h27 : begin
+      end
+      6'h28 : begin
+      end
+      6'h29 : begin
+      end
+      6'h2a : begin
+      end
+      6'h2b : begin
+      end
+      6'h2c : begin
+      end
+      6'h2d : begin
+      end
+      6'h2e : begin
+      end
+      6'h2f : begin
+      end
+      6'h31 : begin
+      end
+      default : begin
+      end
+    endcase
+  end
+
+  always @(*) begin
+    io_decoded_isLoadImm16 = 1'b0;
+    case(opcode)
+      6'h0 : begin
+      end
+      6'h01 : begin
+      end
+      6'h02 : begin
+      end
+      6'h03 : begin
+      end
+      6'h04 : begin
+      end
+      6'h05 : begin
+      end
+      6'h06 : begin
+      end
+      6'h07 : begin
+      end
+      6'h08 : begin
+      end
+      6'h09 : begin
+      end
+      6'h0a : begin
+      end
+      6'h0b : begin
+      end
+      6'h0c : begin
+      end
+      6'h0d : begin
+      end
+      6'h0e : begin
+      end
+      6'h0f : begin
+      end
+      6'h10 : begin
+      end
+      6'h11 : begin
+      end
+      6'h12 : begin
+      end
+      6'h13 : begin
+      end
+      6'h14 : begin
+      end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+        io_decoded_isLoadImm16 = 1'b1;
+      end
+      6'h18 : begin
+      end
+      6'h19 : begin
+      end
+      6'h1a : begin
+      end
+      6'h1b : begin
+      end
+      6'h1c : begin
+      end
+      6'h1d : begin
+      end
+      6'h1e : begin
+      end
+      6'h1f : begin
+      end
+      6'h20 : begin
+      end
+      6'h21 : begin
+      end
+      6'h22 : begin
+      end
+      6'h23 : begin
+      end
+      6'h24 : begin
+      end
+      6'h25 : begin
+      end
+      6'h26 : begin
+      end
+      6'h27 : begin
+      end
+      6'h28 : begin
+      end
+      6'h29 : begin
+      end
+      6'h2a : begin
+      end
+      6'h2b : begin
+      end
+      6'h2c : begin
+      end
+      6'h2d : begin
+      end
+      6'h2e : begin
+      end
+      6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
       end
@@ -935,6 +1350,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -965,6 +1386,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -980,6 +1403,8 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
       end
@@ -1032,6 +1457,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -1062,6 +1493,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -1077,6 +1510,8 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
       end
@@ -1129,6 +1564,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -1159,6 +1600,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -1174,6 +1617,8 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
       end
@@ -1226,6 +1671,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -1256,6 +1707,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -1271,6 +1724,8 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
       end
@@ -1323,6 +1778,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -1353,6 +1814,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -1368,6 +1831,8 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
       end
@@ -1420,6 +1885,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -1450,6 +1921,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -1465,6 +1938,8 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
       end
@@ -1517,6 +1992,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -1547,6 +2028,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -1562,6 +2045,8 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
       end
@@ -1614,6 +2099,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -1644,6 +2135,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -1659,6 +2152,8 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
       end
@@ -1711,6 +2206,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -1741,6 +2242,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -1756,6 +2259,8 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
       end
@@ -1808,6 +2313,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -1838,6 +2349,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -1853,6 +2366,8 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
       end
@@ -1905,6 +2420,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -1935,6 +2456,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -1950,6 +2473,8 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
       end
@@ -2002,6 +2527,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -2032,6 +2563,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -2047,6 +2580,8 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
       end
@@ -2099,6 +2634,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -2129,6 +2670,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -2144,6 +2687,8 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
       end
@@ -2196,6 +2741,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -2226,6 +2777,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -2241,6 +2794,8 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
       end
@@ -2293,6 +2848,12 @@ module SeqDecode (
       6'h14 : begin
         io_decoded_isMacSetScale = 1'b1;
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -2323,6 +2884,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -2338,6 +2901,8 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
       end
@@ -2389,6 +2954,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
         io_decoded_isDmaReq = 1'b1;
       end
@@ -2420,6 +2991,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -2435,6 +3008,8 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
       end
@@ -2486,6 +3061,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -2517,6 +3098,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -2532,6 +3115,8 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
       end
@@ -2583,6 +3168,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -2614,6 +3205,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -2629,6 +3222,8 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
       end
@@ -2680,6 +3275,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -2711,6 +3312,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -2726,6 +3329,8 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
       end
@@ -2777,6 +3382,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -2808,6 +3419,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -2823,6 +3436,8 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
       end
@@ -2874,6 +3489,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -2905,6 +3526,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -2920,6 +3543,8 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
       end
@@ -2971,6 +3596,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -3002,6 +3633,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -3017,6 +3650,8 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
       end
@@ -3068,6 +3703,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -3099,6 +3740,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -3114,6 +3757,8 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
       end
@@ -3165,6 +3810,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -3196,6 +3847,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -3211,6 +3864,8 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
       end
@@ -3262,6 +3917,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -3293,6 +3954,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -3308,6 +3971,8 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
       end
@@ -3359,6 +4024,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -3390,6 +4061,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -3405,6 +4078,8 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
       end
@@ -3456,6 +4131,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -3487,6 +4168,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -3502,6 +4185,8 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
       end
@@ -3553,6 +4238,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -3583,6 +4274,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
         io_decoded_isAddR = 1'b1;
       end
@@ -3599,6 +4292,8 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
       end
@@ -3650,6 +4345,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -3680,6 +4381,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -3696,6 +4399,8 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
       end
@@ -3747,6 +4452,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -3777,6 +4488,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -3793,6 +4506,8 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
       end
@@ -3844,6 +4559,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -3874,6 +4595,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -3890,6 +4613,8 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
       end
@@ -3941,6 +4666,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -3971,6 +4702,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -3987,6 +4720,8 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
       end
@@ -4038,6 +4773,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -4068,6 +4809,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -4084,6 +4827,8 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
       end
@@ -4135,6 +4880,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -4165,6 +4916,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -4181,6 +4934,8 @@ module SeqDecode (
         io_decoded_isOrR = 1'b1;
       end
       6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
       end
@@ -4232,6 +4987,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -4262,6 +5023,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -4278,6 +5041,8 @@ module SeqDecode (
       end
       6'h2f : begin
         io_decoded_isCmpR = 1'b1;
+      end
+      6'h31 : begin
       end
       default : begin
       end
@@ -4329,6 +5094,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -4360,6 +5131,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -4375,6 +5148,8 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
       end
@@ -4426,6 +5201,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -4457,6 +5238,8 @@ module SeqDecode (
       6'h26 : begin
         io_decoded_isRet = 1'b1;
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -4472,6 +5255,222 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
+      end
+      default : begin
+      end
+    endcase
+  end
+
+  always @(*) begin
+    io_decoded_isPush = 1'b0;
+    case(opcode)
+      6'h0 : begin
+      end
+      6'h01 : begin
+      end
+      6'h02 : begin
+      end
+      6'h03 : begin
+      end
+      6'h04 : begin
+      end
+      6'h05 : begin
+      end
+      6'h06 : begin
+      end
+      6'h07 : begin
+      end
+      6'h08 : begin
+      end
+      6'h09 : begin
+      end
+      6'h0a : begin
+      end
+      6'h0b : begin
+      end
+      6'h0c : begin
+      end
+      6'h0d : begin
+      end
+      6'h0e : begin
+      end
+      6'h0f : begin
+      end
+      6'h10 : begin
+      end
+      6'h11 : begin
+      end
+      6'h12 : begin
+      end
+      6'h13 : begin
+      end
+      6'h14 : begin
+      end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
+      6'h18 : begin
+      end
+      6'h19 : begin
+      end
+      6'h1a : begin
+      end
+      6'h1b : begin
+      end
+      6'h1c : begin
+      end
+      6'h1d : begin
+      end
+      6'h1e : begin
+      end
+      6'h1f : begin
+      end
+      6'h20 : begin
+      end
+      6'h21 : begin
+      end
+      6'h22 : begin
+      end
+      6'h23 : begin
+      end
+      6'h24 : begin
+      end
+      6'h25 : begin
+      end
+      6'h26 : begin
+      end
+      6'h27 : begin
+        io_decoded_isPush = 1'b1;
+      end
+      6'h28 : begin
+      end
+      6'h29 : begin
+      end
+      6'h2a : begin
+      end
+      6'h2b : begin
+      end
+      6'h2c : begin
+      end
+      6'h2d : begin
+      end
+      6'h2e : begin
+      end
+      6'h2f : begin
+      end
+      6'h31 : begin
+      end
+      default : begin
+      end
+    endcase
+  end
+
+  always @(*) begin
+    io_decoded_isPop = 1'b0;
+    case(opcode)
+      6'h0 : begin
+      end
+      6'h01 : begin
+      end
+      6'h02 : begin
+      end
+      6'h03 : begin
+      end
+      6'h04 : begin
+      end
+      6'h05 : begin
+      end
+      6'h06 : begin
+      end
+      6'h07 : begin
+      end
+      6'h08 : begin
+      end
+      6'h09 : begin
+      end
+      6'h0a : begin
+      end
+      6'h0b : begin
+      end
+      6'h0c : begin
+      end
+      6'h0d : begin
+      end
+      6'h0e : begin
+      end
+      6'h0f : begin
+      end
+      6'h10 : begin
+      end
+      6'h11 : begin
+      end
+      6'h12 : begin
+      end
+      6'h13 : begin
+      end
+      6'h14 : begin
+      end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
+      6'h18 : begin
+      end
+      6'h19 : begin
+      end
+      6'h1a : begin
+      end
+      6'h1b : begin
+      end
+      6'h1c : begin
+      end
+      6'h1d : begin
+      end
+      6'h1e : begin
+      end
+      6'h1f : begin
+      end
+      6'h20 : begin
+      end
+      6'h21 : begin
+      end
+      6'h22 : begin
+      end
+      6'h23 : begin
+      end
+      6'h24 : begin
+      end
+      6'h25 : begin
+      end
+      6'h26 : begin
+      end
+      6'h27 : begin
+      end
+      6'h28 : begin
+      end
+      6'h29 : begin
+      end
+      6'h2a : begin
+      end
+      6'h2b : begin
+      end
+      6'h2c : begin
+      end
+      6'h2d : begin
+      end
+      6'h2e : begin
+      end
+      6'h2f : begin
+      end
+      6'h31 : begin
+        io_decoded_isPop = 1'b1;
       end
       default : begin
       end
@@ -4524,6 +5523,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -4554,6 +5559,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -4569,6 +5576,8 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
       end
@@ -4621,6 +5630,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -4651,6 +5666,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -4666,6 +5683,8 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
       end
@@ -4719,6 +5738,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -4753,6 +5778,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -4768,6 +5795,8 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
       end
@@ -4819,6 +5848,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -4853,6 +5888,8 @@ module SeqDecode (
       6'h26 : begin
         io_decoded_isBranchInst = 1'b1;
       end
+      6'h27 : begin
+      end
       6'h28 : begin
       end
       6'h29 : begin
@@ -4868,6 +5905,8 @@ module SeqDecode (
       6'h2e : begin
       end
       6'h2f : begin
+      end
+      6'h31 : begin
       end
       default : begin
       end
@@ -4919,6 +5958,12 @@ module SeqDecode (
       end
       6'h14 : begin
       end
+      6'h15 : begin
+      end
+      6'h16 : begin
+      end
+      6'h17 : begin
+      end
       6'h18 : begin
       end
       6'h19 : begin
@@ -4949,6 +5994,8 @@ module SeqDecode (
       end
       6'h26 : begin
       end
+      6'h27 : begin
+      end
       6'h28 : begin
         io_decoded_isAlu = 1'b1;
       end
@@ -4973,6 +6020,8 @@ module SeqDecode (
       6'h2f : begin
         io_decoded_isAlu = 1'b1;
       end
+      6'h31 : begin
+      end
       default : begin
       end
     endcase
@@ -4985,5 +6034,6 @@ module SeqDecode (
   assign SRC_REDUCE = 3'b100;
   assign SRC_PQ = 3'b101;
   assign SRC_ALU = 3'b110;
+  assign SRC_IMM16 = 3'b111;
 
 endmodule

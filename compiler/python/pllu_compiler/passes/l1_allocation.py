@@ -32,6 +32,7 @@ def l1_allocation_pass(module: Module, layout: L1Layout | None = None) -> Module
         layout = L1Layout()
 
     with module.context:
+        lut_index = 0
         for op in _walk_ops(module):
             if TiledGemmOp.isa(op):
                 op.attributes["l1.weight_addr"] = _i32_attr(layout.weight_start)
@@ -45,12 +46,14 @@ def l1_allocation_pass(module: Module, layout: L1Layout | None = None) -> Module
             elif ActivationOp.isa(op):
                 op.attributes["l1.input_addr"] = _i32_attr(layout.output_start)
                 op.attributes["l1.output_addr"] = _i32_attr(layout.output_start)
-                op.attributes["l1.lut_addr"] = _i32_attr(layout.lut_start)
+                op.attributes["l1.lut_addr"] = _i32_attr(layout.lut_addr_for(lut_index))
+                lut_index += 1
 
             elif SoftmaxOp.isa(op) or RmsNormOp.isa(op) or LayerNormOp.isa(op):
                 op.attributes["l1.input_addr"] = _i32_attr(layout.output_start)
                 op.attributes["l1.output_addr"] = _i32_attr(layout.output_start)
-                op.attributes["l1.lut_addr"] = _i32_attr(layout.lut_start)
+                op.attributes["l1.lut_addr"] = _i32_attr(layout.lut_addr_for(lut_index))
+                lut_index += 1
 
             elif ReduceHighOp.isa(op):
                 op.attributes["l1.input_addr"] = _i32_attr(layout.output_start)

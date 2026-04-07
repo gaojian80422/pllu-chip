@@ -104,6 +104,18 @@ class L1Layout:
         self.lut_start = total_half - layer_param_size - lut_size
         self.layer_param_start = total_half - layer_param_size
 
+    def lut_table_stride(self, count: int = 256, header_bytes: int = 12) -> int:
+        """单个 LUT 在 L1 中占用的对齐字节数。"""
+        raw = header_bytes + count * 2
+        return ((raw + 15) // 16) * 16
+
+    def lut_addr_for(self, index: int, count: int = 256, header_bytes: int = 12) -> int:
+        """返回第 `index` 个 LUT 表的起始字节地址。"""
+        addr = self.lut_start + index * self.lut_table_stride(count=count, header_bytes=header_bytes)
+        if addr + self.lut_table_stride(count=count, header_bytes=header_bytes) > self.layer_param_start:
+            raise ValueError(f"LUT index {index} 超出 LUT 区域: 0x{addr:04X}")
+        return addr
+
     def all_regions(self) -> list[L1Region]:
         """返回所有 L1 区域（按地址排序）"""
         return sorted([

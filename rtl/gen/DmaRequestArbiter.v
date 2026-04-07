@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : DmaRequestArbiter
-// Git hash  : 8ca1c9ed2fc6fcd70ae582b32452ee872ad2a9a9
+// Git hash  : c28df087aaa211511a402dbd67616a9cbb6c9def
 
 `timescale 1ns/1ps
 
@@ -71,12 +71,58 @@ module DmaRequestArbiter (
   reg        [1:0]    _zz_io_outDir;
   reg        [15:0]   _zz_io_outDst2d;
   reg        [13:0]   _zz_io_outImm2d;
+  reg                 pendingReq_0;
+  reg                 pendingReq_1;
+  reg                 pendingReq_2;
+  reg                 pendingReq_3;
+  reg                 pendingReq2d_0;
+  reg                 pendingReq2d_1;
+  reg                 pendingReq2d_2;
+  reg                 pendingReq2d_3;
+  reg        [15:0]   pendingSrcOfs_0;
+  reg        [15:0]   pendingSrcOfs_1;
+  reg        [15:0]   pendingSrcOfs_2;
+  reg        [15:0]   pendingSrcOfs_3;
+  reg        [15:0]   pendingDstAddr_0;
+  reg        [15:0]   pendingDstAddr_1;
+  reg        [15:0]   pendingDstAddr_2;
+  reg        [15:0]   pendingDstAddr_3;
+  reg        [9:0]    pendingLen_0;
+  reg        [9:0]    pendingLen_1;
+  reg        [9:0]    pendingLen_2;
+  reg        [9:0]    pendingLen_3;
+  reg        [1:0]    pendingBaseSel_0;
+  reg        [1:0]    pendingBaseSel_1;
+  reg        [1:0]    pendingBaseSel_2;
+  reg        [1:0]    pendingBaseSel_3;
+  reg        [1:0]    pendingDir_0;
+  reg        [1:0]    pendingDir_1;
+  reg        [1:0]    pendingDir_2;
+  reg        [1:0]    pendingDir_3;
+  reg        [15:0]   pendingDst2d_0;
+  reg        [15:0]   pendingDst2d_1;
+  reg        [15:0]   pendingDst2d_2;
+  reg        [15:0]   pendingDst2d_3;
+  reg        [13:0]   pendingImm2d_0;
+  reg        [13:0]   pendingImm2d_1;
+  reg        [13:0]   pendingImm2d_2;
+  reg        [13:0]   pendingImm2d_3;
+  wire                when_DmaRequestArbiter_l66;
+  wire                when_DmaRequestArbiter_l66_1;
+  wire                when_DmaRequestArbiter_l66_2;
+  wire                when_DmaRequestArbiter_l66_3;
+  reg                 lastSelValid;
+  wire                reqPulse;
+  wire                when_DmaRequestArbiter_l110;
+  wire                when_DmaRequestArbiter_l110_1;
+  wire                when_DmaRequestArbiter_l110_2;
+  wire                when_DmaRequestArbiter_l110_3;
 
   RoundRobinArbiter arb (
-    .io_req_0  (io_plluReq_0     ), //i
-    .io_req_1  (io_plluReq_1     ), //i
-    .io_req_2  (io_plluReq_2     ), //i
-    .io_req_3  (io_plluReq_3     ), //i
+    .io_req_0  (pendingReq_0     ), //i
+    .io_req_1  (pendingReq_1     ), //i
+    .io_req_2  (pendingReq_2     ), //i
+    .io_req_3  (pendingReq_3     ), //i
     .io_done   (io_outDone       ), //i
     .io_selId  (arb_io_selId[1:0]), //o
     .io_winId  (arb_io_winId[1:0]), //o
@@ -87,49 +133,54 @@ module DmaRequestArbiter (
   always @(*) begin
     case(arb_io_selId)
       2'b00 : begin
-        _zz_io_outReq2d = io_plluReq2d_0;
-        _zz_io_outSrcOfs = io_plluSrcOfs_0;
-        _zz_io_outDstAddr = io_plluDstAddr_0;
-        _zz_io_outLen = io_plluLen_0;
-        _zz_io_outBaseSel = io_plluBaseSel_0;
-        _zz_io_outDir = io_plluDir_0;
-        _zz_io_outDst2d = io_plluDst2d_0;
-        _zz_io_outImm2d = io_plluImm2d_0;
+        _zz_io_outReq2d = pendingReq2d_0;
+        _zz_io_outSrcOfs = pendingSrcOfs_0;
+        _zz_io_outDstAddr = pendingDstAddr_0;
+        _zz_io_outLen = pendingLen_0;
+        _zz_io_outBaseSel = pendingBaseSel_0;
+        _zz_io_outDir = pendingDir_0;
+        _zz_io_outDst2d = pendingDst2d_0;
+        _zz_io_outImm2d = pendingImm2d_0;
       end
       2'b01 : begin
-        _zz_io_outReq2d = io_plluReq2d_1;
-        _zz_io_outSrcOfs = io_plluSrcOfs_1;
-        _zz_io_outDstAddr = io_plluDstAddr_1;
-        _zz_io_outLen = io_plluLen_1;
-        _zz_io_outBaseSel = io_plluBaseSel_1;
-        _zz_io_outDir = io_plluDir_1;
-        _zz_io_outDst2d = io_plluDst2d_1;
-        _zz_io_outImm2d = io_plluImm2d_1;
+        _zz_io_outReq2d = pendingReq2d_1;
+        _zz_io_outSrcOfs = pendingSrcOfs_1;
+        _zz_io_outDstAddr = pendingDstAddr_1;
+        _zz_io_outLen = pendingLen_1;
+        _zz_io_outBaseSel = pendingBaseSel_1;
+        _zz_io_outDir = pendingDir_1;
+        _zz_io_outDst2d = pendingDst2d_1;
+        _zz_io_outImm2d = pendingImm2d_1;
       end
       2'b10 : begin
-        _zz_io_outReq2d = io_plluReq2d_2;
-        _zz_io_outSrcOfs = io_plluSrcOfs_2;
-        _zz_io_outDstAddr = io_plluDstAddr_2;
-        _zz_io_outLen = io_plluLen_2;
-        _zz_io_outBaseSel = io_plluBaseSel_2;
-        _zz_io_outDir = io_plluDir_2;
-        _zz_io_outDst2d = io_plluDst2d_2;
-        _zz_io_outImm2d = io_plluImm2d_2;
+        _zz_io_outReq2d = pendingReq2d_2;
+        _zz_io_outSrcOfs = pendingSrcOfs_2;
+        _zz_io_outDstAddr = pendingDstAddr_2;
+        _zz_io_outLen = pendingLen_2;
+        _zz_io_outBaseSel = pendingBaseSel_2;
+        _zz_io_outDir = pendingDir_2;
+        _zz_io_outDst2d = pendingDst2d_2;
+        _zz_io_outImm2d = pendingImm2d_2;
       end
       default : begin
-        _zz_io_outReq2d = io_plluReq2d_3;
-        _zz_io_outSrcOfs = io_plluSrcOfs_3;
-        _zz_io_outDstAddr = io_plluDstAddr_3;
-        _zz_io_outLen = io_plluLen_3;
-        _zz_io_outBaseSel = io_plluBaseSel_3;
-        _zz_io_outDir = io_plluDir_3;
-        _zz_io_outDst2d = io_plluDst2d_3;
-        _zz_io_outImm2d = io_plluImm2d_3;
+        _zz_io_outReq2d = pendingReq2d_3;
+        _zz_io_outSrcOfs = pendingSrcOfs_3;
+        _zz_io_outDstAddr = pendingDstAddr_3;
+        _zz_io_outLen = pendingLen_3;
+        _zz_io_outBaseSel = pendingBaseSel_3;
+        _zz_io_outDir = pendingDir_3;
+        _zz_io_outDst2d = pendingDst2d_3;
+        _zz_io_outImm2d = pendingImm2d_3;
       end
     endcase
   end
 
-  assign io_outReq = arb_io_anyReq;
+  assign when_DmaRequestArbiter_l66 = (io_plluReq_0 || io_plluReq2d_0);
+  assign when_DmaRequestArbiter_l66_1 = (io_plluReq_1 || io_plluReq2d_1);
+  assign when_DmaRequestArbiter_l66_2 = (io_plluReq_2 || io_plluReq2d_2);
+  assign when_DmaRequestArbiter_l66_3 = (io_plluReq_3 || io_plluReq2d_3);
+  assign reqPulse = (arb_io_anyReq && (! lastSelValid));
+  assign io_outReq = reqPulse;
   assign io_outReq2d = _zz_io_outReq2d;
   assign io_outSrcOfs = _zz_io_outSrcOfs;
   assign io_outDstAddr = _zz_io_outDstAddr;
@@ -139,10 +190,119 @@ module DmaRequestArbiter (
   assign io_outDst2d = _zz_io_outDst2d;
   assign io_outImm2d = _zz_io_outImm2d;
   assign io_outPlluId = arb_io_selId;
+  assign when_DmaRequestArbiter_l110 = (io_outDone && (arb_io_winId == 2'b00));
+  assign when_DmaRequestArbiter_l110_1 = (io_outDone && (arb_io_winId == 2'b01));
+  assign when_DmaRequestArbiter_l110_2 = (io_outDone && (arb_io_winId == 2'b10));
+  assign when_DmaRequestArbiter_l110_3 = (io_outDone && (arb_io_winId == 2'b11));
   assign io_plluDone_0 = (io_outDone && (arb_io_winId == 2'b00));
   assign io_plluDone_1 = (io_outDone && (arb_io_winId == 2'b01));
   assign io_plluDone_2 = (io_outDone && (arb_io_winId == 2'b10));
   assign io_plluDone_3 = (io_outDone && (arb_io_winId == 2'b11));
+  always @(posedge clk or posedge reset) begin
+    if(reset) begin
+      pendingReq_0 <= 1'b0;
+      pendingReq_1 <= 1'b0;
+      pendingReq_2 <= 1'b0;
+      pendingReq_3 <= 1'b0;
+      pendingReq2d_0 <= 1'b0;
+      pendingReq2d_1 <= 1'b0;
+      pendingReq2d_2 <= 1'b0;
+      pendingReq2d_3 <= 1'b0;
+      pendingSrcOfs_0 <= 16'h0;
+      pendingSrcOfs_1 <= 16'h0;
+      pendingSrcOfs_2 <= 16'h0;
+      pendingSrcOfs_3 <= 16'h0;
+      pendingDstAddr_0 <= 16'h0;
+      pendingDstAddr_1 <= 16'h0;
+      pendingDstAddr_2 <= 16'h0;
+      pendingDstAddr_3 <= 16'h0;
+      pendingLen_0 <= 10'h0;
+      pendingLen_1 <= 10'h0;
+      pendingLen_2 <= 10'h0;
+      pendingLen_3 <= 10'h0;
+      pendingBaseSel_0 <= 2'b00;
+      pendingBaseSel_1 <= 2'b00;
+      pendingBaseSel_2 <= 2'b00;
+      pendingBaseSel_3 <= 2'b00;
+      pendingDir_0 <= 2'b00;
+      pendingDir_1 <= 2'b00;
+      pendingDir_2 <= 2'b00;
+      pendingDir_3 <= 2'b00;
+      pendingDst2d_0 <= 16'h0;
+      pendingDst2d_1 <= 16'h0;
+      pendingDst2d_2 <= 16'h0;
+      pendingDst2d_3 <= 16'h0;
+      pendingImm2d_0 <= 14'h0;
+      pendingImm2d_1 <= 14'h0;
+      pendingImm2d_2 <= 14'h0;
+      pendingImm2d_3 <= 14'h0;
+      lastSelValid <= 1'b0;
+    end else begin
+      if(when_DmaRequestArbiter_l66) begin
+        pendingReq_0 <= 1'b1;
+        pendingReq2d_0 <= io_plluReq2d_0;
+        pendingSrcOfs_0 <= io_plluSrcOfs_0;
+        pendingDstAddr_0 <= io_plluDstAddr_0;
+        pendingLen_0 <= io_plluLen_0;
+        pendingBaseSel_0 <= io_plluBaseSel_0;
+        pendingDir_0 <= io_plluDir_0;
+        pendingDst2d_0 <= io_plluDst2d_0;
+        pendingImm2d_0 <= io_plluImm2d_0;
+      end
+      if(when_DmaRequestArbiter_l66_1) begin
+        pendingReq_1 <= 1'b1;
+        pendingReq2d_1 <= io_plluReq2d_1;
+        pendingSrcOfs_1 <= io_plluSrcOfs_1;
+        pendingDstAddr_1 <= io_plluDstAddr_1;
+        pendingLen_1 <= io_plluLen_1;
+        pendingBaseSel_1 <= io_plluBaseSel_1;
+        pendingDir_1 <= io_plluDir_1;
+        pendingDst2d_1 <= io_plluDst2d_1;
+        pendingImm2d_1 <= io_plluImm2d_1;
+      end
+      if(when_DmaRequestArbiter_l66_2) begin
+        pendingReq_2 <= 1'b1;
+        pendingReq2d_2 <= io_plluReq2d_2;
+        pendingSrcOfs_2 <= io_plluSrcOfs_2;
+        pendingDstAddr_2 <= io_plluDstAddr_2;
+        pendingLen_2 <= io_plluLen_2;
+        pendingBaseSel_2 <= io_plluBaseSel_2;
+        pendingDir_2 <= io_plluDir_2;
+        pendingDst2d_2 <= io_plluDst2d_2;
+        pendingImm2d_2 <= io_plluImm2d_2;
+      end
+      if(when_DmaRequestArbiter_l66_3) begin
+        pendingReq_3 <= 1'b1;
+        pendingReq2d_3 <= io_plluReq2d_3;
+        pendingSrcOfs_3 <= io_plluSrcOfs_3;
+        pendingDstAddr_3 <= io_plluDstAddr_3;
+        pendingLen_3 <= io_plluLen_3;
+        pendingBaseSel_3 <= io_plluBaseSel_3;
+        pendingDir_3 <= io_plluDir_3;
+        pendingDst2d_3 <= io_plluDst2d_3;
+        pendingImm2d_3 <= io_plluImm2d_3;
+      end
+      if(arb_io_anyReq) begin
+        lastSelValid <= 1'b1;
+      end
+      if(io_outDone) begin
+        lastSelValid <= 1'b0;
+      end
+      if(when_DmaRequestArbiter_l110) begin
+        pendingReq_0 <= 1'b0;
+      end
+      if(when_DmaRequestArbiter_l110_1) begin
+        pendingReq_1 <= 1'b0;
+      end
+      if(when_DmaRequestArbiter_l110_2) begin
+        pendingReq_2 <= 1'b0;
+      end
+      if(when_DmaRequestArbiter_l110_3) begin
+        pendingReq_3 <= 1'b0;
+      end
+    end
+  end
+
 
 endmodule
 

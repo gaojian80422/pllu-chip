@@ -472,7 +472,7 @@ case class VecAlu(cfg: PlluConfig) extends Component {
       when(io.start) {
         // 锁存输入
         opcodeReg     := io.opcode
-        laneMaskReg   := io.lane_mask
+        laneMaskReg   := Mux(io.lane_mask === B(0, 8 bits), B"8'hFF", io.lane_mask)
         inputAReg     := io.a_data
         inputBReg     := io.b_data
         inputFp32Reg  := io.input_fp32

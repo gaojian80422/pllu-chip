@@ -26,7 +26,9 @@ RTL 端口 (asic config, 16-bit addr):
   io_seqGrant    : out         Seq grant
 
   io_dbgRdReq    : in          Debug 读请求
-  io_dbgRdAddr   : in  [15:0]  Debug 读字节地址
+  io_dbgWrReq    : in          Debug 写请求
+  io_dbgAddr     : in  [15:0]  Debug 原始物理字节地址
+  io_dbgWrData   : in  [31:0]  Debug 写数据
   io_dbgRdData   : out [127:0] Debug 读数据
   io_dbgGrant    : out         Debug grant
 
@@ -58,7 +60,9 @@ async def reset_dut(dut):
     dut.io_seqWrData.value = 0
     dut.io_seqWrVecData.value = 0
     dut.io_dbgRdReq.value = 0
-    dut.io_dbgRdAddr.value = 0
+    dut.io_dbgWrReq.value = 0
+    dut.io_dbgAddr.value = 0
+    dut.io_dbgWrData.value = 0
     await RisingEdge(dut.clk)
     await RisingEdge(dut.clk)
     dut.reset.value = 0
@@ -121,6 +125,28 @@ async def mac_read_128(dut, byte_addr, slot=0):
     dut.io_macRdReq.value = 0
     await FallingEdge(dut.clk)  # 数据稳定
     return int(dut.io_macRdData.value)
+
+
+async def debug_write_32(dut, byte_addr, data_32):
+    """在 slot 7 发起一次 Debug 32-bit 写入。"""
+    await advance_to_slot(dut, 7)
+    dut.io_dbgWrReq.value = 1
+    dut.io_dbgAddr.value = byte_addr
+    dut.io_dbgWrData.value = data_32
+    await RisingEdge(dut.clk)   # slot7: 采样请求 + 发起 RMW 读
+    dut.io_dbgWrReq.value = 0
+    await RisingEdge(dut.clk)   # 下一拍: RMW 写回
+
+
+async def debug_read_128(dut, byte_addr):
+    """在 slot 7 发起 Debug 读, 返回完整 128-bit word。"""
+    await advance_to_slot(dut, 7)
+    dut.io_dbgRdReq.value = 1
+    dut.io_dbgAddr.value = byte_addr
+    await RisingEdge(dut.clk)   # slot7: 采样地址
+    dut.io_dbgRdReq.value = 0
+    await FallingEdge(dut.clk)  # readSync 数据稳定
+    return int(dut.io_dbgRdData.value)
 
 
 # ---------------------------------------------------------------------------
@@ -207,6 +233,24 @@ async def test_dma_write_read_roundtrip(dut):
     )
 
     dut._log.info("test_dma_write_read_roundtrip PASSED")
+
+
+# ---------------------------------------------------------------------------
+# 测试 3b: Debug 32-bit 写入 -> Debug 128-bit 读出
+# ---------------------------------------------------------------------------
+@cocotb.test()
+async def test_debug_write_read_roundtrip(dut):
+    """Debug 端口可对同一 128-bit word 的不同 32-bit lane 做 RMW 写入。"""
+    await reset_dut(dut)
+
+    await debug_write_32(dut, 0x0200, 0x11223344)
+    await debug_write_32(dut, 0x0204, 0x55667788)
+    data = await debug_read_128(dut, 0x0200)
+
+    word0 = data & 0xFFFFFFFF
+    word1 = (data >> 32) & 0xFFFFFFFF
+    assert word0 == 0x11223344, f"debug lane0 mismatch: {word0:#x}"
+    assert word1 == 0x55667788, f"debug lane1 mismatch: {word1:#x}"
 
 
 # ---------------------------------------------------------------------------
@@ -331,7 +375,7 @@ async def test_no_dual_grant(dut):
     dut.io_seqRdReq.value = 1
     dut.io_seqAddr.value = 0
     dut.io_dbgRdReq.value = 1
-    dut.io_dbgRdAddr.value = 0
+    dut.io_dbgAddr.value = 0
 
     for cycle in range(24):  # 3 个完整轮次
         await FallingEdge(dut.clk)
@@ -451,7 +495,7 @@ async def test_full_8_slot_rotation(dut):
     dut.io_dmaAddr.value = 0
     dut.io_dmaWrData.value = 0
     dut.io_dbgRdReq.value = 1
-    dut.io_dbgRdAddr.value = 0
+    dut.io_dbgAddr.value = 0
 
     # 跑 3 个完整轮次
     slot_grant_map = {}  # slot -> list of grants

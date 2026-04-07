@@ -55,9 +55,11 @@ case class L1Sram(cfg: PlluConfig) extends Component {
     val seqRdVec    = out Bits(128 bits)   // 128-bit向量读数据 (L2_STORE_V)
     val seqGrant    = out Bool()
 
-    // Debug 端口 (slot 7 — 只读)
+    // Debug 端口 (slot 7 — 32-bit 读写, 原始物理字节地址)
     val dbgRdReq  = in  Bool()
-    val dbgRdAddr = in  UInt(addrWidth bits)
+    val dbgWrReq  = in  Bool()
+    val dbgAddr   = in  UInt(addrWidth bits)
+    val dbgWrData = in  Bits(32 bits)
     val dbgRdData = out Bits(128 bits)
     val dbgGrant  = out Bool()
   }
@@ -104,9 +106,10 @@ case class L1Sram(cfg: PlluConfig) extends Component {
   }
 
   // =========================================================================
-  // Sequencer 16-bit read-modify-write 状态 (前置声明, grant逻辑需引用)
+  // Sequencer / Debug read-modify-write 状态 (前置声明, grant逻辑需引用)
   // =========================================================================
   val seqRmwPending = Reg(Bool()) init(False)
+  val dbgRmwPending = Reg(Bool()) init(False)
 
   // =========================================================================
   // Grant 逻辑
@@ -130,10 +133,11 @@ case class L1Sram(cfg: PlluConfig) extends Component {
   dmaGrantReg := (dmaWrSlot && io.dmaReq && io.dmaWr) || dmaInSharedSlot
 
   // Sequencer: slot 6, DMA 不请求时
-  seqGrantReg := sharedSlot && !io.dmaReq && (io.seqRdReq || io.seqWrReq)
+  seqGrantReg := sharedSlot && !io.dmaReq && (io.seqRdReq || io.seqWrReq || io.seqWrVec)
 
   // Debug: slot 7 (RMW pending 时抑制, 防止地址被劫持返回脏数据)
-  dbgGrantReg := dbgSlot && io.dbgRdReq && !seqRmwPending
+  dbgGrantReg := dbgSlot && (io.dbgRdReq || io.dbgWrReq) &&
+    !seqRmwPending && !dbgRmwPending
 
   io.macGrant := macGrantReg
   io.dmaGrant := dmaGrantReg
@@ -177,8 +181,8 @@ case class L1Sram(cfg: PlluConfig) extends Component {
       sramWrEn := False  // 读阶段, 写在第二拍 (见下方 seqRmw 逻辑)
     }
   } elsewhen(dbgGrantReg) {
-    // Debug 读 (计算侧地址映射)
-    sramAddr := mapAddr(io.dbgRdAddr, isDma = false)
+    // Debug 访问使用原始物理地址，便于显式装载双缓冲两半区
+    sramAddr := io.dbgAddr(addrWidth - 1 downto 4).resize(log2Up(wordCount))
   }
 
   // =========================================================================
@@ -222,6 +226,35 @@ case class L1Sram(cfg: PlluConfig) extends Component {
       for (i <- 0 until 8) {
         is(i) { modified(i * 16 + 15 downto i * 16) := seqRmwData }
       }
+    }
+    sramWrData := modified
+  }
+
+  // Debug 32-bit read-modify-write
+  //   周期 N (slot 7):   读取目标 128-bit word
+  //   周期 N+1:          修改对应 32-bit slice 并写回
+  val dbgRmwAddr  = Reg(UInt(log2Up(wordCount) bits))
+  val dbgRmwSlice = Reg(UInt(2 bits))  // addr(3 downto 2) 选择 32-bit lane
+  val dbgRmwData  = Reg(Bits(32 bits))
+
+  when(dbgGrantReg && io.dbgWrReq) {
+    dbgRmwPending := True
+    dbgRmwAddr    := io.dbgAddr(addrWidth - 1 downto 4).resize(log2Up(wordCount))
+    dbgRmwSlice   := io.dbgAddr(3 downto 2)
+    dbgRmwData    := io.dbgWrData
+  }
+
+  when(dbgRmwPending) {
+    dbgRmwPending := False
+    sramAddr      := dbgRmwAddr
+    sramWrEn      := True
+    val modified = Bits(128 bits)
+    modified := sramRdData
+    switch(dbgRmwSlice) {
+      is(0) { modified(31 downto 0) := dbgRmwData }
+      is(1) { modified(63 downto 32) := dbgRmwData }
+      is(2) { modified(95 downto 64) := dbgRmwData }
+      is(3) { modified(127 downto 96) := dbgRmwData }
     }
     sramWrData := modified
   }

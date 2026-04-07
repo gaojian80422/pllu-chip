@@ -412,15 +412,16 @@ async def test_fp32_scale_small(dut):
 # ===========================================================================
 
 @cocotb.test()
-async def test_fp32_lane_mask_all_zero(dut):
-    """lane_mask=0x00: 全部屏蔽"""
+async def test_fp32_lane_mask_zero_means_all_enabled(dut):
+    """兼容旧编码: lane_mask=0x00 视为全 lane 激活"""
     await setup_dut(dut)
     a = np.ones(8, dtype=np.float32) * 100.0
     b = np.ones(8, dtype=np.float32) * 200.0
     result = await run_fp32_op(dut, VecOp.ADD, a, b, lane_mask=0x00)
-    for i in range(8):
-        assert result[i] == 0.0, f"lane {i}: masked should be 0"
-    dut._log.info("test_fp32_lane_mask_all_zero PASSED")
+    expected = vec_execute(VecOp.ADD, a, b, lane_mask=0x00,
+                           input_fp32=True, output_fp32=True)
+    assert_fp32_close(result, expected, "mask_0x00_full_enable")
+    dut._log.info("test_fp32_lane_mask_zero_means_all_enabled PASSED")
 
 
 @cocotb.test()

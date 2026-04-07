@@ -10,6 +10,7 @@ case class DecodedInst(cfg: PlluConfig) extends Bundle {
   val src1    = UInt(4 bits)   // inst[21:18]
   val src2    = UInt(4 bits)   // inst[17:14]
   val imm     = UInt(14 bits)  // inst[13:0]
+  val imm16   = UInt(16 bits)  // inst[21:6], LOAD_IMM16 专用
 
   // 通用控制
   val isNop        = Bool()
@@ -26,6 +27,9 @@ case class DecodedInst(cfg: PlluConfig) extends Bundle {
   val isLoadImm    = Bool()
   val isLoadL1     = Bool()
   val isStoreL1    = Bool()
+  val isLoadL1R    = Bool()
+  val isStoreL1R   = Bool()
+  val isLoadImm16  = Bool()
   val isLoadL1V    = Bool()
   val isMove       = Bool()
 
@@ -77,6 +81,8 @@ case class DecodedInst(cfg: PlluConfig) extends Bundle {
   // 子程序
   val isCall       = Bool()
   val isRet        = Bool()
+  val isPush       = Bool()
+  val isPop        = Bool()
 
   // L2直接访问
   val isL2LoadV    = Bool()
@@ -110,6 +116,7 @@ case class SeqDecode(cfg: PlluConfig) extends Component {
   d.src1         := src1
   d.src2         := src2
   d.imm          := imm
+  d.imm16        := io.inst(21 downto 6).asUInt
 
   d.isNop        := False
   d.isHalt       := False
@@ -120,6 +127,9 @@ case class SeqDecode(cfg: PlluConfig) extends Component {
   d.isLoadImm    := False
   d.isLoadL1     := False
   d.isStoreL1    := False
+  d.isLoadL1R    := False
+  d.isStoreL1R   := False
+  d.isLoadImm16  := False
   d.isLoadL1V    := False
   d.isMove       := False
 
@@ -164,6 +174,8 @@ case class SeqDecode(cfg: PlluConfig) extends Component {
 
   d.isCall       := False
   d.isRet        := False
+  d.isPush       := False
+  d.isPop        := False
 
   d.isL2LoadV    := False
   d.isL2StoreV   := False
@@ -180,6 +192,7 @@ case class SeqDecode(cfg: PlluConfig) extends Component {
   val SRC_REDUCE = U(4, 3 bits)
   val SRC_PQ     = U(5, 3 bits)
   val SRC_ALU    = U(6, 3 bits)
+  val SRC_IMM16  = U(7, 3 bits)
 
   switch(opcode) {
     // === 数据移动 (0x00-0x05) ===
@@ -266,6 +279,19 @@ case class SeqDecode(cfg: PlluConfig) extends Component {
     is(0x14) {  // MAC_SET_SCALE src1
       d.isMacSetScale := True
     }
+    is(0x15) {  // LOAD_L1_R dst, src1, src2
+      d.isLoadL1R   := True
+      d.regWriteEn  := True
+      d.regWriteSrc := SRC_L1
+    }
+    is(0x16) {  // STORE_L1_R dst, src1, src2
+      d.isStoreL1R  := True
+    }
+    is(0x17) {  // LOAD_IMM16 dst, imm16
+      d.isLoadImm16 := True
+      d.regWriteEn  := True
+      d.regWriteSrc := SRC_IMM16
+    }
 
     // === DMA (0x18-0x1B) ===
     is(0x18) {  // DMA_REQ src1, src2, imm
@@ -327,6 +353,9 @@ case class SeqDecode(cfg: PlluConfig) extends Component {
       d.isRet        := True
       d.isBranchInst := True
     }
+    is(0x27) {  // PUSH dst
+      d.isPush       := True
+    }
 
     // === 寄存器算术 (0x28-0x2F) ===
     is(0x28) {  // ADD_R dst, src1, src2
@@ -378,7 +407,14 @@ case class SeqDecode(cfg: PlluConfig) extends Component {
       d.regWriteSrc := SRC_ALU
     }
 
-    // 保留操作码：0x15-0x17, 0x25-0x27, 0x30-0x3F
+    // === Overlay + 栈 (0x30-0x31) ===
+    is(0x31) {  // POP dst
+      d.isPop       := True
+      d.regWriteEn  := True
+      d.regWriteSrc := SRC_L1
+    }
+
+    // 保留操作码：0x30, 0x32-0x3F
     default {
       d.isReserved  := True
       d.isHalt      := True  // 保留指令作为停机处理

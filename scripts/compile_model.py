@@ -241,6 +241,8 @@ _aligned_slice_bytes = aligned_slice_bytes
 
 def _build_metadata(header: CompilerHeader, num_instructions: int,
                     verify_target: str = "asic",
+                    num_pllus: int | None = None,
+                    has_attention: bool | None = None,
                     weight_manifest: list | None = None,
                     dma_projection_order: list[str] | None = None,
                     dma_bias_order: list[str] | None = None,
@@ -273,6 +275,10 @@ def _build_metadata(header: CompilerHeader, num_instructions: int,
         "verify_target": verify_target,
         "lowering": "new",
     }
+    if num_pllus is not None:
+        meta["num_pllus"] = int(num_pllus)
+    if has_attention is not None:
+        meta["has_attention"] = bool(has_attention)
     if weight_manifest is not None:
         meta["weight_manifest"] = weight_manifest
     if dma_projection_order is not None:
@@ -704,7 +710,8 @@ def _bias_names_for_model(meta: dict) -> list[str]:
 # ============================================================
 
 def compile_tiny(output_dir: Path,
-                 verify_target: str = "sim") -> None:
+                 verify_target: str = "sim",
+                 num_pllus: int | None = None) -> None:
     """编译内置微型模型。"""
     print("[compile] 构建 tiny 模型 (hidden=64, heads=4, kv_heads=2, "
           "head_dim=16, ffn=128, layers=2, vocab=256)")
@@ -769,7 +776,12 @@ def compile_tiny(output_dir: Path,
     projections = _get_projections_for_model(
         "tiny", model.hidden_dim, model.ffn_dim)
     bias_dims = _get_bias_dims_for_model("tiny", model.hidden_dim)
-    num_pllus = 8 if model.hidden_dim <= 128 else 64
+    if num_pllus is None:
+        num_pllus = 8 if model.hidden_dim <= 128 else 64
+    if model.hidden_dim % num_pllus != 0:
+        raise ValueError(
+            f"tiny hidden_dim={model.hidden_dim} 不能被 num_pllus={num_pllus} 整除"
+        )
     projection_dma_base_sel, weight_window_starts = _plan_projection_weight_windows(
         projections,
         precision=header.quant_type,
@@ -798,6 +810,8 @@ def compile_tiny(output_dir: Path,
     metadata = _build_metadata(
         header, len(single_layer_insts),
         verify_target=verify_target,
+        num_pllus=num_pllus,
+        has_attention=False,
         weight_manifest=gamma_info.get("weight_manifest"),
         dma_projection_order=dma_projection_order,
         dma_gamma_order=dma_gamma_order,
@@ -1233,6 +1247,8 @@ def compile_hf(model_id: str, output_dir: Path,
     dma_bias_order = _actual_bias_names
     metadata = _build_metadata(header, len(single_layer_insts),
                                verify_target=verify_target,
+                               num_pllus=num_pllus,
+                               has_attention=(num_kv_heads > 0),
                                weight_manifest=gamma_info.get("weight_manifest"),
                                dma_projection_order=dma_projection_order,
                                dma_gamma_order=dma_gamma_order,
@@ -1288,6 +1304,10 @@ def main():
         "--target", choices=["asic", "fpga", "sim"], default="sim",
         help="静态验证目标平台（默认: sim，允许先放宽 IRAM 约束做功能验证）",
     )
+    parser.add_argument(
+        "--num-pllus", type=int, default=None,
+        help="仅 tiny 模型使用：指定编译时的 PLLU 数量（如 RTL sim 用 4，默认按模型规模自动选择）",
+    )
     args = parser.parse_args()
 
     output_dir = args.output.resolve()
@@ -1297,8 +1317,11 @@ def main():
         compile_tiny(
             output_dir,
             verify_target=args.target,
+            num_pllus=args.num_pllus,
         )
     else:
+        if args.num_pllus is not None:
+            raise ValueError("--num-pllus 当前仅支持 --model tiny")
         compile_hf(args.model, output_dir, verify_target=args.target)
 
 

@@ -146,6 +146,23 @@ class TestNonGemmOps:
         op = list(result.body.operations)[0]
         assert IntegerAttr(op.attributes["l1.lut_addr"]).value == layout.lut_start
 
+    def test_multiple_lut_ops_get_distinct_addresses(self):
+        """同一层多个 SET_LUT 应分配到 LUT 区不同槽位。"""
+        from pllu_compiler.passes.l1_allocation import l1_allocation_pass
+        layout = L1Layout()
+        with _make_ctx(), Location.unknown():
+            mod = Module.create()
+            with InsertionPoint(mod.body):
+                RmsNormOp.build()
+                ActivationOp.build("silu")
+        result = l1_allocation_pass(mod, layout)
+        ops = list(result.body.operations)
+        lut0 = IntegerAttr(ops[0].attributes["l1.lut_addr"]).value
+        lut1 = IntegerAttr(ops[1].attributes["l1.lut_addr"]).value
+        assert lut0 == layout.lut_addr_for(0)
+        assert lut1 == layout.lut_addr_for(1)
+        assert lut1 > lut0
+
 
 # ============================================================
 # TestCustomLayout: 自定义布局分配

@@ -71,6 +71,8 @@ def vec_execute(op: int, a: np.ndarray, b: np.ndarray, lane_mask: int = 0xFF,
     dtype = np.float32
 
     out = np.zeros(LANES, dtype=dtype)
+    # 兼容旧编码: lane_mask=0 视为 0xFF (全部 lane 激活)
+    effective_mask = lane_mask if lane_mask != 0 else 0xFF
 
     if op == VecOp.ADD:
         out = a + b
@@ -113,7 +115,7 @@ def vec_execute(op: int, a: np.ndarray, b: np.ndarray, lane_mask: int = 0xFF,
         for i in range(LANES):
             out[indices[i]] = a[i]
         for i in range(LANES):
-            if not (lane_mask & (1 << i)):
+            if not (effective_mask & (1 << i)):
                 out[i] = 0.0
         if not output_fp32:
             return _saturate_fp16(out)
@@ -148,6 +150,6 @@ def vec_execute(op: int, a: np.ndarray, b: np.ndarray, lane_mask: int = 0xFF,
     # 应用lane_mask
     zero = np.float32(0) if output_fp32 else np.float16(0)
     for i in range(LANES):
-        if not (lane_mask & (1 << i)):
+        if not (effective_mask & (1 << i)):
             out[i] = zero
     return out

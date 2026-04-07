@@ -39,6 +39,8 @@
 #define REG_PLLU_ALIVE(n)        (*(volatile uint32_t*)(PLLU_BASE(n)+0x54))
 #define REG_PLLU_IRAM_ADDR(n)    (*(volatile uint32_t*) (PLLU_BASE(n)+0x80))
 #define REG_PLLU_IRAM_DATA(n)    (*(volatile uint32_t*)(PLLU_BASE(n)+0x84))
+#define REG_PLLU_L1_ADDR(n)      (*(volatile uint32_t*)(PLLU_BASE(n)+0x88))
+#define REG_PLLU_L1_DATA(n)      (*(volatile uint32_t*)(PLLU_BASE(n)+0x8C))
 
 /* DMA */
 #define REG_DMA_STATUS       (*(volatile uint32_t*)0x80005000)

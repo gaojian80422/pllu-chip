@@ -39,7 +39,7 @@ _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
-from pllu_compiler.core.l1_layout import _WEIGHT_BYTES_PER_K, ParamTableLayout, aligned_slice_bytes
+from pllu_compiler.core.l1_layout import L1Layout, _WEIGHT_BYTES_PER_K, ParamTableLayout, aligned_slice_bytes
 from pllu_compiler.core.attention_layout import kv_head_for_pllu
 from pllu_compiler.core.parallel_residual_layout import (
     PARALLEL_REFRESH_SLOT1_MARKER,
@@ -207,10 +207,10 @@ def load_compiled_model(model_dir: Path) -> dict:
 #     然后乘以 16 得到 L1 字节地址。
 
 SLOT_ACT_INPUT = 16    # R9=16: MAC 激活输入地址
-SLOT_LUT_TABLE = 9     # SET_LUT 使用 R9=9: LUT 表数据地址
+_LUT_LAYOUT = L1Layout()
 
 # L1 字节地址
-ADDR_LUT = SLOT_LUT_TABLE * 16          # 0x0090
+ADDR_LUT = _LUT_LAYOUT.lut_start        # 0x7000，具体每张表的地址由 lut_addr_for() 派生
 ADDR_LAYER_PARAMS = 0x7E00              # 层参数表固定地址
 ADDR_ROPE_COS = 0x7A00                  # RoPE cos[position] 预写入 (128B = 64×FP16)
 ADDR_ROPE_SIN = 0x7A80                  # RoPE sin[position] 预写入 (128B = 64×FP16)
@@ -229,8 +229,13 @@ NEW_R3_PARAM_BASE = 0x3F00    # 参数表基地址 (LOAD_L1 word 寻址)
 
 def make_lut_l1_data(table: np.ndarray, range_min: float,
                      range_max: float) -> bytes:
-    """将 LUT 表打包为 L1 存储格式: range_min(2B) + range_max(2B) + entries(N*2B)。"""
-    header = np.array([range_min, range_max], dtype=np.float32)
+    """将 LUT 表打包为 L1 存储格式。
+
+    格式: range_min(4B FP32) + range_max(4B FP32) + range_inv(4B FP32) +
+    entries(N*2B FP16)。
+    """
+    range_inv = np.float32(1.0 / (range_max - range_min))
+    header = np.array([range_min, range_max, range_inv], dtype=np.float32)
     full_data = table.astype(np.float16)
     return header.tobytes() + full_data.tobytes()
 
@@ -307,6 +312,14 @@ def get_lut_sequence_for_model(model_name: str) -> list:
         # 完整 Transformer decoder: RMSNorm1, softmax(exp+recip), RMSNorm2, sigmoid
         # SiLU(x) = x * sigmoid(x)，由微程序在 LUT_EXEC 后乘法实现
         return [rsqrt, exp, recip, rsqrt, sigmoid]
+
+
+def get_lut_bytes_sequence_for_model(model_name: str) -> list[bytes]:
+    """返回模型对应的 LUT 字节序列，顺序与微程序中的 SET_LUT 一致。"""
+    return [
+        make_lut_l1_data(table, x_min, x_max)
+        for table, x_min, x_max in get_lut_sequence_for_model(model_name)
+    ]
 
 
 # ============================================================
@@ -672,14 +685,38 @@ def _layer_params_for_pllu(layer_params: bytes, meta: dict, pllu_id: int) -> byt
 # Tile 初始化
 # ============================================================
 
+def _compiled_num_pllus(meta: dict) -> int:
+    """返回编译产物声明的 PLLU 数量，缺省时回退到历史推断。"""
+    return int(meta.get("num_pllus", 8 if meta["model_name"] == "tiny" else 64))
+
+
+def _has_attention_runtime(meta: dict) -> bool:
+    """返回运行时是否需要 attention 特殊数据流。"""
+    if "has_attention" in meta:
+        return bool(meta["has_attention"])
+    return meta["model_name"] != "tiny" and int(meta.get("num_kv_heads", 0)) > 0
+
+
+def _mesh_shape_for_num_pllus(num_pllus: int) -> tuple[int, int]:
+    """为给定 PLLU 数量选择一个尽量接近正方形的 mesh 形状。"""
+    if num_pllus <= 0:
+        raise ValueError(f"invalid num_pllus: {num_pllus}")
+    best_rows, best_cols = 1, num_pllus
+    rows = 1
+    while rows * rows <= num_pllus:
+        if num_pllus % rows == 0:
+            best_rows, best_cols = rows, num_pllus // rows
+        rows += 1
+    return best_rows, best_cols
+
+
 def setup_tile(model: dict) -> Tile:
     """初始化 Tile 仿真器并加载微程序。"""
     meta = model["meta"]
     hidden_dim = meta["hidden_dim"]
 
-    num_pllus = 8 if meta["model_name"] == "tiny" else 64
-    rows = 2 if num_pllus == 8 else 8
-    cols = 4 if num_pllus == 8 else 8
+    num_pllus = _compiled_num_pllus(meta)
+    rows, cols = _mesh_shape_for_num_pllus(num_pllus)
     precision = meta.get("quant_type", 2)
     packed_layer_size = _packed_pllu_layer_size(meta, num_pllus, precision)
     dram_size = max(
@@ -718,7 +755,7 @@ def setup_tile(model: dict) -> Tile:
         l2_base=0x000000,
         extra_markers=extra_refresh,
     )
-    if meta.get("num_kv_heads", 0) > 0 and meta.get("head_dim", 0) > 0:
+    if _has_attention_runtime(meta) and meta.get("num_kv_heads", 0) > 0 and meta.get("head_dim", 0) > 0:
         tile.configure_attention_phase(
             num_heads=meta["num_heads"],
             num_kv_heads=meta["num_kv_heads"],
@@ -832,7 +869,7 @@ def setup_tile(model: dict) -> Tile:
     head_dim = meta.get("head_dim", 0)
     # 使用编译期截断后的 kv_max_seq_len (适配 L2 容量)
     max_seq_len = meta.get("kv_max_seq_len", meta.get("max_seq_len", 0))
-    if num_kv_heads > 0 and head_dim > 0 and max_seq_len > 0:
+    if _has_attention_runtime(meta) and num_kv_heads > 0 and head_dim > 0 and max_seq_len > 0:
         # K cache + V cache × num_layers，每个 token × head_dim FP16(2 字节)
         num_layers = meta["num_layers"]
         kv_per_layer = num_kv_heads * head_dim * max_seq_len * 2  # 字节，单 K 或 V
@@ -842,7 +879,7 @@ def setup_tile(model: dict) -> Tile:
         tile.l2.write_block(_l2.kv_cache_base, bytes(zero_size))
 
     # 7. DMA_BASE_KV: 设置 base_sel=1 为 KV cache L2 基地址 (attention 模型)
-    if num_kv_heads > 0 and head_dim > 0 and max_seq_len > 0:
+    if _has_attention_runtime(meta) and num_kv_heads > 0 and head_dim > 0 and max_seq_len > 0:
         for pllu in tile.pllus:
             pllu.dma.set_base(1, _l2.kv_cache_base)  # DMA_BASE_KV = 0x100000
 
@@ -892,10 +929,8 @@ def prepare_pllu_l1(tile: Tile, model: dict, embedding: np.ndarray,
     full_embed_bytes = embedding.astype(np.float16).tobytes()
     tile.l2.write_block(l2.input_base, full_embed_bytes)
 
-    # LUT 表
-    rsqrt_lut_bytes = make_rsqrt_lut_data()
-    sigmoid_table, sigmoid_min, sigmoid_max = make_sigmoid_table()
-    sigmoid_lut_bytes = make_lut_l1_data(sigmoid_table, sigmoid_min, sigmoid_max)
+    # LUT 表：按微程序 SET_LUT 顺序写入 LUT 区固定槽位
+    lut_bytes_sequence = get_lut_bytes_sequence_for_model(meta["model_name"])
 
     for i, pllu in enumerate(tile.pllus):
         # 重置 L1 状态 (清零全部 64KB)
@@ -926,9 +961,8 @@ def prepare_pllu_l1(tile: Tile, model: dict, embedding: np.ndarray,
 
         # --- LUT 表 ---
         for is_dma in (False, True):
-            pllu.l1.write_block(ADDR_LUT, rsqrt_lut_bytes, is_dma=is_dma)
-            pllu.l1.write_block(SLOT_ACT_INPUT * 16, sigmoid_lut_bytes,
-                                is_dma=is_dma)
+            for lut_idx, lut_bytes in enumerate(lut_bytes_sequence):
+                pllu.l1.write_block(_LUT_LAYOUT.lut_addr_for(lut_idx), lut_bytes, is_dma=is_dma)
 
         # 重置预加载 LUT 循环索引
         pllu.reset_lut_cycle()
@@ -1035,8 +1069,7 @@ def run_single_token(tile: Tile, model: dict, embedding: np.ndarray,
         (hidden_state, cycles, elapsed_seconds)
     """
     meta = model["meta"]
-    num_kv_heads = meta.get("num_kv_heads", 0)
-    is_attention_model = num_kv_heads > 0
+    is_attention_model = _has_attention_runtime(meta)
 
     if is_attention_model:
         return _run_single_token_attention(tile, model, embedding, position, verbose=verbose)
@@ -1181,10 +1214,8 @@ def dry_run(tile: Tile, model: dict) -> tuple:
     与 prepare_pllu_l1 类似但使用零数据, 仍然加载 LUT 表 (避免除零错误)。
     预加载 LUT 表已在 setup_tile() 中配置, 此处只需重置状态。
     """
-    # 仍写 LUT 到 L1 (尽力而为, 可能被 MAC 覆盖后由预加载表兜底)
-    rsqrt_lut_bytes = make_rsqrt_lut_data()
-    sigmoid_table, sigmoid_min, sigmoid_max = make_sigmoid_table()
-    sigmoid_lut_bytes = make_lut_l1_data(sigmoid_table, sigmoid_min, sigmoid_max)
+    # 仍写 LUT 到 L1。地址布局需与编译期 l1.lut_addr 分配一致。
+    lut_bytes_sequence = get_lut_bytes_sequence_for_model(model["meta"]["model_name"])
 
     for i, pllu in enumerate(tile.pllus):
         pllu.sequencer.pc = 0
@@ -1197,10 +1228,10 @@ def dry_run(tile: Tile, model: dict) -> tuple:
         pllu.sequencer.regs[3] = NEW_R3_PARAM_BASE
 
         # 写 LUT 表到 L1 两个 buffer (SWAP_BUFFER 后仍可访问)
-        pllu.l1.write_block(ADDR_LUT, rsqrt_lut_bytes, is_dma=False)
-        pllu.l1.write_block(ADDR_LUT, rsqrt_lut_bytes, is_dma=True)
-        pllu.l1.write_block(SLOT_ACT_INPUT * 16, sigmoid_lut_bytes, is_dma=False)
-        pllu.l1.write_block(SLOT_ACT_INPUT * 16, sigmoid_lut_bytes, is_dma=True)
+        for lut_idx, lut_bytes in enumerate(lut_bytes_sequence):
+            lut_addr = _LUT_LAYOUT.lut_addr_for(lut_idx)
+            pllu.l1.write_block(lut_addr, lut_bytes, is_dma=False)
+            pllu.l1.write_block(lut_addr, lut_bytes, is_dma=True)
 
         # 重置预加载 LUT 循环索引
         pllu.reset_lut_cycle()
@@ -1238,7 +1269,7 @@ def generate(model_dir: str, prompt: str, max_tokens: int,
 
     hidden_dim = meta["hidden_dim"]
     vocab_size = meta["vocab_size"]
-    num_pllus = 8 if meta["model_name"] == "tiny" else 64
+    num_pllus = _compiled_num_pllus(meta)
 
     print(f"[inference] 模型: {meta['model_name']}, "
           f"hidden={hidden_dim}, layers={meta['num_layers']}, "

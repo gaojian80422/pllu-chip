@@ -608,6 +608,18 @@ async def test_lane_mask(dut):
     dut._log.info("test_lane_mask PASSED")
 
 
+@cocotb.test()
+async def test_lane_mask_zero_means_all_enabled(dut):
+    """兼容旧编码: lane_mask=0 视为 0xFF，全 lane 激活"""
+    await setup_dut(dut)
+    a = np.array([1.0, -2.0, 3.0, -4.0, 5.0, -6.0, 7.0, -8.0], dtype=np.float16)
+    b = np.array([10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 70.0, 80.0], dtype=np.float16)
+    result = await run_vec_op(dut, VecOp.MAX, a, b, lane_mask=0x00)
+    expected = vec_execute(VecOp.MAX, a, b, lane_mask=0x00)
+    np.testing.assert_array_equal(result, expected)
+    dut._log.info("test_lane_mask_zero_means_all_enabled PASSED")
+
+
 # ---------------------------------------------------------------------------
 # 测试: done 信号
 # ---------------------------------------------------------------------------

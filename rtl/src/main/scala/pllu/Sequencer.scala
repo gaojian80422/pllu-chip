@@ -24,8 +24,11 @@ case class Sequencer(cfg: PlluConfig) extends Component {
     val iramWrData = in  Bits(32 bits)
 
     // 调试 (用于 cocotb 对比)
-    val debugPc   = out UInt(cfg.iramAddrWidth bits)
-    val debugRegs = out Vec(SInt(cfg.regWidth bits), cfg.numRegs)
+    val debugPc      = out UInt(cfg.iramAddrWidth bits)
+    val debugRegs    = out Vec(SInt(cfg.regWidth bits), cfg.numRegs)
+    val debugRegWr   = in  Bool()
+    val debugRegAddr = in  UInt(4 bits)
+    val debugRegData = in  SInt(cfg.regWidth bits)
 
     // 接口束 (全部定义在 SeqInterfaces.scala)
     val mac     = MacInterface(cfg)
@@ -70,10 +73,12 @@ case class Sequencer(cfg: PlluConfig) extends Component {
   val flushNext = Reg(Bool()) init(False)
 
   // Stall等待机制
-  // stallWait: 0=不等待, 1=DMA_WAIT, 2=WAIT_DONE, 3=WAIT_MSG, 4=BARRIER, 5=L2操作, 6=VEC_OP
+  // stallWait: 0=不等待, 1=DMA_WAIT, 2=WAIT_DONE, 3=WAIT_MSG, 4=BARRIER, 5=L2操作, 6=VEC_OP, 7=LUT/REDUCE/SET_LUT
   val stallWait     = Reg(UInt(3 bits)) init(0)
   val stallWaitMask = Reg(Bits(4 bits)) init(0)  // WAIT_DONE的掩码
-  val isStalled     = stallWait =/= 0
+  val l1LoadPending = Reg(Bool()) init(False)
+  val l1StorePending = Reg(Bool()) init(False)
+  val isStalled     = stallWait =/= 0 || l1LoadPending || l1StorePending
 
   // 同步信号锁存寄存器 (stall期间保持请求信号稳定)
   val waitDmaLatched  = Reg(Bool()) init False
@@ -87,20 +92,37 @@ case class Sequencer(cfg: PlluConfig) extends Component {
   val l2AddrReg        = Reg(UInt(23 bits)) init(0)
   val l2L1AddrReg      = Reg(UInt(16 bits)) init(0)  // L2_LOAD_V: L1写目标地址
   val l2PendingL1Write = Reg(Bool()) init(False)      // L2_LOAD_V: stall结束后需写L1
+  val l2LoadDataReg    = Reg(Bits(128 bits)) init(0)  // L2_LOAD_V: 锁存L2返回数据直到L1 grant
   val l2WrDataReg      = Reg(Bits(128 bits)) init(0)  // L2_STORE_V: 锁存L1读出的128-bit
   val l2WrDataLatched  = Reg(Bool()) init(False)       // L2_STORE_V: 数据已锁存标志
+  val l2WrSrcAddrReg   = Reg(UInt(16 bits)) init(0)    // L2_STORE_V: L1源地址
+  val l2WrReadPending  = Reg(Bool()) init(False)       // L2_STORE_V: 已拿到grant，下一拍锁存readSync数据
+  val l1LoadDstReg     = Reg(UInt(4 bits)) init(0)
+  val l1LoadVecReg     = Reg(Bool()) init(False)
+  val l1LoadAddrReg    = Reg(UInt(16 bits)) init(0)
+  val l1LoadGrantPend  = Reg(Bool()) init(False)
+  val l1StoreAddrReg   = Reg(UInt(16 bits)) init(0)
+  val l1StoreDataReg   = Reg(SInt(16 bits)) init(0)
 
   // ARGMAX/ARGMIN 延迟写 R[dst+1] (regFile 单写端口, 需额外1周期+bubble)
   val argWritePending = Reg(Bool()) init(False)
   val argWriteAddr    = Reg(UInt(4 bits)) init(0)
   val argWriteData    = Reg(SInt(cfg.regWidth bits)) init(0)
+  val reduceDstReg    = Reg(UInt(4 bits)) init(0)
+  val reduceIsArgOp   = Reg(Bool()) init(False)
+  // PUSH/POP 栈指针（16-bit word 地址，对应默认 L1 0x7D00/2 = 0x3E80）
+  val sp              = Reg(UInt(16 bits)) init(U(0x3E80, 16 bits))
+  // MAC_CONFIG 持久配置寄存器，供后续 MAC_START 复用
+  val macModeReg       = Reg(UInt(2 bits)) init(0)
+  val macAccumReg      = Reg(Bool()) init(False)
+  val macOutputModeReg = Reg(Bool()) init(False)
 
   // ==================== 接口默认值 ====================
   // MAC
   io.mac.start      := False
-  io.mac.mode       := 0
-  io.mac.accum      := False
-  io.mac.outputMode := False
+  io.mac.mode       := macModeReg
+  io.mac.accum      := macAccumReg
+  io.mac.outputMode := macOutputModeReg
   io.mac.weightAddr := 0
   io.mac.inputAddr  := 0
   io.mac.kCount     := 0
@@ -219,6 +241,11 @@ case class Sequencer(cfg: PlluConfig) extends Component {
     io.debugRegs(i) := regFile.io.debugRegs(i)
   }
 
+  // 上一拍实际写回的寄存器值，用于 RAW 前递。
+  val wbPrevEn   = RegNext(regFile.io.wen && (regFile.io.waddr =/= 0)) init(False)
+  val wbPrevAddr = RegNext(regFile.io.waddr) init(0)
+  val wbPrevData = RegNext(regFile.io.wdata) init(0)
+
   // ==================== 输出 ====================
   io.halted           := haltedReg
   io.stalled          := isStalled
@@ -261,7 +288,17 @@ case class Sequencer(cfg: PlluConfig) extends Component {
     stallWaitMask    := 0
     l2ReqReg         := False
     l2PendingL1Write := False
+    l2LoadDataReg    := B(0, 128 bits)
+    l2WrDataLatched  := False
+    l2WrReadPending  := False
+    l1LoadPending    := False
+    l1LoadGrantPend  := False
+    l1StorePending   := False
     rasPtr           := 0
+    sp               := U(0x3E80, 16 bits)
+    macModeReg       := 0
+    macAccumReg      := False
+    macOutputModeReg := False
   }
 
   // ==================== Decode 阶段 ====================
@@ -280,10 +317,13 @@ case class Sequencer(cfg: PlluConfig) extends Component {
   // ==================== 寄存器文件读取 (组合逻辑，DE阶段) ====================
   regFile.io.raddr1 := d.src1
   regFile.io.raddr2 := d.src2
-  regFile.io.raddr3 := d.dst   // 第三读端口: VEC_OP/LUT_EXEC/DMA_REQ_2D 需要读 dst 寄存器
-  val src1Val = regFile.io.rdata1
-  val src2Val = regFile.io.rdata2
-  val dstVal  = regFile.io.rdata3
+  regFile.io.raddr3 := d.dst   // 第三读端口: VEC/LUT/DMA_REQ_2D/PUSH 需要读 dst 寄存器
+  val src1ValRaw = regFile.io.rdata1
+  val src2ValRaw = regFile.io.rdata2
+  val dstValRaw  = regFile.io.rdata3
+  val src1Val = Mux(wbPrevEn && (d.src1 === wbPrevAddr), wbPrevData, src1ValRaw)
+  val src2Val = Mux(wbPrevEn && (d.src2 === wbPrevAddr), wbPrevData, src2ValRaw)
+  val dstVal  = Mux(wbPrevEn && (d.dst  === wbPrevAddr), wbPrevData, dstValRaw)
 
   // ==================== ALU ====================
   val aluResult = SInt(cfg.regWidth bits)
@@ -360,6 +400,9 @@ case class Sequencer(cfg: PlluConfig) extends Component {
       regWriteData := aluResult
     }
   }
+  when(d.isLoadImm16) {
+    regWriteData := d.imm16.asSInt
+  }
 
   // ==================== Execute 阶段 (DE 阶段的 Execute 部分) ====================
   // 分支偏移量 (有符号扩展到 iramAddrWidth+1 位用于计算)
@@ -383,6 +426,31 @@ case class Sequencer(cfg: PlluConfig) extends Component {
   // ==================== Stall 退出逻辑 ====================
   // stall期间检查done信号，满足条件时清除stallWait，下一周期恢复执行
   when(running && !haltedReg && isStalled) {
+    when(l1StorePending) {
+      io.l1.writeWord := True
+      io.l1.addr      := l1StoreAddrReg
+      io.l1.wdata     := l1StoreDataReg
+      when(io.l1.seqGrant) {
+        l1StorePending := False
+      }
+    }
+    when(l1LoadPending && !l1LoadGrantPend) {
+      io.l1.addr := l1LoadAddrReg
+      when(l1LoadVecReg) {
+        io.l1.readVec := True
+      } otherwise {
+        io.l1.readWord := True
+      }
+      when(io.l1.seqGrant) {
+        l1LoadGrantPend := True
+      }
+    } elsewhen(l1LoadGrantPend) {
+      regFile.io.wen   := True
+      regFile.io.waddr := l1LoadDstReg
+      regFile.io.wdata := Mux(l1LoadVecReg, io.l1.vecData, io.l1.rdata)
+      l1LoadPending    := False
+      l1LoadGrantPend  := False
+    }
     switch(stallWait) {
       is(1) { when(io.dma.done) { stallWait := 0; waitDmaLatched := False } }
       is(2) { when((io.sync.computeDone & stallWaitMask) === stallWaitMask) { stallWait := 0; waitDoneLatched := False } }
@@ -396,30 +464,61 @@ case class Sequencer(cfg: PlluConfig) extends Component {
         io.l2.addr   := l2AddrReg
         io.l2.wrData := l2WrDataReg  // L2_STORE_V: 使用锁存的128-bit数据
 
-        // L2_STORE_V: 等待L1 seqGrant确认后再锁存128-bit向量数据
-        when(l2WrReg && !l2WrDataLatched && io.l1.seqGrant) {
+        when(!l2ReqReg && l2PendingL1Write) {
+          io.l1.writeVec := True
+          io.l1.addr     := l2L1AddrReg
+          io.l1.vecWr128 := l2LoadDataReg
+          when(io.l1.seqGrant) {
+            l2PendingL1Write := False
+            stallWait        := 0
+          }
+        }
+
+        // L2_STORE_V: stall期间持续申请 L1 向量读，命中 slot6 grant 后再等 1 拍锁存 readSync 数据。
+        when(l2WrReg && !l2WrDataLatched && !l2WrReadPending) {
+          io.l1.readVec := True
+          io.l1.addr    := l2WrSrcAddrReg
+          when(io.l1.seqGrant) {
+            l2WrReadPending := True
+          }
+        }
+        when(l2WrReadPending) {
           l2WrDataReg     := io.l1.vecRd128
           l2WrDataLatched := True
+          l2WrReadPending := False
         }
 
         when(io.l2.done) {
           l2ReqReg        := False
           l2WrDataLatched := False
-          stallWait       := 0
+          l2WrReadPending := False
           when(l2PendingL1Write) {
-            // L2_LOAD_V完成: 128-bit向量整体写入L1
-            io.l1.writeVec := True
-            io.l1.addr     := l2L1AddrReg
-            io.l1.vecWr128 := io.l2.rdData
-            l2PendingL1Write := False
+            l2LoadDataReg := io.l2.rdData
+          } otherwise {
+            stallWait := 0
           }
         }
       }
       is(6) { // VEC_OP 2级流水线等待
         when(io.vec.done) { stallWait := 0 }
       }
-      is(7) { // LUT_EXEC 3级流水线等待
+      is(7) { // LUT_EXEC / REDUCE_OP 等待
         when(io.lut.done) { stallWait := 0 }
+        when(io.reduce.done) {
+          regFile.io.wen   := True
+          regFile.io.waddr := reduceDstReg
+          regFile.io.wdata := Mux(reduceIsArgOp,
+            io.reduce.result(31 downto 16).asSInt,
+            io.reduce.result(15 downto 0).asSInt
+          )
+          when(reduceIsArgOp) {
+            argWritePending := True
+            argWriteAddr    := (reduceDstReg + 1).resize(4)
+            argWriteData    := io.reduce.result(15 downto 0).asSInt
+            flushNext       := True
+          }
+          stallWait := 0
+        }
       }
     }
   }
@@ -504,8 +603,9 @@ case class Sequencer(cfg: PlluConfig) extends Component {
       }
     }
 
-    // 寄存器写回 (非 LOOP_END，且有写回需求，且不与argWrite冲突)
-    when(d.regWriteEn && !d.isLoopEnd && !argWritePending) {
+    // 寄存器写回 (非 LOOP_END、非 L1 read-latency 类指令，且不与argWrite冲突)
+    when(d.regWriteEn && !d.isLoopEnd && !argWritePending &&
+        !d.isLoadL1 && !d.isLoadL1R && !d.isLoadL1V && !d.isPop && !d.isReduceOp) {
       regFile.io.wen   := True
       regFile.io.waddr := d.dst
       regFile.io.wdata := regWriteData
@@ -522,21 +622,86 @@ case class Sequencer(cfg: PlluConfig) extends Component {
 
     // LOAD_L1: addr = (R[src1] + imm) * 2
     when(d.isLoadL1) {
-      io.l1.readWord := True
-      io.l1.addr     := ((src1Val.asUInt.resize(16) + d.imm.resize(16)) |<< 1).resized
+      val addr = ((src1Val.asUInt.resize(16) + d.imm.resize(16)) |<< 1).resized
+      io.l1.readWord  := True
+      io.l1.addr      := addr
+      l1LoadPending   := True
+      l1LoadDstReg    := d.dst
+      l1LoadVecReg    := False
+      l1LoadAddrReg   := addr
+      l1LoadGrantPend := io.l1.seqGrant
+    }
+
+    // LOAD_L1_R: addr = (R[src1] + R[src2]) * 2
+    when(d.isLoadL1R) {
+      val addr = ((src1Val + src2Val).asUInt.resize(16) |<< 1).resized
+      io.l1.readWord  := True
+      io.l1.addr      := addr
+      l1LoadPending   := True
+      l1LoadDstReg    := d.dst
+      l1LoadVecReg    := False
+      l1LoadAddrReg   := addr
+      l1LoadGrantPend := io.l1.seqGrant
     }
 
     // STORE_L1: addr = (R[src1] + imm) * 2, data = R[src2]
     when(d.isStoreL1) {
+      val addr = ((src1Val.asUInt.resize(16) + d.imm.resize(16)) |<< 1).resized
       io.l1.writeWord := True
-      io.l1.addr      := ((src1Val.asUInt.resize(16) + d.imm.resize(16)) |<< 1).resized
+      io.l1.addr      := addr
       io.l1.wdata     := src2Val
+      l1StorePending  := !io.l1.seqGrant
+      l1StoreAddrReg  := addr
+      l1StoreDataReg  := src2Val
+    }
+
+    // STORE_L1_R: addr = (R[src1] + R[src2]) * 2, data = R[dst]
+    when(d.isStoreL1R) {
+      val addr = ((src1Val + src2Val).asUInt.resize(16) |<< 1).resized
+      io.l1.writeWord := True
+      io.l1.addr      := addr
+      io.l1.wdata     := dstVal
+      l1StorePending  := !io.l1.seqGrant
+      l1StoreAddrReg  := addr
+      l1StoreDataReg  := dstVal
     }
 
     // LOAD_L1_V: addr = R[src1] * 16
     when(d.isLoadL1V) {
-      io.l1.readVec := True
-      io.l1.addr    := (src1Val.asUInt.resize(16) |<< 4).resized
+      val addr = (src1Val.asUInt.resize(16) |<< 4).resized
+      io.l1.readVec  := True
+      io.l1.addr     := addr
+      l1LoadPending  := True
+      l1LoadDstReg   := d.dst
+      l1LoadVecReg   := True
+      l1LoadAddrReg  := addr
+      l1LoadGrantPend := io.l1.seqGrant
+    }
+
+    // PUSH: L1[SP*2] = R[dst]; SP++
+    when(d.isPush) {
+      val addr = (sp |<< 1).resized
+      io.l1.writeWord := True
+      io.l1.addr      := addr
+      io.l1.wdata     := dstVal
+      l1StorePending  := !io.l1.seqGrant
+      l1StoreAddrReg  := addr
+      l1StoreDataReg  := dstVal
+      sp              := sp + 1
+    }
+
+    // POP: SP--; R[dst] = L1[SP*2]
+    when(d.isPop) {
+      val nextSp = sp - 1
+      val addr = (nextSp |<< 1).resized
+      sp             := nextSp
+      io.l1.readWord  := True
+      io.l1.addr      := addr
+      l1LoadPending   := True
+      l1LoadDstReg    := d.dst
+      l1LoadVecReg    := False
+      l1LoadAddrReg   := addr
+      l1LoadGrantPend := io.l1.seqGrant
     }
 
     // === 计算触发 ===
@@ -547,13 +712,17 @@ case class Sequencer(cfg: PlluConfig) extends Component {
       io.mac.weightAddr := (src1Val.asUInt.resize(16) |<< 4).resized
       io.mac.inputAddr  := (src2Val.asUInt.resize(16) |<< 4).resized
       io.mac.kCount     := d.imm
+      when(macModeReg === 2) {
+        stallWait     := 2
+        stallWaitMask := B"4'b0001"
+      }
     }
 
     // MAC_CONFIG: imm[1:0]=精度, imm[3:2]=累加, imm[4]=输出模式
     when(d.isMacConfig) {
-      io.mac.mode       := d.imm(1 downto 0)
-      io.mac.accum      := d.imm(3 downto 2).orR  // imm[3:2]非零即续累加
-      io.mac.outputMode := d.imm(4)               // imm[4]=输出模式
+      macModeReg       := d.imm(1 downto 0)
+      macAccumReg      := d.imm(3 downto 2).orR  // imm[3:2]非零即续累加
+      macOutputModeReg := d.imm(4)               // imm[4]=输出模式
     }
 
     // VEC_OP: 触发2级流水线VecAlu, stall等待done
@@ -588,14 +757,10 @@ case class Sequencer(cfg: PlluConfig) extends Component {
       io.reduce.fp32Accum := d.imm(7)
       io.reduce.srcAddr   := (src1Val.asUInt.resize(16) |<< 4).resized
       io.reduce.dstReg    := d.dst
-      // ARGMAX/ARGMIN: 锁存 value 到下一周期写 R[dst+1], 插入 bubble
       val isArgOp = d.imm(2 downto 0) === 3 || d.imm(2 downto 0) === 4
-      when(isArgOp) {
-        argWritePending := True
-        argWriteAddr    := (d.dst + 1).resize(4)
-        argWriteData    := io.reduce.result(15 downto 0).asSInt
-        flushNext       := True
-      }
+      reduceDstReg    := d.dst
+      reduceIsArgOp   := isArgOp
+      stallWait       := 7
     }
 
     // PQ_PUSH
@@ -629,6 +794,7 @@ case class Sequencer(cfg: PlluConfig) extends Component {
       io.config.setLut   := True
       io.config.lutAddr  := (src1Val.asUInt.resize(16) |<< 4).resized
       io.config.lutCount := d.imm
+      stallWait          := 7
     }
 
     // SET_PREC
@@ -729,23 +895,22 @@ case class Sequencer(cfg: PlluConfig) extends Component {
       l2AddrReg        := l2Addr.resized
       l2PendingL1Write := True
       l2L1AddrReg      := (dstVal.asUInt.resize(16) |<< 4).resized
+      l2WrDataLatched  := False
+      l2WrReadPending  := False
       stallWait        := 5
     }
 
     // L2_STORE_V: 将L1的128-bit向量写入L2
     when(d.isL2StoreV) {
       val l2Addr = (src1Val.asUInt.resize(23) + immSext.asUInt.resize(23)) |<< 4
-      io.l2.req  := True
-      io.l2.wr   := True
-      io.l2.addr := l2Addr.resized
-      // 从L1读取128-bit向量数据
-      io.l1.readVec := True
-      io.l1.addr    := (src2Val.asUInt.resize(16) |<< 4).resized
-      // 锁存请求参数
+      // 先锁存请求参数；真正的 L2 写请求要等到 L1 向量数据锁存完成后再发出。
       l2ReqReg         := True
       l2WrReg          := True
       l2AddrReg        := l2Addr.resized
+      l2WrSrcAddrReg   := (src2Val.asUInt.resize(16) |<< 4).resized
       l2PendingL1Write := False
+      l2WrDataLatched  := False
+      l2WrReadPending  := False
       stallWait        := 5
     }
   }
@@ -758,6 +923,14 @@ case class Sequencer(cfg: PlluConfig) extends Component {
     regFile.io.waddr := argWriteAddr
     regFile.io.wdata := argWriteData
     argWritePending  := False
+  }
+
+  // ==================== Debug 寄存器写入 ====================
+  // 仅允许在未启动或已 HALT 状态下写入，避免污染运行中的架构状态。
+  when(io.debugRegWr && (!running || haltedReg)) {
+    regFile.io.wen   := True
+    regFile.io.waddr := io.debugRegAddr
+    regFile.io.wdata := io.debugRegData
   }
 
   // ==================== Stop 逻辑 ====================
