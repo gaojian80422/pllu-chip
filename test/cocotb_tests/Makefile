@@ -12,9 +12,21 @@ ifdef COVERAGE
 EXTRA_ARGS += --coverage
 endif
 
-# PlluSimTop 需要 LiteDRAM 行为模型
+# PlluSimTop / PlluSimTopModelSim 需要 LiteDRAM 行为模型
 ifeq ($(TOPLEVEL),PlluSimTop)
 VERILOG_SOURCES += $(PWD)/../../external/litedram/build/litedram_core.v
+endif
+ifeq ($(TOPLEVEL),PlluSimTopModelSim)
+VERILOG_SOURCES += $(PWD)/../../external/litedram/build/litedram_core.v
+endif
+
+# PlluFullSimTop: 64-PLLU fullSim 配置 (内部 SimDram, 不需要 LiteDRAM)
+ifeq ($(TOPLEVEL),PlluFullSimTop)
+ifeq ($(SIM),verilator)
+EXTRA_ARGS += --threads 4 -O2 --unroll-count 256
+EXTRA_ARGS += --public-flat-rw
+COMPILE_ARGS += -j8
+endif
 endif
 
 include $(shell cocotb-config --makefiles)/Makefile.sim
