@@ -83,8 +83,17 @@ case class DmaRequestArbiter(numPllus: Int = 4) extends Component {
   arb.io.req  := Vec(pendingReq)
   arb.io.done := io.outDone
 
-  // 输出信号 (从 pending 寄存器读取)
-  io.outReq     := arb.io.anyReq
+  // 输出信号: outReq 只在首次选中时产生 1-cycle 脉冲
+  // (防止 pending 持续 True 导致 DmaController 重复 enqueue)
+  val lastSelValid = Reg(Bool()) init(False)
+  val reqPulse = arb.io.anyReq && !lastSelValid
+  when(arb.io.anyReq) {
+    lastSelValid := True
+  }
+  when(io.outDone) {
+    lastSelValid := False
+  }
+  io.outReq     := reqPulse
   io.outReq2d   := pendingReq2d(arb.io.selId)
   io.outSrcOfs  := pendingSrcOfs(arb.io.selId)
   io.outDstAddr := pendingDstAddr(arb.io.selId)
