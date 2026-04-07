@@ -157,8 +157,11 @@ async def wait_all_halted(dut, num_pllus: int, max_cycles: int = 2_000_000):
             n_halted = sum(1 for i in range(num_pllus)
                           if int(_pllu(dut, i).io_halted.value))
             pc0 = int(_pllu(dut, 0).seq.pc.value)
+            # 采样几个 PLLU 的 PC 分布
+            pcs = [int(_pllu(dut, i).seq.pc.value) for i in [0, 1, 16, 32, 48, 63]]
             cocotb.log.info(
-                f"  cycle {cycle}: {n_halted}/{num_pllus} halted, PLLU0 pc={pc0}")
+                f"  cycle {cycle}: {n_halted}/{num_pllus} halted, "
+                f"PCs=[{pcs[0]},{pcs[1]},{pcs[2]},{pcs[3]},{pcs[4]},{pcs[5]}]")
 
     # 超时诊断
     not_halted = []
