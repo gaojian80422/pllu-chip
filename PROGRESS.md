@@ -25,7 +25,8 @@
 - Step 55: 已同步 `sim/vec.py` 的 `lane_mask=0 => 0xFF` 语义，并补齐 FP16/FP32 两条 VecAlu 定向 cocotb 回归；模型级 `tiny-4` RTL 回归再次通过，当前主线已进入稳定性扩展阶段。
 - Step 56: 64-PLLU 全 RTL 仿真基础设施完成 — PlluFullSimTop 705K 行 Verilator 编译通过；Pythia-70m 首次运行发现单 DMA 瓶颈（64x 竞争）。
 - Step 57: DMA 架构深度分析 → hardware_spec v3.0：4 通道 × 512-bit scatter DMA + L1 双端口。
-- Step 58: RTL 实现完成 — L1SramDualPort (cocotb 4/4 PASS) + 4× DmaController + PlluSocCore 集成 + 4× SimDram。Verilator 编译中。
+- Step 58: RTL 实现 — L1SramDualPort (cocotb 4/4 PASS) + 4× DmaController + PlluSocCore 集成 + 4× SimDram + Verilator 编译通过。
+- Step 59: DMA arbiter bring-up — 修复 pending 锁存 + outReq 脉冲。所有 64 PLLU DMA 可完成。通道 1-3 PLLU 卡在 PC=244 (SWAP_BUFFER 后不推进)，调试中。
 
 ## 待解决问题
 
