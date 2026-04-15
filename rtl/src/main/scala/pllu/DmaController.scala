@@ -33,11 +33,14 @@ case class DmaController(cfg: PlluConfig) extends Component {
     val req       = in  Bool()
     val req2d     = in  Bool()     // 2D DMA 请求
     val waitDma   = in  Bool()
-    val srcOffset = in  UInt(16 bits)
-    val dstAddr   = in  UInt(16 bits)
+    val srcOffset = in  UInt(20 bits)
+    val dstAddr   = in  UInt(20 bits)
     val length    = in  UInt(10 bits)   // × 16 bytes
     val baseSel   = in  UInt(2 bits)
     val direction = in  UInt(2 bits)
+    // Per-PLLU 基地址 (由 PlluCluster 根据 baseSel 提前查表得到)
+    // 替代旧的 per-channel baseRegs[baseSel] 机制，支持 per-PLLU 地址分片
+    val baseAddr  = in  UInt(32 bits)
     val done      = out Bool()
 
     // 2D DMA 参数 (来自 DmaRequestArbiter, 源自 Sequencer DMA_REQ_2D)
@@ -89,7 +92,13 @@ case class DmaController(cfg: PlluConfig) extends Component {
     val queueCnt = out UInt(log2Up(dmaQueueDepth + 1) bits)
 
     // PLLU 标识 (透传, 由外部 L1 demux 逻辑使用)
-    val plluId = in UInt(6 bits)
+    // io.plluId: 入队时的源 PLLU ID (来自 arbiter selId, 仅在 req 有效时锁存到 desc)
+    // io.curPlluId: 当前正在处理的描述符的 plluId (从 curDesc.plluId 输出,
+    //   PlluSocCore 的 L1 demux 必须用 curPlluId 而不是 plluId, 否则
+    //   正在 DRAM→L1 拷贝时若 arbiter 切换到其他 PLLU, L1 写会路由到错误的
+    //   PLLU, 即 RT-FULL-6 根因)
+    val plluId    = in  UInt(6 bits)
+    val curPlluId = out UInt(6 bits)
   }
 
   // ===========================================================================
@@ -104,11 +113,13 @@ case class DmaController(cfg: PlluConfig) extends Component {
   // 描述符队列 (环形缓冲)
   // ===========================================================================
   case class DmaDescriptor() extends Bundle {
-    val srcOffset = UInt(16 bits)
-    val dstAddr   = UInt(16 bits)
+    val srcOffset = UInt(20 bits)
+    val dstAddr   = UInt(20 bits)
     val length    = UInt(10 bits)
     val baseSel   = UInt(2 bits)
     val direction = UInt(2 bits)
+    val baseAddr  = UInt(32 bits)  // Per-PLLU 预查表的基地址
+    val plluId    = UInt(6 bits)   // 请求入队时 arbiter 的 winner ID, 用于 L1 demux 路由
   }
 
   val queue = Mem(DmaDescriptor(), wordCount = dmaQueueDepth)
@@ -130,6 +141,8 @@ case class DmaController(cfg: PlluConfig) extends Component {
     desc.length    := io.length
     desc.baseSel   := io.baseSel
     desc.direction := io.direction
+    desc.baseAddr  := io.baseAddr
+    desc.plluId    := io.plluId
     queue.write(wrPtr, desc)
     wrPtr := (wrPtr === dmaQueueDepth - 1) ? U(0) | (wrPtr + 1)
   }
@@ -168,6 +181,10 @@ case class DmaController(cfg: PlluConfig) extends Component {
 
   // readSync 出队
   val readData = queue.readSync(rdPtr)
+
+  // 当前正在处理的 PLLU ID (RT-FULL-6 修复: L1 demux 必须用 desc.plluId 不能
+  // 用 arbiter 实时 selId, 否则跨 pllu 污染, 详见 devlog/findings/step70-findings.md)
+  io.curPlluId := Mux(state === DmaState.IDLE, io.plluId, curDesc.plluId)
 
   // 物理地址寄存器
   val dramAddrReg   = Reg(UInt(32 bits)) init(0)
@@ -225,8 +242,8 @@ case class DmaController(cfg: PlluConfig) extends Component {
   val req2dSrcStride = Reg(UInt(16 bits)) init(0)
   val req2dDstStride = Reg(UInt(16 bits)) init(0)
   val req2dNumRows   = Reg(UInt(7 bits)) init(0)
-  val req2dSrcOffset = Reg(UInt(16 bits)) init(0)
-  val req2dDstAddr   = Reg(UInt(16 bits)) init(0)
+  val req2dSrcOffset = Reg(UInt(20 bits)) init(0)
+  val req2dDstAddr   = Reg(UInt(20 bits)) init(0)
 
   // ===========================================================================
   // 共享传输逻辑: 1D (TRANSFER) 和 2D (ROW_TRANSFER) 共用
@@ -350,10 +367,17 @@ case class DmaController(cfg: PlluConfig) extends Component {
 
   switch(state) {
     is(DmaState.IDLE) {
-      // waitDma: 队列空且 FSM 空闲时 done
-      when(io.waitDma && queueEmpty) {
-        io.done := True
-      }
+      // RT-FULL-6 (Step 71): 移除 `waitDma && queueEmpty` 的 rescue done 路径。
+      // 原用途是万一某 pllu 的 DMA_REQ 被静默丢弃 (queueFull), 允许其 DMA_WAIT
+      // 解除。但实测该路径会在 DMA_REQ + DMA_WAIT 紧邻时刻触发 spurious done:
+      //   cycle X: pllu0 发 DMA_REQ, arbiter 尚未 latch pendingReq
+      //   cycle X+1: pllu0 进 DMA_WAIT, waitDma=True, queueEmpty 还是 True
+      //              (pllu0 的 req 还没到 DmaController enqueue), state=IDLE
+      //              → io.done = True, arbiter winId 是 stale 值, plluDone 乱点
+      //   cycle X+2: pllu0 DMA_WAIT 被 stale done 释放, sequencer 继续, 读到
+      //              尚未 commit 的 L1[word 2320] stale 数据 (RT-FULL-6 根因)
+      // 正确行为: DMA_REQ 必定 enqueue 成功 (queue 够深)。若真出现 queueFull
+      // 丢弃, 应在入队路径加 back-pressure, 而不是在 IDLE 发假 done。
       // 2D DMA 请求优先检查 (不经过描述符队列, 直接启动)
       // 在 IDLE→SETUP_2D 转换时锁存所有2D参数 (单周期脉冲, 下周期可能无效)
       when(io.req2d) {
@@ -385,39 +409,31 @@ case class DmaController(cfg: PlluConfig) extends Component {
 
       // 计算物理地址
       val desc = readData
-      val srcOff16 = (desc.srcOffset << 4).resize(32 bits)  // srcOffset × 16
-      val dstOff16 = (desc.dstAddr << 4).resize(16 bits)    // dstAddr × 16
+      // Sequencer 已将 word 地址 × 16 转换为 20-bit 字节地址，此处直接使用
+      val srcOff32 = desc.srcOffset.resize(32 bits)
+      val dstOff32 = desc.dstAddr.resize(32 bits)
 
       switch(desc.direction) {
         is(U"2'b00") {
-          // DRAM→L1: dramAddr = base[sel] + srcOffset*16
-          when(desc.baseSel < 3) {
-            dramAddrReg := baseRegs(desc.baseSel.resized) + srcOff16
-          } otherwise {
-            dramAddrReg := srcOff16
-          }
-          l1AddrReg := dstOff16
+          // DRAM→L1: dramAddr = baseAddr + srcOffset (byte), L1 dst 取低 16 bit
+          // baseAddr 由 PlluCluster per-PLLU 查表后提前锁存
+          dramAddrReg := desc.baseAddr + srcOff32
+          l1AddrReg := desc.dstAddr.resize(16 bits)
         }
         is(U"2'b01") {
-          // L1→DRAM: L1 读 srcOffset*16, DRAM 写 base[sel]+dstAddr*16
-          val dstOff32 = (desc.dstAddr << 4).resize(32 bits)
-          l1AddrReg := (desc.srcOffset << 4).resize(16 bits)
-          when(desc.baseSel < 3) {
-            dramAddrReg := baseRegs(desc.baseSel.resized) + dstOff32
-          } otherwise {
-            dramAddrReg := dstOff32
-          }
+          // L1→DRAM: L1 读 srcOffset (低 16 bit), DRAM 写 baseAddr+dstAddr
+          l1AddrReg := desc.srcOffset.resize(16 bits)
+          dramAddrReg := desc.baseAddr + dstOff32
         }
         is(U"2'b10") {
-          // L2→L1: l2Addr = srcOffset*16, l1Addr = dstAddr*16
-          l2AddrReg := srcOff16.resize(23 bits)
-          l1AddrReg := dstOff16
+          // L2→L1: l2Addr = srcOffset (20 bit resize 到 23), l1Addr = dstAddr (低 16)
+          l2AddrReg := desc.srcOffset.resize(23 bits)
+          l1AddrReg := desc.dstAddr.resize(16 bits)
         }
         is(U"2'b11") {
-          // L1→L2: l1Addr = srcOffset*16, l2Addr = dstAddr*16
-          l1AddrReg := (desc.srcOffset << 4).resize(16 bits)
-          val dstOff23 = (desc.dstAddr << 4).resize(23 bits)
-          l2AddrReg := dstOff23
+          // L1→L2: l1Addr = srcOffset (低 16), l2Addr = dstAddr (resize 到 23)
+          l1AddrReg := desc.srcOffset.resize(16 bits)
+          l2AddrReg := desc.dstAddr.resize(23 bits)
         }
       }
 
@@ -430,26 +446,23 @@ case class DmaController(cfg: PlluConfig) extends Component {
       // 所以必须重新计算与 dramAddrReg 赋值相同的表达式
       switch(desc.direction) {
         is(U"2'b00") {
-          latchedDramAddr := Mux(desc.baseSel < 3,
-            baseRegs(desc.baseSel.resized) + srcOff16, srcOff16)
-          latchedL1Addr   := dstOff16
+          latchedDramAddr := desc.baseAddr + srcOff32
+          latchedL1Addr   := desc.dstAddr.resize(16 bits)
           latchedL2Addr   := l2AddrReg  // 保持
         }
         is(U"2'b01") {
-          val dstLatch32 = (desc.dstAddr << 4).resize(32 bits)
-          latchedL1Addr   := (desc.srcOffset << 4).resize(16 bits)
-          latchedDramAddr := Mux(desc.baseSel < 3,
-            baseRegs(desc.baseSel.resized) + dstLatch32, dstLatch32)
+          latchedL1Addr   := desc.srcOffset.resize(16 bits)
+          latchedDramAddr := desc.baseAddr + dstOff32
           latchedL2Addr   := l2AddrReg  // 保持
         }
         is(U"2'b10") {
-          latchedL2Addr   := srcOff16.resize(23 bits)
-          latchedL1Addr   := dstOff16
+          latchedL2Addr   := desc.srcOffset.resize(23 bits)
+          latchedL1Addr   := desc.dstAddr.resize(16 bits)
           latchedDramAddr := dramAddrReg  // 保持
         }
         is(U"2'b11") {
-          latchedL1Addr   := (desc.srcOffset << 4).resize(16 bits)
-          latchedL2Addr   := (desc.dstAddr << 4).resize(23 bits)
+          latchedL1Addr   := desc.srcOffset.resize(16 bits)
+          latchedL2Addr   := desc.dstAddr.resize(23 bits)
           latchedDramAddr := dramAddrReg  // 保持
         }
       }

@@ -26,7 +26,7 @@ from pathlib import Path
 import cocotb
 import numpy as np
 from cocotb.clock import Clock
-from cocotb.triggers import RisingEdge
+from cocotb.triggers import ClockCycles, FallingEdge, First, RisingEdge, Timer
 
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
@@ -98,6 +98,33 @@ def _read_mem(mem, offset_words, size_bytes: int) -> bytes:
     return bytes(raw[:size_bytes])
 
 
+def _read_l1_compute(dut, pllu_id: int, logical_byte_addr: int, size_bytes: int) -> bytes:
+    """从某 PLLU 的 L1 compute-side 读取逻辑地址数据 (应用 activeBuf XOR)。"""
+    pllu = _pllu(dut, pllu_id)
+    active_buf = int(pllu.l1Sram.activeBuf.value)
+    # 逻辑 byte → 物理 byte：bit15 ^= active_buf
+    phys_byte_addr = logical_byte_addr ^ (active_buf << 15)
+    word_start = phys_byte_addr >> 4
+    word_offset = phys_byte_addr & 0xF
+    assert word_offset == 0, "目前仅支持 16B 对齐访问"
+    return _read_mem(pllu.l1Sram.mem, word_start, size_bytes)
+
+
+def _write_l2_block(dut, byte_offset: int, data: bytes):
+    """写入 L2Sram (bank-aware)。小块写入 — barrier refresh 用。"""
+    l2 = dut.socCore.l2Sram_1
+    for word_start in range(0, len(data), 16):
+        chunk = data[word_start:word_start + 16]
+        if len(chunk) < 16:
+            chunk = chunk + bytes(16 - len(chunk))
+        addr_base = byte_offset + word_start
+        word_idx = addr_base >> 4
+        bank_idx = word_idx % L2_N_BANKS
+        word_in_bank = word_idx // L2_N_BANKS
+        for s, byte_val in enumerate(chunk):
+            getattr(l2, f"banks_{bank_idx}_mem_symbol{s}")[word_in_bank].value = byte_val
+
+
 # ── DUT 控制 ──
 
 async def reset_dut(dut):
@@ -105,9 +132,19 @@ async def reset_dut(dut):
     dut.inReset.value = 1
     dut.io_uartRx.value = 1
     dut.io_gpioIn.value = 0
+    try:
+        dut.io_barrierReset.value = 0
+    except AttributeError:
+        pass
     for _ in range(10):
         await RisingEdge(dut.clk)
     dut.inReset.value = 0
+    # 在 inReset 释放后立即设置 barrier mask, 避免 mask=0 导致 BarrierTree 空转 release
+    # (GlobalCtrl.barrierReg 默认 0, 导致 allArrived = (0 & 0) == 0 = True 永真)
+    try:
+        dut.socCore.globalCtrl_1.barrierReg.value = 0xFFFFFFFFFFFFFFFF
+    except AttributeError:
+        cocotb.log.warning("无法设置 barrierReg — GlobalCtrl 信号不可达")
     for _ in range(5):
         await RisingEdge(dut.clk)
 
@@ -126,21 +163,625 @@ async def start_pllus(dut, num_pllus: int = NUM_PLLUS):
     await RisingEdge(dut.clk)
 
 
-async def wait_all_halted(dut, num_pllus: int, max_cycles: int = 2_000_000):
+async def reset_pllu_state_for_next_layer(dut, num_pllus: int = NUM_PLLUS):
+    """逐层之间重置 Sequencer/BarrierTree 状态，保留 L1/IRAM/L2/DRAM/activeBuf。
+
+    对应 Python sim run_inference.py:1162-1176 的"between layers 重置"，
+    匹配 `tile.barrier.reset()` + per-PLLU sequencer 字段清零。
+    """
+    cluster = dut.socCore.plluCluster_1
+    for i in range(num_pllus):
+        seq = _pllu(dut, i).seq
+        seq.pc.value = 0
+        seq.haltedReg.value = 0
+        seq.running.value = 0
+        seq.errorReg.value = 0
+        seq.deValid.value = 0
+        seq.flushNext.value = 0
+        seq.stallWait.value = 0
+        seq.stallWaitMask.value = 0
+        seq.l1LoadPending.value = 0
+        seq.l1StorePending.value = 0
+        seq.waitDmaLatched.value = 0
+        seq.waitDoneLatched.value = 0
+        seq.waitMsgLatched.value = 0
+        seq.barrierLatched.value = 0
+        seq.l2ReqReg.value = 0
+        seq.l2WrReg.value = 0
+        seq.l2PendingL1Write.value = 0
+        seq.l2WrDataLatched.value = 0
+        seq.l2WrReadPending.value = 0
+        seq.l1LoadGrantPend.value = 0
+        seq.argWritePending.value = 0
+        seq.rasPtr.value = 0
+        # SeqLoopStack depth: 清零确保 LOOP_START 从空栈开始
+        try:
+            seq.loopStack.depthReg.value = 0
+        except AttributeError:
+            pass
+    # BarrierTree: 通过 io.barrierReset 端口脉冲 1 拍复位
+    _pulse_barrier_reset(dut)
+    await RisingEdge(dut.clk)
+    dut.io_barrierReset.value = 0
+    await RisingEdge(dut.clk)
+
+
+def _pulse_barrier_reset(dut):
+    """脉冲 io.barrierReset (PlluSimTop 测试 hook 端口) 一个 cycle。
+
+    正规做法 (RT-FULL-5): PlluSimTop 的 `io.barrierReset` 被连到 PlluSocCore 的
+    `io.testBarrierReset` (in Bool)，内部与 `globalCtrl.plluStop.orR` 做 OR 送到
+    `plluCluster.io.barrierReset`。外部脉冲一拍即可清空 BarrierTree 所有状态。
+
+    注意: 调用方需要自行 `await RisingEdge(dut.clk)` 让脉冲生效 + 再写回 0。
+    """
+    dut.io_barrierReset.value = 1
+
+
+async def update_dma_bases_for_layer(dut, fixture: dict, layer_idx: int,
+                                      num_pllus: int = NUM_PLLUS):
+    """更新 per-PLLU DMA base regs 到指定层的基址。
+
+    对应 Python sim `_set_attention_layer_bases`。
+    """
+    dma_bases_per_layer = fixture.get("dma_bases_per_layer")
+    if dma_bases_per_layer is None:
+        return
+    cluster = dut.socCore.plluCluster_1
+    bases_for_layer = dma_bases_per_layer[layer_idx]  # [num_pllus, 3]
+    for i in range(num_pllus):
+        for sel in range(3):
+            getattr(cluster, f"plluDmaBaseRegs_{i}_{sel}").value = (
+                int(bases_for_layer[i, sel]) & 0xFFFFFFFF)
+    await RisingEdge(dut.clk)
+
+
+def _safe_int(sig):
+    try:
+        return int(sig.value)
+    except Exception:
+        return None
+
+
+def _dump_barrier_tree(dut):
+    """Dump BarrierTree internal state (arrivedReg / releasePipe / releasedReg / holdCountdown)."""
+    try:
+        barrier = dut.socCore.plluCluster_1.barrier
+    except AttributeError:
+        cocotb.log.error("  [barrier dump] barrier not accessible")
+        return None
+    state = {
+        "arrivedReg": _safe_int(barrier.arrivedReg),
+        "releasePipe": _safe_int(barrier.releasePipe),
+        "releasedReg": _safe_int(barrier.releasedReg),
+        "holdCountdown": _safe_int(barrier.holdCountdown),
+        "activeReg": _safe_int(barrier.activeReg),
+        "timeoutCnt": _safe_int(barrier.timeoutCnt),
+    }
+    try:
+        mask = _safe_int(dut.socCore.globalCtrl_1.barrierReg)
+        state["barrierMask"] = mask
+    except AttributeError:
+        pass
+    cocotb.log.error(
+        f"  [BarrierTree] arrivedReg=0x{state['arrivedReg']:016x} "
+        f"released={state['releasedReg']} "
+        f"releasePipe=0x{state['releasePipe']:02x} "
+        f"holdCountdown={state['holdCountdown']} "
+        f"active={state['activeReg']} "
+        f"timeoutCnt={state['timeoutCnt']}")
+    if "barrierMask" in state and state["barrierMask"] is not None:
+        cocotb.log.error(f"  [BarrierTree] barrierMask=0x{state['barrierMask']:016x}")
+    if state["arrivedReg"] is not None:
+        missing = []
+        for i in range(NUM_PLLUS):
+            if not ((state["arrivedReg"] >> i) & 1):
+                missing.append(i)
+        if missing:
+            cocotb.log.error(f"  [BarrierTree] arrivedReg MISSING bits: {missing[:16]}"
+                             f"{'...' if len(missing) > 16 else ''} (total={len(missing)})")
+        else:
+            cocotb.log.error(f"  [BarrierTree] arrivedReg ALL 64 bits set")
+    return state
+
+
+def _dump_all_pllu_state(dut, num_pllus: int, label: str = "STUCK"):
+    """Dump per-PLLU stall state for deadlock analysis."""
+    cocotb.log.error(f"==== {label}: dumping all {num_pllus} PLLU states ====")
+    # 按 (pc, stallWait, barrierLatched, l2WrReg, l2WrDataLatched, l2WrReadPending) 分组
+    groups: dict[tuple, list[int]] = {}
+    for i in range(num_pllus):
+        pllu = _pllu(dut, i)
+        seq = pllu.seq
+        pc = _safe_int(seq.pc)
+        sw = _safe_int(seq.stallWait)
+        bl = _safe_int(seq.barrierLatched)
+        l1lp = _safe_int(seq.l1LoadPending)
+        l1sp = _safe_int(seq.l1StorePending)
+        wdma = _safe_int(seq.waitDmaLatched)
+        l2rq = _safe_int(seq.l2ReqReg)
+        l2wr = _safe_int(seq.l2WrReg)
+        l2wrdl = _safe_int(seq.l2WrDataLatched)
+        l2wrrp = _safe_int(seq.l2WrReadPending)
+        l2addr = _safe_int(seq.l2AddrReg)
+        halted = _safe_int(pllu.io_halted)
+        breq = _safe_int(pllu.io_barrierReq)
+        key = (pc, sw, bl, halted, l1lp, l1sp, wdma, l2rq, l2wr, l2wrdl, l2wrrp, breq)
+        groups.setdefault(key, []).append((i, l2addr))
+    # 打印每组 (紧凑)
+    for key, entries in sorted(groups.items(), key=lambda kv: -len(kv[1])):
+        (pc, sw, bl, halted, l1lp, l1sp, wdma, l2rq, l2wr, l2wrdl, l2wrrp, breq) = key
+        ids = [e[0] for e in entries]
+        ids_str = ",".join(str(x) for x in ids[:8])
+        if len(ids) > 8:
+            ids_str += f",...(+{len(ids) - 8})"
+        sample_addrs = [f"0x{e[1]:x}" if e[1] is not None else "?" for e in entries[:4]]
+        cocotb.log.error(
+            f"  [GROUP {len(ids):2d} PLLUs=({ids_str})] "
+            f"pc={pc} stallWait={sw} barLatched={bl} halted={halted} "
+            f"l1Load={l1lp} l1Store={l1sp} waitDma={wdma} "
+            f"l2Req={l2rq} l2Wr={l2wr} l2WrDataLatched={l2wrdl} l2WrReadPending={l2wrrp} "
+            f"barReq={breq} l2Addrs={sample_addrs}")
+    _dump_barrier_tree(dut)
+    # L2Bridge / L2Sram 状态
+    try:
+        cluster = dut.socCore.plluCluster_1
+        l2bridge = dut.socCore.l2Bridge
+        arb = l2bridge.arb
+        cocotb.log.error(
+            f"  [L2Bridge.arb] selId={_safe_int(arb.selId)} "
+            f"winId={_safe_int(arb.winId)} "
+            f"rrPtr={_safe_int(arb.rrPtr)} "
+            f"anyReq={_safe_int(arb.io_anyReq)} "
+            f"done={_safe_int(arb.io_done)}")
+    except AttributeError as e:
+        cocotb.log.error(f"  [L2Bridge] 信号不可达: {e}")
+    try:
+        l2sram = dut.socCore.l2Sram_1
+        cocotb.log.error(
+            f"  [L2Sram] plluReq={_safe_int(l2sram.io_plluReq)} "
+            f"plluGrant={_safe_int(l2sram.io_plluGrant)} "
+            f"plluAddr={_safe_int(l2sram.io_plluAddr)} "
+            f"dmaReq={_safe_int(l2sram.io_dmaReq)} "
+            f"dmaGrant={_safe_int(l2sram.io_dmaGrant)}")
+    except AttributeError as e:
+        cocotb.log.error(f"  [L2Sram] 信号不可达: {e}")
+    cocotb.log.error(f"==== end {label} dump ====")
+
+
+async def _multi_pc_trace_probe(dut, pllu_id=0,
+                                trace_pcs=(10, 13, 225, 227, 231, 233,
+                                           234, 235, 237, 239, 240, 242, 244, 247),
+                                ref_npz: str | None = None, max_cycles=200000):
+    """RT-FULL-6 Step 70: 多点 trace 探针 — 监听 pllu0 PC, 命中 trace_pcs 中
+    任意值则 dump regs + L1[0..16] + L1[R8*16..+128] + L1[R3*2..+128].
+    每个 pc 只采集一次. 全部命中后, 与 Python sim 参考 npz 做差异打印.
+    """
+    pllu = _pllu(dut, pllu_id)
+    pc_sig = pllu.seq.pc
+    rf = pllu.seq.regFile
+    l1 = pllu.l1Sram
+    clk = dut.clk
+
+    ref = np.load(ref_npz) if ref_npz and Path(ref_npz).exists() else None
+    if ref is None:
+        cocotb.log.warning(f"[trace] ref npz not found: {ref_npz}")
+
+    # Dump plluDmaBaseRegs for the probed PLLU + a few others
+    cluster = dut.socCore.plluCluster_1
+    try:
+        for i in [0, 1, 2, 15, 16, 32]:
+            for sel in range(3):
+                v = int(getattr(cluster, f"plluDmaBaseRegs_{i}_{sel}").value)
+                cocotb.log.warning(f"[trace] plluDmaBaseRegs_{i}_{sel} = 0x{v:08x}")
+    except Exception as e:
+        cocotb.log.warning(f"[trace] plluDmaBaseRegs dump failed: {e}")
+
+    captured = {}  # pc → dict
+    last_pc = -1
+
+    def _read_regs():
+        out = []
+        for r in range(16):
+            try:
+                out.append(int(getattr(rf, f"regs_{r}").value))
+            except Exception:
+                out.append(0)
+        return out
+
+    def _read_l1_phys(byte_addr: int, nbytes: int) -> bytes:
+        """直接读物理 L1 (不应用 activeBuf XOR)"""
+        word_start = byte_addr >> 4
+        nwords = (nbytes + 15) // 16
+        raw = bytearray()
+        for w in range(word_start, word_start + nwords):
+            raw.extend(int(l1.mem[w].value).to_bytes(16, "little"))
+        return bytes(raw[:nbytes])
+
+    def _read_l1_compute_local(logical_byte: int, nbytes: int, ab: int) -> bytes:
+        phys = logical_byte ^ (ab << 15)
+        return _read_l1_phys(phys, nbytes)
+
+    for _ in range(max_cycles):
+        await RisingEdge(clk)
+        try:
+            pc = int(pc_sig.value)
+        except Exception:
+            continue
+        if pc == last_pc:
+            continue  # 同一 pc 多 cycle (stall) 不重复采
+        last_pc = pc
+        if pc not in trace_pcs or pc in captured:
+            if len(captured) == len(trace_pcs):
+                break
+            continue
+
+        regs = _read_regs()
+        ab = int(l1.activeBuf.value)
+        r8_byte = (regs[8] * 16) & 0xFFFF
+        r3_byte = (regs[3] * 2) & 0xFFFF
+        r12_byte = (regs[12] * 16) & 0xFFFF
+        l1_0 = _read_l1_compute_local(0x0000, 16, ab)
+        l1_r8 = _read_l1_compute_local(r8_byte, 128, ab)
+        l1_r3 = _read_l1_compute_local(r3_byte & ~0xF, 128, ab)
+        l1_r12 = _read_l1_compute_local(r12_byte, 16, ab)
+        # 直接读物理 word 2320 = byte 37120 (LayerNorm gamma/bias 槽位)
+        l1_phys_2320 = _read_l1_phys(2320 * 16, 16)
+        cocotb.log.info(
+            f"    [trace pc={pc}] raw_phys_word_2320 "
+            f"= {[round(float(x),4) for x in np.frombuffer(l1_phys_2320, dtype=np.float16)]}")
+        captured[pc] = {
+            "regs": regs, "ab": ab,
+            "l1_0": l1_0, "l1_r8": l1_r8, "l1_r3": l1_r3, "l1_r12": l1_r12,
+        }
+        cocotb.log.warning(
+            f"[trace] pc={pc:3d} ab={ab} R7={regs[7]} R8={regs[8]} "
+            f"R11={regs[11]} R12={regs[12]}")
+
+        if len(captured) == len(trace_pcs):
+            break
+
+    cocotb.log.warning(
+        f"[trace] captured {len(captured)}/{len(trace_pcs)} pcs")
+
+    # 对比 ref
+    if ref is None:
+        return
+    for pc in sorted(captured.keys()):
+        rtl = captured[pc]
+        prefix = f"trace_{pc}_"
+        if (prefix + "regs") not in ref:
+            cocotb.log.warning(f"[trace] pc={pc} ref missing")
+            continue
+        ref_regs = list(ref[prefix + "regs"])
+        ref_ab = int(ref[prefix + "ab"])
+        ref_l1_0 = bytes(ref[prefix + "l1_0"])
+        ref_l1_r8 = bytes(ref[prefix + "l1_r8"])
+        ref_l1_r3 = bytes(ref[prefix + "l1_r3"])
+        ref_l1_r12 = bytes(ref[prefix + "l1_r12"]) if (prefix + "l1_r12") in ref else None
+
+        reg_diff = [i for i in range(16) if rtl["regs"][i] != ref_regs[i]]
+        l1_0_match = (rtl["l1_0"] == ref_l1_0)
+        l1_r8_match = (rtl["l1_r8"] == ref_l1_r8)
+        l1_r3_match = (rtl["l1_r3"] == ref_l1_r3)
+        l1_r12_match = (rtl["l1_r12"] == ref_l1_r12) if ref_l1_r12 is not None else True
+
+        marker = "OK" if (not reg_diff and l1_0_match and l1_r8_match and l1_r3_match and l1_r12_match) else "DIFF"
+        cocotb.log.warning(
+            f"[trace] pc={pc:3d} {marker}  ab(rtl/ref)={rtl['ab']}/{ref_ab}  "
+            f"reg_diff={reg_diff}  L1[0]={l1_0_match} L1[R8]={l1_r8_match} L1[R3]={l1_r3_match} L1[R12]={l1_r12_match}")
+        if reg_diff:
+            for i in reg_diff:
+                cocotb.log.warning(
+                    f"    R{i}: RTL={rtl['regs'][i]} ref={ref_regs[i]}")
+        if not l1_0_match:
+            rtl_fp = np.frombuffer(rtl["l1_0"], dtype=np.float16)
+            ref_fp = np.frombuffer(ref_l1_0, dtype=np.float16)
+            cocotb.log.warning(
+                f"    L1[0] RTL={[round(float(x),4) for x in rtl_fp]}")
+            cocotb.log.warning(
+                f"    L1[0] ref={[round(float(x),4) for x in ref_fp]}")
+        if not l1_r8_match:
+            rtl_fp = np.frombuffer(rtl["l1_r8"][:16], dtype=np.float16)
+            ref_fp = np.frombuffer(ref_l1_r8[:16], dtype=np.float16)
+            nz_rtl = sum(1 for b in rtl["l1_r8"] if b != 0)
+            nz_ref = sum(1 for b in ref_l1_r8 if b != 0)
+            cocotb.log.warning(
+                f"    L1[R8={rtl['regs'][8]}] nz RTL={nz_rtl}/128 ref={nz_ref}/128")
+            cocotb.log.warning(
+                f"    L1[R8] first8 RTL={[round(float(x),4) for x in rtl_fp]}")
+            cocotb.log.warning(
+                f"    L1[R8] first8 ref={[round(float(x),4) for x in ref_fp]}")
+        if not l1_r3_match:
+            rtl_fp = np.frombuffer(rtl["l1_r3"][:16], dtype=np.float16)
+            ref_fp = np.frombuffer(ref_l1_r3[:16], dtype=np.float16)
+            nz_rtl = sum(1 for b in rtl["l1_r3"] if b != 0)
+            nz_ref = sum(1 for b in ref_l1_r3 if b != 0)
+            cocotb.log.warning(
+                f"    L1[R3={rtl['regs'][3]}] nz RTL={nz_rtl}/128 ref={nz_ref}/128")
+            cocotb.log.warning(
+                f"    L1[R3] first8 RTL={[round(float(x),4) for x in rtl_fp]}")
+            cocotb.log.warning(
+                f"    L1[R3] first8 ref={[round(float(x),4) for x in ref_fp]}")
+        if not l1_r12_match:
+            rtl_fp = np.frombuffer(rtl["l1_r12"], dtype=np.float16)
+            ref_fp = np.frombuffer(ref_l1_r12, dtype=np.float16)
+            cocotb.log.warning(
+                f"    L1[R12={rtl['regs'][12]}*16] RTL={[round(float(x),4) for x in rtl_fp]}")
+            cocotb.log.warning(
+                f"    L1[R12={rtl['regs'][12]}*16] ref={[round(float(x),4) for x in ref_fp]}")
+
+
+async def _pre_q_mac_probe(dut, pllu_id=0, target_pc=247,
+                           ref_npz: str | None = None, max_cycles=100000):
+    """pc=target_pc hook: 当 pllu_id 即将执行 target_pc 时, snap 整个 L1 +
+    R0-R15, 与 Python sim 参考 npz 对比, 打印差异摘要。
+
+    RT-FULL-6 Step 69: 验证 Q 投影 MAC_START 前的 weight/activation L1 区域
+    是否已被 DMA 正确加载。
+    """
+    pllu = _pllu(dut, pllu_id)
+    pc_sig = pllu.seq.pc
+    l1 = pllu.l1Sram
+    clk = dut.clk
+
+    # 加载参考
+    ref = None
+    if ref_npz and Path(ref_npz).exists():
+        ref = np.load(ref_npz)
+        cocotb.log.info(f"[pre-q] loaded reference from {ref_npz}")
+    else:
+        cocotb.log.warning(f"[pre-q] reference npz not found: {ref_npz}")
+
+    for _ in range(max_cycles):
+        await RisingEdge(clk)
+        try:
+            pc = int(pc_sig.value)
+        except Exception:
+            continue
+        if pc != target_pc:
+            continue
+
+        # 命中! dump
+        # 寄存器
+        rf = pllu.seq.regFile
+        regs = []
+        for r in range(16):
+            try:
+                regs.append(int(getattr(rf, f"regs_{r}").value))
+            except Exception:
+                regs.append(0)
+        ab = int(l1.activeBuf.value)
+        # L1 整体
+        l1_bytes = bytearray()
+        for w in range(4096):
+            l1_bytes.extend(int(l1.mem[w].value).to_bytes(16, "little"))
+        l1_arr = np.frombuffer(bytes(l1_bytes), dtype=np.uint8)
+
+        cocotb.log.warning(f"[pre-q] HIT pllu{pllu_id} pc={target_pc} ab={ab}")
+        cocotb.log.warning(
+            f"[pre-q] RTL regs R2..R12={regs[2:13]}")
+
+        if ref is None:
+            cocotb.log.warning("[pre-q] no reference, dump only")
+            return
+
+        ref_regs = list(ref["regs"])
+        ref_l1 = np.array(ref["l1"], dtype=np.uint8)
+        ref_ab = int(ref["active_buf"])
+        cocotb.log.warning(
+            f"[pre-q] REF regs R2..R12={ref_regs[2:13]} ab={ref_ab}")
+
+        # 寄存器对比
+        reg_diff = [i for i in range(16) if regs[i] != ref_regs[i]]
+        if reg_diff:
+            cocotb.log.error(
+                f"[pre-q] REG MISMATCH: idxs={reg_diff}  "
+                f"RTL={[regs[i] for i in reg_diff]}  "
+                f"ref={[ref_regs[i] for i in reg_diff]}")
+        else:
+            cocotb.log.warning("[pre-q] regs MATCH")
+
+        # L1 活动半区 (compute 面) 对比
+        half = 0x8000
+        if ab == 1:
+            rtl_compute = l1_arr[half:]
+        else:
+            rtl_compute = l1_arr[:half]
+        if ref_ab == 1:
+            ref_compute = ref_l1[half:]
+        else:
+            ref_compute = ref_l1[:half]
+        diff_mask = rtl_compute != ref_compute
+        n_diff = int(diff_mask.sum())
+        cocotb.log.warning(
+            f"[pre-q] L1 compute-side diff bytes: {n_diff}/{half}")
+
+        def _region(name, byte_off, nbytes):
+            rtl_region = rtl_compute[byte_off:byte_off + nbytes]
+            ref_region = ref_compute[byte_off:byte_off + nbytes]
+            rtl_fp = np.frombuffer(bytes(rtl_region), dtype=np.float16)
+            ref_fp = np.frombuffer(bytes(ref_region), dtype=np.float16)
+            nd = int(np.sum(rtl_region != ref_region))
+            cocotb.log.warning(
+                f"[pre-q] {name} @0x{byte_off:04x}+{nbytes}: "
+                f"diff_bytes={nd}/{nbytes}")
+            cocotb.log.warning(
+                f"    RTL first8={[round(float(x),4) for x in rtl_fp[:8]]}")
+            cocotb.log.warning(
+                f"    ref first8={[round(float(x),4) for x in ref_fp[:8]]}")
+
+        r8_byte = (ref_regs[8] * 16) & 0xFFFF
+        r9_byte = (ref_regs[9] * 16) & 0xFFFF
+        _region("R9(activation)", r9_byte, 16)
+        _region("R8(weight_row0)", r8_byte, 16)
+        _region("R8(weight_block 8x8 k=0)", r8_byte, 128)
+        _region("R8+1024(weight_block k=8)", (r8_byte + 1024) & 0xFFFF, 128)
+        _region("R8+8064(weight_block k=63)", (r8_byte + 63 * 128) & 0xFFFF, 128)
+        # 也 dump L1[0] 首个 word, 用于核对 hidden state
+        _region("L1[0]", 0x0000, 16)
+
+        # 找第一个差异 word 的地址
+        if n_diff > 0:
+            first_diff = int(np.argmax(diff_mask))
+            cocotb.log.warning(
+                f"[pre-q] first diff byte at compute-side 0x{first_diff:04x}")
+
+        return
+
+    cocotb.log.error(
+        f"[pre-q] did not hit pc={target_pc} within {max_cycles} cycles")
+
+
+async def _l1_write_probe(dut, pllu_id=0, max_cycles=800000):
+    """两阶段 L1 word 0 写入探针: 稀疏采样 + 触发精确追踪。
+
+    Phase 1 (稀疏): 每 SAMPLE_INTERVAL 周期读 mem[0], 检测变化区间。
+    Phase 2 (精确): 检测到变化后, 记录 mem[0] 的后续变化和 portA 写信号。
+    因为 Phase 1 已给出 ~SAMPLE_INTERVAL 周期的大致区间, Phase 2 从该区间内
+    继续 per-cycle 追踪, 记录所有后续 mem[0] 写入。
+
+    性能: Phase 1 每 SAMPLE_INTERVAL 个 cycle 1 次 VPI 读, 不拖累 ClockCycles。
+    """
+    SAMPLE_INTERVAL = 128  # Phase 1: 每 128 cycles 采样一次
+    PHASE2_WINDOW = 4000   # Phase 2: 检测到清零后 per-cycle 继续追踪
+    MAX_DETAILED = 40      # Phase 2 最多记录 N 次变化后停止
+    pllu = _pllu(dut, pllu_id)
+    l1 = pllu.l1Sram
+    clk = dut.clk
+
+    prev_mem0 = None
+    prev_mem2048 = None
+    last_nonzero_mem0 = None
+    cycle = 0
+    change_log = []  # (cycle, pc, ab, old, new)
+
+    # ── Phase 1: 稀疏采样, 持续记录所有 mem[0] 变化, 直到检测到全零 ──
+    while cycle < max_cycles:
+        await ClockCycles(clk, SAMPLE_INTERVAL)
+        cycle += SAMPLE_INTERVAL
+
+        try:
+            cur_mem0 = int(l1.mem[0].value)
+        except Exception:
+            continue
+
+        if prev_mem0 is not None and cur_mem0 != prev_mem0:
+            pc0 = int(pllu.seq.pc.value)
+            ab = int(l1.activeBuf.value)
+            cocotb.log.warning(
+                f"[L1-PROBE] mem[0] changed (phase1) "
+                f"cycle~{cycle} (±{SAMPLE_INTERVAL}) pc={pc0} ab={ab} "
+                f"old=0x{prev_mem0:032x} new=0x{cur_mem0:032x}")
+            change_log.append((cycle, pc0, ab, prev_mem0, cur_mem0))
+
+            if prev_mem0 != 0 and cur_mem0 == 0:
+                # ★ 检测到从非零到全零 → 这就是腐蚀事件
+                cocotb.log.warning(
+                    f"[L1-PROBE] ★ mem[0] ZEROED! cycle~{cycle} (±{SAMPLE_INTERVAL}) "
+                    f"pc={pc0} ab={ab} — entering phase2 per-cycle tracking")
+                last_nonzero_mem0 = prev_mem0
+                prev_mem0 = cur_mem0
+                break
+            elif cur_mem0 != 0:
+                last_nonzero_mem0 = cur_mem0
+
+        prev_mem0 = cur_mem0
+    else:
+        cocotb.log.info(f"[L1-PROBE] phase1 done at cycle {cycle}. "
+                        f"Total mem[0] changes: {len(change_log)}")
+        for c, p, a, o, n in change_log:
+            cocotb.log.info(f"  cycle~{c} pc={p} ab={a} 0x{o:032x}→0x{n:032x}")
+        return
+
+    # ── Phase 2: per-cycle 精确追踪 (找到清零后, 记录后续变化确认行为) ──
+    cocotb.log.info(f"[L1-PROBE] phase2 starts from cycle {cycle}")
+    change_count = 0
+    for _ in range(PHASE2_WINDOW):
+        await RisingEdge(clk)
+        cycle += 1
+
+        try:
+            cur_mem0 = int(l1.mem[0].value)
+        except Exception:
+            continue
+
+        if cur_mem0 != prev_mem0:
+            pc0 = int(pllu.seq.pc.value)
+            slot = _safe_int(l1.slotCounter)
+            ab = int(l1.activeBuf.value)
+            wr_en = _safe_int(l1.portA_wrEn) or 0
+            wr_addr = _safe_int(l1.portA_addr) if wr_en else -1
+            wr_data = int(l1.portA_wrData.value) if wr_en else 0
+            rmw = _safe_int(l1.seqRmwPending) or 0
+
+            src_parts = []
+            if wr_en:
+                for name in ('vecFp32WrActive', 'macWrActive', 'vecFp16WrActive',
+                             'lutVecWrActive', 'lutWrWordActive', 'lutWrVecActive'):
+                    try:
+                        if int(getattr(pllu, name).value):
+                            src_parts.append(name.replace('Active', ''))
+                    except AttributeError:
+                        pass
+                try:
+                    if int(l1.dmaGrantReg.value) and int(l1.io_dmaWr.value):
+                        src_parts.append("DMA_A")
+                except AttributeError:
+                    pass
+                if rmw:
+                    src_parts.append("seqRMW")
+
+            cocotb.log.warning(
+                f"[L1-PROBE] mem[0] changed (phase2) "
+                f"cycle={cycle} pc={pc0} slot={slot} ab={ab} "
+                f"wrEn={wr_en} wrAddr={wr_addr} "
+                f"wrData=0x{wr_data:032x} "
+                f"src={'+'.join(src_parts) or 'n/a'} rmw={rmw} "
+                f"old=0x{prev_mem0:032x} new=0x{cur_mem0:032x}")
+            change_count += 1
+            prev_mem0 = cur_mem0
+
+            if change_count >= MAX_DETAILED:
+                break
+
+    cocotb.log.info(
+        f"[L1-PROBE] phase2 ended at cycle {cycle}, "
+        f"{change_count} changes. Change history:")
+    for c, p, a, o, n in change_log:
+        cocotb.log.info(f"  cycle~{c} pc={p} ab={a} 0x{o:032x}→0x{n:032x}")
+
+
+async def wait_all_halted(dut, num_pllus: int, max_cycles: int = 2_000_000,
+                           barrier_service: "BarrierRefreshService | None" = None):
     """等待所有 PLLU HALT。
 
-    优化: 不逐 cycle 检查所有 64 PLLU 的 halted 信号（Python 开销太大）。
-    改为批量推进 clock，周期性采样。
+    性能设计: 主循环用 `ClockCycles` 批量推进 halt_check_interval 个周期, 不再
+    per-cycle tick barrier service。BarrierRefreshService 现在是事件驱动的
+    (`RisingEdge(barrier_req/rel)` watcher), 在主循环的 ClockCycles 期间由
+    cocotb 事件系统自动唤醒执行。相比 step 62 的 per-cycle 串行设计,
+    64-PLLU fullSim 吞吐提升显著。
+
+    Stuck detection: 若连续 stuck_window cycles 内所有 PLLU 的 pc 快照未变化，
+    dump 全 64 PLLU 状态 + BarrierTree 状态并 raise RuntimeError。
     """
-    check_interval = 5000  # 每 5000 cycles 检查一次 (减少 Python 开销)
-    report_interval = 5000  # 首次 report 也在 5000
+    report_interval = 50000       # 每 50K cycles 报告一次
+    halt_check_interval = 5000    # 批量推进 (L1 probe 在 FallingEdge 独立运行)
+    stuck_window = 200000         # 连续 200K cycles PC 未变 → 判定 stuck
     cycle = 0
+    clk = dut.clk
+
+    # stuck 检测: 记录上次 PC 快照
+    def _pc_snapshot():
+        return tuple(int(_pllu(dut, i).seq.pc.value) for i in range(num_pllus))
+
+    last_snap = None
+    last_snap_cycle = 0
 
     while cycle < max_cycles:
-        # 批量推进 clock，减少 Python 开销
-        for _ in range(check_interval):
-            await RisingEdge(dut.clk)
-        cycle += check_interval
+        # 批量推进 halt_check_interval 个时钟
+        await ClockCycles(clk, halt_check_interval)
+        cycle += halt_check_interval
 
         # 检查是否全部 halted
         all_halted = True
@@ -152,37 +793,43 @@ async def wait_all_halted(dut, num_pllus: int, max_cycles: int = 2_000_000):
             cocotb.log.info(f"  all {num_pllus} PLLUs halted at cycle ~{cycle}")
             return cycle
 
+        # stuck detection: PC 快照
+        snap = _pc_snapshot()
+        if snap != last_snap:
+            last_snap = snap
+            last_snap_cycle = cycle
+        elif cycle - last_snap_cycle >= stuck_window:
+            cocotb.log.error(
+                f"STUCK at cycle {cycle}: PC snapshot unchanged for "
+                f"{cycle - last_snap_cycle} cycles")
+            _dump_all_pllu_state(dut, num_pllus, label=f"STUCK@cycle{cycle}")
+            if barrier_service is not None:
+                cocotb.log.error(
+                    f"  [barrier_service] req_count={barrier_service.req_count} "
+                    f"release_count={barrier_service.release_count} "
+                    f"refreshes={len(barrier_service.refresh_events)}")
+                if barrier_service.release_log:
+                    cocotb.log.error(f"  [release_log] last 8 events:")
+                    for evt in barrier_service.release_log[-8:]:
+                        cocotb.log.error(f"    {evt}")
+            raise RuntimeError(f"PLLUs stuck at cycle {cycle}")
+
         # 周期性进度报告
         if cycle % report_interval == 0:
             n_halted = sum(1 for i in range(num_pllus)
                           if int(_pllu(dut, i).io_halted.value))
-            pc0 = int(_pllu(dut, 0).seq.pc.value)
             pcs = [int(_pllu(dut, i).seq.pc.value) for i in [0, 1, 16, 32, 48, 63]]
-            # 采样各通道 DMA 状态
-            dma_info = ""
-            try:
-                for dc_name in ["dmaController_4", "dmaControllers_extra_0",
-                                "dmaControllers_extra_1", "dmaControllers_extra_2"]:
-                    dc = getattr(dut.socCore, dc_name, None)
-                    if dc:
-                        busy = int(dc.io_busy.value) if hasattr(dc, "io_busy") else -1
-                        dreq = int(dc.io_dramReq.value) if hasattr(dc, "io_dramReq") else -1
-                        dgrant = int(dc.io_dramGrant.value) if hasattr(dc, "io_dramGrant") else -1
-                        dma_info += f" ch{dc_name[-1]}:b={busy},r={dreq},g={dgrant}"
-            except Exception:
-                pass
+            extra = ""
+            if barrier_service is not None:
+                extra = (f" bar_req={barrier_service.req_count}"
+                         f" bar_rel={barrier_service.release_count}"
+                         f" refresh={len(barrier_service.refresh_events)}")
             cocotb.log.info(
                 f"  cycle {cycle}: {n_halted}/{num_pllus} halted, "
-                f"PCs=[{pcs[0]},{pcs[1]},{pcs[2]},{pcs[3]},{pcs[4]},{pcs[5]}]{dma_info}")
+                f"PCs=[{pcs[0]},{pcs[1]},{pcs[2]},{pcs[3]},{pcs[4]},{pcs[5]}]{extra}")
 
     # 超时诊断
-    not_halted = []
-    for i in range(num_pllus):
-        if not int(_pllu(dut, i).io_halted.value):
-            pc = int(_pllu(dut, i).seq.pc.value)
-            not_halted.append(f"PLLU{i}:pc={pc}")
-    cocotb.log.error(f"TIMEOUT after {max_cycles} cycles, "
-                     f"not_halted={len(not_halted)}: {not_halted[:8]}")
+    _dump_all_pllu_state(dut, num_pllus, label=f"TIMEOUT@cycle{cycle}")
     raise TimeoutError(f"PLLUs did not halt within {max_cycles} cycles")
 
 
@@ -209,7 +856,8 @@ def generate_fixture(model_id: str, prompt: str, max_tokens: int,
 def load_fixture(fixture_dir: Path) -> dict:
     meta = json.loads((fixture_dir / "meta.json").read_text())
     n = meta["num_pllus"]
-    return {
+    dma_bases_per_layer_path = fixture_dir / "dma_bases_per_layer.npy"
+    fixture = {
         "meta": meta,
         "dram": (fixture_dir / "dram.bin").read_bytes(),
         "l2": (fixture_dir / "l2.bin").read_bytes(),
@@ -220,6 +868,17 @@ def load_fixture(fixture_dir: Path) -> dict:
         "ref_tokens": meta["ref_tokens"],
         "fixture_dir": fixture_dir,
     }
+    if dma_bases_per_layer_path.exists():
+        # shape: [num_layers, num_pllus, 3]
+        fixture["dma_bases_per_layer"] = np.load(dma_bases_per_layer_path)
+    # 逐层参考 hidden states
+    ref_layer_hidden = {}
+    for layer_idx in range(meta.get("num_layers", 0)):
+        p = fixture_dir / f"ref_hidden_layer_{layer_idx}.npy"
+        if p.exists():
+            ref_layer_hidden[layer_idx] = np.load(p)
+    fixture["ref_layer_hidden"] = ref_layer_hidden
+    return fixture
 
 
 # ── 预加载 ──
@@ -257,8 +916,11 @@ async def preload_all(dut, fixture: dict):
 
 
 async def preload_regs(dut, fixture: dict):
-    """通过直接信号访问设置寄存器 (SeqRegFile 展开 regs_0..15)"""
+    """通过直接信号访问设置寄存器 (SeqRegFile 展开 regs_0..15)
+    同时初始化 per-PLLU DMA 基地址 (plluDmaBaseRegs)。
+    """
     n = fixture["meta"]["num_pllus"]
+    cluster = dut.socCore.plluCluster_1
     for i in range(n):
         pllu = _pllu(dut, i)
         regs = fixture["regs"][i]
@@ -267,18 +929,387 @@ async def preload_regs(dut, fixture: dict):
             if r_idx == 0:
                 continue  # R0 = 0 (硬件)
             getattr(rf, f"regs_{r_idx}").value = int(val) & 0xFFFF
+        # Per-PLLU DMA base regs (WEIGHT=0, KV=1, ACT=2)
+        # fixture["dma_bases"][i] = [weight_base, kv_base, act_base]
+        dma_bases = fixture["dma_bases"][i]
+        for sel in range(3):
+            if sel < len(dma_bases):
+                getattr(cluster, f"plluDmaBaseRegs_{i}_{sel}").value = int(dma_bases[sel]) & 0xFFFFFFFF
     await RisingEdge(dut.clk)
-    cocotb.log.info(f"  regs loaded for {n} PLLUs")
+    cocotb.log.info(f"  regs + DMA bases loaded for {n} PLLUs")
+    # 预加载验证: 读回 PLLU 0 的 L1 word 0 确认 XMR 写入正确
+    verify_word = int(_pllu(dut, 0).l1Sram.mem[0].value)
+    expected = int.from_bytes(fixture["l1_images"][0][:16], "little")
+    if verify_word == expected:
+        cocotb.log.info(f"  L1 preload verify OK: mem[0]=0x{verify_word:032x}")
+    else:
+        cocotb.log.error(
+            f"  L1 preload MISMATCH: mem[0]=0x{verify_word:032x} "
+            f"expected=0x{expected:032x}")
+
+
+# ── Barrier refresh service（模拟 Python Tile 的 host 端 barrier hooks）──
+
+# ATTN 运行时 marker (compiler/python/pllu_compiler/core/attention_layout.py)
+_ATTN_Q_HEAD_REMAP_MARKER = 0x1E01
+_ATTN_K_HEAD_REMAP_MARKER = 0x1E02
+_ATTN_V_HEAD_REMAP_MARKER = 0x1E03
+_ATTN_OUTPUT_CONCAT_MARKER = 0x1E04
+# GPT-NeoX parallel residual (少数模型用; Pythia-70m 就是 gpt_neox 但非 parallel)
+_PARALLEL_REFRESH_SLOT1_MARKER = 0x1E11
+_PARALLEL_REFRESH_SLOT2_MARKER = 0x1E12
+
+
+def _decode_barrier_imm(instruction_word: int) -> int | None:
+    """仅解 BARRIER 指令的 imm 字段 (opcode=0x1E, imm 在低 14 bit)。"""
+    opcode = (instruction_word >> 26) & 0x3F
+    if opcode != 0x1E:
+        return None
+    return instruction_word & 0x3FFF
+
+
+class BarrierRefreshService:
+    """事件驱动的 host 端 barrier hooks。
+
+    职责：
+      1) 监听 `pllus_0_io_barrierReq` 上升沿 → 解码 PC 处的 BARRIER 指令得到 imm
+      2) 监听 `barrier.io_released` 上升沿 → 基于 imm 执行 host 操作：
+         - hidden_dim / ffn_dim → 从各 PLLU L1[0x0000] gather shard 写回 L2[0x000000]
+         - ATTN_Q/K/V_REMAP → （TODO: Pythia 目前不触发, Qwen/SmolLM2 才会需要）
+
+    设计: 用两个 `RisingEdge(signal)` 协程, 事件驱动 — 只在信号变化时被唤醒。
+    主循环 `wait_all_halted` 用 `ClockCycles` 批量推进, 不再 per-cycle tick。
+    相比 step 62 的 per-cycle tick 设计, 事件驱动使 PyPython 主循环仅在 halt
+    check 和 barrier 事件时被唤醒, 64-PLLU fullSim 吞吐提升约 10-50x。
+    """
+
+    def __init__(self, dut, instructions: list[int], hidden_dim: int, ffn_dim: int,
+                 num_pllus: int = NUM_PLLUS, debug: bool = False,
+                 num_heads: int = 0, num_kv_heads: int = 0, head_dim: int = 0):
+        self.dut = dut
+        self.instructions = instructions
+        self.hidden_dim = int(hidden_dim)
+        self.ffn_dim = int(ffn_dim)
+        self.num_pllus = num_pllus
+        self.debug = debug
+        # Attention remap config (RT-FULL-6)
+        self.num_heads = int(num_heads)
+        self.num_kv_heads = int(num_kv_heads) or self.num_heads
+        self.head_dim = int(head_dim)
+        self.refresh_events: list[tuple[int, int]] = []  # (wall_t, imm) — wall_t 是占位
+        self.release_log: list[str] = []  # 诊断: 每次 release 的上下文 (仅 debug)
+        self.release_count = 0
+        self.req_count = 0
+        self._pending_imm: int | None = None
+        # 热路径信号句柄
+        cluster = dut.socCore.plluCluster_1
+        self._cluster = cluster
+        self._req_sig = cluster.pllus_0_io_barrierReq
+        self._rel_sig = cluster.barrier_io_released
+        self._pc_sig = _pllu(dut, 0).seq.pc
+        # 诊断: BarrierTree 内部 Reg (可选)
+        try:
+            self._barrier_arrived_sig = cluster.barrier.arrivedReg
+        except AttributeError:
+            self._barrier_arrived_sig = None
+        # 后台 watcher tasks
+        self._req_task = None
+        self._rel_task = None
+        self._stop = False
+        # 初始化 barrierReset 为 0
+        try:
+            dut.io_barrierReset.value = 0
+        except AttributeError:
+            cocotb.log.warning("dut.io_barrierReset 不存在 — 需要 RT-FULL-5 Scala 改动 + Verilog regen")
+
+    def start(self):
+        """启动 req/rel 两个事件驱动的 watcher 协程。"""
+        self._stop = False
+        self._req_task = cocotb.start_soon(self._req_watcher())
+        self._rel_task = cocotb.start_soon(self._rel_watcher())
+
+    def stop(self):
+        """停止 watcher。"""
+        self._stop = True
+        for t in (self._req_task, self._rel_task):
+            if t is not None:
+                try:
+                    t.kill()
+                except Exception:
+                    pass
+
+    def _do_input_refresh(self, full_dim: int, l2_offset: int = 0):
+        if full_dim <= 0 or full_dim % self.num_pllus != 0:
+            return
+        local_dim = full_dim // self.num_pllus
+        shard_bytes = local_dim * 2
+        if shard_bytes == 0:
+            return
+        full = bytearray()
+        for i in range(self.num_pllus):
+            full.extend(_read_l1_compute(self.dut, i, 0x0000, shard_bytes))
+        if self.debug and self.release_count <= 6:
+            arr = np.frombuffer(bytes(full), dtype=np.float16)
+            # 诊断: 读对面半区看数据是否在另一侧
+            alt_full = bytearray()
+            abufs = []
+            for i in range(min(4, self.num_pllus)):
+                pllu = _pllu(self.dut, i)
+                ab = int(pllu.l1Sram.activeBuf.value)
+                abufs.append(ab)
+                # 读 OTHER side: 翻转 activeBuf
+                alt_phys = 0x0000 ^ ((1 - ab) << 15)
+                alt_word = alt_phys >> 4
+                alt_full.extend(_read_mem(pllu.l1Sram.mem, alt_word, shard_bytes))
+            alt_arr = np.frombuffer(bytes(alt_full), dtype=np.float16)
+            # 直接读 raw physical words 确认 compute 输出
+            pllu0 = _pllu(self.dut, 0)
+            raw_w0 = int(pllu0.l1Sram.mem[0].value)
+            raw_w2048 = int(pllu0.l1Sram.mem[2048].value)
+            # dump 关键 word: output, gamma/bias (R12=2320→byte37120→word2320), residual
+            # VEC_OP addr = Reg * 16; mapAddr(byte_addr) → word_addr = byte >> 4
+            # R5 = output addr (likely 0 → word 0)
+            # R12 = 2320 → byte 37120 → word 2320 (gamma/bias for rmsnorm)
+            for w, label in [(0,"output"),(256,"residual"),
+                             (2320,"gamma_R12_2320"),(2321,"gamma+1"),
+                             (272,"scratch"),(512,"weight_start")]:
+                if w < 4096:
+                    v = int(pllu0.l1Sram.mem[w].value)
+                    cocotb.log.info(f"    PLLU0 mem[{w}]({label})=0x{v:032x} {'ZERO' if v==0 else ''}")
+            # Also dump R5 output area neighbors
+            for w in [1, 2, 3, 4]:
+                v = int(pllu0.l1Sram.mem[w].value)
+                if v != 0:
+                    cocotb.log.info(f"    PLLU0 mem[{w}]=0x{v:032x}")
+            nz_first = 0
+            nz_second = 0
+            for w in range(2048):
+                if int(pllu0.l1Sram.mem[w].value) != 0:
+                    nz_first += 1
+            for w in range(2048, 4096):
+                if int(pllu0.l1Sram.mem[w].value) != 0:
+                    nz_second += 1
+            cocotb.log.info(f"    PLLU0 half summary: first_half nonzero={nz_first}/2048, second_half nonzero={nz_second}/2048")
+            cocotb.log.info(
+                f"  [refresh] dim={full_dim} rel#{self.release_count} "
+                f"compute_side first8={arr[:8].tolist()} nonzero={np.count_nonzero(arr)}/{len(arr)} "
+                f"activeBufs={abufs} "
+                f"OTHER_side first8={alt_arr[:8].tolist()} nonzero={np.count_nonzero(alt_arr)}/{len(alt_arr)} "
+                f"raw_mem[0]=0x{raw_w0:032x} raw_mem[2048]=0x{raw_w2048:032x}")
+        _write_l2_block(self.dut, l2_offset, bytes(full))
+
+    async def _req_watcher(self):
+        """监听 PLLU 0 的 barrierReq 上升沿, 解码 imm 并记录。"""
+        req_sig = self._req_sig
+        pc_sig = self._pc_sig
+        instr = self.instructions
+        while not self._stop:
+            await RisingEdge(req_sig)
+            self.req_count += 1
+            pc = int(pc_sig.value)
+            for cand_pc in (pc, max(pc - 1, 0), max(pc - 2, 0)):
+                if 0 <= cand_pc < len(instr):
+                    dec = _decode_barrier_imm(int(instr[cand_pc]))
+                    if dec is not None:
+                        self._pending_imm = dec
+                        break
+
+    async def _rel_watcher(self):
+        """监听 BarrierTree.io_released 上升沿, 执行 host 端 refresh。"""
+        rel_sig = self._rel_sig
+        while not self._stop:
+            await RisingEdge(rel_sig)
+            self.release_count += 1
+            pending = self._pending_imm
+            if self.debug:
+                pllu0 = _pllu(self.dut, 0)
+                w0 = int(pllu0.l1Sram.mem[0].value)
+                ab = int(pllu0.l1Sram.activeBuf.value)
+                _attn_markers = {_ATTN_Q_HEAD_REMAP_MARKER: 'Q',
+                                 _ATTN_K_HEAD_REMAP_MARKER: 'K',
+                                 _ATTN_V_HEAD_REMAP_MARKER: 'V',
+                                 _ATTN_OUTPUT_CONCAT_MARKER: 'CONCAT'}
+                if pending in (self.hidden_dim, self.ffn_dim):
+                    refresh_label = 'YES'
+                elif pending in _attn_markers:
+                    refresh_label = f'ATTN_{_attn_markers[pending]}'
+                else:
+                    refresh_label = 'no'
+                msg = (f"rel#{self.release_count} imm=0x{(pending or 0):04x} "
+                       f"pllu0_pc={int(self._pc_sig.value)} "
+                       f"activeBuf={ab} mem[0]=0x{w0:032x}"
+                       f" refresh={refresh_label}")
+                self.release_log.append(msg)
+                cocotb.log.info(f"  [barrier] {msg}")
+            if pending is not None:
+                self.refresh_events.append((self.release_count, pending))
+                if pending == self.hidden_dim and self.hidden_dim % self.num_pllus == 0:
+                    self._do_input_refresh(self.hidden_dim, 0)
+                elif pending == self.ffn_dim and self.ffn_dim % self.num_pllus == 0:
+                    self._do_input_refresh(self.ffn_dim, 0)
+                elif pending == _ATTN_Q_HEAD_REMAP_MARKER:
+                    self._remap_attention_projection("q")
+                elif pending == _ATTN_K_HEAD_REMAP_MARKER:
+                    self._remap_attention_projection("k")
+                elif pending == _ATTN_V_HEAD_REMAP_MARKER:
+                    self._remap_attention_projection("v")
+                elif pending == _ATTN_OUTPUT_CONCAT_MARKER:
+                    self._concat_attention_outputs()
+                self._pending_imm = None
+
+
+    # ── Attention remap / concat (RT-FULL-6, 移植自 sim/tile.py) ──
+
+    def _aligned16(self, n: int) -> int:
+        return ((n + 15) // 16) * 16
+
+    def _head_bytes(self) -> int:
+        return self._aligned16(self.head_dim * 2)
+
+    def _gather_l1_vector(self, full_dim: int, src_addr: int = 0) -> np.ndarray:
+        """从各 PLLU 的 L1 compute-side 重建完整向量 (与 tile._gather_l1_vector 对等)。"""
+        local_dim = full_dim // self.num_pllus
+        shard_bytes = local_dim * 2
+        shards = []
+        for i in range(self.num_pllus):
+            shard = _read_l1_compute(self.dut, i, src_addr, shard_bytes)
+            shards.append(np.frombuffer(shard, dtype=np.float16).copy())
+        return np.concatenate(shards)
+
+    def _write_attn_head_buf(self, pllu_id: int, buf_offset: int, head_vec: np.ndarray):
+        """写入 per-PLLU L2 attention head buffer (与 tile._write_attention_head_buffer 对等)。
+
+        L2Layout: attention_headbuf_base = 0x0F0000, stride = 1024 per PLLU
+        """
+        hb = self._head_bytes()
+        buf = np.zeros(hb // 2, dtype=np.float16)
+        buf[:self.head_dim] = head_vec.astype(np.float16)
+        # 使用 L2Layout 的 attention headbuf 地址, 不是 dma.base_regs[2]
+        ATTN_HEADBUF_BASE = 0x0F0000
+        ATTN_HEADBUF_STRIDE = 1024
+        headbuf_base = ATTN_HEADBUF_BASE + pllu_id * ATTN_HEADBUF_STRIDE
+        _write_l2_block(self.dut, headbuf_base + buf_offset, buf.tobytes())
+
+    def _remap_attention_projection(self, kind: str):
+        """把分布式 q/k/v 投影结果重排到 per-PLLU L2 head buffer。"""
+        if self.num_heads == 0 or self.head_dim == 0:
+            return
+        hd = self.head_dim
+        hb = self._head_bytes()
+        src_addr = 0  # 投影输出在 L1[0x0000]
+
+        if kind == "q":
+            full_dim = self.num_heads * hd
+            full_vec = self._gather_l1_vector(full_dim, src_addr)
+            heads = full_vec.reshape(self.num_heads, hd)
+            zero = np.zeros(hd, dtype=np.float16)
+            for pid in range(self.num_pllus):
+                q_head = pid if pid < self.num_heads else None
+                head_vec = heads[q_head] if q_head is not None else zero
+                self._write_attn_head_buf(pid, 0, head_vec)  # Q at offset 0
+        elif kind == "k":
+            full_dim = self.num_kv_heads * hd
+            full_vec = self._gather_l1_vector(full_dim, src_addr)
+            heads = full_vec.reshape(self.num_kv_heads, hd)
+            group = max(1, self.num_heads // self.num_kv_heads)
+            for pid in range(self.num_pllus):
+                kv_head = min(pid // group, self.num_kv_heads - 1) if pid < self.num_heads else 0
+                self._write_attn_head_buf(pid, hb, heads[kv_head])  # K at offset hb
+        elif kind == "v":
+            full_dim = self.num_kv_heads * hd
+            full_vec = self._gather_l1_vector(full_dim, src_addr)
+            heads = full_vec.reshape(self.num_kv_heads, hd)
+            group = max(1, self.num_heads // self.num_kv_heads)
+            for pid in range(self.num_pllus):
+                kv_head = min(pid // group, self.num_kv_heads - 1) if pid < self.num_heads else 0
+                self._write_attn_head_buf(pid, 2 * hb, heads[kv_head])  # V at offset 2*hb
+
+        if self.debug:
+            cocotb.log.info(f"  [attn] remap {kind} done (heads={self.num_heads}, "
+                            f"kv={self.num_kv_heads}, hd={hd})")
+            # RT-FULL-6 调试: 在每个 remap 点 dump pllu0 L1[0] + scratch@0x11e0
+            try:
+                h0 = _read_l1_compute(self.dut, 0, 0, 128)
+                h0_fp16 = np.frombuffer(h0, dtype=np.float16)
+                nz = int(np.count_nonzero(h0_fp16))
+                cocotb.log.info(
+                    f"    [pllu0 head0@0x0000 post-{kind}] nz={nz}/64 "
+                    f"w0={[round(float(x),4) for x in h0_fp16[:8]]}")
+                sc = _read_l1_compute(self.dut, 0, 0x011e * 16, 128)
+                sc_fp16 = np.frombuffer(sc, dtype=np.float16)
+                nz_s = int(np.count_nonzero(sc_fp16))
+                cocotb.log.info(
+                    f"    [pllu0 scratch@0x011e post-{kind}] nz={nz_s}/64 "
+                    f"w0={[round(float(x),4) for x in sc_fp16[:8]]}")
+            except Exception as e:
+                cocotb.log.warning(f"    [rt-full-6 diag fail] {e}")
+
+    def _concat_attention_outputs(self):
+        """把活跃 PLLU 的 head 输出拼回 hidden 向量, 写到 L2[0]。"""
+        if self.num_heads == 0 or self.head_dim == 0:
+            return
+        hd = self.head_dim
+        heads = []
+        for pid in range(min(self.num_heads, self.num_pllus)):
+            shard = _read_l1_compute(self.dut, pid, 0, hd * 2)
+            arr = np.frombuffer(shard, dtype=np.float16).copy()[:hd]
+            heads.append(arr)
+            # 诊断: 打印每个 head 的摘要
+            nz = int(np.count_nonzero(arr))
+            pllu = _pllu(self.dut, pid)
+            ab = int(pllu.l1Sram.activeBuf.value)
+            cocotb.log.info(
+                f"  [attn-concat] pllu{pid} activeBuf={ab} "
+                f"first4={arr[:4].tolist()} nonzero={nz}/{hd}")
+            # RT-FULL-6 调试: pllu0 word-level dump + 关键 scratch 区
+            if pid == 0:
+                # 8 words × 8 FP16 = 64 elements
+                for w in range(8):
+                    w_bytes = shard[w*16:(w+1)*16]
+                    w_fp16 = np.frombuffer(w_bytes, dtype=np.float16).tolist()
+                    nz_w = int(np.count_nonzero(w_fp16))
+                    cocotb.log.info(
+                        f"    [head0 word{w}] nz={nz_w}/8 vals={[round(x,4) for x in w_fp16]}")
+                # 读取 scratch 区 0x011e-0x012e (FP32 中间累加), 16 words
+                scratch = _read_l1_compute(self.dut, 0, 0x011e * 16, 16 * 16)
+                scratch_fp32 = np.frombuffer(scratch, dtype=np.float32)
+                nz_s = int(np.count_nonzero(scratch_fp32))
+                cocotb.log.info(
+                    f"    [scratch@0x011e 32xFP32] nz={nz_s}/32 "
+                    f"first8={[round(x,4) for x in scratch_fp32[:8].tolist()]} "
+                    f"last8={[round(x,4) for x in scratch_fp32[-8:].tolist()]}")
+                # R14 scale factor 地址 0x0110
+                r14 = _read_l1_compute(self.dut, 0, 0x0110 * 16, 16)
+                r14_fp16 = np.frombuffer(r14, dtype=np.float16).tolist()
+                cocotb.log.info(
+                    f"    [scale@0x0110 8xFP16] vals={[round(x,4) for x in r14_fp16]}")
+        if not heads:
+            return
+        full_vec = np.concatenate(heads).astype(np.float16)
+        nz_total = int(np.count_nonzero(full_vec))
+        _write_l2_block(self.dut, 0, full_vec.tobytes())
+        cocotb.log.info(
+            f"  [attn] concat done ({len(heads)} heads → {len(full_vec)} elems, "
+            f"nonzero={nz_total}/{len(full_vec)})")
 
 
 # ── Hidden state 读回 ──
 
 def read_hidden_state(dut, num_pllus: int, hidden_dim: int) -> np.ndarray:
-    """从各 PLLU L1[0x0000] 读回 hidden state 并拼接"""
+    """从各 PLLU L1[0x0000] (逻辑地址) 读回 hidden state 并拼接
+
+    L1 双缓冲: 逻辑地址 0x0000 → 物理地址 0x0000 ^ (active_buf << 15)
+    必须根据 activeBuf 映射到正确的半区 (compute side)。
+    """
     local_dim = hidden_dim // num_pllus
     hidden = np.zeros(hidden_dim, dtype=np.float16)
     for i in range(num_pllus):
-        data = _read_mem(_pllu(dut, i).l1Sram.mem, 0, local_dim * 2)
+        pllu = _pllu(dut, i)
+        active_buf = int(pllu.l1Sram.activeBuf.value)
+        # 逻辑地址 0 → 物理 word 地址: bit15 ^ active_buf
+        # 物理 word 索引 = (active_buf << 11) (0 或 0x800, 因为 L1=64KB=4096 words)
+        phys_word_base = active_buf << 11  # 32KB 半区 = 2048 words = 0x800
+        data = _read_mem(pllu.l1Sram.mem, phys_word_base, local_dim * 2)
         hidden[i * local_dim:(i + 1) * local_dim] = np.frombuffer(data, dtype=np.float16)
     return hidden
 
@@ -456,7 +1487,13 @@ async def test_smoke_signal_paths(dut):
 
 @cocotb.test(timeout_time=7200, timeout_unit="sec")
 async def test_pythia_70m_single_token(dut):
-    """Pythia-70m: 单 token RTL vs Python sim 对齐"""
+    """Pythia-70m: 单 token RTL vs Python sim 对齐
+
+    Pythia-70m 是 attention 模型, 编译器只产出单层微码 (参考
+    compile_model.py:1091)。本测试按 Python sim run_inference.py 的 per-layer
+    loop 模式驱动：每层 = reset sequencer state + 更新 DMA base + start + wait_halt。
+    层内多轮 BARRIER 由 BarrierRefreshService 后台协程处理 (见其 docstring)。
+    """
     if not VENV_PYTHON.exists():
         cocotb.log.warning("compiler venv not found, skipping")
         return
@@ -473,20 +1510,121 @@ async def test_pythia_70m_single_token(dut):
             output_dir=fixture_dir)
         fixture = load_fixture(fixture_dir)
         meta = fixture["meta"]
+        num_pllus = meta["num_pllus"]
+        num_layers = meta["num_layers"]
 
-        cocotb.log.info(f"preloading {meta['num_pllus']} PLLUs, "
+        cocotb.log.info(f"preloading {num_pllus} PLLUs, "
                         f"dram={len(fixture['dram'])/1024/1024:.1f}MB")
         await preload_all(dut, fixture)
         await preload_regs(dut, fixture)
 
-        cocotb.log.info("starting PLLUs...")
-        await start_pllus(dut)
+        # Barrier refresh service: 事件驱动 watcher 协程, start() 挂起后自动监听
+        service = BarrierRefreshService(
+            dut, fixture["iram"],
+            hidden_dim=meta["hidden_dim"], ffn_dim=meta.get("ffn_dim", 0),
+            num_pllus=num_pllus, debug=True,
+            num_heads=meta.get("num_heads", 0),
+            num_kv_heads=meta.get("num_kv_heads", 0),
+            head_dim=meta.get("head_dim", 0))
+        service.start()
 
-        cocotb.log.info("waiting for HALT...")
-        cycles = await wait_all_halted(dut, meta["num_pllus"], max_cycles=500_000)
-        cocotb.log.info(f"all halted after {cycles} cycles")
+        # L1 write probe: FallingEdge 采样精确定位 word 0 覆写源 (RT-FULL-2)
+        probe_task = cocotb.start_soon(_l1_write_probe(dut, pllu_id=0, max_cycles=25000))
 
-        hidden = read_hidden_state(dut, meta["num_pllus"], meta["hidden_dim"])
+        # RT-FULL-6 Step 69: pre-Q MAC L1 snapshot + ref 对比
+        pre_q_ref = os.environ.get("PRE_Q_REF_NPZ", "/tmp/q_mac_ref.npz")
+        pre_q_task = cocotb.start_soon(
+            _pre_q_mac_probe(dut, pllu_id=0, target_pc=247,
+                             ref_npz=pre_q_ref, max_cycles=200000))
+        # RT-FULL-6 Step 70: 多点 trace 探针 (LayerNorm + DMA 上游)
+        trace_task = cocotb.start_soon(
+            _multi_pc_trace_probe(dut, pllu_id=0,
+                                  ref_npz=pre_q_ref, max_cycles=200000))
+
+        # 环境变量控制层数 (快速调试: FULLSIM_MAX_LAYERS=1)
+        max_layers_env = os.environ.get("FULLSIM_MAX_LAYERS")
+        run_layers = int(max_layers_env) if max_layers_env else num_layers
+        run_layers = min(run_layers, num_layers)
+
+        ref_layer_hidden = fixture.get("ref_layer_hidden", {})
+
+        total_cycles = 0
+        layer_diffs = []
+        try:
+            for layer in range(run_layers):
+                if layer > 0:
+                    cocotb.log.info(f"layer {layer}: resetting sequencer state...")
+                    await reset_pllu_state_for_next_layer(dut, num_pllus)
+                cocotb.log.info(f"layer {layer}: updating DMA base regs...")
+                await update_dma_bases_for_layer(dut, fixture, layer, num_pllus)
+
+                cocotb.log.info(f"layer {layer}: starting PLLUs...")
+                await start_pllus(dut, num_pllus)
+
+                cocotb.log.info(f"layer {layer}: waiting for HALT...")
+                layer_cycles = await wait_all_halted(
+                    dut, num_pllus, max_cycles=1_500_000,
+                    barrier_service=service)
+                total_cycles += layer_cycles
+                cocotb.log.info(
+                    f"layer {layer}/{num_layers}: {layer_cycles} cycles, "
+                    f"refresh_events={len(service.refresh_events)}, "
+                    f"release_count={service.release_count}")
+
+                # 逐层比较
+                if layer in ref_layer_hidden:
+                    rtl_hidden = read_hidden_state(dut, num_pllus, meta["hidden_dim"])
+                    ref_h = ref_layer_hidden[layer]
+                    if np.array_equal(rtl_hidden, ref_h):
+                        cocotb.log.info(f"  [layer {layer}] hidden state MATCH!")
+                        layer_diffs.append(0.0)
+                    else:
+                        diff = np.abs(rtl_hidden.astype(np.float32) - ref_h.astype(np.float32))
+                        max_d = float(np.max(diff))
+                        n_diff = int(np.sum(rtl_hidden != ref_h))
+                        mean_d = float(np.mean(diff))
+                        layer_diffs.append(max_d)
+                        cocotb.log.warning(
+                            f"  [layer {layer}] MISMATCH: {n_diff}/{len(rtl_hidden)} "
+                            f"max_diff={max_d:.4f} mean_diff={mean_d:.6f}")
+                        # 打印前 5 个差异
+                        diff_idxs = np.where(rtl_hidden != ref_h)[0][:5]
+                        for idx in diff_idxs:
+                            cocotb.log.warning(
+                                f"    [{idx}] RTL={rtl_hidden[idx]:.6f} "
+                                f"ref={ref_h[idx]:.6f}")
+        finally:
+            service.stop()
+            try:
+                probe_task.kill()
+            except Exception:
+                pass
+            try:
+                pre_q_task.kill()
+            except Exception:
+                pass
+            try:
+                trace_task.kill()
+            except Exception:
+                pass
+
+        # 逐层比较摘要
+        if layer_diffs:
+            cocotb.log.info(
+                f"per-layer max_diff: {['%.4f' % d for d in layer_diffs]}")
+        cocotb.log.info(f"all layers done, total_cycles={total_cycles}")
+        cycles = total_cycles
+
+        # 部分层模式: 只报告逐层比较结果, 不做最终 assert
+        if run_layers < num_layers:
+            cocotb.log.info(
+                f"partial run ({run_layers}/{num_layers} layers), "
+                f"skipping final comparison")
+            cocotb.log.info(
+                f"Pythia-70m partial run done ({total_cycles} cycles)")
+            return
+
+        hidden = read_hidden_state(dut, num_pllus, meta["hidden_dim"])
         ref_hidden = np.load(fixture_dir / "ref_hidden_0.npy")
 
         # 比较

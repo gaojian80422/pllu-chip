@@ -61,6 +61,11 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
     // GPIO
     val gpioIn  = in  Bits(8 bits)
     val gpioOut = out Bits(8 bits)
+
+    // 测试钩子: 外部脉冲 barrier reset (与内部 plluStop.orR 做 OR)
+    // 生产 tie-off 为 False, 仿真平台 (PlluSimTop) 暴露到顶层给 cocotb 驱动。
+    // 用途: 多轮 BARRIER 之间由 driver 脉冲复位 BarrierTree (替代 RISC-V 固件写 plluStop)。
+    val testBarrierReset = in Bool()
   }
 
   // ==========================================================================
@@ -496,7 +501,7 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
   plluCluster.io.plluStart   := globalCtrl.io.plluStart
   plluCluster.io.plluStop    := globalCtrl.io.plluStop
   plluCluster.io.barrierMask := globalCtrl.io.barrierMask
-  plluCluster.io.barrierReset := globalCtrl.io.plluStop.orR  // 任一PLLU停止时复位barrier
+  plluCluster.io.barrierReset := globalCtrl.io.plluStop.orR || io.testBarrierReset  // 任一PLLU停止时复位barrier; 或测试 hook 脉冲
 
   // errorMap: 任何位有错误
   val errorBits = Bits(cfg.numPllus bits)
@@ -524,15 +529,16 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
   if (numDmaCh < 4) {
     // ── 旧路径: 1× DmaController + 全局 arbiter ──
     for (i <- 0 until cfg.numPllus) {
-      dmaArbiter.io.plluReq(i)     := plluCluster.io.dmaReq(i)
-      dmaArbiter.io.plluReq2d(i)   := plluCluster.io.dmaReq2d(i)
-      dmaArbiter.io.plluSrcOfs(i)  := plluCluster.io.dmaSrcOfs(i)
-      dmaArbiter.io.plluDstAddr(i) := plluCluster.io.dmaDstAddr(i)
-      dmaArbiter.io.plluLen(i)     := plluCluster.io.dmaLen(i)
-      dmaArbiter.io.plluBaseSel(i) := plluCluster.io.dmaBaseSel(i)
-      dmaArbiter.io.plluDir(i)     := plluCluster.io.dmaDir(i)
-      dmaArbiter.io.plluDst2d(i)   := plluCluster.io.dmaDst2d(i)
-      dmaArbiter.io.plluImm2d(i)   := plluCluster.io.dmaImm2d(i)
+      dmaArbiter.io.plluReq(i)      := plluCluster.io.dmaReq(i)
+      dmaArbiter.io.plluReq2d(i)    := plluCluster.io.dmaReq2d(i)
+      dmaArbiter.io.plluSrcOfs(i)   := plluCluster.io.dmaSrcOfs(i)
+      dmaArbiter.io.plluDstAddr(i)  := plluCluster.io.dmaDstAddr(i)
+      dmaArbiter.io.plluLen(i)      := plluCluster.io.dmaLen(i)
+      dmaArbiter.io.plluBaseSel(i)  := plluCluster.io.dmaBaseSel(i)
+      dmaArbiter.io.plluDir(i)      := plluCluster.io.dmaDir(i)
+      dmaArbiter.io.plluDst2d(i)    := plluCluster.io.dmaDst2d(i)
+      dmaArbiter.io.plluImm2d(i)    := plluCluster.io.dmaImm2d(i)
+      dmaArbiter.io.plluBaseAddr(i) := plluCluster.io.dmaBaseAddr(i)
     }
     dmaController.io.req       := dmaArbiter.io.outReq
     dmaController.io.req2d     := dmaArbiter.io.outReq2d
@@ -543,9 +549,10 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
     dmaController.io.direction := dmaArbiter.io.outDir
     dmaController.io.plluId    := dmaArbiter.io.outPlluId.resize(6)
     dmaController.io.numRows   := dmaArbiter.io.outImm2d(6 downto 0)
-    dmaController.io.rowLength := dmaArbiter.io.outSrcOfs
-    dmaController.io.srcStride := dmaArbiter.io.outDstAddr
+    dmaController.io.rowLength := dmaArbiter.io.outSrcOfs.resize(16 bits)
+    dmaController.io.srcStride := dmaArbiter.io.outDstAddr.resize(16 bits)
     dmaController.io.dstStride := (dmaArbiter.io.outDst2d |<< 4).resized
+    dmaController.io.baseAddr  := dmaArbiter.io.outBaseAddr
     dmaArbiter.io.outDone      := dmaController.io.done
     for (i <- 0 until cfg.numPllus) {
       plluCluster.io.dmaDone(i) := dmaArbiter.io.plluDone(i)
@@ -553,7 +560,8 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
     dmaController.io.waitDma := plluCluster.io.plluWaitDma.reduce(_ || _)
 
     // L1 demux (端口 A, 时隙调度)
-    val dmaPlluId = dmaController.io.plluId
+    // RT-FULL-6: 必须用 curPlluId (desc.plluId) 路由, 不能用 plluId (arbiter 当前 selId)
+    val dmaPlluId = dmaController.io.curPlluId
     for (i <- 0 until cfg.numPllus) {
       plluCluster.io.dmaL1Req(i)    := dmaController.io.l1Req && (dmaPlluId === U(i, 6 bits))
       plluCluster.io.dmaL1Wr(i)     := dmaController.io.l1Wr
@@ -603,15 +611,16 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
       // PLLU[base..base+pllus_per_ch) → arbiter[ch]
       for (j <- 0 until pllus_per_ch) {
         val gi = base + j  // global index
-        arb.io.plluReq(j)     := plluCluster.io.dmaReq(gi)
-        arb.io.plluReq2d(j)   := plluCluster.io.dmaReq2d(gi)
-        arb.io.plluSrcOfs(j)  := plluCluster.io.dmaSrcOfs(gi)
-        arb.io.plluDstAddr(j) := plluCluster.io.dmaDstAddr(gi)
-        arb.io.plluLen(j)     := plluCluster.io.dmaLen(gi)
-        arb.io.plluBaseSel(j) := plluCluster.io.dmaBaseSel(gi)
-        arb.io.plluDir(j)     := plluCluster.io.dmaDir(gi)
-        arb.io.plluDst2d(j)   := plluCluster.io.dmaDst2d(gi)
-        arb.io.plluImm2d(j)   := plluCluster.io.dmaImm2d(gi)
+        arb.io.plluReq(j)      := plluCluster.io.dmaReq(gi)
+        arb.io.plluReq2d(j)    := plluCluster.io.dmaReq2d(gi)
+        arb.io.plluSrcOfs(j)   := plluCluster.io.dmaSrcOfs(gi)
+        arb.io.plluDstAddr(j)  := plluCluster.io.dmaDstAddr(gi)
+        arb.io.plluLen(j)      := plluCluster.io.dmaLen(gi)
+        arb.io.plluBaseSel(j)  := plluCluster.io.dmaBaseSel(gi)
+        arb.io.plluDir(j)      := plluCluster.io.dmaDir(gi)
+        arb.io.plluDst2d(j)    := plluCluster.io.dmaDst2d(gi)
+        arb.io.plluImm2d(j)    := plluCluster.io.dmaImm2d(gi)
+        arb.io.plluBaseAddr(j) := plluCluster.io.dmaBaseAddr(gi)
         plluCluster.io.dmaDone(gi) := arb.io.plluDone(j)
       }
 
@@ -625,9 +634,10 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
       ctrl.io.direction := arb.io.outDir
       ctrl.io.plluId    := arb.io.outPlluId.resize(6)
       ctrl.io.numRows   := arb.io.outImm2d(6 downto 0)
-      ctrl.io.rowLength := arb.io.outSrcOfs
-      ctrl.io.srcStride := arb.io.outDstAddr
+      ctrl.io.rowLength := arb.io.outSrcOfs.resize(16 bits)
+      ctrl.io.srcStride := arb.io.outDstAddr.resize(16 bits)
       ctrl.io.dstStride := (arb.io.outDst2d |<< 4).resized
+      ctrl.io.baseAddr  := arb.io.outBaseAddr
       arb.io.outDone    := ctrl.io.done
 
       // waitDma: 本通道 PLLUs 的 DMA_WAIT
@@ -635,7 +645,9 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
         plluCluster.io.plluWaitDma(i)).reduce(_ || _)
 
       // L1 端口 → 端口 B (scatter, 无时隙限制)
-      val localPlluId = ctrl.io.plluId(log2Up(pllus_per_ch) - 1 downto 0)
+      // RT-FULL-6: 必须用 curPlluId (desc.plluId) 路由, 不能用 plluId (arbiter 当前 selId),
+      // 否则 DRAM→L1 拷贝途中 arbiter 切换会把数据路由到错误 PLLU (Step 70 根因)
+      val localPlluId = ctrl.io.curPlluId(log2Up(pllus_per_ch) - 1 downto 0)
       for (j <- 0 until pllus_per_ch) {
         val gi = base + j
         plluCluster.io.dmaScatterReq(gi)    := ctrl.io.l1Req && (localPlluId === U(j, log2Up(pllus_per_ch) bits))
@@ -653,19 +665,7 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
         }
       }
 
-      // L2: 简单轮询 — 通道 0 优先 (后续可改为公平仲裁)
-      if (ch == 0) {
-        l2Sram.io.dmaReq    := ctrl.io.l2Req
-        l2Sram.io.dmaWr     := ctrl.io.l2Wr
-        l2Sram.io.dmaAddr   := ctrl.io.l2Addr
-        l2Sram.io.dmaWrData := ctrl.io.l2WrData
-        ctrl.io.l2RdData    := l2Sram.io.dmaRdData
-        ctrl.io.l2Grant     := l2Sram.io.dmaGrant
-      } else {
-        // 其他通道 L2 暂时不连接 (权重走 DRAM, L2 主要由通道 0 使用)
-        ctrl.io.l2RdData := B(0, 128 bits)
-        ctrl.io.l2Grant  := False
-      }
+      // L2: 在循环外通过 round-robin 仲裁 (见下方)
 
       // DRAM: 各通道独立端口
       io.dram4(ch).req    := ctrl.io.dramReq
@@ -674,6 +674,46 @@ case class PlluSocCore(cfg: PlluConfig) extends Component {
       io.dram4(ch).wrData := ctrl.io.dramWrData
       ctrl.io.dramRdData  := io.dram4(ch).rdData
       ctrl.io.dramGrant   := io.dram4(ch).grant
+    }
+
+    // ── L2 DMA 端口: 4 通道 round-robin 仲裁 ──
+    // L2Sram 只有一个 DMA 端口，4 个 DmaController 共享。
+    val l2ArbPtr = Reg(UInt(log2Up(numDmaCh) bits)) init(0)
+
+    // 收集各通道 L2 请求
+    val l2ReqVec = Vec(allDmaControllers.map(_.io.l2Req))
+    val l2AnyReq = l2ReqVec.reduce(_ || _)
+
+    // Round-robin 选择: 从 l2ArbPtr 开始找第一个有请求的通道
+    // numDmaCh=4 是 2 的幂，2-bit 自然溢出实现 wrap-around
+    val chBits = log2Up(numDmaCh)
+    val l2SelCh = UInt(chBits bits)
+    l2SelCh := l2ArbPtr  // 默认值
+    for (i <- (numDmaCh - 1) to 0 by -1) {
+      // last-writer-wins: 离 l2ArbPtr 最近的请求者最后写入
+      val idx = (l2ArbPtr + U(i, chBits bits)).resize(chBits)
+      when(l2ReqVec(idx)) { l2SelCh := idx }
+    }
+
+    // 转发选中通道的信号到 L2 (需要 Vec 才能用硬件索引)
+    val l2WrVec     = Vec(allDmaControllers.map(_.io.l2Wr))
+    val l2AddrVec   = Vec(allDmaControllers.map(_.io.l2Addr))
+    val l2WrDataVec = Vec(allDmaControllers.map(_.io.l2WrData))
+
+    l2Sram.io.dmaReq    := l2AnyReq
+    l2Sram.io.dmaWr     := l2WrVec(l2SelCh)
+    l2Sram.io.dmaAddr   := l2AddrVec(l2SelCh)
+    l2Sram.io.dmaWrData := l2WrDataVec(l2SelCh)
+
+    // 路由 grant 和 rdData 回各通道
+    for (ch <- 0 until numDmaCh) {
+      allDmaControllers(ch).io.l2RdData := l2Sram.io.dmaRdData
+      allDmaControllers(ch).io.l2Grant  := l2Sram.io.dmaGrant && (l2SelCh === U(ch, log2Up(numDmaCh) bits))
+    }
+
+    // grant 时推进 round-robin 指针 (2-bit 自然溢出)
+    when(l2Sram.io.dmaGrant) {
+      l2ArbPtr := (l2SelCh + U(1, chBits bits)).resize(chBits)
     }
   }
 
