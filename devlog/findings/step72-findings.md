@@ -134,10 +134,15 @@ softmax LUT 输入是 0, 输出 1/N, 然后 ×V 写 fp16 也是 0。
 
 ## 下一步 (Step 73)
 
-1. 提交 Step 72 修复 (NaN 消除 + tiny-4 回归绿)。
-2. **RT-FULL-12 (新)**: attention scoring 微码生成的 `VEC_OP src1=src2=R5`
-   语义是否正确? 是 `dst = L1[R5*16] op L1[R5*16]` = self-op = 0 (or 2x)?
-   还是 RTL/Python sim 对 src1==src2 的同地址有特殊语义? 需要看
-   `compiler/python/pllu_compiler/passes/` 的 attention lowering 看
-   `VEC_OP R4=286, R5, R5, 8193` 应该是什么语义。
+1. ✅ **提交 Step 72 修复** (commit e13c7ee7): NaN 消除 + tiny-4 回归绿 + 3 个 PlluUnit
+   单元测试 (commit 9877f435) bit-exact 验证 VEC_OP (1,0) downcast 路径。
+2. **RT-FULL-12 (新)**: attention scoring 输出全 0 调查。已澄清 `VEC_OP src1=src2=R5` 是
+   compiler 故意用 self-SUB(R5=0) 来归零 fp32 槽位的初始化 trick (`zero_fp32_1lane` =
+   `_encode_vec_imm("sub", active_lanes=1, output_fp32=True)`), 不是 bug。真正的零
+   一定是来自:
+   - (a) 1-iter loop 内 exp(weight=score-new_max=0) LUT 返回 0 而不是 1
+   - (b) f32→f16 downcast 内某个值实际就是 0 (上游问题)
+   - (c) 某个 SCALE 或 MUL 路径有 race
+   下一步: 在 fullSim 加 attention 中段 trace, dump max_fp32_slot / qk_acc_slot /
+   sum_exp_fp32_slot / out_acc_base 各 fp32 标量, 找首次为 0 的位置。
 3. RT-FULL-11 残留: pc=234 L1[0] 还有 ~0.5% embed×gamma 残差, 单独跟踪。

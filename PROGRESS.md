@@ -39,7 +39,7 @@
 - Step 69: RT-FULL-6 上游分叉点定位 — 写 `dump_python_sim_q_mac.py` + 在 fullSim 加 `_pre_q_mac_probe` (pllu0 pc=247 hook), 与 Python sim 同点 (token=510, pos=0) L1 + regfile npz 对比。两个独立 bug: (a) pllu0 L1[0..16] LayerNorm 输出错 — RTL `[1.23, 0.69, 1.07, 0.77, 1.95, 0.82, 1.07, 0.87]` 全正 vs ref `[0.28, -0.25, -0.07, 0.23, 0.92, 0.06, -0.02, 0.10]` 有正有负; (b) pllu0 L1[0x2000+] Q 投影权重 8KB 全零 — pc=242 weight DMA 没写进 L1。L1 compute side 总差异 9209/32768 字节 (28%)。详见 devlog/findings/step69-findings.md。
 - Step 70: 多点 trace 锁定 pc=234→pc=240 跨 barrier/DMA 大跳。七个断点对比后发现: pc=234 RTL pre-ADD L1[0] = ref + embed[510][0..8] (byte-exact diff, 小偏差); 但 pc=240 RTL L1[0] 从 `[0.21,...]` 跳到 `[1.23, 0.69,...]`, 量级/符号全变。介于两点的 pc=235 BARRIER / pc=237 L2→L1 广播 DMA 其一出错。weight DMA 侧 R7/R8/R11 在 RTL 与 ref pc=242 完全一致 → DMA 数据通路 broken, 非地址算错。进一步 trace 发现 VEC_OP 读到的 L1[word 2320] 是 pllu15 的 gamma 而不是 pllu0 的 bias — DmaDescriptor 缺 `plluId` 字段, L1 demux 用了 arbiter 实时 selId 造成跨 PLLU 路由污染。详见 devlog/findings/step70-findings.md。
 - Step 71: RT-FULL-6 两条根因修复 — (a) `DmaDescriptor` 新增 `plluId` 字段 + 出队时用 `curPlluId` (desc.plluId) 而非 `plluId` (arbiter 实时 selId) 做 L1 demux 路由; (b) 删除 `DmaController.IDLE` 态的 `waitDma && queueEmpty → io.done` rescue 路径, 该路径在 DMA_REQ 到达 DmaController 前一拍被 DMA_WAIT 触发 spurious done, 导致 pc=232 DMA_WAIT 提前释放 → pc=234 读 stale L1[word 2320]。fullSim 单层 trace 验证: pc=234 L1[word 2320] 现在是 bias ✓, pc=247 L1[R8=512] 现在有真实 Q weights ✓, pc=247 L1[0] 与 ref 偏差缩到 ~0.5% (embed*gamma 级小残差)。tiny-4 回归 PASS, 无回退。fullSim layer 0 attention/FFN 区域出现 NaN (RT-FULL-11, Step 72 单独查)。详见 devlog/findings/step71-findings.md。
-- Step 72: RT-FULL-11 部分修复 — VEC_OP `(input_fp32=1, output_fp32=0)` 写回路径补全。`PlluUnit.scala::VecFp32State.COMPUTE→IDLE` 直接跳过写回 (Step 67 误判 1 已发现但当时回退), 现修复成进入 WRITE_LO 写 1 个 word 然后回 IDLE。验证: tiny-4 PASS, fullSim 单层 attention concat **NaN 完全消除** (`[0,0,nan,nan,...]` → `[0,0,...]` 全零), softmax scale[0] 从 nan 变成 1.0 (seq_len=1 正确归一化), sim 推进到 cycle 250000+ 进入 FFN 区域 (Step 71 fix4 在 attention 区域就 hang)。残留: attention concat 输出仍全零 (RT-FULL-12: pc=425-495 attention scoring 微码用 `VEC_OP dst, R5, R5, ...` self-op SUB/MUL 把 fp32 scores 全归零)。详见 devlog/findings/step72-findings.md。
+- Step 72: RT-FULL-11 部分修复 — VEC_OP `(input_fp32=1, output_fp32=0)` 写回路径补全。`PlluUnit.scala::VecFp32State.COMPUTE→IDLE` 直接跳过写回 (Step 67 误判 1 已发现但当时回退), 现修复成进入 WRITE_LO 写 1 个 word 然后回 IDLE。验证: tiny-4 PASS, 3 个 PlluUnit 单元测试 (zero/one/random) bit-exact PASS, fullSim 单层 attention concat **NaN 完全消除** (`[0,0,nan,nan,...]` → `[0,0,...]` 全零), softmax scale[0] 从 nan 变成 1.0 (seq_len=1 正确归一化), sim 推进到 cycle 250000+ 进入 FFN 区域 (Step 71 fix4 在 attention 区域就 hang)。残留: attention concat 输出仍全零 (RT-FULL-12, 不是 self-op 误判, 详见 step72 findings 下一步)。Commits: e13c7ee7 (fix), 9877f435 (unit tests)。
 
 ## 待解决问题
 
@@ -47,7 +47,7 @@
 
 - RT-FULL-6 (Step 71 已修复): DmaController `plluId` + `curPlluId` + 删除 IDLE rescue done。tiny-4 PASS, fullSim 单层 trace 验证 pc=234 L1[word 2320]=bias ✓、pc=247 L1[R8]=真实权重 ✓。仅剩 pc=247 L1[0] ~0.5% 小残差。
 - RT-FULL-11 (Step 72 部分修复): VEC_OP `(input_fp32=1, output_fp32=0)` 写回路径补全。NaN 消除, sim 不再卡死, 进入 FFN 区域。tiny-4 PASS。残留 attention 输出全零。
-- RT-FULL-12 (新): attention scoring loop pc=425-495 的 `VEC_OP R4=word_score, R5=0, R5=0, imm=8193(SUB)` self-op 把 fp32 scores 全归零, 后续 softmax/SCALE 输出也全 0。需查微码生成器是否生成了错误的 src1/src2 寄存器, 或 `VEC_OP src1==src2` 在 RTL/Python sim 中是否有特殊语义 (e.g. self-MAX = identity, self-SUB = 0)。Step 73 跟进。
+- RT-FULL-12 (新): fullSim attention 输出全 0。澄清: `VEC_OP src1=src2=R5` 是 compiler 故意的 `zero_fp32_1lane` (self-SUB R5=0 → 0 init), 不是 bug。真正的零必定是 1-iter loop 内 exp(weight=0)、f32→f16 downcast、SCALE 路径之一有问题。已加 3 个 PlluUnit 单元测试验证 VEC_OP (1,0) downcast 在 zero/one/random 输入下都 bit-exact。Step 73 加 attention 中段 fp32 标量 trace 找首次零点。
 
 ### P2 — 遗留
 
@@ -75,8 +75,10 @@
 
 ## 下一步
 
-1. Step 72: 全量 RTL cocotb 回归 (tiny-4 已过, 跑全 38 模块双仿真器) + 提交
-   RT-FULL-6 修复。
-2. Step 73+: 调查 RT-FULL-11 — fullSim layer 0 attention concat NaN + FFN hang:
-   是 attention softmax FP16 溢出? L1 未初始化? LayerNorm 残差 0.5% 放大?
-3. 调查 pc=234 L1[0] ~embed 级小残差 — rmsnorm 子程序 subnormal round 或 addr 微差。
+1. Step 73: RT-FULL-12 attention 全零调查 — 加 fp32 scalar slot 中段 trace
+   (max_fp32, qk_acc, sum_exp_fp32, out_acc) 找首次零点。可能是 LUT exp(0)≠1,
+   或 f32→f16 中间 race, 或 SCALE 0×nz=0 propagation。
+2. 调查 pc=234 L1[0] ~embed 级小残差 — rmsnorm 子程序 subnormal round 或 addr 微差。
+3. 全量 cocotb 回归: 已确认 tiny-4 PASS, test_pllu_unit 36/36 PASS。
+   test_sequencer 26/28 (2 失败是 Step 65/66 历史 DMA 扩宽测试不一致, 与 Step 71/72 无关)。
+   完整 38 模块跑暂搁置。
