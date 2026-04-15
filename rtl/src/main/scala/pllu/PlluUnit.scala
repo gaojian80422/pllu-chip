@@ -24,8 +24,8 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
     // ========== DMA请求 (透传给外部DmaController) ==========
     val dmaReq      = out Bool()
     val dmaReq2d    = out Bool()
-    val dmaSrcOfs   = out UInt(16 bits)
-    val dmaDstAddr  = out UInt(16 bits)
+    val dmaSrcOfs   = out UInt(20 bits)
+    val dmaDstAddr  = out UInt(20 bits)
     val dmaLen      = out UInt(10 bits)
     val dmaBaseSel  = out UInt(2 bits)
     val dmaDir      = out UInt(2 bits)
@@ -275,33 +275,6 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
         vhGotB := False
         vhState := VecFp16State.READ
       }
-      when(seq.io.reduce.start) {
-        reduceSrcAddrReg := seq.io.reduce.srcAddr
-        reduceOpReg := seq.io.reduce.op
-        reduceLengthReg := seq.io.reduce.length
-        reduceFp32AccumReg := seq.io.reduce.fp32Accum
-        reduceState := ReduceState.READ
-      }
-      when(seq.io.lut.exec) {
-        lutInAddrReg := seq.io.lut.inAddr
-        lutOutAddrReg := seq.io.lut.outAddr
-        lutCountReg := seq.io.lut.count
-        lutInputFp32Reg := seq.io.lut.inputFp32
-        lutOutputFp32Reg := seq.io.lut.outputFp32
-        when((seq.io.lut.count === 1) || seq.io.lut.inputFp32 || seq.io.lut.outputFp32) {
-          lutState := LutState.READ
-        } otherwise {
-          lutVecLaneIdxReg := 0
-          lutVecBlockElemsReg := 0
-          lutVecElemsDoneReg := 0
-          lutVecCurInAddrReg := seq.io.lut.inAddr
-          lutVecCurOutAddrReg := seq.io.lut.outAddr
-          for (i <- 0 until 8) {
-            lutVecOutWords(i) := B(0, 16 bits)
-          }
-          lutVecState := LutVecState.READ_BLOCK
-        }
-      }
     }
     is(VecFp32State.READ) {
       when(vfGotALo && vfGotAHi && vfGotBLo && vfGotBHi) {
@@ -315,6 +288,11 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
         vecResultHi := vecAlu.io.result_hi
         when(vfOutputFp32) {
           vfState := VecFp32State.WRITE_LO
+        } .elsewhen(vfInputFp32) {
+          // RT-FULL-11 修复: (input_fp32=1, output_fp32=0) = FP32→FP16 downcast,
+          // 结果是 8×FP16 (128 bits) 打包在 vecResultLo, 需要写 1 个 L1 word
+          // (原来此路径直接回 IDLE 不写回, 导致 attention 输出全 0/stale)
+          vfState := VecFp32State.WRITE_LO
         } .otherwise {
           vfState := VecFp32State.IDLE
         }
@@ -323,13 +301,47 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
     is(VecFp32State.WRITE_LO) {
       // 等 slot 6 且 Sequencer 无 L1 操作
       when(l1Sram.io.slotCounter === 6 && !seq.io.l1.writeWord && !seq.io.l1.writeVec && !seq.io.l1.readWord && !seq.io.l1.readVec) {
-        vfState := VecFp32State.WRITE_HI
+        // FP16 输出模式只写 1 个 word, 不需要 WRITE_HI
+        when(vfOutputFp32) {
+          vfState := VecFp32State.WRITE_HI
+        } .otherwise {
+          vfState := VecFp32State.IDLE
+        }
       }
     }
     is(VecFp32State.WRITE_HI) {
       when(l1Sram.io.slotCounter === 6 && !seq.io.l1.writeWord && !seq.io.l1.writeVec && !seq.io.l1.readWord && !seq.io.l1.readVec) {
         vfState := VecFp32State.IDLE
       }
+    }
+  }
+
+  // REDUCE / LUT dispatch: 不依赖 vfState，独立于 VEC 状态
+  when(seq.io.reduce.start) {
+    reduceSrcAddrReg := seq.io.reduce.srcAddr
+    reduceOpReg := seq.io.reduce.op
+    reduceLengthReg := seq.io.reduce.length
+    reduceFp32AccumReg := seq.io.reduce.fp32Accum
+    reduceState := ReduceState.READ
+  }
+  when(seq.io.lut.exec) {
+    lutInAddrReg := seq.io.lut.inAddr
+    lutOutAddrReg := seq.io.lut.outAddr
+    lutCountReg := seq.io.lut.count
+    lutInputFp32Reg := seq.io.lut.inputFp32
+    lutOutputFp32Reg := seq.io.lut.outputFp32
+    when((seq.io.lut.count === 1) || seq.io.lut.inputFp32 || seq.io.lut.outputFp32) {
+      lutState := LutState.READ
+    } otherwise {
+      lutVecLaneIdxReg := 0
+      lutVecBlockElemsReg := 0
+      lutVecElemsDoneReg := 0
+      lutVecCurInAddrReg := seq.io.lut.inAddr
+      lutVecCurOutAddrReg := seq.io.lut.outAddr
+      for (i <- 0 until 8) {
+        lutVecOutWords(i) := B(0, 16 bits)
+      }
+      lutVecState := LutVecState.READ_BLOCK
     }
   }
 

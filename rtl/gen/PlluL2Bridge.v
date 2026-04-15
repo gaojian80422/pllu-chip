@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : PlluL2Bridge
-// Git hash  : c28df087aaa211511a402dbd67616a9cbb6c9def
+// Git hash  : a1a83a060744b57b1c43bbcfbaa9b90ea0c2e956
 
 `timescale 1ns/1ps
 
@@ -39,33 +39,112 @@ module PlluL2Bridge (
   input  wire          reset
 );
 
-  wire                arb_io_done;
-  wire       [1:0]    arb_io_selId;
-  wire       [1:0]    arb_io_winId;
-  wire                arb_io_anyReq;
+  wire       [2:0]    _zz__zz_selId;
+  wire       [2:0]    _zz__zz_selId_1;
+  wire       [3:0]    _zz__zz_selId_2;
+  wire       [3:0]    _zz__zz_selId_3;
+  wire       [2:0]    _zz__zz_selId_4;
+  reg                 _zz_when_PlluL2Bridge_l50;
+  wire       [2:0]    _zz__zz_selId_1_1;
+  wire       [2:0]    _zz__zz_selId_1_2;
+  wire       [3:0]    _zz__zz_selId_1_3;
+  wire       [3:0]    _zz__zz_selId_1_4;
+  wire       [2:0]    _zz__zz_selId_1_5;
+  reg                 _zz_when_PlluL2Bridge_l50_1;
+  wire       [2:0]    _zz__zz_selId_2_1;
+  wire       [2:0]    _zz__zz_selId_2_2;
+  wire       [3:0]    _zz__zz_selId_2_3;
+  wire       [3:0]    _zz__zz_selId_2_4;
+  wire       [2:0]    _zz__zz_selId_2_5;
+  reg                 _zz_when_PlluL2Bridge_l50_2;
+  wire       [2:0]    _zz__zz_selId_3_1;
+  wire       [2:0]    _zz__zz_selId_3_2;
+  wire       [3:0]    _zz__zz_selId_3_3;
+  wire       [3:0]    _zz__zz_selId_3_4;
+  wire       [2:0]    _zz__zz_selId_3_5;
+  reg                 _zz_when_PlluL2Bridge_l50_3;
   reg                 _zz_isWriteReq;
   reg        [22:0]   _zz_io_l2Addr;
   reg        [127:0]  _zz_io_l2WrData;
+  wire       [2:0]    _zz__zz_rrPtr;
+  reg        [1:0]    rrPtr;
+  reg        [1:0]    selId;
+  wire       [1:0]    _zz_selId;
+  wire                when_PlluL2Bridge_l50;
+  wire       [1:0]    _zz_selId_1;
+  wire                when_PlluL2Bridge_l50_1;
+  wire       [1:0]    _zz_selId_2;
+  wire                when_PlluL2Bridge_l50_2;
+  wire       [1:0]    _zz_selId_3;
+  wire                when_PlluL2Bridge_l50_3;
+  wire                anyReq;
   wire                isWriteReq;
+  wire                isWriteGrant;
   reg                 readGrantPending;
   reg        [1:0]    readWinIdReg;
-  wire                when_PlluL2Bridge_l50;
-  wire                isWriteGrant;
+  wire                when_PlluL2Bridge_l76;
+  wire       [2:0]    _zz_rrPtr;
+  wire                when_PlluL2Bridge_l99;
 
-  RoundRobinArbiter arb (
-    .io_req_0  (io_plluReq_0     ), //i
-    .io_req_1  (io_plluReq_1     ), //i
-    .io_req_2  (io_plluReq_2     ), //i
-    .io_req_3  (io_plluReq_3     ), //i
-    .io_done   (arb_io_done      ), //i
-    .io_selId  (arb_io_selId[1:0]), //o
-    .io_winId  (arb_io_winId[1:0]), //o
-    .io_anyReq (arb_io_anyReq    ), //o
-    .clk       (clk              ), //i
-    .reset     (reset            )  //i
-  );
+  assign _zz__zz_selId = (_zz__zz_selId_1 % 3'b100);
+  assign _zz__zz_selId_2 = (_zz__zz_selId_3 + {1'b0,3'b011});
+  assign _zz__zz_selId_1 = _zz__zz_selId_2[2:0];
+  assign _zz__zz_selId_4 = {1'b0,rrPtr};
+  assign _zz__zz_selId_3 = {1'd0, _zz__zz_selId_4};
+  assign _zz__zz_selId_1_1 = (_zz__zz_selId_1_2 % 3'b100);
+  assign _zz__zz_selId_1_3 = (_zz__zz_selId_1_4 + {1'b0,3'b010});
+  assign _zz__zz_selId_1_2 = _zz__zz_selId_1_3[2:0];
+  assign _zz__zz_selId_1_5 = {1'b0,rrPtr};
+  assign _zz__zz_selId_1_4 = {1'd0, _zz__zz_selId_1_5};
+  assign _zz__zz_selId_2_1 = (_zz__zz_selId_2_2 % 3'b100);
+  assign _zz__zz_selId_2_3 = (_zz__zz_selId_2_4 + {1'b0,3'b001});
+  assign _zz__zz_selId_2_2 = _zz__zz_selId_2_3[2:0];
+  assign _zz__zz_selId_2_5 = {1'b0,rrPtr};
+  assign _zz__zz_selId_2_4 = {1'd0, _zz__zz_selId_2_5};
+  assign _zz__zz_selId_3_1 = (_zz__zz_selId_3_2 % 3'b100);
+  assign _zz__zz_selId_3_3 = (_zz__zz_selId_3_4 + {1'b0,3'b000});
+  assign _zz__zz_selId_3_2 = _zz__zz_selId_3_3[2:0];
+  assign _zz__zz_selId_3_5 = {1'b0,rrPtr};
+  assign _zz__zz_selId_3_4 = {1'd0, _zz__zz_selId_3_5};
+  assign _zz__zz_rrPtr = {1'd0, selId};
   always @(*) begin
-    case(arb_io_selId)
+    case(_zz_selId)
+      2'b00 : _zz_when_PlluL2Bridge_l50 = io_plluReq_0;
+      2'b01 : _zz_when_PlluL2Bridge_l50 = io_plluReq_1;
+      2'b10 : _zz_when_PlluL2Bridge_l50 = io_plluReq_2;
+      default : _zz_when_PlluL2Bridge_l50 = io_plluReq_3;
+    endcase
+  end
+
+  always @(*) begin
+    case(_zz_selId_1)
+      2'b00 : _zz_when_PlluL2Bridge_l50_1 = io_plluReq_0;
+      2'b01 : _zz_when_PlluL2Bridge_l50_1 = io_plluReq_1;
+      2'b10 : _zz_when_PlluL2Bridge_l50_1 = io_plluReq_2;
+      default : _zz_when_PlluL2Bridge_l50_1 = io_plluReq_3;
+    endcase
+  end
+
+  always @(*) begin
+    case(_zz_selId_2)
+      2'b00 : _zz_when_PlluL2Bridge_l50_2 = io_plluReq_0;
+      2'b01 : _zz_when_PlluL2Bridge_l50_2 = io_plluReq_1;
+      2'b10 : _zz_when_PlluL2Bridge_l50_2 = io_plluReq_2;
+      default : _zz_when_PlluL2Bridge_l50_2 = io_plluReq_3;
+    endcase
+  end
+
+  always @(*) begin
+    case(_zz_selId_3)
+      2'b00 : _zz_when_PlluL2Bridge_l50_3 = io_plluReq_0;
+      2'b01 : _zz_when_PlluL2Bridge_l50_3 = io_plluReq_1;
+      2'b10 : _zz_when_PlluL2Bridge_l50_3 = io_plluReq_2;
+      default : _zz_when_PlluL2Bridge_l50_3 = io_plluReq_3;
+    endcase
+  end
+
+  always @(*) begin
+    case(selId)
       2'b00 : begin
         _zz_isWriteReq = io_plluWr_0;
         _zz_io_l2Addr = io_plluAddr_0;
@@ -89,201 +168,62 @@ module PlluL2Bridge (
     endcase
   end
 
-  assign io_l2Req = arb_io_anyReq;
-  assign isWriteReq = _zz_isWriteReq;
-  assign io_l2Wr = isWriteReq;
-  assign io_l2Addr = _zz_io_l2Addr;
-  assign io_l2WrData = _zz_io_l2WrData;
-  assign when_PlluL2Bridge_l50 = (io_l2Grant && (! isWriteReq));
-  assign isWriteGrant = (io_l2Grant && isWriteReq);
-  assign arb_io_done = (isWriteGrant || readGrantPending);
-  assign io_plluGrant_0 = ((readGrantPending && (readWinIdReg == 2'b00)) || (isWriteGrant && (arb_io_winId == 2'b00)));
-  assign io_plluGrant_1 = ((readGrantPending && (readWinIdReg == 2'b01)) || (isWriteGrant && (arb_io_winId == 2'b01)));
-  assign io_plluGrant_2 = ((readGrantPending && (readWinIdReg == 2'b10)) || (isWriteGrant && (arb_io_winId == 2'b10)));
-  assign io_plluGrant_3 = ((readGrantPending && (readWinIdReg == 2'b11)) || (isWriteGrant && (arb_io_winId == 2'b11)));
-  assign io_plluRdData_0 = io_l2RdData;
-  assign io_plluRdData_1 = io_l2RdData;
-  assign io_plluRdData_2 = io_l2RdData;
-  assign io_plluRdData_3 = io_l2RdData;
-  always @(posedge clk or posedge reset) begin
-    if(reset) begin
-      readGrantPending <= 1'b0;
-    end else begin
-      if(when_PlluL2Bridge_l50) begin
-        readGrantPending <= 1'b1;
-      end
-      if(readGrantPending) begin
-        readGrantPending <= 1'b0;
-      end
-    end
-  end
-
-  always @(posedge clk) begin
-    if(when_PlluL2Bridge_l50) begin
-      readWinIdReg <= arb_io_winId;
-    end
-  end
-
-
-endmodule
-
-module RoundRobinArbiter (
-  input  wire          io_req_0,
-  input  wire          io_req_1,
-  input  wire          io_req_2,
-  input  wire          io_req_3,
-  input  wire          io_done,
-  output wire [1:0]    io_selId,
-  output wire [1:0]    io_winId,
-  output wire          io_anyReq,
-  input  wire          clk,
-  input  wire          reset
-);
-
-  wire       [2:0]    _zz__zz_selId;
-  wire       [2:0]    _zz__zz_selId_1;
-  wire       [3:0]    _zz__zz_selId_2;
-  wire       [3:0]    _zz__zz_selId_3;
-  wire       [2:0]    _zz__zz_selId_4;
-  reg                 _zz_when_RoundRobinArbiter_l36;
-  wire       [2:0]    _zz__zz_selId_1_1;
-  wire       [2:0]    _zz__zz_selId_1_2;
-  wire       [3:0]    _zz__zz_selId_1_3;
-  wire       [3:0]    _zz__zz_selId_1_4;
-  wire       [2:0]    _zz__zz_selId_1_5;
-  reg                 _zz_when_RoundRobinArbiter_l36_1;
-  wire       [2:0]    _zz__zz_selId_2_1;
-  wire       [2:0]    _zz__zz_selId_2_2;
-  wire       [3:0]    _zz__zz_selId_2_3;
-  wire       [3:0]    _zz__zz_selId_2_4;
-  wire       [2:0]    _zz__zz_selId_2_5;
-  reg                 _zz_when_RoundRobinArbiter_l36_2;
-  wire       [2:0]    _zz__zz_selId_3_1;
-  wire       [2:0]    _zz__zz_selId_3_2;
-  wire       [3:0]    _zz__zz_selId_3_3;
-  wire       [3:0]    _zz__zz_selId_3_4;
-  wire       [2:0]    _zz__zz_selId_3_5;
-  reg                 _zz_when_RoundRobinArbiter_l36_3;
-  wire       [2:0]    _zz__zz_rrPtr;
-  reg        [1:0]    rrPtr;
-  reg        [1:0]    selId;
-  wire       [1:0]    _zz_selId;
-  wire                when_RoundRobinArbiter_l36;
-  wire       [1:0]    _zz_selId_1;
-  wire                when_RoundRobinArbiter_l36_1;
-  wire       [1:0]    _zz_selId_2;
-  wire                when_RoundRobinArbiter_l36_2;
-  wire       [1:0]    _zz_selId_3;
-  wire                when_RoundRobinArbiter_l36_3;
-  wire                anyReq;
-  reg        [1:0]    winId;
-  wire                when_RoundRobinArbiter_l45;
-  reg                 donePrev;
-  wire                doneRise;
-  wire       [2:0]    _zz_rrPtr;
-  wire                when_RoundRobinArbiter_l54;
-
-  assign _zz__zz_selId = (_zz__zz_selId_1 % 3'b100);
-  assign _zz__zz_selId_2 = (_zz__zz_selId_3 + {1'b0,3'b011});
-  assign _zz__zz_selId_1 = _zz__zz_selId_2[2:0];
-  assign _zz__zz_selId_4 = {1'b0,rrPtr};
-  assign _zz__zz_selId_3 = {1'd0, _zz__zz_selId_4};
-  assign _zz__zz_selId_1_1 = (_zz__zz_selId_1_2 % 3'b100);
-  assign _zz__zz_selId_1_3 = (_zz__zz_selId_1_4 + {1'b0,3'b010});
-  assign _zz__zz_selId_1_2 = _zz__zz_selId_1_3[2:0];
-  assign _zz__zz_selId_1_5 = {1'b0,rrPtr};
-  assign _zz__zz_selId_1_4 = {1'd0, _zz__zz_selId_1_5};
-  assign _zz__zz_selId_2_1 = (_zz__zz_selId_2_2 % 3'b100);
-  assign _zz__zz_selId_2_3 = (_zz__zz_selId_2_4 + {1'b0,3'b001});
-  assign _zz__zz_selId_2_2 = _zz__zz_selId_2_3[2:0];
-  assign _zz__zz_selId_2_5 = {1'b0,rrPtr};
-  assign _zz__zz_selId_2_4 = {1'd0, _zz__zz_selId_2_5};
-  assign _zz__zz_selId_3_1 = (_zz__zz_selId_3_2 % 3'b100);
-  assign _zz__zz_selId_3_3 = (_zz__zz_selId_3_4 + {1'b0,3'b000});
-  assign _zz__zz_selId_3_2 = _zz__zz_selId_3_3[2:0];
-  assign _zz__zz_selId_3_5 = {1'b0,rrPtr};
-  assign _zz__zz_selId_3_4 = {1'd0, _zz__zz_selId_3_5};
-  assign _zz__zz_rrPtr = {1'd0, winId};
-  always @(*) begin
-    case(_zz_selId)
-      2'b00 : _zz_when_RoundRobinArbiter_l36 = io_req_0;
-      2'b01 : _zz_when_RoundRobinArbiter_l36 = io_req_1;
-      2'b10 : _zz_when_RoundRobinArbiter_l36 = io_req_2;
-      default : _zz_when_RoundRobinArbiter_l36 = io_req_3;
-    endcase
-  end
-
-  always @(*) begin
-    case(_zz_selId_1)
-      2'b00 : _zz_when_RoundRobinArbiter_l36_1 = io_req_0;
-      2'b01 : _zz_when_RoundRobinArbiter_l36_1 = io_req_1;
-      2'b10 : _zz_when_RoundRobinArbiter_l36_1 = io_req_2;
-      default : _zz_when_RoundRobinArbiter_l36_1 = io_req_3;
-    endcase
-  end
-
-  always @(*) begin
-    case(_zz_selId_2)
-      2'b00 : _zz_when_RoundRobinArbiter_l36_2 = io_req_0;
-      2'b01 : _zz_when_RoundRobinArbiter_l36_2 = io_req_1;
-      2'b10 : _zz_when_RoundRobinArbiter_l36_2 = io_req_2;
-      default : _zz_when_RoundRobinArbiter_l36_2 = io_req_3;
-    endcase
-  end
-
-  always @(*) begin
-    case(_zz_selId_3)
-      2'b00 : _zz_when_RoundRobinArbiter_l36_3 = io_req_0;
-      2'b01 : _zz_when_RoundRobinArbiter_l36_3 = io_req_1;
-      2'b10 : _zz_when_RoundRobinArbiter_l36_3 = io_req_2;
-      default : _zz_when_RoundRobinArbiter_l36_3 = io_req_3;
-    endcase
-  end
-
   always @(*) begin
     selId = 2'b00;
-    if(when_RoundRobinArbiter_l36) begin
+    if(when_PlluL2Bridge_l50) begin
       selId = _zz_selId;
     end
-    if(when_RoundRobinArbiter_l36_1) begin
+    if(when_PlluL2Bridge_l50_1) begin
       selId = _zz_selId_1;
     end
-    if(when_RoundRobinArbiter_l36_2) begin
+    if(when_PlluL2Bridge_l50_2) begin
       selId = _zz_selId_2;
     end
-    if(when_RoundRobinArbiter_l36_3) begin
+    if(when_PlluL2Bridge_l50_3) begin
       selId = _zz_selId_3;
     end
   end
 
   assign _zz_selId = _zz__zz_selId[1:0];
-  assign when_RoundRobinArbiter_l36 = _zz_when_RoundRobinArbiter_l36;
+  assign when_PlluL2Bridge_l50 = _zz_when_PlluL2Bridge_l50;
   assign _zz_selId_1 = _zz__zz_selId_1_1[1:0];
-  assign when_RoundRobinArbiter_l36_1 = _zz_when_RoundRobinArbiter_l36_1;
+  assign when_PlluL2Bridge_l50_1 = _zz_when_PlluL2Bridge_l50_1;
   assign _zz_selId_2 = _zz__zz_selId_2_1[1:0];
-  assign when_RoundRobinArbiter_l36_2 = _zz_when_RoundRobinArbiter_l36_2;
+  assign when_PlluL2Bridge_l50_2 = _zz_when_PlluL2Bridge_l50_2;
   assign _zz_selId_3 = _zz__zz_selId_3_1[1:0];
-  assign when_RoundRobinArbiter_l36_3 = _zz_when_RoundRobinArbiter_l36_3;
-  assign anyReq = (((io_req_0 || io_req_1) || io_req_2) || io_req_3);
-  assign when_RoundRobinArbiter_l45 = (anyReq && (! io_done));
-  assign doneRise = (io_done && (! donePrev));
+  assign when_PlluL2Bridge_l50_3 = _zz_when_PlluL2Bridge_l50_3;
+  assign anyReq = (((io_plluReq_0 || io_plluReq_1) || io_plluReq_2) || io_plluReq_3);
+  assign io_l2Req = anyReq;
+  assign isWriteReq = _zz_isWriteReq;
+  assign io_l2Wr = isWriteReq;
+  assign io_l2Addr = _zz_io_l2Addr;
+  assign io_l2WrData = _zz_io_l2WrData;
+  assign isWriteGrant = (io_l2Grant && isWriteReq);
+  assign when_PlluL2Bridge_l76 = (io_l2Grant && (! isWriteReq));
+  assign io_plluGrant_0 = ((isWriteGrant && (selId == 2'b00)) || (readGrantPending && (readWinIdReg == 2'b00)));
+  assign io_plluGrant_1 = ((isWriteGrant && (selId == 2'b01)) || (readGrantPending && (readWinIdReg == 2'b01)));
+  assign io_plluGrant_2 = ((isWriteGrant && (selId == 2'b10)) || (readGrantPending && (readWinIdReg == 2'b10)));
+  assign io_plluGrant_3 = ((isWriteGrant && (selId == 2'b11)) || (readGrantPending && (readWinIdReg == 2'b11)));
+  assign io_plluRdData_0 = io_l2RdData;
+  assign io_plluRdData_1 = io_l2RdData;
+  assign io_plluRdData_2 = io_l2RdData;
+  assign io_plluRdData_3 = io_l2RdData;
   assign _zz_rrPtr = (_zz__zz_rrPtr + 3'b001);
-  assign when_RoundRobinArbiter_l54 = (3'b100 <= _zz_rrPtr);
-  assign io_selId = selId;
-  assign io_winId = winId;
-  assign io_anyReq = anyReq;
+  assign when_PlluL2Bridge_l99 = (3'b100 <= _zz_rrPtr);
   always @(posedge clk or posedge reset) begin
     if(reset) begin
       rrPtr <= 2'b00;
-      winId <= 2'b00;
-      donePrev <= 1'b0;
+      readGrantPending <= 1'b0;
+      readWinIdReg <= 2'b00;
     end else begin
-      if(when_RoundRobinArbiter_l45) begin
-        winId <= selId;
+      if(when_PlluL2Bridge_l76) begin
+        readGrantPending <= 1'b1;
+        readWinIdReg <= selId;
+      end else begin
+        readGrantPending <= 1'b0;
       end
-      donePrev <= io_done;
-      if(doneRise) begin
-        if(when_RoundRobinArbiter_l54) begin
+      if(io_l2Grant) begin
+        if(when_PlluL2Bridge_l99) begin
           rrPtr <= 2'b00;
         end else begin
           rrPtr <= _zz_rrPtr[1:0];
