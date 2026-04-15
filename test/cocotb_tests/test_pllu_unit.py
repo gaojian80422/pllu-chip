@@ -1507,3 +1507,294 @@ async def test_halt_register_readable(dut):
             )
 
     dut._log.info("test_halt_register_readable PASSED (16个寄存器全部可读)")
+
+
+# ==================== Step 68: RT-FULL-6 Q 投影 FP16 MAC 复现 ====================
+#
+# 目的: 在 PlluUnit 级直跑 MAC_CONFIG(prec=2 FP16) + MAC_START(k=K), 用确定性
+# FP16 输入数据对照 Python sim mac.compute() 的参考输出, 验证 MacFp16State 状态机
+# 是否产生 "lane0 有值, lane1-7 全零" 的 RT-FULL-6 偏差。
+#
+# Python sim 语义 (sim/pllu.py:_on_mac_start, sim/mac.py:_compute_fp16):
+#   weights[k_count, 8, 8] FP16 — 每 k 一块 128B, 行r×列c
+#   activations[k_count, 8] FP16 — 每 k 一块 16B
+#   accum[r] = sum_k sum_c weight[k,r,c] * act[k,c]
+#   输出: 8 个 FP16 (写回 input_addr)
+#
+# RTL 语义 (PlluUnit.scala MacFp16State, line 511-617):
+#   ACT_REQ → ACT_RESP (读 1 块激活) → WEIGHT_REQ→RESP × 8 行 → 下一 k iter
+#   每行: accumRegs(rowIdx) += sum_c weight_row[c] * act[c]
+#   完成: macResultReg = { fp16(rowAccumNext), accumRegs(6..0) }, 写回 input_addr
+
+import numpy as np
+
+
+def _pack_fp16_block(values: np.ndarray) -> int:
+    """把 8×FP16 打包为 128-bit 整数 (little-endian, lane0 在低位)"""
+    assert values.shape == (8,)
+    arr16 = values.astype(np.float16)
+    raw = arr16.tobytes()  # 16 bytes, little-endian FP16
+    return int.from_bytes(raw, "little")
+
+
+async def _debug_set_l1_addr(dut, addr: int):
+    dut.io_debugAddr.value = 0x88
+    dut.io_debugWrData.value = addr
+    dut.io_debugWrEn.value = 1
+    await RisingEdge(dut.clk)
+    dut.io_debugWrEn.value = 0
+    await RisingEdge(dut.clk)
+
+
+async def _debug_read_l1_word32(dut, byte_addr: int) -> int:
+    """通过 0x88/0x8C 读 32-bit L1 数据。hold 8 cycle 覆盖一个 slot 周期 + 1 cycle readSync。"""
+    await _debug_set_l1_addr(dut, byte_addr)
+    dut.io_debugAddr.value = 0x8C
+    dut.io_debugWrEn.value = 0
+    for _ in range(9):
+        await RisingEdge(dut.clk)
+    return int(dut.io_debugRdData.value) & 0xFFFFFFFF
+
+
+async def _read_l1_block_fp16(dut, byte_addr: int, num_fp16: int) -> np.ndarray:
+    """读 num_fp16 个 FP16 (按 32-bit word RMW 读)"""
+    raw = bytearray()
+    for i in range(0, num_fp16 * 2, 4):
+        w = await _debug_read_l1_word32(dut, byte_addr + i)
+        raw.extend(w.to_bytes(4, "little"))
+    return np.frombuffer(bytes(raw[: num_fp16 * 2]), dtype=np.float16).copy()
+
+
+def _python_mac_fp16_reference(weights: np.ndarray, activations: np.ndarray) -> np.ndarray:
+    """匹配 sim/mac.py _compute_fp16: FP32 累加 → FP16 截断"""
+    k_count = weights.shape[0]
+    w = weights.astype(np.float32).reshape(k_count, 8, 8)
+    a = activations.astype(np.float32).reshape(k_count, 8, 1)
+    accum = np.matmul(w, a).reshape(k_count, 8).sum(axis=0)
+    clamped = np.clip(accum, -65504.0, 65504.0)
+    return clamped.astype(np.float16)
+
+
+async def _write_l1_block_via_debug(dut, byte_addr: int, data128: int):
+    """用 debug port 写一个 128-bit L1 块 (4 × 32-bit RMW)"""
+    for i in range(4):
+        word32 = (data128 >> (i * 32)) & 0xFFFFFFFF
+        await _debug_write_l1_word32(dut, byte_addr + i * 4, word32)
+
+
+async def _run_mac_fp16_case(dut, k_count: int, seed: int = 0):
+    """加载 weights/activations 到 L1, 跑 MAC_CONFIG(FP16)+MAC_START(k=k_count),
+    返回 (rtl_out_8fp16, py_ref_8fp16).
+
+    使用 debug 写入 L1 (bypass DMA 双缓冲语义): 无 SWAP_BUFFER, MAC 读/写/debug
+    读都在 activeBuf=False 下的 "bottom" 半区同一组 word, 保证数据路径一致."""
+    await reset_dut(dut)
+
+    rng = np.random.default_rng(seed)
+    # FP16 安全范围: 用小幅度避免溢出, 使累加结果落入 FP16 可精确表达区间
+    weights = rng.uniform(-1.0, 1.0, size=(k_count, 8, 8)).astype(np.float16)
+    activations = rng.uniform(-1.0, 1.0, size=(k_count, 8)).astype(np.float16)
+
+    act_byte = 0
+    weight_byte = (k_count * 16 + 0xFF) & ~0xFF  # 256B 对齐, 避开 act 区
+    for k in range(k_count):
+        block = _pack_fp16_block(activations[k])
+        await _write_l1_block_via_debug(dut, act_byte + k * 16, block)
+    for k in range(k_count):
+        for r in range(8):
+            block = _pack_fp16_block(weights[k, r])
+            await _write_l1_block_via_debug(dut, weight_byte + k * 128 + r * 16, block)
+
+    act_word = act_byte // 16
+    weight_word = weight_byte // 16
+
+    # 微程序: LOAD R2=weight_word, R3=act_word, MAC_CONFIG FP16, MAC_START, HALT.
+    # 不使用 SWAP_BUFFER, 因 debug 写已经在 MAC 默认读写的 bottom 半区.
+    program = [
+        make_inst(Opcode.LOAD_IMM, dst=2, imm=weight_word),
+        make_inst(Opcode.LOAD_IMM, dst=3, imm=act_word),
+        make_inst(Opcode.MAC_CONFIG, imm=0x12),  # FP16=2, accum=0, outputMode=1
+        make_inst(Opcode.MAC_START, src1=2, src2=3, imm=k_count),
+        make_inst(Opcode.HALT),
+    ]
+    await load_program(dut, program)
+    await start_and_wait(dut, max_cycles=5000 + k_count * 150)
+
+    rtl_out = await _read_l1_block_fp16(dut, act_byte, 8)
+    py_ref = _python_mac_fp16_reference(weights, activations)
+    return rtl_out, py_ref
+
+
+async def _debug_write_l1_word32(dut, byte_addr: int, value: int):
+    await _debug_set_l1_addr(dut, byte_addr)
+    # 写 0x8C 触发 L1 RMW. 恰好 8 cycle 覆盖完整 0..7 slot 周期, 保证命中 slot7
+    # 一次 (grant 会让 l1AddrReg += 4 自动递增, 所以不能 hold 更长, 否则下一次
+    # grant 会写到后续地址).
+    dut.io_debugAddr.value = 0x8C
+    dut.io_debugWrData.value = value & 0xFFFFFFFF
+    dut.io_debugWrEn.value = 1
+    for _ in range(8):
+        await RisingEdge(dut.clk)
+    dut.io_debugWrEn.value = 0
+    await RisingEdge(dut.clk)
+
+
+@cocotb.test()
+async def test_mac_fp16_k1_repro(dut):
+    """RT-FULL-6 复现: MAC_CONFIG(FP16) + MAC_START(k=1)
+
+    单 k iter, 验证 8 行累加路径全部正确。如果 lane0 之外为 0, 则
+    MacFp16State 的 row 循环或 macResultReg concat 有 bug。
+    """
+    rtl, py = await _run_mac_fp16_case(dut, k_count=1, seed=1)
+    dut._log.info(f"k=1 RTL: {rtl.tolist()}")
+    dut._log.info(f"k=1 PY : {py.tolist()}")
+    diff = np.abs(rtl.astype(np.float32) - py.astype(np.float32))
+    dut._log.info(f"k=1 max|diff| = {diff.max()}")
+    assert diff.max() < 0.05, f"k=1 RTL vs Python max diff {diff.max()}"
+
+
+@cocotb.test()
+async def test_mac_fp16_k8_repro(dut):
+    """RT-FULL-6 复现: MAC_CONFIG(FP16) + MAC_START(k=8)"""
+    rtl, py = await _run_mac_fp16_case(dut, k_count=8, seed=2)
+    dut._log.info(f"k=8 RTL: {rtl.tolist()}")
+    dut._log.info(f"k=8 PY : {py.tolist()}")
+    diff = np.abs(rtl.astype(np.float32) - py.astype(np.float32))
+    dut._log.info(f"k=8 max|diff| = {diff.max()}")
+    # k=8 累加 8 次, FP16 量化误差累积允许稍大
+    assert diff.max() < 0.5, f"k=8 RTL vs Python max diff {diff.max()}"
+
+
+@cocotb.test()
+async def test_vec_op_fp32_input_fp16_output_zero(dut):
+    """RT-FULL-12 探测: VEC_OP imm=0x1004 with fp32 input = 0.0 应 downcast 到 0.0 fp16.
+
+    在 attention scoring loop 中, weight = score - new_max = 0 (1 iter case),
+    然后 exp(0) = 1, 然后 f32_to_f16(1) = 1.0 fp16. 如果某一步出错 (e.g., 0/0,
+    LUT exp(0)≠1, downcast(1)≠1), 最终 acc * weight 会变成 0.
+
+    本测试只验证 downcast(0) = 0 部分。
+    """
+    await reset_dut(dut)
+
+    fp32_input = np.zeros(8, dtype=np.float32)
+    fp32_bytes = fp32_input.tobytes()
+    low128 = int.from_bytes(fp32_bytes[:16], "little")
+    high128 = int.from_bytes(fp32_bytes[16:], "little")
+    await _write_l1_block_via_debug(dut, 256, low128)
+    await _write_l1_block_via_debug(dut, 272, high128)
+
+    sentinel128 = (0xDEADBEEF << 96) | (0xCAFEBABE << 64) | (0xFEEDFACE << 32) | 0x12345678
+    await _write_l1_block_via_debug(dut, 512, sentinel128)
+
+    program = [
+        make_inst(Opcode.LOAD_IMM, dst=2, imm=16),
+        make_inst(Opcode.LOAD_IMM, dst=3, imm=32),
+        make_inst(Opcode.VEC_OP, dst=3, src1=2, src2=2, imm=0x1004),
+        make_inst(Opcode.HALT),
+    ]
+    await load_program(dut, program)
+    await start_and_wait(dut, max_cycles=2000)
+
+    rtl_out = await _read_l1_block_fp16(dut, 512, 8)
+    dut._log.info(f"VEC_OP (1,0) zero RTL: {rtl_out.tolist()}")
+    assert all(x == 0.0 for x in rtl_out), f"downcast(0) RTL={rtl_out.tolist()}"
+
+
+@cocotb.test()
+async def test_vec_op_fp32_input_fp16_output_one(dut):
+    """RT-FULL-12 探测: VEC_OP imm=0x1004 with fp32 input = 1.0 应 downcast 到 1.0 fp16."""
+    await reset_dut(dut)
+
+    fp32_input = np.ones(8, dtype=np.float32)
+    fp32_bytes = fp32_input.tobytes()
+    low128 = int.from_bytes(fp32_bytes[:16], "little")
+    high128 = int.from_bytes(fp32_bytes[16:], "little")
+    await _write_l1_block_via_debug(dut, 256, low128)
+    await _write_l1_block_via_debug(dut, 272, high128)
+
+    sentinel128 = (0xDEADBEEF << 96) | (0xCAFEBABE << 64) | (0xFEEDFACE << 32) | 0x12345678
+    await _write_l1_block_via_debug(dut, 512, sentinel128)
+
+    program = [
+        make_inst(Opcode.LOAD_IMM, dst=2, imm=16),
+        make_inst(Opcode.LOAD_IMM, dst=3, imm=32),
+        make_inst(Opcode.VEC_OP, dst=3, src1=2, src2=2, imm=0x1004),
+        make_inst(Opcode.HALT),
+    ]
+    await load_program(dut, program)
+    await start_and_wait(dut, max_cycles=2000)
+
+    rtl_out = await _read_l1_block_fp16(dut, 512, 8)
+    dut._log.info(f"VEC_OP (1,0) one RTL: {rtl_out.tolist()}")
+    assert all(x == 1.0 for x in rtl_out), f"downcast(1.0) RTL={rtl_out.tolist()}"
+
+
+@cocotb.test()
+async def test_vec_op_fp32_input_fp16_output_writeback(dut):
+    """RT-FULL-11 (Step 72) 验证: VEC_OP imm=0x1004 (input_fp32=1, output_fp32=0)
+    应该把 8×fp16 downcast 结果写回 L1[dst*16].
+
+    bug 之前: vfState COMPUTE→IDLE 直接跳, 没有任何写回, L1[dst] 保持 stale,
+    后续 SCALE 读到 garbage 产生 nan propagation。
+    fix: 让 (1,0) 也走 WRITE_LO 写 1 个 word 然后回 IDLE。
+    """
+    await reset_dut(dut)
+
+    # 准备 fp32 输入数据: 在 L1 word 16-17 (byte 256-287) 放 8 个 fp32 lanes
+    rng = np.random.default_rng(0x1004)
+    fp32_input = rng.uniform(-2.0, 2.0, size=8).astype(np.float32)
+    fp32_bytes = fp32_input.tobytes()  # 32 bytes = 2 L1 words
+    # word 16 (byte 256) <- low 4 fp32 lanes
+    low128 = int.from_bytes(fp32_bytes[:16], "little")
+    # word 17 (byte 272) <- high 4 fp32 lanes
+    high128 = int.from_bytes(fp32_bytes[16:], "little")
+    await _write_l1_block_via_debug(dut, 256, low128)
+    await _write_l1_block_via_debug(dut, 272, high128)
+
+    # 预设 L1 word 32 (byte 512, 目标地址) 为已知 sentinel, 验证写回覆盖
+    sentinel128 = (0xDEADBEEF << 96) | (0xCAFEBABE << 64) | (0xFEEDFACE << 32) | 0x12345678
+    await _write_l1_block_via_debug(dut, 512, sentinel128)
+
+    # 微程序:
+    #   R2 = 16 (src1 word addr)
+    #   R3 = 32 (dst word addr)
+    #   VEC_OP R3=32, R2=16, R2=16, imm=0x1004 (MAX, all lanes, input_fp32=1, output_fp32=0)
+    #     语义: 读 L1[16*16..18*16] (8 fp32) → MAX(self) = self → downcast → 写 L1[32*16] (8 fp16)
+    #   HALT
+    program = [
+        make_inst(Opcode.LOAD_IMM, dst=2, imm=16),
+        make_inst(Opcode.LOAD_IMM, dst=3, imm=32),
+        make_inst(Opcode.VEC_OP, dst=3, src1=2, src2=2, imm=0x1004),
+        make_inst(Opcode.HALT),
+    ]
+    await load_program(dut, program)
+    await start_and_wait(dut, max_cycles=2000)
+
+    # 读 L1[32*16=512] 的 8 fp16
+    rtl_out = await _read_l1_block_fp16(dut, 512, 8)
+    py_ref = fp32_input.astype(np.float16)  # 直接 fp32→fp16 cast (MAX with self)
+
+    dut._log.info(f"VEC_OP (1,0) RTL: {rtl_out.tolist()}")
+    dut._log.info(f"VEC_OP (1,0) PY : {py_ref.tolist()}")
+    diff = np.abs(rtl_out.astype(np.float32) - py_ref.astype(np.float32))
+    dut._log.info(f"VEC_OP (1,0) max|diff| = {diff.max()}")
+    assert diff.max() < 0.01, (
+        f"VEC_OP imm=0x1004 写回失败: RTL={rtl_out.tolist()} ref={py_ref.tolist()}"
+    )
+
+
+@cocotb.test()
+async def test_mac_fp16_k64_repro(dut):
+    """RT-FULL-6 复现: MAC_CONFIG(FP16) + MAC_START(k=64)
+
+    与 Pythia-70m Q 投影使用的 k 值匹配 — fullSim 实测出现 lane0=37.875
+    饱和 / lane1-7=0 现象, 此测试用确定性输入复现。
+    """
+    rtl, py = await _run_mac_fp16_case(dut, k_count=64, seed=3)
+    dut._log.info(f"k=64 RTL: {rtl.tolist()}")
+    dut._log.info(f"k=64 PY : {py.tolist()}")
+    diff = np.abs(rtl.astype(np.float32) - py.astype(np.float32))
+    dut._log.info(f"k=64 max|diff| = {diff.max()}")
+    assert diff.max() < 2.0, f"k=64 RTL vs Python max diff {diff.max()}"
