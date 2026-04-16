@@ -8,16 +8,19 @@ PLLU-T1是一颗28nm AI推理加速芯片。64个可编程处理单元(PLLU)通�
 - 交互语言用中文
 - 除代码外其他用中文，文档，代码注释等
 
-## 任何时候忽略 `archive` 归档目录
+## 任何时候忽略 `archive` 归档目录，除代码入库外
 
-## **所有代码/脚本/文档等都需要按照常规设计做不要用临时方法，临时调试除外**
+## **所有代码/脚本/文档等都需要按照常规设计做，临时调试除外**
 
 ## 工作流
 
 - 新会话先读 `PROGRESS.md`
-- 简单明确的任务直接做，复杂任务使用 superpowers skills（brainstorming → writing-plans → executing-plans）
-- 重要发现立即写入 `devlog/findings/stepN-findings.md`
-- Step 完成后更新 `PROGRESS.md` + 如有值得记录的方法论洞见，简洁描述进入 `devlog/methodology.md`
+- 简单明确的任务直接做，
+  复杂任务使用 superpowers skills（brainstorming → writing-plans → executing-plans）
+  调试类任务使用superpowers skills调试技能
+- 重要发现立即写入 `devlog/findings/phaseN-name-stepN-name.md`，不攒到最后
+- Step 完成后更新 `PROGRESS.md` + 如有值得记录的方法论洞见，不要为写而写，值得记录的简洁描述进入 `devlog/methodology.md`
+- 阶段性达成则代码入库
 
 ## 问题管理
 
@@ -36,7 +39,12 @@ PROGRESS.md 是状态快照，不是 devlog 副本。
 
 **只允许包含**：当前阶段、每 Step 一行状态摘要、待解决问题（P2+）、已完成列表、下一步规划。
 
-**禁止包含**：详细发现、数据表格、文件列表、已解决问题的历史。超过 200 行需审查，把已经完成的任务移到 `DONE.md`
+**禁止包含**：详细发现、数据表格、文件列表、已解决问题的历史。超过 50 行需审查，把已经完成的任务移到 `DONE.md`
+
+## 入库相关
+- 使用 git mv 可跟踪，除非该文件确实要删除
+- 永远不要使用 git push -f
+- 入库时候 commit 代码然后 push
 
 ## 关键文档
 
@@ -147,7 +155,3 @@ ninja
 
 详见 docs/test_guide.md 获取完整命令参考(随机种子、RTL双仿真器映射表、形式验证、静态检查、覆盖率收集)
 
-## 入库相关
-- 使用 git mv 可跟踪，该文件确实要删除除外
-- 永远不要使用 git push -f
-- 入库时候 commit 代码然后 push

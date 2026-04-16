@@ -1,5 +1,33 @@
 # pllu-chip 已完成项目
 
+## 64-PLLU fullSim 逐步 bring-up (Step 40–72, 2026-04-16)
+
+- Step 40: 全量验证收口, 主线回到稳定绿态
+- Step 41–43: TinyLlama raw short prompt 修复 (subnormal FP16 标量路径)
+- Step 44–46: tiny-4 RTL bring-up 基础设施, Python sim vs RTL 事件 trace 对比框架
+- Step 47–49: 指令级 trace 对齐, FP16 VEC_OP 写回/subnormal/REDUCE_OP/L2_LOAD_V 补齐
+- Step 50–51: SET_LUT 装表通路 + LUT_EXEC 对齐
+- Step 52–53: MAC FP16 读算写状态机, MAC_CONFIG 持久锁存
+- Step 54–55: lane_mask=0 兼容语义修复, tiny-4 RTL 回归稳定 PASS
+- Step 56–57: 64-PLLU fullSim 基础设施 (PlluFullSimTop 705K 行), DMA 4 通道架构设计
+- Step 58: L1SramDualPort + 4×DmaController RTL 实现
+- Step 59: DMA arbiter bring-up (pending 锁存/outReq 脉冲/L2 DMA 4 通道仲裁)
+- Step 60: REDUCE/LUT dispatch 嵌套修复, 64 PLLU 全 HALT
+- Step 61: per-PLLU DMA base regs 架构修复
+- Step 62: fullSim 测试架构完整对齐 (iramDepth=4096, per-layer driver, BarrierRefreshService)
+- Step 63: RT-FULL-7 PlluL2Bridge 组合 selId 路由重写, 64-PLLU 6 层完成
+- Step 64–66: DMA 地址双重左移/16-bit 截断修复, srcOffset/dstAddr 扩宽到 20-bit
+- Step 67–68: RT-FULL-6 排查 — MAC FP16 排除, 上游 DMA 路由确认
+- Step 69–70: RT-FULL-6 上游分叉定位 — L1 LayerNorm 输出错 + Q 权重 DMA 未写入
+- Step 71: RT-FULL-6 根因闭环 — DmaDescriptor plluId + 删除 IDLE rescue done
+- Step 72: RT-FULL-11 部分修复 — VEC_OP (input_fp32=1, output_fp32=0) 写回路径补全, NaN 消除
+
+### 已修复 fullSim 问题
+
+- RT-FULL-6: DMA plluId 跨 PLLU 路由污染 + DMA_WAIT 提前释放 (Step 71)
+- RT-FULL-7: PlluL2Bridge selId 路由 (Step 63)
+- RT-FULL-11 (部分): VEC_OP fp32→fp16 写回 (Step 72)
+
 ## 稳定回归收口与进度归档 (2026-04-06)
 
 - **Step 36 — Qwen 长 chat 修复**: `rope_theta` 已正确传入 RoPE 表生成，`Qwen2.5-0.5B-Instruct` 长 chat `"What is 1+1?"` 恢复严格 E2E `3/3 token` 对齐。

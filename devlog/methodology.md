@@ -828,3 +828,54 @@ RMSNorm x² 计算需要 prescale 防止 FP16 溢出。不同模型的中间层�
 ## E2E 回归测试基础设施
 
 在 `test_e2e_model_regression.py` 中，每个模型的 E2E 测试: compile_hf(tmp_path) → PLLU generate → CPU reference → token 对比。关键设计: (1) 使用 tmp_path 保证无缓存 (2) 用 `@pytest.mark.e2e` 与日常快速测试分离 (3) 元测试 `test_all_compiler_tests_pass` 需 `-m "not e2e"` 排除。
+
+## 多组件 deadlock — 先扫描相邻层再形成 hypothesis
+
+"表层受害者"未必是根因位置。step 63 首个假设是 BarrierTree 语义有 race (因为
+PLLU 0 单独通过 barrier), 但 Phase 1 加仪表 dump 全 64 个 PLLU 状态 + 相邻
+组件 (L2Bridge.arb, L2Sram.plluGrant) 后, 真相是 63 个 PLLU 根本没进 barrier,
+而是卡在前一条 `L2_STORE_V` 等 L2 done。**在多组件系统 deadlock 中, 下 hypothesis 前
+先 dump 当前层的 ±1 组件状态, 避免被第一层表象锁定思路。**
+
+## Verilator 仿真速度: OPT_FAST 默认 -Os 是陷阱
+
+Verilator 的 g++ 编译默认 `OPT_FAST=-Os` (优化二进制大小), 对运行时速度不是最优。
+对 64-PLLU fullSim 这类大设计, 覆盖为 `-O2` 可以让 g++ 做更激进内联/循环优化:
+```makefile
+BUILD_ARGS += OPT_FAST=-O2 OPT_SLOW=-O0
+```
+此外 `--threads` 对高耦合度设计反而更慢 (同步开销 > 并行收益), 单线程 + -O2 g++
+通常是最稳定的选择。`-O3` Verilator 源码级优化对 `--public-flat-rw` 场景收益有限
+(signal 无法被优化掉)。
+
+## cocotb 高性能主循环: 事件驱动 + ClockCycles 批量推进
+
+per-cycle `await RisingEdge(clk)` + `tick()` 的 Python 开销在大设计下可观。改造:
+1. 主循环用 `await ClockCycles(clk, N)` 批量推进, 一次唤醒代替 N 次
+2. barrier / 状态监听用独立协程 `while True: await RisingEdge(sig); ...`,
+   只在信号变化时醒来, 其余时间不占 Python 开销
+
+这个架构在 64-PLLU fullSim 上约 1.3x 加速, 比想象的小 — 因为真实瓶颈已经
+转到 Verilator C++ 执行; 但事件驱动架构本身更清晰可维护, 对小/中设计收益更大。
+
+## cocotb XMR 命名稳定性: 优先模块路径而非扁平信号名
+
+SpinalHDL 生成 Verilog 时会给实例加数字后缀 (`l1Sram_4`, `lutUnit_3` 等), 这些
+后缀来自全局命名计数器, 随源码改动 (添加/删除组件) 而位移。cocotb 测试中
+硬编码这类扁平信号名 (如 `pllu.l1Sram_4_io_macGrant`) 在任何 Scala 重构后都
+会 break。推荐写法:
+- 用模块路径: `pllu.l1Sram.io_macGrant` — SpinalHDL 内部模块名稳定
+- 或通过 `getattr` + 版本探测, 在 import 时绑定实际名字
+Step 63 删除 `PlluL2Bridge` 中的 `RoundRobinArbiter` 使 `l1Sram_4` 变成 `l1Sram`,
+全局替换 29 处才恢复 tiny-4 RTL 回归。
+
+## 通用 Arbiter 的 done 语义: 脉冲 vs level 要显式记录
+
+`RoundRobinArbiter` 的 `winId` 仅在 `!io.done` 时锁存, `rrPtr` 仅在 `doneRise` 时
+前进 — 这两者都**隐含 `io.done` 是单周期脉冲**的假设。被两个使用者共享时:
+`DmaRequestArbiter` (outDone 是 DmaController 的 1-cycle 脉冲) 正常工作;
+`PlluL2Bridge` (done 源自 L2Sram 的组合 level grant) 卡死 — winId 锁在首个
+获胜者, grant 路由到错误 PLLU。**修复: 不扩展通用组件, 而是在使用端 (Bridge)
+直接用组合 selId 路由, 不引入 winId**, 保留 DmaRequestArbiter 的语义不变。
+**启示**: 通用仲裁器文档要显式注明 done 的时序假设 (脉冲 or level),
+使用方要核对匹配。
