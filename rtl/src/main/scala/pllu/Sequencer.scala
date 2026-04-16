@@ -155,6 +155,8 @@ case class Sequencer(cfg: PlluConfig) extends Component {
   io.reduce.op        := 0
   io.reduce.length    := 0
   io.reduce.fp32Accum := False
+  io.reduce.inputFp32 := False
+  io.reduce.outputFp32ToL1 := False
   io.reduce.srcAddr   := 0
   io.reduce.dstReg    := 0
 
@@ -755,6 +757,8 @@ case class Sequencer(cfg: PlluConfig) extends Component {
       io.reduce.op        := d.imm(2 downto 0)
       io.reduce.length    := d.imm(6 downto 3)
       io.reduce.fp32Accum := d.imm(7)
+      io.reduce.inputFp32 := d.imm(8)            // RT-FULL-12: FP32 元素读取
+      io.reduce.outputFp32ToL1 := d.imm(9)       // RT-FULL-12: FP32 结果写回 L1
       io.reduce.srcAddr   := (src1Val.asUInt.resize(16) |<< 4).resized
       io.reduce.dstReg    := d.dst
       val isArgOp = d.imm(2 downto 0) === 3 || d.imm(2 downto 0) === 4

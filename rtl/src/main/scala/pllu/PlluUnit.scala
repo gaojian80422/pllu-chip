@@ -255,12 +255,14 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
         vfOutputFp32 := seq.io.vec.outputFp32
         vfGotALo := False; vfGotAHi := False
         vfGotBLo := False; vfGotBHi := False
-        when(seq.io.vec.inputFp32) {
-          vfState := VecFp32State.READ
-        } .otherwise {
-          // input_fp32=False, output_fp32=True: 不需要 FP32 读取
-          vfState := VecFp32State.COMPUTE
-          vfComputeStart := True
+        // RT-FULL-12 修复: (0,1) 也必须进入 READ 以从 L1 读取 FP16 操作数。
+        // 原来此路径直接跳到 COMPUTE, VecAlu 使用 fbVecIn/macRdData 陈旧数据,
+        // 导致 attention SCALE V*weight 得到全零。
+        vfState := VecFp32State.READ
+        when(!seq.io.vec.inputFp32) {
+          // FP16 输入: 只需读 A_lo + B_lo (2 个 word), 跳过 Hi
+          vfGotAHi := True
+          vfGotBHi := True
         }
       }
       when(seq.io.vec.start && !isFp32Vec) {
@@ -779,11 +781,17 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
   l1Sram.io.macRdAddr := macAddrMux
 
   // VEC FP32 模式覆写 macRdAddr (MAC空闲时借用 macRd slot 读取 FP32 数据)
+  // RT-FULL-12: (0,1) FP16 输入时 slot 0=A_Lo, slot 1=B_Lo (2 读取即完成)
   when(vfState === VecFp32State.READ) {
     when(l1Sram.io.slotCounter === 0) {
       l1Sram.io.macRdAddr := vfAAddr.resize(cfg.l1AddrWidth)
     } .elsewhen(l1Sram.io.slotCounter === 1) {
-      l1Sram.io.macRdAddr := (vfAAddr + 16).resize(cfg.l1AddrWidth)
+      when(vfInputFp32) {
+        l1Sram.io.macRdAddr := (vfAAddr + 16).resize(cfg.l1AddrWidth)
+      } .otherwise {
+        // (0,1): slot 1 读 B 操作数 (FP16, 1 word)
+        l1Sram.io.macRdAddr := vfBAddr.resize(cfg.l1AddrWidth)
+      }
     } .elsewhen(l1Sram.io.slotCounter === 2) {
       l1Sram.io.macRdAddr := vfBAddr.resize(cfg.l1AddrWidth)
     } .elsewhen(l1Sram.io.slotCounter === 4) {
@@ -811,9 +819,18 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
   }
 
   // VEC FP32 数据锁存 (macRdData 在地址驱动后 1 拍可用)
+  // RT-FULL-12: (0,1) FP16 输入时 slot 1 锁存 B_Lo (而非 A_Hi)
   when(vfReadGrantPrev) {
     when(slotPrev === 0 && !vfGotALo) { vecALo := l1Sram.io.macRdData; vfGotALo := True }
-    when(slotPrev === 1 && !vfGotAHi) { vecAHi := l1Sram.io.macRdData; vfGotAHi := True }
+    when(slotPrev === 1) {
+      when(!vfInputFp32 && !vfGotBLo) {
+        // (0,1): slot 1 data = B 操作数 (FP16)
+        vecBLo := l1Sram.io.macRdData; vfGotBLo := True
+      } .elsewhen(!vfGotAHi) {
+        // (1,x): slot 1 data = A_Hi (FP32 高半)
+        vecAHi := l1Sram.io.macRdData; vfGotAHi := True
+      }
+    }
     when(slotPrev === 2 && !vfGotBLo) { vecBLo := l1Sram.io.macRdData; vfGotBLo := True }
     when(slotPrev === 4 && !vfGotBHi) { vecBHi := l1Sram.io.macRdData; vfGotBHi := True }
   }
@@ -837,18 +854,27 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
   }
 
   // FP32 输入模式: a/b 数据从 L1 锁存; FP16 模式: 原有路径
-  when(vfInputFp32 && vfState === VecFp32State.COMPUTE) {
-    vecAlu.io.a_data    := vecALo
-    vecAlu.io.a_data_hi := vecAHi
-    vecAlu.io.b_data    := vecBLo
-    vecAlu.io.b_data_hi := vecBHi
+  // RT-FULL-12 修复: (0,1) 路径现在也经过 READ 状态，数据已在 vecALo/vecBLo 中
+  when(vfState === VecFp32State.COMPUTE) {
+    when(vfInputFp32) {
+      // (1,1) / (1,0): FP32 输入, A/B 各 2 个 L1 word
+      vecAlu.io.a_data    := vecALo
+      vecAlu.io.a_data_hi := vecAHi
+      vecAlu.io.b_data    := vecBLo
+      vecAlu.io.b_data_hi := vecBHi
+    } .otherwise {
+      // (0,1): FP16 输入, A/B 各 1 个 L1 word, Hi 补零
+      vecAlu.io.a_data    := vecALo
+      vecAlu.io.a_data_hi := B(0, 128 bits)
+      vecAlu.io.b_data    := vecBLo
+      vecAlu.io.b_data_hi := B(0, 128 bits)
+    }
   } .elsewhen(vhState === VecFp16State.COMPUTE) {
     vecAlu.io.a_data    := vecALo
     vecAlu.io.a_data_hi := B(0, 128 bits)
     vecAlu.io.b_data    := vecBLo
     vecAlu.io.b_data_hi := B(0, 128 bits)
   } .otherwise {
-    // FP16 模式或 input_fp32=False 的 FP32 输出模式
     vecAlu.io.a_data    := fbVecIn
     vecAlu.io.a_data_hi := B(0, 128 bits)
     vecAlu.io.b_data    := l1Sram.io.macRdData

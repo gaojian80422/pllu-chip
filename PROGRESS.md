@@ -8,7 +8,8 @@
 
 ### P1 — 当前阻塞
 
-- **RT-FULL-12**: fullSim attention 输出全零。`VEC_OP src1=src2=R5` 已确认是 compiler 故意的 zero init, 不是 bug。真正零因: 1-iter loop 内 exp/f32→f16 downcast/SCALE 路径之一。
+- **RT-FULL-12**: 根因已定位并修复中。VEC (input_fp32=0, output_fp32=1) 路径跳过 L1 READ，VecAlu 使用陈旧数据导致 attention SCALE V×weight=0。tiny-4 PASS，fullSim 待验证。
+- **RT-FULL-12b**: REDUCE `reduce_sum_fp32_to_l1` 的 inputFp32/outputFp32ToL1 在 RTL 未实现 (接口已添加，ReduceUnit 内部待做)。影响 seq_len>1 score 计算。
 
 ### P2 — 遗留
 
@@ -31,6 +32,7 @@
 
 ## 下一步
 
-1. Step 73: RT-FULL-12 attention 全零调查 — 加 fp32 scalar slot 中段 trace (max_fp32, qk_acc, sum_exp_fp32, out_acc) 找首次零点
-2. 调查 pc=234 L1[0] ~embed 级小残差
-3. 全量 cocotb 回归 (test_sequencer 2/28 DMA 扩宽测试不一致待修)
+1. Step 73: RT-FULL-12 修复验证 — fullSim Pythia-70m 单层验证 attention 不再全零
+2. RT-FULL-12b: 实现 REDUCE FP32 读取 + L1 写回 (ReduceUnit 扩展)
+3. 调查 pc=234 L1[0] ~embed 级小残差
+4. 全量 cocotb 回归 (test_sequencer 2/28 DMA 扩宽测试不一致待修)

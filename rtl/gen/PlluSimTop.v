@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : PlluSimTop
-// Git hash  : a1a83a060744b57b1c43bbcfbaa9b90ea0c2e956
+// Git hash  : 9e85d43443263bd87d77332e1620e29cb7bca2e3
 
 `timescale 1ns/1ps
 
@@ -14708,6 +14708,8 @@ module PlluUnit_3 (
   wire       [2:0]    seq_io_reduce_op;
   wire       [3:0]    seq_io_reduce_length;
   wire                seq_io_reduce_fp32Accum;
+  wire                seq_io_reduce_inputFp32;
+  wire                seq_io_reduce_outputFp32ToL1;
   wire       [15:0]   seq_io_reduce_srcAddr;
   wire       [3:0]    seq_io_reduce_dstReg;
   wire                seq_io_pq_push;
@@ -14825,14 +14827,14 @@ module PlluUnit_3 (
   wire                _zz_lutVecInputWordReg_3;
   wire       [15:0]   _zz_lutVecInputWordReg_4;
   wire       [15:0]   _zz_lutVecInputWordReg_5;
-  wire       [3:0]    _zz_when_PlluUnit_l457;
+  wire       [3:0]    _zz_when_PlluUnit_l459;
   wire       [2:0]    _zz_lutVecInputWordReg_6;
   wire                _zz_lutVecInputWordReg_7;
   wire       [15:0]   _zz_lutVecInputWordReg_8;
   wire       [15:0]   _zz_lutVecInputWordReg_9;
   wire       [3:0]    _zz_lutLoadLaneCountReg_1;
   wire       [3:0]    _zz_lutLoadLaneCountReg_2;
-  wire       [3:0]    _zz_when_PlluUnit_l504;
+  wire       [3:0]    _zz_when_PlluUnit_l506;
   wire       [8:0]    _zz__zz_lutLoadEntriesLoadedReg;
   wire       [3:0]    _zz__zz_when_Fp16Ops_l513_3;
   wire       [3:0]    _zz__zz_when_Fp16Ops_l513_3_1;
@@ -15650,7 +15652,7 @@ module PlluUnit_3 (
   wire       [23:0]   _zz__zz_when_Fp16Ops_l463_23_2;
   wire       [10:0]   _zz__zz_when_Fp16Ops_l463_23_3;
   wire       [0:0]    _zz__zz_when_Fp16Ops_l463_23_4;
-  wire       [13:0]   _zz_when_PlluUnit_l609;
+  wire       [13:0]   _zz_when_PlluUnit_l611;
   wire       [9:0]    _zz__zz_when_Fp16Ops_l431_8;
   wire       [9:0]    _zz__zz_when_Fp16Ops_l431_8_1;
   wire       [10:0]   _zz__zz_when_Fp16Ops_l440_17;
@@ -15814,21 +15816,22 @@ module PlluUnit_3 (
   wire                macFp16Start;
   wire                macQuantStart;
   wire                when_PlluUnit_l248;
-  wire                when_PlluUnit_l266;
-  wire                when_PlluUnit_l280;
-  wire                when_PlluUnit_l303;
-  wire                when_PlluUnit_l313;
-  wire                when_PlluUnit_l333;
-  wire                when_PlluUnit_l352;
+  wire                when_PlluUnit_l262;
+  wire                when_PlluUnit_l268;
+  wire                when_PlluUnit_l282;
+  wire                when_PlluUnit_l305;
+  wire                when_PlluUnit_l315;
+  wire                when_PlluUnit_l335;
+  wire                when_PlluUnit_l354;
   wire       [2:0]    _zz_lutVecInputWordReg;
-  wire       [3:0]    switch_PlluUnit_l447;
-  wire                when_PlluUnit_l457;
+  wire       [3:0]    switch_PlluUnit_l449;
+  wire                when_PlluUnit_l459;
   wire       [3:0]    _zz_lutVecLaneIdxReg;
   wire       [2:0]    _zz_lutVecInputWordReg_1;
   wire       [8:0]    _zz_lutLoadLaneCountReg;
-  wire                when_PlluUnit_l504;
+  wire                when_PlluUnit_l506;
   wire       [8:0]    _zz_lutLoadEntriesLoadedReg;
-  wire                when_PlluUnit_l508;
+  wire                when_PlluUnit_l510;
   wire       [31:0]   macFp16RowAccumCur;
   wire       [15:0]   _zz_when_Fp16Ops_l230;
   wire       [15:0]   _zz_when_Fp16Ops_l230_1;
@@ -17022,9 +17025,9 @@ module PlluUnit_3 (
   wire                when_Fp16Ops_l450_7;
   wire                when_Fp16Ops_l423_7;
   wire                when_Fp16Ops_l425_7;
-  wire                when_PlluUnit_l571;
-  wire                when_PlluUnit_l608;
-  wire                when_PlluUnit_l609;
+  wire                when_PlluUnit_l573;
+  wire                when_PlluUnit_l610;
+  wire                when_PlluUnit_l611;
   reg        [15:0]   _zz_macResultReg;
   wire                _zz_macResultReg_1;
   wire       [7:0]    _zz_when_Fp16Ops_l450_8;
@@ -17070,46 +17073,48 @@ module PlluUnit_3 (
   reg                 vfReadGrantPrev;
   reg                 vhReadGrantPrev;
   wire                preloadValid;
-  wire                when_PlluUnit_l702;
-  wire                when_PlluUnit_l716;
+  wire                when_PlluUnit_l704;
+  wire                when_PlluUnit_l718;
   reg        [127:0]  weightLow;
   reg        [127:0]  weightHigh;
-  wire                when_PlluUnit_l739;
-  wire                when_PlluUnit_l742;
+  wire                when_PlluUnit_l741;
+  wire                when_PlluUnit_l744;
   wire                macFp16ActSlot;
   wire                macFp16WeightSlot;
   wire                macFp16ReadReq;
   reg        [14:0]   macAddrMux;
   wire       [15:0]   macFp16ActAddr;
   wire       [15:0]   macFp16WeightAddr;
-  wire                when_PlluUnit_l768;
   wire                when_PlluUnit_l770;
   wire                when_PlluUnit_l772;
   wire                when_PlluUnit_l774;
-  wire                when_PlluUnit_l782;
-  wire                when_PlluUnit_l783;
+  wire                when_PlluUnit_l776;
   wire                when_PlluUnit_l785;
-  wire                when_PlluUnit_l787;
-  wire                when_PlluUnit_l789;
-  wire                when_PlluUnit_l793;
-  wire                when_PlluUnit_l794;
-  wire                when_PlluUnit_l796;
-  wire                when_PlluUnit_l800;
-  wire                when_PlluUnit_l803;
-  wire                when_PlluUnit_l806;
-  wire                when_PlluUnit_l809;
-  wire                when_PlluUnit_l815;
-  wire                when_PlluUnit_l816;
+  wire                when_PlluUnit_l786;
+  wire                when_PlluUnit_l788;
+  wire                when_PlluUnit_l795;
+  wire                when_PlluUnit_l797;
+  wire                when_PlluUnit_l801;
+  wire                when_PlluUnit_l802;
+  wire                when_PlluUnit_l804;
+  wire                when_PlluUnit_l808;
+  wire                when_PlluUnit_l811;
+  wire                when_PlluUnit_l814;
   wire                when_PlluUnit_l817;
-  wire                when_PlluUnit_l818;
-  wire                when_PlluUnit_l821;
-  wire                when_PlluUnit_l822;
+  wire                when_PlluUnit_l824;
+  wire                when_PlluUnit_l825;
+  wire                when_PlluUnit_l826;
+  wire                when_PlluUnit_l829;
   wire                when_PlluUnit_l834;
-  wire                when_PlluUnit_l840;
-  wire                when_PlluUnit_l845;
+  wire                when_PlluUnit_l835;
+  wire                when_PlluUnit_l838;
+  wire                when_PlluUnit_l839;
+  wire                when_PlluUnit_l851;
+  wire                when_PlluUnit_l858;
+  wire                when_PlluUnit_l872;
   reg        [2:0]    vfPrevState;
   wire                vfJustCompleted;
-  wire                when_PlluUnit_l864;
+  wire                when_PlluUnit_l890;
   wire                vecFp32WrActive;
   wire                macWrActive;
   wire                vecFp16WrActive;
@@ -17133,62 +17138,62 @@ module PlluUnit_3 (
   reg        [31:0]   lutRangeMin;
   reg        [31:0]   lutRangeMax;
   reg        [31:0]   lutRangeInv;
-  wire                when_PlluUnit_l935;
+  wire                when_PlluUnit_l961;
   reg        [7:0]    feedbackConfig;
-  wire                when_PlluUnit_l1037;
+  wire                when_PlluUnit_l1063;
   wire       [7:0]    _zz_lutVecElemsDoneReg;
-  wire                when_PlluUnit_l1072;
-  wire                when_PlluUnit_l1081;
+  wire                when_PlluUnit_l1098;
+  wire                when_PlluUnit_l1107;
   reg        [3:0]    computeDoneBits;
-  wire                when_PlluUnit_l1180;
-  wire                when_PlluUnit_l1190;
-  wire                when_PlluUnit_l1193;
-  wire                when_PlluUnit_l1196;
-  wire                when_PlluUnit_l1199;
+  wire                when_PlluUnit_l1206;
+  wire                when_PlluUnit_l1216;
+  wire                when_PlluUnit_l1219;
+  wire                when_PlluUnit_l1222;
+  wire                when_PlluUnit_l1225;
   reg        [31:0]   dbgRdData;
-  wire                when_PlluUnit_l1284;
+  wire                when_PlluUnit_l1310;
   wire       [1:0]    switch_Misc_l245;
   reg        [31:0]   _zz_dbgRdData;
-  wire                when_PlluUnit_l1300;
-  wire                when_PlluUnit_l1300_1;
-  wire                when_PlluUnit_l1300_2;
-  wire                when_PlluUnit_l1300_3;
-  wire                when_PlluUnit_l1300_4;
-  wire                when_PlluUnit_l1300_5;
-  wire                when_PlluUnit_l1300_6;
-  wire                when_PlluUnit_l1300_7;
-  wire                when_PlluUnit_l1300_8;
-  wire                when_PlluUnit_l1300_9;
-  wire                when_PlluUnit_l1300_10;
-  wire                when_PlluUnit_l1300_11;
-  wire                when_PlluUnit_l1300_12;
-  wire                when_PlluUnit_l1300_13;
-  wire                when_PlluUnit_l1300_14;
-  wire                when_PlluUnit_l1300_15;
-  wire                when_PlluUnit_l1356;
-  wire                when_PlluUnit_l1356_1;
-  wire                when_PlluUnit_l1356_2;
-  wire                when_PlluUnit_l1356_3;
-  wire                when_PlluUnit_l1356_4;
-  wire                when_PlluUnit_l1356_5;
-  wire                when_PlluUnit_l1356_6;
-  wire                when_PlluUnit_l1356_7;
-  wire                when_PlluUnit_l1365;
-  wire                when_PlluUnit_l1365_1;
-  wire                when_PlluUnit_l1365_2;
-  wire                when_PlluUnit_l1365_3;
-  wire                when_PlluUnit_l1365_4;
-  wire                when_PlluUnit_l1365_5;
-  wire                when_PlluUnit_l1365_6;
-  wire                when_PlluUnit_l1365_7;
-  wire                when_PlluUnit_l1365_8;
-  wire                when_PlluUnit_l1365_9;
-  wire                when_PlluUnit_l1365_10;
-  wire                when_PlluUnit_l1365_11;
-  wire                when_PlluUnit_l1365_12;
-  wire                when_PlluUnit_l1365_13;
-  wire                when_PlluUnit_l1365_14;
-  wire                when_PlluUnit_l1365_15;
+  wire                when_PlluUnit_l1326;
+  wire                when_PlluUnit_l1326_1;
+  wire                when_PlluUnit_l1326_2;
+  wire                when_PlluUnit_l1326_3;
+  wire                when_PlluUnit_l1326_4;
+  wire                when_PlluUnit_l1326_5;
+  wire                when_PlluUnit_l1326_6;
+  wire                when_PlluUnit_l1326_7;
+  wire                when_PlluUnit_l1326_8;
+  wire                when_PlluUnit_l1326_9;
+  wire                when_PlluUnit_l1326_10;
+  wire                when_PlluUnit_l1326_11;
+  wire                when_PlluUnit_l1326_12;
+  wire                when_PlluUnit_l1326_13;
+  wire                when_PlluUnit_l1326_14;
+  wire                when_PlluUnit_l1326_15;
+  wire                when_PlluUnit_l1382;
+  wire                when_PlluUnit_l1382_1;
+  wire                when_PlluUnit_l1382_2;
+  wire                when_PlluUnit_l1382_3;
+  wire                when_PlluUnit_l1382_4;
+  wire                when_PlluUnit_l1382_5;
+  wire                when_PlluUnit_l1382_6;
+  wire                when_PlluUnit_l1382_7;
+  wire                when_PlluUnit_l1391;
+  wire                when_PlluUnit_l1391_1;
+  wire                when_PlluUnit_l1391_2;
+  wire                when_PlluUnit_l1391_3;
+  wire                when_PlluUnit_l1391_4;
+  wire                when_PlluUnit_l1391_5;
+  wire                when_PlluUnit_l1391_6;
+  wire                when_PlluUnit_l1391_7;
+  wire                when_PlluUnit_l1391_8;
+  wire                when_PlluUnit_l1391_9;
+  wire                when_PlluUnit_l1391_10;
+  wire                when_PlluUnit_l1391_11;
+  wire                when_PlluUnit_l1391_12;
+  wire                when_PlluUnit_l1391_13;
+  wire                when_PlluUnit_l1391_14;
+  wire                when_PlluUnit_l1391_15;
   `ifndef SYNTHESIS
   reg [63:0] vfState_string;
   reg [55:0] vhState_string;
@@ -17205,10 +17210,10 @@ module PlluUnit_3 (
   assign _zz_lutVecBlockElemsReg_2 = (lutCountReg - lutVecElemsDoneReg);
   assign _zz_lutVecBlockElemsReg_1 = _zz_lutVecBlockElemsReg_2[3:0];
   assign _zz__zz_lutVecInputWordReg = 4'b0000;
-  assign _zz_when_PlluUnit_l457 = (lutVecLaneIdxReg + 4'b0001);
+  assign _zz_when_PlluUnit_l459 = (lutVecLaneIdxReg + 4'b0001);
   assign _zz_lutLoadLaneCountReg_1 = lutLoadCountReg[3:0];
   assign _zz_lutLoadLaneCountReg_2 = _zz_lutLoadLaneCountReg[3:0];
-  assign _zz_when_PlluUnit_l504 = (lutLoadLaneCountReg - 4'b0001);
+  assign _zz_when_PlluUnit_l506 = (lutLoadLaneCountReg - 4'b0001);
   assign _zz__zz_lutLoadEntriesLoadedReg = {5'd0, lutLoadLaneCountReg};
   assign _zz__zz_when_Fp16Ops_l513_3 = (4'b0100 + _zz__zz_when_Fp16Ops_l513_3_1);
   assign _zz__zz_when_Fp16Ops_l513_3_1 = {1'd0, _zz_when_Fp16Ops_l513_2};
@@ -18026,7 +18031,7 @@ module PlluUnit_3 (
   assign _zz__zz_when_Fp16Ops_l463_23_2 = (_zz_when_Fp16Ops_l463_21 >>> _zz_when_Fp16Ops_l457_7);
   assign _zz__zz_when_Fp16Ops_l463_23_4 = _zz_when_Fp16Ops_l463_22;
   assign _zz__zz_when_Fp16Ops_l463_23_3 = {10'd0, _zz__zz_when_Fp16Ops_l463_23_4};
-  assign _zz_when_PlluUnit_l609 = (macFp16KIdxReg + 14'h0001);
+  assign _zz_when_PlluUnit_l611 = (macFp16KIdxReg + 14'h0001);
   assign _zz__zz_when_Fp16Ops_l431_8 = _zz__zz_when_Fp16Ops_l431_8_1;
   assign _zz__zz_when_Fp16Ops_l431_8_1 = {2'd0, _zz_when_Fp16Ops_l450_8};
   assign _zz__zz_when_Fp16Ops_l440_17_1 = _zz_when_Fp16Ops_l440_16[22 : 13];
@@ -18090,142 +18095,144 @@ module PlluUnit_3 (
   assign _zz_lutVecInputWordReg_9 = ((_zz_lutVecInputWordReg_1 == 3'b110) ? lutVecInputBlockReg[111 : 96] : lutVecInputBlockReg[127 : 112]);
   assign _zz_lutWrWordActive = LutState_WRITE;
   Sequencer seq (
-    .io_start                (seq_io_start                      ), //i
-    .io_stop                 (io_stop                           ), //i
-    .io_halted               (seq_io_halted                     ), //o
-    .io_stalled              (seq_io_stalled                    ), //o
-    .io_stallType            (seq_io_stallType[2:0]             ), //o
-    .io_errorIllegalInst     (seq_io_errorIllegalInst           ), //o
-    .io_iramWr               (seq_io_iramWr                     ), //i
-    .io_iramWrAddr           (seq_io_iramWrAddr[9:0]            ), //i
-    .io_iramWrData           (seq_io_iramWrData[31:0]           ), //i
-    .io_debugPc              (seq_io_debugPc[9:0]               ), //o
-    .io_debugRegs_0          (seq_io_debugRegs_0[15:0]          ), //o
-    .io_debugRegs_1          (seq_io_debugRegs_1[15:0]          ), //o
-    .io_debugRegs_2          (seq_io_debugRegs_2[15:0]          ), //o
-    .io_debugRegs_3          (seq_io_debugRegs_3[15:0]          ), //o
-    .io_debugRegs_4          (seq_io_debugRegs_4[15:0]          ), //o
-    .io_debugRegs_5          (seq_io_debugRegs_5[15:0]          ), //o
-    .io_debugRegs_6          (seq_io_debugRegs_6[15:0]          ), //o
-    .io_debugRegs_7          (seq_io_debugRegs_7[15:0]          ), //o
-    .io_debugRegs_8          (seq_io_debugRegs_8[15:0]          ), //o
-    .io_debugRegs_9          (seq_io_debugRegs_9[15:0]          ), //o
-    .io_debugRegs_10         (seq_io_debugRegs_10[15:0]         ), //o
-    .io_debugRegs_11         (seq_io_debugRegs_11[15:0]         ), //o
-    .io_debugRegs_12         (seq_io_debugRegs_12[15:0]         ), //o
-    .io_debugRegs_13         (seq_io_debugRegs_13[15:0]         ), //o
-    .io_debugRegs_14         (seq_io_debugRegs_14[15:0]         ), //o
-    .io_debugRegs_15         (seq_io_debugRegs_15[15:0]         ), //o
-    .io_debugRegWr           (seq_io_debugRegWr                 ), //i
-    .io_debugRegAddr         (seq_io_debugRegAddr[3:0]          ), //i
-    .io_debugRegData         (seq_io_debugRegData[15:0]         ), //i
-    .io_mac_start            (seq_io_mac_start                  ), //o
-    .io_mac_mode             (seq_io_mac_mode[1:0]              ), //o
-    .io_mac_accum            (seq_io_mac_accum                  ), //o
-    .io_mac_outputMode       (seq_io_mac_outputMode             ), //o
-    .io_mac_weightAddr       (seq_io_mac_weightAddr[15:0]       ), //o
-    .io_mac_inputAddr        (seq_io_mac_inputAddr[15:0]        ), //o
-    .io_mac_kCount           (seq_io_mac_kCount[13:0]           ), //o
-    .io_mac_scaleLoad        (seq_io_mac_scaleLoad              ), //o
-    .io_mac_scaleAddr        (seq_io_mac_scaleAddr[15:0]        ), //o
-    .io_mac_done             (seq_io_mac_done                   ), //i
-    .io_mac_busy             (seq_io_mac_busy                   ), //i
-    .io_vec_start            (seq_io_vec_start                  ), //o
-    .io_vec_opcode           (seq_io_vec_opcode[3:0]            ), //o
-    .io_vec_laneMask         (seq_io_vec_laneMask[7:0]          ), //o
-    .io_vec_inputFp32        (seq_io_vec_inputFp32              ), //o
-    .io_vec_outputFp32       (seq_io_vec_outputFp32             ), //o
-    .io_vec_outAddr          (seq_io_vec_outAddr[15:0]          ), //o
-    .io_vec_aAddr            (seq_io_vec_aAddr[15:0]            ), //o
-    .io_vec_bAddr            (seq_io_vec_bAddr[15:0]            ), //o
-    .io_vec_done             (seq_io_vec_done                   ), //i
-    .io_vec_busy             (seq_io_vec_busy                   ), //i
-    .io_lut_exec             (seq_io_lut_exec                   ), //o
-    .io_lut_load             (seq_io_lut_load                   ), //o
-    .io_lut_inAddr           (seq_io_lut_inAddr[15:0]           ), //o
-    .io_lut_outAddr          (seq_io_lut_outAddr[15:0]          ), //o
-    .io_lut_count            (seq_io_lut_count[7:0]             ), //o
-    .io_lut_inputFp32        (seq_io_lut_inputFp32              ), //o
-    .io_lut_outputFp32       (seq_io_lut_outputFp32             ), //o
-    .io_lut_loadAddr         (seq_io_lut_loadAddr[15:0]         ), //o
-    .io_lut_loadCount        (seq_io_lut_loadCount[7:0]         ), //o
-    .io_lut_done             (seq_io_lut_done                   ), //i
-    .io_reduce_start         (seq_io_reduce_start               ), //o
-    .io_reduce_op            (seq_io_reduce_op[2:0]             ), //o
-    .io_reduce_length        (seq_io_reduce_length[3:0]         ), //o
-    .io_reduce_fp32Accum     (seq_io_reduce_fp32Accum           ), //o
-    .io_reduce_srcAddr       (seq_io_reduce_srcAddr[15:0]       ), //o
-    .io_reduce_dstReg        (seq_io_reduce_dstReg[3:0]         ), //o
-    .io_reduce_result        (reduceUnit_4_io_result[31:0]      ), //i
-    .io_reduce_done          (reduceUnit_4_io_done              ), //i
-    .io_pq_push              (seq_io_pq_push                    ), //o
-    .io_pq_pop               (seq_io_pq_pop                     ), //o
-    .io_pq_reset             (seq_io_pq_reset                   ), //o
-    .io_pq_pushAddr          (seq_io_pq_pushAddr[15:0]          ), //o
-    .io_pq_pushIndex         (seq_io_pq_pushIndex[15:0]         ), //o
-    .io_pq_resetK            (seq_io_pq_resetK[2:0]             ), //o
-    .io_pq_popValue          (priorityQueue_4_io_pop_value[15:0]), //i
-    .io_pq_popIndex          (priorityQueue_4_io_pop_index[15:0]), //i
-    .io_pq_done              (priorityQueue_4_io_done           ), //i
-    .io_dma_req              (seq_io_dma_req                    ), //o
-    .io_dma_req2d            (seq_io_dma_req2d                  ), //o
-    .io_dma_waitDma          (seq_io_dma_waitDma                ), //o
-    .io_dma_swap             (seq_io_dma_swap                   ), //o
-    .io_dma_srcOffset        (seq_io_dma_srcOffset[19:0]        ), //o
-    .io_dma_dstAddr          (seq_io_dma_dstAddr[19:0]          ), //o
-    .io_dma_length           (seq_io_dma_length[9:0]            ), //o
-    .io_dma_baseSel          (seq_io_dma_baseSel[1:0]           ), //o
-    .io_dma_direction        (seq_io_dma_direction[1:0]         ), //o
-    .io_dma_dst2dVal         (seq_io_dma_dst2dVal[15:0]         ), //o
-    .io_dma_imm2d            (seq_io_dma_imm2d[13:0]            ), //o
-    .io_dma_done             (io_dmaDone                        ), //i
-    .io_l1_readWord          (seq_io_l1_readWord                ), //o
-    .io_l1_writeWord         (seq_io_l1_writeWord               ), //o
-    .io_l1_readVec           (seq_io_l1_readVec                 ), //o
-    .io_l1_writeVec          (seq_io_l1_writeVec                ), //o
-    .io_l1_addr              (seq_io_l1_addr[15:0]              ), //o
-    .io_l1_wdata             (seq_io_l1_wdata[15:0]             ), //o
-    .io_l1_rdata             (seq_io_l1_rdata[15:0]             ), //i
-    .io_l1_vecData           (seq_io_l1_vecData[15:0]           ), //i
-    .io_l1_vecRd128          (l1Sram_io_seqRdVec[127:0]         ), //i
-    .io_l1_vecWr128          (seq_io_l1_vecWr128[127:0]         ), //o
-    .io_l1_seqGrant          (l1Sram_io_seqGrant                ), //i
-    .io_sync_waitDone        (seq_io_sync_waitDone              ), //o
-    .io_sync_waitDoneMask    (seq_io_sync_waitDoneMask[3:0]     ), //o
-    .io_sync_waitMsg         (seq_io_sync_waitMsg               ), //o
-    .io_sync_waitMsgType     (seq_io_sync_waitMsgType[2:0]      ), //o
-    .io_sync_barrier         (seq_io_sync_barrier               ), //o
-    .io_sync_barrierImm      (seq_io_sync_barrierImm[13:0]      ), //o
-    .io_sync_msgArrived      (msgInterface_4_io_rx_msg_valid    ), //i
-    .io_sync_barrierReleased (io_barrierDone                    ), //i
-    .io_sync_computeDone     (computeDoneBits[3:0]              ), //i
-    .io_msgSend_send         (seq_io_msgSend_send               ), //o
-    .io_msgSend_srcAddr      (seq_io_msgSend_srcAddr[15:0]      ), //o
-    .io_msgSend_length       (seq_io_msgSend_length[15:0]       ), //o
-    .io_msgSend_target       (seq_io_msgSend_target[5:0]        ), //o
-    .io_msgSend_msgType      (seq_io_msgSend_msgType[2:0]       ), //o
-    .io_msgSend_success      (msgInterface_4_io_send_ack        ), //i
-    .io_msgSend_done         (msgInterface_4_io_send_ack        ), //i
-    .io_config_setRoute      (seq_io_config_setRoute            ), //o
-    .io_config_setLut        (seq_io_config_setLut              ), //o
-    .io_config_setPrec       (seq_io_config_setPrec             ), //o
-    .io_config_configMsg     (seq_io_config_configMsg           ), //o
-    .io_config_macSetScale   (seq_io_config_macSetScale         ), //o
-    .io_config_routeVal      (seq_io_config_routeVal[7:0]       ), //o
-    .io_config_lutAddr       (seq_io_config_lutAddr[15:0]       ), //o
-    .io_config_lutCount      (seq_io_config_lutCount[13:0]      ), //o
-    .io_config_precVal       (seq_io_config_precVal[1:0]        ), //o
-    .io_config_msgConfig     (seq_io_config_msgConfig[15:0]     ), //o
-    .io_config_msgEntry      (seq_io_config_msgEntry[2:0]       ), //o
-    .io_config_scaleAddr     (seq_io_config_scaleAddr[15:0]     ), //o
-    .io_l2_req               (seq_io_l2_req                     ), //o
-    .io_l2_wr                (seq_io_l2_wr                      ), //o
-    .io_l2_addr              (seq_io_l2_addr[22:0]              ), //o
-    .io_l2_wrData            (seq_io_l2_wrData[127:0]           ), //o
-    .io_l2_rdData            (io_l2RdData[127:0]                ), //i
-    .io_l2_done              (io_l2Done                         ), //i
-    .clk                     (clk                               ), //i
-    .inReset                 (inReset                           )  //i
+    .io_start                 (seq_io_start                      ), //i
+    .io_stop                  (io_stop                           ), //i
+    .io_halted                (seq_io_halted                     ), //o
+    .io_stalled               (seq_io_stalled                    ), //o
+    .io_stallType             (seq_io_stallType[2:0]             ), //o
+    .io_errorIllegalInst      (seq_io_errorIllegalInst           ), //o
+    .io_iramWr                (seq_io_iramWr                     ), //i
+    .io_iramWrAddr            (seq_io_iramWrAddr[9:0]            ), //i
+    .io_iramWrData            (seq_io_iramWrData[31:0]           ), //i
+    .io_debugPc               (seq_io_debugPc[9:0]               ), //o
+    .io_debugRegs_0           (seq_io_debugRegs_0[15:0]          ), //o
+    .io_debugRegs_1           (seq_io_debugRegs_1[15:0]          ), //o
+    .io_debugRegs_2           (seq_io_debugRegs_2[15:0]          ), //o
+    .io_debugRegs_3           (seq_io_debugRegs_3[15:0]          ), //o
+    .io_debugRegs_4           (seq_io_debugRegs_4[15:0]          ), //o
+    .io_debugRegs_5           (seq_io_debugRegs_5[15:0]          ), //o
+    .io_debugRegs_6           (seq_io_debugRegs_6[15:0]          ), //o
+    .io_debugRegs_7           (seq_io_debugRegs_7[15:0]          ), //o
+    .io_debugRegs_8           (seq_io_debugRegs_8[15:0]          ), //o
+    .io_debugRegs_9           (seq_io_debugRegs_9[15:0]          ), //o
+    .io_debugRegs_10          (seq_io_debugRegs_10[15:0]         ), //o
+    .io_debugRegs_11          (seq_io_debugRegs_11[15:0]         ), //o
+    .io_debugRegs_12          (seq_io_debugRegs_12[15:0]         ), //o
+    .io_debugRegs_13          (seq_io_debugRegs_13[15:0]         ), //o
+    .io_debugRegs_14          (seq_io_debugRegs_14[15:0]         ), //o
+    .io_debugRegs_15          (seq_io_debugRegs_15[15:0]         ), //o
+    .io_debugRegWr            (seq_io_debugRegWr                 ), //i
+    .io_debugRegAddr          (seq_io_debugRegAddr[3:0]          ), //i
+    .io_debugRegData          (seq_io_debugRegData[15:0]         ), //i
+    .io_mac_start             (seq_io_mac_start                  ), //o
+    .io_mac_mode              (seq_io_mac_mode[1:0]              ), //o
+    .io_mac_accum             (seq_io_mac_accum                  ), //o
+    .io_mac_outputMode        (seq_io_mac_outputMode             ), //o
+    .io_mac_weightAddr        (seq_io_mac_weightAddr[15:0]       ), //o
+    .io_mac_inputAddr         (seq_io_mac_inputAddr[15:0]        ), //o
+    .io_mac_kCount            (seq_io_mac_kCount[13:0]           ), //o
+    .io_mac_scaleLoad         (seq_io_mac_scaleLoad              ), //o
+    .io_mac_scaleAddr         (seq_io_mac_scaleAddr[15:0]        ), //o
+    .io_mac_done              (seq_io_mac_done                   ), //i
+    .io_mac_busy              (seq_io_mac_busy                   ), //i
+    .io_vec_start             (seq_io_vec_start                  ), //o
+    .io_vec_opcode            (seq_io_vec_opcode[3:0]            ), //o
+    .io_vec_laneMask          (seq_io_vec_laneMask[7:0]          ), //o
+    .io_vec_inputFp32         (seq_io_vec_inputFp32              ), //o
+    .io_vec_outputFp32        (seq_io_vec_outputFp32             ), //o
+    .io_vec_outAddr           (seq_io_vec_outAddr[15:0]          ), //o
+    .io_vec_aAddr             (seq_io_vec_aAddr[15:0]            ), //o
+    .io_vec_bAddr             (seq_io_vec_bAddr[15:0]            ), //o
+    .io_vec_done              (seq_io_vec_done                   ), //i
+    .io_vec_busy              (seq_io_vec_busy                   ), //i
+    .io_lut_exec              (seq_io_lut_exec                   ), //o
+    .io_lut_load              (seq_io_lut_load                   ), //o
+    .io_lut_inAddr            (seq_io_lut_inAddr[15:0]           ), //o
+    .io_lut_outAddr           (seq_io_lut_outAddr[15:0]          ), //o
+    .io_lut_count             (seq_io_lut_count[7:0]             ), //o
+    .io_lut_inputFp32         (seq_io_lut_inputFp32              ), //o
+    .io_lut_outputFp32        (seq_io_lut_outputFp32             ), //o
+    .io_lut_loadAddr          (seq_io_lut_loadAddr[15:0]         ), //o
+    .io_lut_loadCount         (seq_io_lut_loadCount[7:0]         ), //o
+    .io_lut_done              (seq_io_lut_done                   ), //i
+    .io_reduce_start          (seq_io_reduce_start               ), //o
+    .io_reduce_op             (seq_io_reduce_op[2:0]             ), //o
+    .io_reduce_length         (seq_io_reduce_length[3:0]         ), //o
+    .io_reduce_fp32Accum      (seq_io_reduce_fp32Accum           ), //o
+    .io_reduce_inputFp32      (seq_io_reduce_inputFp32           ), //o
+    .io_reduce_outputFp32ToL1 (seq_io_reduce_outputFp32ToL1      ), //o
+    .io_reduce_srcAddr        (seq_io_reduce_srcAddr[15:0]       ), //o
+    .io_reduce_dstReg         (seq_io_reduce_dstReg[3:0]         ), //o
+    .io_reduce_result         (reduceUnit_4_io_result[31:0]      ), //i
+    .io_reduce_done           (reduceUnit_4_io_done              ), //i
+    .io_pq_push               (seq_io_pq_push                    ), //o
+    .io_pq_pop                (seq_io_pq_pop                     ), //o
+    .io_pq_reset              (seq_io_pq_reset                   ), //o
+    .io_pq_pushAddr           (seq_io_pq_pushAddr[15:0]          ), //o
+    .io_pq_pushIndex          (seq_io_pq_pushIndex[15:0]         ), //o
+    .io_pq_resetK             (seq_io_pq_resetK[2:0]             ), //o
+    .io_pq_popValue           (priorityQueue_4_io_pop_value[15:0]), //i
+    .io_pq_popIndex           (priorityQueue_4_io_pop_index[15:0]), //i
+    .io_pq_done               (priorityQueue_4_io_done           ), //i
+    .io_dma_req               (seq_io_dma_req                    ), //o
+    .io_dma_req2d             (seq_io_dma_req2d                  ), //o
+    .io_dma_waitDma           (seq_io_dma_waitDma                ), //o
+    .io_dma_swap              (seq_io_dma_swap                   ), //o
+    .io_dma_srcOffset         (seq_io_dma_srcOffset[19:0]        ), //o
+    .io_dma_dstAddr           (seq_io_dma_dstAddr[19:0]          ), //o
+    .io_dma_length            (seq_io_dma_length[9:0]            ), //o
+    .io_dma_baseSel           (seq_io_dma_baseSel[1:0]           ), //o
+    .io_dma_direction         (seq_io_dma_direction[1:0]         ), //o
+    .io_dma_dst2dVal          (seq_io_dma_dst2dVal[15:0]         ), //o
+    .io_dma_imm2d             (seq_io_dma_imm2d[13:0]            ), //o
+    .io_dma_done              (io_dmaDone                        ), //i
+    .io_l1_readWord           (seq_io_l1_readWord                ), //o
+    .io_l1_writeWord          (seq_io_l1_writeWord               ), //o
+    .io_l1_readVec            (seq_io_l1_readVec                 ), //o
+    .io_l1_writeVec           (seq_io_l1_writeVec                ), //o
+    .io_l1_addr               (seq_io_l1_addr[15:0]              ), //o
+    .io_l1_wdata              (seq_io_l1_wdata[15:0]             ), //o
+    .io_l1_rdata              (seq_io_l1_rdata[15:0]             ), //i
+    .io_l1_vecData            (seq_io_l1_vecData[15:0]           ), //i
+    .io_l1_vecRd128           (l1Sram_io_seqRdVec[127:0]         ), //i
+    .io_l1_vecWr128           (seq_io_l1_vecWr128[127:0]         ), //o
+    .io_l1_seqGrant           (l1Sram_io_seqGrant                ), //i
+    .io_sync_waitDone         (seq_io_sync_waitDone              ), //o
+    .io_sync_waitDoneMask     (seq_io_sync_waitDoneMask[3:0]     ), //o
+    .io_sync_waitMsg          (seq_io_sync_waitMsg               ), //o
+    .io_sync_waitMsgType      (seq_io_sync_waitMsgType[2:0]      ), //o
+    .io_sync_barrier          (seq_io_sync_barrier               ), //o
+    .io_sync_barrierImm       (seq_io_sync_barrierImm[13:0]      ), //o
+    .io_sync_msgArrived       (msgInterface_4_io_rx_msg_valid    ), //i
+    .io_sync_barrierReleased  (io_barrierDone                    ), //i
+    .io_sync_computeDone      (computeDoneBits[3:0]              ), //i
+    .io_msgSend_send          (seq_io_msgSend_send               ), //o
+    .io_msgSend_srcAddr       (seq_io_msgSend_srcAddr[15:0]      ), //o
+    .io_msgSend_length        (seq_io_msgSend_length[15:0]       ), //o
+    .io_msgSend_target        (seq_io_msgSend_target[5:0]        ), //o
+    .io_msgSend_msgType       (seq_io_msgSend_msgType[2:0]       ), //o
+    .io_msgSend_success       (msgInterface_4_io_send_ack        ), //i
+    .io_msgSend_done          (msgInterface_4_io_send_ack        ), //i
+    .io_config_setRoute       (seq_io_config_setRoute            ), //o
+    .io_config_setLut         (seq_io_config_setLut              ), //o
+    .io_config_setPrec        (seq_io_config_setPrec             ), //o
+    .io_config_configMsg      (seq_io_config_configMsg           ), //o
+    .io_config_macSetScale    (seq_io_config_macSetScale         ), //o
+    .io_config_routeVal       (seq_io_config_routeVal[7:0]       ), //o
+    .io_config_lutAddr        (seq_io_config_lutAddr[15:0]       ), //o
+    .io_config_lutCount       (seq_io_config_lutCount[13:0]      ), //o
+    .io_config_precVal        (seq_io_config_precVal[1:0]        ), //o
+    .io_config_msgConfig      (seq_io_config_msgConfig[15:0]     ), //o
+    .io_config_msgEntry       (seq_io_config_msgEntry[2:0]       ), //o
+    .io_config_scaleAddr      (seq_io_config_scaleAddr[15:0]     ), //o
+    .io_l2_req                (seq_io_l2_req                     ), //o
+    .io_l2_wr                 (seq_io_l2_wr                      ), //o
+    .io_l2_addr               (seq_io_l2_addr[22:0]              ), //o
+    .io_l2_wrData             (seq_io_l2_wrData[127:0]           ), //o
+    .io_l2_rdData             (io_l2RdData[127:0]                ), //i
+    .io_l2_done               (io_l2Done                         ), //i
+    .clk                      (clk                               ), //i
+    .inReset                  (inReset                           )  //i
   );
   MacArrayWrapper macArray (
     .io_start            (macQuantStart                 ), //i
@@ -18493,21 +18500,22 @@ module PlluUnit_3 (
   assign macFp16Start = (seq_io_mac_start && (seq_io_mac_mode == 2'b10));
   assign macQuantStart = (seq_io_mac_start && (seq_io_mac_mode != 2'b10));
   assign when_PlluUnit_l248 = (seq_io_vec_start && isFp32Vec);
-  assign when_PlluUnit_l266 = (seq_io_vec_start && (! isFp32Vec));
-  assign when_PlluUnit_l280 = (((vfGotALo && vfGotAHi) && vfGotBLo) && vfGotBHi);
-  assign when_PlluUnit_l303 = (((((l1Sram_io_slotCounter == 3'b110) && (! seq_io_l1_writeWord)) && (! seq_io_l1_writeVec)) && (! seq_io_l1_readWord)) && (! seq_io_l1_readVec));
-  assign when_PlluUnit_l313 = (((((l1Sram_io_slotCounter == 3'b110) && (! seq_io_l1_writeWord)) && (! seq_io_l1_writeVec)) && (! seq_io_l1_readWord)) && (! seq_io_l1_readVec));
-  assign when_PlluUnit_l333 = (((seq_io_lut_count == 8'h01) || seq_io_lut_inputFp32) || seq_io_lut_outputFp32);
-  assign when_PlluUnit_l352 = (vhGotA && vhGotB);
+  assign when_PlluUnit_l262 = (! seq_io_vec_inputFp32);
+  assign when_PlluUnit_l268 = (seq_io_vec_start && (! isFp32Vec));
+  assign when_PlluUnit_l282 = (((vfGotALo && vfGotAHi) && vfGotBLo) && vfGotBHi);
+  assign when_PlluUnit_l305 = (((((l1Sram_io_slotCounter == 3'b110) && (! seq_io_l1_writeWord)) && (! seq_io_l1_writeVec)) && (! seq_io_l1_readWord)) && (! seq_io_l1_readVec));
+  assign when_PlluUnit_l315 = (((((l1Sram_io_slotCounter == 3'b110) && (! seq_io_l1_writeWord)) && (! seq_io_l1_writeVec)) && (! seq_io_l1_readWord)) && (! seq_io_l1_readVec));
+  assign when_PlluUnit_l335 = (((seq_io_lut_count == 8'h01) || seq_io_lut_inputFp32) || seq_io_lut_outputFp32);
+  assign when_PlluUnit_l354 = (vhGotA && vhGotB);
   assign _zz_lutVecInputWordReg = _zz__zz_lutVecInputWordReg[2:0];
-  assign switch_PlluUnit_l447 = lutVecLaneIdxReg;
-  assign when_PlluUnit_l457 = (_zz_when_PlluUnit_l457 < lutVecBlockElemsReg);
+  assign switch_PlluUnit_l449 = lutVecLaneIdxReg;
+  assign when_PlluUnit_l459 = (_zz_when_PlluUnit_l459 < lutVecBlockElemsReg);
   assign _zz_lutVecLaneIdxReg = (lutVecLaneIdxReg + 4'b0001);
   assign _zz_lutVecInputWordReg_1 = _zz_lutVecLaneIdxReg[2:0];
   assign _zz_lutLoadLaneCountReg = (lutLoadCountReg - lutLoadEntriesLoadedReg);
-  assign when_PlluUnit_l504 = (lutLoadLaneIdxReg == _zz_when_PlluUnit_l504);
+  assign when_PlluUnit_l506 = (lutLoadLaneIdxReg == _zz_when_PlluUnit_l506);
   assign _zz_lutLoadEntriesLoadedReg = (lutLoadEntriesLoadedReg + _zz__zz_lutLoadEntriesLoadedReg);
-  assign when_PlluUnit_l508 = (_zz_lutLoadEntriesLoadedReg == lutLoadCountReg);
+  assign when_PlluUnit_l510 = (_zz_lutLoadEntriesLoadedReg == lutLoadCountReg);
   assign macFp16RowAccumCur = ((macFp16RowIdxReg == 3'b000) ? macFp16AccumRegs_0 : ((macFp16RowIdxReg == 3'b001) ? macFp16AccumRegs_1 : ((macFp16RowIdxReg == 3'b010) ? macFp16AccumRegs_2 : ((macFp16RowIdxReg == 3'b011) ? macFp16AccumRegs_3 : ((macFp16RowIdxReg == 3'b100) ? macFp16AccumRegs_4 : ((macFp16RowIdxReg == 3'b101) ? macFp16AccumRegs_5 : ((macFp16RowIdxReg == 3'b110) ? macFp16AccumRegs_6 : macFp16AccumRegs_7)))))));
   assign _zz_when_Fp16Ops_l230 = l1Sram_io_macRdData[15 : 0];
   assign _zz_when_Fp16Ops_l230_1 = macFp16ActBlockReg[15 : 0];
@@ -21957,9 +21965,9 @@ module PlluUnit_3 (
   assign when_Fp16Ops_l423_7 = ((macFp16AccumRegs_7[30 : 23] == 8'hff) && (macFp16AccumRegs_7[22 : 0] == 23'h0));
   assign when_Fp16Ops_l425_7 = (macFp16AccumRegs_7[30 : 0] == 31'h0);
   assign macFp16ResultWords_7 = _zz_macFp16ResultWords_7;
-  assign when_PlluUnit_l571 = (! seq_io_mac_accum);
-  assign when_PlluUnit_l608 = (macFp16RowIdxReg == 3'b111);
-  assign when_PlluUnit_l609 = (_zz_when_PlluUnit_l609 < macFp16KCountReg);
+  assign when_PlluUnit_l573 = (! seq_io_mac_accum);
+  assign when_PlluUnit_l610 = (macFp16RowIdxReg == 3'b111);
+  assign when_PlluUnit_l611 = (_zz_when_PlluUnit_l611 < macFp16KCountReg);
   assign _zz_macResultReg_1 = macFp16RowAccumNext[31];
   assign _zz_when_Fp16Ops_l450_8 = macFp16RowAccumNext[30 : 23];
   assign _zz_when_Fp16Ops_l440_16 = macFp16RowAccumNext[22 : 0];
@@ -22035,52 +22043,52 @@ module PlluUnit_3 (
   always @(*) begin
     seq_io_debugRegWr = 1'b0;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l1365) begin
+      if(when_PlluUnit_l1391) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_1) begin
+      if(when_PlluUnit_l1391_1) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_2) begin
+      if(when_PlluUnit_l1391_2) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_3) begin
+      if(when_PlluUnit_l1391_3) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_4) begin
+      if(when_PlluUnit_l1391_4) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_5) begin
+      if(when_PlluUnit_l1391_5) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_6) begin
+      if(when_PlluUnit_l1391_6) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_7) begin
+      if(when_PlluUnit_l1391_7) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_8) begin
+      if(when_PlluUnit_l1391_8) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_9) begin
+      if(when_PlluUnit_l1391_9) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_10) begin
+      if(when_PlluUnit_l1391_10) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_11) begin
+      if(when_PlluUnit_l1391_11) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_12) begin
+      if(when_PlluUnit_l1391_12) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_13) begin
+      if(when_PlluUnit_l1391_13) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_14) begin
+      if(when_PlluUnit_l1391_14) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_15) begin
+      if(when_PlluUnit_l1391_15) begin
         seq_io_debugRegWr = 1'b1;
       end
     end
@@ -22089,52 +22097,52 @@ module PlluUnit_3 (
   always @(*) begin
     seq_io_debugRegAddr = 4'b0000;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l1365) begin
+      if(when_PlluUnit_l1391) begin
         seq_io_debugRegAddr = 4'b0000;
       end
-      if(when_PlluUnit_l1365_1) begin
+      if(when_PlluUnit_l1391_1) begin
         seq_io_debugRegAddr = 4'b0001;
       end
-      if(when_PlluUnit_l1365_2) begin
+      if(when_PlluUnit_l1391_2) begin
         seq_io_debugRegAddr = 4'b0010;
       end
-      if(when_PlluUnit_l1365_3) begin
+      if(when_PlluUnit_l1391_3) begin
         seq_io_debugRegAddr = 4'b0011;
       end
-      if(when_PlluUnit_l1365_4) begin
+      if(when_PlluUnit_l1391_4) begin
         seq_io_debugRegAddr = 4'b0100;
       end
-      if(when_PlluUnit_l1365_5) begin
+      if(when_PlluUnit_l1391_5) begin
         seq_io_debugRegAddr = 4'b0101;
       end
-      if(when_PlluUnit_l1365_6) begin
+      if(when_PlluUnit_l1391_6) begin
         seq_io_debugRegAddr = 4'b0110;
       end
-      if(when_PlluUnit_l1365_7) begin
+      if(when_PlluUnit_l1391_7) begin
         seq_io_debugRegAddr = 4'b0111;
       end
-      if(when_PlluUnit_l1365_8) begin
+      if(when_PlluUnit_l1391_8) begin
         seq_io_debugRegAddr = 4'b1000;
       end
-      if(when_PlluUnit_l1365_9) begin
+      if(when_PlluUnit_l1391_9) begin
         seq_io_debugRegAddr = 4'b1001;
       end
-      if(when_PlluUnit_l1365_10) begin
+      if(when_PlluUnit_l1391_10) begin
         seq_io_debugRegAddr = 4'b1010;
       end
-      if(when_PlluUnit_l1365_11) begin
+      if(when_PlluUnit_l1391_11) begin
         seq_io_debugRegAddr = 4'b1011;
       end
-      if(when_PlluUnit_l1365_12) begin
+      if(when_PlluUnit_l1391_12) begin
         seq_io_debugRegAddr = 4'b1100;
       end
-      if(when_PlluUnit_l1365_13) begin
+      if(when_PlluUnit_l1391_13) begin
         seq_io_debugRegAddr = 4'b1101;
       end
-      if(when_PlluUnit_l1365_14) begin
+      if(when_PlluUnit_l1391_14) begin
         seq_io_debugRegAddr = 4'b1110;
       end
-      if(when_PlluUnit_l1365_15) begin
+      if(when_PlluUnit_l1391_15) begin
         seq_io_debugRegAddr = 4'b1111;
       end
     end
@@ -22143,52 +22151,52 @@ module PlluUnit_3 (
   always @(*) begin
     seq_io_debugRegData = 16'h0;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l1365) begin
+      if(when_PlluUnit_l1391) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_1) begin
+      if(when_PlluUnit_l1391_1) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_2) begin
+      if(when_PlluUnit_l1391_2) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_3) begin
+      if(when_PlluUnit_l1391_3) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_4) begin
+      if(when_PlluUnit_l1391_4) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_5) begin
+      if(when_PlluUnit_l1391_5) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_6) begin
+      if(when_PlluUnit_l1391_6) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_7) begin
+      if(when_PlluUnit_l1391_7) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_8) begin
+      if(when_PlluUnit_l1391_8) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_9) begin
+      if(when_PlluUnit_l1391_9) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_10) begin
+      if(when_PlluUnit_l1391_10) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_11) begin
+      if(when_PlluUnit_l1391_11) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_12) begin
+      if(when_PlluUnit_l1391_12) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_13) begin
+      if(when_PlluUnit_l1391_13) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_14) begin
+      if(when_PlluUnit_l1391_14) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_15) begin
+      if(when_PlluUnit_l1391_15) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
     end
@@ -22235,12 +22243,12 @@ module PlluUnit_3 (
 
   assign macInCompute = (macArray_io_busy && (! macArray_io_done));
   assign preloadValid = ((macGrantPrev && macInCompute) && ((slotPrev == 3'b001) || (slotPrev == 3'b010)));
-  assign when_PlluUnit_l702 = (preloadValid && (slotPrev == 3'b010));
-  assign when_PlluUnit_l716 = (macArray_io_done && macWriteEnableReg);
+  assign when_PlluUnit_l704 = (preloadValid && (slotPrev == 3'b010));
+  assign when_PlluUnit_l718 = (macArray_io_done && macWriteEnableReg);
   assign seq_io_mac_done = (macWriteDone || (macArray_io_done && (! macWriteEnableReg)));
   assign seq_io_mac_busy = ((macArray_io_busy || (macFp16State_1 != MacFp16State_IDLE)) || macWritePending);
-  assign when_PlluUnit_l739 = (macGrantPrev && (slotPrev == 3'b001));
-  assign when_PlluUnit_l742 = (macGrantPrev && (slotPrev == 3'b010));
+  assign when_PlluUnit_l741 = (macGrantPrev && (slotPrev == 3'b001));
+  assign when_PlluUnit_l744 = (macGrantPrev && (slotPrev == 3'b010));
   assign macArray_io_weights = {weightHigh,weightLow};
   assign macFp16ActSlot = (l1Sram_io_slotCounter == 3'b010);
   assign macFp16WeightSlot = (((l1Sram_io_slotCounter == 3'b001) || (l1Sram_io_slotCounter == 3'b010)) || (l1Sram_io_slotCounter == 3'b100));
@@ -22248,18 +22256,18 @@ module PlluUnit_3 (
   assign l1Sram_io_macRdReq = ((((((((macQuantStart || macArray_io_busy) || macFp16ReadReq) || (vfState == VecFp32State_READ)) || (vhState == VecFp16State_READ)) || (reduceState_1 == ReduceState_READ)) || (lutState_1 == LutState_READ)) || (lutLoadState_1 == LutLoadState_READ_BLOCK)) || (lutVecState_1 == LutVecState_READ_BLOCK));
   assign macFp16ActAddr = (macInputAddrReg + _zz_macFp16ActAddr);
   assign macFp16WeightAddr = (_zz_macFp16WeightAddr + _zz_macFp16WeightAddr_3);
-  assign when_PlluUnit_l768 = (macFp16State_1 == MacFp16State_ACT_REQ);
+  assign when_PlluUnit_l770 = (macFp16State_1 == MacFp16State_ACT_REQ);
   always @(*) begin
-    if(when_PlluUnit_l768) begin
+    if(when_PlluUnit_l770) begin
       macAddrMux = macFp16ActAddr[14:0];
     end else begin
-      if(when_PlluUnit_l770) begin
+      if(when_PlluUnit_l772) begin
         macAddrMux = macFp16WeightAddr[14:0];
       end else begin
-        if(when_PlluUnit_l772) begin
+        if(when_PlluUnit_l774) begin
           macAddrMux = macWeightAddrReg[14:0];
         end else begin
-          if(when_PlluUnit_l774) begin
+          if(when_PlluUnit_l776) begin
             macAddrMux = _zz_macAddrMux[14:0];
           end else begin
             macAddrMux = macInputAddrReg[14:0];
@@ -22269,91 +22277,101 @@ module PlluUnit_3 (
     end
   end
 
-  assign when_PlluUnit_l770 = (macFp16State_1 == MacFp16State_WEIGHT_REQ);
-  assign when_PlluUnit_l772 = (l1Sram_io_slotCounter == 3'b001);
-  assign when_PlluUnit_l774 = (l1Sram_io_slotCounter == 3'b010);
+  assign when_PlluUnit_l772 = (macFp16State_1 == MacFp16State_WEIGHT_REQ);
+  assign when_PlluUnit_l774 = (l1Sram_io_slotCounter == 3'b001);
+  assign when_PlluUnit_l776 = (l1Sram_io_slotCounter == 3'b010);
   always @(*) begin
     l1Sram_io_macRdAddr = macAddrMux;
-    if(when_PlluUnit_l782) begin
-      if(when_PlluUnit_l783) begin
+    if(when_PlluUnit_l785) begin
+      if(when_PlluUnit_l786) begin
         l1Sram_io_macRdAddr = vfAAddr[14:0];
       end else begin
-        if(when_PlluUnit_l785) begin
-          l1Sram_io_macRdAddr = _zz_io_macRdAddr[14:0];
+        if(when_PlluUnit_l788) begin
+          if(vfInputFp32) begin
+            l1Sram_io_macRdAddr = _zz_io_macRdAddr[14:0];
+          end else begin
+            l1Sram_io_macRdAddr = vfBAddr[14:0];
+          end
         end else begin
-          if(when_PlluUnit_l787) begin
+          if(when_PlluUnit_l795) begin
             l1Sram_io_macRdAddr = vfBAddr[14:0];
           end else begin
-            if(when_PlluUnit_l789) begin
+            if(when_PlluUnit_l797) begin
               l1Sram_io_macRdAddr = _zz_io_macRdAddr_1[14:0];
             end
           end
         end
       end
     end
-    if(when_PlluUnit_l793) begin
-      if(when_PlluUnit_l794) begin
+    if(when_PlluUnit_l801) begin
+      if(when_PlluUnit_l802) begin
         l1Sram_io_macRdAddr = vecFp16AAddr[14:0];
       end else begin
-        if(when_PlluUnit_l796) begin
+        if(when_PlluUnit_l804) begin
           l1Sram_io_macRdAddr = vecFp16BAddr[14:0];
         end
       end
     end
-    if(when_PlluUnit_l800) begin
+    if(when_PlluUnit_l808) begin
       l1Sram_io_macRdAddr = reduceSrcAddrReg[14:0];
     end
-    if(when_PlluUnit_l803) begin
+    if(when_PlluUnit_l811) begin
       l1Sram_io_macRdAddr = lutInAddrReg[14:0];
     end
-    if(when_PlluUnit_l806) begin
+    if(when_PlluUnit_l814) begin
       l1Sram_io_macRdAddr = lutLoadWordAddrReg[14:0];
     end
-    if(when_PlluUnit_l809) begin
+    if(when_PlluUnit_l817) begin
       l1Sram_io_macRdAddr = lutVecCurInAddrReg[14:0];
     end
   end
 
-  assign when_PlluUnit_l782 = (vfState == VecFp32State_READ);
-  assign when_PlluUnit_l783 = (l1Sram_io_slotCounter == 3'b000);
-  assign when_PlluUnit_l785 = (l1Sram_io_slotCounter == 3'b001);
-  assign when_PlluUnit_l787 = (l1Sram_io_slotCounter == 3'b010);
-  assign when_PlluUnit_l789 = (l1Sram_io_slotCounter == 3'b100);
-  assign when_PlluUnit_l793 = (vhState == VecFp16State_READ);
-  assign when_PlluUnit_l794 = (l1Sram_io_slotCounter == 3'b000);
-  assign when_PlluUnit_l796 = (l1Sram_io_slotCounter == 3'b001);
-  assign when_PlluUnit_l800 = (reduceState_1 == ReduceState_READ);
-  assign when_PlluUnit_l803 = (lutState_1 == LutState_READ);
-  assign when_PlluUnit_l806 = (lutLoadState_1 == LutLoadState_READ_BLOCK);
-  assign when_PlluUnit_l809 = (lutVecState_1 == LutVecState_READ_BLOCK);
-  assign when_PlluUnit_l815 = ((slotPrev == 3'b000) && (! vfGotALo));
-  assign when_PlluUnit_l816 = ((slotPrev == 3'b001) && (! vfGotAHi));
-  assign when_PlluUnit_l817 = ((slotPrev == 3'b010) && (! vfGotBLo));
-  assign when_PlluUnit_l818 = ((slotPrev == 3'b100) && (! vfGotBHi));
-  assign when_PlluUnit_l821 = ((slotPrev == 3'b000) && (! vhGotA));
-  assign when_PlluUnit_l822 = ((slotPrev == 3'b001) && (! vhGotB));
+  assign when_PlluUnit_l785 = (vfState == VecFp32State_READ);
+  assign when_PlluUnit_l786 = (l1Sram_io_slotCounter == 3'b000);
+  assign when_PlluUnit_l788 = (l1Sram_io_slotCounter == 3'b001);
+  assign when_PlluUnit_l795 = (l1Sram_io_slotCounter == 3'b010);
+  assign when_PlluUnit_l797 = (l1Sram_io_slotCounter == 3'b100);
+  assign when_PlluUnit_l801 = (vhState == VecFp16State_READ);
+  assign when_PlluUnit_l802 = (l1Sram_io_slotCounter == 3'b000);
+  assign when_PlluUnit_l804 = (l1Sram_io_slotCounter == 3'b001);
+  assign when_PlluUnit_l808 = (reduceState_1 == ReduceState_READ);
+  assign when_PlluUnit_l811 = (lutState_1 == LutState_READ);
+  assign when_PlluUnit_l814 = (lutLoadState_1 == LutLoadState_READ_BLOCK);
+  assign when_PlluUnit_l817 = (lutVecState_1 == LutVecState_READ_BLOCK);
+  assign when_PlluUnit_l824 = ((slotPrev == 3'b000) && (! vfGotALo));
+  assign when_PlluUnit_l825 = (slotPrev == 3'b001);
+  assign when_PlluUnit_l826 = ((! vfInputFp32) && (! vfGotBLo));
+  assign when_PlluUnit_l829 = (! vfGotAHi);
+  assign when_PlluUnit_l834 = ((slotPrev == 3'b010) && (! vfGotBLo));
+  assign when_PlluUnit_l835 = ((slotPrev == 3'b100) && (! vfGotBHi));
+  assign when_PlluUnit_l838 = ((slotPrev == 3'b000) && (! vhGotA));
+  assign when_PlluUnit_l839 = ((slotPrev == 3'b001) && (! vhGotB));
   assign vecAlu_4_io_start = (vfComputeStart || vhComputeStart);
   always @(*) begin
     vecAlu_4_io_input_fp32 = vfInputFp32;
-    if(when_PlluUnit_l834) begin
+    if(when_PlluUnit_l851) begin
       vecAlu_4_io_input_fp32 = 1'b0;
     end
   end
 
   always @(*) begin
     vecAlu_4_io_output_fp32 = vfOutputFp32;
-    if(when_PlluUnit_l834) begin
+    if(when_PlluUnit_l851) begin
       vecAlu_4_io_output_fp32 = 1'b0;
     end
   end
 
-  assign when_PlluUnit_l834 = ((vhState == VecFp16State_COMPUTE) || vhComputeStart);
-  assign when_PlluUnit_l840 = (vfInputFp32 && (vfState == VecFp32State_COMPUTE));
+  assign when_PlluUnit_l851 = ((vhState == VecFp16State_COMPUTE) || vhComputeStart);
+  assign when_PlluUnit_l858 = (vfState == VecFp32State_COMPUTE);
   always @(*) begin
-    if(when_PlluUnit_l840) begin
-      vecAlu_4_io_a_data = vecALo;
+    if(when_PlluUnit_l858) begin
+      if(vfInputFp32) begin
+        vecAlu_4_io_a_data = vecALo;
+      end else begin
+        vecAlu_4_io_a_data = vecALo;
+      end
     end else begin
-      if(when_PlluUnit_l845) begin
+      if(when_PlluUnit_l872) begin
         vecAlu_4_io_a_data = vecALo;
       end else begin
         vecAlu_4_io_a_data = fbVecIn;
@@ -22362,10 +22380,14 @@ module PlluUnit_3 (
   end
 
   always @(*) begin
-    if(when_PlluUnit_l840) begin
-      vecAlu_4_io_a_data_hi = vecAHi;
+    if(when_PlluUnit_l858) begin
+      if(vfInputFp32) begin
+        vecAlu_4_io_a_data_hi = vecAHi;
+      end else begin
+        vecAlu_4_io_a_data_hi = 128'h0;
+      end
     end else begin
-      if(when_PlluUnit_l845) begin
+      if(when_PlluUnit_l872) begin
         vecAlu_4_io_a_data_hi = 128'h0;
       end else begin
         vecAlu_4_io_a_data_hi = 128'h0;
@@ -22374,10 +22396,14 @@ module PlluUnit_3 (
   end
 
   always @(*) begin
-    if(when_PlluUnit_l840) begin
-      vecAlu_4_io_b_data = vecBLo;
+    if(when_PlluUnit_l858) begin
+      if(vfInputFp32) begin
+        vecAlu_4_io_b_data = vecBLo;
+      end else begin
+        vecAlu_4_io_b_data = vecBLo;
+      end
     end else begin
-      if(when_PlluUnit_l845) begin
+      if(when_PlluUnit_l872) begin
         vecAlu_4_io_b_data = vecBLo;
       end else begin
         vecAlu_4_io_b_data = l1Sram_io_macRdData;
@@ -22386,10 +22412,14 @@ module PlluUnit_3 (
   end
 
   always @(*) begin
-    if(when_PlluUnit_l840) begin
-      vecAlu_4_io_b_data_hi = vecBHi;
+    if(when_PlluUnit_l858) begin
+      if(vfInputFp32) begin
+        vecAlu_4_io_b_data_hi = vecBHi;
+      end else begin
+        vecAlu_4_io_b_data_hi = 128'h0;
+      end
     end else begin
-      if(when_PlluUnit_l845) begin
+      if(when_PlluUnit_l872) begin
         vecAlu_4_io_b_data_hi = 128'h0;
       end else begin
         vecAlu_4_io_b_data_hi = 128'h0;
@@ -22397,9 +22427,9 @@ module PlluUnit_3 (
     end
   end
 
-  assign when_PlluUnit_l845 = (vhState == VecFp16State_COMPUTE);
+  assign when_PlluUnit_l872 = (vhState == VecFp16State_COMPUTE);
   assign vfJustCompleted = ((vfPrevState != VecFp32State_IDLE) && (vfState == VecFp32State_IDLE));
-  assign when_PlluUnit_l864 = (vecAlu_4_io_done && (! isFp32Vec));
+  assign when_PlluUnit_l890 = (vecAlu_4_io_done && (! isFp32Vec));
   assign seq_io_vec_done = (vfJustCompleted || vecFp16WriteDone);
   assign seq_io_vec_busy = (((vecAlu_4_io_busy || (vfState != VecFp32State_IDLE)) || (vhState != VecFp16State_IDLE)) || vecFp16WritePending);
   assign vecFp32WrActive = (((((((vfState == VecFp32State_WRITE_LO) || (vfState == VecFp32State_WRITE_HI)) && (l1Sram_io_slotCounter == 3'b110)) && (! seq_io_l1_writeWord)) && (! seq_io_l1_writeVec)) && (! seq_io_l1_readWord)) && (! seq_io_l1_readVec));
@@ -22423,7 +22453,7 @@ module PlluUnit_3 (
   assign lutUnit_4_io_exec_in = (((lutVecState_1 == LutVecState_EXEC) || lutVecExecStart) ? lutVecInputWordReg : (((lutState_1 == LutState_EXEC) || lutExecStart) ? lutInputWordReg : fbLutIn[15 : 0]));
   assign lutUnit_4_io_load_addr = (lutLoadRamActive ? _zz_io_load_addr : seq_io_lut_loadAddr[7 : 0]);
   assign lutUnit_4_io_load_data = (lutLoadRamActive ? _zz_io_load_data : seq_io_l1_rdata);
-  assign when_PlluUnit_l935 = (lutLoadReadGrantPrev && lutLoadFirstBlockReg);
+  assign when_PlluUnit_l961 = (lutLoadReadGrantPrev && lutLoadFirstBlockReg);
   assign seq_io_lut_done = ((lutWriteDone || lutVecDone) || lutLoadDone);
   assign priorityQueue_4_io_push_value = fbReduceIn[15 : 0];
   assign priorityQueue_4_io_push_index = seq_io_pq_pushIndex;
@@ -22436,7 +22466,7 @@ module PlluUnit_3 (
   always @(*) begin
     l1Sram_io_seqAddr = seq_io_l1_addr[14:0];
     if(vecFp32WrActive) begin
-      if(when_PlluUnit_l1037) begin
+      if(when_PlluUnit_l1063) begin
         l1Sram_io_seqAddr = vfOutAddr[14:0];
       end else begin
         l1Sram_io_seqAddr = _zz_io_seqAddr[14:0];
@@ -22482,7 +22512,7 @@ module PlluUnit_3 (
   always @(*) begin
     l1Sram_io_seqWrVecData = seq_io_l1_vecWr128;
     if(vecFp32WrActive) begin
-      if(when_PlluUnit_l1037) begin
+      if(when_PlluUnit_l1063) begin
         l1Sram_io_seqWrVecData = vecResultLo;
       end else begin
         l1Sram_io_seqWrVecData = vecResultHi;
@@ -22508,17 +22538,17 @@ module PlluUnit_3 (
     end
   end
 
-  assign when_PlluUnit_l1037 = (vfState == VecFp32State_WRITE_LO);
+  assign when_PlluUnit_l1063 = (vfState == VecFp32State_WRITE_LO);
   assign _zz_lutVecElemsDoneReg = (lutVecElemsDoneReg + _zz__zz_lutVecElemsDoneReg);
-  assign when_PlluUnit_l1072 = (_zz_lutVecElemsDoneReg == lutCountReg);
-  assign when_PlluUnit_l1081 = (lutWriteWordGrantPrev || lutWriteVecGrantPrev);
+  assign when_PlluUnit_l1098 = (_zz_lutVecElemsDoneReg == lutCountReg);
+  assign when_PlluUnit_l1107 = (lutWriteWordGrantPrev || lutWriteVecGrantPrev);
   assign seq_io_l1_rdata = l1Sram_io_seqRdData;
   assign seq_io_l1_vecData = l1Sram_io_seqRdData;
   always @(*) begin
     l1Sram_io_dbgRdReq = 1'b0;
     case(io_debugAddr)
       8'h8c : begin
-        if(when_PlluUnit_l1284) begin
+        if(when_PlluUnit_l1310) begin
           l1Sram_io_dbgRdReq = 1'b1;
         end
       end
@@ -22569,28 +22599,28 @@ module PlluUnit_3 (
   always @(*) begin
     msgInterface_4_io_route_wr = seq_io_config_configMsg;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l1356) begin
+      if(when_PlluUnit_l1382) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l1356_1) begin
+      if(when_PlluUnit_l1382_1) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l1356_2) begin
+      if(when_PlluUnit_l1382_2) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l1356_3) begin
+      if(when_PlluUnit_l1382_3) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l1356_4) begin
+      if(when_PlluUnit_l1382_4) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l1356_5) begin
+      if(when_PlluUnit_l1382_5) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l1356_6) begin
+      if(when_PlluUnit_l1382_6) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l1356_7) begin
+      if(when_PlluUnit_l1382_7) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
     end
@@ -22599,28 +22629,28 @@ module PlluUnit_3 (
   always @(*) begin
     msgInterface_4_io_route_entry = seq_io_config_msgEntry;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l1356) begin
+      if(when_PlluUnit_l1382) begin
         msgInterface_4_io_route_entry = 3'b000;
       end
-      if(when_PlluUnit_l1356_1) begin
+      if(when_PlluUnit_l1382_1) begin
         msgInterface_4_io_route_entry = 3'b001;
       end
-      if(when_PlluUnit_l1356_2) begin
+      if(when_PlluUnit_l1382_2) begin
         msgInterface_4_io_route_entry = 3'b010;
       end
-      if(when_PlluUnit_l1356_3) begin
+      if(when_PlluUnit_l1382_3) begin
         msgInterface_4_io_route_entry = 3'b011;
       end
-      if(when_PlluUnit_l1356_4) begin
+      if(when_PlluUnit_l1382_4) begin
         msgInterface_4_io_route_entry = 3'b100;
       end
-      if(when_PlluUnit_l1356_5) begin
+      if(when_PlluUnit_l1382_5) begin
         msgInterface_4_io_route_entry = 3'b101;
       end
-      if(when_PlluUnit_l1356_6) begin
+      if(when_PlluUnit_l1382_6) begin
         msgInterface_4_io_route_entry = 3'b110;
       end
-      if(when_PlluUnit_l1356_7) begin
+      if(when_PlluUnit_l1382_7) begin
         msgInterface_4_io_route_entry = 3'b111;
       end
     end
@@ -22629,28 +22659,28 @@ module PlluUnit_3 (
   always @(*) begin
     msgInterface_4_io_route_config = seq_io_config_msgConfig;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l1356) begin
+      if(when_PlluUnit_l1382) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1356_1) begin
+      if(when_PlluUnit_l1382_1) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1356_2) begin
+      if(when_PlluUnit_l1382_2) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1356_3) begin
+      if(when_PlluUnit_l1382_3) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1356_4) begin
+      if(when_PlluUnit_l1382_4) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1356_5) begin
+      if(when_PlluUnit_l1382_5) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1356_6) begin
+      if(when_PlluUnit_l1382_6) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1356_7) begin
+      if(when_PlluUnit_l1382_7) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
     end
@@ -22665,11 +22695,11 @@ module PlluUnit_3 (
     computeDoneBits[3] = reduceUnit_4_io_done;
   end
 
-  assign when_PlluUnit_l1180 = (! seq_io_halted);
-  assign when_PlluUnit_l1190 = (((seq_io_stallType == 3'b001) || (seq_io_stallType == 3'b010)) || (seq_io_stallType == 3'b101));
-  assign when_PlluUnit_l1193 = (seq_io_stallType == 3'b011);
-  assign when_PlluUnit_l1196 = (seq_io_stallType == 3'b100);
-  assign when_PlluUnit_l1199 = ((! seq_io_halted) && (! seq_io_stalled));
+  assign when_PlluUnit_l1206 = (! seq_io_halted);
+  assign when_PlluUnit_l1216 = (((seq_io_stallType == 3'b001) || (seq_io_stallType == 3'b010)) || (seq_io_stallType == 3'b101));
+  assign when_PlluUnit_l1219 = (seq_io_stallType == 3'b011);
+  assign when_PlluUnit_l1222 = (seq_io_stallType == 3'b100);
+  assign when_PlluUnit_l1225 = ((! seq_io_halted) && (! seq_io_stalled));
   always @(*) begin
     dbgRdData = 32'h0;
     case(io_debugAddr)
@@ -22728,57 +22758,57 @@ module PlluUnit_3 (
       default : begin
       end
     endcase
-    if(when_PlluUnit_l1300) begin
+    if(when_PlluUnit_l1326) begin
       dbgRdData = {16'd0, _zz_dbgRdData_4};
     end
-    if(when_PlluUnit_l1300_1) begin
+    if(when_PlluUnit_l1326_1) begin
       dbgRdData = {16'd0, _zz_dbgRdData_5};
     end
-    if(when_PlluUnit_l1300_2) begin
+    if(when_PlluUnit_l1326_2) begin
       dbgRdData = {16'd0, _zz_dbgRdData_6};
     end
-    if(when_PlluUnit_l1300_3) begin
+    if(when_PlluUnit_l1326_3) begin
       dbgRdData = {16'd0, _zz_dbgRdData_7};
     end
-    if(when_PlluUnit_l1300_4) begin
+    if(when_PlluUnit_l1326_4) begin
       dbgRdData = {16'd0, _zz_dbgRdData_8};
     end
-    if(when_PlluUnit_l1300_5) begin
+    if(when_PlluUnit_l1326_5) begin
       dbgRdData = {16'd0, _zz_dbgRdData_9};
     end
-    if(when_PlluUnit_l1300_6) begin
+    if(when_PlluUnit_l1326_6) begin
       dbgRdData = {16'd0, _zz_dbgRdData_10};
     end
-    if(when_PlluUnit_l1300_7) begin
+    if(when_PlluUnit_l1326_7) begin
       dbgRdData = {16'd0, _zz_dbgRdData_11};
     end
-    if(when_PlluUnit_l1300_8) begin
+    if(when_PlluUnit_l1326_8) begin
       dbgRdData = {16'd0, _zz_dbgRdData_12};
     end
-    if(when_PlluUnit_l1300_9) begin
+    if(when_PlluUnit_l1326_9) begin
       dbgRdData = {16'd0, _zz_dbgRdData_13};
     end
-    if(when_PlluUnit_l1300_10) begin
+    if(when_PlluUnit_l1326_10) begin
       dbgRdData = {16'd0, _zz_dbgRdData_14};
     end
-    if(when_PlluUnit_l1300_11) begin
+    if(when_PlluUnit_l1326_11) begin
       dbgRdData = {16'd0, _zz_dbgRdData_15};
     end
-    if(when_PlluUnit_l1300_12) begin
+    if(when_PlluUnit_l1326_12) begin
       dbgRdData = {16'd0, _zz_dbgRdData_16};
     end
-    if(when_PlluUnit_l1300_13) begin
+    if(when_PlluUnit_l1326_13) begin
       dbgRdData = {16'd0, _zz_dbgRdData_17};
     end
-    if(when_PlluUnit_l1300_14) begin
+    if(when_PlluUnit_l1326_14) begin
       dbgRdData = {16'd0, _zz_dbgRdData_18};
     end
-    if(when_PlluUnit_l1300_15) begin
+    if(when_PlluUnit_l1326_15) begin
       dbgRdData = {16'd0, _zz_dbgRdData_19};
     end
   end
 
-  assign when_PlluUnit_l1284 = (! io_debugWrEn);
+  assign when_PlluUnit_l1310 = (! io_debugWrEn);
   assign switch_Misc_l245 = l1AddrReg[3 : 2];
   always @(*) begin
     case(switch_Misc_l245)
@@ -22797,47 +22827,47 @@ module PlluUnit_3 (
     endcase
   end
 
-  assign when_PlluUnit_l1300 = (io_debugAddr == 8'h10);
-  assign when_PlluUnit_l1300_1 = (io_debugAddr == 8'h12);
-  assign when_PlluUnit_l1300_2 = (io_debugAddr == 8'h14);
-  assign when_PlluUnit_l1300_3 = (io_debugAddr == 8'h16);
-  assign when_PlluUnit_l1300_4 = (io_debugAddr == 8'h18);
-  assign when_PlluUnit_l1300_5 = (io_debugAddr == 8'h1a);
-  assign when_PlluUnit_l1300_6 = (io_debugAddr == 8'h1c);
-  assign when_PlluUnit_l1300_7 = (io_debugAddr == 8'h1e);
-  assign when_PlluUnit_l1300_8 = (io_debugAddr == 8'h20);
-  assign when_PlluUnit_l1300_9 = (io_debugAddr == 8'h22);
-  assign when_PlluUnit_l1300_10 = (io_debugAddr == 8'h24);
-  assign when_PlluUnit_l1300_11 = (io_debugAddr == 8'h26);
-  assign when_PlluUnit_l1300_12 = (io_debugAddr == 8'h28);
-  assign when_PlluUnit_l1300_13 = (io_debugAddr == 8'h2a);
-  assign when_PlluUnit_l1300_14 = (io_debugAddr == 8'h2c);
-  assign when_PlluUnit_l1300_15 = (io_debugAddr == 8'h2e);
+  assign when_PlluUnit_l1326 = (io_debugAddr == 8'h10);
+  assign when_PlluUnit_l1326_1 = (io_debugAddr == 8'h12);
+  assign when_PlluUnit_l1326_2 = (io_debugAddr == 8'h14);
+  assign when_PlluUnit_l1326_3 = (io_debugAddr == 8'h16);
+  assign when_PlluUnit_l1326_4 = (io_debugAddr == 8'h18);
+  assign when_PlluUnit_l1326_5 = (io_debugAddr == 8'h1a);
+  assign when_PlluUnit_l1326_6 = (io_debugAddr == 8'h1c);
+  assign when_PlluUnit_l1326_7 = (io_debugAddr == 8'h1e);
+  assign when_PlluUnit_l1326_8 = (io_debugAddr == 8'h20);
+  assign when_PlluUnit_l1326_9 = (io_debugAddr == 8'h22);
+  assign when_PlluUnit_l1326_10 = (io_debugAddr == 8'h24);
+  assign when_PlluUnit_l1326_11 = (io_debugAddr == 8'h26);
+  assign when_PlluUnit_l1326_12 = (io_debugAddr == 8'h28);
+  assign when_PlluUnit_l1326_13 = (io_debugAddr == 8'h2a);
+  assign when_PlluUnit_l1326_14 = (io_debugAddr == 8'h2c);
+  assign when_PlluUnit_l1326_15 = (io_debugAddr == 8'h2e);
   assign io_debugRdData = dbgRdData;
-  assign when_PlluUnit_l1356 = (io_debugAddr == 8'h90);
-  assign when_PlluUnit_l1356_1 = (io_debugAddr == 8'h92);
-  assign when_PlluUnit_l1356_2 = (io_debugAddr == 8'h94);
-  assign when_PlluUnit_l1356_3 = (io_debugAddr == 8'h96);
-  assign when_PlluUnit_l1356_4 = (io_debugAddr == 8'h98);
-  assign when_PlluUnit_l1356_5 = (io_debugAddr == 8'h9a);
-  assign when_PlluUnit_l1356_6 = (io_debugAddr == 8'h9c);
-  assign when_PlluUnit_l1356_7 = (io_debugAddr == 8'h9e);
-  assign when_PlluUnit_l1365 = (io_debugAddr == 8'h10);
-  assign when_PlluUnit_l1365_1 = (io_debugAddr == 8'h12);
-  assign when_PlluUnit_l1365_2 = (io_debugAddr == 8'h14);
-  assign when_PlluUnit_l1365_3 = (io_debugAddr == 8'h16);
-  assign when_PlluUnit_l1365_4 = (io_debugAddr == 8'h18);
-  assign when_PlluUnit_l1365_5 = (io_debugAddr == 8'h1a);
-  assign when_PlluUnit_l1365_6 = (io_debugAddr == 8'h1c);
-  assign when_PlluUnit_l1365_7 = (io_debugAddr == 8'h1e);
-  assign when_PlluUnit_l1365_8 = (io_debugAddr == 8'h20);
-  assign when_PlluUnit_l1365_9 = (io_debugAddr == 8'h22);
-  assign when_PlluUnit_l1365_10 = (io_debugAddr == 8'h24);
-  assign when_PlluUnit_l1365_11 = (io_debugAddr == 8'h26);
-  assign when_PlluUnit_l1365_12 = (io_debugAddr == 8'h28);
-  assign when_PlluUnit_l1365_13 = (io_debugAddr == 8'h2a);
-  assign when_PlluUnit_l1365_14 = (io_debugAddr == 8'h2c);
-  assign when_PlluUnit_l1365_15 = (io_debugAddr == 8'h2e);
+  assign when_PlluUnit_l1382 = (io_debugAddr == 8'h90);
+  assign when_PlluUnit_l1382_1 = (io_debugAddr == 8'h92);
+  assign when_PlluUnit_l1382_2 = (io_debugAddr == 8'h94);
+  assign when_PlluUnit_l1382_3 = (io_debugAddr == 8'h96);
+  assign when_PlluUnit_l1382_4 = (io_debugAddr == 8'h98);
+  assign when_PlluUnit_l1382_5 = (io_debugAddr == 8'h9a);
+  assign when_PlluUnit_l1382_6 = (io_debugAddr == 8'h9c);
+  assign when_PlluUnit_l1382_7 = (io_debugAddr == 8'h9e);
+  assign when_PlluUnit_l1391 = (io_debugAddr == 8'h10);
+  assign when_PlluUnit_l1391_1 = (io_debugAddr == 8'h12);
+  assign when_PlluUnit_l1391_2 = (io_debugAddr == 8'h14);
+  assign when_PlluUnit_l1391_3 = (io_debugAddr == 8'h16);
+  assign when_PlluUnit_l1391_4 = (io_debugAddr == 8'h18);
+  assign when_PlluUnit_l1391_5 = (io_debugAddr == 8'h1a);
+  assign when_PlluUnit_l1391_6 = (io_debugAddr == 8'h1c);
+  assign when_PlluUnit_l1391_7 = (io_debugAddr == 8'h1e);
+  assign when_PlluUnit_l1391_8 = (io_debugAddr == 8'h20);
+  assign when_PlluUnit_l1391_9 = (io_debugAddr == 8'h22);
+  assign when_PlluUnit_l1391_10 = (io_debugAddr == 8'h24);
+  assign when_PlluUnit_l1391_11 = (io_debugAddr == 8'h26);
+  assign when_PlluUnit_l1391_12 = (io_debugAddr == 8'h28);
+  assign when_PlluUnit_l1391_13 = (io_debugAddr == 8'h2a);
+  assign when_PlluUnit_l1391_14 = (io_debugAddr == 8'h2c);
+  assign when_PlluUnit_l1391_15 = (io_debugAddr == 8'h2e);
   assign io_busy = (! seq_io_halted);
   assign io_halted = seq_io_halted;
   assign io_error = errorReg;
@@ -23010,14 +23040,13 @@ module PlluUnit_3 (
             vfGotAHi <= 1'b0;
             vfGotBLo <= 1'b0;
             vfGotBHi <= 1'b0;
-            if(seq_io_vec_inputFp32) begin
-              vfState <= VecFp32State_READ;
-            end else begin
-              vfState <= VecFp32State_COMPUTE;
-              vfComputeStart <= 1'b1;
+            vfState <= VecFp32State_READ;
+            if(when_PlluUnit_l262) begin
+              vfGotAHi <= 1'b1;
+              vfGotBHi <= 1'b1;
             end
           end
-          if(when_PlluUnit_l266) begin
+          if(when_PlluUnit_l268) begin
             vecOpcodeReg <= seq_io_vec_opcode;
             vecLaneMaskReg <= seq_io_vec_laneMask;
             vecFp16OutAddr <= seq_io_vec_outAddr;
@@ -23031,7 +23060,7 @@ module PlluUnit_3 (
           end
         end
         VecFp32State_READ : begin
-          if(when_PlluUnit_l280) begin
+          if(when_PlluUnit_l282) begin
             vfState <= VecFp32State_COMPUTE;
             vfComputeStart <= 1'b1;
           end
@@ -23052,7 +23081,7 @@ module PlluUnit_3 (
           end
         end
         VecFp32State_WRITE_LO : begin
-          if(when_PlluUnit_l303) begin
+          if(when_PlluUnit_l305) begin
             if(vfOutputFp32) begin
               vfState <= VecFp32State_WRITE_HI;
             end else begin
@@ -23061,7 +23090,7 @@ module PlluUnit_3 (
           end
         end
         default : begin
-          if(when_PlluUnit_l313) begin
+          if(when_PlluUnit_l315) begin
             vfState <= VecFp32State_IDLE;
           end
         end
@@ -23079,7 +23108,7 @@ module PlluUnit_3 (
         lutCountReg <= seq_io_lut_count;
         lutInputFp32Reg <= seq_io_lut_inputFp32;
         lutOutputFp32Reg <= seq_io_lut_outputFp32;
-        if(when_PlluUnit_l333) begin
+        if(when_PlluUnit_l335) begin
           lutState_1 <= LutState_READ;
         end else begin
           lutVecLaneIdxReg <= 4'b0000;
@@ -23102,7 +23131,7 @@ module PlluUnit_3 (
         VecFp16State_IDLE : begin
         end
         VecFp16State_READ : begin
-          if(when_PlluUnit_l352) begin
+          if(when_PlluUnit_l354) begin
             vhState <= VecFp16State_COMPUTE;
             vhComputeStart <= 1'b1;
           end
@@ -23174,7 +23203,7 @@ module PlluUnit_3 (
         end
         LutVecState_EXEC : begin
           if(lutUnit_4_io_exec_done) begin
-            case(switch_PlluUnit_l447)
+            case(switch_PlluUnit_l449)
               4'b0000 : begin
                 lutVecOutWords_0 <= lutUnit_4_io_exec_out;
               end
@@ -23202,7 +23231,7 @@ module PlluUnit_3 (
               default : begin
               end
             endcase
-            if(when_PlluUnit_l457) begin
+            if(when_PlluUnit_l459) begin
               lutVecLaneIdxReg <= _zz_lutVecLaneIdxReg;
               lutVecInputWordReg <= ((_zz_lutVecInputWordReg_1 == 3'b000) ? lutVecInputBlockReg[15 : 0] : ((_zz_lutVecInputWordReg_1 == 3'b001) ? lutVecInputBlockReg[31 : 16] : ((_zz_lutVecInputWordReg_1 == 3'b010) ? lutVecInputBlockReg[47 : 32] : ((_zz_lutVecInputWordReg_1 == 3'b011) ? lutVecInputBlockReg[63 : 48] : ((_zz_lutVecInputWordReg_1 == _zz_lutVecInputWordReg_6) ? lutVecInputBlockReg[79 : 64] : (_zz_lutVecInputWordReg_7 ? _zz_lutVecInputWordReg_8 : _zz_lutVecInputWordReg_9))))));
               lutVecExecStart <= 1'b1;
@@ -23246,10 +23275,10 @@ module PlluUnit_3 (
           end
         end
         default : begin
-          if(when_PlluUnit_l504) begin
+          if(when_PlluUnit_l506) begin
             lutLoadEntriesLoadedReg <= _zz_lutLoadEntriesLoadedReg;
             lutLoadFirstBlockReg <= 1'b0;
-            if(when_PlluUnit_l508) begin
+            if(when_PlluUnit_l510) begin
               lutLoadState_1 <= LutLoadState_IDLE;
               lutLoadDone <= 1'b1;
             end else begin
@@ -23272,7 +23301,7 @@ module PlluUnit_3 (
             macFp16KCountReg <= seq_io_mac_kCount;
             macFp16KIdxReg <= 14'h0;
             macFp16RowIdxReg <= 3'b000;
-            if(when_PlluUnit_l571) begin
+            if(when_PlluUnit_l573) begin
               macFp16AccumRegs_0 <= 32'h0;
               macFp16AccumRegs_1 <= 32'h0;
               macFp16AccumRegs_2 <= 32'h0;
@@ -23330,8 +23359,8 @@ module PlluUnit_3 (
                 macFp16AccumRegs_7 <= macFp16RowAccumNext;
               end
             endcase
-            if(when_PlluUnit_l608) begin
-              if(when_PlluUnit_l609) begin
+            if(when_PlluUnit_l610) begin
+              if(when_PlluUnit_l611) begin
                 macFp16KIdxReg <= (macFp16KIdxReg + 14'h0001);
                 macFp16State_1 <= MacFp16State_ACT_REQ;
               end else begin
@@ -23354,7 +23383,7 @@ module PlluUnit_3 (
       macGrantPrev <= l1Sram_io_macGrant;
       vfReadGrantPrev <= ((vfState == VecFp32State_READ) && l1Sram_io_macGrant);
       vhReadGrantPrev <= ((vhState == VecFp16State_READ) && l1Sram_io_macGrant);
-      if(when_PlluUnit_l702) begin
+      if(when_PlluUnit_l704) begin
         preloadRowCnt <= (preloadRowCnt + 3'b001);
       end
       if(macQuantStart) begin
@@ -23365,46 +23394,53 @@ module PlluUnit_3 (
         macModeReg <= seq_io_mac_mode;
         macWriteEnableReg <= ((seq_io_mac_mode == 2'b10) || seq_io_mac_outputMode);
       end
-      if(when_PlluUnit_l716) begin
+      if(when_PlluUnit_l718) begin
         macResultReg <= macArray_io_result_fp16;
         macWritePending <= 1'b1;
       end
-      if(when_PlluUnit_l739) begin
+      if(when_PlluUnit_l741) begin
         weightLow <= l1Sram_io_macRdData;
       end
-      if(when_PlluUnit_l742) begin
+      if(when_PlluUnit_l744) begin
         weightHigh <= l1Sram_io_macRdData;
       end
       if(vfReadGrantPrev) begin
-        if(when_PlluUnit_l815) begin
+        if(when_PlluUnit_l824) begin
           vecALo <= l1Sram_io_macRdData;
           vfGotALo <= 1'b1;
         end
-        if(when_PlluUnit_l816) begin
-          vecAHi <= l1Sram_io_macRdData;
-          vfGotAHi <= 1'b1;
+        if(when_PlluUnit_l825) begin
+          if(when_PlluUnit_l826) begin
+            vecBLo <= l1Sram_io_macRdData;
+            vfGotBLo <= 1'b1;
+          end else begin
+            if(when_PlluUnit_l829) begin
+              vecAHi <= l1Sram_io_macRdData;
+              vfGotAHi <= 1'b1;
+            end
+          end
         end
-        if(when_PlluUnit_l817) begin
+        if(when_PlluUnit_l834) begin
           vecBLo <= l1Sram_io_macRdData;
           vfGotBLo <= 1'b1;
         end
-        if(when_PlluUnit_l818) begin
+        if(when_PlluUnit_l835) begin
           vecBHi <= l1Sram_io_macRdData;
           vfGotBHi <= 1'b1;
         end
       end
       if(vhReadGrantPrev) begin
-        if(when_PlluUnit_l821) begin
+        if(when_PlluUnit_l838) begin
           vecALo <= l1Sram_io_macRdData;
           vhGotA <= 1'b1;
         end
-        if(when_PlluUnit_l822) begin
+        if(when_PlluUnit_l839) begin
           vecBLo <= l1Sram_io_macRdData;
           vhGotB <= 1'b1;
         end
       end
       vfPrevState <= vfState;
-      if(when_PlluUnit_l864) begin
+      if(when_PlluUnit_l890) begin
         vecFp16Result <= vecAlu_4_io_result;
         vecFp16WritePending <= 1'b1;
       end
@@ -23412,7 +23448,7 @@ module PlluUnit_3 (
       lutVecWriteGrantPrev <= (lutVecWrActive && l1Sram_io_seqGrant);
       lutWriteWordGrantPrev <= (lutWrWordActive && l1Sram_io_seqGrant);
       lutWriteVecGrantPrev <= (lutWrVecActive && l1Sram_io_seqGrant);
-      if(when_PlluUnit_l935) begin
+      if(when_PlluUnit_l961) begin
         lutRangeMin <= l1Sram_io_macRdData[31 : 0];
         lutRangeMax <= l1Sram_io_macRdData[63 : 32];
         lutRangeInv <= l1Sram_io_macRdData[95 : 64];
@@ -23436,7 +23472,7 @@ module PlluUnit_3 (
       end
       if(lutVecWriteGrantPrev) begin
         lutVecElemsDoneReg <= _zz_lutVecElemsDoneReg;
-        if(when_PlluUnit_l1072) begin
+        if(when_PlluUnit_l1098) begin
           lutVecState_1 <= LutVecState_IDLE;
           lutVecDone <= 1'b1;
         end else begin
@@ -23445,26 +23481,26 @@ module PlluUnit_3 (
           lutVecState_1 <= LutVecState_READ_BLOCK;
         end
       end
-      if(when_PlluUnit_l1081) begin
+      if(when_PlluUnit_l1107) begin
         lutState_1 <= LutState_IDLE;
         lutWriteDone <= 1'b1;
       end
-      if(when_PlluUnit_l1180) begin
+      if(when_PlluUnit_l1206) begin
         ctrCycles <= (ctrCycles + 32'h00000001);
       end
       if(macArray_io_busy) begin
         ctrMac <= (ctrMac + 32'h00000001);
       end
-      if(when_PlluUnit_l1190) begin
+      if(when_PlluUnit_l1216) begin
         ctrStallDma <= (ctrStallDma + 32'h00000001);
       end
-      if(when_PlluUnit_l1193) begin
+      if(when_PlluUnit_l1219) begin
         ctrStallMsg <= (ctrStallMsg + 32'h00000001);
       end
-      if(when_PlluUnit_l1196) begin
+      if(when_PlluUnit_l1222) begin
         ctrStallBar <= (ctrStallBar + 32'h00000001);
       end
-      if(when_PlluUnit_l1199) begin
+      if(when_PlluUnit_l1225) begin
         ctrAlive <= (ctrAlive + 32'h00000001);
       end
       if(seq_io_errorIllegalInst) begin
@@ -23694,6 +23730,8 @@ module PlluUnit_2 (
   wire       [2:0]    seq_io_reduce_op;
   wire       [3:0]    seq_io_reduce_length;
   wire                seq_io_reduce_fp32Accum;
+  wire                seq_io_reduce_inputFp32;
+  wire                seq_io_reduce_outputFp32ToL1;
   wire       [15:0]   seq_io_reduce_srcAddr;
   wire       [3:0]    seq_io_reduce_dstReg;
   wire                seq_io_pq_push;
@@ -23811,14 +23849,14 @@ module PlluUnit_2 (
   wire                _zz_lutVecInputWordReg_3;
   wire       [15:0]   _zz_lutVecInputWordReg_4;
   wire       [15:0]   _zz_lutVecInputWordReg_5;
-  wire       [3:0]    _zz_when_PlluUnit_l457;
+  wire       [3:0]    _zz_when_PlluUnit_l459;
   wire       [2:0]    _zz_lutVecInputWordReg_6;
   wire                _zz_lutVecInputWordReg_7;
   wire       [15:0]   _zz_lutVecInputWordReg_8;
   wire       [15:0]   _zz_lutVecInputWordReg_9;
   wire       [3:0]    _zz_lutLoadLaneCountReg_1;
   wire       [3:0]    _zz_lutLoadLaneCountReg_2;
-  wire       [3:0]    _zz_when_PlluUnit_l504;
+  wire       [3:0]    _zz_when_PlluUnit_l506;
   wire       [8:0]    _zz__zz_lutLoadEntriesLoadedReg;
   wire       [3:0]    _zz__zz_when_Fp16Ops_l513_3;
   wire       [3:0]    _zz__zz_when_Fp16Ops_l513_3_1;
@@ -24636,7 +24674,7 @@ module PlluUnit_2 (
   wire       [23:0]   _zz__zz_when_Fp16Ops_l463_23_2;
   wire       [10:0]   _zz__zz_when_Fp16Ops_l463_23_3;
   wire       [0:0]    _zz__zz_when_Fp16Ops_l463_23_4;
-  wire       [13:0]   _zz_when_PlluUnit_l609;
+  wire       [13:0]   _zz_when_PlluUnit_l611;
   wire       [9:0]    _zz__zz_when_Fp16Ops_l431_8;
   wire       [9:0]    _zz__zz_when_Fp16Ops_l431_8_1;
   wire       [10:0]   _zz__zz_when_Fp16Ops_l440_17;
@@ -24800,21 +24838,22 @@ module PlluUnit_2 (
   wire                macFp16Start;
   wire                macQuantStart;
   wire                when_PlluUnit_l248;
-  wire                when_PlluUnit_l266;
-  wire                when_PlluUnit_l280;
-  wire                when_PlluUnit_l303;
-  wire                when_PlluUnit_l313;
-  wire                when_PlluUnit_l333;
-  wire                when_PlluUnit_l352;
+  wire                when_PlluUnit_l262;
+  wire                when_PlluUnit_l268;
+  wire                when_PlluUnit_l282;
+  wire                when_PlluUnit_l305;
+  wire                when_PlluUnit_l315;
+  wire                when_PlluUnit_l335;
+  wire                when_PlluUnit_l354;
   wire       [2:0]    _zz_lutVecInputWordReg;
-  wire       [3:0]    switch_PlluUnit_l447;
-  wire                when_PlluUnit_l457;
+  wire       [3:0]    switch_PlluUnit_l449;
+  wire                when_PlluUnit_l459;
   wire       [3:0]    _zz_lutVecLaneIdxReg;
   wire       [2:0]    _zz_lutVecInputWordReg_1;
   wire       [8:0]    _zz_lutLoadLaneCountReg;
-  wire                when_PlluUnit_l504;
+  wire                when_PlluUnit_l506;
   wire       [8:0]    _zz_lutLoadEntriesLoadedReg;
-  wire                when_PlluUnit_l508;
+  wire                when_PlluUnit_l510;
   wire       [31:0]   macFp16RowAccumCur;
   wire       [15:0]   _zz_when_Fp16Ops_l230;
   wire       [15:0]   _zz_when_Fp16Ops_l230_1;
@@ -26008,9 +26047,9 @@ module PlluUnit_2 (
   wire                when_Fp16Ops_l450_7;
   wire                when_Fp16Ops_l423_7;
   wire                when_Fp16Ops_l425_7;
-  wire                when_PlluUnit_l571;
-  wire                when_PlluUnit_l608;
-  wire                when_PlluUnit_l609;
+  wire                when_PlluUnit_l573;
+  wire                when_PlluUnit_l610;
+  wire                when_PlluUnit_l611;
   reg        [15:0]   _zz_macResultReg;
   wire                _zz_macResultReg_1;
   wire       [7:0]    _zz_when_Fp16Ops_l450_8;
@@ -26056,46 +26095,48 @@ module PlluUnit_2 (
   reg                 vfReadGrantPrev;
   reg                 vhReadGrantPrev;
   wire                preloadValid;
-  wire                when_PlluUnit_l702;
-  wire                when_PlluUnit_l716;
+  wire                when_PlluUnit_l704;
+  wire                when_PlluUnit_l718;
   reg        [127:0]  weightLow;
   reg        [127:0]  weightHigh;
-  wire                when_PlluUnit_l739;
-  wire                when_PlluUnit_l742;
+  wire                when_PlluUnit_l741;
+  wire                when_PlluUnit_l744;
   wire                macFp16ActSlot;
   wire                macFp16WeightSlot;
   wire                macFp16ReadReq;
   reg        [14:0]   macAddrMux;
   wire       [15:0]   macFp16ActAddr;
   wire       [15:0]   macFp16WeightAddr;
-  wire                when_PlluUnit_l768;
   wire                when_PlluUnit_l770;
   wire                when_PlluUnit_l772;
   wire                when_PlluUnit_l774;
-  wire                when_PlluUnit_l782;
-  wire                when_PlluUnit_l783;
+  wire                when_PlluUnit_l776;
   wire                when_PlluUnit_l785;
-  wire                when_PlluUnit_l787;
-  wire                when_PlluUnit_l789;
-  wire                when_PlluUnit_l793;
-  wire                when_PlluUnit_l794;
-  wire                when_PlluUnit_l796;
-  wire                when_PlluUnit_l800;
-  wire                when_PlluUnit_l803;
-  wire                when_PlluUnit_l806;
-  wire                when_PlluUnit_l809;
-  wire                when_PlluUnit_l815;
-  wire                when_PlluUnit_l816;
+  wire                when_PlluUnit_l786;
+  wire                when_PlluUnit_l788;
+  wire                when_PlluUnit_l795;
+  wire                when_PlluUnit_l797;
+  wire                when_PlluUnit_l801;
+  wire                when_PlluUnit_l802;
+  wire                when_PlluUnit_l804;
+  wire                when_PlluUnit_l808;
+  wire                when_PlluUnit_l811;
+  wire                when_PlluUnit_l814;
   wire                when_PlluUnit_l817;
-  wire                when_PlluUnit_l818;
-  wire                when_PlluUnit_l821;
-  wire                when_PlluUnit_l822;
+  wire                when_PlluUnit_l824;
+  wire                when_PlluUnit_l825;
+  wire                when_PlluUnit_l826;
+  wire                when_PlluUnit_l829;
   wire                when_PlluUnit_l834;
-  wire                when_PlluUnit_l840;
-  wire                when_PlluUnit_l845;
+  wire                when_PlluUnit_l835;
+  wire                when_PlluUnit_l838;
+  wire                when_PlluUnit_l839;
+  wire                when_PlluUnit_l851;
+  wire                when_PlluUnit_l858;
+  wire                when_PlluUnit_l872;
   reg        [2:0]    vfPrevState;
   wire                vfJustCompleted;
-  wire                when_PlluUnit_l864;
+  wire                when_PlluUnit_l890;
   wire                vecFp32WrActive;
   wire                macWrActive;
   wire                vecFp16WrActive;
@@ -26119,62 +26160,62 @@ module PlluUnit_2 (
   reg        [31:0]   lutRangeMin;
   reg        [31:0]   lutRangeMax;
   reg        [31:0]   lutRangeInv;
-  wire                when_PlluUnit_l935;
+  wire                when_PlluUnit_l961;
   reg        [7:0]    feedbackConfig;
-  wire                when_PlluUnit_l1037;
+  wire                when_PlluUnit_l1063;
   wire       [7:0]    _zz_lutVecElemsDoneReg;
-  wire                when_PlluUnit_l1072;
-  wire                when_PlluUnit_l1081;
+  wire                when_PlluUnit_l1098;
+  wire                when_PlluUnit_l1107;
   reg        [3:0]    computeDoneBits;
-  wire                when_PlluUnit_l1180;
-  wire                when_PlluUnit_l1190;
-  wire                when_PlluUnit_l1193;
-  wire                when_PlluUnit_l1196;
-  wire                when_PlluUnit_l1199;
+  wire                when_PlluUnit_l1206;
+  wire                when_PlluUnit_l1216;
+  wire                when_PlluUnit_l1219;
+  wire                when_PlluUnit_l1222;
+  wire                when_PlluUnit_l1225;
   reg        [31:0]   dbgRdData;
-  wire                when_PlluUnit_l1284;
+  wire                when_PlluUnit_l1310;
   wire       [1:0]    switch_Misc_l245;
   reg        [31:0]   _zz_dbgRdData;
-  wire                when_PlluUnit_l1300;
-  wire                when_PlluUnit_l1300_1;
-  wire                when_PlluUnit_l1300_2;
-  wire                when_PlluUnit_l1300_3;
-  wire                when_PlluUnit_l1300_4;
-  wire                when_PlluUnit_l1300_5;
-  wire                when_PlluUnit_l1300_6;
-  wire                when_PlluUnit_l1300_7;
-  wire                when_PlluUnit_l1300_8;
-  wire                when_PlluUnit_l1300_9;
-  wire                when_PlluUnit_l1300_10;
-  wire                when_PlluUnit_l1300_11;
-  wire                when_PlluUnit_l1300_12;
-  wire                when_PlluUnit_l1300_13;
-  wire                when_PlluUnit_l1300_14;
-  wire                when_PlluUnit_l1300_15;
-  wire                when_PlluUnit_l1356;
-  wire                when_PlluUnit_l1356_1;
-  wire                when_PlluUnit_l1356_2;
-  wire                when_PlluUnit_l1356_3;
-  wire                when_PlluUnit_l1356_4;
-  wire                when_PlluUnit_l1356_5;
-  wire                when_PlluUnit_l1356_6;
-  wire                when_PlluUnit_l1356_7;
-  wire                when_PlluUnit_l1365;
-  wire                when_PlluUnit_l1365_1;
-  wire                when_PlluUnit_l1365_2;
-  wire                when_PlluUnit_l1365_3;
-  wire                when_PlluUnit_l1365_4;
-  wire                when_PlluUnit_l1365_5;
-  wire                when_PlluUnit_l1365_6;
-  wire                when_PlluUnit_l1365_7;
-  wire                when_PlluUnit_l1365_8;
-  wire                when_PlluUnit_l1365_9;
-  wire                when_PlluUnit_l1365_10;
-  wire                when_PlluUnit_l1365_11;
-  wire                when_PlluUnit_l1365_12;
-  wire                when_PlluUnit_l1365_13;
-  wire                when_PlluUnit_l1365_14;
-  wire                when_PlluUnit_l1365_15;
+  wire                when_PlluUnit_l1326;
+  wire                when_PlluUnit_l1326_1;
+  wire                when_PlluUnit_l1326_2;
+  wire                when_PlluUnit_l1326_3;
+  wire                when_PlluUnit_l1326_4;
+  wire                when_PlluUnit_l1326_5;
+  wire                when_PlluUnit_l1326_6;
+  wire                when_PlluUnit_l1326_7;
+  wire                when_PlluUnit_l1326_8;
+  wire                when_PlluUnit_l1326_9;
+  wire                when_PlluUnit_l1326_10;
+  wire                when_PlluUnit_l1326_11;
+  wire                when_PlluUnit_l1326_12;
+  wire                when_PlluUnit_l1326_13;
+  wire                when_PlluUnit_l1326_14;
+  wire                when_PlluUnit_l1326_15;
+  wire                when_PlluUnit_l1382;
+  wire                when_PlluUnit_l1382_1;
+  wire                when_PlluUnit_l1382_2;
+  wire                when_PlluUnit_l1382_3;
+  wire                when_PlluUnit_l1382_4;
+  wire                when_PlluUnit_l1382_5;
+  wire                when_PlluUnit_l1382_6;
+  wire                when_PlluUnit_l1382_7;
+  wire                when_PlluUnit_l1391;
+  wire                when_PlluUnit_l1391_1;
+  wire                when_PlluUnit_l1391_2;
+  wire                when_PlluUnit_l1391_3;
+  wire                when_PlluUnit_l1391_4;
+  wire                when_PlluUnit_l1391_5;
+  wire                when_PlluUnit_l1391_6;
+  wire                when_PlluUnit_l1391_7;
+  wire                when_PlluUnit_l1391_8;
+  wire                when_PlluUnit_l1391_9;
+  wire                when_PlluUnit_l1391_10;
+  wire                when_PlluUnit_l1391_11;
+  wire                when_PlluUnit_l1391_12;
+  wire                when_PlluUnit_l1391_13;
+  wire                when_PlluUnit_l1391_14;
+  wire                when_PlluUnit_l1391_15;
   `ifndef SYNTHESIS
   reg [63:0] vfState_string;
   reg [55:0] vhState_string;
@@ -26191,10 +26232,10 @@ module PlluUnit_2 (
   assign _zz_lutVecBlockElemsReg_2 = (lutCountReg - lutVecElemsDoneReg);
   assign _zz_lutVecBlockElemsReg_1 = _zz_lutVecBlockElemsReg_2[3:0];
   assign _zz__zz_lutVecInputWordReg = 4'b0000;
-  assign _zz_when_PlluUnit_l457 = (lutVecLaneIdxReg + 4'b0001);
+  assign _zz_when_PlluUnit_l459 = (lutVecLaneIdxReg + 4'b0001);
   assign _zz_lutLoadLaneCountReg_1 = lutLoadCountReg[3:0];
   assign _zz_lutLoadLaneCountReg_2 = _zz_lutLoadLaneCountReg[3:0];
-  assign _zz_when_PlluUnit_l504 = (lutLoadLaneCountReg - 4'b0001);
+  assign _zz_when_PlluUnit_l506 = (lutLoadLaneCountReg - 4'b0001);
   assign _zz__zz_lutLoadEntriesLoadedReg = {5'd0, lutLoadLaneCountReg};
   assign _zz__zz_when_Fp16Ops_l513_3 = (4'b0100 + _zz__zz_when_Fp16Ops_l513_3_1);
   assign _zz__zz_when_Fp16Ops_l513_3_1 = {1'd0, _zz_when_Fp16Ops_l513_2};
@@ -27012,7 +27053,7 @@ module PlluUnit_2 (
   assign _zz__zz_when_Fp16Ops_l463_23_2 = (_zz_when_Fp16Ops_l463_21 >>> _zz_when_Fp16Ops_l457_7);
   assign _zz__zz_when_Fp16Ops_l463_23_4 = _zz_when_Fp16Ops_l463_22;
   assign _zz__zz_when_Fp16Ops_l463_23_3 = {10'd0, _zz__zz_when_Fp16Ops_l463_23_4};
-  assign _zz_when_PlluUnit_l609 = (macFp16KIdxReg + 14'h0001);
+  assign _zz_when_PlluUnit_l611 = (macFp16KIdxReg + 14'h0001);
   assign _zz__zz_when_Fp16Ops_l431_8 = _zz__zz_when_Fp16Ops_l431_8_1;
   assign _zz__zz_when_Fp16Ops_l431_8_1 = {2'd0, _zz_when_Fp16Ops_l450_8};
   assign _zz__zz_when_Fp16Ops_l440_17_1 = _zz_when_Fp16Ops_l440_16[22 : 13];
@@ -27076,142 +27117,144 @@ module PlluUnit_2 (
   assign _zz_lutVecInputWordReg_9 = ((_zz_lutVecInputWordReg_1 == 3'b110) ? lutVecInputBlockReg[111 : 96] : lutVecInputBlockReg[127 : 112]);
   assign _zz_lutWrWordActive = LutState_WRITE;
   Sequencer seq (
-    .io_start                (seq_io_start                      ), //i
-    .io_stop                 (io_stop                           ), //i
-    .io_halted               (seq_io_halted                     ), //o
-    .io_stalled              (seq_io_stalled                    ), //o
-    .io_stallType            (seq_io_stallType[2:0]             ), //o
-    .io_errorIllegalInst     (seq_io_errorIllegalInst           ), //o
-    .io_iramWr               (seq_io_iramWr                     ), //i
-    .io_iramWrAddr           (seq_io_iramWrAddr[9:0]            ), //i
-    .io_iramWrData           (seq_io_iramWrData[31:0]           ), //i
-    .io_debugPc              (seq_io_debugPc[9:0]               ), //o
-    .io_debugRegs_0          (seq_io_debugRegs_0[15:0]          ), //o
-    .io_debugRegs_1          (seq_io_debugRegs_1[15:0]          ), //o
-    .io_debugRegs_2          (seq_io_debugRegs_2[15:0]          ), //o
-    .io_debugRegs_3          (seq_io_debugRegs_3[15:0]          ), //o
-    .io_debugRegs_4          (seq_io_debugRegs_4[15:0]          ), //o
-    .io_debugRegs_5          (seq_io_debugRegs_5[15:0]          ), //o
-    .io_debugRegs_6          (seq_io_debugRegs_6[15:0]          ), //o
-    .io_debugRegs_7          (seq_io_debugRegs_7[15:0]          ), //o
-    .io_debugRegs_8          (seq_io_debugRegs_8[15:0]          ), //o
-    .io_debugRegs_9          (seq_io_debugRegs_9[15:0]          ), //o
-    .io_debugRegs_10         (seq_io_debugRegs_10[15:0]         ), //o
-    .io_debugRegs_11         (seq_io_debugRegs_11[15:0]         ), //o
-    .io_debugRegs_12         (seq_io_debugRegs_12[15:0]         ), //o
-    .io_debugRegs_13         (seq_io_debugRegs_13[15:0]         ), //o
-    .io_debugRegs_14         (seq_io_debugRegs_14[15:0]         ), //o
-    .io_debugRegs_15         (seq_io_debugRegs_15[15:0]         ), //o
-    .io_debugRegWr           (seq_io_debugRegWr                 ), //i
-    .io_debugRegAddr         (seq_io_debugRegAddr[3:0]          ), //i
-    .io_debugRegData         (seq_io_debugRegData[15:0]         ), //i
-    .io_mac_start            (seq_io_mac_start                  ), //o
-    .io_mac_mode             (seq_io_mac_mode[1:0]              ), //o
-    .io_mac_accum            (seq_io_mac_accum                  ), //o
-    .io_mac_outputMode       (seq_io_mac_outputMode             ), //o
-    .io_mac_weightAddr       (seq_io_mac_weightAddr[15:0]       ), //o
-    .io_mac_inputAddr        (seq_io_mac_inputAddr[15:0]        ), //o
-    .io_mac_kCount           (seq_io_mac_kCount[13:0]           ), //o
-    .io_mac_scaleLoad        (seq_io_mac_scaleLoad              ), //o
-    .io_mac_scaleAddr        (seq_io_mac_scaleAddr[15:0]        ), //o
-    .io_mac_done             (seq_io_mac_done                   ), //i
-    .io_mac_busy             (seq_io_mac_busy                   ), //i
-    .io_vec_start            (seq_io_vec_start                  ), //o
-    .io_vec_opcode           (seq_io_vec_opcode[3:0]            ), //o
-    .io_vec_laneMask         (seq_io_vec_laneMask[7:0]          ), //o
-    .io_vec_inputFp32        (seq_io_vec_inputFp32              ), //o
-    .io_vec_outputFp32       (seq_io_vec_outputFp32             ), //o
-    .io_vec_outAddr          (seq_io_vec_outAddr[15:0]          ), //o
-    .io_vec_aAddr            (seq_io_vec_aAddr[15:0]            ), //o
-    .io_vec_bAddr            (seq_io_vec_bAddr[15:0]            ), //o
-    .io_vec_done             (seq_io_vec_done                   ), //i
-    .io_vec_busy             (seq_io_vec_busy                   ), //i
-    .io_lut_exec             (seq_io_lut_exec                   ), //o
-    .io_lut_load             (seq_io_lut_load                   ), //o
-    .io_lut_inAddr           (seq_io_lut_inAddr[15:0]           ), //o
-    .io_lut_outAddr          (seq_io_lut_outAddr[15:0]          ), //o
-    .io_lut_count            (seq_io_lut_count[7:0]             ), //o
-    .io_lut_inputFp32        (seq_io_lut_inputFp32              ), //o
-    .io_lut_outputFp32       (seq_io_lut_outputFp32             ), //o
-    .io_lut_loadAddr         (seq_io_lut_loadAddr[15:0]         ), //o
-    .io_lut_loadCount        (seq_io_lut_loadCount[7:0]         ), //o
-    .io_lut_done             (seq_io_lut_done                   ), //i
-    .io_reduce_start         (seq_io_reduce_start               ), //o
-    .io_reduce_op            (seq_io_reduce_op[2:0]             ), //o
-    .io_reduce_length        (seq_io_reduce_length[3:0]         ), //o
-    .io_reduce_fp32Accum     (seq_io_reduce_fp32Accum           ), //o
-    .io_reduce_srcAddr       (seq_io_reduce_srcAddr[15:0]       ), //o
-    .io_reduce_dstReg        (seq_io_reduce_dstReg[3:0]         ), //o
-    .io_reduce_result        (reduceUnit_4_io_result[31:0]      ), //i
-    .io_reduce_done          (reduceUnit_4_io_done              ), //i
-    .io_pq_push              (seq_io_pq_push                    ), //o
-    .io_pq_pop               (seq_io_pq_pop                     ), //o
-    .io_pq_reset             (seq_io_pq_reset                   ), //o
-    .io_pq_pushAddr          (seq_io_pq_pushAddr[15:0]          ), //o
-    .io_pq_pushIndex         (seq_io_pq_pushIndex[15:0]         ), //o
-    .io_pq_resetK            (seq_io_pq_resetK[2:0]             ), //o
-    .io_pq_popValue          (priorityQueue_4_io_pop_value[15:0]), //i
-    .io_pq_popIndex          (priorityQueue_4_io_pop_index[15:0]), //i
-    .io_pq_done              (priorityQueue_4_io_done           ), //i
-    .io_dma_req              (seq_io_dma_req                    ), //o
-    .io_dma_req2d            (seq_io_dma_req2d                  ), //o
-    .io_dma_waitDma          (seq_io_dma_waitDma                ), //o
-    .io_dma_swap             (seq_io_dma_swap                   ), //o
-    .io_dma_srcOffset        (seq_io_dma_srcOffset[19:0]        ), //o
-    .io_dma_dstAddr          (seq_io_dma_dstAddr[19:0]          ), //o
-    .io_dma_length           (seq_io_dma_length[9:0]            ), //o
-    .io_dma_baseSel          (seq_io_dma_baseSel[1:0]           ), //o
-    .io_dma_direction        (seq_io_dma_direction[1:0]         ), //o
-    .io_dma_dst2dVal         (seq_io_dma_dst2dVal[15:0]         ), //o
-    .io_dma_imm2d            (seq_io_dma_imm2d[13:0]            ), //o
-    .io_dma_done             (io_dmaDone                        ), //i
-    .io_l1_readWord          (seq_io_l1_readWord                ), //o
-    .io_l1_writeWord         (seq_io_l1_writeWord               ), //o
-    .io_l1_readVec           (seq_io_l1_readVec                 ), //o
-    .io_l1_writeVec          (seq_io_l1_writeVec                ), //o
-    .io_l1_addr              (seq_io_l1_addr[15:0]              ), //o
-    .io_l1_wdata             (seq_io_l1_wdata[15:0]             ), //o
-    .io_l1_rdata             (seq_io_l1_rdata[15:0]             ), //i
-    .io_l1_vecData           (seq_io_l1_vecData[15:0]           ), //i
-    .io_l1_vecRd128          (l1Sram_io_seqRdVec[127:0]         ), //i
-    .io_l1_vecWr128          (seq_io_l1_vecWr128[127:0]         ), //o
-    .io_l1_seqGrant          (l1Sram_io_seqGrant                ), //i
-    .io_sync_waitDone        (seq_io_sync_waitDone              ), //o
-    .io_sync_waitDoneMask    (seq_io_sync_waitDoneMask[3:0]     ), //o
-    .io_sync_waitMsg         (seq_io_sync_waitMsg               ), //o
-    .io_sync_waitMsgType     (seq_io_sync_waitMsgType[2:0]      ), //o
-    .io_sync_barrier         (seq_io_sync_barrier               ), //o
-    .io_sync_barrierImm      (seq_io_sync_barrierImm[13:0]      ), //o
-    .io_sync_msgArrived      (msgInterface_4_io_rx_msg_valid    ), //i
-    .io_sync_barrierReleased (io_barrierDone                    ), //i
-    .io_sync_computeDone     (computeDoneBits[3:0]              ), //i
-    .io_msgSend_send         (seq_io_msgSend_send               ), //o
-    .io_msgSend_srcAddr      (seq_io_msgSend_srcAddr[15:0]      ), //o
-    .io_msgSend_length       (seq_io_msgSend_length[15:0]       ), //o
-    .io_msgSend_target       (seq_io_msgSend_target[5:0]        ), //o
-    .io_msgSend_msgType      (seq_io_msgSend_msgType[2:0]       ), //o
-    .io_msgSend_success      (msgInterface_4_io_send_ack        ), //i
-    .io_msgSend_done         (msgInterface_4_io_send_ack        ), //i
-    .io_config_setRoute      (seq_io_config_setRoute            ), //o
-    .io_config_setLut        (seq_io_config_setLut              ), //o
-    .io_config_setPrec       (seq_io_config_setPrec             ), //o
-    .io_config_configMsg     (seq_io_config_configMsg           ), //o
-    .io_config_macSetScale   (seq_io_config_macSetScale         ), //o
-    .io_config_routeVal      (seq_io_config_routeVal[7:0]       ), //o
-    .io_config_lutAddr       (seq_io_config_lutAddr[15:0]       ), //o
-    .io_config_lutCount      (seq_io_config_lutCount[13:0]      ), //o
-    .io_config_precVal       (seq_io_config_precVal[1:0]        ), //o
-    .io_config_msgConfig     (seq_io_config_msgConfig[15:0]     ), //o
-    .io_config_msgEntry      (seq_io_config_msgEntry[2:0]       ), //o
-    .io_config_scaleAddr     (seq_io_config_scaleAddr[15:0]     ), //o
-    .io_l2_req               (seq_io_l2_req                     ), //o
-    .io_l2_wr                (seq_io_l2_wr                      ), //o
-    .io_l2_addr              (seq_io_l2_addr[22:0]              ), //o
-    .io_l2_wrData            (seq_io_l2_wrData[127:0]           ), //o
-    .io_l2_rdData            (io_l2RdData[127:0]                ), //i
-    .io_l2_done              (io_l2Done                         ), //i
-    .clk                     (clk                               ), //i
-    .inReset                 (inReset                           )  //i
+    .io_start                 (seq_io_start                      ), //i
+    .io_stop                  (io_stop                           ), //i
+    .io_halted                (seq_io_halted                     ), //o
+    .io_stalled               (seq_io_stalled                    ), //o
+    .io_stallType             (seq_io_stallType[2:0]             ), //o
+    .io_errorIllegalInst      (seq_io_errorIllegalInst           ), //o
+    .io_iramWr                (seq_io_iramWr                     ), //i
+    .io_iramWrAddr            (seq_io_iramWrAddr[9:0]            ), //i
+    .io_iramWrData            (seq_io_iramWrData[31:0]           ), //i
+    .io_debugPc               (seq_io_debugPc[9:0]               ), //o
+    .io_debugRegs_0           (seq_io_debugRegs_0[15:0]          ), //o
+    .io_debugRegs_1           (seq_io_debugRegs_1[15:0]          ), //o
+    .io_debugRegs_2           (seq_io_debugRegs_2[15:0]          ), //o
+    .io_debugRegs_3           (seq_io_debugRegs_3[15:0]          ), //o
+    .io_debugRegs_4           (seq_io_debugRegs_4[15:0]          ), //o
+    .io_debugRegs_5           (seq_io_debugRegs_5[15:0]          ), //o
+    .io_debugRegs_6           (seq_io_debugRegs_6[15:0]          ), //o
+    .io_debugRegs_7           (seq_io_debugRegs_7[15:0]          ), //o
+    .io_debugRegs_8           (seq_io_debugRegs_8[15:0]          ), //o
+    .io_debugRegs_9           (seq_io_debugRegs_9[15:0]          ), //o
+    .io_debugRegs_10          (seq_io_debugRegs_10[15:0]         ), //o
+    .io_debugRegs_11          (seq_io_debugRegs_11[15:0]         ), //o
+    .io_debugRegs_12          (seq_io_debugRegs_12[15:0]         ), //o
+    .io_debugRegs_13          (seq_io_debugRegs_13[15:0]         ), //o
+    .io_debugRegs_14          (seq_io_debugRegs_14[15:0]         ), //o
+    .io_debugRegs_15          (seq_io_debugRegs_15[15:0]         ), //o
+    .io_debugRegWr            (seq_io_debugRegWr                 ), //i
+    .io_debugRegAddr          (seq_io_debugRegAddr[3:0]          ), //i
+    .io_debugRegData          (seq_io_debugRegData[15:0]         ), //i
+    .io_mac_start             (seq_io_mac_start                  ), //o
+    .io_mac_mode              (seq_io_mac_mode[1:0]              ), //o
+    .io_mac_accum             (seq_io_mac_accum                  ), //o
+    .io_mac_outputMode        (seq_io_mac_outputMode             ), //o
+    .io_mac_weightAddr        (seq_io_mac_weightAddr[15:0]       ), //o
+    .io_mac_inputAddr         (seq_io_mac_inputAddr[15:0]        ), //o
+    .io_mac_kCount            (seq_io_mac_kCount[13:0]           ), //o
+    .io_mac_scaleLoad         (seq_io_mac_scaleLoad              ), //o
+    .io_mac_scaleAddr         (seq_io_mac_scaleAddr[15:0]        ), //o
+    .io_mac_done              (seq_io_mac_done                   ), //i
+    .io_mac_busy              (seq_io_mac_busy                   ), //i
+    .io_vec_start             (seq_io_vec_start                  ), //o
+    .io_vec_opcode            (seq_io_vec_opcode[3:0]            ), //o
+    .io_vec_laneMask          (seq_io_vec_laneMask[7:0]          ), //o
+    .io_vec_inputFp32         (seq_io_vec_inputFp32              ), //o
+    .io_vec_outputFp32        (seq_io_vec_outputFp32             ), //o
+    .io_vec_outAddr           (seq_io_vec_outAddr[15:0]          ), //o
+    .io_vec_aAddr             (seq_io_vec_aAddr[15:0]            ), //o
+    .io_vec_bAddr             (seq_io_vec_bAddr[15:0]            ), //o
+    .io_vec_done              (seq_io_vec_done                   ), //i
+    .io_vec_busy              (seq_io_vec_busy                   ), //i
+    .io_lut_exec              (seq_io_lut_exec                   ), //o
+    .io_lut_load              (seq_io_lut_load                   ), //o
+    .io_lut_inAddr            (seq_io_lut_inAddr[15:0]           ), //o
+    .io_lut_outAddr           (seq_io_lut_outAddr[15:0]          ), //o
+    .io_lut_count             (seq_io_lut_count[7:0]             ), //o
+    .io_lut_inputFp32         (seq_io_lut_inputFp32              ), //o
+    .io_lut_outputFp32        (seq_io_lut_outputFp32             ), //o
+    .io_lut_loadAddr          (seq_io_lut_loadAddr[15:0]         ), //o
+    .io_lut_loadCount         (seq_io_lut_loadCount[7:0]         ), //o
+    .io_lut_done              (seq_io_lut_done                   ), //i
+    .io_reduce_start          (seq_io_reduce_start               ), //o
+    .io_reduce_op             (seq_io_reduce_op[2:0]             ), //o
+    .io_reduce_length         (seq_io_reduce_length[3:0]         ), //o
+    .io_reduce_fp32Accum      (seq_io_reduce_fp32Accum           ), //o
+    .io_reduce_inputFp32      (seq_io_reduce_inputFp32           ), //o
+    .io_reduce_outputFp32ToL1 (seq_io_reduce_outputFp32ToL1      ), //o
+    .io_reduce_srcAddr        (seq_io_reduce_srcAddr[15:0]       ), //o
+    .io_reduce_dstReg         (seq_io_reduce_dstReg[3:0]         ), //o
+    .io_reduce_result         (reduceUnit_4_io_result[31:0]      ), //i
+    .io_reduce_done           (reduceUnit_4_io_done              ), //i
+    .io_pq_push               (seq_io_pq_push                    ), //o
+    .io_pq_pop                (seq_io_pq_pop                     ), //o
+    .io_pq_reset              (seq_io_pq_reset                   ), //o
+    .io_pq_pushAddr           (seq_io_pq_pushAddr[15:0]          ), //o
+    .io_pq_pushIndex          (seq_io_pq_pushIndex[15:0]         ), //o
+    .io_pq_resetK             (seq_io_pq_resetK[2:0]             ), //o
+    .io_pq_popValue           (priorityQueue_4_io_pop_value[15:0]), //i
+    .io_pq_popIndex           (priorityQueue_4_io_pop_index[15:0]), //i
+    .io_pq_done               (priorityQueue_4_io_done           ), //i
+    .io_dma_req               (seq_io_dma_req                    ), //o
+    .io_dma_req2d             (seq_io_dma_req2d                  ), //o
+    .io_dma_waitDma           (seq_io_dma_waitDma                ), //o
+    .io_dma_swap              (seq_io_dma_swap                   ), //o
+    .io_dma_srcOffset         (seq_io_dma_srcOffset[19:0]        ), //o
+    .io_dma_dstAddr           (seq_io_dma_dstAddr[19:0]          ), //o
+    .io_dma_length            (seq_io_dma_length[9:0]            ), //o
+    .io_dma_baseSel           (seq_io_dma_baseSel[1:0]           ), //o
+    .io_dma_direction         (seq_io_dma_direction[1:0]         ), //o
+    .io_dma_dst2dVal          (seq_io_dma_dst2dVal[15:0]         ), //o
+    .io_dma_imm2d             (seq_io_dma_imm2d[13:0]            ), //o
+    .io_dma_done              (io_dmaDone                        ), //i
+    .io_l1_readWord           (seq_io_l1_readWord                ), //o
+    .io_l1_writeWord          (seq_io_l1_writeWord               ), //o
+    .io_l1_readVec            (seq_io_l1_readVec                 ), //o
+    .io_l1_writeVec           (seq_io_l1_writeVec                ), //o
+    .io_l1_addr               (seq_io_l1_addr[15:0]              ), //o
+    .io_l1_wdata              (seq_io_l1_wdata[15:0]             ), //o
+    .io_l1_rdata              (seq_io_l1_rdata[15:0]             ), //i
+    .io_l1_vecData            (seq_io_l1_vecData[15:0]           ), //i
+    .io_l1_vecRd128           (l1Sram_io_seqRdVec[127:0]         ), //i
+    .io_l1_vecWr128           (seq_io_l1_vecWr128[127:0]         ), //o
+    .io_l1_seqGrant           (l1Sram_io_seqGrant                ), //i
+    .io_sync_waitDone         (seq_io_sync_waitDone              ), //o
+    .io_sync_waitDoneMask     (seq_io_sync_waitDoneMask[3:0]     ), //o
+    .io_sync_waitMsg          (seq_io_sync_waitMsg               ), //o
+    .io_sync_waitMsgType      (seq_io_sync_waitMsgType[2:0]      ), //o
+    .io_sync_barrier          (seq_io_sync_barrier               ), //o
+    .io_sync_barrierImm       (seq_io_sync_barrierImm[13:0]      ), //o
+    .io_sync_msgArrived       (msgInterface_4_io_rx_msg_valid    ), //i
+    .io_sync_barrierReleased  (io_barrierDone                    ), //i
+    .io_sync_computeDone      (computeDoneBits[3:0]              ), //i
+    .io_msgSend_send          (seq_io_msgSend_send               ), //o
+    .io_msgSend_srcAddr       (seq_io_msgSend_srcAddr[15:0]      ), //o
+    .io_msgSend_length        (seq_io_msgSend_length[15:0]       ), //o
+    .io_msgSend_target        (seq_io_msgSend_target[5:0]        ), //o
+    .io_msgSend_msgType       (seq_io_msgSend_msgType[2:0]       ), //o
+    .io_msgSend_success       (msgInterface_4_io_send_ack        ), //i
+    .io_msgSend_done          (msgInterface_4_io_send_ack        ), //i
+    .io_config_setRoute       (seq_io_config_setRoute            ), //o
+    .io_config_setLut         (seq_io_config_setLut              ), //o
+    .io_config_setPrec        (seq_io_config_setPrec             ), //o
+    .io_config_configMsg      (seq_io_config_configMsg           ), //o
+    .io_config_macSetScale    (seq_io_config_macSetScale         ), //o
+    .io_config_routeVal       (seq_io_config_routeVal[7:0]       ), //o
+    .io_config_lutAddr        (seq_io_config_lutAddr[15:0]       ), //o
+    .io_config_lutCount       (seq_io_config_lutCount[13:0]      ), //o
+    .io_config_precVal        (seq_io_config_precVal[1:0]        ), //o
+    .io_config_msgConfig      (seq_io_config_msgConfig[15:0]     ), //o
+    .io_config_msgEntry       (seq_io_config_msgEntry[2:0]       ), //o
+    .io_config_scaleAddr      (seq_io_config_scaleAddr[15:0]     ), //o
+    .io_l2_req                (seq_io_l2_req                     ), //o
+    .io_l2_wr                 (seq_io_l2_wr                      ), //o
+    .io_l2_addr               (seq_io_l2_addr[22:0]              ), //o
+    .io_l2_wrData             (seq_io_l2_wrData[127:0]           ), //o
+    .io_l2_rdData             (io_l2RdData[127:0]                ), //i
+    .io_l2_done               (io_l2Done                         ), //i
+    .clk                      (clk                               ), //i
+    .inReset                  (inReset                           )  //i
   );
   MacArrayWrapper macArray (
     .io_start            (macQuantStart                 ), //i
@@ -27479,21 +27522,22 @@ module PlluUnit_2 (
   assign macFp16Start = (seq_io_mac_start && (seq_io_mac_mode == 2'b10));
   assign macQuantStart = (seq_io_mac_start && (seq_io_mac_mode != 2'b10));
   assign when_PlluUnit_l248 = (seq_io_vec_start && isFp32Vec);
-  assign when_PlluUnit_l266 = (seq_io_vec_start && (! isFp32Vec));
-  assign when_PlluUnit_l280 = (((vfGotALo && vfGotAHi) && vfGotBLo) && vfGotBHi);
-  assign when_PlluUnit_l303 = (((((l1Sram_io_slotCounter == 3'b110) && (! seq_io_l1_writeWord)) && (! seq_io_l1_writeVec)) && (! seq_io_l1_readWord)) && (! seq_io_l1_readVec));
-  assign when_PlluUnit_l313 = (((((l1Sram_io_slotCounter == 3'b110) && (! seq_io_l1_writeWord)) && (! seq_io_l1_writeVec)) && (! seq_io_l1_readWord)) && (! seq_io_l1_readVec));
-  assign when_PlluUnit_l333 = (((seq_io_lut_count == 8'h01) || seq_io_lut_inputFp32) || seq_io_lut_outputFp32);
-  assign when_PlluUnit_l352 = (vhGotA && vhGotB);
+  assign when_PlluUnit_l262 = (! seq_io_vec_inputFp32);
+  assign when_PlluUnit_l268 = (seq_io_vec_start && (! isFp32Vec));
+  assign when_PlluUnit_l282 = (((vfGotALo && vfGotAHi) && vfGotBLo) && vfGotBHi);
+  assign when_PlluUnit_l305 = (((((l1Sram_io_slotCounter == 3'b110) && (! seq_io_l1_writeWord)) && (! seq_io_l1_writeVec)) && (! seq_io_l1_readWord)) && (! seq_io_l1_readVec));
+  assign when_PlluUnit_l315 = (((((l1Sram_io_slotCounter == 3'b110) && (! seq_io_l1_writeWord)) && (! seq_io_l1_writeVec)) && (! seq_io_l1_readWord)) && (! seq_io_l1_readVec));
+  assign when_PlluUnit_l335 = (((seq_io_lut_count == 8'h01) || seq_io_lut_inputFp32) || seq_io_lut_outputFp32);
+  assign when_PlluUnit_l354 = (vhGotA && vhGotB);
   assign _zz_lutVecInputWordReg = _zz__zz_lutVecInputWordReg[2:0];
-  assign switch_PlluUnit_l447 = lutVecLaneIdxReg;
-  assign when_PlluUnit_l457 = (_zz_when_PlluUnit_l457 < lutVecBlockElemsReg);
+  assign switch_PlluUnit_l449 = lutVecLaneIdxReg;
+  assign when_PlluUnit_l459 = (_zz_when_PlluUnit_l459 < lutVecBlockElemsReg);
   assign _zz_lutVecLaneIdxReg = (lutVecLaneIdxReg + 4'b0001);
   assign _zz_lutVecInputWordReg_1 = _zz_lutVecLaneIdxReg[2:0];
   assign _zz_lutLoadLaneCountReg = (lutLoadCountReg - lutLoadEntriesLoadedReg);
-  assign when_PlluUnit_l504 = (lutLoadLaneIdxReg == _zz_when_PlluUnit_l504);
+  assign when_PlluUnit_l506 = (lutLoadLaneIdxReg == _zz_when_PlluUnit_l506);
   assign _zz_lutLoadEntriesLoadedReg = (lutLoadEntriesLoadedReg + _zz__zz_lutLoadEntriesLoadedReg);
-  assign when_PlluUnit_l508 = (_zz_lutLoadEntriesLoadedReg == lutLoadCountReg);
+  assign when_PlluUnit_l510 = (_zz_lutLoadEntriesLoadedReg == lutLoadCountReg);
   assign macFp16RowAccumCur = ((macFp16RowIdxReg == 3'b000) ? macFp16AccumRegs_0 : ((macFp16RowIdxReg == 3'b001) ? macFp16AccumRegs_1 : ((macFp16RowIdxReg == 3'b010) ? macFp16AccumRegs_2 : ((macFp16RowIdxReg == 3'b011) ? macFp16AccumRegs_3 : ((macFp16RowIdxReg == 3'b100) ? macFp16AccumRegs_4 : ((macFp16RowIdxReg == 3'b101) ? macFp16AccumRegs_5 : ((macFp16RowIdxReg == 3'b110) ? macFp16AccumRegs_6 : macFp16AccumRegs_7)))))));
   assign _zz_when_Fp16Ops_l230 = l1Sram_io_macRdData[15 : 0];
   assign _zz_when_Fp16Ops_l230_1 = macFp16ActBlockReg[15 : 0];
@@ -30943,9 +30987,9 @@ module PlluUnit_2 (
   assign when_Fp16Ops_l423_7 = ((macFp16AccumRegs_7[30 : 23] == 8'hff) && (macFp16AccumRegs_7[22 : 0] == 23'h0));
   assign when_Fp16Ops_l425_7 = (macFp16AccumRegs_7[30 : 0] == 31'h0);
   assign macFp16ResultWords_7 = _zz_macFp16ResultWords_7;
-  assign when_PlluUnit_l571 = (! seq_io_mac_accum);
-  assign when_PlluUnit_l608 = (macFp16RowIdxReg == 3'b111);
-  assign when_PlluUnit_l609 = (_zz_when_PlluUnit_l609 < macFp16KCountReg);
+  assign when_PlluUnit_l573 = (! seq_io_mac_accum);
+  assign when_PlluUnit_l610 = (macFp16RowIdxReg == 3'b111);
+  assign when_PlluUnit_l611 = (_zz_when_PlluUnit_l611 < macFp16KCountReg);
   assign _zz_macResultReg_1 = macFp16RowAccumNext[31];
   assign _zz_when_Fp16Ops_l450_8 = macFp16RowAccumNext[30 : 23];
   assign _zz_when_Fp16Ops_l440_16 = macFp16RowAccumNext[22 : 0];
@@ -31021,52 +31065,52 @@ module PlluUnit_2 (
   always @(*) begin
     seq_io_debugRegWr = 1'b0;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l1365) begin
+      if(when_PlluUnit_l1391) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_1) begin
+      if(when_PlluUnit_l1391_1) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_2) begin
+      if(when_PlluUnit_l1391_2) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_3) begin
+      if(when_PlluUnit_l1391_3) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_4) begin
+      if(when_PlluUnit_l1391_4) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_5) begin
+      if(when_PlluUnit_l1391_5) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_6) begin
+      if(when_PlluUnit_l1391_6) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_7) begin
+      if(when_PlluUnit_l1391_7) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_8) begin
+      if(when_PlluUnit_l1391_8) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_9) begin
+      if(when_PlluUnit_l1391_9) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_10) begin
+      if(when_PlluUnit_l1391_10) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_11) begin
+      if(when_PlluUnit_l1391_11) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_12) begin
+      if(when_PlluUnit_l1391_12) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_13) begin
+      if(when_PlluUnit_l1391_13) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_14) begin
+      if(when_PlluUnit_l1391_14) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_15) begin
+      if(when_PlluUnit_l1391_15) begin
         seq_io_debugRegWr = 1'b1;
       end
     end
@@ -31075,52 +31119,52 @@ module PlluUnit_2 (
   always @(*) begin
     seq_io_debugRegAddr = 4'b0000;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l1365) begin
+      if(when_PlluUnit_l1391) begin
         seq_io_debugRegAddr = 4'b0000;
       end
-      if(when_PlluUnit_l1365_1) begin
+      if(when_PlluUnit_l1391_1) begin
         seq_io_debugRegAddr = 4'b0001;
       end
-      if(when_PlluUnit_l1365_2) begin
+      if(when_PlluUnit_l1391_2) begin
         seq_io_debugRegAddr = 4'b0010;
       end
-      if(when_PlluUnit_l1365_3) begin
+      if(when_PlluUnit_l1391_3) begin
         seq_io_debugRegAddr = 4'b0011;
       end
-      if(when_PlluUnit_l1365_4) begin
+      if(when_PlluUnit_l1391_4) begin
         seq_io_debugRegAddr = 4'b0100;
       end
-      if(when_PlluUnit_l1365_5) begin
+      if(when_PlluUnit_l1391_5) begin
         seq_io_debugRegAddr = 4'b0101;
       end
-      if(when_PlluUnit_l1365_6) begin
+      if(when_PlluUnit_l1391_6) begin
         seq_io_debugRegAddr = 4'b0110;
       end
-      if(when_PlluUnit_l1365_7) begin
+      if(when_PlluUnit_l1391_7) begin
         seq_io_debugRegAddr = 4'b0111;
       end
-      if(when_PlluUnit_l1365_8) begin
+      if(when_PlluUnit_l1391_8) begin
         seq_io_debugRegAddr = 4'b1000;
       end
-      if(when_PlluUnit_l1365_9) begin
+      if(when_PlluUnit_l1391_9) begin
         seq_io_debugRegAddr = 4'b1001;
       end
-      if(when_PlluUnit_l1365_10) begin
+      if(when_PlluUnit_l1391_10) begin
         seq_io_debugRegAddr = 4'b1010;
       end
-      if(when_PlluUnit_l1365_11) begin
+      if(when_PlluUnit_l1391_11) begin
         seq_io_debugRegAddr = 4'b1011;
       end
-      if(when_PlluUnit_l1365_12) begin
+      if(when_PlluUnit_l1391_12) begin
         seq_io_debugRegAddr = 4'b1100;
       end
-      if(when_PlluUnit_l1365_13) begin
+      if(when_PlluUnit_l1391_13) begin
         seq_io_debugRegAddr = 4'b1101;
       end
-      if(when_PlluUnit_l1365_14) begin
+      if(when_PlluUnit_l1391_14) begin
         seq_io_debugRegAddr = 4'b1110;
       end
-      if(when_PlluUnit_l1365_15) begin
+      if(when_PlluUnit_l1391_15) begin
         seq_io_debugRegAddr = 4'b1111;
       end
     end
@@ -31129,52 +31173,52 @@ module PlluUnit_2 (
   always @(*) begin
     seq_io_debugRegData = 16'h0;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l1365) begin
+      if(when_PlluUnit_l1391) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_1) begin
+      if(when_PlluUnit_l1391_1) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_2) begin
+      if(when_PlluUnit_l1391_2) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_3) begin
+      if(when_PlluUnit_l1391_3) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_4) begin
+      if(when_PlluUnit_l1391_4) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_5) begin
+      if(when_PlluUnit_l1391_5) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_6) begin
+      if(when_PlluUnit_l1391_6) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_7) begin
+      if(when_PlluUnit_l1391_7) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_8) begin
+      if(when_PlluUnit_l1391_8) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_9) begin
+      if(when_PlluUnit_l1391_9) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_10) begin
+      if(when_PlluUnit_l1391_10) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_11) begin
+      if(when_PlluUnit_l1391_11) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_12) begin
+      if(when_PlluUnit_l1391_12) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_13) begin
+      if(when_PlluUnit_l1391_13) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_14) begin
+      if(when_PlluUnit_l1391_14) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_15) begin
+      if(when_PlluUnit_l1391_15) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
     end
@@ -31221,12 +31265,12 @@ module PlluUnit_2 (
 
   assign macInCompute = (macArray_io_busy && (! macArray_io_done));
   assign preloadValid = ((macGrantPrev && macInCompute) && ((slotPrev == 3'b001) || (slotPrev == 3'b010)));
-  assign when_PlluUnit_l702 = (preloadValid && (slotPrev == 3'b010));
-  assign when_PlluUnit_l716 = (macArray_io_done && macWriteEnableReg);
+  assign when_PlluUnit_l704 = (preloadValid && (slotPrev == 3'b010));
+  assign when_PlluUnit_l718 = (macArray_io_done && macWriteEnableReg);
   assign seq_io_mac_done = (macWriteDone || (macArray_io_done && (! macWriteEnableReg)));
   assign seq_io_mac_busy = ((macArray_io_busy || (macFp16State_1 != MacFp16State_IDLE)) || macWritePending);
-  assign when_PlluUnit_l739 = (macGrantPrev && (slotPrev == 3'b001));
-  assign when_PlluUnit_l742 = (macGrantPrev && (slotPrev == 3'b010));
+  assign when_PlluUnit_l741 = (macGrantPrev && (slotPrev == 3'b001));
+  assign when_PlluUnit_l744 = (macGrantPrev && (slotPrev == 3'b010));
   assign macArray_io_weights = {weightHigh,weightLow};
   assign macFp16ActSlot = (l1Sram_io_slotCounter == 3'b010);
   assign macFp16WeightSlot = (((l1Sram_io_slotCounter == 3'b001) || (l1Sram_io_slotCounter == 3'b010)) || (l1Sram_io_slotCounter == 3'b100));
@@ -31234,18 +31278,18 @@ module PlluUnit_2 (
   assign l1Sram_io_macRdReq = ((((((((macQuantStart || macArray_io_busy) || macFp16ReadReq) || (vfState == VecFp32State_READ)) || (vhState == VecFp16State_READ)) || (reduceState_1 == ReduceState_READ)) || (lutState_1 == LutState_READ)) || (lutLoadState_1 == LutLoadState_READ_BLOCK)) || (lutVecState_1 == LutVecState_READ_BLOCK));
   assign macFp16ActAddr = (macInputAddrReg + _zz_macFp16ActAddr);
   assign macFp16WeightAddr = (_zz_macFp16WeightAddr + _zz_macFp16WeightAddr_3);
-  assign when_PlluUnit_l768 = (macFp16State_1 == MacFp16State_ACT_REQ);
+  assign when_PlluUnit_l770 = (macFp16State_1 == MacFp16State_ACT_REQ);
   always @(*) begin
-    if(when_PlluUnit_l768) begin
+    if(when_PlluUnit_l770) begin
       macAddrMux = macFp16ActAddr[14:0];
     end else begin
-      if(when_PlluUnit_l770) begin
+      if(when_PlluUnit_l772) begin
         macAddrMux = macFp16WeightAddr[14:0];
       end else begin
-        if(when_PlluUnit_l772) begin
+        if(when_PlluUnit_l774) begin
           macAddrMux = macWeightAddrReg[14:0];
         end else begin
-          if(when_PlluUnit_l774) begin
+          if(when_PlluUnit_l776) begin
             macAddrMux = _zz_macAddrMux[14:0];
           end else begin
             macAddrMux = macInputAddrReg[14:0];
@@ -31255,91 +31299,101 @@ module PlluUnit_2 (
     end
   end
 
-  assign when_PlluUnit_l770 = (macFp16State_1 == MacFp16State_WEIGHT_REQ);
-  assign when_PlluUnit_l772 = (l1Sram_io_slotCounter == 3'b001);
-  assign when_PlluUnit_l774 = (l1Sram_io_slotCounter == 3'b010);
+  assign when_PlluUnit_l772 = (macFp16State_1 == MacFp16State_WEIGHT_REQ);
+  assign when_PlluUnit_l774 = (l1Sram_io_slotCounter == 3'b001);
+  assign when_PlluUnit_l776 = (l1Sram_io_slotCounter == 3'b010);
   always @(*) begin
     l1Sram_io_macRdAddr = macAddrMux;
-    if(when_PlluUnit_l782) begin
-      if(when_PlluUnit_l783) begin
+    if(when_PlluUnit_l785) begin
+      if(when_PlluUnit_l786) begin
         l1Sram_io_macRdAddr = vfAAddr[14:0];
       end else begin
-        if(when_PlluUnit_l785) begin
-          l1Sram_io_macRdAddr = _zz_io_macRdAddr[14:0];
+        if(when_PlluUnit_l788) begin
+          if(vfInputFp32) begin
+            l1Sram_io_macRdAddr = _zz_io_macRdAddr[14:0];
+          end else begin
+            l1Sram_io_macRdAddr = vfBAddr[14:0];
+          end
         end else begin
-          if(when_PlluUnit_l787) begin
+          if(when_PlluUnit_l795) begin
             l1Sram_io_macRdAddr = vfBAddr[14:0];
           end else begin
-            if(when_PlluUnit_l789) begin
+            if(when_PlluUnit_l797) begin
               l1Sram_io_macRdAddr = _zz_io_macRdAddr_1[14:0];
             end
           end
         end
       end
     end
-    if(when_PlluUnit_l793) begin
-      if(when_PlluUnit_l794) begin
+    if(when_PlluUnit_l801) begin
+      if(when_PlluUnit_l802) begin
         l1Sram_io_macRdAddr = vecFp16AAddr[14:0];
       end else begin
-        if(when_PlluUnit_l796) begin
+        if(when_PlluUnit_l804) begin
           l1Sram_io_macRdAddr = vecFp16BAddr[14:0];
         end
       end
     end
-    if(when_PlluUnit_l800) begin
+    if(when_PlluUnit_l808) begin
       l1Sram_io_macRdAddr = reduceSrcAddrReg[14:0];
     end
-    if(when_PlluUnit_l803) begin
+    if(when_PlluUnit_l811) begin
       l1Sram_io_macRdAddr = lutInAddrReg[14:0];
     end
-    if(when_PlluUnit_l806) begin
+    if(when_PlluUnit_l814) begin
       l1Sram_io_macRdAddr = lutLoadWordAddrReg[14:0];
     end
-    if(when_PlluUnit_l809) begin
+    if(when_PlluUnit_l817) begin
       l1Sram_io_macRdAddr = lutVecCurInAddrReg[14:0];
     end
   end
 
-  assign when_PlluUnit_l782 = (vfState == VecFp32State_READ);
-  assign when_PlluUnit_l783 = (l1Sram_io_slotCounter == 3'b000);
-  assign when_PlluUnit_l785 = (l1Sram_io_slotCounter == 3'b001);
-  assign when_PlluUnit_l787 = (l1Sram_io_slotCounter == 3'b010);
-  assign when_PlluUnit_l789 = (l1Sram_io_slotCounter == 3'b100);
-  assign when_PlluUnit_l793 = (vhState == VecFp16State_READ);
-  assign when_PlluUnit_l794 = (l1Sram_io_slotCounter == 3'b000);
-  assign when_PlluUnit_l796 = (l1Sram_io_slotCounter == 3'b001);
-  assign when_PlluUnit_l800 = (reduceState_1 == ReduceState_READ);
-  assign when_PlluUnit_l803 = (lutState_1 == LutState_READ);
-  assign when_PlluUnit_l806 = (lutLoadState_1 == LutLoadState_READ_BLOCK);
-  assign when_PlluUnit_l809 = (lutVecState_1 == LutVecState_READ_BLOCK);
-  assign when_PlluUnit_l815 = ((slotPrev == 3'b000) && (! vfGotALo));
-  assign when_PlluUnit_l816 = ((slotPrev == 3'b001) && (! vfGotAHi));
-  assign when_PlluUnit_l817 = ((slotPrev == 3'b010) && (! vfGotBLo));
-  assign when_PlluUnit_l818 = ((slotPrev == 3'b100) && (! vfGotBHi));
-  assign when_PlluUnit_l821 = ((slotPrev == 3'b000) && (! vhGotA));
-  assign when_PlluUnit_l822 = ((slotPrev == 3'b001) && (! vhGotB));
+  assign when_PlluUnit_l785 = (vfState == VecFp32State_READ);
+  assign when_PlluUnit_l786 = (l1Sram_io_slotCounter == 3'b000);
+  assign when_PlluUnit_l788 = (l1Sram_io_slotCounter == 3'b001);
+  assign when_PlluUnit_l795 = (l1Sram_io_slotCounter == 3'b010);
+  assign when_PlluUnit_l797 = (l1Sram_io_slotCounter == 3'b100);
+  assign when_PlluUnit_l801 = (vhState == VecFp16State_READ);
+  assign when_PlluUnit_l802 = (l1Sram_io_slotCounter == 3'b000);
+  assign when_PlluUnit_l804 = (l1Sram_io_slotCounter == 3'b001);
+  assign when_PlluUnit_l808 = (reduceState_1 == ReduceState_READ);
+  assign when_PlluUnit_l811 = (lutState_1 == LutState_READ);
+  assign when_PlluUnit_l814 = (lutLoadState_1 == LutLoadState_READ_BLOCK);
+  assign when_PlluUnit_l817 = (lutVecState_1 == LutVecState_READ_BLOCK);
+  assign when_PlluUnit_l824 = ((slotPrev == 3'b000) && (! vfGotALo));
+  assign when_PlluUnit_l825 = (slotPrev == 3'b001);
+  assign when_PlluUnit_l826 = ((! vfInputFp32) && (! vfGotBLo));
+  assign when_PlluUnit_l829 = (! vfGotAHi);
+  assign when_PlluUnit_l834 = ((slotPrev == 3'b010) && (! vfGotBLo));
+  assign when_PlluUnit_l835 = ((slotPrev == 3'b100) && (! vfGotBHi));
+  assign when_PlluUnit_l838 = ((slotPrev == 3'b000) && (! vhGotA));
+  assign when_PlluUnit_l839 = ((slotPrev == 3'b001) && (! vhGotB));
   assign vecAlu_4_io_start = (vfComputeStart || vhComputeStart);
   always @(*) begin
     vecAlu_4_io_input_fp32 = vfInputFp32;
-    if(when_PlluUnit_l834) begin
+    if(when_PlluUnit_l851) begin
       vecAlu_4_io_input_fp32 = 1'b0;
     end
   end
 
   always @(*) begin
     vecAlu_4_io_output_fp32 = vfOutputFp32;
-    if(when_PlluUnit_l834) begin
+    if(when_PlluUnit_l851) begin
       vecAlu_4_io_output_fp32 = 1'b0;
     end
   end
 
-  assign when_PlluUnit_l834 = ((vhState == VecFp16State_COMPUTE) || vhComputeStart);
-  assign when_PlluUnit_l840 = (vfInputFp32 && (vfState == VecFp32State_COMPUTE));
+  assign when_PlluUnit_l851 = ((vhState == VecFp16State_COMPUTE) || vhComputeStart);
+  assign when_PlluUnit_l858 = (vfState == VecFp32State_COMPUTE);
   always @(*) begin
-    if(when_PlluUnit_l840) begin
-      vecAlu_4_io_a_data = vecALo;
+    if(when_PlluUnit_l858) begin
+      if(vfInputFp32) begin
+        vecAlu_4_io_a_data = vecALo;
+      end else begin
+        vecAlu_4_io_a_data = vecALo;
+      end
     end else begin
-      if(when_PlluUnit_l845) begin
+      if(when_PlluUnit_l872) begin
         vecAlu_4_io_a_data = vecALo;
       end else begin
         vecAlu_4_io_a_data = fbVecIn;
@@ -31348,10 +31402,14 @@ module PlluUnit_2 (
   end
 
   always @(*) begin
-    if(when_PlluUnit_l840) begin
-      vecAlu_4_io_a_data_hi = vecAHi;
+    if(when_PlluUnit_l858) begin
+      if(vfInputFp32) begin
+        vecAlu_4_io_a_data_hi = vecAHi;
+      end else begin
+        vecAlu_4_io_a_data_hi = 128'h0;
+      end
     end else begin
-      if(when_PlluUnit_l845) begin
+      if(when_PlluUnit_l872) begin
         vecAlu_4_io_a_data_hi = 128'h0;
       end else begin
         vecAlu_4_io_a_data_hi = 128'h0;
@@ -31360,10 +31418,14 @@ module PlluUnit_2 (
   end
 
   always @(*) begin
-    if(when_PlluUnit_l840) begin
-      vecAlu_4_io_b_data = vecBLo;
+    if(when_PlluUnit_l858) begin
+      if(vfInputFp32) begin
+        vecAlu_4_io_b_data = vecBLo;
+      end else begin
+        vecAlu_4_io_b_data = vecBLo;
+      end
     end else begin
-      if(when_PlluUnit_l845) begin
+      if(when_PlluUnit_l872) begin
         vecAlu_4_io_b_data = vecBLo;
       end else begin
         vecAlu_4_io_b_data = l1Sram_io_macRdData;
@@ -31372,10 +31434,14 @@ module PlluUnit_2 (
   end
 
   always @(*) begin
-    if(when_PlluUnit_l840) begin
-      vecAlu_4_io_b_data_hi = vecBHi;
+    if(when_PlluUnit_l858) begin
+      if(vfInputFp32) begin
+        vecAlu_4_io_b_data_hi = vecBHi;
+      end else begin
+        vecAlu_4_io_b_data_hi = 128'h0;
+      end
     end else begin
-      if(when_PlluUnit_l845) begin
+      if(when_PlluUnit_l872) begin
         vecAlu_4_io_b_data_hi = 128'h0;
       end else begin
         vecAlu_4_io_b_data_hi = 128'h0;
@@ -31383,9 +31449,9 @@ module PlluUnit_2 (
     end
   end
 
-  assign when_PlluUnit_l845 = (vhState == VecFp16State_COMPUTE);
+  assign when_PlluUnit_l872 = (vhState == VecFp16State_COMPUTE);
   assign vfJustCompleted = ((vfPrevState != VecFp32State_IDLE) && (vfState == VecFp32State_IDLE));
-  assign when_PlluUnit_l864 = (vecAlu_4_io_done && (! isFp32Vec));
+  assign when_PlluUnit_l890 = (vecAlu_4_io_done && (! isFp32Vec));
   assign seq_io_vec_done = (vfJustCompleted || vecFp16WriteDone);
   assign seq_io_vec_busy = (((vecAlu_4_io_busy || (vfState != VecFp32State_IDLE)) || (vhState != VecFp16State_IDLE)) || vecFp16WritePending);
   assign vecFp32WrActive = (((((((vfState == VecFp32State_WRITE_LO) || (vfState == VecFp32State_WRITE_HI)) && (l1Sram_io_slotCounter == 3'b110)) && (! seq_io_l1_writeWord)) && (! seq_io_l1_writeVec)) && (! seq_io_l1_readWord)) && (! seq_io_l1_readVec));
@@ -31409,7 +31475,7 @@ module PlluUnit_2 (
   assign lutUnit_4_io_exec_in = (((lutVecState_1 == LutVecState_EXEC) || lutVecExecStart) ? lutVecInputWordReg : (((lutState_1 == LutState_EXEC) || lutExecStart) ? lutInputWordReg : fbLutIn[15 : 0]));
   assign lutUnit_4_io_load_addr = (lutLoadRamActive ? _zz_io_load_addr : seq_io_lut_loadAddr[7 : 0]);
   assign lutUnit_4_io_load_data = (lutLoadRamActive ? _zz_io_load_data : seq_io_l1_rdata);
-  assign when_PlluUnit_l935 = (lutLoadReadGrantPrev && lutLoadFirstBlockReg);
+  assign when_PlluUnit_l961 = (lutLoadReadGrantPrev && lutLoadFirstBlockReg);
   assign seq_io_lut_done = ((lutWriteDone || lutVecDone) || lutLoadDone);
   assign priorityQueue_4_io_push_value = fbReduceIn[15 : 0];
   assign priorityQueue_4_io_push_index = seq_io_pq_pushIndex;
@@ -31422,7 +31488,7 @@ module PlluUnit_2 (
   always @(*) begin
     l1Sram_io_seqAddr = seq_io_l1_addr[14:0];
     if(vecFp32WrActive) begin
-      if(when_PlluUnit_l1037) begin
+      if(when_PlluUnit_l1063) begin
         l1Sram_io_seqAddr = vfOutAddr[14:0];
       end else begin
         l1Sram_io_seqAddr = _zz_io_seqAddr[14:0];
@@ -31468,7 +31534,7 @@ module PlluUnit_2 (
   always @(*) begin
     l1Sram_io_seqWrVecData = seq_io_l1_vecWr128;
     if(vecFp32WrActive) begin
-      if(when_PlluUnit_l1037) begin
+      if(when_PlluUnit_l1063) begin
         l1Sram_io_seqWrVecData = vecResultLo;
       end else begin
         l1Sram_io_seqWrVecData = vecResultHi;
@@ -31494,17 +31560,17 @@ module PlluUnit_2 (
     end
   end
 
-  assign when_PlluUnit_l1037 = (vfState == VecFp32State_WRITE_LO);
+  assign when_PlluUnit_l1063 = (vfState == VecFp32State_WRITE_LO);
   assign _zz_lutVecElemsDoneReg = (lutVecElemsDoneReg + _zz__zz_lutVecElemsDoneReg);
-  assign when_PlluUnit_l1072 = (_zz_lutVecElemsDoneReg == lutCountReg);
-  assign when_PlluUnit_l1081 = (lutWriteWordGrantPrev || lutWriteVecGrantPrev);
+  assign when_PlluUnit_l1098 = (_zz_lutVecElemsDoneReg == lutCountReg);
+  assign when_PlluUnit_l1107 = (lutWriteWordGrantPrev || lutWriteVecGrantPrev);
   assign seq_io_l1_rdata = l1Sram_io_seqRdData;
   assign seq_io_l1_vecData = l1Sram_io_seqRdData;
   always @(*) begin
     l1Sram_io_dbgRdReq = 1'b0;
     case(io_debugAddr)
       8'h8c : begin
-        if(when_PlluUnit_l1284) begin
+        if(when_PlluUnit_l1310) begin
           l1Sram_io_dbgRdReq = 1'b1;
         end
       end
@@ -31555,28 +31621,28 @@ module PlluUnit_2 (
   always @(*) begin
     msgInterface_4_io_route_wr = seq_io_config_configMsg;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l1356) begin
+      if(when_PlluUnit_l1382) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l1356_1) begin
+      if(when_PlluUnit_l1382_1) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l1356_2) begin
+      if(when_PlluUnit_l1382_2) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l1356_3) begin
+      if(when_PlluUnit_l1382_3) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l1356_4) begin
+      if(when_PlluUnit_l1382_4) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l1356_5) begin
+      if(when_PlluUnit_l1382_5) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l1356_6) begin
+      if(when_PlluUnit_l1382_6) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l1356_7) begin
+      if(when_PlluUnit_l1382_7) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
     end
@@ -31585,28 +31651,28 @@ module PlluUnit_2 (
   always @(*) begin
     msgInterface_4_io_route_entry = seq_io_config_msgEntry;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l1356) begin
+      if(when_PlluUnit_l1382) begin
         msgInterface_4_io_route_entry = 3'b000;
       end
-      if(when_PlluUnit_l1356_1) begin
+      if(when_PlluUnit_l1382_1) begin
         msgInterface_4_io_route_entry = 3'b001;
       end
-      if(when_PlluUnit_l1356_2) begin
+      if(when_PlluUnit_l1382_2) begin
         msgInterface_4_io_route_entry = 3'b010;
       end
-      if(when_PlluUnit_l1356_3) begin
+      if(when_PlluUnit_l1382_3) begin
         msgInterface_4_io_route_entry = 3'b011;
       end
-      if(when_PlluUnit_l1356_4) begin
+      if(when_PlluUnit_l1382_4) begin
         msgInterface_4_io_route_entry = 3'b100;
       end
-      if(when_PlluUnit_l1356_5) begin
+      if(when_PlluUnit_l1382_5) begin
         msgInterface_4_io_route_entry = 3'b101;
       end
-      if(when_PlluUnit_l1356_6) begin
+      if(when_PlluUnit_l1382_6) begin
         msgInterface_4_io_route_entry = 3'b110;
       end
-      if(when_PlluUnit_l1356_7) begin
+      if(when_PlluUnit_l1382_7) begin
         msgInterface_4_io_route_entry = 3'b111;
       end
     end
@@ -31615,28 +31681,28 @@ module PlluUnit_2 (
   always @(*) begin
     msgInterface_4_io_route_config = seq_io_config_msgConfig;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l1356) begin
+      if(when_PlluUnit_l1382) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1356_1) begin
+      if(when_PlluUnit_l1382_1) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1356_2) begin
+      if(when_PlluUnit_l1382_2) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1356_3) begin
+      if(when_PlluUnit_l1382_3) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1356_4) begin
+      if(when_PlluUnit_l1382_4) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1356_5) begin
+      if(when_PlluUnit_l1382_5) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1356_6) begin
+      if(when_PlluUnit_l1382_6) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1356_7) begin
+      if(when_PlluUnit_l1382_7) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
     end
@@ -31651,11 +31717,11 @@ module PlluUnit_2 (
     computeDoneBits[3] = reduceUnit_4_io_done;
   end
 
-  assign when_PlluUnit_l1180 = (! seq_io_halted);
-  assign when_PlluUnit_l1190 = (((seq_io_stallType == 3'b001) || (seq_io_stallType == 3'b010)) || (seq_io_stallType == 3'b101));
-  assign when_PlluUnit_l1193 = (seq_io_stallType == 3'b011);
-  assign when_PlluUnit_l1196 = (seq_io_stallType == 3'b100);
-  assign when_PlluUnit_l1199 = ((! seq_io_halted) && (! seq_io_stalled));
+  assign when_PlluUnit_l1206 = (! seq_io_halted);
+  assign when_PlluUnit_l1216 = (((seq_io_stallType == 3'b001) || (seq_io_stallType == 3'b010)) || (seq_io_stallType == 3'b101));
+  assign when_PlluUnit_l1219 = (seq_io_stallType == 3'b011);
+  assign when_PlluUnit_l1222 = (seq_io_stallType == 3'b100);
+  assign when_PlluUnit_l1225 = ((! seq_io_halted) && (! seq_io_stalled));
   always @(*) begin
     dbgRdData = 32'h0;
     case(io_debugAddr)
@@ -31714,57 +31780,57 @@ module PlluUnit_2 (
       default : begin
       end
     endcase
-    if(when_PlluUnit_l1300) begin
+    if(when_PlluUnit_l1326) begin
       dbgRdData = {16'd0, _zz_dbgRdData_4};
     end
-    if(when_PlluUnit_l1300_1) begin
+    if(when_PlluUnit_l1326_1) begin
       dbgRdData = {16'd0, _zz_dbgRdData_5};
     end
-    if(when_PlluUnit_l1300_2) begin
+    if(when_PlluUnit_l1326_2) begin
       dbgRdData = {16'd0, _zz_dbgRdData_6};
     end
-    if(when_PlluUnit_l1300_3) begin
+    if(when_PlluUnit_l1326_3) begin
       dbgRdData = {16'd0, _zz_dbgRdData_7};
     end
-    if(when_PlluUnit_l1300_4) begin
+    if(when_PlluUnit_l1326_4) begin
       dbgRdData = {16'd0, _zz_dbgRdData_8};
     end
-    if(when_PlluUnit_l1300_5) begin
+    if(when_PlluUnit_l1326_5) begin
       dbgRdData = {16'd0, _zz_dbgRdData_9};
     end
-    if(when_PlluUnit_l1300_6) begin
+    if(when_PlluUnit_l1326_6) begin
       dbgRdData = {16'd0, _zz_dbgRdData_10};
     end
-    if(when_PlluUnit_l1300_7) begin
+    if(when_PlluUnit_l1326_7) begin
       dbgRdData = {16'd0, _zz_dbgRdData_11};
     end
-    if(when_PlluUnit_l1300_8) begin
+    if(when_PlluUnit_l1326_8) begin
       dbgRdData = {16'd0, _zz_dbgRdData_12};
     end
-    if(when_PlluUnit_l1300_9) begin
+    if(when_PlluUnit_l1326_9) begin
       dbgRdData = {16'd0, _zz_dbgRdData_13};
     end
-    if(when_PlluUnit_l1300_10) begin
+    if(when_PlluUnit_l1326_10) begin
       dbgRdData = {16'd0, _zz_dbgRdData_14};
     end
-    if(when_PlluUnit_l1300_11) begin
+    if(when_PlluUnit_l1326_11) begin
       dbgRdData = {16'd0, _zz_dbgRdData_15};
     end
-    if(when_PlluUnit_l1300_12) begin
+    if(when_PlluUnit_l1326_12) begin
       dbgRdData = {16'd0, _zz_dbgRdData_16};
     end
-    if(when_PlluUnit_l1300_13) begin
+    if(when_PlluUnit_l1326_13) begin
       dbgRdData = {16'd0, _zz_dbgRdData_17};
     end
-    if(when_PlluUnit_l1300_14) begin
+    if(when_PlluUnit_l1326_14) begin
       dbgRdData = {16'd0, _zz_dbgRdData_18};
     end
-    if(when_PlluUnit_l1300_15) begin
+    if(when_PlluUnit_l1326_15) begin
       dbgRdData = {16'd0, _zz_dbgRdData_19};
     end
   end
 
-  assign when_PlluUnit_l1284 = (! io_debugWrEn);
+  assign when_PlluUnit_l1310 = (! io_debugWrEn);
   assign switch_Misc_l245 = l1AddrReg[3 : 2];
   always @(*) begin
     case(switch_Misc_l245)
@@ -31783,47 +31849,47 @@ module PlluUnit_2 (
     endcase
   end
 
-  assign when_PlluUnit_l1300 = (io_debugAddr == 8'h10);
-  assign when_PlluUnit_l1300_1 = (io_debugAddr == 8'h12);
-  assign when_PlluUnit_l1300_2 = (io_debugAddr == 8'h14);
-  assign when_PlluUnit_l1300_3 = (io_debugAddr == 8'h16);
-  assign when_PlluUnit_l1300_4 = (io_debugAddr == 8'h18);
-  assign when_PlluUnit_l1300_5 = (io_debugAddr == 8'h1a);
-  assign when_PlluUnit_l1300_6 = (io_debugAddr == 8'h1c);
-  assign when_PlluUnit_l1300_7 = (io_debugAddr == 8'h1e);
-  assign when_PlluUnit_l1300_8 = (io_debugAddr == 8'h20);
-  assign when_PlluUnit_l1300_9 = (io_debugAddr == 8'h22);
-  assign when_PlluUnit_l1300_10 = (io_debugAddr == 8'h24);
-  assign when_PlluUnit_l1300_11 = (io_debugAddr == 8'h26);
-  assign when_PlluUnit_l1300_12 = (io_debugAddr == 8'h28);
-  assign when_PlluUnit_l1300_13 = (io_debugAddr == 8'h2a);
-  assign when_PlluUnit_l1300_14 = (io_debugAddr == 8'h2c);
-  assign when_PlluUnit_l1300_15 = (io_debugAddr == 8'h2e);
+  assign when_PlluUnit_l1326 = (io_debugAddr == 8'h10);
+  assign when_PlluUnit_l1326_1 = (io_debugAddr == 8'h12);
+  assign when_PlluUnit_l1326_2 = (io_debugAddr == 8'h14);
+  assign when_PlluUnit_l1326_3 = (io_debugAddr == 8'h16);
+  assign when_PlluUnit_l1326_4 = (io_debugAddr == 8'h18);
+  assign when_PlluUnit_l1326_5 = (io_debugAddr == 8'h1a);
+  assign when_PlluUnit_l1326_6 = (io_debugAddr == 8'h1c);
+  assign when_PlluUnit_l1326_7 = (io_debugAddr == 8'h1e);
+  assign when_PlluUnit_l1326_8 = (io_debugAddr == 8'h20);
+  assign when_PlluUnit_l1326_9 = (io_debugAddr == 8'h22);
+  assign when_PlluUnit_l1326_10 = (io_debugAddr == 8'h24);
+  assign when_PlluUnit_l1326_11 = (io_debugAddr == 8'h26);
+  assign when_PlluUnit_l1326_12 = (io_debugAddr == 8'h28);
+  assign when_PlluUnit_l1326_13 = (io_debugAddr == 8'h2a);
+  assign when_PlluUnit_l1326_14 = (io_debugAddr == 8'h2c);
+  assign when_PlluUnit_l1326_15 = (io_debugAddr == 8'h2e);
   assign io_debugRdData = dbgRdData;
-  assign when_PlluUnit_l1356 = (io_debugAddr == 8'h90);
-  assign when_PlluUnit_l1356_1 = (io_debugAddr == 8'h92);
-  assign when_PlluUnit_l1356_2 = (io_debugAddr == 8'h94);
-  assign when_PlluUnit_l1356_3 = (io_debugAddr == 8'h96);
-  assign when_PlluUnit_l1356_4 = (io_debugAddr == 8'h98);
-  assign when_PlluUnit_l1356_5 = (io_debugAddr == 8'h9a);
-  assign when_PlluUnit_l1356_6 = (io_debugAddr == 8'h9c);
-  assign when_PlluUnit_l1356_7 = (io_debugAddr == 8'h9e);
-  assign when_PlluUnit_l1365 = (io_debugAddr == 8'h10);
-  assign when_PlluUnit_l1365_1 = (io_debugAddr == 8'h12);
-  assign when_PlluUnit_l1365_2 = (io_debugAddr == 8'h14);
-  assign when_PlluUnit_l1365_3 = (io_debugAddr == 8'h16);
-  assign when_PlluUnit_l1365_4 = (io_debugAddr == 8'h18);
-  assign when_PlluUnit_l1365_5 = (io_debugAddr == 8'h1a);
-  assign when_PlluUnit_l1365_6 = (io_debugAddr == 8'h1c);
-  assign when_PlluUnit_l1365_7 = (io_debugAddr == 8'h1e);
-  assign when_PlluUnit_l1365_8 = (io_debugAddr == 8'h20);
-  assign when_PlluUnit_l1365_9 = (io_debugAddr == 8'h22);
-  assign when_PlluUnit_l1365_10 = (io_debugAddr == 8'h24);
-  assign when_PlluUnit_l1365_11 = (io_debugAddr == 8'h26);
-  assign when_PlluUnit_l1365_12 = (io_debugAddr == 8'h28);
-  assign when_PlluUnit_l1365_13 = (io_debugAddr == 8'h2a);
-  assign when_PlluUnit_l1365_14 = (io_debugAddr == 8'h2c);
-  assign when_PlluUnit_l1365_15 = (io_debugAddr == 8'h2e);
+  assign when_PlluUnit_l1382 = (io_debugAddr == 8'h90);
+  assign when_PlluUnit_l1382_1 = (io_debugAddr == 8'h92);
+  assign when_PlluUnit_l1382_2 = (io_debugAddr == 8'h94);
+  assign when_PlluUnit_l1382_3 = (io_debugAddr == 8'h96);
+  assign when_PlluUnit_l1382_4 = (io_debugAddr == 8'h98);
+  assign when_PlluUnit_l1382_5 = (io_debugAddr == 8'h9a);
+  assign when_PlluUnit_l1382_6 = (io_debugAddr == 8'h9c);
+  assign when_PlluUnit_l1382_7 = (io_debugAddr == 8'h9e);
+  assign when_PlluUnit_l1391 = (io_debugAddr == 8'h10);
+  assign when_PlluUnit_l1391_1 = (io_debugAddr == 8'h12);
+  assign when_PlluUnit_l1391_2 = (io_debugAddr == 8'h14);
+  assign when_PlluUnit_l1391_3 = (io_debugAddr == 8'h16);
+  assign when_PlluUnit_l1391_4 = (io_debugAddr == 8'h18);
+  assign when_PlluUnit_l1391_5 = (io_debugAddr == 8'h1a);
+  assign when_PlluUnit_l1391_6 = (io_debugAddr == 8'h1c);
+  assign when_PlluUnit_l1391_7 = (io_debugAddr == 8'h1e);
+  assign when_PlluUnit_l1391_8 = (io_debugAddr == 8'h20);
+  assign when_PlluUnit_l1391_9 = (io_debugAddr == 8'h22);
+  assign when_PlluUnit_l1391_10 = (io_debugAddr == 8'h24);
+  assign when_PlluUnit_l1391_11 = (io_debugAddr == 8'h26);
+  assign when_PlluUnit_l1391_12 = (io_debugAddr == 8'h28);
+  assign when_PlluUnit_l1391_13 = (io_debugAddr == 8'h2a);
+  assign when_PlluUnit_l1391_14 = (io_debugAddr == 8'h2c);
+  assign when_PlluUnit_l1391_15 = (io_debugAddr == 8'h2e);
   assign io_busy = (! seq_io_halted);
   assign io_halted = seq_io_halted;
   assign io_error = errorReg;
@@ -31996,14 +32062,13 @@ module PlluUnit_2 (
             vfGotAHi <= 1'b0;
             vfGotBLo <= 1'b0;
             vfGotBHi <= 1'b0;
-            if(seq_io_vec_inputFp32) begin
-              vfState <= VecFp32State_READ;
-            end else begin
-              vfState <= VecFp32State_COMPUTE;
-              vfComputeStart <= 1'b1;
+            vfState <= VecFp32State_READ;
+            if(when_PlluUnit_l262) begin
+              vfGotAHi <= 1'b1;
+              vfGotBHi <= 1'b1;
             end
           end
-          if(when_PlluUnit_l266) begin
+          if(when_PlluUnit_l268) begin
             vecOpcodeReg <= seq_io_vec_opcode;
             vecLaneMaskReg <= seq_io_vec_laneMask;
             vecFp16OutAddr <= seq_io_vec_outAddr;
@@ -32017,7 +32082,7 @@ module PlluUnit_2 (
           end
         end
         VecFp32State_READ : begin
-          if(when_PlluUnit_l280) begin
+          if(when_PlluUnit_l282) begin
             vfState <= VecFp32State_COMPUTE;
             vfComputeStart <= 1'b1;
           end
@@ -32038,7 +32103,7 @@ module PlluUnit_2 (
           end
         end
         VecFp32State_WRITE_LO : begin
-          if(when_PlluUnit_l303) begin
+          if(when_PlluUnit_l305) begin
             if(vfOutputFp32) begin
               vfState <= VecFp32State_WRITE_HI;
             end else begin
@@ -32047,7 +32112,7 @@ module PlluUnit_2 (
           end
         end
         default : begin
-          if(when_PlluUnit_l313) begin
+          if(when_PlluUnit_l315) begin
             vfState <= VecFp32State_IDLE;
           end
         end
@@ -32065,7 +32130,7 @@ module PlluUnit_2 (
         lutCountReg <= seq_io_lut_count;
         lutInputFp32Reg <= seq_io_lut_inputFp32;
         lutOutputFp32Reg <= seq_io_lut_outputFp32;
-        if(when_PlluUnit_l333) begin
+        if(when_PlluUnit_l335) begin
           lutState_1 <= LutState_READ;
         end else begin
           lutVecLaneIdxReg <= 4'b0000;
@@ -32088,7 +32153,7 @@ module PlluUnit_2 (
         VecFp16State_IDLE : begin
         end
         VecFp16State_READ : begin
-          if(when_PlluUnit_l352) begin
+          if(when_PlluUnit_l354) begin
             vhState <= VecFp16State_COMPUTE;
             vhComputeStart <= 1'b1;
           end
@@ -32160,7 +32225,7 @@ module PlluUnit_2 (
         end
         LutVecState_EXEC : begin
           if(lutUnit_4_io_exec_done) begin
-            case(switch_PlluUnit_l447)
+            case(switch_PlluUnit_l449)
               4'b0000 : begin
                 lutVecOutWords_0 <= lutUnit_4_io_exec_out;
               end
@@ -32188,7 +32253,7 @@ module PlluUnit_2 (
               default : begin
               end
             endcase
-            if(when_PlluUnit_l457) begin
+            if(when_PlluUnit_l459) begin
               lutVecLaneIdxReg <= _zz_lutVecLaneIdxReg;
               lutVecInputWordReg <= ((_zz_lutVecInputWordReg_1 == 3'b000) ? lutVecInputBlockReg[15 : 0] : ((_zz_lutVecInputWordReg_1 == 3'b001) ? lutVecInputBlockReg[31 : 16] : ((_zz_lutVecInputWordReg_1 == 3'b010) ? lutVecInputBlockReg[47 : 32] : ((_zz_lutVecInputWordReg_1 == 3'b011) ? lutVecInputBlockReg[63 : 48] : ((_zz_lutVecInputWordReg_1 == _zz_lutVecInputWordReg_6) ? lutVecInputBlockReg[79 : 64] : (_zz_lutVecInputWordReg_7 ? _zz_lutVecInputWordReg_8 : _zz_lutVecInputWordReg_9))))));
               lutVecExecStart <= 1'b1;
@@ -32232,10 +32297,10 @@ module PlluUnit_2 (
           end
         end
         default : begin
-          if(when_PlluUnit_l504) begin
+          if(when_PlluUnit_l506) begin
             lutLoadEntriesLoadedReg <= _zz_lutLoadEntriesLoadedReg;
             lutLoadFirstBlockReg <= 1'b0;
-            if(when_PlluUnit_l508) begin
+            if(when_PlluUnit_l510) begin
               lutLoadState_1 <= LutLoadState_IDLE;
               lutLoadDone <= 1'b1;
             end else begin
@@ -32258,7 +32323,7 @@ module PlluUnit_2 (
             macFp16KCountReg <= seq_io_mac_kCount;
             macFp16KIdxReg <= 14'h0;
             macFp16RowIdxReg <= 3'b000;
-            if(when_PlluUnit_l571) begin
+            if(when_PlluUnit_l573) begin
               macFp16AccumRegs_0 <= 32'h0;
               macFp16AccumRegs_1 <= 32'h0;
               macFp16AccumRegs_2 <= 32'h0;
@@ -32316,8 +32381,8 @@ module PlluUnit_2 (
                 macFp16AccumRegs_7 <= macFp16RowAccumNext;
               end
             endcase
-            if(when_PlluUnit_l608) begin
-              if(when_PlluUnit_l609) begin
+            if(when_PlluUnit_l610) begin
+              if(when_PlluUnit_l611) begin
                 macFp16KIdxReg <= (macFp16KIdxReg + 14'h0001);
                 macFp16State_1 <= MacFp16State_ACT_REQ;
               end else begin
@@ -32340,7 +32405,7 @@ module PlluUnit_2 (
       macGrantPrev <= l1Sram_io_macGrant;
       vfReadGrantPrev <= ((vfState == VecFp32State_READ) && l1Sram_io_macGrant);
       vhReadGrantPrev <= ((vhState == VecFp16State_READ) && l1Sram_io_macGrant);
-      if(when_PlluUnit_l702) begin
+      if(when_PlluUnit_l704) begin
         preloadRowCnt <= (preloadRowCnt + 3'b001);
       end
       if(macQuantStart) begin
@@ -32351,46 +32416,53 @@ module PlluUnit_2 (
         macModeReg <= seq_io_mac_mode;
         macWriteEnableReg <= ((seq_io_mac_mode == 2'b10) || seq_io_mac_outputMode);
       end
-      if(when_PlluUnit_l716) begin
+      if(when_PlluUnit_l718) begin
         macResultReg <= macArray_io_result_fp16;
         macWritePending <= 1'b1;
       end
-      if(when_PlluUnit_l739) begin
+      if(when_PlluUnit_l741) begin
         weightLow <= l1Sram_io_macRdData;
       end
-      if(when_PlluUnit_l742) begin
+      if(when_PlluUnit_l744) begin
         weightHigh <= l1Sram_io_macRdData;
       end
       if(vfReadGrantPrev) begin
-        if(when_PlluUnit_l815) begin
+        if(when_PlluUnit_l824) begin
           vecALo <= l1Sram_io_macRdData;
           vfGotALo <= 1'b1;
         end
-        if(when_PlluUnit_l816) begin
-          vecAHi <= l1Sram_io_macRdData;
-          vfGotAHi <= 1'b1;
+        if(when_PlluUnit_l825) begin
+          if(when_PlluUnit_l826) begin
+            vecBLo <= l1Sram_io_macRdData;
+            vfGotBLo <= 1'b1;
+          end else begin
+            if(when_PlluUnit_l829) begin
+              vecAHi <= l1Sram_io_macRdData;
+              vfGotAHi <= 1'b1;
+            end
+          end
         end
-        if(when_PlluUnit_l817) begin
+        if(when_PlluUnit_l834) begin
           vecBLo <= l1Sram_io_macRdData;
           vfGotBLo <= 1'b1;
         end
-        if(when_PlluUnit_l818) begin
+        if(when_PlluUnit_l835) begin
           vecBHi <= l1Sram_io_macRdData;
           vfGotBHi <= 1'b1;
         end
       end
       if(vhReadGrantPrev) begin
-        if(when_PlluUnit_l821) begin
+        if(when_PlluUnit_l838) begin
           vecALo <= l1Sram_io_macRdData;
           vhGotA <= 1'b1;
         end
-        if(when_PlluUnit_l822) begin
+        if(when_PlluUnit_l839) begin
           vecBLo <= l1Sram_io_macRdData;
           vhGotB <= 1'b1;
         end
       end
       vfPrevState <= vfState;
-      if(when_PlluUnit_l864) begin
+      if(when_PlluUnit_l890) begin
         vecFp16Result <= vecAlu_4_io_result;
         vecFp16WritePending <= 1'b1;
       end
@@ -32398,7 +32470,7 @@ module PlluUnit_2 (
       lutVecWriteGrantPrev <= (lutVecWrActive && l1Sram_io_seqGrant);
       lutWriteWordGrantPrev <= (lutWrWordActive && l1Sram_io_seqGrant);
       lutWriteVecGrantPrev <= (lutWrVecActive && l1Sram_io_seqGrant);
-      if(when_PlluUnit_l935) begin
+      if(when_PlluUnit_l961) begin
         lutRangeMin <= l1Sram_io_macRdData[31 : 0];
         lutRangeMax <= l1Sram_io_macRdData[63 : 32];
         lutRangeInv <= l1Sram_io_macRdData[95 : 64];
@@ -32422,7 +32494,7 @@ module PlluUnit_2 (
       end
       if(lutVecWriteGrantPrev) begin
         lutVecElemsDoneReg <= _zz_lutVecElemsDoneReg;
-        if(when_PlluUnit_l1072) begin
+        if(when_PlluUnit_l1098) begin
           lutVecState_1 <= LutVecState_IDLE;
           lutVecDone <= 1'b1;
         end else begin
@@ -32431,26 +32503,26 @@ module PlluUnit_2 (
           lutVecState_1 <= LutVecState_READ_BLOCK;
         end
       end
-      if(when_PlluUnit_l1081) begin
+      if(when_PlluUnit_l1107) begin
         lutState_1 <= LutState_IDLE;
         lutWriteDone <= 1'b1;
       end
-      if(when_PlluUnit_l1180) begin
+      if(when_PlluUnit_l1206) begin
         ctrCycles <= (ctrCycles + 32'h00000001);
       end
       if(macArray_io_busy) begin
         ctrMac <= (ctrMac + 32'h00000001);
       end
-      if(when_PlluUnit_l1190) begin
+      if(when_PlluUnit_l1216) begin
         ctrStallDma <= (ctrStallDma + 32'h00000001);
       end
-      if(when_PlluUnit_l1193) begin
+      if(when_PlluUnit_l1219) begin
         ctrStallMsg <= (ctrStallMsg + 32'h00000001);
       end
-      if(when_PlluUnit_l1196) begin
+      if(when_PlluUnit_l1222) begin
         ctrStallBar <= (ctrStallBar + 32'h00000001);
       end
-      if(when_PlluUnit_l1199) begin
+      if(when_PlluUnit_l1225) begin
         ctrAlive <= (ctrAlive + 32'h00000001);
       end
       if(seq_io_errorIllegalInst) begin
@@ -32680,6 +32752,8 @@ module PlluUnit_1 (
   wire       [2:0]    seq_io_reduce_op;
   wire       [3:0]    seq_io_reduce_length;
   wire                seq_io_reduce_fp32Accum;
+  wire                seq_io_reduce_inputFp32;
+  wire                seq_io_reduce_outputFp32ToL1;
   wire       [15:0]   seq_io_reduce_srcAddr;
   wire       [3:0]    seq_io_reduce_dstReg;
   wire                seq_io_pq_push;
@@ -32797,14 +32871,14 @@ module PlluUnit_1 (
   wire                _zz_lutVecInputWordReg_3;
   wire       [15:0]   _zz_lutVecInputWordReg_4;
   wire       [15:0]   _zz_lutVecInputWordReg_5;
-  wire       [3:0]    _zz_when_PlluUnit_l457;
+  wire       [3:0]    _zz_when_PlluUnit_l459;
   wire       [2:0]    _zz_lutVecInputWordReg_6;
   wire                _zz_lutVecInputWordReg_7;
   wire       [15:0]   _zz_lutVecInputWordReg_8;
   wire       [15:0]   _zz_lutVecInputWordReg_9;
   wire       [3:0]    _zz_lutLoadLaneCountReg_1;
   wire       [3:0]    _zz_lutLoadLaneCountReg_2;
-  wire       [3:0]    _zz_when_PlluUnit_l504;
+  wire       [3:0]    _zz_when_PlluUnit_l506;
   wire       [8:0]    _zz__zz_lutLoadEntriesLoadedReg;
   wire       [3:0]    _zz__zz_when_Fp16Ops_l513_3;
   wire       [3:0]    _zz__zz_when_Fp16Ops_l513_3_1;
@@ -33622,7 +33696,7 @@ module PlluUnit_1 (
   wire       [23:0]   _zz__zz_when_Fp16Ops_l463_23_2;
   wire       [10:0]   _zz__zz_when_Fp16Ops_l463_23_3;
   wire       [0:0]    _zz__zz_when_Fp16Ops_l463_23_4;
-  wire       [13:0]   _zz_when_PlluUnit_l609;
+  wire       [13:0]   _zz_when_PlluUnit_l611;
   wire       [9:0]    _zz__zz_when_Fp16Ops_l431_8;
   wire       [9:0]    _zz__zz_when_Fp16Ops_l431_8_1;
   wire       [10:0]   _zz__zz_when_Fp16Ops_l440_17;
@@ -33786,21 +33860,22 @@ module PlluUnit_1 (
   wire                macFp16Start;
   wire                macQuantStart;
   wire                when_PlluUnit_l248;
-  wire                when_PlluUnit_l266;
-  wire                when_PlluUnit_l280;
-  wire                when_PlluUnit_l303;
-  wire                when_PlluUnit_l313;
-  wire                when_PlluUnit_l333;
-  wire                when_PlluUnit_l352;
+  wire                when_PlluUnit_l262;
+  wire                when_PlluUnit_l268;
+  wire                when_PlluUnit_l282;
+  wire                when_PlluUnit_l305;
+  wire                when_PlluUnit_l315;
+  wire                when_PlluUnit_l335;
+  wire                when_PlluUnit_l354;
   wire       [2:0]    _zz_lutVecInputWordReg;
-  wire       [3:0]    switch_PlluUnit_l447;
-  wire                when_PlluUnit_l457;
+  wire       [3:0]    switch_PlluUnit_l449;
+  wire                when_PlluUnit_l459;
   wire       [3:0]    _zz_lutVecLaneIdxReg;
   wire       [2:0]    _zz_lutVecInputWordReg_1;
   wire       [8:0]    _zz_lutLoadLaneCountReg;
-  wire                when_PlluUnit_l504;
+  wire                when_PlluUnit_l506;
   wire       [8:0]    _zz_lutLoadEntriesLoadedReg;
-  wire                when_PlluUnit_l508;
+  wire                when_PlluUnit_l510;
   wire       [31:0]   macFp16RowAccumCur;
   wire       [15:0]   _zz_when_Fp16Ops_l230;
   wire       [15:0]   _zz_when_Fp16Ops_l230_1;
@@ -34994,9 +35069,9 @@ module PlluUnit_1 (
   wire                when_Fp16Ops_l450_7;
   wire                when_Fp16Ops_l423_7;
   wire                when_Fp16Ops_l425_7;
-  wire                when_PlluUnit_l571;
-  wire                when_PlluUnit_l608;
-  wire                when_PlluUnit_l609;
+  wire                when_PlluUnit_l573;
+  wire                when_PlluUnit_l610;
+  wire                when_PlluUnit_l611;
   reg        [15:0]   _zz_macResultReg;
   wire                _zz_macResultReg_1;
   wire       [7:0]    _zz_when_Fp16Ops_l450_8;
@@ -35042,46 +35117,48 @@ module PlluUnit_1 (
   reg                 vfReadGrantPrev;
   reg                 vhReadGrantPrev;
   wire                preloadValid;
-  wire                when_PlluUnit_l702;
-  wire                when_PlluUnit_l716;
+  wire                when_PlluUnit_l704;
+  wire                when_PlluUnit_l718;
   reg        [127:0]  weightLow;
   reg        [127:0]  weightHigh;
-  wire                when_PlluUnit_l739;
-  wire                when_PlluUnit_l742;
+  wire                when_PlluUnit_l741;
+  wire                when_PlluUnit_l744;
   wire                macFp16ActSlot;
   wire                macFp16WeightSlot;
   wire                macFp16ReadReq;
   reg        [14:0]   macAddrMux;
   wire       [15:0]   macFp16ActAddr;
   wire       [15:0]   macFp16WeightAddr;
-  wire                when_PlluUnit_l768;
   wire                when_PlluUnit_l770;
   wire                when_PlluUnit_l772;
   wire                when_PlluUnit_l774;
-  wire                when_PlluUnit_l782;
-  wire                when_PlluUnit_l783;
+  wire                when_PlluUnit_l776;
   wire                when_PlluUnit_l785;
-  wire                when_PlluUnit_l787;
-  wire                when_PlluUnit_l789;
-  wire                when_PlluUnit_l793;
-  wire                when_PlluUnit_l794;
-  wire                when_PlluUnit_l796;
-  wire                when_PlluUnit_l800;
-  wire                when_PlluUnit_l803;
-  wire                when_PlluUnit_l806;
-  wire                when_PlluUnit_l809;
-  wire                when_PlluUnit_l815;
-  wire                when_PlluUnit_l816;
+  wire                when_PlluUnit_l786;
+  wire                when_PlluUnit_l788;
+  wire                when_PlluUnit_l795;
+  wire                when_PlluUnit_l797;
+  wire                when_PlluUnit_l801;
+  wire                when_PlluUnit_l802;
+  wire                when_PlluUnit_l804;
+  wire                when_PlluUnit_l808;
+  wire                when_PlluUnit_l811;
+  wire                when_PlluUnit_l814;
   wire                when_PlluUnit_l817;
-  wire                when_PlluUnit_l818;
-  wire                when_PlluUnit_l821;
-  wire                when_PlluUnit_l822;
+  wire                when_PlluUnit_l824;
+  wire                when_PlluUnit_l825;
+  wire                when_PlluUnit_l826;
+  wire                when_PlluUnit_l829;
   wire                when_PlluUnit_l834;
-  wire                when_PlluUnit_l840;
-  wire                when_PlluUnit_l845;
+  wire                when_PlluUnit_l835;
+  wire                when_PlluUnit_l838;
+  wire                when_PlluUnit_l839;
+  wire                when_PlluUnit_l851;
+  wire                when_PlluUnit_l858;
+  wire                when_PlluUnit_l872;
   reg        [2:0]    vfPrevState;
   wire                vfJustCompleted;
-  wire                when_PlluUnit_l864;
+  wire                when_PlluUnit_l890;
   wire                vecFp32WrActive;
   wire                macWrActive;
   wire                vecFp16WrActive;
@@ -35105,62 +35182,62 @@ module PlluUnit_1 (
   reg        [31:0]   lutRangeMin;
   reg        [31:0]   lutRangeMax;
   reg        [31:0]   lutRangeInv;
-  wire                when_PlluUnit_l935;
+  wire                when_PlluUnit_l961;
   reg        [7:0]    feedbackConfig;
-  wire                when_PlluUnit_l1037;
+  wire                when_PlluUnit_l1063;
   wire       [7:0]    _zz_lutVecElemsDoneReg;
-  wire                when_PlluUnit_l1072;
-  wire                when_PlluUnit_l1081;
+  wire                when_PlluUnit_l1098;
+  wire                when_PlluUnit_l1107;
   reg        [3:0]    computeDoneBits;
-  wire                when_PlluUnit_l1180;
-  wire                when_PlluUnit_l1190;
-  wire                when_PlluUnit_l1193;
-  wire                when_PlluUnit_l1196;
-  wire                when_PlluUnit_l1199;
+  wire                when_PlluUnit_l1206;
+  wire                when_PlluUnit_l1216;
+  wire                when_PlluUnit_l1219;
+  wire                when_PlluUnit_l1222;
+  wire                when_PlluUnit_l1225;
   reg        [31:0]   dbgRdData;
-  wire                when_PlluUnit_l1284;
+  wire                when_PlluUnit_l1310;
   wire       [1:0]    switch_Misc_l245;
   reg        [31:0]   _zz_dbgRdData;
-  wire                when_PlluUnit_l1300;
-  wire                when_PlluUnit_l1300_1;
-  wire                when_PlluUnit_l1300_2;
-  wire                when_PlluUnit_l1300_3;
-  wire                when_PlluUnit_l1300_4;
-  wire                when_PlluUnit_l1300_5;
-  wire                when_PlluUnit_l1300_6;
-  wire                when_PlluUnit_l1300_7;
-  wire                when_PlluUnit_l1300_8;
-  wire                when_PlluUnit_l1300_9;
-  wire                when_PlluUnit_l1300_10;
-  wire                when_PlluUnit_l1300_11;
-  wire                when_PlluUnit_l1300_12;
-  wire                when_PlluUnit_l1300_13;
-  wire                when_PlluUnit_l1300_14;
-  wire                when_PlluUnit_l1300_15;
-  wire                when_PlluUnit_l1356;
-  wire                when_PlluUnit_l1356_1;
-  wire                when_PlluUnit_l1356_2;
-  wire                when_PlluUnit_l1356_3;
-  wire                when_PlluUnit_l1356_4;
-  wire                when_PlluUnit_l1356_5;
-  wire                when_PlluUnit_l1356_6;
-  wire                when_PlluUnit_l1356_7;
-  wire                when_PlluUnit_l1365;
-  wire                when_PlluUnit_l1365_1;
-  wire                when_PlluUnit_l1365_2;
-  wire                when_PlluUnit_l1365_3;
-  wire                when_PlluUnit_l1365_4;
-  wire                when_PlluUnit_l1365_5;
-  wire                when_PlluUnit_l1365_6;
-  wire                when_PlluUnit_l1365_7;
-  wire                when_PlluUnit_l1365_8;
-  wire                when_PlluUnit_l1365_9;
-  wire                when_PlluUnit_l1365_10;
-  wire                when_PlluUnit_l1365_11;
-  wire                when_PlluUnit_l1365_12;
-  wire                when_PlluUnit_l1365_13;
-  wire                when_PlluUnit_l1365_14;
-  wire                when_PlluUnit_l1365_15;
+  wire                when_PlluUnit_l1326;
+  wire                when_PlluUnit_l1326_1;
+  wire                when_PlluUnit_l1326_2;
+  wire                when_PlluUnit_l1326_3;
+  wire                when_PlluUnit_l1326_4;
+  wire                when_PlluUnit_l1326_5;
+  wire                when_PlluUnit_l1326_6;
+  wire                when_PlluUnit_l1326_7;
+  wire                when_PlluUnit_l1326_8;
+  wire                when_PlluUnit_l1326_9;
+  wire                when_PlluUnit_l1326_10;
+  wire                when_PlluUnit_l1326_11;
+  wire                when_PlluUnit_l1326_12;
+  wire                when_PlluUnit_l1326_13;
+  wire                when_PlluUnit_l1326_14;
+  wire                when_PlluUnit_l1326_15;
+  wire                when_PlluUnit_l1382;
+  wire                when_PlluUnit_l1382_1;
+  wire                when_PlluUnit_l1382_2;
+  wire                when_PlluUnit_l1382_3;
+  wire                when_PlluUnit_l1382_4;
+  wire                when_PlluUnit_l1382_5;
+  wire                when_PlluUnit_l1382_6;
+  wire                when_PlluUnit_l1382_7;
+  wire                when_PlluUnit_l1391;
+  wire                when_PlluUnit_l1391_1;
+  wire                when_PlluUnit_l1391_2;
+  wire                when_PlluUnit_l1391_3;
+  wire                when_PlluUnit_l1391_4;
+  wire                when_PlluUnit_l1391_5;
+  wire                when_PlluUnit_l1391_6;
+  wire                when_PlluUnit_l1391_7;
+  wire                when_PlluUnit_l1391_8;
+  wire                when_PlluUnit_l1391_9;
+  wire                when_PlluUnit_l1391_10;
+  wire                when_PlluUnit_l1391_11;
+  wire                when_PlluUnit_l1391_12;
+  wire                when_PlluUnit_l1391_13;
+  wire                when_PlluUnit_l1391_14;
+  wire                when_PlluUnit_l1391_15;
   `ifndef SYNTHESIS
   reg [63:0] vfState_string;
   reg [55:0] vhState_string;
@@ -35177,10 +35254,10 @@ module PlluUnit_1 (
   assign _zz_lutVecBlockElemsReg_2 = (lutCountReg - lutVecElemsDoneReg);
   assign _zz_lutVecBlockElemsReg_1 = _zz_lutVecBlockElemsReg_2[3:0];
   assign _zz__zz_lutVecInputWordReg = 4'b0000;
-  assign _zz_when_PlluUnit_l457 = (lutVecLaneIdxReg + 4'b0001);
+  assign _zz_when_PlluUnit_l459 = (lutVecLaneIdxReg + 4'b0001);
   assign _zz_lutLoadLaneCountReg_1 = lutLoadCountReg[3:0];
   assign _zz_lutLoadLaneCountReg_2 = _zz_lutLoadLaneCountReg[3:0];
-  assign _zz_when_PlluUnit_l504 = (lutLoadLaneCountReg - 4'b0001);
+  assign _zz_when_PlluUnit_l506 = (lutLoadLaneCountReg - 4'b0001);
   assign _zz__zz_lutLoadEntriesLoadedReg = {5'd0, lutLoadLaneCountReg};
   assign _zz__zz_when_Fp16Ops_l513_3 = (4'b0100 + _zz__zz_when_Fp16Ops_l513_3_1);
   assign _zz__zz_when_Fp16Ops_l513_3_1 = {1'd0, _zz_when_Fp16Ops_l513_2};
@@ -35998,7 +36075,7 @@ module PlluUnit_1 (
   assign _zz__zz_when_Fp16Ops_l463_23_2 = (_zz_when_Fp16Ops_l463_21 >>> _zz_when_Fp16Ops_l457_7);
   assign _zz__zz_when_Fp16Ops_l463_23_4 = _zz_when_Fp16Ops_l463_22;
   assign _zz__zz_when_Fp16Ops_l463_23_3 = {10'd0, _zz__zz_when_Fp16Ops_l463_23_4};
-  assign _zz_when_PlluUnit_l609 = (macFp16KIdxReg + 14'h0001);
+  assign _zz_when_PlluUnit_l611 = (macFp16KIdxReg + 14'h0001);
   assign _zz__zz_when_Fp16Ops_l431_8 = _zz__zz_when_Fp16Ops_l431_8_1;
   assign _zz__zz_when_Fp16Ops_l431_8_1 = {2'd0, _zz_when_Fp16Ops_l450_8};
   assign _zz__zz_when_Fp16Ops_l440_17_1 = _zz_when_Fp16Ops_l440_16[22 : 13];
@@ -36062,142 +36139,144 @@ module PlluUnit_1 (
   assign _zz_lutVecInputWordReg_9 = ((_zz_lutVecInputWordReg_1 == 3'b110) ? lutVecInputBlockReg[111 : 96] : lutVecInputBlockReg[127 : 112]);
   assign _zz_lutWrWordActive = LutState_WRITE;
   Sequencer seq (
-    .io_start                (seq_io_start                      ), //i
-    .io_stop                 (io_stop                           ), //i
-    .io_halted               (seq_io_halted                     ), //o
-    .io_stalled              (seq_io_stalled                    ), //o
-    .io_stallType            (seq_io_stallType[2:0]             ), //o
-    .io_errorIllegalInst     (seq_io_errorIllegalInst           ), //o
-    .io_iramWr               (seq_io_iramWr                     ), //i
-    .io_iramWrAddr           (seq_io_iramWrAddr[9:0]            ), //i
-    .io_iramWrData           (seq_io_iramWrData[31:0]           ), //i
-    .io_debugPc              (seq_io_debugPc[9:0]               ), //o
-    .io_debugRegs_0          (seq_io_debugRegs_0[15:0]          ), //o
-    .io_debugRegs_1          (seq_io_debugRegs_1[15:0]          ), //o
-    .io_debugRegs_2          (seq_io_debugRegs_2[15:0]          ), //o
-    .io_debugRegs_3          (seq_io_debugRegs_3[15:0]          ), //o
-    .io_debugRegs_4          (seq_io_debugRegs_4[15:0]          ), //o
-    .io_debugRegs_5          (seq_io_debugRegs_5[15:0]          ), //o
-    .io_debugRegs_6          (seq_io_debugRegs_6[15:0]          ), //o
-    .io_debugRegs_7          (seq_io_debugRegs_7[15:0]          ), //o
-    .io_debugRegs_8          (seq_io_debugRegs_8[15:0]          ), //o
-    .io_debugRegs_9          (seq_io_debugRegs_9[15:0]          ), //o
-    .io_debugRegs_10         (seq_io_debugRegs_10[15:0]         ), //o
-    .io_debugRegs_11         (seq_io_debugRegs_11[15:0]         ), //o
-    .io_debugRegs_12         (seq_io_debugRegs_12[15:0]         ), //o
-    .io_debugRegs_13         (seq_io_debugRegs_13[15:0]         ), //o
-    .io_debugRegs_14         (seq_io_debugRegs_14[15:0]         ), //o
-    .io_debugRegs_15         (seq_io_debugRegs_15[15:0]         ), //o
-    .io_debugRegWr           (seq_io_debugRegWr                 ), //i
-    .io_debugRegAddr         (seq_io_debugRegAddr[3:0]          ), //i
-    .io_debugRegData         (seq_io_debugRegData[15:0]         ), //i
-    .io_mac_start            (seq_io_mac_start                  ), //o
-    .io_mac_mode             (seq_io_mac_mode[1:0]              ), //o
-    .io_mac_accum            (seq_io_mac_accum                  ), //o
-    .io_mac_outputMode       (seq_io_mac_outputMode             ), //o
-    .io_mac_weightAddr       (seq_io_mac_weightAddr[15:0]       ), //o
-    .io_mac_inputAddr        (seq_io_mac_inputAddr[15:0]        ), //o
-    .io_mac_kCount           (seq_io_mac_kCount[13:0]           ), //o
-    .io_mac_scaleLoad        (seq_io_mac_scaleLoad              ), //o
-    .io_mac_scaleAddr        (seq_io_mac_scaleAddr[15:0]        ), //o
-    .io_mac_done             (seq_io_mac_done                   ), //i
-    .io_mac_busy             (seq_io_mac_busy                   ), //i
-    .io_vec_start            (seq_io_vec_start                  ), //o
-    .io_vec_opcode           (seq_io_vec_opcode[3:0]            ), //o
-    .io_vec_laneMask         (seq_io_vec_laneMask[7:0]          ), //o
-    .io_vec_inputFp32        (seq_io_vec_inputFp32              ), //o
-    .io_vec_outputFp32       (seq_io_vec_outputFp32             ), //o
-    .io_vec_outAddr          (seq_io_vec_outAddr[15:0]          ), //o
-    .io_vec_aAddr            (seq_io_vec_aAddr[15:0]            ), //o
-    .io_vec_bAddr            (seq_io_vec_bAddr[15:0]            ), //o
-    .io_vec_done             (seq_io_vec_done                   ), //i
-    .io_vec_busy             (seq_io_vec_busy                   ), //i
-    .io_lut_exec             (seq_io_lut_exec                   ), //o
-    .io_lut_load             (seq_io_lut_load                   ), //o
-    .io_lut_inAddr           (seq_io_lut_inAddr[15:0]           ), //o
-    .io_lut_outAddr          (seq_io_lut_outAddr[15:0]          ), //o
-    .io_lut_count            (seq_io_lut_count[7:0]             ), //o
-    .io_lut_inputFp32        (seq_io_lut_inputFp32              ), //o
-    .io_lut_outputFp32       (seq_io_lut_outputFp32             ), //o
-    .io_lut_loadAddr         (seq_io_lut_loadAddr[15:0]         ), //o
-    .io_lut_loadCount        (seq_io_lut_loadCount[7:0]         ), //o
-    .io_lut_done             (seq_io_lut_done                   ), //i
-    .io_reduce_start         (seq_io_reduce_start               ), //o
-    .io_reduce_op            (seq_io_reduce_op[2:0]             ), //o
-    .io_reduce_length        (seq_io_reduce_length[3:0]         ), //o
-    .io_reduce_fp32Accum     (seq_io_reduce_fp32Accum           ), //o
-    .io_reduce_srcAddr       (seq_io_reduce_srcAddr[15:0]       ), //o
-    .io_reduce_dstReg        (seq_io_reduce_dstReg[3:0]         ), //o
-    .io_reduce_result        (reduceUnit_4_io_result[31:0]      ), //i
-    .io_reduce_done          (reduceUnit_4_io_done              ), //i
-    .io_pq_push              (seq_io_pq_push                    ), //o
-    .io_pq_pop               (seq_io_pq_pop                     ), //o
-    .io_pq_reset             (seq_io_pq_reset                   ), //o
-    .io_pq_pushAddr          (seq_io_pq_pushAddr[15:0]          ), //o
-    .io_pq_pushIndex         (seq_io_pq_pushIndex[15:0]         ), //o
-    .io_pq_resetK            (seq_io_pq_resetK[2:0]             ), //o
-    .io_pq_popValue          (priorityQueue_4_io_pop_value[15:0]), //i
-    .io_pq_popIndex          (priorityQueue_4_io_pop_index[15:0]), //i
-    .io_pq_done              (priorityQueue_4_io_done           ), //i
-    .io_dma_req              (seq_io_dma_req                    ), //o
-    .io_dma_req2d            (seq_io_dma_req2d                  ), //o
-    .io_dma_waitDma          (seq_io_dma_waitDma                ), //o
-    .io_dma_swap             (seq_io_dma_swap                   ), //o
-    .io_dma_srcOffset        (seq_io_dma_srcOffset[19:0]        ), //o
-    .io_dma_dstAddr          (seq_io_dma_dstAddr[19:0]          ), //o
-    .io_dma_length           (seq_io_dma_length[9:0]            ), //o
-    .io_dma_baseSel          (seq_io_dma_baseSel[1:0]           ), //o
-    .io_dma_direction        (seq_io_dma_direction[1:0]         ), //o
-    .io_dma_dst2dVal         (seq_io_dma_dst2dVal[15:0]         ), //o
-    .io_dma_imm2d            (seq_io_dma_imm2d[13:0]            ), //o
-    .io_dma_done             (io_dmaDone                        ), //i
-    .io_l1_readWord          (seq_io_l1_readWord                ), //o
-    .io_l1_writeWord         (seq_io_l1_writeWord               ), //o
-    .io_l1_readVec           (seq_io_l1_readVec                 ), //o
-    .io_l1_writeVec          (seq_io_l1_writeVec                ), //o
-    .io_l1_addr              (seq_io_l1_addr[15:0]              ), //o
-    .io_l1_wdata             (seq_io_l1_wdata[15:0]             ), //o
-    .io_l1_rdata             (seq_io_l1_rdata[15:0]             ), //i
-    .io_l1_vecData           (seq_io_l1_vecData[15:0]           ), //i
-    .io_l1_vecRd128          (l1Sram_io_seqRdVec[127:0]         ), //i
-    .io_l1_vecWr128          (seq_io_l1_vecWr128[127:0]         ), //o
-    .io_l1_seqGrant          (l1Sram_io_seqGrant                ), //i
-    .io_sync_waitDone        (seq_io_sync_waitDone              ), //o
-    .io_sync_waitDoneMask    (seq_io_sync_waitDoneMask[3:0]     ), //o
-    .io_sync_waitMsg         (seq_io_sync_waitMsg               ), //o
-    .io_sync_waitMsgType     (seq_io_sync_waitMsgType[2:0]      ), //o
-    .io_sync_barrier         (seq_io_sync_barrier               ), //o
-    .io_sync_barrierImm      (seq_io_sync_barrierImm[13:0]      ), //o
-    .io_sync_msgArrived      (msgInterface_4_io_rx_msg_valid    ), //i
-    .io_sync_barrierReleased (io_barrierDone                    ), //i
-    .io_sync_computeDone     (computeDoneBits[3:0]              ), //i
-    .io_msgSend_send         (seq_io_msgSend_send               ), //o
-    .io_msgSend_srcAddr      (seq_io_msgSend_srcAddr[15:0]      ), //o
-    .io_msgSend_length       (seq_io_msgSend_length[15:0]       ), //o
-    .io_msgSend_target       (seq_io_msgSend_target[5:0]        ), //o
-    .io_msgSend_msgType      (seq_io_msgSend_msgType[2:0]       ), //o
-    .io_msgSend_success      (msgInterface_4_io_send_ack        ), //i
-    .io_msgSend_done         (msgInterface_4_io_send_ack        ), //i
-    .io_config_setRoute      (seq_io_config_setRoute            ), //o
-    .io_config_setLut        (seq_io_config_setLut              ), //o
-    .io_config_setPrec       (seq_io_config_setPrec             ), //o
-    .io_config_configMsg     (seq_io_config_configMsg           ), //o
-    .io_config_macSetScale   (seq_io_config_macSetScale         ), //o
-    .io_config_routeVal      (seq_io_config_routeVal[7:0]       ), //o
-    .io_config_lutAddr       (seq_io_config_lutAddr[15:0]       ), //o
-    .io_config_lutCount      (seq_io_config_lutCount[13:0]      ), //o
-    .io_config_precVal       (seq_io_config_precVal[1:0]        ), //o
-    .io_config_msgConfig     (seq_io_config_msgConfig[15:0]     ), //o
-    .io_config_msgEntry      (seq_io_config_msgEntry[2:0]       ), //o
-    .io_config_scaleAddr     (seq_io_config_scaleAddr[15:0]     ), //o
-    .io_l2_req               (seq_io_l2_req                     ), //o
-    .io_l2_wr                (seq_io_l2_wr                      ), //o
-    .io_l2_addr              (seq_io_l2_addr[22:0]              ), //o
-    .io_l2_wrData            (seq_io_l2_wrData[127:0]           ), //o
-    .io_l2_rdData            (io_l2RdData[127:0]                ), //i
-    .io_l2_done              (io_l2Done                         ), //i
-    .clk                     (clk                               ), //i
-    .inReset                 (inReset                           )  //i
+    .io_start                 (seq_io_start                      ), //i
+    .io_stop                  (io_stop                           ), //i
+    .io_halted                (seq_io_halted                     ), //o
+    .io_stalled               (seq_io_stalled                    ), //o
+    .io_stallType             (seq_io_stallType[2:0]             ), //o
+    .io_errorIllegalInst      (seq_io_errorIllegalInst           ), //o
+    .io_iramWr                (seq_io_iramWr                     ), //i
+    .io_iramWrAddr            (seq_io_iramWrAddr[9:0]            ), //i
+    .io_iramWrData            (seq_io_iramWrData[31:0]           ), //i
+    .io_debugPc               (seq_io_debugPc[9:0]               ), //o
+    .io_debugRegs_0           (seq_io_debugRegs_0[15:0]          ), //o
+    .io_debugRegs_1           (seq_io_debugRegs_1[15:0]          ), //o
+    .io_debugRegs_2           (seq_io_debugRegs_2[15:0]          ), //o
+    .io_debugRegs_3           (seq_io_debugRegs_3[15:0]          ), //o
+    .io_debugRegs_4           (seq_io_debugRegs_4[15:0]          ), //o
+    .io_debugRegs_5           (seq_io_debugRegs_5[15:0]          ), //o
+    .io_debugRegs_6           (seq_io_debugRegs_6[15:0]          ), //o
+    .io_debugRegs_7           (seq_io_debugRegs_7[15:0]          ), //o
+    .io_debugRegs_8           (seq_io_debugRegs_8[15:0]          ), //o
+    .io_debugRegs_9           (seq_io_debugRegs_9[15:0]          ), //o
+    .io_debugRegs_10          (seq_io_debugRegs_10[15:0]         ), //o
+    .io_debugRegs_11          (seq_io_debugRegs_11[15:0]         ), //o
+    .io_debugRegs_12          (seq_io_debugRegs_12[15:0]         ), //o
+    .io_debugRegs_13          (seq_io_debugRegs_13[15:0]         ), //o
+    .io_debugRegs_14          (seq_io_debugRegs_14[15:0]         ), //o
+    .io_debugRegs_15          (seq_io_debugRegs_15[15:0]         ), //o
+    .io_debugRegWr            (seq_io_debugRegWr                 ), //i
+    .io_debugRegAddr          (seq_io_debugRegAddr[3:0]          ), //i
+    .io_debugRegData          (seq_io_debugRegData[15:0]         ), //i
+    .io_mac_start             (seq_io_mac_start                  ), //o
+    .io_mac_mode              (seq_io_mac_mode[1:0]              ), //o
+    .io_mac_accum             (seq_io_mac_accum                  ), //o
+    .io_mac_outputMode        (seq_io_mac_outputMode             ), //o
+    .io_mac_weightAddr        (seq_io_mac_weightAddr[15:0]       ), //o
+    .io_mac_inputAddr         (seq_io_mac_inputAddr[15:0]        ), //o
+    .io_mac_kCount            (seq_io_mac_kCount[13:0]           ), //o
+    .io_mac_scaleLoad         (seq_io_mac_scaleLoad              ), //o
+    .io_mac_scaleAddr         (seq_io_mac_scaleAddr[15:0]        ), //o
+    .io_mac_done              (seq_io_mac_done                   ), //i
+    .io_mac_busy              (seq_io_mac_busy                   ), //i
+    .io_vec_start             (seq_io_vec_start                  ), //o
+    .io_vec_opcode            (seq_io_vec_opcode[3:0]            ), //o
+    .io_vec_laneMask          (seq_io_vec_laneMask[7:0]          ), //o
+    .io_vec_inputFp32         (seq_io_vec_inputFp32              ), //o
+    .io_vec_outputFp32        (seq_io_vec_outputFp32             ), //o
+    .io_vec_outAddr           (seq_io_vec_outAddr[15:0]          ), //o
+    .io_vec_aAddr             (seq_io_vec_aAddr[15:0]            ), //o
+    .io_vec_bAddr             (seq_io_vec_bAddr[15:0]            ), //o
+    .io_vec_done              (seq_io_vec_done                   ), //i
+    .io_vec_busy              (seq_io_vec_busy                   ), //i
+    .io_lut_exec              (seq_io_lut_exec                   ), //o
+    .io_lut_load              (seq_io_lut_load                   ), //o
+    .io_lut_inAddr            (seq_io_lut_inAddr[15:0]           ), //o
+    .io_lut_outAddr           (seq_io_lut_outAddr[15:0]          ), //o
+    .io_lut_count             (seq_io_lut_count[7:0]             ), //o
+    .io_lut_inputFp32         (seq_io_lut_inputFp32              ), //o
+    .io_lut_outputFp32        (seq_io_lut_outputFp32             ), //o
+    .io_lut_loadAddr          (seq_io_lut_loadAddr[15:0]         ), //o
+    .io_lut_loadCount         (seq_io_lut_loadCount[7:0]         ), //o
+    .io_lut_done              (seq_io_lut_done                   ), //i
+    .io_reduce_start          (seq_io_reduce_start               ), //o
+    .io_reduce_op             (seq_io_reduce_op[2:0]             ), //o
+    .io_reduce_length         (seq_io_reduce_length[3:0]         ), //o
+    .io_reduce_fp32Accum      (seq_io_reduce_fp32Accum           ), //o
+    .io_reduce_inputFp32      (seq_io_reduce_inputFp32           ), //o
+    .io_reduce_outputFp32ToL1 (seq_io_reduce_outputFp32ToL1      ), //o
+    .io_reduce_srcAddr        (seq_io_reduce_srcAddr[15:0]       ), //o
+    .io_reduce_dstReg         (seq_io_reduce_dstReg[3:0]         ), //o
+    .io_reduce_result         (reduceUnit_4_io_result[31:0]      ), //i
+    .io_reduce_done           (reduceUnit_4_io_done              ), //i
+    .io_pq_push               (seq_io_pq_push                    ), //o
+    .io_pq_pop                (seq_io_pq_pop                     ), //o
+    .io_pq_reset              (seq_io_pq_reset                   ), //o
+    .io_pq_pushAddr           (seq_io_pq_pushAddr[15:0]          ), //o
+    .io_pq_pushIndex          (seq_io_pq_pushIndex[15:0]         ), //o
+    .io_pq_resetK             (seq_io_pq_resetK[2:0]             ), //o
+    .io_pq_popValue           (priorityQueue_4_io_pop_value[15:0]), //i
+    .io_pq_popIndex           (priorityQueue_4_io_pop_index[15:0]), //i
+    .io_pq_done               (priorityQueue_4_io_done           ), //i
+    .io_dma_req               (seq_io_dma_req                    ), //o
+    .io_dma_req2d             (seq_io_dma_req2d                  ), //o
+    .io_dma_waitDma           (seq_io_dma_waitDma                ), //o
+    .io_dma_swap              (seq_io_dma_swap                   ), //o
+    .io_dma_srcOffset         (seq_io_dma_srcOffset[19:0]        ), //o
+    .io_dma_dstAddr           (seq_io_dma_dstAddr[19:0]          ), //o
+    .io_dma_length            (seq_io_dma_length[9:0]            ), //o
+    .io_dma_baseSel           (seq_io_dma_baseSel[1:0]           ), //o
+    .io_dma_direction         (seq_io_dma_direction[1:0]         ), //o
+    .io_dma_dst2dVal          (seq_io_dma_dst2dVal[15:0]         ), //o
+    .io_dma_imm2d             (seq_io_dma_imm2d[13:0]            ), //o
+    .io_dma_done              (io_dmaDone                        ), //i
+    .io_l1_readWord           (seq_io_l1_readWord                ), //o
+    .io_l1_writeWord          (seq_io_l1_writeWord               ), //o
+    .io_l1_readVec            (seq_io_l1_readVec                 ), //o
+    .io_l1_writeVec           (seq_io_l1_writeVec                ), //o
+    .io_l1_addr               (seq_io_l1_addr[15:0]              ), //o
+    .io_l1_wdata              (seq_io_l1_wdata[15:0]             ), //o
+    .io_l1_rdata              (seq_io_l1_rdata[15:0]             ), //i
+    .io_l1_vecData            (seq_io_l1_vecData[15:0]           ), //i
+    .io_l1_vecRd128           (l1Sram_io_seqRdVec[127:0]         ), //i
+    .io_l1_vecWr128           (seq_io_l1_vecWr128[127:0]         ), //o
+    .io_l1_seqGrant           (l1Sram_io_seqGrant                ), //i
+    .io_sync_waitDone         (seq_io_sync_waitDone              ), //o
+    .io_sync_waitDoneMask     (seq_io_sync_waitDoneMask[3:0]     ), //o
+    .io_sync_waitMsg          (seq_io_sync_waitMsg               ), //o
+    .io_sync_waitMsgType      (seq_io_sync_waitMsgType[2:0]      ), //o
+    .io_sync_barrier          (seq_io_sync_barrier               ), //o
+    .io_sync_barrierImm       (seq_io_sync_barrierImm[13:0]      ), //o
+    .io_sync_msgArrived       (msgInterface_4_io_rx_msg_valid    ), //i
+    .io_sync_barrierReleased  (io_barrierDone                    ), //i
+    .io_sync_computeDone      (computeDoneBits[3:0]              ), //i
+    .io_msgSend_send          (seq_io_msgSend_send               ), //o
+    .io_msgSend_srcAddr       (seq_io_msgSend_srcAddr[15:0]      ), //o
+    .io_msgSend_length        (seq_io_msgSend_length[15:0]       ), //o
+    .io_msgSend_target        (seq_io_msgSend_target[5:0]        ), //o
+    .io_msgSend_msgType       (seq_io_msgSend_msgType[2:0]       ), //o
+    .io_msgSend_success       (msgInterface_4_io_send_ack        ), //i
+    .io_msgSend_done          (msgInterface_4_io_send_ack        ), //i
+    .io_config_setRoute       (seq_io_config_setRoute            ), //o
+    .io_config_setLut         (seq_io_config_setLut              ), //o
+    .io_config_setPrec        (seq_io_config_setPrec             ), //o
+    .io_config_configMsg      (seq_io_config_configMsg           ), //o
+    .io_config_macSetScale    (seq_io_config_macSetScale         ), //o
+    .io_config_routeVal       (seq_io_config_routeVal[7:0]       ), //o
+    .io_config_lutAddr        (seq_io_config_lutAddr[15:0]       ), //o
+    .io_config_lutCount       (seq_io_config_lutCount[13:0]      ), //o
+    .io_config_precVal        (seq_io_config_precVal[1:0]        ), //o
+    .io_config_msgConfig      (seq_io_config_msgConfig[15:0]     ), //o
+    .io_config_msgEntry       (seq_io_config_msgEntry[2:0]       ), //o
+    .io_config_scaleAddr      (seq_io_config_scaleAddr[15:0]     ), //o
+    .io_l2_req                (seq_io_l2_req                     ), //o
+    .io_l2_wr                 (seq_io_l2_wr                      ), //o
+    .io_l2_addr               (seq_io_l2_addr[22:0]              ), //o
+    .io_l2_wrData             (seq_io_l2_wrData[127:0]           ), //o
+    .io_l2_rdData             (io_l2RdData[127:0]                ), //i
+    .io_l2_done               (io_l2Done                         ), //i
+    .clk                      (clk                               ), //i
+    .inReset                  (inReset                           )  //i
   );
   MacArrayWrapper macArray (
     .io_start            (macQuantStart                 ), //i
@@ -36465,21 +36544,22 @@ module PlluUnit_1 (
   assign macFp16Start = (seq_io_mac_start && (seq_io_mac_mode == 2'b10));
   assign macQuantStart = (seq_io_mac_start && (seq_io_mac_mode != 2'b10));
   assign when_PlluUnit_l248 = (seq_io_vec_start && isFp32Vec);
-  assign when_PlluUnit_l266 = (seq_io_vec_start && (! isFp32Vec));
-  assign when_PlluUnit_l280 = (((vfGotALo && vfGotAHi) && vfGotBLo) && vfGotBHi);
-  assign when_PlluUnit_l303 = (((((l1Sram_io_slotCounter == 3'b110) && (! seq_io_l1_writeWord)) && (! seq_io_l1_writeVec)) && (! seq_io_l1_readWord)) && (! seq_io_l1_readVec));
-  assign when_PlluUnit_l313 = (((((l1Sram_io_slotCounter == 3'b110) && (! seq_io_l1_writeWord)) && (! seq_io_l1_writeVec)) && (! seq_io_l1_readWord)) && (! seq_io_l1_readVec));
-  assign when_PlluUnit_l333 = (((seq_io_lut_count == 8'h01) || seq_io_lut_inputFp32) || seq_io_lut_outputFp32);
-  assign when_PlluUnit_l352 = (vhGotA && vhGotB);
+  assign when_PlluUnit_l262 = (! seq_io_vec_inputFp32);
+  assign when_PlluUnit_l268 = (seq_io_vec_start && (! isFp32Vec));
+  assign when_PlluUnit_l282 = (((vfGotALo && vfGotAHi) && vfGotBLo) && vfGotBHi);
+  assign when_PlluUnit_l305 = (((((l1Sram_io_slotCounter == 3'b110) && (! seq_io_l1_writeWord)) && (! seq_io_l1_writeVec)) && (! seq_io_l1_readWord)) && (! seq_io_l1_readVec));
+  assign when_PlluUnit_l315 = (((((l1Sram_io_slotCounter == 3'b110) && (! seq_io_l1_writeWord)) && (! seq_io_l1_writeVec)) && (! seq_io_l1_readWord)) && (! seq_io_l1_readVec));
+  assign when_PlluUnit_l335 = (((seq_io_lut_count == 8'h01) || seq_io_lut_inputFp32) || seq_io_lut_outputFp32);
+  assign when_PlluUnit_l354 = (vhGotA && vhGotB);
   assign _zz_lutVecInputWordReg = _zz__zz_lutVecInputWordReg[2:0];
-  assign switch_PlluUnit_l447 = lutVecLaneIdxReg;
-  assign when_PlluUnit_l457 = (_zz_when_PlluUnit_l457 < lutVecBlockElemsReg);
+  assign switch_PlluUnit_l449 = lutVecLaneIdxReg;
+  assign when_PlluUnit_l459 = (_zz_when_PlluUnit_l459 < lutVecBlockElemsReg);
   assign _zz_lutVecLaneIdxReg = (lutVecLaneIdxReg + 4'b0001);
   assign _zz_lutVecInputWordReg_1 = _zz_lutVecLaneIdxReg[2:0];
   assign _zz_lutLoadLaneCountReg = (lutLoadCountReg - lutLoadEntriesLoadedReg);
-  assign when_PlluUnit_l504 = (lutLoadLaneIdxReg == _zz_when_PlluUnit_l504);
+  assign when_PlluUnit_l506 = (lutLoadLaneIdxReg == _zz_when_PlluUnit_l506);
   assign _zz_lutLoadEntriesLoadedReg = (lutLoadEntriesLoadedReg + _zz__zz_lutLoadEntriesLoadedReg);
-  assign when_PlluUnit_l508 = (_zz_lutLoadEntriesLoadedReg == lutLoadCountReg);
+  assign when_PlluUnit_l510 = (_zz_lutLoadEntriesLoadedReg == lutLoadCountReg);
   assign macFp16RowAccumCur = ((macFp16RowIdxReg == 3'b000) ? macFp16AccumRegs_0 : ((macFp16RowIdxReg == 3'b001) ? macFp16AccumRegs_1 : ((macFp16RowIdxReg == 3'b010) ? macFp16AccumRegs_2 : ((macFp16RowIdxReg == 3'b011) ? macFp16AccumRegs_3 : ((macFp16RowIdxReg == 3'b100) ? macFp16AccumRegs_4 : ((macFp16RowIdxReg == 3'b101) ? macFp16AccumRegs_5 : ((macFp16RowIdxReg == 3'b110) ? macFp16AccumRegs_6 : macFp16AccumRegs_7)))))));
   assign _zz_when_Fp16Ops_l230 = l1Sram_io_macRdData[15 : 0];
   assign _zz_when_Fp16Ops_l230_1 = macFp16ActBlockReg[15 : 0];
@@ -39929,9 +40009,9 @@ module PlluUnit_1 (
   assign when_Fp16Ops_l423_7 = ((macFp16AccumRegs_7[30 : 23] == 8'hff) && (macFp16AccumRegs_7[22 : 0] == 23'h0));
   assign when_Fp16Ops_l425_7 = (macFp16AccumRegs_7[30 : 0] == 31'h0);
   assign macFp16ResultWords_7 = _zz_macFp16ResultWords_7;
-  assign when_PlluUnit_l571 = (! seq_io_mac_accum);
-  assign when_PlluUnit_l608 = (macFp16RowIdxReg == 3'b111);
-  assign when_PlluUnit_l609 = (_zz_when_PlluUnit_l609 < macFp16KCountReg);
+  assign when_PlluUnit_l573 = (! seq_io_mac_accum);
+  assign when_PlluUnit_l610 = (macFp16RowIdxReg == 3'b111);
+  assign when_PlluUnit_l611 = (_zz_when_PlluUnit_l611 < macFp16KCountReg);
   assign _zz_macResultReg_1 = macFp16RowAccumNext[31];
   assign _zz_when_Fp16Ops_l450_8 = macFp16RowAccumNext[30 : 23];
   assign _zz_when_Fp16Ops_l440_16 = macFp16RowAccumNext[22 : 0];
@@ -40007,52 +40087,52 @@ module PlluUnit_1 (
   always @(*) begin
     seq_io_debugRegWr = 1'b0;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l1365) begin
+      if(when_PlluUnit_l1391) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_1) begin
+      if(when_PlluUnit_l1391_1) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_2) begin
+      if(when_PlluUnit_l1391_2) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_3) begin
+      if(when_PlluUnit_l1391_3) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_4) begin
+      if(when_PlluUnit_l1391_4) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_5) begin
+      if(when_PlluUnit_l1391_5) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_6) begin
+      if(when_PlluUnit_l1391_6) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_7) begin
+      if(when_PlluUnit_l1391_7) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_8) begin
+      if(when_PlluUnit_l1391_8) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_9) begin
+      if(when_PlluUnit_l1391_9) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_10) begin
+      if(when_PlluUnit_l1391_10) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_11) begin
+      if(when_PlluUnit_l1391_11) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_12) begin
+      if(when_PlluUnit_l1391_12) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_13) begin
+      if(when_PlluUnit_l1391_13) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_14) begin
+      if(when_PlluUnit_l1391_14) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_15) begin
+      if(when_PlluUnit_l1391_15) begin
         seq_io_debugRegWr = 1'b1;
       end
     end
@@ -40061,52 +40141,52 @@ module PlluUnit_1 (
   always @(*) begin
     seq_io_debugRegAddr = 4'b0000;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l1365) begin
+      if(when_PlluUnit_l1391) begin
         seq_io_debugRegAddr = 4'b0000;
       end
-      if(when_PlluUnit_l1365_1) begin
+      if(when_PlluUnit_l1391_1) begin
         seq_io_debugRegAddr = 4'b0001;
       end
-      if(when_PlluUnit_l1365_2) begin
+      if(when_PlluUnit_l1391_2) begin
         seq_io_debugRegAddr = 4'b0010;
       end
-      if(when_PlluUnit_l1365_3) begin
+      if(when_PlluUnit_l1391_3) begin
         seq_io_debugRegAddr = 4'b0011;
       end
-      if(when_PlluUnit_l1365_4) begin
+      if(when_PlluUnit_l1391_4) begin
         seq_io_debugRegAddr = 4'b0100;
       end
-      if(when_PlluUnit_l1365_5) begin
+      if(when_PlluUnit_l1391_5) begin
         seq_io_debugRegAddr = 4'b0101;
       end
-      if(when_PlluUnit_l1365_6) begin
+      if(when_PlluUnit_l1391_6) begin
         seq_io_debugRegAddr = 4'b0110;
       end
-      if(when_PlluUnit_l1365_7) begin
+      if(when_PlluUnit_l1391_7) begin
         seq_io_debugRegAddr = 4'b0111;
       end
-      if(when_PlluUnit_l1365_8) begin
+      if(when_PlluUnit_l1391_8) begin
         seq_io_debugRegAddr = 4'b1000;
       end
-      if(when_PlluUnit_l1365_9) begin
+      if(when_PlluUnit_l1391_9) begin
         seq_io_debugRegAddr = 4'b1001;
       end
-      if(when_PlluUnit_l1365_10) begin
+      if(when_PlluUnit_l1391_10) begin
         seq_io_debugRegAddr = 4'b1010;
       end
-      if(when_PlluUnit_l1365_11) begin
+      if(when_PlluUnit_l1391_11) begin
         seq_io_debugRegAddr = 4'b1011;
       end
-      if(when_PlluUnit_l1365_12) begin
+      if(when_PlluUnit_l1391_12) begin
         seq_io_debugRegAddr = 4'b1100;
       end
-      if(when_PlluUnit_l1365_13) begin
+      if(when_PlluUnit_l1391_13) begin
         seq_io_debugRegAddr = 4'b1101;
       end
-      if(when_PlluUnit_l1365_14) begin
+      if(when_PlluUnit_l1391_14) begin
         seq_io_debugRegAddr = 4'b1110;
       end
-      if(when_PlluUnit_l1365_15) begin
+      if(when_PlluUnit_l1391_15) begin
         seq_io_debugRegAddr = 4'b1111;
       end
     end
@@ -40115,52 +40195,52 @@ module PlluUnit_1 (
   always @(*) begin
     seq_io_debugRegData = 16'h0;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l1365) begin
+      if(when_PlluUnit_l1391) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_1) begin
+      if(when_PlluUnit_l1391_1) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_2) begin
+      if(when_PlluUnit_l1391_2) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_3) begin
+      if(when_PlluUnit_l1391_3) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_4) begin
+      if(when_PlluUnit_l1391_4) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_5) begin
+      if(when_PlluUnit_l1391_5) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_6) begin
+      if(when_PlluUnit_l1391_6) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_7) begin
+      if(when_PlluUnit_l1391_7) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_8) begin
+      if(when_PlluUnit_l1391_8) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_9) begin
+      if(when_PlluUnit_l1391_9) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_10) begin
+      if(when_PlluUnit_l1391_10) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_11) begin
+      if(when_PlluUnit_l1391_11) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_12) begin
+      if(when_PlluUnit_l1391_12) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_13) begin
+      if(when_PlluUnit_l1391_13) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_14) begin
+      if(when_PlluUnit_l1391_14) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_15) begin
+      if(when_PlluUnit_l1391_15) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
     end
@@ -40207,12 +40287,12 @@ module PlluUnit_1 (
 
   assign macInCompute = (macArray_io_busy && (! macArray_io_done));
   assign preloadValid = ((macGrantPrev && macInCompute) && ((slotPrev == 3'b001) || (slotPrev == 3'b010)));
-  assign when_PlluUnit_l702 = (preloadValid && (slotPrev == 3'b010));
-  assign when_PlluUnit_l716 = (macArray_io_done && macWriteEnableReg);
+  assign when_PlluUnit_l704 = (preloadValid && (slotPrev == 3'b010));
+  assign when_PlluUnit_l718 = (macArray_io_done && macWriteEnableReg);
   assign seq_io_mac_done = (macWriteDone || (macArray_io_done && (! macWriteEnableReg)));
   assign seq_io_mac_busy = ((macArray_io_busy || (macFp16State_1 != MacFp16State_IDLE)) || macWritePending);
-  assign when_PlluUnit_l739 = (macGrantPrev && (slotPrev == 3'b001));
-  assign when_PlluUnit_l742 = (macGrantPrev && (slotPrev == 3'b010));
+  assign when_PlluUnit_l741 = (macGrantPrev && (slotPrev == 3'b001));
+  assign when_PlluUnit_l744 = (macGrantPrev && (slotPrev == 3'b010));
   assign macArray_io_weights = {weightHigh,weightLow};
   assign macFp16ActSlot = (l1Sram_io_slotCounter == 3'b010);
   assign macFp16WeightSlot = (((l1Sram_io_slotCounter == 3'b001) || (l1Sram_io_slotCounter == 3'b010)) || (l1Sram_io_slotCounter == 3'b100));
@@ -40220,18 +40300,18 @@ module PlluUnit_1 (
   assign l1Sram_io_macRdReq = ((((((((macQuantStart || macArray_io_busy) || macFp16ReadReq) || (vfState == VecFp32State_READ)) || (vhState == VecFp16State_READ)) || (reduceState_1 == ReduceState_READ)) || (lutState_1 == LutState_READ)) || (lutLoadState_1 == LutLoadState_READ_BLOCK)) || (lutVecState_1 == LutVecState_READ_BLOCK));
   assign macFp16ActAddr = (macInputAddrReg + _zz_macFp16ActAddr);
   assign macFp16WeightAddr = (_zz_macFp16WeightAddr + _zz_macFp16WeightAddr_3);
-  assign when_PlluUnit_l768 = (macFp16State_1 == MacFp16State_ACT_REQ);
+  assign when_PlluUnit_l770 = (macFp16State_1 == MacFp16State_ACT_REQ);
   always @(*) begin
-    if(when_PlluUnit_l768) begin
+    if(when_PlluUnit_l770) begin
       macAddrMux = macFp16ActAddr[14:0];
     end else begin
-      if(when_PlluUnit_l770) begin
+      if(when_PlluUnit_l772) begin
         macAddrMux = macFp16WeightAddr[14:0];
       end else begin
-        if(when_PlluUnit_l772) begin
+        if(when_PlluUnit_l774) begin
           macAddrMux = macWeightAddrReg[14:0];
         end else begin
-          if(when_PlluUnit_l774) begin
+          if(when_PlluUnit_l776) begin
             macAddrMux = _zz_macAddrMux[14:0];
           end else begin
             macAddrMux = macInputAddrReg[14:0];
@@ -40241,91 +40321,101 @@ module PlluUnit_1 (
     end
   end
 
-  assign when_PlluUnit_l770 = (macFp16State_1 == MacFp16State_WEIGHT_REQ);
-  assign when_PlluUnit_l772 = (l1Sram_io_slotCounter == 3'b001);
-  assign when_PlluUnit_l774 = (l1Sram_io_slotCounter == 3'b010);
+  assign when_PlluUnit_l772 = (macFp16State_1 == MacFp16State_WEIGHT_REQ);
+  assign when_PlluUnit_l774 = (l1Sram_io_slotCounter == 3'b001);
+  assign when_PlluUnit_l776 = (l1Sram_io_slotCounter == 3'b010);
   always @(*) begin
     l1Sram_io_macRdAddr = macAddrMux;
-    if(when_PlluUnit_l782) begin
-      if(when_PlluUnit_l783) begin
+    if(when_PlluUnit_l785) begin
+      if(when_PlluUnit_l786) begin
         l1Sram_io_macRdAddr = vfAAddr[14:0];
       end else begin
-        if(when_PlluUnit_l785) begin
-          l1Sram_io_macRdAddr = _zz_io_macRdAddr[14:0];
+        if(when_PlluUnit_l788) begin
+          if(vfInputFp32) begin
+            l1Sram_io_macRdAddr = _zz_io_macRdAddr[14:0];
+          end else begin
+            l1Sram_io_macRdAddr = vfBAddr[14:0];
+          end
         end else begin
-          if(when_PlluUnit_l787) begin
+          if(when_PlluUnit_l795) begin
             l1Sram_io_macRdAddr = vfBAddr[14:0];
           end else begin
-            if(when_PlluUnit_l789) begin
+            if(when_PlluUnit_l797) begin
               l1Sram_io_macRdAddr = _zz_io_macRdAddr_1[14:0];
             end
           end
         end
       end
     end
-    if(when_PlluUnit_l793) begin
-      if(when_PlluUnit_l794) begin
+    if(when_PlluUnit_l801) begin
+      if(when_PlluUnit_l802) begin
         l1Sram_io_macRdAddr = vecFp16AAddr[14:0];
       end else begin
-        if(when_PlluUnit_l796) begin
+        if(when_PlluUnit_l804) begin
           l1Sram_io_macRdAddr = vecFp16BAddr[14:0];
         end
       end
     end
-    if(when_PlluUnit_l800) begin
+    if(when_PlluUnit_l808) begin
       l1Sram_io_macRdAddr = reduceSrcAddrReg[14:0];
     end
-    if(when_PlluUnit_l803) begin
+    if(when_PlluUnit_l811) begin
       l1Sram_io_macRdAddr = lutInAddrReg[14:0];
     end
-    if(when_PlluUnit_l806) begin
+    if(when_PlluUnit_l814) begin
       l1Sram_io_macRdAddr = lutLoadWordAddrReg[14:0];
     end
-    if(when_PlluUnit_l809) begin
+    if(when_PlluUnit_l817) begin
       l1Sram_io_macRdAddr = lutVecCurInAddrReg[14:0];
     end
   end
 
-  assign when_PlluUnit_l782 = (vfState == VecFp32State_READ);
-  assign when_PlluUnit_l783 = (l1Sram_io_slotCounter == 3'b000);
-  assign when_PlluUnit_l785 = (l1Sram_io_slotCounter == 3'b001);
-  assign when_PlluUnit_l787 = (l1Sram_io_slotCounter == 3'b010);
-  assign when_PlluUnit_l789 = (l1Sram_io_slotCounter == 3'b100);
-  assign when_PlluUnit_l793 = (vhState == VecFp16State_READ);
-  assign when_PlluUnit_l794 = (l1Sram_io_slotCounter == 3'b000);
-  assign when_PlluUnit_l796 = (l1Sram_io_slotCounter == 3'b001);
-  assign when_PlluUnit_l800 = (reduceState_1 == ReduceState_READ);
-  assign when_PlluUnit_l803 = (lutState_1 == LutState_READ);
-  assign when_PlluUnit_l806 = (lutLoadState_1 == LutLoadState_READ_BLOCK);
-  assign when_PlluUnit_l809 = (lutVecState_1 == LutVecState_READ_BLOCK);
-  assign when_PlluUnit_l815 = ((slotPrev == 3'b000) && (! vfGotALo));
-  assign when_PlluUnit_l816 = ((slotPrev == 3'b001) && (! vfGotAHi));
-  assign when_PlluUnit_l817 = ((slotPrev == 3'b010) && (! vfGotBLo));
-  assign when_PlluUnit_l818 = ((slotPrev == 3'b100) && (! vfGotBHi));
-  assign when_PlluUnit_l821 = ((slotPrev == 3'b000) && (! vhGotA));
-  assign when_PlluUnit_l822 = ((slotPrev == 3'b001) && (! vhGotB));
+  assign when_PlluUnit_l785 = (vfState == VecFp32State_READ);
+  assign when_PlluUnit_l786 = (l1Sram_io_slotCounter == 3'b000);
+  assign when_PlluUnit_l788 = (l1Sram_io_slotCounter == 3'b001);
+  assign when_PlluUnit_l795 = (l1Sram_io_slotCounter == 3'b010);
+  assign when_PlluUnit_l797 = (l1Sram_io_slotCounter == 3'b100);
+  assign when_PlluUnit_l801 = (vhState == VecFp16State_READ);
+  assign when_PlluUnit_l802 = (l1Sram_io_slotCounter == 3'b000);
+  assign when_PlluUnit_l804 = (l1Sram_io_slotCounter == 3'b001);
+  assign when_PlluUnit_l808 = (reduceState_1 == ReduceState_READ);
+  assign when_PlluUnit_l811 = (lutState_1 == LutState_READ);
+  assign when_PlluUnit_l814 = (lutLoadState_1 == LutLoadState_READ_BLOCK);
+  assign when_PlluUnit_l817 = (lutVecState_1 == LutVecState_READ_BLOCK);
+  assign when_PlluUnit_l824 = ((slotPrev == 3'b000) && (! vfGotALo));
+  assign when_PlluUnit_l825 = (slotPrev == 3'b001);
+  assign when_PlluUnit_l826 = ((! vfInputFp32) && (! vfGotBLo));
+  assign when_PlluUnit_l829 = (! vfGotAHi);
+  assign when_PlluUnit_l834 = ((slotPrev == 3'b010) && (! vfGotBLo));
+  assign when_PlluUnit_l835 = ((slotPrev == 3'b100) && (! vfGotBHi));
+  assign when_PlluUnit_l838 = ((slotPrev == 3'b000) && (! vhGotA));
+  assign when_PlluUnit_l839 = ((slotPrev == 3'b001) && (! vhGotB));
   assign vecAlu_4_io_start = (vfComputeStart || vhComputeStart);
   always @(*) begin
     vecAlu_4_io_input_fp32 = vfInputFp32;
-    if(when_PlluUnit_l834) begin
+    if(when_PlluUnit_l851) begin
       vecAlu_4_io_input_fp32 = 1'b0;
     end
   end
 
   always @(*) begin
     vecAlu_4_io_output_fp32 = vfOutputFp32;
-    if(when_PlluUnit_l834) begin
+    if(when_PlluUnit_l851) begin
       vecAlu_4_io_output_fp32 = 1'b0;
     end
   end
 
-  assign when_PlluUnit_l834 = ((vhState == VecFp16State_COMPUTE) || vhComputeStart);
-  assign when_PlluUnit_l840 = (vfInputFp32 && (vfState == VecFp32State_COMPUTE));
+  assign when_PlluUnit_l851 = ((vhState == VecFp16State_COMPUTE) || vhComputeStart);
+  assign when_PlluUnit_l858 = (vfState == VecFp32State_COMPUTE);
   always @(*) begin
-    if(when_PlluUnit_l840) begin
-      vecAlu_4_io_a_data = vecALo;
+    if(when_PlluUnit_l858) begin
+      if(vfInputFp32) begin
+        vecAlu_4_io_a_data = vecALo;
+      end else begin
+        vecAlu_4_io_a_data = vecALo;
+      end
     end else begin
-      if(when_PlluUnit_l845) begin
+      if(when_PlluUnit_l872) begin
         vecAlu_4_io_a_data = vecALo;
       end else begin
         vecAlu_4_io_a_data = fbVecIn;
@@ -40334,10 +40424,14 @@ module PlluUnit_1 (
   end
 
   always @(*) begin
-    if(when_PlluUnit_l840) begin
-      vecAlu_4_io_a_data_hi = vecAHi;
+    if(when_PlluUnit_l858) begin
+      if(vfInputFp32) begin
+        vecAlu_4_io_a_data_hi = vecAHi;
+      end else begin
+        vecAlu_4_io_a_data_hi = 128'h0;
+      end
     end else begin
-      if(when_PlluUnit_l845) begin
+      if(when_PlluUnit_l872) begin
         vecAlu_4_io_a_data_hi = 128'h0;
       end else begin
         vecAlu_4_io_a_data_hi = 128'h0;
@@ -40346,10 +40440,14 @@ module PlluUnit_1 (
   end
 
   always @(*) begin
-    if(when_PlluUnit_l840) begin
-      vecAlu_4_io_b_data = vecBLo;
+    if(when_PlluUnit_l858) begin
+      if(vfInputFp32) begin
+        vecAlu_4_io_b_data = vecBLo;
+      end else begin
+        vecAlu_4_io_b_data = vecBLo;
+      end
     end else begin
-      if(when_PlluUnit_l845) begin
+      if(when_PlluUnit_l872) begin
         vecAlu_4_io_b_data = vecBLo;
       end else begin
         vecAlu_4_io_b_data = l1Sram_io_macRdData;
@@ -40358,10 +40456,14 @@ module PlluUnit_1 (
   end
 
   always @(*) begin
-    if(when_PlluUnit_l840) begin
-      vecAlu_4_io_b_data_hi = vecBHi;
+    if(when_PlluUnit_l858) begin
+      if(vfInputFp32) begin
+        vecAlu_4_io_b_data_hi = vecBHi;
+      end else begin
+        vecAlu_4_io_b_data_hi = 128'h0;
+      end
     end else begin
-      if(when_PlluUnit_l845) begin
+      if(when_PlluUnit_l872) begin
         vecAlu_4_io_b_data_hi = 128'h0;
       end else begin
         vecAlu_4_io_b_data_hi = 128'h0;
@@ -40369,9 +40471,9 @@ module PlluUnit_1 (
     end
   end
 
-  assign when_PlluUnit_l845 = (vhState == VecFp16State_COMPUTE);
+  assign when_PlluUnit_l872 = (vhState == VecFp16State_COMPUTE);
   assign vfJustCompleted = ((vfPrevState != VecFp32State_IDLE) && (vfState == VecFp32State_IDLE));
-  assign when_PlluUnit_l864 = (vecAlu_4_io_done && (! isFp32Vec));
+  assign when_PlluUnit_l890 = (vecAlu_4_io_done && (! isFp32Vec));
   assign seq_io_vec_done = (vfJustCompleted || vecFp16WriteDone);
   assign seq_io_vec_busy = (((vecAlu_4_io_busy || (vfState != VecFp32State_IDLE)) || (vhState != VecFp16State_IDLE)) || vecFp16WritePending);
   assign vecFp32WrActive = (((((((vfState == VecFp32State_WRITE_LO) || (vfState == VecFp32State_WRITE_HI)) && (l1Sram_io_slotCounter == 3'b110)) && (! seq_io_l1_writeWord)) && (! seq_io_l1_writeVec)) && (! seq_io_l1_readWord)) && (! seq_io_l1_readVec));
@@ -40395,7 +40497,7 @@ module PlluUnit_1 (
   assign lutUnit_4_io_exec_in = (((lutVecState_1 == LutVecState_EXEC) || lutVecExecStart) ? lutVecInputWordReg : (((lutState_1 == LutState_EXEC) || lutExecStart) ? lutInputWordReg : fbLutIn[15 : 0]));
   assign lutUnit_4_io_load_addr = (lutLoadRamActive ? _zz_io_load_addr : seq_io_lut_loadAddr[7 : 0]);
   assign lutUnit_4_io_load_data = (lutLoadRamActive ? _zz_io_load_data : seq_io_l1_rdata);
-  assign when_PlluUnit_l935 = (lutLoadReadGrantPrev && lutLoadFirstBlockReg);
+  assign when_PlluUnit_l961 = (lutLoadReadGrantPrev && lutLoadFirstBlockReg);
   assign seq_io_lut_done = ((lutWriteDone || lutVecDone) || lutLoadDone);
   assign priorityQueue_4_io_push_value = fbReduceIn[15 : 0];
   assign priorityQueue_4_io_push_index = seq_io_pq_pushIndex;
@@ -40408,7 +40510,7 @@ module PlluUnit_1 (
   always @(*) begin
     l1Sram_io_seqAddr = seq_io_l1_addr[14:0];
     if(vecFp32WrActive) begin
-      if(when_PlluUnit_l1037) begin
+      if(when_PlluUnit_l1063) begin
         l1Sram_io_seqAddr = vfOutAddr[14:0];
       end else begin
         l1Sram_io_seqAddr = _zz_io_seqAddr[14:0];
@@ -40454,7 +40556,7 @@ module PlluUnit_1 (
   always @(*) begin
     l1Sram_io_seqWrVecData = seq_io_l1_vecWr128;
     if(vecFp32WrActive) begin
-      if(when_PlluUnit_l1037) begin
+      if(when_PlluUnit_l1063) begin
         l1Sram_io_seqWrVecData = vecResultLo;
       end else begin
         l1Sram_io_seqWrVecData = vecResultHi;
@@ -40480,17 +40582,17 @@ module PlluUnit_1 (
     end
   end
 
-  assign when_PlluUnit_l1037 = (vfState == VecFp32State_WRITE_LO);
+  assign when_PlluUnit_l1063 = (vfState == VecFp32State_WRITE_LO);
   assign _zz_lutVecElemsDoneReg = (lutVecElemsDoneReg + _zz__zz_lutVecElemsDoneReg);
-  assign when_PlluUnit_l1072 = (_zz_lutVecElemsDoneReg == lutCountReg);
-  assign when_PlluUnit_l1081 = (lutWriteWordGrantPrev || lutWriteVecGrantPrev);
+  assign when_PlluUnit_l1098 = (_zz_lutVecElemsDoneReg == lutCountReg);
+  assign when_PlluUnit_l1107 = (lutWriteWordGrantPrev || lutWriteVecGrantPrev);
   assign seq_io_l1_rdata = l1Sram_io_seqRdData;
   assign seq_io_l1_vecData = l1Sram_io_seqRdData;
   always @(*) begin
     l1Sram_io_dbgRdReq = 1'b0;
     case(io_debugAddr)
       8'h8c : begin
-        if(when_PlluUnit_l1284) begin
+        if(when_PlluUnit_l1310) begin
           l1Sram_io_dbgRdReq = 1'b1;
         end
       end
@@ -40541,28 +40643,28 @@ module PlluUnit_1 (
   always @(*) begin
     msgInterface_4_io_route_wr = seq_io_config_configMsg;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l1356) begin
+      if(when_PlluUnit_l1382) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l1356_1) begin
+      if(when_PlluUnit_l1382_1) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l1356_2) begin
+      if(when_PlluUnit_l1382_2) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l1356_3) begin
+      if(when_PlluUnit_l1382_3) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l1356_4) begin
+      if(when_PlluUnit_l1382_4) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l1356_5) begin
+      if(when_PlluUnit_l1382_5) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l1356_6) begin
+      if(when_PlluUnit_l1382_6) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l1356_7) begin
+      if(when_PlluUnit_l1382_7) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
     end
@@ -40571,28 +40673,28 @@ module PlluUnit_1 (
   always @(*) begin
     msgInterface_4_io_route_entry = seq_io_config_msgEntry;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l1356) begin
+      if(when_PlluUnit_l1382) begin
         msgInterface_4_io_route_entry = 3'b000;
       end
-      if(when_PlluUnit_l1356_1) begin
+      if(when_PlluUnit_l1382_1) begin
         msgInterface_4_io_route_entry = 3'b001;
       end
-      if(when_PlluUnit_l1356_2) begin
+      if(when_PlluUnit_l1382_2) begin
         msgInterface_4_io_route_entry = 3'b010;
       end
-      if(when_PlluUnit_l1356_3) begin
+      if(when_PlluUnit_l1382_3) begin
         msgInterface_4_io_route_entry = 3'b011;
       end
-      if(when_PlluUnit_l1356_4) begin
+      if(when_PlluUnit_l1382_4) begin
         msgInterface_4_io_route_entry = 3'b100;
       end
-      if(when_PlluUnit_l1356_5) begin
+      if(when_PlluUnit_l1382_5) begin
         msgInterface_4_io_route_entry = 3'b101;
       end
-      if(when_PlluUnit_l1356_6) begin
+      if(when_PlluUnit_l1382_6) begin
         msgInterface_4_io_route_entry = 3'b110;
       end
-      if(when_PlluUnit_l1356_7) begin
+      if(when_PlluUnit_l1382_7) begin
         msgInterface_4_io_route_entry = 3'b111;
       end
     end
@@ -40601,28 +40703,28 @@ module PlluUnit_1 (
   always @(*) begin
     msgInterface_4_io_route_config = seq_io_config_msgConfig;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l1356) begin
+      if(when_PlluUnit_l1382) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1356_1) begin
+      if(when_PlluUnit_l1382_1) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1356_2) begin
+      if(when_PlluUnit_l1382_2) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1356_3) begin
+      if(when_PlluUnit_l1382_3) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1356_4) begin
+      if(when_PlluUnit_l1382_4) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1356_5) begin
+      if(when_PlluUnit_l1382_5) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1356_6) begin
+      if(when_PlluUnit_l1382_6) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1356_7) begin
+      if(when_PlluUnit_l1382_7) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
     end
@@ -40637,11 +40739,11 @@ module PlluUnit_1 (
     computeDoneBits[3] = reduceUnit_4_io_done;
   end
 
-  assign when_PlluUnit_l1180 = (! seq_io_halted);
-  assign when_PlluUnit_l1190 = (((seq_io_stallType == 3'b001) || (seq_io_stallType == 3'b010)) || (seq_io_stallType == 3'b101));
-  assign when_PlluUnit_l1193 = (seq_io_stallType == 3'b011);
-  assign when_PlluUnit_l1196 = (seq_io_stallType == 3'b100);
-  assign when_PlluUnit_l1199 = ((! seq_io_halted) && (! seq_io_stalled));
+  assign when_PlluUnit_l1206 = (! seq_io_halted);
+  assign when_PlluUnit_l1216 = (((seq_io_stallType == 3'b001) || (seq_io_stallType == 3'b010)) || (seq_io_stallType == 3'b101));
+  assign when_PlluUnit_l1219 = (seq_io_stallType == 3'b011);
+  assign when_PlluUnit_l1222 = (seq_io_stallType == 3'b100);
+  assign when_PlluUnit_l1225 = ((! seq_io_halted) && (! seq_io_stalled));
   always @(*) begin
     dbgRdData = 32'h0;
     case(io_debugAddr)
@@ -40700,57 +40802,57 @@ module PlluUnit_1 (
       default : begin
       end
     endcase
-    if(when_PlluUnit_l1300) begin
+    if(when_PlluUnit_l1326) begin
       dbgRdData = {16'd0, _zz_dbgRdData_4};
     end
-    if(when_PlluUnit_l1300_1) begin
+    if(when_PlluUnit_l1326_1) begin
       dbgRdData = {16'd0, _zz_dbgRdData_5};
     end
-    if(when_PlluUnit_l1300_2) begin
+    if(when_PlluUnit_l1326_2) begin
       dbgRdData = {16'd0, _zz_dbgRdData_6};
     end
-    if(when_PlluUnit_l1300_3) begin
+    if(when_PlluUnit_l1326_3) begin
       dbgRdData = {16'd0, _zz_dbgRdData_7};
     end
-    if(when_PlluUnit_l1300_4) begin
+    if(when_PlluUnit_l1326_4) begin
       dbgRdData = {16'd0, _zz_dbgRdData_8};
     end
-    if(when_PlluUnit_l1300_5) begin
+    if(when_PlluUnit_l1326_5) begin
       dbgRdData = {16'd0, _zz_dbgRdData_9};
     end
-    if(when_PlluUnit_l1300_6) begin
+    if(when_PlluUnit_l1326_6) begin
       dbgRdData = {16'd0, _zz_dbgRdData_10};
     end
-    if(when_PlluUnit_l1300_7) begin
+    if(when_PlluUnit_l1326_7) begin
       dbgRdData = {16'd0, _zz_dbgRdData_11};
     end
-    if(when_PlluUnit_l1300_8) begin
+    if(when_PlluUnit_l1326_8) begin
       dbgRdData = {16'd0, _zz_dbgRdData_12};
     end
-    if(when_PlluUnit_l1300_9) begin
+    if(when_PlluUnit_l1326_9) begin
       dbgRdData = {16'd0, _zz_dbgRdData_13};
     end
-    if(when_PlluUnit_l1300_10) begin
+    if(when_PlluUnit_l1326_10) begin
       dbgRdData = {16'd0, _zz_dbgRdData_14};
     end
-    if(when_PlluUnit_l1300_11) begin
+    if(when_PlluUnit_l1326_11) begin
       dbgRdData = {16'd0, _zz_dbgRdData_15};
     end
-    if(when_PlluUnit_l1300_12) begin
+    if(when_PlluUnit_l1326_12) begin
       dbgRdData = {16'd0, _zz_dbgRdData_16};
     end
-    if(when_PlluUnit_l1300_13) begin
+    if(when_PlluUnit_l1326_13) begin
       dbgRdData = {16'd0, _zz_dbgRdData_17};
     end
-    if(when_PlluUnit_l1300_14) begin
+    if(when_PlluUnit_l1326_14) begin
       dbgRdData = {16'd0, _zz_dbgRdData_18};
     end
-    if(when_PlluUnit_l1300_15) begin
+    if(when_PlluUnit_l1326_15) begin
       dbgRdData = {16'd0, _zz_dbgRdData_19};
     end
   end
 
-  assign when_PlluUnit_l1284 = (! io_debugWrEn);
+  assign when_PlluUnit_l1310 = (! io_debugWrEn);
   assign switch_Misc_l245 = l1AddrReg[3 : 2];
   always @(*) begin
     case(switch_Misc_l245)
@@ -40769,47 +40871,47 @@ module PlluUnit_1 (
     endcase
   end
 
-  assign when_PlluUnit_l1300 = (io_debugAddr == 8'h10);
-  assign when_PlluUnit_l1300_1 = (io_debugAddr == 8'h12);
-  assign when_PlluUnit_l1300_2 = (io_debugAddr == 8'h14);
-  assign when_PlluUnit_l1300_3 = (io_debugAddr == 8'h16);
-  assign when_PlluUnit_l1300_4 = (io_debugAddr == 8'h18);
-  assign when_PlluUnit_l1300_5 = (io_debugAddr == 8'h1a);
-  assign when_PlluUnit_l1300_6 = (io_debugAddr == 8'h1c);
-  assign when_PlluUnit_l1300_7 = (io_debugAddr == 8'h1e);
-  assign when_PlluUnit_l1300_8 = (io_debugAddr == 8'h20);
-  assign when_PlluUnit_l1300_9 = (io_debugAddr == 8'h22);
-  assign when_PlluUnit_l1300_10 = (io_debugAddr == 8'h24);
-  assign when_PlluUnit_l1300_11 = (io_debugAddr == 8'h26);
-  assign when_PlluUnit_l1300_12 = (io_debugAddr == 8'h28);
-  assign when_PlluUnit_l1300_13 = (io_debugAddr == 8'h2a);
-  assign when_PlluUnit_l1300_14 = (io_debugAddr == 8'h2c);
-  assign when_PlluUnit_l1300_15 = (io_debugAddr == 8'h2e);
+  assign when_PlluUnit_l1326 = (io_debugAddr == 8'h10);
+  assign when_PlluUnit_l1326_1 = (io_debugAddr == 8'h12);
+  assign when_PlluUnit_l1326_2 = (io_debugAddr == 8'h14);
+  assign when_PlluUnit_l1326_3 = (io_debugAddr == 8'h16);
+  assign when_PlluUnit_l1326_4 = (io_debugAddr == 8'h18);
+  assign when_PlluUnit_l1326_5 = (io_debugAddr == 8'h1a);
+  assign when_PlluUnit_l1326_6 = (io_debugAddr == 8'h1c);
+  assign when_PlluUnit_l1326_7 = (io_debugAddr == 8'h1e);
+  assign when_PlluUnit_l1326_8 = (io_debugAddr == 8'h20);
+  assign when_PlluUnit_l1326_9 = (io_debugAddr == 8'h22);
+  assign when_PlluUnit_l1326_10 = (io_debugAddr == 8'h24);
+  assign when_PlluUnit_l1326_11 = (io_debugAddr == 8'h26);
+  assign when_PlluUnit_l1326_12 = (io_debugAddr == 8'h28);
+  assign when_PlluUnit_l1326_13 = (io_debugAddr == 8'h2a);
+  assign when_PlluUnit_l1326_14 = (io_debugAddr == 8'h2c);
+  assign when_PlluUnit_l1326_15 = (io_debugAddr == 8'h2e);
   assign io_debugRdData = dbgRdData;
-  assign when_PlluUnit_l1356 = (io_debugAddr == 8'h90);
-  assign when_PlluUnit_l1356_1 = (io_debugAddr == 8'h92);
-  assign when_PlluUnit_l1356_2 = (io_debugAddr == 8'h94);
-  assign when_PlluUnit_l1356_3 = (io_debugAddr == 8'h96);
-  assign when_PlluUnit_l1356_4 = (io_debugAddr == 8'h98);
-  assign when_PlluUnit_l1356_5 = (io_debugAddr == 8'h9a);
-  assign when_PlluUnit_l1356_6 = (io_debugAddr == 8'h9c);
-  assign when_PlluUnit_l1356_7 = (io_debugAddr == 8'h9e);
-  assign when_PlluUnit_l1365 = (io_debugAddr == 8'h10);
-  assign when_PlluUnit_l1365_1 = (io_debugAddr == 8'h12);
-  assign when_PlluUnit_l1365_2 = (io_debugAddr == 8'h14);
-  assign when_PlluUnit_l1365_3 = (io_debugAddr == 8'h16);
-  assign when_PlluUnit_l1365_4 = (io_debugAddr == 8'h18);
-  assign when_PlluUnit_l1365_5 = (io_debugAddr == 8'h1a);
-  assign when_PlluUnit_l1365_6 = (io_debugAddr == 8'h1c);
-  assign when_PlluUnit_l1365_7 = (io_debugAddr == 8'h1e);
-  assign when_PlluUnit_l1365_8 = (io_debugAddr == 8'h20);
-  assign when_PlluUnit_l1365_9 = (io_debugAddr == 8'h22);
-  assign when_PlluUnit_l1365_10 = (io_debugAddr == 8'h24);
-  assign when_PlluUnit_l1365_11 = (io_debugAddr == 8'h26);
-  assign when_PlluUnit_l1365_12 = (io_debugAddr == 8'h28);
-  assign when_PlluUnit_l1365_13 = (io_debugAddr == 8'h2a);
-  assign when_PlluUnit_l1365_14 = (io_debugAddr == 8'h2c);
-  assign when_PlluUnit_l1365_15 = (io_debugAddr == 8'h2e);
+  assign when_PlluUnit_l1382 = (io_debugAddr == 8'h90);
+  assign when_PlluUnit_l1382_1 = (io_debugAddr == 8'h92);
+  assign when_PlluUnit_l1382_2 = (io_debugAddr == 8'h94);
+  assign when_PlluUnit_l1382_3 = (io_debugAddr == 8'h96);
+  assign when_PlluUnit_l1382_4 = (io_debugAddr == 8'h98);
+  assign when_PlluUnit_l1382_5 = (io_debugAddr == 8'h9a);
+  assign when_PlluUnit_l1382_6 = (io_debugAddr == 8'h9c);
+  assign when_PlluUnit_l1382_7 = (io_debugAddr == 8'h9e);
+  assign when_PlluUnit_l1391 = (io_debugAddr == 8'h10);
+  assign when_PlluUnit_l1391_1 = (io_debugAddr == 8'h12);
+  assign when_PlluUnit_l1391_2 = (io_debugAddr == 8'h14);
+  assign when_PlluUnit_l1391_3 = (io_debugAddr == 8'h16);
+  assign when_PlluUnit_l1391_4 = (io_debugAddr == 8'h18);
+  assign when_PlluUnit_l1391_5 = (io_debugAddr == 8'h1a);
+  assign when_PlluUnit_l1391_6 = (io_debugAddr == 8'h1c);
+  assign when_PlluUnit_l1391_7 = (io_debugAddr == 8'h1e);
+  assign when_PlluUnit_l1391_8 = (io_debugAddr == 8'h20);
+  assign when_PlluUnit_l1391_9 = (io_debugAddr == 8'h22);
+  assign when_PlluUnit_l1391_10 = (io_debugAddr == 8'h24);
+  assign when_PlluUnit_l1391_11 = (io_debugAddr == 8'h26);
+  assign when_PlluUnit_l1391_12 = (io_debugAddr == 8'h28);
+  assign when_PlluUnit_l1391_13 = (io_debugAddr == 8'h2a);
+  assign when_PlluUnit_l1391_14 = (io_debugAddr == 8'h2c);
+  assign when_PlluUnit_l1391_15 = (io_debugAddr == 8'h2e);
   assign io_busy = (! seq_io_halted);
   assign io_halted = seq_io_halted;
   assign io_error = errorReg;
@@ -40982,14 +41084,13 @@ module PlluUnit_1 (
             vfGotAHi <= 1'b0;
             vfGotBLo <= 1'b0;
             vfGotBHi <= 1'b0;
-            if(seq_io_vec_inputFp32) begin
-              vfState <= VecFp32State_READ;
-            end else begin
-              vfState <= VecFp32State_COMPUTE;
-              vfComputeStart <= 1'b1;
+            vfState <= VecFp32State_READ;
+            if(when_PlluUnit_l262) begin
+              vfGotAHi <= 1'b1;
+              vfGotBHi <= 1'b1;
             end
           end
-          if(when_PlluUnit_l266) begin
+          if(when_PlluUnit_l268) begin
             vecOpcodeReg <= seq_io_vec_opcode;
             vecLaneMaskReg <= seq_io_vec_laneMask;
             vecFp16OutAddr <= seq_io_vec_outAddr;
@@ -41003,7 +41104,7 @@ module PlluUnit_1 (
           end
         end
         VecFp32State_READ : begin
-          if(when_PlluUnit_l280) begin
+          if(when_PlluUnit_l282) begin
             vfState <= VecFp32State_COMPUTE;
             vfComputeStart <= 1'b1;
           end
@@ -41024,7 +41125,7 @@ module PlluUnit_1 (
           end
         end
         VecFp32State_WRITE_LO : begin
-          if(when_PlluUnit_l303) begin
+          if(when_PlluUnit_l305) begin
             if(vfOutputFp32) begin
               vfState <= VecFp32State_WRITE_HI;
             end else begin
@@ -41033,7 +41134,7 @@ module PlluUnit_1 (
           end
         end
         default : begin
-          if(when_PlluUnit_l313) begin
+          if(when_PlluUnit_l315) begin
             vfState <= VecFp32State_IDLE;
           end
         end
@@ -41051,7 +41152,7 @@ module PlluUnit_1 (
         lutCountReg <= seq_io_lut_count;
         lutInputFp32Reg <= seq_io_lut_inputFp32;
         lutOutputFp32Reg <= seq_io_lut_outputFp32;
-        if(when_PlluUnit_l333) begin
+        if(when_PlluUnit_l335) begin
           lutState_1 <= LutState_READ;
         end else begin
           lutVecLaneIdxReg <= 4'b0000;
@@ -41074,7 +41175,7 @@ module PlluUnit_1 (
         VecFp16State_IDLE : begin
         end
         VecFp16State_READ : begin
-          if(when_PlluUnit_l352) begin
+          if(when_PlluUnit_l354) begin
             vhState <= VecFp16State_COMPUTE;
             vhComputeStart <= 1'b1;
           end
@@ -41146,7 +41247,7 @@ module PlluUnit_1 (
         end
         LutVecState_EXEC : begin
           if(lutUnit_4_io_exec_done) begin
-            case(switch_PlluUnit_l447)
+            case(switch_PlluUnit_l449)
               4'b0000 : begin
                 lutVecOutWords_0 <= lutUnit_4_io_exec_out;
               end
@@ -41174,7 +41275,7 @@ module PlluUnit_1 (
               default : begin
               end
             endcase
-            if(when_PlluUnit_l457) begin
+            if(when_PlluUnit_l459) begin
               lutVecLaneIdxReg <= _zz_lutVecLaneIdxReg;
               lutVecInputWordReg <= ((_zz_lutVecInputWordReg_1 == 3'b000) ? lutVecInputBlockReg[15 : 0] : ((_zz_lutVecInputWordReg_1 == 3'b001) ? lutVecInputBlockReg[31 : 16] : ((_zz_lutVecInputWordReg_1 == 3'b010) ? lutVecInputBlockReg[47 : 32] : ((_zz_lutVecInputWordReg_1 == 3'b011) ? lutVecInputBlockReg[63 : 48] : ((_zz_lutVecInputWordReg_1 == _zz_lutVecInputWordReg_6) ? lutVecInputBlockReg[79 : 64] : (_zz_lutVecInputWordReg_7 ? _zz_lutVecInputWordReg_8 : _zz_lutVecInputWordReg_9))))));
               lutVecExecStart <= 1'b1;
@@ -41218,10 +41319,10 @@ module PlluUnit_1 (
           end
         end
         default : begin
-          if(when_PlluUnit_l504) begin
+          if(when_PlluUnit_l506) begin
             lutLoadEntriesLoadedReg <= _zz_lutLoadEntriesLoadedReg;
             lutLoadFirstBlockReg <= 1'b0;
-            if(when_PlluUnit_l508) begin
+            if(when_PlluUnit_l510) begin
               lutLoadState_1 <= LutLoadState_IDLE;
               lutLoadDone <= 1'b1;
             end else begin
@@ -41244,7 +41345,7 @@ module PlluUnit_1 (
             macFp16KCountReg <= seq_io_mac_kCount;
             macFp16KIdxReg <= 14'h0;
             macFp16RowIdxReg <= 3'b000;
-            if(when_PlluUnit_l571) begin
+            if(when_PlluUnit_l573) begin
               macFp16AccumRegs_0 <= 32'h0;
               macFp16AccumRegs_1 <= 32'h0;
               macFp16AccumRegs_2 <= 32'h0;
@@ -41302,8 +41403,8 @@ module PlluUnit_1 (
                 macFp16AccumRegs_7 <= macFp16RowAccumNext;
               end
             endcase
-            if(when_PlluUnit_l608) begin
-              if(when_PlluUnit_l609) begin
+            if(when_PlluUnit_l610) begin
+              if(when_PlluUnit_l611) begin
                 macFp16KIdxReg <= (macFp16KIdxReg + 14'h0001);
                 macFp16State_1 <= MacFp16State_ACT_REQ;
               end else begin
@@ -41326,7 +41427,7 @@ module PlluUnit_1 (
       macGrantPrev <= l1Sram_io_macGrant;
       vfReadGrantPrev <= ((vfState == VecFp32State_READ) && l1Sram_io_macGrant);
       vhReadGrantPrev <= ((vhState == VecFp16State_READ) && l1Sram_io_macGrant);
-      if(when_PlluUnit_l702) begin
+      if(when_PlluUnit_l704) begin
         preloadRowCnt <= (preloadRowCnt + 3'b001);
       end
       if(macQuantStart) begin
@@ -41337,46 +41438,53 @@ module PlluUnit_1 (
         macModeReg <= seq_io_mac_mode;
         macWriteEnableReg <= ((seq_io_mac_mode == 2'b10) || seq_io_mac_outputMode);
       end
-      if(when_PlluUnit_l716) begin
+      if(when_PlluUnit_l718) begin
         macResultReg <= macArray_io_result_fp16;
         macWritePending <= 1'b1;
       end
-      if(when_PlluUnit_l739) begin
+      if(when_PlluUnit_l741) begin
         weightLow <= l1Sram_io_macRdData;
       end
-      if(when_PlluUnit_l742) begin
+      if(when_PlluUnit_l744) begin
         weightHigh <= l1Sram_io_macRdData;
       end
       if(vfReadGrantPrev) begin
-        if(when_PlluUnit_l815) begin
+        if(when_PlluUnit_l824) begin
           vecALo <= l1Sram_io_macRdData;
           vfGotALo <= 1'b1;
         end
-        if(when_PlluUnit_l816) begin
-          vecAHi <= l1Sram_io_macRdData;
-          vfGotAHi <= 1'b1;
+        if(when_PlluUnit_l825) begin
+          if(when_PlluUnit_l826) begin
+            vecBLo <= l1Sram_io_macRdData;
+            vfGotBLo <= 1'b1;
+          end else begin
+            if(when_PlluUnit_l829) begin
+              vecAHi <= l1Sram_io_macRdData;
+              vfGotAHi <= 1'b1;
+            end
+          end
         end
-        if(when_PlluUnit_l817) begin
+        if(when_PlluUnit_l834) begin
           vecBLo <= l1Sram_io_macRdData;
           vfGotBLo <= 1'b1;
         end
-        if(when_PlluUnit_l818) begin
+        if(when_PlluUnit_l835) begin
           vecBHi <= l1Sram_io_macRdData;
           vfGotBHi <= 1'b1;
         end
       end
       if(vhReadGrantPrev) begin
-        if(when_PlluUnit_l821) begin
+        if(when_PlluUnit_l838) begin
           vecALo <= l1Sram_io_macRdData;
           vhGotA <= 1'b1;
         end
-        if(when_PlluUnit_l822) begin
+        if(when_PlluUnit_l839) begin
           vecBLo <= l1Sram_io_macRdData;
           vhGotB <= 1'b1;
         end
       end
       vfPrevState <= vfState;
-      if(when_PlluUnit_l864) begin
+      if(when_PlluUnit_l890) begin
         vecFp16Result <= vecAlu_4_io_result;
         vecFp16WritePending <= 1'b1;
       end
@@ -41384,7 +41492,7 @@ module PlluUnit_1 (
       lutVecWriteGrantPrev <= (lutVecWrActive && l1Sram_io_seqGrant);
       lutWriteWordGrantPrev <= (lutWrWordActive && l1Sram_io_seqGrant);
       lutWriteVecGrantPrev <= (lutWrVecActive && l1Sram_io_seqGrant);
-      if(when_PlluUnit_l935) begin
+      if(when_PlluUnit_l961) begin
         lutRangeMin <= l1Sram_io_macRdData[31 : 0];
         lutRangeMax <= l1Sram_io_macRdData[63 : 32];
         lutRangeInv <= l1Sram_io_macRdData[95 : 64];
@@ -41408,7 +41516,7 @@ module PlluUnit_1 (
       end
       if(lutVecWriteGrantPrev) begin
         lutVecElemsDoneReg <= _zz_lutVecElemsDoneReg;
-        if(when_PlluUnit_l1072) begin
+        if(when_PlluUnit_l1098) begin
           lutVecState_1 <= LutVecState_IDLE;
           lutVecDone <= 1'b1;
         end else begin
@@ -41417,26 +41525,26 @@ module PlluUnit_1 (
           lutVecState_1 <= LutVecState_READ_BLOCK;
         end
       end
-      if(when_PlluUnit_l1081) begin
+      if(when_PlluUnit_l1107) begin
         lutState_1 <= LutState_IDLE;
         lutWriteDone <= 1'b1;
       end
-      if(when_PlluUnit_l1180) begin
+      if(when_PlluUnit_l1206) begin
         ctrCycles <= (ctrCycles + 32'h00000001);
       end
       if(macArray_io_busy) begin
         ctrMac <= (ctrMac + 32'h00000001);
       end
-      if(when_PlluUnit_l1190) begin
+      if(when_PlluUnit_l1216) begin
         ctrStallDma <= (ctrStallDma + 32'h00000001);
       end
-      if(when_PlluUnit_l1193) begin
+      if(when_PlluUnit_l1219) begin
         ctrStallMsg <= (ctrStallMsg + 32'h00000001);
       end
-      if(when_PlluUnit_l1196) begin
+      if(when_PlluUnit_l1222) begin
         ctrStallBar <= (ctrStallBar + 32'h00000001);
       end
-      if(when_PlluUnit_l1199) begin
+      if(when_PlluUnit_l1225) begin
         ctrAlive <= (ctrAlive + 32'h00000001);
       end
       if(seq_io_errorIllegalInst) begin
@@ -41666,6 +41774,8 @@ module PlluUnit (
   wire       [2:0]    seq_io_reduce_op;
   wire       [3:0]    seq_io_reduce_length;
   wire                seq_io_reduce_fp32Accum;
+  wire                seq_io_reduce_inputFp32;
+  wire                seq_io_reduce_outputFp32ToL1;
   wire       [15:0]   seq_io_reduce_srcAddr;
   wire       [3:0]    seq_io_reduce_dstReg;
   wire                seq_io_pq_push;
@@ -41783,14 +41893,14 @@ module PlluUnit (
   wire                _zz_lutVecInputWordReg_3;
   wire       [15:0]   _zz_lutVecInputWordReg_4;
   wire       [15:0]   _zz_lutVecInputWordReg_5;
-  wire       [3:0]    _zz_when_PlluUnit_l457;
+  wire       [3:0]    _zz_when_PlluUnit_l459;
   wire       [2:0]    _zz_lutVecInputWordReg_6;
   wire                _zz_lutVecInputWordReg_7;
   wire       [15:0]   _zz_lutVecInputWordReg_8;
   wire       [15:0]   _zz_lutVecInputWordReg_9;
   wire       [3:0]    _zz_lutLoadLaneCountReg_1;
   wire       [3:0]    _zz_lutLoadLaneCountReg_2;
-  wire       [3:0]    _zz_when_PlluUnit_l504;
+  wire       [3:0]    _zz_when_PlluUnit_l506;
   wire       [8:0]    _zz__zz_lutLoadEntriesLoadedReg;
   wire       [3:0]    _zz__zz_when_Fp16Ops_l513_3;
   wire       [3:0]    _zz__zz_when_Fp16Ops_l513_3_1;
@@ -42608,7 +42718,7 @@ module PlluUnit (
   wire       [23:0]   _zz__zz_when_Fp16Ops_l463_23_2;
   wire       [10:0]   _zz__zz_when_Fp16Ops_l463_23_3;
   wire       [0:0]    _zz__zz_when_Fp16Ops_l463_23_4;
-  wire       [13:0]   _zz_when_PlluUnit_l609;
+  wire       [13:0]   _zz_when_PlluUnit_l611;
   wire       [9:0]    _zz__zz_when_Fp16Ops_l431_8;
   wire       [9:0]    _zz__zz_when_Fp16Ops_l431_8_1;
   wire       [10:0]   _zz__zz_when_Fp16Ops_l440_17;
@@ -42772,21 +42882,22 @@ module PlluUnit (
   wire                macFp16Start;
   wire                macQuantStart;
   wire                when_PlluUnit_l248;
-  wire                when_PlluUnit_l266;
-  wire                when_PlluUnit_l280;
-  wire                when_PlluUnit_l303;
-  wire                when_PlluUnit_l313;
-  wire                when_PlluUnit_l333;
-  wire                when_PlluUnit_l352;
+  wire                when_PlluUnit_l262;
+  wire                when_PlluUnit_l268;
+  wire                when_PlluUnit_l282;
+  wire                when_PlluUnit_l305;
+  wire                when_PlluUnit_l315;
+  wire                when_PlluUnit_l335;
+  wire                when_PlluUnit_l354;
   wire       [2:0]    _zz_lutVecInputWordReg;
-  wire       [3:0]    switch_PlluUnit_l447;
-  wire                when_PlluUnit_l457;
+  wire       [3:0]    switch_PlluUnit_l449;
+  wire                when_PlluUnit_l459;
   wire       [3:0]    _zz_lutVecLaneIdxReg;
   wire       [2:0]    _zz_lutVecInputWordReg_1;
   wire       [8:0]    _zz_lutLoadLaneCountReg;
-  wire                when_PlluUnit_l504;
+  wire                when_PlluUnit_l506;
   wire       [8:0]    _zz_lutLoadEntriesLoadedReg;
-  wire                when_PlluUnit_l508;
+  wire                when_PlluUnit_l510;
   wire       [31:0]   macFp16RowAccumCur;
   wire       [15:0]   _zz_when_Fp16Ops_l230;
   wire       [15:0]   _zz_when_Fp16Ops_l230_1;
@@ -43980,9 +44091,9 @@ module PlluUnit (
   wire                when_Fp16Ops_l450_7;
   wire                when_Fp16Ops_l423_7;
   wire                when_Fp16Ops_l425_7;
-  wire                when_PlluUnit_l571;
-  wire                when_PlluUnit_l608;
-  wire                when_PlluUnit_l609;
+  wire                when_PlluUnit_l573;
+  wire                when_PlluUnit_l610;
+  wire                when_PlluUnit_l611;
   reg        [15:0]   _zz_macResultReg;
   wire                _zz_macResultReg_1;
   wire       [7:0]    _zz_when_Fp16Ops_l450_8;
@@ -44028,46 +44139,48 @@ module PlluUnit (
   reg                 vfReadGrantPrev;
   reg                 vhReadGrantPrev;
   wire                preloadValid;
-  wire                when_PlluUnit_l702;
-  wire                when_PlluUnit_l716;
+  wire                when_PlluUnit_l704;
+  wire                when_PlluUnit_l718;
   reg        [127:0]  weightLow;
   reg        [127:0]  weightHigh;
-  wire                when_PlluUnit_l739;
-  wire                when_PlluUnit_l742;
+  wire                when_PlluUnit_l741;
+  wire                when_PlluUnit_l744;
   wire                macFp16ActSlot;
   wire                macFp16WeightSlot;
   wire                macFp16ReadReq;
   reg        [14:0]   macAddrMux;
   wire       [15:0]   macFp16ActAddr;
   wire       [15:0]   macFp16WeightAddr;
-  wire                when_PlluUnit_l768;
   wire                when_PlluUnit_l770;
   wire                when_PlluUnit_l772;
   wire                when_PlluUnit_l774;
-  wire                when_PlluUnit_l782;
-  wire                when_PlluUnit_l783;
+  wire                when_PlluUnit_l776;
   wire                when_PlluUnit_l785;
-  wire                when_PlluUnit_l787;
-  wire                when_PlluUnit_l789;
-  wire                when_PlluUnit_l793;
-  wire                when_PlluUnit_l794;
-  wire                when_PlluUnit_l796;
-  wire                when_PlluUnit_l800;
-  wire                when_PlluUnit_l803;
-  wire                when_PlluUnit_l806;
-  wire                when_PlluUnit_l809;
-  wire                when_PlluUnit_l815;
-  wire                when_PlluUnit_l816;
+  wire                when_PlluUnit_l786;
+  wire                when_PlluUnit_l788;
+  wire                when_PlluUnit_l795;
+  wire                when_PlluUnit_l797;
+  wire                when_PlluUnit_l801;
+  wire                when_PlluUnit_l802;
+  wire                when_PlluUnit_l804;
+  wire                when_PlluUnit_l808;
+  wire                when_PlluUnit_l811;
+  wire                when_PlluUnit_l814;
   wire                when_PlluUnit_l817;
-  wire                when_PlluUnit_l818;
-  wire                when_PlluUnit_l821;
-  wire                when_PlluUnit_l822;
+  wire                when_PlluUnit_l824;
+  wire                when_PlluUnit_l825;
+  wire                when_PlluUnit_l826;
+  wire                when_PlluUnit_l829;
   wire                when_PlluUnit_l834;
-  wire                when_PlluUnit_l840;
-  wire                when_PlluUnit_l845;
+  wire                when_PlluUnit_l835;
+  wire                when_PlluUnit_l838;
+  wire                when_PlluUnit_l839;
+  wire                when_PlluUnit_l851;
+  wire                when_PlluUnit_l858;
+  wire                when_PlluUnit_l872;
   reg        [2:0]    vfPrevState;
   wire                vfJustCompleted;
-  wire                when_PlluUnit_l864;
+  wire                when_PlluUnit_l890;
   wire                vecFp32WrActive;
   wire                macWrActive;
   wire                vecFp16WrActive;
@@ -44091,62 +44204,62 @@ module PlluUnit (
   reg        [31:0]   lutRangeMin;
   reg        [31:0]   lutRangeMax;
   reg        [31:0]   lutRangeInv;
-  wire                when_PlluUnit_l935;
+  wire                when_PlluUnit_l961;
   reg        [7:0]    feedbackConfig;
-  wire                when_PlluUnit_l1037;
+  wire                when_PlluUnit_l1063;
   wire       [7:0]    _zz_lutVecElemsDoneReg;
-  wire                when_PlluUnit_l1072;
-  wire                when_PlluUnit_l1081;
+  wire                when_PlluUnit_l1098;
+  wire                when_PlluUnit_l1107;
   reg        [3:0]    computeDoneBits;
-  wire                when_PlluUnit_l1180;
-  wire                when_PlluUnit_l1190;
-  wire                when_PlluUnit_l1193;
-  wire                when_PlluUnit_l1196;
-  wire                when_PlluUnit_l1199;
+  wire                when_PlluUnit_l1206;
+  wire                when_PlluUnit_l1216;
+  wire                when_PlluUnit_l1219;
+  wire                when_PlluUnit_l1222;
+  wire                when_PlluUnit_l1225;
   reg        [31:0]   dbgRdData;
-  wire                when_PlluUnit_l1284;
+  wire                when_PlluUnit_l1310;
   wire       [1:0]    switch_Misc_l245;
   reg        [31:0]   _zz_dbgRdData;
-  wire                when_PlluUnit_l1300;
-  wire                when_PlluUnit_l1300_1;
-  wire                when_PlluUnit_l1300_2;
-  wire                when_PlluUnit_l1300_3;
-  wire                when_PlluUnit_l1300_4;
-  wire                when_PlluUnit_l1300_5;
-  wire                when_PlluUnit_l1300_6;
-  wire                when_PlluUnit_l1300_7;
-  wire                when_PlluUnit_l1300_8;
-  wire                when_PlluUnit_l1300_9;
-  wire                when_PlluUnit_l1300_10;
-  wire                when_PlluUnit_l1300_11;
-  wire                when_PlluUnit_l1300_12;
-  wire                when_PlluUnit_l1300_13;
-  wire                when_PlluUnit_l1300_14;
-  wire                when_PlluUnit_l1300_15;
-  wire                when_PlluUnit_l1356;
-  wire                when_PlluUnit_l1356_1;
-  wire                when_PlluUnit_l1356_2;
-  wire                when_PlluUnit_l1356_3;
-  wire                when_PlluUnit_l1356_4;
-  wire                when_PlluUnit_l1356_5;
-  wire                when_PlluUnit_l1356_6;
-  wire                when_PlluUnit_l1356_7;
-  wire                when_PlluUnit_l1365;
-  wire                when_PlluUnit_l1365_1;
-  wire                when_PlluUnit_l1365_2;
-  wire                when_PlluUnit_l1365_3;
-  wire                when_PlluUnit_l1365_4;
-  wire                when_PlluUnit_l1365_5;
-  wire                when_PlluUnit_l1365_6;
-  wire                when_PlluUnit_l1365_7;
-  wire                when_PlluUnit_l1365_8;
-  wire                when_PlluUnit_l1365_9;
-  wire                when_PlluUnit_l1365_10;
-  wire                when_PlluUnit_l1365_11;
-  wire                when_PlluUnit_l1365_12;
-  wire                when_PlluUnit_l1365_13;
-  wire                when_PlluUnit_l1365_14;
-  wire                when_PlluUnit_l1365_15;
+  wire                when_PlluUnit_l1326;
+  wire                when_PlluUnit_l1326_1;
+  wire                when_PlluUnit_l1326_2;
+  wire                when_PlluUnit_l1326_3;
+  wire                when_PlluUnit_l1326_4;
+  wire                when_PlluUnit_l1326_5;
+  wire                when_PlluUnit_l1326_6;
+  wire                when_PlluUnit_l1326_7;
+  wire                when_PlluUnit_l1326_8;
+  wire                when_PlluUnit_l1326_9;
+  wire                when_PlluUnit_l1326_10;
+  wire                when_PlluUnit_l1326_11;
+  wire                when_PlluUnit_l1326_12;
+  wire                when_PlluUnit_l1326_13;
+  wire                when_PlluUnit_l1326_14;
+  wire                when_PlluUnit_l1326_15;
+  wire                when_PlluUnit_l1382;
+  wire                when_PlluUnit_l1382_1;
+  wire                when_PlluUnit_l1382_2;
+  wire                when_PlluUnit_l1382_3;
+  wire                when_PlluUnit_l1382_4;
+  wire                when_PlluUnit_l1382_5;
+  wire                when_PlluUnit_l1382_6;
+  wire                when_PlluUnit_l1382_7;
+  wire                when_PlluUnit_l1391;
+  wire                when_PlluUnit_l1391_1;
+  wire                when_PlluUnit_l1391_2;
+  wire                when_PlluUnit_l1391_3;
+  wire                when_PlluUnit_l1391_4;
+  wire                when_PlluUnit_l1391_5;
+  wire                when_PlluUnit_l1391_6;
+  wire                when_PlluUnit_l1391_7;
+  wire                when_PlluUnit_l1391_8;
+  wire                when_PlluUnit_l1391_9;
+  wire                when_PlluUnit_l1391_10;
+  wire                when_PlluUnit_l1391_11;
+  wire                when_PlluUnit_l1391_12;
+  wire                when_PlluUnit_l1391_13;
+  wire                when_PlluUnit_l1391_14;
+  wire                when_PlluUnit_l1391_15;
   `ifndef SYNTHESIS
   reg [63:0] vfState_string;
   reg [55:0] vhState_string;
@@ -44163,10 +44276,10 @@ module PlluUnit (
   assign _zz_lutVecBlockElemsReg_2 = (lutCountReg - lutVecElemsDoneReg);
   assign _zz_lutVecBlockElemsReg_1 = _zz_lutVecBlockElemsReg_2[3:0];
   assign _zz__zz_lutVecInputWordReg = 4'b0000;
-  assign _zz_when_PlluUnit_l457 = (lutVecLaneIdxReg + 4'b0001);
+  assign _zz_when_PlluUnit_l459 = (lutVecLaneIdxReg + 4'b0001);
   assign _zz_lutLoadLaneCountReg_1 = lutLoadCountReg[3:0];
   assign _zz_lutLoadLaneCountReg_2 = _zz_lutLoadLaneCountReg[3:0];
-  assign _zz_when_PlluUnit_l504 = (lutLoadLaneCountReg - 4'b0001);
+  assign _zz_when_PlluUnit_l506 = (lutLoadLaneCountReg - 4'b0001);
   assign _zz__zz_lutLoadEntriesLoadedReg = {5'd0, lutLoadLaneCountReg};
   assign _zz__zz_when_Fp16Ops_l513_3 = (4'b0100 + _zz__zz_when_Fp16Ops_l513_3_1);
   assign _zz__zz_when_Fp16Ops_l513_3_1 = {1'd0, _zz_when_Fp16Ops_l513_2};
@@ -44984,7 +45097,7 @@ module PlluUnit (
   assign _zz__zz_when_Fp16Ops_l463_23_2 = (_zz_when_Fp16Ops_l463_21 >>> _zz_when_Fp16Ops_l457_7);
   assign _zz__zz_when_Fp16Ops_l463_23_4 = _zz_when_Fp16Ops_l463_22;
   assign _zz__zz_when_Fp16Ops_l463_23_3 = {10'd0, _zz__zz_when_Fp16Ops_l463_23_4};
-  assign _zz_when_PlluUnit_l609 = (macFp16KIdxReg + 14'h0001);
+  assign _zz_when_PlluUnit_l611 = (macFp16KIdxReg + 14'h0001);
   assign _zz__zz_when_Fp16Ops_l431_8 = _zz__zz_when_Fp16Ops_l431_8_1;
   assign _zz__zz_when_Fp16Ops_l431_8_1 = {2'd0, _zz_when_Fp16Ops_l450_8};
   assign _zz__zz_when_Fp16Ops_l440_17_1 = _zz_when_Fp16Ops_l440_16[22 : 13];
@@ -45048,142 +45161,144 @@ module PlluUnit (
   assign _zz_lutVecInputWordReg_9 = ((_zz_lutVecInputWordReg_1 == 3'b110) ? lutVecInputBlockReg[111 : 96] : lutVecInputBlockReg[127 : 112]);
   assign _zz_lutWrWordActive = LutState_WRITE;
   Sequencer seq (
-    .io_start                (seq_io_start                      ), //i
-    .io_stop                 (io_stop                           ), //i
-    .io_halted               (seq_io_halted                     ), //o
-    .io_stalled              (seq_io_stalled                    ), //o
-    .io_stallType            (seq_io_stallType[2:0]             ), //o
-    .io_errorIllegalInst     (seq_io_errorIllegalInst           ), //o
-    .io_iramWr               (seq_io_iramWr                     ), //i
-    .io_iramWrAddr           (seq_io_iramWrAddr[9:0]            ), //i
-    .io_iramWrData           (seq_io_iramWrData[31:0]           ), //i
-    .io_debugPc              (seq_io_debugPc[9:0]               ), //o
-    .io_debugRegs_0          (seq_io_debugRegs_0[15:0]          ), //o
-    .io_debugRegs_1          (seq_io_debugRegs_1[15:0]          ), //o
-    .io_debugRegs_2          (seq_io_debugRegs_2[15:0]          ), //o
-    .io_debugRegs_3          (seq_io_debugRegs_3[15:0]          ), //o
-    .io_debugRegs_4          (seq_io_debugRegs_4[15:0]          ), //o
-    .io_debugRegs_5          (seq_io_debugRegs_5[15:0]          ), //o
-    .io_debugRegs_6          (seq_io_debugRegs_6[15:0]          ), //o
-    .io_debugRegs_7          (seq_io_debugRegs_7[15:0]          ), //o
-    .io_debugRegs_8          (seq_io_debugRegs_8[15:0]          ), //o
-    .io_debugRegs_9          (seq_io_debugRegs_9[15:0]          ), //o
-    .io_debugRegs_10         (seq_io_debugRegs_10[15:0]         ), //o
-    .io_debugRegs_11         (seq_io_debugRegs_11[15:0]         ), //o
-    .io_debugRegs_12         (seq_io_debugRegs_12[15:0]         ), //o
-    .io_debugRegs_13         (seq_io_debugRegs_13[15:0]         ), //o
-    .io_debugRegs_14         (seq_io_debugRegs_14[15:0]         ), //o
-    .io_debugRegs_15         (seq_io_debugRegs_15[15:0]         ), //o
-    .io_debugRegWr           (seq_io_debugRegWr                 ), //i
-    .io_debugRegAddr         (seq_io_debugRegAddr[3:0]          ), //i
-    .io_debugRegData         (seq_io_debugRegData[15:0]         ), //i
-    .io_mac_start            (seq_io_mac_start                  ), //o
-    .io_mac_mode             (seq_io_mac_mode[1:0]              ), //o
-    .io_mac_accum            (seq_io_mac_accum                  ), //o
-    .io_mac_outputMode       (seq_io_mac_outputMode             ), //o
-    .io_mac_weightAddr       (seq_io_mac_weightAddr[15:0]       ), //o
-    .io_mac_inputAddr        (seq_io_mac_inputAddr[15:0]        ), //o
-    .io_mac_kCount           (seq_io_mac_kCount[13:0]           ), //o
-    .io_mac_scaleLoad        (seq_io_mac_scaleLoad              ), //o
-    .io_mac_scaleAddr        (seq_io_mac_scaleAddr[15:0]        ), //o
-    .io_mac_done             (seq_io_mac_done                   ), //i
-    .io_mac_busy             (seq_io_mac_busy                   ), //i
-    .io_vec_start            (seq_io_vec_start                  ), //o
-    .io_vec_opcode           (seq_io_vec_opcode[3:0]            ), //o
-    .io_vec_laneMask         (seq_io_vec_laneMask[7:0]          ), //o
-    .io_vec_inputFp32        (seq_io_vec_inputFp32              ), //o
-    .io_vec_outputFp32       (seq_io_vec_outputFp32             ), //o
-    .io_vec_outAddr          (seq_io_vec_outAddr[15:0]          ), //o
-    .io_vec_aAddr            (seq_io_vec_aAddr[15:0]            ), //o
-    .io_vec_bAddr            (seq_io_vec_bAddr[15:0]            ), //o
-    .io_vec_done             (seq_io_vec_done                   ), //i
-    .io_vec_busy             (seq_io_vec_busy                   ), //i
-    .io_lut_exec             (seq_io_lut_exec                   ), //o
-    .io_lut_load             (seq_io_lut_load                   ), //o
-    .io_lut_inAddr           (seq_io_lut_inAddr[15:0]           ), //o
-    .io_lut_outAddr          (seq_io_lut_outAddr[15:0]          ), //o
-    .io_lut_count            (seq_io_lut_count[7:0]             ), //o
-    .io_lut_inputFp32        (seq_io_lut_inputFp32              ), //o
-    .io_lut_outputFp32       (seq_io_lut_outputFp32             ), //o
-    .io_lut_loadAddr         (seq_io_lut_loadAddr[15:0]         ), //o
-    .io_lut_loadCount        (seq_io_lut_loadCount[7:0]         ), //o
-    .io_lut_done             (seq_io_lut_done                   ), //i
-    .io_reduce_start         (seq_io_reduce_start               ), //o
-    .io_reduce_op            (seq_io_reduce_op[2:0]             ), //o
-    .io_reduce_length        (seq_io_reduce_length[3:0]         ), //o
-    .io_reduce_fp32Accum     (seq_io_reduce_fp32Accum           ), //o
-    .io_reduce_srcAddr       (seq_io_reduce_srcAddr[15:0]       ), //o
-    .io_reduce_dstReg        (seq_io_reduce_dstReg[3:0]         ), //o
-    .io_reduce_result        (reduceUnit_4_io_result[31:0]      ), //i
-    .io_reduce_done          (reduceUnit_4_io_done              ), //i
-    .io_pq_push              (seq_io_pq_push                    ), //o
-    .io_pq_pop               (seq_io_pq_pop                     ), //o
-    .io_pq_reset             (seq_io_pq_reset                   ), //o
-    .io_pq_pushAddr          (seq_io_pq_pushAddr[15:0]          ), //o
-    .io_pq_pushIndex         (seq_io_pq_pushIndex[15:0]         ), //o
-    .io_pq_resetK            (seq_io_pq_resetK[2:0]             ), //o
-    .io_pq_popValue          (priorityQueue_4_io_pop_value[15:0]), //i
-    .io_pq_popIndex          (priorityQueue_4_io_pop_index[15:0]), //i
-    .io_pq_done              (priorityQueue_4_io_done           ), //i
-    .io_dma_req              (seq_io_dma_req                    ), //o
-    .io_dma_req2d            (seq_io_dma_req2d                  ), //o
-    .io_dma_waitDma          (seq_io_dma_waitDma                ), //o
-    .io_dma_swap             (seq_io_dma_swap                   ), //o
-    .io_dma_srcOffset        (seq_io_dma_srcOffset[19:0]        ), //o
-    .io_dma_dstAddr          (seq_io_dma_dstAddr[19:0]          ), //o
-    .io_dma_length           (seq_io_dma_length[9:0]            ), //o
-    .io_dma_baseSel          (seq_io_dma_baseSel[1:0]           ), //o
-    .io_dma_direction        (seq_io_dma_direction[1:0]         ), //o
-    .io_dma_dst2dVal         (seq_io_dma_dst2dVal[15:0]         ), //o
-    .io_dma_imm2d            (seq_io_dma_imm2d[13:0]            ), //o
-    .io_dma_done             (io_dmaDone                        ), //i
-    .io_l1_readWord          (seq_io_l1_readWord                ), //o
-    .io_l1_writeWord         (seq_io_l1_writeWord               ), //o
-    .io_l1_readVec           (seq_io_l1_readVec                 ), //o
-    .io_l1_writeVec          (seq_io_l1_writeVec                ), //o
-    .io_l1_addr              (seq_io_l1_addr[15:0]              ), //o
-    .io_l1_wdata             (seq_io_l1_wdata[15:0]             ), //o
-    .io_l1_rdata             (seq_io_l1_rdata[15:0]             ), //i
-    .io_l1_vecData           (seq_io_l1_vecData[15:0]           ), //i
-    .io_l1_vecRd128          (l1Sram_io_seqRdVec[127:0]         ), //i
-    .io_l1_vecWr128          (seq_io_l1_vecWr128[127:0]         ), //o
-    .io_l1_seqGrant          (l1Sram_io_seqGrant                ), //i
-    .io_sync_waitDone        (seq_io_sync_waitDone              ), //o
-    .io_sync_waitDoneMask    (seq_io_sync_waitDoneMask[3:0]     ), //o
-    .io_sync_waitMsg         (seq_io_sync_waitMsg               ), //o
-    .io_sync_waitMsgType     (seq_io_sync_waitMsgType[2:0]      ), //o
-    .io_sync_barrier         (seq_io_sync_barrier               ), //o
-    .io_sync_barrierImm      (seq_io_sync_barrierImm[13:0]      ), //o
-    .io_sync_msgArrived      (msgInterface_4_io_rx_msg_valid    ), //i
-    .io_sync_barrierReleased (io_barrierDone                    ), //i
-    .io_sync_computeDone     (computeDoneBits[3:0]              ), //i
-    .io_msgSend_send         (seq_io_msgSend_send               ), //o
-    .io_msgSend_srcAddr      (seq_io_msgSend_srcAddr[15:0]      ), //o
-    .io_msgSend_length       (seq_io_msgSend_length[15:0]       ), //o
-    .io_msgSend_target       (seq_io_msgSend_target[5:0]        ), //o
-    .io_msgSend_msgType      (seq_io_msgSend_msgType[2:0]       ), //o
-    .io_msgSend_success      (msgInterface_4_io_send_ack        ), //i
-    .io_msgSend_done         (msgInterface_4_io_send_ack        ), //i
-    .io_config_setRoute      (seq_io_config_setRoute            ), //o
-    .io_config_setLut        (seq_io_config_setLut              ), //o
-    .io_config_setPrec       (seq_io_config_setPrec             ), //o
-    .io_config_configMsg     (seq_io_config_configMsg           ), //o
-    .io_config_macSetScale   (seq_io_config_macSetScale         ), //o
-    .io_config_routeVal      (seq_io_config_routeVal[7:0]       ), //o
-    .io_config_lutAddr       (seq_io_config_lutAddr[15:0]       ), //o
-    .io_config_lutCount      (seq_io_config_lutCount[13:0]      ), //o
-    .io_config_precVal       (seq_io_config_precVal[1:0]        ), //o
-    .io_config_msgConfig     (seq_io_config_msgConfig[15:0]     ), //o
-    .io_config_msgEntry      (seq_io_config_msgEntry[2:0]       ), //o
-    .io_config_scaleAddr     (seq_io_config_scaleAddr[15:0]     ), //o
-    .io_l2_req               (seq_io_l2_req                     ), //o
-    .io_l2_wr                (seq_io_l2_wr                      ), //o
-    .io_l2_addr              (seq_io_l2_addr[22:0]              ), //o
-    .io_l2_wrData            (seq_io_l2_wrData[127:0]           ), //o
-    .io_l2_rdData            (io_l2RdData[127:0]                ), //i
-    .io_l2_done              (io_l2Done                         ), //i
-    .clk                     (clk                               ), //i
-    .inReset                 (inReset                           )  //i
+    .io_start                 (seq_io_start                      ), //i
+    .io_stop                  (io_stop                           ), //i
+    .io_halted                (seq_io_halted                     ), //o
+    .io_stalled               (seq_io_stalled                    ), //o
+    .io_stallType             (seq_io_stallType[2:0]             ), //o
+    .io_errorIllegalInst      (seq_io_errorIllegalInst           ), //o
+    .io_iramWr                (seq_io_iramWr                     ), //i
+    .io_iramWrAddr            (seq_io_iramWrAddr[9:0]            ), //i
+    .io_iramWrData            (seq_io_iramWrData[31:0]           ), //i
+    .io_debugPc               (seq_io_debugPc[9:0]               ), //o
+    .io_debugRegs_0           (seq_io_debugRegs_0[15:0]          ), //o
+    .io_debugRegs_1           (seq_io_debugRegs_1[15:0]          ), //o
+    .io_debugRegs_2           (seq_io_debugRegs_2[15:0]          ), //o
+    .io_debugRegs_3           (seq_io_debugRegs_3[15:0]          ), //o
+    .io_debugRegs_4           (seq_io_debugRegs_4[15:0]          ), //o
+    .io_debugRegs_5           (seq_io_debugRegs_5[15:0]          ), //o
+    .io_debugRegs_6           (seq_io_debugRegs_6[15:0]          ), //o
+    .io_debugRegs_7           (seq_io_debugRegs_7[15:0]          ), //o
+    .io_debugRegs_8           (seq_io_debugRegs_8[15:0]          ), //o
+    .io_debugRegs_9           (seq_io_debugRegs_9[15:0]          ), //o
+    .io_debugRegs_10          (seq_io_debugRegs_10[15:0]         ), //o
+    .io_debugRegs_11          (seq_io_debugRegs_11[15:0]         ), //o
+    .io_debugRegs_12          (seq_io_debugRegs_12[15:0]         ), //o
+    .io_debugRegs_13          (seq_io_debugRegs_13[15:0]         ), //o
+    .io_debugRegs_14          (seq_io_debugRegs_14[15:0]         ), //o
+    .io_debugRegs_15          (seq_io_debugRegs_15[15:0]         ), //o
+    .io_debugRegWr            (seq_io_debugRegWr                 ), //i
+    .io_debugRegAddr          (seq_io_debugRegAddr[3:0]          ), //i
+    .io_debugRegData          (seq_io_debugRegData[15:0]         ), //i
+    .io_mac_start             (seq_io_mac_start                  ), //o
+    .io_mac_mode              (seq_io_mac_mode[1:0]              ), //o
+    .io_mac_accum             (seq_io_mac_accum                  ), //o
+    .io_mac_outputMode        (seq_io_mac_outputMode             ), //o
+    .io_mac_weightAddr        (seq_io_mac_weightAddr[15:0]       ), //o
+    .io_mac_inputAddr         (seq_io_mac_inputAddr[15:0]        ), //o
+    .io_mac_kCount            (seq_io_mac_kCount[13:0]           ), //o
+    .io_mac_scaleLoad         (seq_io_mac_scaleLoad              ), //o
+    .io_mac_scaleAddr         (seq_io_mac_scaleAddr[15:0]        ), //o
+    .io_mac_done              (seq_io_mac_done                   ), //i
+    .io_mac_busy              (seq_io_mac_busy                   ), //i
+    .io_vec_start             (seq_io_vec_start                  ), //o
+    .io_vec_opcode            (seq_io_vec_opcode[3:0]            ), //o
+    .io_vec_laneMask          (seq_io_vec_laneMask[7:0]          ), //o
+    .io_vec_inputFp32         (seq_io_vec_inputFp32              ), //o
+    .io_vec_outputFp32        (seq_io_vec_outputFp32             ), //o
+    .io_vec_outAddr           (seq_io_vec_outAddr[15:0]          ), //o
+    .io_vec_aAddr             (seq_io_vec_aAddr[15:0]            ), //o
+    .io_vec_bAddr             (seq_io_vec_bAddr[15:0]            ), //o
+    .io_vec_done              (seq_io_vec_done                   ), //i
+    .io_vec_busy              (seq_io_vec_busy                   ), //i
+    .io_lut_exec              (seq_io_lut_exec                   ), //o
+    .io_lut_load              (seq_io_lut_load                   ), //o
+    .io_lut_inAddr            (seq_io_lut_inAddr[15:0]           ), //o
+    .io_lut_outAddr           (seq_io_lut_outAddr[15:0]          ), //o
+    .io_lut_count             (seq_io_lut_count[7:0]             ), //o
+    .io_lut_inputFp32         (seq_io_lut_inputFp32              ), //o
+    .io_lut_outputFp32        (seq_io_lut_outputFp32             ), //o
+    .io_lut_loadAddr          (seq_io_lut_loadAddr[15:0]         ), //o
+    .io_lut_loadCount         (seq_io_lut_loadCount[7:0]         ), //o
+    .io_lut_done              (seq_io_lut_done                   ), //i
+    .io_reduce_start          (seq_io_reduce_start               ), //o
+    .io_reduce_op             (seq_io_reduce_op[2:0]             ), //o
+    .io_reduce_length         (seq_io_reduce_length[3:0]         ), //o
+    .io_reduce_fp32Accum      (seq_io_reduce_fp32Accum           ), //o
+    .io_reduce_inputFp32      (seq_io_reduce_inputFp32           ), //o
+    .io_reduce_outputFp32ToL1 (seq_io_reduce_outputFp32ToL1      ), //o
+    .io_reduce_srcAddr        (seq_io_reduce_srcAddr[15:0]       ), //o
+    .io_reduce_dstReg         (seq_io_reduce_dstReg[3:0]         ), //o
+    .io_reduce_result         (reduceUnit_4_io_result[31:0]      ), //i
+    .io_reduce_done           (reduceUnit_4_io_done              ), //i
+    .io_pq_push               (seq_io_pq_push                    ), //o
+    .io_pq_pop                (seq_io_pq_pop                     ), //o
+    .io_pq_reset              (seq_io_pq_reset                   ), //o
+    .io_pq_pushAddr           (seq_io_pq_pushAddr[15:0]          ), //o
+    .io_pq_pushIndex          (seq_io_pq_pushIndex[15:0]         ), //o
+    .io_pq_resetK             (seq_io_pq_resetK[2:0]             ), //o
+    .io_pq_popValue           (priorityQueue_4_io_pop_value[15:0]), //i
+    .io_pq_popIndex           (priorityQueue_4_io_pop_index[15:0]), //i
+    .io_pq_done               (priorityQueue_4_io_done           ), //i
+    .io_dma_req               (seq_io_dma_req                    ), //o
+    .io_dma_req2d             (seq_io_dma_req2d                  ), //o
+    .io_dma_waitDma           (seq_io_dma_waitDma                ), //o
+    .io_dma_swap              (seq_io_dma_swap                   ), //o
+    .io_dma_srcOffset         (seq_io_dma_srcOffset[19:0]        ), //o
+    .io_dma_dstAddr           (seq_io_dma_dstAddr[19:0]          ), //o
+    .io_dma_length            (seq_io_dma_length[9:0]            ), //o
+    .io_dma_baseSel           (seq_io_dma_baseSel[1:0]           ), //o
+    .io_dma_direction         (seq_io_dma_direction[1:0]         ), //o
+    .io_dma_dst2dVal          (seq_io_dma_dst2dVal[15:0]         ), //o
+    .io_dma_imm2d             (seq_io_dma_imm2d[13:0]            ), //o
+    .io_dma_done              (io_dmaDone                        ), //i
+    .io_l1_readWord           (seq_io_l1_readWord                ), //o
+    .io_l1_writeWord          (seq_io_l1_writeWord               ), //o
+    .io_l1_readVec            (seq_io_l1_readVec                 ), //o
+    .io_l1_writeVec           (seq_io_l1_writeVec                ), //o
+    .io_l1_addr               (seq_io_l1_addr[15:0]              ), //o
+    .io_l1_wdata              (seq_io_l1_wdata[15:0]             ), //o
+    .io_l1_rdata              (seq_io_l1_rdata[15:0]             ), //i
+    .io_l1_vecData            (seq_io_l1_vecData[15:0]           ), //i
+    .io_l1_vecRd128           (l1Sram_io_seqRdVec[127:0]         ), //i
+    .io_l1_vecWr128           (seq_io_l1_vecWr128[127:0]         ), //o
+    .io_l1_seqGrant           (l1Sram_io_seqGrant                ), //i
+    .io_sync_waitDone         (seq_io_sync_waitDone              ), //o
+    .io_sync_waitDoneMask     (seq_io_sync_waitDoneMask[3:0]     ), //o
+    .io_sync_waitMsg          (seq_io_sync_waitMsg               ), //o
+    .io_sync_waitMsgType      (seq_io_sync_waitMsgType[2:0]      ), //o
+    .io_sync_barrier          (seq_io_sync_barrier               ), //o
+    .io_sync_barrierImm       (seq_io_sync_barrierImm[13:0]      ), //o
+    .io_sync_msgArrived       (msgInterface_4_io_rx_msg_valid    ), //i
+    .io_sync_barrierReleased  (io_barrierDone                    ), //i
+    .io_sync_computeDone      (computeDoneBits[3:0]              ), //i
+    .io_msgSend_send          (seq_io_msgSend_send               ), //o
+    .io_msgSend_srcAddr       (seq_io_msgSend_srcAddr[15:0]      ), //o
+    .io_msgSend_length        (seq_io_msgSend_length[15:0]       ), //o
+    .io_msgSend_target        (seq_io_msgSend_target[5:0]        ), //o
+    .io_msgSend_msgType       (seq_io_msgSend_msgType[2:0]       ), //o
+    .io_msgSend_success       (msgInterface_4_io_send_ack        ), //i
+    .io_msgSend_done          (msgInterface_4_io_send_ack        ), //i
+    .io_config_setRoute       (seq_io_config_setRoute            ), //o
+    .io_config_setLut         (seq_io_config_setLut              ), //o
+    .io_config_setPrec        (seq_io_config_setPrec             ), //o
+    .io_config_configMsg      (seq_io_config_configMsg           ), //o
+    .io_config_macSetScale    (seq_io_config_macSetScale         ), //o
+    .io_config_routeVal       (seq_io_config_routeVal[7:0]       ), //o
+    .io_config_lutAddr        (seq_io_config_lutAddr[15:0]       ), //o
+    .io_config_lutCount       (seq_io_config_lutCount[13:0]      ), //o
+    .io_config_precVal        (seq_io_config_precVal[1:0]        ), //o
+    .io_config_msgConfig      (seq_io_config_msgConfig[15:0]     ), //o
+    .io_config_msgEntry       (seq_io_config_msgEntry[2:0]       ), //o
+    .io_config_scaleAddr      (seq_io_config_scaleAddr[15:0]     ), //o
+    .io_l2_req                (seq_io_l2_req                     ), //o
+    .io_l2_wr                 (seq_io_l2_wr                      ), //o
+    .io_l2_addr               (seq_io_l2_addr[22:0]              ), //o
+    .io_l2_wrData             (seq_io_l2_wrData[127:0]           ), //o
+    .io_l2_rdData             (io_l2RdData[127:0]                ), //i
+    .io_l2_done               (io_l2Done                         ), //i
+    .clk                      (clk                               ), //i
+    .inReset                  (inReset                           )  //i
   );
   MacArrayWrapper macArray (
     .io_start            (macQuantStart                 ), //i
@@ -45451,21 +45566,22 @@ module PlluUnit (
   assign macFp16Start = (seq_io_mac_start && (seq_io_mac_mode == 2'b10));
   assign macQuantStart = (seq_io_mac_start && (seq_io_mac_mode != 2'b10));
   assign when_PlluUnit_l248 = (seq_io_vec_start && isFp32Vec);
-  assign when_PlluUnit_l266 = (seq_io_vec_start && (! isFp32Vec));
-  assign when_PlluUnit_l280 = (((vfGotALo && vfGotAHi) && vfGotBLo) && vfGotBHi);
-  assign when_PlluUnit_l303 = (((((l1Sram_io_slotCounter == 3'b110) && (! seq_io_l1_writeWord)) && (! seq_io_l1_writeVec)) && (! seq_io_l1_readWord)) && (! seq_io_l1_readVec));
-  assign when_PlluUnit_l313 = (((((l1Sram_io_slotCounter == 3'b110) && (! seq_io_l1_writeWord)) && (! seq_io_l1_writeVec)) && (! seq_io_l1_readWord)) && (! seq_io_l1_readVec));
-  assign when_PlluUnit_l333 = (((seq_io_lut_count == 8'h01) || seq_io_lut_inputFp32) || seq_io_lut_outputFp32);
-  assign when_PlluUnit_l352 = (vhGotA && vhGotB);
+  assign when_PlluUnit_l262 = (! seq_io_vec_inputFp32);
+  assign when_PlluUnit_l268 = (seq_io_vec_start && (! isFp32Vec));
+  assign when_PlluUnit_l282 = (((vfGotALo && vfGotAHi) && vfGotBLo) && vfGotBHi);
+  assign when_PlluUnit_l305 = (((((l1Sram_io_slotCounter == 3'b110) && (! seq_io_l1_writeWord)) && (! seq_io_l1_writeVec)) && (! seq_io_l1_readWord)) && (! seq_io_l1_readVec));
+  assign when_PlluUnit_l315 = (((((l1Sram_io_slotCounter == 3'b110) && (! seq_io_l1_writeWord)) && (! seq_io_l1_writeVec)) && (! seq_io_l1_readWord)) && (! seq_io_l1_readVec));
+  assign when_PlluUnit_l335 = (((seq_io_lut_count == 8'h01) || seq_io_lut_inputFp32) || seq_io_lut_outputFp32);
+  assign when_PlluUnit_l354 = (vhGotA && vhGotB);
   assign _zz_lutVecInputWordReg = _zz__zz_lutVecInputWordReg[2:0];
-  assign switch_PlluUnit_l447 = lutVecLaneIdxReg;
-  assign when_PlluUnit_l457 = (_zz_when_PlluUnit_l457 < lutVecBlockElemsReg);
+  assign switch_PlluUnit_l449 = lutVecLaneIdxReg;
+  assign when_PlluUnit_l459 = (_zz_when_PlluUnit_l459 < lutVecBlockElemsReg);
   assign _zz_lutVecLaneIdxReg = (lutVecLaneIdxReg + 4'b0001);
   assign _zz_lutVecInputWordReg_1 = _zz_lutVecLaneIdxReg[2:0];
   assign _zz_lutLoadLaneCountReg = (lutLoadCountReg - lutLoadEntriesLoadedReg);
-  assign when_PlluUnit_l504 = (lutLoadLaneIdxReg == _zz_when_PlluUnit_l504);
+  assign when_PlluUnit_l506 = (lutLoadLaneIdxReg == _zz_when_PlluUnit_l506);
   assign _zz_lutLoadEntriesLoadedReg = (lutLoadEntriesLoadedReg + _zz__zz_lutLoadEntriesLoadedReg);
-  assign when_PlluUnit_l508 = (_zz_lutLoadEntriesLoadedReg == lutLoadCountReg);
+  assign when_PlluUnit_l510 = (_zz_lutLoadEntriesLoadedReg == lutLoadCountReg);
   assign macFp16RowAccumCur = ((macFp16RowIdxReg == 3'b000) ? macFp16AccumRegs_0 : ((macFp16RowIdxReg == 3'b001) ? macFp16AccumRegs_1 : ((macFp16RowIdxReg == 3'b010) ? macFp16AccumRegs_2 : ((macFp16RowIdxReg == 3'b011) ? macFp16AccumRegs_3 : ((macFp16RowIdxReg == 3'b100) ? macFp16AccumRegs_4 : ((macFp16RowIdxReg == 3'b101) ? macFp16AccumRegs_5 : ((macFp16RowIdxReg == 3'b110) ? macFp16AccumRegs_6 : macFp16AccumRegs_7)))))));
   assign _zz_when_Fp16Ops_l230 = l1Sram_io_macRdData[15 : 0];
   assign _zz_when_Fp16Ops_l230_1 = macFp16ActBlockReg[15 : 0];
@@ -48915,9 +49031,9 @@ module PlluUnit (
   assign when_Fp16Ops_l423_7 = ((macFp16AccumRegs_7[30 : 23] == 8'hff) && (macFp16AccumRegs_7[22 : 0] == 23'h0));
   assign when_Fp16Ops_l425_7 = (macFp16AccumRegs_7[30 : 0] == 31'h0);
   assign macFp16ResultWords_7 = _zz_macFp16ResultWords_7;
-  assign when_PlluUnit_l571 = (! seq_io_mac_accum);
-  assign when_PlluUnit_l608 = (macFp16RowIdxReg == 3'b111);
-  assign when_PlluUnit_l609 = (_zz_when_PlluUnit_l609 < macFp16KCountReg);
+  assign when_PlluUnit_l573 = (! seq_io_mac_accum);
+  assign when_PlluUnit_l610 = (macFp16RowIdxReg == 3'b111);
+  assign when_PlluUnit_l611 = (_zz_when_PlluUnit_l611 < macFp16KCountReg);
   assign _zz_macResultReg_1 = macFp16RowAccumNext[31];
   assign _zz_when_Fp16Ops_l450_8 = macFp16RowAccumNext[30 : 23];
   assign _zz_when_Fp16Ops_l440_16 = macFp16RowAccumNext[22 : 0];
@@ -48993,52 +49109,52 @@ module PlluUnit (
   always @(*) begin
     seq_io_debugRegWr = 1'b0;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l1365) begin
+      if(when_PlluUnit_l1391) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_1) begin
+      if(when_PlluUnit_l1391_1) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_2) begin
+      if(when_PlluUnit_l1391_2) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_3) begin
+      if(when_PlluUnit_l1391_3) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_4) begin
+      if(when_PlluUnit_l1391_4) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_5) begin
+      if(when_PlluUnit_l1391_5) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_6) begin
+      if(when_PlluUnit_l1391_6) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_7) begin
+      if(when_PlluUnit_l1391_7) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_8) begin
+      if(when_PlluUnit_l1391_8) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_9) begin
+      if(when_PlluUnit_l1391_9) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_10) begin
+      if(when_PlluUnit_l1391_10) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_11) begin
+      if(when_PlluUnit_l1391_11) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_12) begin
+      if(when_PlluUnit_l1391_12) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_13) begin
+      if(when_PlluUnit_l1391_13) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_14) begin
+      if(when_PlluUnit_l1391_14) begin
         seq_io_debugRegWr = 1'b1;
       end
-      if(when_PlluUnit_l1365_15) begin
+      if(when_PlluUnit_l1391_15) begin
         seq_io_debugRegWr = 1'b1;
       end
     end
@@ -49047,52 +49163,52 @@ module PlluUnit (
   always @(*) begin
     seq_io_debugRegAddr = 4'b0000;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l1365) begin
+      if(when_PlluUnit_l1391) begin
         seq_io_debugRegAddr = 4'b0000;
       end
-      if(when_PlluUnit_l1365_1) begin
+      if(when_PlluUnit_l1391_1) begin
         seq_io_debugRegAddr = 4'b0001;
       end
-      if(when_PlluUnit_l1365_2) begin
+      if(when_PlluUnit_l1391_2) begin
         seq_io_debugRegAddr = 4'b0010;
       end
-      if(when_PlluUnit_l1365_3) begin
+      if(when_PlluUnit_l1391_3) begin
         seq_io_debugRegAddr = 4'b0011;
       end
-      if(when_PlluUnit_l1365_4) begin
+      if(when_PlluUnit_l1391_4) begin
         seq_io_debugRegAddr = 4'b0100;
       end
-      if(when_PlluUnit_l1365_5) begin
+      if(when_PlluUnit_l1391_5) begin
         seq_io_debugRegAddr = 4'b0101;
       end
-      if(when_PlluUnit_l1365_6) begin
+      if(when_PlluUnit_l1391_6) begin
         seq_io_debugRegAddr = 4'b0110;
       end
-      if(when_PlluUnit_l1365_7) begin
+      if(when_PlluUnit_l1391_7) begin
         seq_io_debugRegAddr = 4'b0111;
       end
-      if(when_PlluUnit_l1365_8) begin
+      if(when_PlluUnit_l1391_8) begin
         seq_io_debugRegAddr = 4'b1000;
       end
-      if(when_PlluUnit_l1365_9) begin
+      if(when_PlluUnit_l1391_9) begin
         seq_io_debugRegAddr = 4'b1001;
       end
-      if(when_PlluUnit_l1365_10) begin
+      if(when_PlluUnit_l1391_10) begin
         seq_io_debugRegAddr = 4'b1010;
       end
-      if(when_PlluUnit_l1365_11) begin
+      if(when_PlluUnit_l1391_11) begin
         seq_io_debugRegAddr = 4'b1011;
       end
-      if(when_PlluUnit_l1365_12) begin
+      if(when_PlluUnit_l1391_12) begin
         seq_io_debugRegAddr = 4'b1100;
       end
-      if(when_PlluUnit_l1365_13) begin
+      if(when_PlluUnit_l1391_13) begin
         seq_io_debugRegAddr = 4'b1101;
       end
-      if(when_PlluUnit_l1365_14) begin
+      if(when_PlluUnit_l1391_14) begin
         seq_io_debugRegAddr = 4'b1110;
       end
-      if(when_PlluUnit_l1365_15) begin
+      if(when_PlluUnit_l1391_15) begin
         seq_io_debugRegAddr = 4'b1111;
       end
     end
@@ -49101,52 +49217,52 @@ module PlluUnit (
   always @(*) begin
     seq_io_debugRegData = 16'h0;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l1365) begin
+      if(when_PlluUnit_l1391) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_1) begin
+      if(when_PlluUnit_l1391_1) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_2) begin
+      if(when_PlluUnit_l1391_2) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_3) begin
+      if(when_PlluUnit_l1391_3) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_4) begin
+      if(when_PlluUnit_l1391_4) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_5) begin
+      if(when_PlluUnit_l1391_5) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_6) begin
+      if(when_PlluUnit_l1391_6) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_7) begin
+      if(when_PlluUnit_l1391_7) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_8) begin
+      if(when_PlluUnit_l1391_8) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_9) begin
+      if(when_PlluUnit_l1391_9) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_10) begin
+      if(when_PlluUnit_l1391_10) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_11) begin
+      if(when_PlluUnit_l1391_11) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_12) begin
+      if(when_PlluUnit_l1391_12) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_13) begin
+      if(when_PlluUnit_l1391_13) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_14) begin
+      if(when_PlluUnit_l1391_14) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1365_15) begin
+      if(when_PlluUnit_l1391_15) begin
         seq_io_debugRegData = io_debugWrData[15 : 0];
       end
     end
@@ -49193,12 +49309,12 @@ module PlluUnit (
 
   assign macInCompute = (macArray_io_busy && (! macArray_io_done));
   assign preloadValid = ((macGrantPrev && macInCompute) && ((slotPrev == 3'b001) || (slotPrev == 3'b010)));
-  assign when_PlluUnit_l702 = (preloadValid && (slotPrev == 3'b010));
-  assign when_PlluUnit_l716 = (macArray_io_done && macWriteEnableReg);
+  assign when_PlluUnit_l704 = (preloadValid && (slotPrev == 3'b010));
+  assign when_PlluUnit_l718 = (macArray_io_done && macWriteEnableReg);
   assign seq_io_mac_done = (macWriteDone || (macArray_io_done && (! macWriteEnableReg)));
   assign seq_io_mac_busy = ((macArray_io_busy || (macFp16State_1 != MacFp16State_IDLE)) || macWritePending);
-  assign when_PlluUnit_l739 = (macGrantPrev && (slotPrev == 3'b001));
-  assign when_PlluUnit_l742 = (macGrantPrev && (slotPrev == 3'b010));
+  assign when_PlluUnit_l741 = (macGrantPrev && (slotPrev == 3'b001));
+  assign when_PlluUnit_l744 = (macGrantPrev && (slotPrev == 3'b010));
   assign macArray_io_weights = {weightHigh,weightLow};
   assign macFp16ActSlot = (l1Sram_io_slotCounter == 3'b010);
   assign macFp16WeightSlot = (((l1Sram_io_slotCounter == 3'b001) || (l1Sram_io_slotCounter == 3'b010)) || (l1Sram_io_slotCounter == 3'b100));
@@ -49206,18 +49322,18 @@ module PlluUnit (
   assign l1Sram_io_macRdReq = ((((((((macQuantStart || macArray_io_busy) || macFp16ReadReq) || (vfState == VecFp32State_READ)) || (vhState == VecFp16State_READ)) || (reduceState_1 == ReduceState_READ)) || (lutState_1 == LutState_READ)) || (lutLoadState_1 == LutLoadState_READ_BLOCK)) || (lutVecState_1 == LutVecState_READ_BLOCK));
   assign macFp16ActAddr = (macInputAddrReg + _zz_macFp16ActAddr);
   assign macFp16WeightAddr = (_zz_macFp16WeightAddr + _zz_macFp16WeightAddr_3);
-  assign when_PlluUnit_l768 = (macFp16State_1 == MacFp16State_ACT_REQ);
+  assign when_PlluUnit_l770 = (macFp16State_1 == MacFp16State_ACT_REQ);
   always @(*) begin
-    if(when_PlluUnit_l768) begin
+    if(when_PlluUnit_l770) begin
       macAddrMux = macFp16ActAddr[14:0];
     end else begin
-      if(when_PlluUnit_l770) begin
+      if(when_PlluUnit_l772) begin
         macAddrMux = macFp16WeightAddr[14:0];
       end else begin
-        if(when_PlluUnit_l772) begin
+        if(when_PlluUnit_l774) begin
           macAddrMux = macWeightAddrReg[14:0];
         end else begin
-          if(when_PlluUnit_l774) begin
+          if(when_PlluUnit_l776) begin
             macAddrMux = _zz_macAddrMux[14:0];
           end else begin
             macAddrMux = macInputAddrReg[14:0];
@@ -49227,91 +49343,101 @@ module PlluUnit (
     end
   end
 
-  assign when_PlluUnit_l770 = (macFp16State_1 == MacFp16State_WEIGHT_REQ);
-  assign when_PlluUnit_l772 = (l1Sram_io_slotCounter == 3'b001);
-  assign when_PlluUnit_l774 = (l1Sram_io_slotCounter == 3'b010);
+  assign when_PlluUnit_l772 = (macFp16State_1 == MacFp16State_WEIGHT_REQ);
+  assign when_PlluUnit_l774 = (l1Sram_io_slotCounter == 3'b001);
+  assign when_PlluUnit_l776 = (l1Sram_io_slotCounter == 3'b010);
   always @(*) begin
     l1Sram_io_macRdAddr = macAddrMux;
-    if(when_PlluUnit_l782) begin
-      if(when_PlluUnit_l783) begin
+    if(when_PlluUnit_l785) begin
+      if(when_PlluUnit_l786) begin
         l1Sram_io_macRdAddr = vfAAddr[14:0];
       end else begin
-        if(when_PlluUnit_l785) begin
-          l1Sram_io_macRdAddr = _zz_io_macRdAddr[14:0];
+        if(when_PlluUnit_l788) begin
+          if(vfInputFp32) begin
+            l1Sram_io_macRdAddr = _zz_io_macRdAddr[14:0];
+          end else begin
+            l1Sram_io_macRdAddr = vfBAddr[14:0];
+          end
         end else begin
-          if(when_PlluUnit_l787) begin
+          if(when_PlluUnit_l795) begin
             l1Sram_io_macRdAddr = vfBAddr[14:0];
           end else begin
-            if(when_PlluUnit_l789) begin
+            if(when_PlluUnit_l797) begin
               l1Sram_io_macRdAddr = _zz_io_macRdAddr_1[14:0];
             end
           end
         end
       end
     end
-    if(when_PlluUnit_l793) begin
-      if(when_PlluUnit_l794) begin
+    if(when_PlluUnit_l801) begin
+      if(when_PlluUnit_l802) begin
         l1Sram_io_macRdAddr = vecFp16AAddr[14:0];
       end else begin
-        if(when_PlluUnit_l796) begin
+        if(when_PlluUnit_l804) begin
           l1Sram_io_macRdAddr = vecFp16BAddr[14:0];
         end
       end
     end
-    if(when_PlluUnit_l800) begin
+    if(when_PlluUnit_l808) begin
       l1Sram_io_macRdAddr = reduceSrcAddrReg[14:0];
     end
-    if(when_PlluUnit_l803) begin
+    if(when_PlluUnit_l811) begin
       l1Sram_io_macRdAddr = lutInAddrReg[14:0];
     end
-    if(when_PlluUnit_l806) begin
+    if(when_PlluUnit_l814) begin
       l1Sram_io_macRdAddr = lutLoadWordAddrReg[14:0];
     end
-    if(when_PlluUnit_l809) begin
+    if(when_PlluUnit_l817) begin
       l1Sram_io_macRdAddr = lutVecCurInAddrReg[14:0];
     end
   end
 
-  assign when_PlluUnit_l782 = (vfState == VecFp32State_READ);
-  assign when_PlluUnit_l783 = (l1Sram_io_slotCounter == 3'b000);
-  assign when_PlluUnit_l785 = (l1Sram_io_slotCounter == 3'b001);
-  assign when_PlluUnit_l787 = (l1Sram_io_slotCounter == 3'b010);
-  assign when_PlluUnit_l789 = (l1Sram_io_slotCounter == 3'b100);
-  assign when_PlluUnit_l793 = (vhState == VecFp16State_READ);
-  assign when_PlluUnit_l794 = (l1Sram_io_slotCounter == 3'b000);
-  assign when_PlluUnit_l796 = (l1Sram_io_slotCounter == 3'b001);
-  assign when_PlluUnit_l800 = (reduceState_1 == ReduceState_READ);
-  assign when_PlluUnit_l803 = (lutState_1 == LutState_READ);
-  assign when_PlluUnit_l806 = (lutLoadState_1 == LutLoadState_READ_BLOCK);
-  assign when_PlluUnit_l809 = (lutVecState_1 == LutVecState_READ_BLOCK);
-  assign when_PlluUnit_l815 = ((slotPrev == 3'b000) && (! vfGotALo));
-  assign when_PlluUnit_l816 = ((slotPrev == 3'b001) && (! vfGotAHi));
-  assign when_PlluUnit_l817 = ((slotPrev == 3'b010) && (! vfGotBLo));
-  assign when_PlluUnit_l818 = ((slotPrev == 3'b100) && (! vfGotBHi));
-  assign when_PlluUnit_l821 = ((slotPrev == 3'b000) && (! vhGotA));
-  assign when_PlluUnit_l822 = ((slotPrev == 3'b001) && (! vhGotB));
+  assign when_PlluUnit_l785 = (vfState == VecFp32State_READ);
+  assign when_PlluUnit_l786 = (l1Sram_io_slotCounter == 3'b000);
+  assign when_PlluUnit_l788 = (l1Sram_io_slotCounter == 3'b001);
+  assign when_PlluUnit_l795 = (l1Sram_io_slotCounter == 3'b010);
+  assign when_PlluUnit_l797 = (l1Sram_io_slotCounter == 3'b100);
+  assign when_PlluUnit_l801 = (vhState == VecFp16State_READ);
+  assign when_PlluUnit_l802 = (l1Sram_io_slotCounter == 3'b000);
+  assign when_PlluUnit_l804 = (l1Sram_io_slotCounter == 3'b001);
+  assign when_PlluUnit_l808 = (reduceState_1 == ReduceState_READ);
+  assign when_PlluUnit_l811 = (lutState_1 == LutState_READ);
+  assign when_PlluUnit_l814 = (lutLoadState_1 == LutLoadState_READ_BLOCK);
+  assign when_PlluUnit_l817 = (lutVecState_1 == LutVecState_READ_BLOCK);
+  assign when_PlluUnit_l824 = ((slotPrev == 3'b000) && (! vfGotALo));
+  assign when_PlluUnit_l825 = (slotPrev == 3'b001);
+  assign when_PlluUnit_l826 = ((! vfInputFp32) && (! vfGotBLo));
+  assign when_PlluUnit_l829 = (! vfGotAHi);
+  assign when_PlluUnit_l834 = ((slotPrev == 3'b010) && (! vfGotBLo));
+  assign when_PlluUnit_l835 = ((slotPrev == 3'b100) && (! vfGotBHi));
+  assign when_PlluUnit_l838 = ((slotPrev == 3'b000) && (! vhGotA));
+  assign when_PlluUnit_l839 = ((slotPrev == 3'b001) && (! vhGotB));
   assign vecAlu_4_io_start = (vfComputeStart || vhComputeStart);
   always @(*) begin
     vecAlu_4_io_input_fp32 = vfInputFp32;
-    if(when_PlluUnit_l834) begin
+    if(when_PlluUnit_l851) begin
       vecAlu_4_io_input_fp32 = 1'b0;
     end
   end
 
   always @(*) begin
     vecAlu_4_io_output_fp32 = vfOutputFp32;
-    if(when_PlluUnit_l834) begin
+    if(when_PlluUnit_l851) begin
       vecAlu_4_io_output_fp32 = 1'b0;
     end
   end
 
-  assign when_PlluUnit_l834 = ((vhState == VecFp16State_COMPUTE) || vhComputeStart);
-  assign when_PlluUnit_l840 = (vfInputFp32 && (vfState == VecFp32State_COMPUTE));
+  assign when_PlluUnit_l851 = ((vhState == VecFp16State_COMPUTE) || vhComputeStart);
+  assign when_PlluUnit_l858 = (vfState == VecFp32State_COMPUTE);
   always @(*) begin
-    if(when_PlluUnit_l840) begin
-      vecAlu_4_io_a_data = vecALo;
+    if(when_PlluUnit_l858) begin
+      if(vfInputFp32) begin
+        vecAlu_4_io_a_data = vecALo;
+      end else begin
+        vecAlu_4_io_a_data = vecALo;
+      end
     end else begin
-      if(when_PlluUnit_l845) begin
+      if(when_PlluUnit_l872) begin
         vecAlu_4_io_a_data = vecALo;
       end else begin
         vecAlu_4_io_a_data = fbVecIn;
@@ -49320,10 +49446,14 @@ module PlluUnit (
   end
 
   always @(*) begin
-    if(when_PlluUnit_l840) begin
-      vecAlu_4_io_a_data_hi = vecAHi;
+    if(when_PlluUnit_l858) begin
+      if(vfInputFp32) begin
+        vecAlu_4_io_a_data_hi = vecAHi;
+      end else begin
+        vecAlu_4_io_a_data_hi = 128'h0;
+      end
     end else begin
-      if(when_PlluUnit_l845) begin
+      if(when_PlluUnit_l872) begin
         vecAlu_4_io_a_data_hi = 128'h0;
       end else begin
         vecAlu_4_io_a_data_hi = 128'h0;
@@ -49332,10 +49462,14 @@ module PlluUnit (
   end
 
   always @(*) begin
-    if(when_PlluUnit_l840) begin
-      vecAlu_4_io_b_data = vecBLo;
+    if(when_PlluUnit_l858) begin
+      if(vfInputFp32) begin
+        vecAlu_4_io_b_data = vecBLo;
+      end else begin
+        vecAlu_4_io_b_data = vecBLo;
+      end
     end else begin
-      if(when_PlluUnit_l845) begin
+      if(when_PlluUnit_l872) begin
         vecAlu_4_io_b_data = vecBLo;
       end else begin
         vecAlu_4_io_b_data = l1Sram_io_macRdData;
@@ -49344,10 +49478,14 @@ module PlluUnit (
   end
 
   always @(*) begin
-    if(when_PlluUnit_l840) begin
-      vecAlu_4_io_b_data_hi = vecBHi;
+    if(when_PlluUnit_l858) begin
+      if(vfInputFp32) begin
+        vecAlu_4_io_b_data_hi = vecBHi;
+      end else begin
+        vecAlu_4_io_b_data_hi = 128'h0;
+      end
     end else begin
-      if(when_PlluUnit_l845) begin
+      if(when_PlluUnit_l872) begin
         vecAlu_4_io_b_data_hi = 128'h0;
       end else begin
         vecAlu_4_io_b_data_hi = 128'h0;
@@ -49355,9 +49493,9 @@ module PlluUnit (
     end
   end
 
-  assign when_PlluUnit_l845 = (vhState == VecFp16State_COMPUTE);
+  assign when_PlluUnit_l872 = (vhState == VecFp16State_COMPUTE);
   assign vfJustCompleted = ((vfPrevState != VecFp32State_IDLE) && (vfState == VecFp32State_IDLE));
-  assign when_PlluUnit_l864 = (vecAlu_4_io_done && (! isFp32Vec));
+  assign when_PlluUnit_l890 = (vecAlu_4_io_done && (! isFp32Vec));
   assign seq_io_vec_done = (vfJustCompleted || vecFp16WriteDone);
   assign seq_io_vec_busy = (((vecAlu_4_io_busy || (vfState != VecFp32State_IDLE)) || (vhState != VecFp16State_IDLE)) || vecFp16WritePending);
   assign vecFp32WrActive = (((((((vfState == VecFp32State_WRITE_LO) || (vfState == VecFp32State_WRITE_HI)) && (l1Sram_io_slotCounter == 3'b110)) && (! seq_io_l1_writeWord)) && (! seq_io_l1_writeVec)) && (! seq_io_l1_readWord)) && (! seq_io_l1_readVec));
@@ -49381,7 +49519,7 @@ module PlluUnit (
   assign lutUnit_4_io_exec_in = (((lutVecState_1 == LutVecState_EXEC) || lutVecExecStart) ? lutVecInputWordReg : (((lutState_1 == LutState_EXEC) || lutExecStart) ? lutInputWordReg : fbLutIn[15 : 0]));
   assign lutUnit_4_io_load_addr = (lutLoadRamActive ? _zz_io_load_addr : seq_io_lut_loadAddr[7 : 0]);
   assign lutUnit_4_io_load_data = (lutLoadRamActive ? _zz_io_load_data : seq_io_l1_rdata);
-  assign when_PlluUnit_l935 = (lutLoadReadGrantPrev && lutLoadFirstBlockReg);
+  assign when_PlluUnit_l961 = (lutLoadReadGrantPrev && lutLoadFirstBlockReg);
   assign seq_io_lut_done = ((lutWriteDone || lutVecDone) || lutLoadDone);
   assign priorityQueue_4_io_push_value = fbReduceIn[15 : 0];
   assign priorityQueue_4_io_push_index = seq_io_pq_pushIndex;
@@ -49394,7 +49532,7 @@ module PlluUnit (
   always @(*) begin
     l1Sram_io_seqAddr = seq_io_l1_addr[14:0];
     if(vecFp32WrActive) begin
-      if(when_PlluUnit_l1037) begin
+      if(when_PlluUnit_l1063) begin
         l1Sram_io_seqAddr = vfOutAddr[14:0];
       end else begin
         l1Sram_io_seqAddr = _zz_io_seqAddr[14:0];
@@ -49440,7 +49578,7 @@ module PlluUnit (
   always @(*) begin
     l1Sram_io_seqWrVecData = seq_io_l1_vecWr128;
     if(vecFp32WrActive) begin
-      if(when_PlluUnit_l1037) begin
+      if(when_PlluUnit_l1063) begin
         l1Sram_io_seqWrVecData = vecResultLo;
       end else begin
         l1Sram_io_seqWrVecData = vecResultHi;
@@ -49466,17 +49604,17 @@ module PlluUnit (
     end
   end
 
-  assign when_PlluUnit_l1037 = (vfState == VecFp32State_WRITE_LO);
+  assign when_PlluUnit_l1063 = (vfState == VecFp32State_WRITE_LO);
   assign _zz_lutVecElemsDoneReg = (lutVecElemsDoneReg + _zz__zz_lutVecElemsDoneReg);
-  assign when_PlluUnit_l1072 = (_zz_lutVecElemsDoneReg == lutCountReg);
-  assign when_PlluUnit_l1081 = (lutWriteWordGrantPrev || lutWriteVecGrantPrev);
+  assign when_PlluUnit_l1098 = (_zz_lutVecElemsDoneReg == lutCountReg);
+  assign when_PlluUnit_l1107 = (lutWriteWordGrantPrev || lutWriteVecGrantPrev);
   assign seq_io_l1_rdata = l1Sram_io_seqRdData;
   assign seq_io_l1_vecData = l1Sram_io_seqRdData;
   always @(*) begin
     l1Sram_io_dbgRdReq = 1'b0;
     case(io_debugAddr)
       8'h8c : begin
-        if(when_PlluUnit_l1284) begin
+        if(when_PlluUnit_l1310) begin
           l1Sram_io_dbgRdReq = 1'b1;
         end
       end
@@ -49527,28 +49665,28 @@ module PlluUnit (
   always @(*) begin
     msgInterface_4_io_route_wr = seq_io_config_configMsg;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l1356) begin
+      if(when_PlluUnit_l1382) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l1356_1) begin
+      if(when_PlluUnit_l1382_1) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l1356_2) begin
+      if(when_PlluUnit_l1382_2) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l1356_3) begin
+      if(when_PlluUnit_l1382_3) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l1356_4) begin
+      if(when_PlluUnit_l1382_4) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l1356_5) begin
+      if(when_PlluUnit_l1382_5) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l1356_6) begin
+      if(when_PlluUnit_l1382_6) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
-      if(when_PlluUnit_l1356_7) begin
+      if(when_PlluUnit_l1382_7) begin
         msgInterface_4_io_route_wr = 1'b1;
       end
     end
@@ -49557,28 +49695,28 @@ module PlluUnit (
   always @(*) begin
     msgInterface_4_io_route_entry = seq_io_config_msgEntry;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l1356) begin
+      if(when_PlluUnit_l1382) begin
         msgInterface_4_io_route_entry = 3'b000;
       end
-      if(when_PlluUnit_l1356_1) begin
+      if(when_PlluUnit_l1382_1) begin
         msgInterface_4_io_route_entry = 3'b001;
       end
-      if(when_PlluUnit_l1356_2) begin
+      if(when_PlluUnit_l1382_2) begin
         msgInterface_4_io_route_entry = 3'b010;
       end
-      if(when_PlluUnit_l1356_3) begin
+      if(when_PlluUnit_l1382_3) begin
         msgInterface_4_io_route_entry = 3'b011;
       end
-      if(when_PlluUnit_l1356_4) begin
+      if(when_PlluUnit_l1382_4) begin
         msgInterface_4_io_route_entry = 3'b100;
       end
-      if(when_PlluUnit_l1356_5) begin
+      if(when_PlluUnit_l1382_5) begin
         msgInterface_4_io_route_entry = 3'b101;
       end
-      if(when_PlluUnit_l1356_6) begin
+      if(when_PlluUnit_l1382_6) begin
         msgInterface_4_io_route_entry = 3'b110;
       end
-      if(when_PlluUnit_l1356_7) begin
+      if(when_PlluUnit_l1382_7) begin
         msgInterface_4_io_route_entry = 3'b111;
       end
     end
@@ -49587,28 +49725,28 @@ module PlluUnit (
   always @(*) begin
     msgInterface_4_io_route_config = seq_io_config_msgConfig;
     if(io_debugWrEn) begin
-      if(when_PlluUnit_l1356) begin
+      if(when_PlluUnit_l1382) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1356_1) begin
+      if(when_PlluUnit_l1382_1) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1356_2) begin
+      if(when_PlluUnit_l1382_2) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1356_3) begin
+      if(when_PlluUnit_l1382_3) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1356_4) begin
+      if(when_PlluUnit_l1382_4) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1356_5) begin
+      if(when_PlluUnit_l1382_5) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1356_6) begin
+      if(when_PlluUnit_l1382_6) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
-      if(when_PlluUnit_l1356_7) begin
+      if(when_PlluUnit_l1382_7) begin
         msgInterface_4_io_route_config = io_debugWrData[15 : 0];
       end
     end
@@ -49623,11 +49761,11 @@ module PlluUnit (
     computeDoneBits[3] = reduceUnit_4_io_done;
   end
 
-  assign when_PlluUnit_l1180 = (! seq_io_halted);
-  assign when_PlluUnit_l1190 = (((seq_io_stallType == 3'b001) || (seq_io_stallType == 3'b010)) || (seq_io_stallType == 3'b101));
-  assign when_PlluUnit_l1193 = (seq_io_stallType == 3'b011);
-  assign when_PlluUnit_l1196 = (seq_io_stallType == 3'b100);
-  assign when_PlluUnit_l1199 = ((! seq_io_halted) && (! seq_io_stalled));
+  assign when_PlluUnit_l1206 = (! seq_io_halted);
+  assign when_PlluUnit_l1216 = (((seq_io_stallType == 3'b001) || (seq_io_stallType == 3'b010)) || (seq_io_stallType == 3'b101));
+  assign when_PlluUnit_l1219 = (seq_io_stallType == 3'b011);
+  assign when_PlluUnit_l1222 = (seq_io_stallType == 3'b100);
+  assign when_PlluUnit_l1225 = ((! seq_io_halted) && (! seq_io_stalled));
   always @(*) begin
     dbgRdData = 32'h0;
     case(io_debugAddr)
@@ -49686,57 +49824,57 @@ module PlluUnit (
       default : begin
       end
     endcase
-    if(when_PlluUnit_l1300) begin
+    if(when_PlluUnit_l1326) begin
       dbgRdData = {16'd0, _zz_dbgRdData_4};
     end
-    if(when_PlluUnit_l1300_1) begin
+    if(when_PlluUnit_l1326_1) begin
       dbgRdData = {16'd0, _zz_dbgRdData_5};
     end
-    if(when_PlluUnit_l1300_2) begin
+    if(when_PlluUnit_l1326_2) begin
       dbgRdData = {16'd0, _zz_dbgRdData_6};
     end
-    if(when_PlluUnit_l1300_3) begin
+    if(when_PlluUnit_l1326_3) begin
       dbgRdData = {16'd0, _zz_dbgRdData_7};
     end
-    if(when_PlluUnit_l1300_4) begin
+    if(when_PlluUnit_l1326_4) begin
       dbgRdData = {16'd0, _zz_dbgRdData_8};
     end
-    if(when_PlluUnit_l1300_5) begin
+    if(when_PlluUnit_l1326_5) begin
       dbgRdData = {16'd0, _zz_dbgRdData_9};
     end
-    if(when_PlluUnit_l1300_6) begin
+    if(when_PlluUnit_l1326_6) begin
       dbgRdData = {16'd0, _zz_dbgRdData_10};
     end
-    if(when_PlluUnit_l1300_7) begin
+    if(when_PlluUnit_l1326_7) begin
       dbgRdData = {16'd0, _zz_dbgRdData_11};
     end
-    if(when_PlluUnit_l1300_8) begin
+    if(when_PlluUnit_l1326_8) begin
       dbgRdData = {16'd0, _zz_dbgRdData_12};
     end
-    if(when_PlluUnit_l1300_9) begin
+    if(when_PlluUnit_l1326_9) begin
       dbgRdData = {16'd0, _zz_dbgRdData_13};
     end
-    if(when_PlluUnit_l1300_10) begin
+    if(when_PlluUnit_l1326_10) begin
       dbgRdData = {16'd0, _zz_dbgRdData_14};
     end
-    if(when_PlluUnit_l1300_11) begin
+    if(when_PlluUnit_l1326_11) begin
       dbgRdData = {16'd0, _zz_dbgRdData_15};
     end
-    if(when_PlluUnit_l1300_12) begin
+    if(when_PlluUnit_l1326_12) begin
       dbgRdData = {16'd0, _zz_dbgRdData_16};
     end
-    if(when_PlluUnit_l1300_13) begin
+    if(when_PlluUnit_l1326_13) begin
       dbgRdData = {16'd0, _zz_dbgRdData_17};
     end
-    if(when_PlluUnit_l1300_14) begin
+    if(when_PlluUnit_l1326_14) begin
       dbgRdData = {16'd0, _zz_dbgRdData_18};
     end
-    if(when_PlluUnit_l1300_15) begin
+    if(when_PlluUnit_l1326_15) begin
       dbgRdData = {16'd0, _zz_dbgRdData_19};
     end
   end
 
-  assign when_PlluUnit_l1284 = (! io_debugWrEn);
+  assign when_PlluUnit_l1310 = (! io_debugWrEn);
   assign switch_Misc_l245 = l1AddrReg[3 : 2];
   always @(*) begin
     case(switch_Misc_l245)
@@ -49755,47 +49893,47 @@ module PlluUnit (
     endcase
   end
 
-  assign when_PlluUnit_l1300 = (io_debugAddr == 8'h10);
-  assign when_PlluUnit_l1300_1 = (io_debugAddr == 8'h12);
-  assign when_PlluUnit_l1300_2 = (io_debugAddr == 8'h14);
-  assign when_PlluUnit_l1300_3 = (io_debugAddr == 8'h16);
-  assign when_PlluUnit_l1300_4 = (io_debugAddr == 8'h18);
-  assign when_PlluUnit_l1300_5 = (io_debugAddr == 8'h1a);
-  assign when_PlluUnit_l1300_6 = (io_debugAddr == 8'h1c);
-  assign when_PlluUnit_l1300_7 = (io_debugAddr == 8'h1e);
-  assign when_PlluUnit_l1300_8 = (io_debugAddr == 8'h20);
-  assign when_PlluUnit_l1300_9 = (io_debugAddr == 8'h22);
-  assign when_PlluUnit_l1300_10 = (io_debugAddr == 8'h24);
-  assign when_PlluUnit_l1300_11 = (io_debugAddr == 8'h26);
-  assign when_PlluUnit_l1300_12 = (io_debugAddr == 8'h28);
-  assign when_PlluUnit_l1300_13 = (io_debugAddr == 8'h2a);
-  assign when_PlluUnit_l1300_14 = (io_debugAddr == 8'h2c);
-  assign when_PlluUnit_l1300_15 = (io_debugAddr == 8'h2e);
+  assign when_PlluUnit_l1326 = (io_debugAddr == 8'h10);
+  assign when_PlluUnit_l1326_1 = (io_debugAddr == 8'h12);
+  assign when_PlluUnit_l1326_2 = (io_debugAddr == 8'h14);
+  assign when_PlluUnit_l1326_3 = (io_debugAddr == 8'h16);
+  assign when_PlluUnit_l1326_4 = (io_debugAddr == 8'h18);
+  assign when_PlluUnit_l1326_5 = (io_debugAddr == 8'h1a);
+  assign when_PlluUnit_l1326_6 = (io_debugAddr == 8'h1c);
+  assign when_PlluUnit_l1326_7 = (io_debugAddr == 8'h1e);
+  assign when_PlluUnit_l1326_8 = (io_debugAddr == 8'h20);
+  assign when_PlluUnit_l1326_9 = (io_debugAddr == 8'h22);
+  assign when_PlluUnit_l1326_10 = (io_debugAddr == 8'h24);
+  assign when_PlluUnit_l1326_11 = (io_debugAddr == 8'h26);
+  assign when_PlluUnit_l1326_12 = (io_debugAddr == 8'h28);
+  assign when_PlluUnit_l1326_13 = (io_debugAddr == 8'h2a);
+  assign when_PlluUnit_l1326_14 = (io_debugAddr == 8'h2c);
+  assign when_PlluUnit_l1326_15 = (io_debugAddr == 8'h2e);
   assign io_debugRdData = dbgRdData;
-  assign when_PlluUnit_l1356 = (io_debugAddr == 8'h90);
-  assign when_PlluUnit_l1356_1 = (io_debugAddr == 8'h92);
-  assign when_PlluUnit_l1356_2 = (io_debugAddr == 8'h94);
-  assign when_PlluUnit_l1356_3 = (io_debugAddr == 8'h96);
-  assign when_PlluUnit_l1356_4 = (io_debugAddr == 8'h98);
-  assign when_PlluUnit_l1356_5 = (io_debugAddr == 8'h9a);
-  assign when_PlluUnit_l1356_6 = (io_debugAddr == 8'h9c);
-  assign when_PlluUnit_l1356_7 = (io_debugAddr == 8'h9e);
-  assign when_PlluUnit_l1365 = (io_debugAddr == 8'h10);
-  assign when_PlluUnit_l1365_1 = (io_debugAddr == 8'h12);
-  assign when_PlluUnit_l1365_2 = (io_debugAddr == 8'h14);
-  assign when_PlluUnit_l1365_3 = (io_debugAddr == 8'h16);
-  assign when_PlluUnit_l1365_4 = (io_debugAddr == 8'h18);
-  assign when_PlluUnit_l1365_5 = (io_debugAddr == 8'h1a);
-  assign when_PlluUnit_l1365_6 = (io_debugAddr == 8'h1c);
-  assign when_PlluUnit_l1365_7 = (io_debugAddr == 8'h1e);
-  assign when_PlluUnit_l1365_8 = (io_debugAddr == 8'h20);
-  assign when_PlluUnit_l1365_9 = (io_debugAddr == 8'h22);
-  assign when_PlluUnit_l1365_10 = (io_debugAddr == 8'h24);
-  assign when_PlluUnit_l1365_11 = (io_debugAddr == 8'h26);
-  assign when_PlluUnit_l1365_12 = (io_debugAddr == 8'h28);
-  assign when_PlluUnit_l1365_13 = (io_debugAddr == 8'h2a);
-  assign when_PlluUnit_l1365_14 = (io_debugAddr == 8'h2c);
-  assign when_PlluUnit_l1365_15 = (io_debugAddr == 8'h2e);
+  assign when_PlluUnit_l1382 = (io_debugAddr == 8'h90);
+  assign when_PlluUnit_l1382_1 = (io_debugAddr == 8'h92);
+  assign when_PlluUnit_l1382_2 = (io_debugAddr == 8'h94);
+  assign when_PlluUnit_l1382_3 = (io_debugAddr == 8'h96);
+  assign when_PlluUnit_l1382_4 = (io_debugAddr == 8'h98);
+  assign when_PlluUnit_l1382_5 = (io_debugAddr == 8'h9a);
+  assign when_PlluUnit_l1382_6 = (io_debugAddr == 8'h9c);
+  assign when_PlluUnit_l1382_7 = (io_debugAddr == 8'h9e);
+  assign when_PlluUnit_l1391 = (io_debugAddr == 8'h10);
+  assign when_PlluUnit_l1391_1 = (io_debugAddr == 8'h12);
+  assign when_PlluUnit_l1391_2 = (io_debugAddr == 8'h14);
+  assign when_PlluUnit_l1391_3 = (io_debugAddr == 8'h16);
+  assign when_PlluUnit_l1391_4 = (io_debugAddr == 8'h18);
+  assign when_PlluUnit_l1391_5 = (io_debugAddr == 8'h1a);
+  assign when_PlluUnit_l1391_6 = (io_debugAddr == 8'h1c);
+  assign when_PlluUnit_l1391_7 = (io_debugAddr == 8'h1e);
+  assign when_PlluUnit_l1391_8 = (io_debugAddr == 8'h20);
+  assign when_PlluUnit_l1391_9 = (io_debugAddr == 8'h22);
+  assign when_PlluUnit_l1391_10 = (io_debugAddr == 8'h24);
+  assign when_PlluUnit_l1391_11 = (io_debugAddr == 8'h26);
+  assign when_PlluUnit_l1391_12 = (io_debugAddr == 8'h28);
+  assign when_PlluUnit_l1391_13 = (io_debugAddr == 8'h2a);
+  assign when_PlluUnit_l1391_14 = (io_debugAddr == 8'h2c);
+  assign when_PlluUnit_l1391_15 = (io_debugAddr == 8'h2e);
   assign io_busy = (! seq_io_halted);
   assign io_halted = seq_io_halted;
   assign io_error = errorReg;
@@ -49968,14 +50106,13 @@ module PlluUnit (
             vfGotAHi <= 1'b0;
             vfGotBLo <= 1'b0;
             vfGotBHi <= 1'b0;
-            if(seq_io_vec_inputFp32) begin
-              vfState <= VecFp32State_READ;
-            end else begin
-              vfState <= VecFp32State_COMPUTE;
-              vfComputeStart <= 1'b1;
+            vfState <= VecFp32State_READ;
+            if(when_PlluUnit_l262) begin
+              vfGotAHi <= 1'b1;
+              vfGotBHi <= 1'b1;
             end
           end
-          if(when_PlluUnit_l266) begin
+          if(when_PlluUnit_l268) begin
             vecOpcodeReg <= seq_io_vec_opcode;
             vecLaneMaskReg <= seq_io_vec_laneMask;
             vecFp16OutAddr <= seq_io_vec_outAddr;
@@ -49989,7 +50126,7 @@ module PlluUnit (
           end
         end
         VecFp32State_READ : begin
-          if(when_PlluUnit_l280) begin
+          if(when_PlluUnit_l282) begin
             vfState <= VecFp32State_COMPUTE;
             vfComputeStart <= 1'b1;
           end
@@ -50010,7 +50147,7 @@ module PlluUnit (
           end
         end
         VecFp32State_WRITE_LO : begin
-          if(when_PlluUnit_l303) begin
+          if(when_PlluUnit_l305) begin
             if(vfOutputFp32) begin
               vfState <= VecFp32State_WRITE_HI;
             end else begin
@@ -50019,7 +50156,7 @@ module PlluUnit (
           end
         end
         default : begin
-          if(when_PlluUnit_l313) begin
+          if(when_PlluUnit_l315) begin
             vfState <= VecFp32State_IDLE;
           end
         end
@@ -50037,7 +50174,7 @@ module PlluUnit (
         lutCountReg <= seq_io_lut_count;
         lutInputFp32Reg <= seq_io_lut_inputFp32;
         lutOutputFp32Reg <= seq_io_lut_outputFp32;
-        if(when_PlluUnit_l333) begin
+        if(when_PlluUnit_l335) begin
           lutState_1 <= LutState_READ;
         end else begin
           lutVecLaneIdxReg <= 4'b0000;
@@ -50060,7 +50197,7 @@ module PlluUnit (
         VecFp16State_IDLE : begin
         end
         VecFp16State_READ : begin
-          if(when_PlluUnit_l352) begin
+          if(when_PlluUnit_l354) begin
             vhState <= VecFp16State_COMPUTE;
             vhComputeStart <= 1'b1;
           end
@@ -50132,7 +50269,7 @@ module PlluUnit (
         end
         LutVecState_EXEC : begin
           if(lutUnit_4_io_exec_done) begin
-            case(switch_PlluUnit_l447)
+            case(switch_PlluUnit_l449)
               4'b0000 : begin
                 lutVecOutWords_0 <= lutUnit_4_io_exec_out;
               end
@@ -50160,7 +50297,7 @@ module PlluUnit (
               default : begin
               end
             endcase
-            if(when_PlluUnit_l457) begin
+            if(when_PlluUnit_l459) begin
               lutVecLaneIdxReg <= _zz_lutVecLaneIdxReg;
               lutVecInputWordReg <= ((_zz_lutVecInputWordReg_1 == 3'b000) ? lutVecInputBlockReg[15 : 0] : ((_zz_lutVecInputWordReg_1 == 3'b001) ? lutVecInputBlockReg[31 : 16] : ((_zz_lutVecInputWordReg_1 == 3'b010) ? lutVecInputBlockReg[47 : 32] : ((_zz_lutVecInputWordReg_1 == 3'b011) ? lutVecInputBlockReg[63 : 48] : ((_zz_lutVecInputWordReg_1 == _zz_lutVecInputWordReg_6) ? lutVecInputBlockReg[79 : 64] : (_zz_lutVecInputWordReg_7 ? _zz_lutVecInputWordReg_8 : _zz_lutVecInputWordReg_9))))));
               lutVecExecStart <= 1'b1;
@@ -50204,10 +50341,10 @@ module PlluUnit (
           end
         end
         default : begin
-          if(when_PlluUnit_l504) begin
+          if(when_PlluUnit_l506) begin
             lutLoadEntriesLoadedReg <= _zz_lutLoadEntriesLoadedReg;
             lutLoadFirstBlockReg <= 1'b0;
-            if(when_PlluUnit_l508) begin
+            if(when_PlluUnit_l510) begin
               lutLoadState_1 <= LutLoadState_IDLE;
               lutLoadDone <= 1'b1;
             end else begin
@@ -50230,7 +50367,7 @@ module PlluUnit (
             macFp16KCountReg <= seq_io_mac_kCount;
             macFp16KIdxReg <= 14'h0;
             macFp16RowIdxReg <= 3'b000;
-            if(when_PlluUnit_l571) begin
+            if(when_PlluUnit_l573) begin
               macFp16AccumRegs_0 <= 32'h0;
               macFp16AccumRegs_1 <= 32'h0;
               macFp16AccumRegs_2 <= 32'h0;
@@ -50288,8 +50425,8 @@ module PlluUnit (
                 macFp16AccumRegs_7 <= macFp16RowAccumNext;
               end
             endcase
-            if(when_PlluUnit_l608) begin
-              if(when_PlluUnit_l609) begin
+            if(when_PlluUnit_l610) begin
+              if(when_PlluUnit_l611) begin
                 macFp16KIdxReg <= (macFp16KIdxReg + 14'h0001);
                 macFp16State_1 <= MacFp16State_ACT_REQ;
               end else begin
@@ -50312,7 +50449,7 @@ module PlluUnit (
       macGrantPrev <= l1Sram_io_macGrant;
       vfReadGrantPrev <= ((vfState == VecFp32State_READ) && l1Sram_io_macGrant);
       vhReadGrantPrev <= ((vhState == VecFp16State_READ) && l1Sram_io_macGrant);
-      if(when_PlluUnit_l702) begin
+      if(when_PlluUnit_l704) begin
         preloadRowCnt <= (preloadRowCnt + 3'b001);
       end
       if(macQuantStart) begin
@@ -50323,46 +50460,53 @@ module PlluUnit (
         macModeReg <= seq_io_mac_mode;
         macWriteEnableReg <= ((seq_io_mac_mode == 2'b10) || seq_io_mac_outputMode);
       end
-      if(when_PlluUnit_l716) begin
+      if(when_PlluUnit_l718) begin
         macResultReg <= macArray_io_result_fp16;
         macWritePending <= 1'b1;
       end
-      if(when_PlluUnit_l739) begin
+      if(when_PlluUnit_l741) begin
         weightLow <= l1Sram_io_macRdData;
       end
-      if(when_PlluUnit_l742) begin
+      if(when_PlluUnit_l744) begin
         weightHigh <= l1Sram_io_macRdData;
       end
       if(vfReadGrantPrev) begin
-        if(when_PlluUnit_l815) begin
+        if(when_PlluUnit_l824) begin
           vecALo <= l1Sram_io_macRdData;
           vfGotALo <= 1'b1;
         end
-        if(when_PlluUnit_l816) begin
-          vecAHi <= l1Sram_io_macRdData;
-          vfGotAHi <= 1'b1;
+        if(when_PlluUnit_l825) begin
+          if(when_PlluUnit_l826) begin
+            vecBLo <= l1Sram_io_macRdData;
+            vfGotBLo <= 1'b1;
+          end else begin
+            if(when_PlluUnit_l829) begin
+              vecAHi <= l1Sram_io_macRdData;
+              vfGotAHi <= 1'b1;
+            end
+          end
         end
-        if(when_PlluUnit_l817) begin
+        if(when_PlluUnit_l834) begin
           vecBLo <= l1Sram_io_macRdData;
           vfGotBLo <= 1'b1;
         end
-        if(when_PlluUnit_l818) begin
+        if(when_PlluUnit_l835) begin
           vecBHi <= l1Sram_io_macRdData;
           vfGotBHi <= 1'b1;
         end
       end
       if(vhReadGrantPrev) begin
-        if(when_PlluUnit_l821) begin
+        if(when_PlluUnit_l838) begin
           vecALo <= l1Sram_io_macRdData;
           vhGotA <= 1'b1;
         end
-        if(when_PlluUnit_l822) begin
+        if(when_PlluUnit_l839) begin
           vecBLo <= l1Sram_io_macRdData;
           vhGotB <= 1'b1;
         end
       end
       vfPrevState <= vfState;
-      if(when_PlluUnit_l864) begin
+      if(when_PlluUnit_l890) begin
         vecFp16Result <= vecAlu_4_io_result;
         vecFp16WritePending <= 1'b1;
       end
@@ -50370,7 +50514,7 @@ module PlluUnit (
       lutVecWriteGrantPrev <= (lutVecWrActive && l1Sram_io_seqGrant);
       lutWriteWordGrantPrev <= (lutWrWordActive && l1Sram_io_seqGrant);
       lutWriteVecGrantPrev <= (lutWrVecActive && l1Sram_io_seqGrant);
-      if(when_PlluUnit_l935) begin
+      if(when_PlluUnit_l961) begin
         lutRangeMin <= l1Sram_io_macRdData[31 : 0];
         lutRangeMax <= l1Sram_io_macRdData[63 : 32];
         lutRangeInv <= l1Sram_io_macRdData[95 : 64];
@@ -50394,7 +50538,7 @@ module PlluUnit (
       end
       if(lutVecWriteGrantPrev) begin
         lutVecElemsDoneReg <= _zz_lutVecElemsDoneReg;
-        if(when_PlluUnit_l1072) begin
+        if(when_PlluUnit_l1098) begin
           lutVecState_1 <= LutVecState_IDLE;
           lutVecDone <= 1'b1;
         end else begin
@@ -50403,26 +50547,26 @@ module PlluUnit (
           lutVecState_1 <= LutVecState_READ_BLOCK;
         end
       end
-      if(when_PlluUnit_l1081) begin
+      if(when_PlluUnit_l1107) begin
         lutState_1 <= LutState_IDLE;
         lutWriteDone <= 1'b1;
       end
-      if(when_PlluUnit_l1180) begin
+      if(when_PlluUnit_l1206) begin
         ctrCycles <= (ctrCycles + 32'h00000001);
       end
       if(macArray_io_busy) begin
         ctrMac <= (ctrMac + 32'h00000001);
       end
-      if(when_PlluUnit_l1190) begin
+      if(when_PlluUnit_l1216) begin
         ctrStallDma <= (ctrStallDma + 32'h00000001);
       end
-      if(when_PlluUnit_l1193) begin
+      if(when_PlluUnit_l1219) begin
         ctrStallMsg <= (ctrStallMsg + 32'h00000001);
       end
-      if(when_PlluUnit_l1196) begin
+      if(when_PlluUnit_l1222) begin
         ctrStallBar <= (ctrStallBar + 32'h00000001);
       end
-      if(when_PlluUnit_l1199) begin
+      if(when_PlluUnit_l1225) begin
         ctrAlive <= (ctrAlive + 32'h00000001);
       end
       if(seq_io_errorIllegalInst) begin
@@ -104065,6 +104209,8 @@ module Sequencer (
   output reg  [2:0]    io_reduce_op,
   output reg  [3:0]    io_reduce_length,
   output reg           io_reduce_fp32Accum,
+  output reg           io_reduce_inputFp32,
+  output reg           io_reduce_outputFp32ToL1,
   output reg  [15:0]   io_reduce_srcAddr,
   output reg  [3:0]    io_reduce_dstReg,
   input  wire [31:0]   io_reduce_result,
@@ -104245,7 +104391,7 @@ module Sequencer (
   wire       [15:0]   _zz_io_wdata;
   wire       [15:0]   _zz_io_wdata_1;
   wire       [1:0]    _zz__zz_4;
-  wire       [15:0]   _zz_when_Sequencer_l588;
+  wire       [15:0]   _zz_when_Sequencer_l590;
   wire       [15:0]   _zz__zz_io_l1_addr;
   wire       [15:0]   _zz__zz_io_l1_addr_1;
   wire       [15:0]   _zz__zz_io_l1_addr_1_1;
@@ -104329,35 +104475,35 @@ module Sequencer (
   reg                 wbPrevEn;
   reg        [3:0]    wbPrevAddr;
   reg        [15:0]   wbPrevData;
-  wire                when_Sequencer_l258;
+  wire                when_Sequencer_l260;
   reg        [9:0]    nextPc;
-  wire                when_Sequencer_l270;
+  wire                when_Sequencer_l272;
   wire                _zz_fetchedInst;
-  wire                when_Sequencer_l280;
+  wire                when_Sequencer_l282;
   reg        [15:0]   immSext;
-  wire                when_Sequencer_l310;
+  wire                when_Sequencer_l312;
   wire       [15:0]   src1Val;
   wire       [15:0]   src2Val;
   wire       [15:0]   dstVal;
   reg        [15:0]   aluResult;
-  wire       [1:0]    switch_Sequencer_l355;
+  wire       [1:0]    switch_Sequencer_l357;
   reg        [15:0]   regWriteData;
   wire       [10:0]   branchOffset;
   reg                 branchTaken;
   reg                 loopJumpBack;
-  wire                when_Sequencer_l428;
-  wire                when_Sequencer_l437;
-  wire                when_Sequencer_l456;
-  wire                when_Sequencer_l467;
-  wire                when_Sequencer_l478;
-  wire                when_Sequencer_l526;
+  wire                when_Sequencer_l430;
+  wire                when_Sequencer_l439;
+  wire                when_Sequencer_l458;
+  wire                when_Sequencer_l469;
+  wire                when_Sequencer_l480;
+  wire                when_Sequencer_l528;
   wire       [3:0]    _zz_4;
   wire       [9:0]    _zz_ras_0;
-  wire                when_Sequencer_l567;
-  wire                when_Sequencer_l586;
+  wire                when_Sequencer_l569;
   wire                when_Sequencer_l588;
-  wire                when_Sequencer_l608;
-  wire                when_Sequencer_l615;
+  wire                when_Sequencer_l590;
+  wire                when_Sequencer_l610;
+  wire                when_Sequencer_l617;
   wire       [15:0]   _zz_io_l1_addr;
   wire       [15:0]   _zz_io_l1_addr_1;
   wire       [15:0]   _zz_io_l1_addr_2;
@@ -104366,14 +104512,14 @@ module Sequencer (
   wire       [15:0]   _zz_io_l1_addr_5;
   wire       [15:0]   _zz_sp;
   wire       [15:0]   _zz_io_l1_addr_6;
-  wire                when_Sequencer_l715;
+  wire                when_Sequencer_l717;
   wire       [22:0]   _zz_io_l2_addr;
-  wire                when_Sequencer_l933;
-  wire                when_Sequencer_l941;
-  wire                when_Sequencer_l946;
-  wire                when_Sequencer_l947;
-  wire                when_Sequencer_l984;
-  wire                when_Sequencer_l993;
+  wire                when_Sequencer_l937;
+  wire                when_Sequencer_l945;
+  wire                when_Sequencer_l950;
+  wire                when_Sequencer_l951;
+  wire                when_Sequencer_l988;
+  wire                when_Sequencer_l997;
   reg [31:0] iram [0:1023];
 
   assign _zz_immSext = decoder_io_decoded_imm;
@@ -104384,7 +104530,7 @@ module Sequencer (
   assign _zz_io_wdata = io_reduce_result[31 : 16];
   assign _zz_io_wdata_1 = io_reduce_result[15 : 0];
   assign _zz__zz_4 = rasPtr[1:0];
-  assign _zz_when_Sequencer_l588 = ($signed(regFile_io_rdata2) - $signed(16'h0001));
+  assign _zz_when_Sequencer_l590 = ($signed(regFile_io_rdata2) - $signed(16'h0001));
   assign _zz__zz_io_l1_addr = (src1Val + _zz__zz_io_l1_addr_1);
   assign _zz__zz_io_l1_addr_1 = {2'd0, decoder_io_decoded_imm};
   assign _zz__zz_io_l1_addr_1_1 = ($signed(src1Val) + $signed(src2Val));
@@ -104556,7 +104702,7 @@ module Sequencer (
 
   always @(*) begin
     _zz_1 = 1'b0;
-    if(when_Sequencer_l258) begin
+    if(when_Sequencer_l260) begin
       _zz_1 = 1'b1;
     end
   end
@@ -104566,7 +104712,7 @@ module Sequencer (
   assign isStalled = (((stallWait != 3'b000) || l1LoadPending) || l1StorePending);
   always @(*) begin
     io_mac_start = 1'b0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isMacStart) begin
         io_mac_start = 1'b1;
       end
@@ -104578,7 +104724,7 @@ module Sequencer (
   assign io_mac_outputMode = macOutputModeReg;
   always @(*) begin
     io_mac_weightAddr = 16'h0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isMacStart) begin
         io_mac_weightAddr = (src1Val <<< 4);
       end
@@ -104587,7 +104733,7 @@ module Sequencer (
 
   always @(*) begin
     io_mac_inputAddr = 16'h0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isMacStart) begin
         io_mac_inputAddr = (src2Val <<< 4);
       end
@@ -104596,7 +104742,7 @@ module Sequencer (
 
   always @(*) begin
     io_mac_kCount = 14'h0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isMacStart) begin
         io_mac_kCount = decoder_io_decoded_imm;
       end
@@ -104607,7 +104753,7 @@ module Sequencer (
   assign io_mac_scaleAddr = 16'h0;
   always @(*) begin
     io_vec_start = 1'b0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isVecOp) begin
         io_vec_start = 1'b1;
       end
@@ -104616,7 +104762,7 @@ module Sequencer (
 
   always @(*) begin
     io_vec_opcode = 4'b0000;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isVecOp) begin
         io_vec_opcode = decoder_io_decoded_imm[3 : 0];
       end
@@ -104625,7 +104771,7 @@ module Sequencer (
 
   always @(*) begin
     io_vec_laneMask = 8'h0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isVecOp) begin
         io_vec_laneMask = decoder_io_decoded_imm[11 : 4];
       end
@@ -104634,7 +104780,7 @@ module Sequencer (
 
   always @(*) begin
     io_vec_inputFp32 = 1'b0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isVecOp) begin
         io_vec_inputFp32 = decoder_io_decoded_imm[12];
       end
@@ -104643,7 +104789,7 @@ module Sequencer (
 
   always @(*) begin
     io_vec_outputFp32 = 1'b0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isVecOp) begin
         io_vec_outputFp32 = decoder_io_decoded_imm[13];
       end
@@ -104652,7 +104798,7 @@ module Sequencer (
 
   always @(*) begin
     io_vec_outAddr = 16'h0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isVecOp) begin
         io_vec_outAddr = (dstVal <<< 4);
       end
@@ -104661,7 +104807,7 @@ module Sequencer (
 
   always @(*) begin
     io_vec_aAddr = 16'h0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isVecOp) begin
         io_vec_aAddr = (src1Val <<< 4);
       end
@@ -104670,7 +104816,7 @@ module Sequencer (
 
   always @(*) begin
     io_vec_bAddr = 16'h0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isVecOp) begin
         io_vec_bAddr = (src2Val <<< 4);
       end
@@ -104679,7 +104825,7 @@ module Sequencer (
 
   always @(*) begin
     io_lut_exec = 1'b0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isLutExec) begin
         io_lut_exec = 1'b1;
       end
@@ -104689,7 +104835,7 @@ module Sequencer (
   assign io_lut_load = 1'b0;
   always @(*) begin
     io_lut_inAddr = 16'h0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isLutExec) begin
         io_lut_inAddr = (src1Val <<< 4);
       end
@@ -104698,7 +104844,7 @@ module Sequencer (
 
   always @(*) begin
     io_lut_outAddr = 16'h0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isLutExec) begin
         io_lut_outAddr = (dstVal <<< 4);
       end
@@ -104707,7 +104853,7 @@ module Sequencer (
 
   always @(*) begin
     io_lut_count = 8'h0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isLutExec) begin
         io_lut_count = decoder_io_decoded_imm[7 : 0];
       end
@@ -104716,7 +104862,7 @@ module Sequencer (
 
   always @(*) begin
     io_lut_inputFp32 = 1'b0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isLutExec) begin
         io_lut_inputFp32 = decoder_io_decoded_imm[8];
       end
@@ -104725,7 +104871,7 @@ module Sequencer (
 
   always @(*) begin
     io_lut_outputFp32 = 1'b0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isLutExec) begin
         io_lut_outputFp32 = decoder_io_decoded_imm[9];
       end
@@ -104736,7 +104882,7 @@ module Sequencer (
   assign io_lut_loadCount = 8'h0;
   always @(*) begin
     io_reduce_start = 1'b0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isReduceOp) begin
         io_reduce_start = 1'b1;
       end
@@ -104745,7 +104891,7 @@ module Sequencer (
 
   always @(*) begin
     io_reduce_op = 3'b000;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isReduceOp) begin
         io_reduce_op = decoder_io_decoded_imm[2 : 0];
       end
@@ -104754,7 +104900,7 @@ module Sequencer (
 
   always @(*) begin
     io_reduce_length = 4'b0000;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isReduceOp) begin
         io_reduce_length = decoder_io_decoded_imm[6 : 3];
       end
@@ -104763,7 +104909,7 @@ module Sequencer (
 
   always @(*) begin
     io_reduce_fp32Accum = 1'b0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isReduceOp) begin
         io_reduce_fp32Accum = decoder_io_decoded_imm[7];
       end
@@ -104771,8 +104917,26 @@ module Sequencer (
   end
 
   always @(*) begin
+    io_reduce_inputFp32 = 1'b0;
+    if(when_Sequencer_l528) begin
+      if(decoder_io_decoded_isReduceOp) begin
+        io_reduce_inputFp32 = decoder_io_decoded_imm[8];
+      end
+    end
+  end
+
+  always @(*) begin
+    io_reduce_outputFp32ToL1 = 1'b0;
+    if(when_Sequencer_l528) begin
+      if(decoder_io_decoded_isReduceOp) begin
+        io_reduce_outputFp32ToL1 = decoder_io_decoded_imm[9];
+      end
+    end
+  end
+
+  always @(*) begin
     io_reduce_srcAddr = 16'h0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isReduceOp) begin
         io_reduce_srcAddr = (src1Val <<< 4);
       end
@@ -104781,7 +104945,7 @@ module Sequencer (
 
   always @(*) begin
     io_reduce_dstReg = 4'b0000;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isReduceOp) begin
         io_reduce_dstReg = decoder_io_decoded_dst;
       end
@@ -104790,7 +104954,7 @@ module Sequencer (
 
   always @(*) begin
     io_pq_push = 1'b0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isPqPush) begin
         io_pq_push = 1'b1;
       end
@@ -104799,7 +104963,7 @@ module Sequencer (
 
   always @(*) begin
     io_pq_pop = 1'b0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isPqPop) begin
         io_pq_pop = 1'b1;
       end
@@ -104808,7 +104972,7 @@ module Sequencer (
 
   always @(*) begin
     io_pq_reset = 1'b0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isPqReset) begin
         io_pq_reset = 1'b1;
       end
@@ -104817,7 +104981,7 @@ module Sequencer (
 
   always @(*) begin
     io_pq_pushAddr = 16'h0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isPqPush) begin
         io_pq_pushAddr = (src1Val <<< 4);
       end
@@ -104826,7 +104990,7 @@ module Sequencer (
 
   always @(*) begin
     io_pq_pushIndex = 16'h0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isPqPush) begin
         io_pq_pushIndex = src1Val;
       end
@@ -104835,7 +104999,7 @@ module Sequencer (
 
   always @(*) begin
     io_pq_resetK = 3'b000;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isPqReset) begin
         io_pq_resetK = decoder_io_decoded_imm[2 : 0];
       end
@@ -104844,7 +105008,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_req = 1'b0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isDmaReq) begin
         io_dma_req = 1'b1;
       end
@@ -104853,7 +105017,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_req2d = 1'b0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isDmaReq2d) begin
         io_dma_req2d = 1'b1;
       end
@@ -104863,7 +105027,7 @@ module Sequencer (
   assign io_dma_waitDma = waitDmaLatched;
   always @(*) begin
     io_dma_swap = 1'b0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isSwapBuffer) begin
         io_dma_swap = 1'b1;
       end
@@ -104872,7 +105036,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_srcOffset = 20'h0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isDmaReq) begin
         io_dma_srcOffset = ({4'd0,src1Val} <<< 3'd4);
       end
@@ -104884,7 +105048,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_dstAddr = 20'h0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isDmaReq) begin
         io_dma_dstAddr = ({4'd0,src2Val} <<< 3'd4);
       end
@@ -104896,7 +105060,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_length = 10'h0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isDmaReq) begin
         io_dma_length = decoder_io_decoded_imm[9 : 0];
       end
@@ -104905,7 +105069,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_baseSel = 2'b00;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isDmaReq) begin
         io_dma_baseSel = decoder_io_decoded_imm[11 : 10];
       end
@@ -104914,7 +105078,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_direction = 2'b00;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isDmaReq) begin
         io_dma_direction = decoder_io_decoded_imm[13 : 12];
       end
@@ -104923,7 +105087,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_dst2dVal = 16'h0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isDmaReq2d) begin
         io_dma_dst2dVal = dstVal;
       end
@@ -104932,7 +105096,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_imm2d = 14'h0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isDmaReq2d) begin
         io_dma_imm2d = decoder_io_decoded_imm;
       end
@@ -104941,14 +105105,14 @@ module Sequencer (
 
   always @(*) begin
     io_l1_readWord = 1'b0;
-    if(when_Sequencer_l428) begin
-      if(when_Sequencer_l437) begin
+    if(when_Sequencer_l430) begin
+      if(when_Sequencer_l439) begin
         if(!l1LoadVecReg) begin
           io_l1_readWord = 1'b1;
         end
       end
     end
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isLoadL1) begin
         io_l1_readWord = 1'b1;
       end
@@ -104963,12 +105127,12 @@ module Sequencer (
 
   always @(*) begin
     io_l1_writeWord = 1'b0;
-    if(when_Sequencer_l428) begin
+    if(when_Sequencer_l430) begin
       if(l1StorePending) begin
         io_l1_writeWord = 1'b1;
       end
     end
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isStoreL1) begin
         io_l1_writeWord = 1'b1;
       end
@@ -104983,15 +105147,15 @@ module Sequencer (
 
   always @(*) begin
     io_l1_readVec = 1'b0;
-    if(when_Sequencer_l428) begin
-      if(when_Sequencer_l437) begin
+    if(when_Sequencer_l430) begin
+      if(when_Sequencer_l439) begin
         if(l1LoadVecReg) begin
           io_l1_readVec = 1'b1;
         end
       end
       case(stallWait)
         3'b101 : begin
-          if(when_Sequencer_l478) begin
+          if(when_Sequencer_l480) begin
             io_l1_readVec = 1'b1;
           end
         end
@@ -104999,7 +105163,7 @@ module Sequencer (
         end
       endcase
     end
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isLoadL1V) begin
         io_l1_readVec = 1'b1;
       end
@@ -105008,10 +105172,10 @@ module Sequencer (
 
   always @(*) begin
     io_l1_writeVec = 1'b0;
-    if(when_Sequencer_l428) begin
+    if(when_Sequencer_l430) begin
       case(stallWait)
         3'b101 : begin
-          if(when_Sequencer_l467) begin
+          if(when_Sequencer_l469) begin
             io_l1_writeVec = 1'b1;
           end
         end
@@ -105023,19 +105187,19 @@ module Sequencer (
 
   always @(*) begin
     io_l1_addr = 16'h0;
-    if(when_Sequencer_l428) begin
+    if(when_Sequencer_l430) begin
       if(l1StorePending) begin
         io_l1_addr = l1StoreAddrReg;
       end
-      if(when_Sequencer_l437) begin
+      if(when_Sequencer_l439) begin
         io_l1_addr = l1LoadAddrReg;
       end
       case(stallWait)
         3'b101 : begin
-          if(when_Sequencer_l467) begin
+          if(when_Sequencer_l469) begin
             io_l1_addr = l2L1AddrReg;
           end
-          if(when_Sequencer_l478) begin
+          if(when_Sequencer_l480) begin
             io_l1_addr = l2WrSrcAddrReg;
           end
         end
@@ -105043,7 +105207,7 @@ module Sequencer (
         end
       endcase
     end
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isLoadL1) begin
         io_l1_addr = _zz_io_l1_addr;
       end
@@ -105070,12 +105234,12 @@ module Sequencer (
 
   always @(*) begin
     io_l1_wdata = 16'h0;
-    if(when_Sequencer_l428) begin
+    if(when_Sequencer_l430) begin
       if(l1StorePending) begin
         io_l1_wdata = l1StoreDataReg;
       end
     end
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isStoreL1) begin
         io_l1_wdata = src2Val;
       end
@@ -105090,10 +105254,10 @@ module Sequencer (
 
   always @(*) begin
     io_l1_vecWr128 = 128'h0;
-    if(when_Sequencer_l428) begin
+    if(when_Sequencer_l430) begin
       case(stallWait)
         3'b101 : begin
-          if(when_Sequencer_l467) begin
+          if(when_Sequencer_l469) begin
             io_l1_vecWr128 = l2LoadDataReg;
           end
         end
@@ -105106,7 +105270,7 @@ module Sequencer (
   assign io_sync_waitDone = waitDoneLatched;
   always @(*) begin
     io_sync_waitDoneMask = 4'b0000;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isWaitDone) begin
         io_sync_waitDoneMask = decoder_io_decoded_imm[3 : 0];
       end
@@ -105116,7 +105280,7 @@ module Sequencer (
   assign io_sync_waitMsg = waitMsgLatched;
   always @(*) begin
     io_sync_waitMsgType = 3'b000;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isWaitMsg) begin
         io_sync_waitMsgType = decoder_io_decoded_imm[2 : 0];
       end
@@ -105126,7 +105290,7 @@ module Sequencer (
   assign io_sync_barrier = barrierLatched;
   always @(*) begin
     io_sync_barrierImm = 14'h0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isBarrier) begin
         io_sync_barrierImm = decoder_io_decoded_imm;
       end
@@ -105135,7 +105299,7 @@ module Sequencer (
 
   always @(*) begin
     io_msgSend_send = 1'b0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isSendMsg) begin
         io_msgSend_send = 1'b1;
       end
@@ -105144,7 +105308,7 @@ module Sequencer (
 
   always @(*) begin
     io_msgSend_srcAddr = 16'h0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isSendMsg) begin
         io_msgSend_srcAddr = (src1Val <<< 4);
       end
@@ -105153,7 +105317,7 @@ module Sequencer (
 
   always @(*) begin
     io_msgSend_length = 16'h0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isSendMsg) begin
         io_msgSend_length = (src2Val <<< 4);
       end
@@ -105162,7 +105326,7 @@ module Sequencer (
 
   always @(*) begin
     io_msgSend_target = 6'h0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isSendMsg) begin
         io_msgSend_target = decoder_io_decoded_imm[5 : 0];
       end
@@ -105171,7 +105335,7 @@ module Sequencer (
 
   always @(*) begin
     io_msgSend_msgType = 3'b000;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isSendMsg) begin
         io_msgSend_msgType = decoder_io_decoded_imm[8 : 6];
       end
@@ -105180,7 +105344,7 @@ module Sequencer (
 
   always @(*) begin
     io_l2_req = 1'b0;
-    if(when_Sequencer_l428) begin
+    if(when_Sequencer_l430) begin
       case(stallWait)
         3'b101 : begin
           io_l2_req = (l2ReqReg && ((! l2WrReg) || l2WrDataLatched));
@@ -105189,7 +105353,7 @@ module Sequencer (
         end
       endcase
     end
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isL2LoadV) begin
         io_l2_req = 1'b1;
       end
@@ -105198,7 +105362,7 @@ module Sequencer (
 
   always @(*) begin
     io_l2_wr = 1'b0;
-    if(when_Sequencer_l428) begin
+    if(when_Sequencer_l430) begin
       case(stallWait)
         3'b101 : begin
           io_l2_wr = l2WrReg;
@@ -105207,7 +105371,7 @@ module Sequencer (
         end
       endcase
     end
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isL2LoadV) begin
         io_l2_wr = 1'b0;
       end
@@ -105216,7 +105380,7 @@ module Sequencer (
 
   always @(*) begin
     io_l2_addr = 23'h0;
-    if(when_Sequencer_l428) begin
+    if(when_Sequencer_l430) begin
       case(stallWait)
         3'b101 : begin
           io_l2_addr = l2AddrReg;
@@ -105225,7 +105389,7 @@ module Sequencer (
         end
       endcase
     end
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isL2LoadV) begin
         io_l2_addr = _zz_io_l2_addr;
       end
@@ -105234,7 +105398,7 @@ module Sequencer (
 
   always @(*) begin
     io_l2_wrData = 128'h0;
-    if(when_Sequencer_l428) begin
+    if(when_Sequencer_l430) begin
       case(stallWait)
         3'b101 : begin
           io_l2_wrData = l2WrDataReg;
@@ -105247,7 +105411,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_setRoute = 1'b0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isSetRoute) begin
         io_config_setRoute = 1'b1;
       end
@@ -105256,7 +105420,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_setLut = 1'b0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isSetLut) begin
         io_config_setLut = 1'b1;
       end
@@ -105265,7 +105429,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_setPrec = 1'b0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isSetPrec) begin
         io_config_setPrec = 1'b1;
       end
@@ -105274,7 +105438,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_configMsg = 1'b0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isConfigMsg) begin
         io_config_configMsg = 1'b1;
       end
@@ -105283,7 +105447,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_macSetScale = 1'b0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isMacSetScale) begin
         io_config_macSetScale = 1'b1;
       end
@@ -105292,7 +105456,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_routeVal = 8'h0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isSetRoute) begin
         io_config_routeVal = _zz_io_config_routeVal[7:0];
       end
@@ -105301,7 +105465,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_lutAddr = 16'h0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isSetLut) begin
         io_config_lutAddr = (src1Val <<< 4);
       end
@@ -105310,7 +105474,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_lutCount = 14'h0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isSetLut) begin
         io_config_lutCount = decoder_io_decoded_imm;
       end
@@ -105319,7 +105483,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_precVal = 2'b00;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isSetPrec) begin
         io_config_precVal = decoder_io_decoded_imm[1 : 0];
       end
@@ -105328,7 +105492,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_msgConfig = 16'h0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isConfigMsg) begin
         io_config_msgConfig = src1Val;
       end
@@ -105337,7 +105501,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_msgEntry = 3'b000;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isConfigMsg) begin
         io_config_msgEntry = decoder_io_decoded_imm[2 : 0];
       end
@@ -105346,7 +105510,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_scaleAddr = 16'h0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isMacSetScale) begin
         io_config_scaleAddr = (src1Val <<< 4);
       end
@@ -105355,7 +105519,7 @@ module Sequencer (
 
   always @(*) begin
     loopStack_io_push = 1'b0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isLoopStart) begin
         loopStack_io_push = 1'b1;
       end
@@ -105364,9 +105528,9 @@ module Sequencer (
 
   always @(*) begin
     loopStack_io_pop = 1'b0;
-    if(when_Sequencer_l526) begin
-      if(when_Sequencer_l586) begin
-        if(!when_Sequencer_l588) begin
+    if(when_Sequencer_l528) begin
+      if(when_Sequencer_l588) begin
+        if(!when_Sequencer_l590) begin
           loopStack_io_pop = 1'b1;
         end
       end
@@ -105375,9 +105539,9 @@ module Sequencer (
 
   always @(*) begin
     loopStack_io_decr = 1'b0;
-    if(when_Sequencer_l526) begin
-      if(when_Sequencer_l586) begin
-        if(when_Sequencer_l588) begin
+    if(when_Sequencer_l528) begin
+      if(when_Sequencer_l588) begin
+        if(when_Sequencer_l590) begin
           loopStack_io_decr = 1'b1;
         end
       end
@@ -105386,7 +105550,7 @@ module Sequencer (
 
   always @(*) begin
     loopStack_io_pushPc = 10'h0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isLoopStart) begin
         loopStack_io_pushPc = (pc + 10'h001);
       end
@@ -105395,7 +105559,7 @@ module Sequencer (
 
   always @(*) begin
     loopStack_io_pushCount = 14'h0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isLoopStart) begin
         loopStack_io_pushCount = decoder_io_decoded_imm;
       end
@@ -105404,8 +105568,8 @@ module Sequencer (
 
   always @(*) begin
     regFile_io_wen = 1'b0;
-    if(when_Sequencer_l428) begin
-      if(!when_Sequencer_l437) begin
+    if(when_Sequencer_l430) begin
+      if(!when_Sequencer_l439) begin
         if(l1LoadGrantPend) begin
           regFile_io_wen = 1'b1;
         end
@@ -105420,33 +105584,33 @@ module Sequencer (
         end
       endcase
     end
-    if(when_Sequencer_l526) begin
-      if(when_Sequencer_l586) begin
-        if(when_Sequencer_l588) begin
+    if(when_Sequencer_l528) begin
+      if(when_Sequencer_l588) begin
+        if(when_Sequencer_l590) begin
           regFile_io_wen = 1'b1;
         end else begin
           regFile_io_wen = 1'b1;
         end
       end
-      if(when_Sequencer_l608) begin
+      if(when_Sequencer_l610) begin
         regFile_io_wen = 1'b1;
       end
-      if(when_Sequencer_l615) begin
+      if(when_Sequencer_l617) begin
         regFile_io_wen = 1'b1;
       end
     end
     if(argWritePending) begin
       regFile_io_wen = 1'b1;
     end
-    if(when_Sequencer_l933) begin
+    if(when_Sequencer_l937) begin
       regFile_io_wen = 1'b1;
     end
   end
 
   always @(*) begin
     regFile_io_waddr = 4'b0000;
-    if(when_Sequencer_l428) begin
-      if(!when_Sequencer_l437) begin
+    if(when_Sequencer_l430) begin
+      if(!when_Sequencer_l439) begin
         if(l1LoadGrantPend) begin
           regFile_io_waddr = l1LoadDstReg;
         end
@@ -105461,33 +105625,33 @@ module Sequencer (
         end
       endcase
     end
-    if(when_Sequencer_l526) begin
-      if(when_Sequencer_l586) begin
-        if(when_Sequencer_l588) begin
+    if(when_Sequencer_l528) begin
+      if(when_Sequencer_l588) begin
+        if(when_Sequencer_l590) begin
           regFile_io_waddr = loopStack_io_topReg;
         end else begin
           regFile_io_waddr = loopStack_io_topReg;
         end
       end
-      if(when_Sequencer_l608) begin
+      if(when_Sequencer_l610) begin
         regFile_io_waddr = decoder_io_decoded_dst;
       end
-      if(when_Sequencer_l615) begin
+      if(when_Sequencer_l617) begin
         regFile_io_waddr = loopStack_io_regAddr;
       end
     end
     if(argWritePending) begin
       regFile_io_waddr = argWriteAddr;
     end
-    if(when_Sequencer_l933) begin
+    if(when_Sequencer_l937) begin
       regFile_io_waddr = io_debugRegAddr;
     end
   end
 
   always @(*) begin
     regFile_io_wdata = 16'h0;
-    if(when_Sequencer_l428) begin
-      if(!when_Sequencer_l437) begin
+    if(when_Sequencer_l430) begin
+      if(!when_Sequencer_l439) begin
         if(l1LoadGrantPend) begin
           regFile_io_wdata = (l1LoadVecReg ? io_l1_vecData : io_l1_rdata);
         end
@@ -105502,25 +105666,25 @@ module Sequencer (
         end
       endcase
     end
-    if(when_Sequencer_l526) begin
-      if(when_Sequencer_l586) begin
-        if(when_Sequencer_l588) begin
+    if(when_Sequencer_l528) begin
+      if(when_Sequencer_l588) begin
+        if(when_Sequencer_l590) begin
           regFile_io_wdata = ($signed(regFile_io_rdata2) - $signed(16'h0001));
         end else begin
           regFile_io_wdata = 16'h0;
         end
       end
-      if(when_Sequencer_l608) begin
+      if(when_Sequencer_l610) begin
         regFile_io_wdata = regWriteData;
       end
-      if(when_Sequencer_l615) begin
+      if(when_Sequencer_l617) begin
         regFile_io_wdata = loopStack_io_regData;
       end
     end
     if(argWritePending) begin
       regFile_io_wdata = argWriteData;
     end
-    if(when_Sequencer_l933) begin
+    if(when_Sequencer_l937) begin
       regFile_io_wdata = io_debugRegData;
     end
   end
@@ -105546,13 +105710,13 @@ module Sequencer (
   assign io_stallType = stallWait;
   assign io_errorIllegalInst = errorReg;
   assign io_debugPc = pc;
-  assign when_Sequencer_l258 = (io_iramWr && (! running));
+  assign when_Sequencer_l260 = (io_iramWr && (! running));
   always @(*) begin
     nextPc = pc;
-    if(when_Sequencer_l270) begin
+    if(when_Sequencer_l272) begin
       nextPc = (pc + 10'h001);
     end
-    if(when_Sequencer_l984) begin
+    if(when_Sequencer_l988) begin
       if(decoder_io_decoded_isCall) begin
         nextPc = decoder_io_decoded_imm[9:0];
       end else begin
@@ -105563,19 +105727,19 @@ module Sequencer (
         end
       end
     end else begin
-      if(when_Sequencer_l993) begin
+      if(when_Sequencer_l997) begin
         nextPc = loopStack_io_topPc;
       end
     end
   end
 
-  assign when_Sequencer_l270 = (deValid && (! flushNext));
+  assign when_Sequencer_l272 = (deValid && (! flushNext));
   assign _zz_fetchedInst = ((running && (! haltedReg)) && (! isStalled));
   assign fetchedInst = iram_spinal_port1;
-  assign when_Sequencer_l280 = (io_start && (! running));
-  assign when_Sequencer_l310 = decoder_io_decoded_imm[13];
+  assign when_Sequencer_l282 = (io_start && (! running));
+  assign when_Sequencer_l312 = decoder_io_decoded_imm[13];
   always @(*) begin
-    if(when_Sequencer_l310) begin
+    if(when_Sequencer_l312) begin
       immSext = {2'b11,decoder_io_decoded_imm};
     end else begin
       immSext = {{2{_zz_immSext[13]}}, _zz_immSext};
@@ -105616,7 +105780,7 @@ module Sequencer (
                   aluResult = (src1Val | src2Val);
                 end else begin
                   if(decoder_io_decoded_isCmpR) begin
-                    case(switch_Sequencer_l355)
+                    case(switch_Sequencer_l357)
                       2'b00 : begin
                         aluResult = (($signed(src1Val) < $signed(src2Val)) ? 16'h0001 : 16'h0);
                       end
@@ -105640,7 +105804,7 @@ module Sequencer (
     end
   end
 
-  assign switch_Sequencer_l355 = decoder_io_decoded_imm[1 : 0];
+  assign switch_Sequencer_l357 = decoder_io_decoded_imm[1 : 0];
   always @(*) begin
     regWriteData = 16'h0;
     case(decoder_io_decoded_regWriteSrc)
@@ -105676,7 +105840,7 @@ module Sequencer (
   assign branchOffset = immSext[10:0];
   always @(*) begin
     branchTaken = 1'b0;
-    if(when_Sequencer_l526) begin
+    if(when_Sequencer_l528) begin
       if(decoder_io_decoded_isCall) begin
         if(!rasFull) begin
           branchTaken = 1'b1;
@@ -105691,7 +105855,7 @@ module Sequencer (
         branchTaken = 1'b1;
       end
       if(decoder_io_decoded_isBranchIf) begin
-        if(when_Sequencer_l567) begin
+        if(when_Sequencer_l569) begin
           branchTaken = 1'b1;
         end
       end
@@ -105700,28 +105864,28 @@ module Sequencer (
 
   always @(*) begin
     loopJumpBack = 1'b0;
-    if(when_Sequencer_l526) begin
-      if(when_Sequencer_l586) begin
-        if(when_Sequencer_l588) begin
+    if(when_Sequencer_l528) begin
+      if(when_Sequencer_l588) begin
+        if(when_Sequencer_l590) begin
           loopJumpBack = 1'b1;
         end
       end
     end
   end
 
-  assign when_Sequencer_l428 = ((running && (! haltedReg)) && isStalled);
-  assign when_Sequencer_l437 = (l1LoadPending && (! l1LoadGrantPend));
-  assign when_Sequencer_l456 = ((io_sync_computeDone & stallWaitMask) == stallWaitMask);
-  assign when_Sequencer_l467 = ((! l2ReqReg) && l2PendingL1Write);
-  assign when_Sequencer_l478 = ((l2WrReg && (! l2WrDataLatched)) && (! l2WrReadPending));
-  assign when_Sequencer_l526 = ((((running && (! haltedReg)) && deValid) && (! flushNext)) && (! isStalled));
+  assign when_Sequencer_l430 = ((running && (! haltedReg)) && isStalled);
+  assign when_Sequencer_l439 = (l1LoadPending && (! l1LoadGrantPend));
+  assign when_Sequencer_l458 = ((io_sync_computeDone & stallWaitMask) == stallWaitMask);
+  assign when_Sequencer_l469 = ((! l2ReqReg) && l2PendingL1Write);
+  assign when_Sequencer_l480 = ((l2WrReg && (! l2WrDataLatched)) && (! l2WrReadPending));
+  assign when_Sequencer_l528 = ((((running && (! haltedReg)) && deValid) && (! flushNext)) && (! isStalled));
   assign _zz_4 = ({3'd0,1'b1} <<< _zz__zz_4);
   assign _zz_ras_0 = (pc + 10'h001);
-  assign when_Sequencer_l567 = ($signed(src1Val) != $signed(16'h0));
-  assign when_Sequencer_l586 = (decoder_io_decoded_isLoopEnd && (! loopStack_io_empty));
-  assign when_Sequencer_l588 = ($signed(16'h0) < $signed(_zz_when_Sequencer_l588));
-  assign when_Sequencer_l608 = (((((((decoder_io_decoded_regWriteEn && (! decoder_io_decoded_isLoopEnd)) && (! argWritePending)) && (! decoder_io_decoded_isLoadL1)) && (! decoder_io_decoded_isLoadL1R)) && (! decoder_io_decoded_isLoadL1V)) && (! decoder_io_decoded_isPop)) && (! decoder_io_decoded_isReduceOp));
-  assign when_Sequencer_l615 = (loopStack_io_regWen && decoder_io_decoded_isLoopStart);
+  assign when_Sequencer_l569 = ($signed(src1Val) != $signed(16'h0));
+  assign when_Sequencer_l588 = (decoder_io_decoded_isLoopEnd && (! loopStack_io_empty));
+  assign when_Sequencer_l590 = ($signed(16'h0) < $signed(_zz_when_Sequencer_l590));
+  assign when_Sequencer_l610 = (((((((decoder_io_decoded_regWriteEn && (! decoder_io_decoded_isLoopEnd)) && (! argWritePending)) && (! decoder_io_decoded_isLoadL1)) && (! decoder_io_decoded_isLoadL1R)) && (! decoder_io_decoded_isLoadL1V)) && (! decoder_io_decoded_isPop)) && (! decoder_io_decoded_isReduceOp));
+  assign when_Sequencer_l617 = (loopStack_io_regWen && decoder_io_decoded_isLoopStart);
   assign _zz_io_l1_addr = (_zz__zz_io_l1_addr <<< 1);
   assign _zz_io_l1_addr_1 = (_zz__zz_io_l1_addr_1_1 <<< 1);
   assign _zz_io_l1_addr_2 = (_zz__zz_io_l1_addr_2 <<< 1);
@@ -105730,14 +105894,14 @@ module Sequencer (
   assign _zz_io_l1_addr_5 = (sp <<< 1);
   assign _zz_sp = (sp - 16'h0001);
   assign _zz_io_l1_addr_6 = (_zz_sp <<< 1);
-  assign when_Sequencer_l715 = (macModeReg == 2'b10);
+  assign when_Sequencer_l717 = (macModeReg == 2'b10);
   assign _zz_io_l2_addr = (_zz__zz_io_l2_addr <<< 4);
-  assign when_Sequencer_l933 = (io_debugRegWr && ((! running) || haltedReg));
-  assign when_Sequencer_l941 = ((io_stop && running) && (! isStalled));
-  assign when_Sequencer_l946 = ((running && (! haltedReg)) && (! isStalled));
-  assign when_Sequencer_l947 = (deValid && (! flushNext));
-  assign when_Sequencer_l984 = (((((running && (! haltedReg)) && deValid) && (! flushNext)) && (! isStalled)) && branchTaken);
-  assign when_Sequencer_l993 = ((((running && (! haltedReg)) && deValid) && (! flushNext)) && loopJumpBack);
+  assign when_Sequencer_l937 = (io_debugRegWr && ((! running) || haltedReg));
+  assign when_Sequencer_l945 = ((io_stop && running) && (! isStalled));
+  assign when_Sequencer_l950 = ((running && (! haltedReg)) && (! isStalled));
+  assign when_Sequencer_l951 = (deValid && (! flushNext));
+  assign when_Sequencer_l988 = (((((running && (! haltedReg)) && deValid) && (! flushNext)) && (! isStalled)) && branchTaken);
+  assign when_Sequencer_l997 = ((((running && (! haltedReg)) && deValid) && (! flushNext)) && loopJumpBack);
   always @(posedge clk or posedge inReset) begin
     if(inReset) begin
       ras_0 <= 10'h0;
@@ -105791,7 +105955,7 @@ module Sequencer (
       wbPrevEn <= (regFile_io_wen && (regFile_io_waddr != 4'b0000));
       wbPrevAddr <= regFile_io_waddr;
       wbPrevData <= regFile_io_wdata;
-      if(when_Sequencer_l280) begin
+      if(when_Sequencer_l282) begin
         running <= 1'b1;
         haltedReg <= 1'b0;
         errorReg <= 1'b0;
@@ -105814,13 +105978,13 @@ module Sequencer (
         macAccumReg <= 1'b0;
         macOutputModeReg <= 1'b0;
       end
-      if(when_Sequencer_l428) begin
+      if(when_Sequencer_l430) begin
         if(l1StorePending) begin
           if(io_l1_seqGrant) begin
             l1StorePending <= 1'b0;
           end
         end
-        if(when_Sequencer_l437) begin
+        if(when_Sequencer_l439) begin
           if(io_l1_seqGrant) begin
             l1LoadGrantPend <= 1'b1;
           end
@@ -105838,7 +106002,7 @@ module Sequencer (
             end
           end
           3'b010 : begin
-            if(when_Sequencer_l456) begin
+            if(when_Sequencer_l458) begin
               stallWait <= 3'b000;
               waitDoneLatched <= 1'b0;
             end
@@ -105856,13 +106020,13 @@ module Sequencer (
             end
           end
           3'b101 : begin
-            if(when_Sequencer_l467) begin
+            if(when_Sequencer_l469) begin
               if(io_l1_seqGrant) begin
                 l2PendingL1Write <= 1'b0;
                 stallWait <= 3'b000;
               end
             end
-            if(when_Sequencer_l478) begin
+            if(when_Sequencer_l480) begin
               if(io_l1_seqGrant) begin
                 l2WrReadPending <= 1'b1;
               end
@@ -105906,7 +106070,7 @@ module Sequencer (
           end
         endcase
       end
-      if(when_Sequencer_l526) begin
+      if(when_Sequencer_l528) begin
         if(decoder_io_decoded_isHalt) begin
           haltedReg <= 1'b1;
           if(decoder_io_decoded_isReserved) begin
@@ -105993,7 +106157,7 @@ module Sequencer (
           l1LoadGrantPend <= io_l1_seqGrant;
         end
         if(decoder_io_decoded_isMacStart) begin
-          if(when_Sequencer_l715) begin
+          if(when_Sequencer_l717) begin
             stallWait <= 3'b010;
             stallWaitMask <= 4'b0001;
           end
@@ -106058,11 +106222,11 @@ module Sequencer (
       if(argWritePending) begin
         argWritePending <= 1'b0;
       end
-      if(when_Sequencer_l941) begin
+      if(when_Sequencer_l945) begin
         haltedReg <= 1'b1;
       end
-      if(when_Sequencer_l946) begin
-        if(when_Sequencer_l947) begin
+      if(when_Sequencer_l950) begin
+        if(when_Sequencer_l951) begin
           pc <= (pc + 10'h001);
           if(branchTaken) begin
             if(decoder_io_decoded_isCall) begin

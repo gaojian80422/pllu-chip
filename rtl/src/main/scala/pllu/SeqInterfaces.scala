@@ -48,6 +48,8 @@ case class ReduceInterface(cfg: PlluConfig) extends Bundle {
   val op        = out UInt(3 bits)
   val length    = out UInt(4 bits)
   val fp32Accum = out Bool()          // imm[7]: FP32 累积模式 (SUM/PREFIX_SUM)
+  val inputFp32 = out Bool()          // imm[8]: 从 L1 读取 FP32 元素 (4B/elem, 2 word)
+  val outputFp32ToL1 = out Bool()     // imm[9]: 结果作为 FP32 标量写回 L1[srcAddr]
   val srcAddr   = out UInt(16 bits)
   val dstReg    = out UInt(4 bits)
   val result    = in  Bits(32 bits)
