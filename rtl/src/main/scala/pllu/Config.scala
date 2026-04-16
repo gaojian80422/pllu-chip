@@ -12,7 +12,7 @@ case class PlluConfig(
   l1SizeKB:      Int = 64,
   l2SizeKB:      Int = 8192,
   l2Banks:       Int = 32,
-  iramDepth:     Int = 1024,
+  iramDepth:     Int = 1024,    // 默认 1024（小配置省面积）；asic/fullSim 覆盖为 4096 (hardware_spec §15)
   numRegs:       Int = 16,
   regWidth:      Int = 16,
   dmaQueueDepth: Int = 32,
@@ -35,7 +35,7 @@ case class PlluConfig(
 }
 
 object PlluConfig {
-  def asic = PlluConfig(rxFifoDepth = 16, numDmaChannels = 4)
+  def asic = PlluConfig(rxFifoDepth = 16, numDmaChannels = 4, iramDepth = 4096)
   def fpga = PlluConfig(numPllus = 8, meshRows = 2, meshCols = 4,
     l1SizeKB = 32, l2SizeKB = 256, l2Banks = 8, dmaQueueDepth = 8, hasPerfCtr = false,
     iramDepth = 512)

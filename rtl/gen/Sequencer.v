@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : Sequencer
-// Git hash  : c28df087aaa211511a402dbd67616a9cbb6c9def
+// Git hash  : a1a83a060744b57b1c43bbcfbaa9b90ea0c2e956
 
 `timescale 1ns/1ps
 
@@ -12,9 +12,9 @@ module Sequencer (
   output wire [2:0]    io_stallType,
   output wire          io_errorIllegalInst,
   input  wire          io_iramWr,
-  input  wire [9:0]    io_iramWrAddr,
+  input  wire [11:0]   io_iramWrAddr,
   input  wire [31:0]   io_iramWrData,
-  output wire [9:0]    io_debugPc,
+  output wire [11:0]   io_debugPc,
   output wire [15:0]   io_debugRegs_0,
   output wire [15:0]   io_debugRegs_1,
   output wire [15:0]   io_debugRegs_2,
@@ -86,8 +86,8 @@ module Sequencer (
   output reg           io_dma_req2d,
   output wire          io_dma_waitDma,
   output reg           io_dma_swap,
-  output reg  [15:0]   io_dma_srcOffset,
-  output reg  [15:0]   io_dma_dstAddr,
+  output reg  [19:0]   io_dma_srcOffset,
+  output reg  [19:0]   io_dma_dstAddr,
   output reg  [9:0]    io_dma_length,
   output reg  [1:0]    io_dma_baseSel,
   output reg  [1:0]    io_dma_direction,
@@ -150,7 +150,7 @@ module Sequencer (
   reg                 loopStack_io_push;
   reg                 loopStack_io_pop;
   reg                 loopStack_io_decr;
-  reg        [9:0]    loopStack_io_pushPc;
+  reg        [11:0]   loopStack_io_pushPc;
   reg        [13:0]   loopStack_io_pushCount;
   reg        [31:0]   iram_spinal_port1;
   wire       [15:0]   regFile_io_rdata1;
@@ -172,7 +172,7 @@ module Sequencer (
   wire       [15:0]   regFile_io_debugRegs_13;
   wire       [15:0]   regFile_io_debugRegs_14;
   wire       [15:0]   regFile_io_debugRegs_15;
-  wire       [9:0]    loopStack_io_topPc;
+  wire       [11:0]   loopStack_io_topPc;
   wire       [3:0]    loopStack_io_topReg;
   wire       [1:0]    loopStack_io_depth;
   wire                loopStack_io_empty;
@@ -267,32 +267,32 @@ module Sequencer (
   wire       [15:0]   _zz_l2AddrReg_2;
   wire       [22:0]   _zz_l2AddrReg_3;
   wire       [15:0]   _zz_l2AddrReg_4;
-  reg        [9:0]    _zz_pc;
+  reg        [11:0]   _zz_pc;
   wire       [1:0]    _zz_pc_1;
   wire       [2:0]    _zz_pc_2;
-  wire       [10:0]   _zz_pc_3;
-  wire       [10:0]   _zz_pc_4;
-  wire       [10:0]   _zz_pc_5;
-  wire       [9:0]    _zz_pc_6;
-  reg        [9:0]    _zz_nextPc;
+  wire       [12:0]   _zz_pc_3;
+  wire       [12:0]   _zz_pc_4;
+  wire       [12:0]   _zz_pc_5;
+  wire       [11:0]   _zz_pc_6;
+  reg        [11:0]   _zz_nextPc;
   wire       [1:0]    _zz_nextPc_1;
   wire       [2:0]    _zz_nextPc_2;
-  wire       [10:0]   _zz_nextPc_3;
-  wire       [10:0]   _zz_nextPc_4;
-  wire       [10:0]   _zz_nextPc_5;
-  wire       [9:0]    _zz_nextPc_6;
+  wire       [12:0]   _zz_nextPc_3;
+  wire       [12:0]   _zz_nextPc_4;
+  wire       [12:0]   _zz_nextPc_5;
+  wire       [11:0]   _zz_nextPc_6;
   reg                 _zz_1;
-  reg        [9:0]    ras_0;
-  reg        [9:0]    ras_1;
-  reg        [9:0]    ras_2;
-  reg        [9:0]    ras_3;
+  reg        [11:0]   ras_0;
+  reg        [11:0]   ras_1;
+  reg        [11:0]   ras_2;
+  reg        [11:0]   ras_3;
   reg        [2:0]    rasPtr;
   wire                rasEmpty;
   wire                rasFull;
   reg                 running;
   reg                 haltedReg;
   reg                 errorReg;
-  reg        [9:0]    pc;
+  reg        [11:0]   pc;
   reg                 deValid;
   wire       [31:0]   fetchedInst;
   reg                 flushNext;
@@ -334,7 +334,7 @@ module Sequencer (
   reg        [3:0]    wbPrevAddr;
   reg        [15:0]   wbPrevData;
   wire                when_Sequencer_l258;
-  reg        [9:0]    nextPc;
+  reg        [11:0]   nextPc;
   wire                when_Sequencer_l270;
   wire                _zz_fetchedInst;
   wire                when_Sequencer_l280;
@@ -346,7 +346,7 @@ module Sequencer (
   reg        [15:0]   aluResult;
   wire       [1:0]    switch_Sequencer_l355;
   reg        [15:0]   regWriteData;
-  wire       [10:0]   branchOffset;
+  wire       [12:0]   branchOffset;
   reg                 branchTaken;
   reg                 loopJumpBack;
   wire                when_Sequencer_l428;
@@ -356,7 +356,7 @@ module Sequencer (
   wire                when_Sequencer_l478;
   wire                when_Sequencer_l526;
   wire       [3:0]    _zz_4;
-  wire       [9:0]    _zz_ras_0;
+  wire       [11:0]   _zz_ras_0;
   wire                when_Sequencer_l567;
   wire                when_Sequencer_l586;
   wire                when_Sequencer_l588;
@@ -372,13 +372,13 @@ module Sequencer (
   wire       [15:0]   _zz_io_l1_addr_6;
   wire                when_Sequencer_l715;
   wire       [22:0]   _zz_io_l2_addr;
-  wire                when_Sequencer_l930;
-  wire                when_Sequencer_l938;
-  wire                when_Sequencer_l943;
-  wire                when_Sequencer_l944;
-  wire                when_Sequencer_l981;
-  wire                when_Sequencer_l990;
-  reg [31:0] iram [0:1023];
+  wire                when_Sequencer_l933;
+  wire                when_Sequencer_l941;
+  wire                when_Sequencer_l946;
+  wire                when_Sequencer_l947;
+  wire                when_Sequencer_l984;
+  wire                when_Sequencer_l993;
+  reg [31:0] iram [0:4095];
 
   assign _zz_immSext = decoder_io_decoded_imm;
   assign _zz_aluResult = ($signed(src1Val) * $signed(src2Val));
@@ -411,13 +411,13 @@ module Sequencer (
   assign _zz_pc_3 = _zz_pc_4;
   assign _zz_pc_4 = ($signed(_zz_pc_5) + $signed(branchOffset));
   assign _zz_pc_6 = pc;
-  assign _zz_pc_5 = {{1{_zz_pc_6[9]}}, _zz_pc_6};
+  assign _zz_pc_5 = {{1{_zz_pc_6[11]}}, _zz_pc_6};
   assign _zz_nextPc_2 = (rasPtr - 3'b001);
   assign _zz_nextPc_1 = _zz_nextPc_2[1:0];
   assign _zz_nextPc_3 = _zz_nextPc_4;
   assign _zz_nextPc_4 = ($signed(_zz_nextPc_5) + $signed(branchOffset));
   assign _zz_nextPc_6 = pc;
-  assign _zz_nextPc_5 = {{1{_zz_nextPc_6[9]}}, _zz_nextPc_6};
+  assign _zz_nextPc_5 = {{1{_zz_nextPc_6[11]}}, _zz_nextPc_6};
   always @(posedge clk) begin
     if(_zz_1) begin
       iram[io_iramWrAddr] <= io_iramWrData;
@@ -463,9 +463,9 @@ module Sequencer (
     .io_push      (loopStack_io_push           ), //i
     .io_pop       (loopStack_io_pop            ), //i
     .io_decr      (loopStack_io_decr           ), //i
-    .io_pushPc    (loopStack_io_pushPc[9:0]    ), //i
+    .io_pushPc    (loopStack_io_pushPc[11:0]   ), //i
     .io_pushCount (loopStack_io_pushCount[13:0]), //i
-    .io_topPc     (loopStack_io_topPc[9:0]     ), //o
+    .io_topPc     (loopStack_io_topPc[11:0]    ), //o
     .io_topReg    (loopStack_io_topReg[3:0]    ), //o
     .io_depth     (loopStack_io_depth[1:0]     ), //o
     .io_empty     (loopStack_io_empty          ), //o
@@ -875,25 +875,25 @@ module Sequencer (
   end
 
   always @(*) begin
-    io_dma_srcOffset = 16'h0;
+    io_dma_srcOffset = 20'h0;
     if(when_Sequencer_l526) begin
       if(decoder_io_decoded_isDmaReq) begin
-        io_dma_srcOffset = (src1Val <<< 4);
+        io_dma_srcOffset = ({4'd0,src1Val} <<< 3'd4);
       end
       if(decoder_io_decoded_isDmaReq2d) begin
-        io_dma_srcOffset = (src1Val <<< 4);
+        io_dma_srcOffset = ({4'd0,src1Val} <<< 3'd4);
       end
     end
   end
 
   always @(*) begin
-    io_dma_dstAddr = 16'h0;
+    io_dma_dstAddr = 20'h0;
     if(when_Sequencer_l526) begin
       if(decoder_io_decoded_isDmaReq) begin
-        io_dma_dstAddr = (src2Val <<< 4);
+        io_dma_dstAddr = ({4'd0,src2Val} <<< 3'd4);
       end
       if(decoder_io_decoded_isDmaReq2d) begin
-        io_dma_dstAddr = (src2Val <<< 4);
+        io_dma_dstAddr = ({4'd0,src2Val} <<< 3'd4);
       end
     end
   end
@@ -1389,10 +1389,10 @@ module Sequencer (
   end
 
   always @(*) begin
-    loopStack_io_pushPc = 10'h0;
+    loopStack_io_pushPc = 12'h0;
     if(when_Sequencer_l526) begin
       if(decoder_io_decoded_isLoopStart) begin
-        loopStack_io_pushPc = (pc + 10'h001);
+        loopStack_io_pushPc = (pc + 12'h001);
       end
     end
   end
@@ -1442,7 +1442,7 @@ module Sequencer (
     if(argWritePending) begin
       regFile_io_wen = 1'b1;
     end
-    if(when_Sequencer_l930) begin
+    if(when_Sequencer_l933) begin
       regFile_io_wen = 1'b1;
     end
   end
@@ -1483,7 +1483,7 @@ module Sequencer (
     if(argWritePending) begin
       regFile_io_waddr = argWriteAddr;
     end
-    if(when_Sequencer_l930) begin
+    if(when_Sequencer_l933) begin
       regFile_io_waddr = io_debugRegAddr;
     end
   end
@@ -1524,7 +1524,7 @@ module Sequencer (
     if(argWritePending) begin
       regFile_io_wdata = argWriteData;
     end
-    if(when_Sequencer_l930) begin
+    if(when_Sequencer_l933) begin
       regFile_io_wdata = io_debugRegData;
     end
   end
@@ -1554,20 +1554,20 @@ module Sequencer (
   always @(*) begin
     nextPc = pc;
     if(when_Sequencer_l270) begin
-      nextPc = (pc + 10'h001);
+      nextPc = (pc + 12'h001);
     end
-    if(when_Sequencer_l981) begin
+    if(when_Sequencer_l984) begin
       if(decoder_io_decoded_isCall) begin
-        nextPc = decoder_io_decoded_imm[9:0];
+        nextPc = decoder_io_decoded_imm[11:0];
       end else begin
         if(decoder_io_decoded_isRet) begin
           nextPc = _zz_nextPc;
         end else begin
-          nextPc = _zz_nextPc_3[9:0];
+          nextPc = _zz_nextPc_3[11:0];
         end
       end
     end else begin
-      if(when_Sequencer_l990) begin
+      if(when_Sequencer_l993) begin
         nextPc = loopStack_io_topPc;
       end
     end
@@ -1677,7 +1677,7 @@ module Sequencer (
     end
   end
 
-  assign branchOffset = immSext[10:0];
+  assign branchOffset = immSext[12:0];
   always @(*) begin
     branchTaken = 1'b0;
     if(when_Sequencer_l526) begin
@@ -1720,7 +1720,7 @@ module Sequencer (
   assign when_Sequencer_l478 = ((l2WrReg && (! l2WrDataLatched)) && (! l2WrReadPending));
   assign when_Sequencer_l526 = ((((running && (! haltedReg)) && deValid) && (! flushNext)) && (! isStalled));
   assign _zz_4 = ({3'd0,1'b1} <<< _zz__zz_4);
-  assign _zz_ras_0 = (pc + 10'h001);
+  assign _zz_ras_0 = (pc + 12'h001);
   assign when_Sequencer_l567 = ($signed(src1Val) != $signed(16'h0));
   assign when_Sequencer_l586 = (decoder_io_decoded_isLoopEnd && (! loopStack_io_empty));
   assign when_Sequencer_l588 = ($signed(16'h0) < $signed(_zz_when_Sequencer_l588));
@@ -1736,23 +1736,23 @@ module Sequencer (
   assign _zz_io_l1_addr_6 = (_zz_sp <<< 1);
   assign when_Sequencer_l715 = (macModeReg == 2'b10);
   assign _zz_io_l2_addr = (_zz__zz_io_l2_addr <<< 4);
-  assign when_Sequencer_l930 = (io_debugRegWr && ((! running) || haltedReg));
-  assign when_Sequencer_l938 = ((io_stop && running) && (! isStalled));
-  assign when_Sequencer_l943 = ((running && (! haltedReg)) && (! isStalled));
-  assign when_Sequencer_l944 = (deValid && (! flushNext));
-  assign when_Sequencer_l981 = (((((running && (! haltedReg)) && deValid) && (! flushNext)) && (! isStalled)) && branchTaken);
-  assign when_Sequencer_l990 = ((((running && (! haltedReg)) && deValid) && (! flushNext)) && loopJumpBack);
+  assign when_Sequencer_l933 = (io_debugRegWr && ((! running) || haltedReg));
+  assign when_Sequencer_l941 = ((io_stop && running) && (! isStalled));
+  assign when_Sequencer_l946 = ((running && (! haltedReg)) && (! isStalled));
+  assign when_Sequencer_l947 = (deValid && (! flushNext));
+  assign when_Sequencer_l984 = (((((running && (! haltedReg)) && deValid) && (! flushNext)) && (! isStalled)) && branchTaken);
+  assign when_Sequencer_l993 = ((((running && (! haltedReg)) && deValid) && (! flushNext)) && loopJumpBack);
   always @(posedge clk or posedge reset) begin
     if(reset) begin
-      ras_0 <= 10'h0;
-      ras_1 <= 10'h0;
-      ras_2 <= 10'h0;
-      ras_3 <= 10'h0;
+      ras_0 <= 12'h0;
+      ras_1 <= 12'h0;
+      ras_2 <= 12'h0;
+      ras_3 <= 12'h0;
       rasPtr <= 3'b000;
       running <= 1'b0;
       haltedReg <= 1'b0;
       errorReg <= 1'b0;
-      pc <= 10'h0;
+      pc <= 12'h0;
       deValid <= 1'b0;
       flushNext <= 1'b0;
       stallWait <= 3'b000;
@@ -1799,7 +1799,7 @@ module Sequencer (
         running <= 1'b1;
         haltedReg <= 1'b0;
         errorReg <= 1'b0;
-        pc <= 10'h0;
+        pc <= 12'h0;
         deValid <= 1'b0;
         flushNext <= 1'b0;
         stallWait <= 3'b000;
@@ -2062,20 +2062,20 @@ module Sequencer (
       if(argWritePending) begin
         argWritePending <= 1'b0;
       end
-      if(when_Sequencer_l938) begin
+      if(when_Sequencer_l941) begin
         haltedReg <= 1'b1;
       end
-      if(when_Sequencer_l943) begin
-        if(when_Sequencer_l944) begin
-          pc <= (pc + 10'h001);
+      if(when_Sequencer_l946) begin
+        if(when_Sequencer_l947) begin
+          pc <= (pc + 12'h001);
           if(branchTaken) begin
             if(decoder_io_decoded_isCall) begin
-              pc <= decoder_io_decoded_imm[9:0];
+              pc <= decoder_io_decoded_imm[11:0];
             end else begin
               if(decoder_io_decoded_isRet) begin
                 pc <= _zz_pc;
               end else begin
-                pc <= _zz_pc_3[9:0];
+                pc <= _zz_pc_3[11:0];
               end
             end
             flushNext <= 1'b1;
@@ -8140,9 +8140,9 @@ module SeqLoopStack (
   input  wire          io_push,
   input  wire          io_pop,
   input  wire          io_decr,
-  input  wire [9:0]    io_pushPc,
+  input  wire [11:0]   io_pushPc,
   input  wire [13:0]   io_pushCount,
-  output reg  [9:0]    io_topPc,
+  output reg  [11:0]   io_topPc,
   output reg  [3:0]    io_topReg,
   output wire [1:0]    io_depth,
   output wire          io_empty,
@@ -8155,9 +8155,9 @@ module SeqLoopStack (
 );
 
   wire       [3:0]    _zz__zz_io_regAddr;
-  reg        [9:0]    stackPc_0;
-  reg        [9:0]    stackPc_1;
-  reg        [9:0]    stackPc_2;
+  reg        [11:0]   stackPc_0;
+  reg        [11:0]   stackPc_1;
+  reg        [11:0]   stackPc_2;
   reg        [3:0]    stackReg_0;
   reg        [3:0]    stackReg_1;
   reg        [3:0]    stackReg_2;
@@ -8229,7 +8229,7 @@ module SeqLoopStack (
   assign when_SeqLoopStack_l47 = (depthReg == 2'b00);
   always @(*) begin
     if(when_SeqLoopStack_l47) begin
-      io_topPc = 10'h0;
+      io_topPc = 12'h0;
     end else begin
       if(when_SeqLoopStack_l50) begin
         io_topPc = stackPc_0;
@@ -8266,9 +8266,9 @@ module SeqLoopStack (
   assign when_SeqLoopStack_l93 = (2'b00 < depthReg);
   always @(posedge clk or posedge reset) begin
     if(reset) begin
-      stackPc_0 <= 10'h0;
-      stackPc_1 <= 10'h0;
-      stackPc_2 <= 10'h0;
+      stackPc_0 <= 12'h0;
+      stackPc_1 <= 12'h0;
+      stackPc_2 <= 12'h0;
       stackReg_0 <= 4'b0000;
       stackReg_1 <= 4'b0000;
       stackReg_2 <= 4'b0000;

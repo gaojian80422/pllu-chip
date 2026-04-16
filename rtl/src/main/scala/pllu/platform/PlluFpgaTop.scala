@@ -103,6 +103,8 @@ case class PlluFpgaTop(cfg: PlluConfig) extends Component {
     // clk_io: 简化版使用同一时钟
     socCore.io.clk_io  := clkCore
     socCore.io.rst_io_n := !syncResetArea.syncReset_1
+    // 测试 hook tie-off (FPGA 不使用)
+    socCore.io.testBarrierReset := False
 
     // =========================================================================
     // 4. LiteDRAM BlackBox (RISC-V DRAM 访问)

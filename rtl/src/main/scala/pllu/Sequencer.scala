@@ -819,10 +819,13 @@ case class Sequencer(cfg: PlluConfig) extends Component {
     // === DMA ===
 
     // DMA_REQ
+    // 寄存器值是 word-scale 地址 (×16 得字节地址), 最大字节地址 20 bit (1 MB)。
+    // Sequencer 执行 <<4 (非截断) 将 word 地址转换为 20-bit 字节地址,
+    // DmaController 不再做额外移位。
     when(d.isDmaReq) {
       io.dma.req       := True
-      io.dma.srcOffset := (src1Val.asUInt.resize(16) |<< 4).resized
-      io.dma.dstAddr   := (src2Val.asUInt.resize(16) |<< 4).resized
+      io.dma.srcOffset := (src1Val.asUInt.resize(16) << 4).resize(20)
+      io.dma.dstAddr   := (src2Val.asUInt.resize(16) << 4).resize(20)
       io.dma.length    := d.imm(9 downto 0)
       io.dma.baseSel   := d.imm(11 downto 10)
       io.dma.direction := d.imm(13 downto 12)
@@ -832,8 +835,8 @@ case class Sequencer(cfg: PlluConfig) extends Component {
     when(d.isDmaReq2d) {
       io.dma.req2d     := True
       io.dma.dst2dVal  := dstVal.asUInt.resize(16)
-      io.dma.srcOffset := (src1Val.asUInt.resize(16) |<< 4).resized
-      io.dma.dstAddr   := (src2Val.asUInt.resize(16) |<< 4).resized
+      io.dma.srcOffset := (src1Val.asUInt.resize(16) << 4).resize(20)
+      io.dma.dstAddr   := (src2Val.asUInt.resize(16) << 4).resize(20)
       io.dma.imm2d     := d.imm
     }
 

@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : SeqLoopStack
-// Git hash  : c28df087aaa211511a402dbd67616a9cbb6c9def
+// Git hash  : a1a83a060744b57b1c43bbcfbaa9b90ea0c2e956
 
 `timescale 1ns/1ps
 
@@ -8,9 +8,9 @@ module SeqLoopStack (
   input  wire          io_push,
   input  wire          io_pop,
   input  wire          io_decr,
-  input  wire [9:0]    io_pushPc,
+  input  wire [11:0]   io_pushPc,
   input  wire [13:0]   io_pushCount,
-  output reg  [9:0]    io_topPc,
+  output reg  [11:0]   io_topPc,
   output reg  [3:0]    io_topReg,
   output wire [1:0]    io_depth,
   output wire          io_empty,
@@ -23,9 +23,9 @@ module SeqLoopStack (
 );
 
   wire       [3:0]    _zz__zz_io_regAddr;
-  reg        [9:0]    stackPc_0;
-  reg        [9:0]    stackPc_1;
-  reg        [9:0]    stackPc_2;
+  reg        [11:0]   stackPc_0;
+  reg        [11:0]   stackPc_1;
+  reg        [11:0]   stackPc_2;
   reg        [3:0]    stackReg_0;
   reg        [3:0]    stackReg_1;
   reg        [3:0]    stackReg_2;
@@ -97,7 +97,7 @@ module SeqLoopStack (
   assign when_SeqLoopStack_l47 = (depthReg == 2'b00);
   always @(*) begin
     if(when_SeqLoopStack_l47) begin
-      io_topPc = 10'h0;
+      io_topPc = 12'h0;
     end else begin
       if(when_SeqLoopStack_l50) begin
         io_topPc = stackPc_0;
@@ -134,9 +134,9 @@ module SeqLoopStack (
   assign when_SeqLoopStack_l93 = (2'b00 < depthReg);
   always @(posedge clk or posedge reset) begin
     if(reset) begin
-      stackPc_0 <= 10'h0;
-      stackPc_1 <= 10'h0;
-      stackPc_2 <= 10'h0;
+      stackPc_0 <= 12'h0;
+      stackPc_1 <= 12'h0;
+      stackPc_2 <= 12'h0;
       stackReg_0 <= 4'b0000;
       stackReg_1 <= 4'b0000;
       stackReg_2 <= 4'b0000;

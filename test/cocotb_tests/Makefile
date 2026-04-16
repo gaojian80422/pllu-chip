@@ -21,10 +21,16 @@ VERILOG_SOURCES += $(PWD)/../../external/litedram/build/litedram_core.v
 endif
 
 # PlluFullSimTop: 64-PLLU fullSim 配置 (内部 SimDram, 不需要 LiteDRAM)
+# Step 63 优化实验记录:
+#   --threads 8 + -O3: 反而变慢 (25 cycles/sec), 64-PLLU 高耦合设计同步开销 > 并行收益
+#   单线程 + -O2 + g++ -O2: 预期最快路径 (source-level -O2 足够且更稳定)
+# --x-assign fast / --x-initial fast: 不 randomize X 初值, 节省运行时
+# OPT_FAST=-O2: 关键 — Verilator 默认 g++ -Os (优化大小, 运行慢), 覆盖为 -O2
 ifeq ($(TOPLEVEL),PlluFullSimTop)
 ifeq ($(SIM),verilator)
-EXTRA_ARGS += --threads 4 -O2 --unroll-count 256 --Wno-SYMRSVDWORD
+EXTRA_ARGS += -O2 --x-assign fast --x-initial fast --unroll-count 256 --Wno-SYMRSVDWORD
 BUILD_ARGS += -j$(shell nproc)
+BUILD_ARGS += OPT_FAST=-O2 OPT_SLOW=-O0
 endif
 endif
 

@@ -20,39 +20,55 @@ case class BarrierTree(cfg: PlluConfig) extends Component {
     val barrierReset = in  Bool()                     // 多轮同步重置
   }
 
-  // --- 到达寄存器: |= arrive, barrierReset 清零 ---
+  // --- 自 reset: release 保持高 N cycles 后自动归零, 开始下一轮 ---
+  //     timer: release 触发时启动倒计时, 到 0 时 doReset=True
+  //     N=8 cycles 足够让所有 PLLU 观察到 release 并清 barrierLatched (单拍即可),
+  //     避免当 back-to-back barrier 时 "arrive 永不降为 0" 导致的无法自 reset。
   val arrivedReg = Reg(Bits(cfg.numPllus bits)) init(0)
+  val releasePipe = Reg(Bits(5 bits)) init(0)
+  val releasedReg = Reg(Bool()) init(False)
+  val activeReg = Reg(Bool()) init(False)
+  val holdCountdown = Reg(UInt(4 bits)) init(0)
+
+  val allArrived = (arrivedReg & io.barrierMask) === io.barrierMask
+  val pipeOut = releasePipe(4)  // 5 级 + 1 级 arrivedReg = 6 周期延迟
+  // 自 reset: countdown 到达 1 的最后一拍 (下一拍归零)
+  val selfReset = holdCountdown === 1
+  val doReset = io.barrierReset || selfReset
+
+  // --- 倒计时: pipeOut 上升沿启动; 归零后 doReset ---
   when(io.barrierReset) {
+    holdCountdown := 0
+  } elsewhen(pipeOut && !releasedReg) {
+    holdCountdown := 8
+  } elsewhen(holdCountdown =/= 0) {
+    holdCountdown := holdCountdown - 1
+  }
+
+  // --- 到达寄存器: |= arrive, doReset 清零 ---
+  when(doReset) {
     arrivedReg := 0
   } otherwise {
     arrivedReg := arrivedReg | io.arrive
   }
 
-  // --- 全部到达判定 ---
-  val allArrived = (arrivedReg & io.barrierMask) === io.barrierMask
-
   // --- 释放延迟: 5 级移位寄存器流水线 ---
-  // 总延迟 = 1 (arrivedReg latch) + 5 (shift) = 6 周期
-  val releasePipe = Reg(Bits(5 bits)) init(0)
-  when(io.barrierReset) {
+  when(doReset) {
     releasePipe := 0
   } otherwise {
     releasePipe := (releasePipe ## allArrived).resize(5)
   }
-  val pipeOut = releasePipe(4)  // 5 级 + 1 级 arrivedReg = 6 周期延迟
 
-  // --- 粘性释放标志 ---
-  val releasedReg = Reg(Bool()) init(False)
-  when(io.barrierReset) {
+  // --- 释放标志 (自 reset 会立即清零, 保持其他语义不变) ---
+  when(doReset) {
     releasedReg := False
   } elsewhen(pipeOut) {
     releasedReg := True
   }
   io.released := releasedReg
 
-  // --- 活跃标志: 有任何 arrive 到达即激活 ---
-  val activeReg = Reg(Bool()) init(False)
-  when(io.barrierReset) {
+  // --- 活跃标志 ---
+  when(doReset) {
     activeReg := False
   } elsewhen(io.arrive.orR) {
     activeReg := True
@@ -63,7 +79,7 @@ case class BarrierTree(cfg: PlluConfig) extends Component {
   val timeoutCnt = Reg(UInt(17 bits)) init(0)
   val errorTimeoutReg = Reg(Bool()) init(False)
 
-  when(io.barrierReset) {
+  when(doReset) {
     timeoutCnt := 0
     errorTimeoutReg := False
   } elsewhen(activeReg && !releasedReg && !allArrived) {
@@ -84,14 +100,15 @@ case class BarrierTree(cfg: PlluConfig) extends Component {
     // 初始 reset
     assumeInitial(clockDomain.isResetActive)
 
-    // released 是粘性的: 除非 barrierReset, 一旦为 True 不会变回 False
-    // 需要同时检查 past(barrierReset), 因为 past(released) 捕获的是 barrierReset 清零前的值
-    when(past(io.released) && !io.barrierReset && !past(io.barrierReset)) {
+    // released 在一轮内是粘性的: 除非 barrierReset 或 self_reset (所有参与者
+    // 已撤掉 arrive), 一旦为 True 不会变回 False。
+    when(past(io.released) && !io.barrierReset && !past(io.barrierReset)
+         && !past(selfReset)) {
       assert(io.released)
     }
 
-    // arrived bits 单调递增: 除非 barrierReset, 已到达的 bit 不会被清除
-    when(!io.barrierReset && !past(io.barrierReset)) {
+    // arrived bits 在一轮内单调递增: 除非 barrierReset 或 self_reset。
+    when(!io.barrierReset && !past(io.barrierReset) && !past(selfReset)) {
       assert((past(arrivedReg) & arrivedReg) === past(arrivedReg))
     }
 

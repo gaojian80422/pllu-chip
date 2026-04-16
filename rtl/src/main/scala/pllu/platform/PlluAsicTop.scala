@@ -86,6 +86,8 @@ case class PlluAsicTop(cfg: PlluConfig) extends Component {
     // clk_io 域
     socCore.io.clk_io  := io.clk_io
     socCore.io.rst_io_n := !syncResetArea.syncReset_1
+    // 测试 hook tie-off (生产 ASIC 不使用)
+    socCore.io.testBarrierReset := False
 
     // =========================================================================
     // 3. DRAM 端口 — placeholder (需要 LPDDR5 PHY 适配)

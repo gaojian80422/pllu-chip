@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : DmaController
-// Git hash  : ec3edbd08a98945d4aa9f81c3f85e2b842f7e906
+// Git hash  : a1a83a060744b57b1c43bbcfbaa9b90ea0c2e956
 
 `timescale 1ns/1ps
 

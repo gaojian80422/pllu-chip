@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : BarrierTree
-// Git hash  : c28df087aaa211511a402dbd67616a9cbb6c9def
+// Git hash  : a1a83a060744b57b1c43bbcfbaa9b90ea0c2e956
 
 `timescale 1ns/1ps
 
@@ -16,24 +16,33 @@ module BarrierTree (
 
   wire       [5:0]    _zz_releasePipe;
   reg        [63:0]   arrivedReg;
-  wire                allArrived;
   reg        [4:0]    releasePipe;
-  wire                pipeOut;
   reg                 releasedReg;
   reg                 activeReg;
-  wire                when_BarrierTree_l57;
+  reg        [3:0]    holdCountdown;
+  wire                allArrived;
+  wire                pipeOut;
+  wire                selfReset;
+  wire                doReset;
+  wire                when_BarrierTree_l42;
+  wire                when_BarrierTree_l44;
+  wire                when_BarrierTree_l73;
   reg        [16:0]   timeoutCnt;
   reg                 errorTimeoutReg;
-  wire                when_BarrierTree_l72;
-  wire                when_BarrierTree_l69;
+  wire                when_BarrierTree_l88;
+  wire                when_BarrierTree_l85;
 
   assign _zz_releasePipe = {releasePipe,allArrived};
   assign allArrived = ((arrivedReg & io_barrierMask) == io_barrierMask);
   assign pipeOut = releasePipe[4];
+  assign selfReset = (holdCountdown == 4'b0001);
+  assign doReset = (io_barrierReset || selfReset);
+  assign when_BarrierTree_l42 = (pipeOut && (! releasedReg));
+  assign when_BarrierTree_l44 = (holdCountdown != 4'b0000);
   assign io_released = releasedReg;
-  assign when_BarrierTree_l57 = (|io_arrive);
-  assign when_BarrierTree_l72 = (timeoutCnt == 17'h1869f);
-  assign when_BarrierTree_l69 = ((activeReg && (! releasedReg)) && (! allArrived));
+  assign when_BarrierTree_l73 = (|io_arrive);
+  assign when_BarrierTree_l88 = (timeoutCnt == 17'h1869f);
+  assign when_BarrierTree_l85 = ((activeReg && (! releasedReg)) && (! allArrived));
   assign io_errorTimeout = errorTimeoutReg;
   always @(posedge clk or posedge reset) begin
     if(reset) begin
@@ -41,40 +50,52 @@ module BarrierTree (
       releasePipe <= 5'h0;
       releasedReg <= 1'b0;
       activeReg <= 1'b0;
+      holdCountdown <= 4'b0000;
       timeoutCnt <= 17'h0;
       errorTimeoutReg <= 1'b0;
     end else begin
       if(io_barrierReset) begin
+        holdCountdown <= 4'b0000;
+      end else begin
+        if(when_BarrierTree_l42) begin
+          holdCountdown <= 4'b1000;
+        end else begin
+          if(when_BarrierTree_l44) begin
+            holdCountdown <= (holdCountdown - 4'b0001);
+          end
+        end
+      end
+      if(doReset) begin
         arrivedReg <= 64'h0;
       end else begin
         arrivedReg <= (arrivedReg | io_arrive);
       end
-      if(io_barrierReset) begin
+      if(doReset) begin
         releasePipe <= 5'h0;
       end else begin
         releasePipe <= _zz_releasePipe[4:0];
       end
-      if(io_barrierReset) begin
+      if(doReset) begin
         releasedReg <= 1'b0;
       end else begin
         if(pipeOut) begin
           releasedReg <= 1'b1;
         end
       end
-      if(io_barrierReset) begin
+      if(doReset) begin
         activeReg <= 1'b0;
       end else begin
-        if(when_BarrierTree_l57) begin
+        if(when_BarrierTree_l73) begin
           activeReg <= 1'b1;
         end
       end
-      if(io_barrierReset) begin
+      if(doReset) begin
         timeoutCnt <= 17'h0;
         errorTimeoutReg <= 1'b0;
       end else begin
-        if(when_BarrierTree_l69) begin
+        if(when_BarrierTree_l85) begin
           timeoutCnt <= (timeoutCnt + 17'h00001);
-          if(when_BarrierTree_l72) begin
+          if(when_BarrierTree_l88) begin
             errorTimeoutReg <= 1'b1;
             releasedReg <= 1'b1;
           end

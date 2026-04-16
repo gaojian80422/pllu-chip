@@ -586,7 +586,7 @@ async def read_l1_block(dut, pllu_id: int, base_addr: int, size: int) -> bytes:
 def read_internal_l1_block(dut, pllu_id: int, phys_addr: int, size: int) -> bytes:
     """通过 Verilator 暴露的内部 memory 直接读取物理 L1 内容。"""
     pllu = getattr(dut, f"pllus_{pllu_id}")
-    mem = pllu.l1Sram_4.mem
+    mem = pllu.l1Sram.mem
     start_word = phys_addr // 16
     end_word = (phys_addr + size + 15) // 16
     raw = bytearray()
@@ -599,7 +599,7 @@ def read_internal_l1_block(dut, pllu_id: int, phys_addr: int, size: int) -> byte
 def read_internal_l1_compute_block(dut, pllu_id: int, logical_addr: int, size: int) -> bytes:
     """按当前 activeBuf 映射读取 compute-side L1 逻辑地址。"""
     pllu = getattr(dut, f"pllus_{pllu_id}")
-    active_buf = int(pllu.l1Sram_4.activeBuf.value)
+    active_buf = int(pllu.l1Sram.activeBuf.value)
     phys_addr = logical_addr ^ (active_buf << 15)
     return read_internal_l1_block(dut, pllu_id, phys_addr, size)
 
@@ -890,10 +890,24 @@ class ClusterRuntimeEnv:
                     self.refresh_events.append(int(pending_imm))
                     local_dim = int(pending_imm) // NUM_PLLUS
                     shard_bytes = local_dim * 2
-                    full_vec = b"".join(
-                        read_internal_l1_compute_block(self.dut, pllu_id, 0x0000, shard_bytes)
-                        for pllu_id in range(NUM_PLLUS)
-                    )
+                    shards = []
+                    for pllu_id in range(NUM_PLLUS):
+                        shard = read_internal_l1_compute_block(self.dut, pllu_id, 0x0000, shard_bytes)
+                        shards.append(shard)
+                        # 诊断: 打印每个 PLLU 读到的值 + 物理地址两半区
+                        import numpy as _np
+                        vals = _np.frombuffer(shard, dtype=_np.float16)
+                        pllu_mod = getattr(self.dut, f"pllus_{pllu_id}")
+                        ab = int(pllu_mod.l1Sram.activeBuf.value)
+                        # 读物理 word 0 和 word 2048 (两半区)
+                        w0 = int(pllu_mod.l1Sram.mem[0].value)
+                        w2048 = int(pllu_mod.l1Sram.mem[2048].value)
+                        cocotb.log.info(
+                            f"  [refresh-read] rel#{self.barrier_release_count} "
+                            f"imm={pending_imm} pllu{pllu_id} ab={ab} "
+                            f"first4={vals[:4].tolist()} nz={int(_np.count_nonzero(vals))}/{len(vals)} "
+                            f"phys_w0=0x{w0:032x} phys_w2048=0x{w2048:032x}")
+                    full_vec = b"".join(shards)
                     self._write_mem(self.l2, 0x000000, full_vec)
             if released and need_reset and self._all_barrier_resumed():
                 local_dim = self.hidden_dim // NUM_PLLUS
@@ -901,7 +915,7 @@ class ClusterRuntimeEnv:
                 self.barrier_snapshots.append({
                     "imm": int(current_barrier_imm or 0),
                     "active_bufs": [
-                        int(getattr(self.dut, f"pllus_{pllu_id}").l1Sram_4.activeBuf.value)
+                        int(getattr(self.dut, f"pllus_{pllu_id}").l1Sram.activeBuf.value)
                         for pllu_id in range(NUM_PLLUS)
                     ],
                     "shards": [
@@ -1024,7 +1038,7 @@ class ClusterRuntimeEnv:
                         int(pllu.macWriteAddrReg.value),
                         int(pllu.macResultReg.value).to_bytes(16, "little").hex(),
                     ])
-                if pllu_id == 0 and int(pllu.l1Sram_4_io_macGrant.value):
+                if pllu_id == 0 and int(pllu.l1Sram_io_macGrant.value):
                     state_val = int(pllu.macFp16State_1.value)
                     if state_val == 1:
                         self.mac_req_trace.append([
@@ -1033,8 +1047,8 @@ class ClusterRuntimeEnv:
                             "act",
                             int(pllu.macFp16KIdxReg.value),
                             -1,
-                            int(pllu.l1Sram_4_io_macRdAddr.value),
-                            int(pllu.l1Sram_4_io_slotCounter.value),
+                            int(pllu.l1Sram_io_macRdAddr.value),
+                            int(pllu.l1Sram_io_slotCounter.value),
                         ])
                     if state_val == 3:
                         self.mac_req_trace.append([
@@ -1043,8 +1057,8 @@ class ClusterRuntimeEnv:
                             "w",
                             int(pllu.macFp16KIdxReg.value),
                             int(pllu.macFp16RowIdxReg.value),
-                            int(pllu.l1Sram_4_io_macRdAddr.value),
-                            int(pllu.l1Sram_4_io_slotCounter.value),
+                            int(pllu.l1Sram_io_macRdAddr.value),
+                            int(pllu.l1Sram_io_slotCounter.value),
                         ])
                 if pllu_id == 0 and int(pllu.macFp16ActReadGrantPrev.value):
                     act_addr = int(pllu.macInputAddrReg.value) + int(pllu.macFp16KIdxReg.value) * 16
@@ -1055,7 +1069,7 @@ class ClusterRuntimeEnv:
                         int(pllu.macFp16KIdxReg.value),
                         -1,
                         act_addr,
-                        int(pllu.l1Sram_4_io_macRdData.value).to_bytes(16, "little").hex(),
+                        int(pllu.l1Sram_io_macRdData.value).to_bytes(16, "little").hex(),
                     ])
                 if pllu_id == 0 and int(pllu.macFp16WeightReadGrantPrev.value):
                     w_addr = int(pllu.macWeightAddrReg.value) + int(pllu.macFp16KIdxReg.value) * 128 + int(pllu.macFp16RowIdxReg.value) * 16
@@ -1066,7 +1080,7 @@ class ClusterRuntimeEnv:
                         int(pllu.macFp16KIdxReg.value),
                         int(pllu.macFp16RowIdxReg.value),
                         w_addr,
-                        int(pllu.l1Sram_4_io_macRdData.value).to_bytes(16, "little").hex(),
+                        int(pllu.l1Sram_io_macRdData.value).to_bytes(16, "little").hex(),
                     ])
                 if pllu_id == 0 and int(pllu.macArray_io_done.value):
                     self.mac_event_trace.append([
@@ -1090,7 +1104,7 @@ class ClusterRuntimeEnv:
                         len(self.barrier_snapshots),
                         int(pllu.seq_io_debugPc.value),
                         int(pllu.lutVecCurInAddrReg.value),
-                        int(pllu.l1Sram_4_io_macRdData.value).to_bytes(16, "little").hex(),
+                        int(pllu.l1Sram_io_macRdData.value).to_bytes(16, "little").hex(),
                     ])
                 if pllu_id == 0 and int(pllu.lutVecState_1.value) == 2 and int(pllu.lutUnit_4_io_exec_done.value):
                     self.lut_lane_trace.append([
@@ -1127,23 +1141,23 @@ class ClusterRuntimeEnv:
                     lut_load_words = []
                     lut_load_stage = None
                     lut_load_pc = None
-                if pllu_id == 0 and int(pllu.l1Sram_4_io_seqGrant.value):
-                    seq_addr = int(pllu.l1Sram_4_io_seqAddr.value)
-                    if int(pllu.l1Sram_4_io_seqWrVec.value) and seq_addr < 32:
+                if pllu_id == 0 and int(pllu.l1Sram_io_seqGrant.value):
+                    seq_addr = int(pllu.l1Sram_io_seqAddr.value)
+                    if int(pllu.l1Sram_io_seqWrVec.value) and seq_addr < 32:
                         self.output_write_trace.append([
                             len(self.barrier_snapshots),
                             int(pllu.seq_io_debugPc.value),
                             "vec",
                             seq_addr,
-                            int(pllu.l1Sram_4_io_seqWrVecData.value).to_bytes(16, "little").hex(),
+                            int(pllu.l1Sram_io_seqWrVecData.value).to_bytes(16, "little").hex(),
                         ])
-                    if int(pllu.l1Sram_4_io_seqWrVec.value) and seq_addr < 256:
+                    if int(pllu.l1Sram_io_seqWrVec.value) and seq_addr < 256:
                         self.output256_write_trace.append([
                             len(self.barrier_snapshots),
                             int(pllu.seq_io_debugPc.value),
                             "vec",
                             seq_addr,
-                            int(pllu.l1Sram_4_io_seqWrVecData.value).to_bytes(16, "little").hex(),
+                            int(pllu.l1Sram_io_seqWrVecData.value).to_bytes(16, "little").hex(),
                         ])
                     if int(pllu.seq_io_l1_writeWord.value) and seq_addr < 32:
                         self.output_write_trace.append([
@@ -1151,7 +1165,7 @@ class ClusterRuntimeEnv:
                             int(pllu.seq_io_debugPc.value),
                             "word",
                             seq_addr,
-                            (int(pllu.l1Sram_4_io_seqWrData.value) & 0xFFFF).to_bytes(2, "little").hex(),
+                            (int(pllu.l1Sram_io_seqWrData.value) & 0xFFFF).to_bytes(2, "little").hex(),
                         ])
                     if int(pllu.seq_io_l1_writeWord.value) and seq_addr < 256:
                         self.output256_write_trace.append([
@@ -1159,23 +1173,23 @@ class ClusterRuntimeEnv:
                             int(pllu.seq_io_debugPc.value),
                             "word",
                             seq_addr,
-                            (int(pllu.l1Sram_4_io_seqWrData.value) & 0xFFFF).to_bytes(2, "little").hex(),
+                            (int(pllu.l1Sram_io_seqWrData.value) & 0xFFFF).to_bytes(2, "little").hex(),
                         ])
-                    if int(pllu.l1Sram_4_io_seqWrVec.value) and 4352 <= seq_addr < 4368:
+                    if int(pllu.l1Sram_io_seqWrVec.value) and 4352 <= seq_addr < 4368:
                         self.slot272_write_trace.append([
                             len(self.barrier_snapshots),
                             int(pllu.seq_io_debugPc.value),
                             "vec",
                             seq_addr,
-                            int(pllu.l1Sram_4_io_seqWrVecData.value).to_bytes(16, "little").hex(),
+                            int(pllu.l1Sram_io_seqWrVecData.value).to_bytes(16, "little").hex(),
                         ])
-                    if int(pllu.l1Sram_4_io_seqWrVec.value) and 4368 <= seq_addr < 4608:
+                    if int(pllu.l1Sram_io_seqWrVec.value) and 4368 <= seq_addr < 4608:
                         self.slot27x_write_trace.append([
                             len(self.barrier_snapshots),
                             int(pllu.seq_io_debugPc.value),
                             "vec",
                             seq_addr,
-                            int(pllu.l1Sram_4_io_seqWrVecData.value).to_bytes(16, "little").hex(),
+                            int(pllu.l1Sram_io_seqWrVecData.value).to_bytes(16, "little").hex(),
                         ])
                     if int(pllu.seq_io_l1_writeWord.value) and 4352 <= seq_addr < 4368:
                         self.slot272_write_trace.append([
@@ -1183,7 +1197,7 @@ class ClusterRuntimeEnv:
                             int(pllu.seq_io_debugPc.value),
                             "word",
                             seq_addr,
-                            (int(pllu.l1Sram_4_io_seqWrData.value) & 0xFFFF).to_bytes(2, "little").hex(),
+                            (int(pllu.l1Sram_io_seqWrData.value) & 0xFFFF).to_bytes(2, "little").hex(),
                         ])
                     if int(pllu.seq_io_l1_writeWord.value) and 4368 <= seq_addr < 4608:
                         self.slot27x_write_trace.append([
@@ -1191,15 +1205,15 @@ class ClusterRuntimeEnv:
                             int(pllu.seq_io_debugPc.value),
                             "word",
                             seq_addr,
-                            (int(pllu.l1Sram_4_io_seqWrData.value) & 0xFFFF).to_bytes(2, "little").hex(),
+                            (int(pllu.l1Sram_io_seqWrData.value) & 0xFFFF).to_bytes(2, "little").hex(),
                         ])
-                    if int(pllu.l1Sram_4_io_seqWrVec.value) and 4448 <= seq_addr < 4464:
+                    if int(pllu.l1Sram_io_seqWrVec.value) and 4448 <= seq_addr < 4464:
                         self.slot278_write_trace.append([
                             len(self.barrier_snapshots),
                             int(pllu.seq_io_debugPc.value),
                             "vec",
                             seq_addr,
-                            int(pllu.l1Sram_4_io_seqWrVecData.value).to_bytes(16, "little").hex(),
+                            int(pllu.l1Sram_io_seqWrVecData.value).to_bytes(16, "little").hex(),
                         ])
                     if int(pllu.seq_io_l1_writeWord.value) and 4448 <= seq_addr < 4464:
                         self.slot278_write_trace.append([
@@ -1207,7 +1221,7 @@ class ClusterRuntimeEnv:
                             int(pllu.seq_io_debugPc.value),
                             "word",
                             seq_addr,
-                            (int(pllu.l1Sram_4_io_seqWrData.value) & 0xFFFF).to_bytes(2, "little").hex(),
+                            (int(pllu.l1Sram_io_seqWrData.value) & 0xFFFF).to_bytes(2, "little").hex(),
                         ])
 
 
@@ -1227,7 +1241,7 @@ async def test_debug_bootstrap_smoke(dut):
     assert l1_addr == 0x0200, f"L1_ADDR readback mismatch: {l1_addr:#x}"
     await write_l1_words(dut, pllu_id=1, base_addr=0x0200,
                          words=[0x11223344, 0x55667788])
-    probe = int(dut.pllus_1.l1Sram_4.mem[0x20].value)
+    probe = int(dut.pllus_1.l1Sram.mem[0x20].value)
     cocotb.log.info(f"internal mem[0x20]=0x{probe:032x}")
     word0 = probe & 0xFFFFFFFF
     word1 = (probe >> 32) & 0xFFFFFFFF

@@ -1094,8 +1094,12 @@ def _run_single_token_simple(tile: Tile, model: dict, embedding: np.ndarray,
 
 
 def _run_single_token_attention(tile: Tile, model: dict, embedding: np.ndarray,
-                                 position: int, verbose: bool = False) -> tuple:
-    """Attention 模型的单 token 推理: RISC-V 驱动逐层执行。"""
+                                 position: int, verbose: bool = False,
+                                 capture_per_layer: bool = False) -> tuple:
+    """Attention 模型的单 token 推理: RISC-V 驱动逐层执行。
+
+    capture_per_layer=True 时返回第 4 个元素: list[np.ndarray] 逐层 hidden state。
+    """
     meta = model["meta"]
     num_layers = meta["num_layers"]
     num_kv_heads = meta["num_kv_heads"]
@@ -1135,6 +1139,7 @@ def _run_single_token_attention(tile: Tile, model: dict, embedding: np.ndarray,
 
     total_cycles = 0
     t0 = time.time()
+    layer_hidden_states = [] if capture_per_layer else None
 
     for layer in range(num_layers):
         kv_base = l2.kv_cache_base + layer * kv["layer_stride"]
@@ -1159,6 +1164,10 @@ def _run_single_token_attention(tile: Tile, model: dict, embedding: np.ndarray,
 
         _check_halt_status(tile, label=f"layer {layer}")
 
+        if capture_per_layer:
+            layer_hidden_states.append(
+                _read_hidden_state(tile, model).astype(np.float16).copy())
+
         # 重置 PC 和状态 (为下一层准备)
         # 层间数据自动传递: 上一层输出留在 L1[0x0000]，下一层从同一位置读取
         if layer < num_layers - 1:
@@ -1177,6 +1186,8 @@ def _run_single_token_attention(tile: Tile, model: dict, embedding: np.ndarray,
 
     elapsed = time.time() - t0
     hidden = _read_hidden_state(tile, model)
+    if capture_per_layer:
+        return hidden, total_cycles, elapsed, layer_hidden_states
     return hidden, total_cycles, elapsed
 
 

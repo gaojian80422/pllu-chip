@@ -34,6 +34,9 @@ case class PlluSimTop(cfg: PlluConfig) extends Component {
     // GPIO
     val gpioIn  = in  Bits(8 bits)
     val gpioOut = out Bits(8 bits)
+
+    // 测试 hook: 外部脉冲 BarrierTree 复位 (cocotb 驱动多轮同步用)
+    val barrierReset = in Bool()
   }
 
   // SoC 核心
@@ -43,6 +46,9 @@ case class PlluSimTop(cfg: PlluConfig) extends Component {
   // clk_io: 仿真中直接用同一时钟
   socCore.io.clk_io   := ClockDomain.current.readClockWire
   socCore.io.rst_io_n := !ClockDomain.current.readResetWire
+
+  // 测试 hook: barrierReset 直通 socCore (生产配置应 tie-off 到 False)
+  socCore.io.testBarrierReset := io.barrierReset
 
   if (useInternalDram) {
     // ── fullSim: 4× SimDram 内部闭合 (各连 1 个 DMA 通道) ──

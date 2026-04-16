@@ -66,7 +66,8 @@ def prepare_fixture(model_id: str, output_dir: Path, prompt: str,
     """编译模型 → 初始化 Tile → 运行 Python sim 参考 → 导出文件。"""
     from scripts.run_inference import (
         load_compiled_model, setup_tile, prepare_pllu_l1,
-        run_single_token, _read_hidden_state,
+        run_single_token, _read_hidden_state, _has_attention_runtime,
+        _run_single_token_attention,
     )
 
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -90,6 +91,9 @@ def prepare_fixture(model_id: str, output_dir: Path, prompt: str,
     ref_tokens = []
     ref_hidden_states = []
 
+    has_attn_runtime = bool(_has_attention_runtime(meta) and meta.get("num_kv_heads", 0) > 0)
+    ref_layer_hidden_states = []  # 逐层 hidden state (仅第一个 decode position)
+
     total_positions = len(token_ids) + max_tokens - 1
     for pos_idx in range(total_positions):
         if pos_idx < len(token_ids):
@@ -99,8 +103,15 @@ def prepare_fixture(model_id: str, output_dir: Path, prompt: str,
 
         embedding = model["embed"][tok].astype(np.float16)
         t0 = time.time()
-        hidden, cycles, _ = run_single_token(
-            ref_tile, model, embedding, pos_idx)
+        # 第一个 decode position 捕获逐层 hidden state
+        capture = has_attn_runtime and (pos_idx == len(token_ids) - 1)
+        if capture:
+            hidden, cycles, _, layer_states = _run_single_token_attention(
+                ref_tile, model, embedding, pos_idx, capture_per_layer=True)
+            ref_layer_hidden_states = layer_states
+        else:
+            hidden, cycles, _ = run_single_token(
+                ref_tile, model, embedding, pos_idx)
         elapsed = time.time() - t0
         ref_hidden_states.append(hidden.astype(np.float16))
 
@@ -128,8 +139,15 @@ def prepare_fixture(model_id: str, output_dir: Path, prompt: str,
     # L2
     (output_dir / "l2.bin").write_bytes(init_tile.l2.data.tobytes())
 
-    # IRAM (共享)
-    iram = np.array(init_tile.pllus[0].sequencer.iram[:1024], dtype=np.uint32)
+    # IRAM (共享) — 全量导出至 hardware_spec §15 规定的 4096 深度
+    IRAM_DEPTH = 4096
+    src_iram = init_tile.pllus[0].sequencer.iram
+    if len(src_iram) > IRAM_DEPTH:
+        raise RuntimeError(
+            f"编译微码超过 IRAM_DEPTH ({len(src_iram)} > {IRAM_DEPTH}), "
+            f"需要扩容或拆段")
+    iram = np.zeros(IRAM_DEPTH, dtype=np.uint32)
+    iram[:len(src_iram)] = np.array(src_iram, dtype=np.uint32)
     (output_dir / "iram.bin").write_bytes(iram.tobytes())
 
     # Per-PLLU 数据
@@ -145,11 +163,61 @@ def prepare_fixture(model_id: str, output_dir: Path, prompt: str,
     for pos, h in enumerate(ref_hidden_states):
         np.save(output_dir / f"ref_hidden_{pos}.npy", h)
 
+    # 逐层参考 hidden states (供 RTL 测试逐层比较)
+    for layer_idx, lh in enumerate(ref_layer_hidden_states):
+        np.save(output_dir / f"ref_hidden_layer_{layer_idx}.npy", lh)
+    if ref_layer_hidden_states:
+        print(f"[fixture] 保存 {len(ref_layer_hidden_states)} 层逐层参考 hidden states",
+              file=sys.stderr, flush=True)
+
+    # Per-layer DMA base regs (供 RTL 测试逐层更新)
+    #   dma_bases_per_layer[layer][pllu_id][sel]
+    num_layers_meta = int(meta.get("num_layers", 1))
+    has_attention = bool(_has_attention_runtime(meta) and meta.get("num_kv_heads", 0) > 0)
+    weight_bases = getattr(init_tile, "_weight_base_per_pllu", None)
+    weight_stride = int(getattr(init_tile, "_weight_layer_stride", 0))
+    weight_window_starts = list(getattr(init_tile, "_weight_window_starts", [0, 0, 0]))
+    from pllu_compiler.core.l2_layout import L2Layout
+    _l2layout = L2Layout()
+    if has_attention:
+        kv_max_seq = int(meta.get("kv_max_seq_len", meta.get("max_seq_len", 0)))
+        kv_cfg = _l2layout.kv_cache_layout(
+            num_kv_heads=int(meta["num_kv_heads"]),
+            head_dim=int(meta["head_dim"]),
+            max_seq_len=kv_max_seq,
+            num_layers=num_layers_meta)
+        kv_layer_stride = int(kv_cfg["layer_stride"])
+        kv_base_l2 = int(_l2layout.kv_cache_base)
+    else:
+        kv_layer_stride = 0
+        kv_base_l2 = 0
+
+    dma_bases_per_layer = np.zeros((num_layers_meta, num_pllus, 3), dtype=np.uint32)
+    for layer_idx in range(num_layers_meta):
+        for i, pllu in enumerate(init_tile.pllus):
+            # base_sel=0: WEIGHT, base_sel=1: KV, base_sel=2: ACT / 第二 weight window
+            if weight_bases is not None:
+                layer_base = int(weight_bases[i]) + layer_idx * weight_stride
+                dma_bases_per_layer[layer_idx, i, 0] = (layer_base + int(weight_window_starts[0])) & 0xFFFFFFFF
+                if len(weight_window_starts) > 2 and weight_window_starts[2] > 0:
+                    dma_bases_per_layer[layer_idx, i, 2] = (layer_base + int(weight_window_starts[2])) & 0xFFFFFFFF
+                else:
+                    dma_bases_per_layer[layer_idx, i, 2] = int(pllu.dma.base_regs[2]) & 0xFFFFFFFF
+            else:
+                dma_bases_per_layer[layer_idx, i, 0] = int(pllu.dma.base_regs[0]) & 0xFFFFFFFF
+                dma_bases_per_layer[layer_idx, i, 2] = int(pllu.dma.base_regs[2]) & 0xFFFFFFFF
+            if has_attention:
+                dma_bases_per_layer[layer_idx, i, 1] = (kv_base_l2 + layer_idx * kv_layer_stride) & 0xFFFFFFFF
+            else:
+                dma_bases_per_layer[layer_idx, i, 1] = int(pllu.dma.base_regs[1]) & 0xFFFFFFFF
+    np.save(output_dir / "dma_bases_per_layer.npy", dma_bases_per_layer)
+
     # Meta
     fixture_meta = {
         "model_id": model_id,
         "num_pllus": num_pllus,
         "hidden_dim": int(meta["hidden_dim"]),
+        "ffn_dim": int(meta.get("ffn_dim", 0)),
         "num_layers": int(meta["num_layers"]),
         "num_heads": int(meta.get("num_heads", 0)),
         "num_kv_heads": int(meta.get("num_kv_heads", 0)),
@@ -162,6 +230,9 @@ def prepare_fixture(model_id: str, output_dir: Path, prompt: str,
         "has_attention": bool(meta.get("num_kv_heads", 0) > 0),
         "dram_size": len(dram_bytes),
         "l2_size": len(init_tile.l2.data.tobytes()),
+        # 微码结构: 若为 attention 模型 (num_kv_heads>0), 单层微码, cocotb 驱动 num_layers 次 run
+        "single_layer_microcode": bool(has_attention),
+        "iram_depth": 4096,
     }
     (output_dir / "meta.json").write_text(
         json.dumps(fixture_meta, indent=2, ensure_ascii=False))

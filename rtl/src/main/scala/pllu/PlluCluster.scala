@@ -20,13 +20,14 @@ case class PlluCluster(cfg: PlluConfig) extends Component {
     // ========== 每个PLLU的DMA请求（透传到外部DmaRequestArbiter） ==========
     val dmaReq      = out Vec(Bool(),          cfg.numPllus)
     val dmaReq2d    = out Vec(Bool(),          cfg.numPllus)
-    val dmaSrcOfs   = out Vec(UInt(16 bits),   cfg.numPllus)
-    val dmaDstAddr  = out Vec(UInt(16 bits),   cfg.numPllus)
+    val dmaSrcOfs   = out Vec(UInt(20 bits),   cfg.numPllus)
+    val dmaDstAddr  = out Vec(UInt(20 bits),   cfg.numPllus)
     val dmaLen      = out Vec(UInt(10 bits),   cfg.numPllus)
     val dmaBaseSel  = out Vec(UInt(2 bits),    cfg.numPllus)
     val dmaDir      = out Vec(UInt(2 bits),    cfg.numPllus)
     val dmaDst2d    = out Vec(UInt(16 bits),   cfg.numPllus)
     val dmaImm2d    = out Vec(UInt(14 bits),   cfg.numPllus)
+    val dmaBaseAddr = out Vec(UInt(32 bits),   cfg.numPllus)  // Per-PLLU 基地址 (按 baseSel 查表)
     val dmaDone     = in  Vec(Bool(),          cfg.numPllus)
 
     // ========== DMA L1端口（外部DmaController读写各PLLU的L1） ==========
@@ -144,6 +145,23 @@ case class PlluCluster(cfg: PlluConfig) extends Component {
   }
 
   // ==========================================================================
+  // Per-PLLU DMA 基地址寄存器
+  // ==========================================================================
+  // 每个 PLLU 有 3 个 32-bit 基地址 (WEIGHT / KV / ACT, 对应 baseSel=0/1/2)
+  // baseSel=3 (L2_DIRECT) 时基地址为 0 (直接使用 srcOffset)
+  // 通过 debug 端口写入 (cocotb 测试或 RISC-V MMIO 初始化)。
+  // 支持 per-PLLU 地址分片，替代原 DmaController 的 per-channel baseRegs。
+  val plluDmaBaseRegs = Vec(Vec(Reg(UInt(32 bits)) init(0), 3), cfg.numPllus)
+
+  // 自持赋值: 防止 SpinalHDL 将未使用的 Reg 优化为 wire
+  // Verilator 的 cocotb 可通过层次路径直接写这些 Reg
+  for (i <- 0 until cfg.numPllus) {
+    for (s <- 0 until 3) {
+      plluDmaBaseRegs(i)(s) := plluDmaBaseRegs(i)(s)
+    }
+  }
+
+  // ==========================================================================
   // DMA请求透传 (Vec形式)
   // ==========================================================================
   for (i <- 0 until cfg.numPllus) {
@@ -158,6 +176,17 @@ case class PlluCluster(cfg: PlluConfig) extends Component {
     io.dmaDst2d(i)    := pllus(i).io.dmaDst2d
     io.dmaImm2d(i)    := pllus(i).io.dmaImm2d
     pllus(i).io.dmaDone := io.dmaDone(i)
+
+    // Per-PLLU baseAddr 查表: baseSel=3 返回 0, 否则查 plluDmaBaseRegs[i][baseSel]
+    val baseSel = pllus(i).io.dmaBaseSel
+    val base = UInt(32 bits)
+    base := U(0, 32 bits)
+    for (s <- 0 until 3) {
+      when(baseSel === U(s, 2 bits)) {
+        base := plluDmaBaseRegs(i)(s)
+      }
+    }
+    io.dmaBaseAddr(i) := base
   }
 
   // ==========================================================================
