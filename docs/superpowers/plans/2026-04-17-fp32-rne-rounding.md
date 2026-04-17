@@ -261,9 +261,22 @@ case class Fp16OpsTestHarness() extends Component {
 }
 ```
 
-- [ ] **Step 2: 在 GenerateVerilog 注册**
+- [ ] **Step 2a: 先 Read GenerateVerilog.scala 找插入点**
 
-Modify `rtl/src/main/scala/pllu/GenerateVerilog.scala` 顶部 import 加 `import pllu.test._`, 在 generate 列表末尾 (Watchdog 之后, 任意位置) 加:
+```bash
+grep -n "outCfg.generate\|^import" rtl/src/main/scala/pllu/GenerateVerilog.scala | tail -10
+```
+
+记下最后一个 `outCfg.generate(...)` 行号作为插入点. 顶部 import 段落确认有无 `pllu.test`.
+
+- [ ] **Step 2b: 插入 harness generate + import**
+
+在 `import pllu.soc._` 或 `import pllu.platform._` 附近加:
+```scala
+import pllu.test._
+```
+
+在找到的最后一个 `outCfg.generate(...)` 行之后加:
 ```scala
   outCfg.generate(Fp16OpsTestHarness())
 ```
@@ -271,18 +284,29 @@ Modify `rtl/src/main/scala/pllu/GenerateVerilog.scala` 顶部 import 加 `import
 - [ ] **Step 3: 跑 sbt 生成 Verilog**
 
 ```bash
-cd /root/gaojian/working/pllu-chip/rtl
-sbt "runMain pllu.GenerateVerilog" 2>&1 | tail -30
-ls -la gen/Fp16OpsTestHarness.v
+cd /root/gaojian/working/pllu-chip/rtl && sbt "runMain pllu.GenerateVerilog" 2>&1 | tail -30
+ls -la /root/gaojian/working/pllu-chip/rtl/gen/Fp16OpsTestHarness.v
 ```
 
 Expected: 文件存在, sbt build success.
 
-- [ ] **Step 4: Commit**
+- [ ] **Step 4: 确认 gen/*.v 的 git 状态**
 
 ```bash
 cd /root/gaojian/working/pllu-chip
-git add rtl/src/main/scala/pllu/test/Fp16OpsTestHarness.scala rtl/src/main/scala/pllu/GenerateVerilog.scala rtl/gen/Fp16OpsTestHarness.v
+git check-ignore rtl/gen/Fp16OpsTestHarness.v && echo "IGNORED, skip" || echo "TRACK"
+git ls-files rtl/gen/ReduceUnit.v && echo "已有 gen/*.v 入库, 跟随" || echo "gen/ 可能未入库"
+```
+
+若 gen 已入库 (ReduceUnit.v 在 git), 继续 Step 5. 若 ignore, 跳过 `rtl/gen/Fp16OpsTestHarness.v` 的 git add.
+
+- [ ] **Step 5: Commit**
+
+```bash
+cd /root/gaojian/working/pllu-chip
+git add rtl/src/main/scala/pllu/test/Fp16OpsTestHarness.scala rtl/src/main/scala/pllu/GenerateVerilog.scala
+# 若 Step 4 显示 gen 入库, 再加:
+git add rtl/gen/Fp16OpsTestHarness.v 2>/dev/null || true
 git commit -m "rtl(test): add Fp16OpsTestHarness BlackBox for cocotb bit-exact verification"
 ```
 
@@ -328,11 +352,21 @@ async def test_smoke_fp32_add_one_plus_one(dut):
     assert result == fp32_to_bits(2.0), f"1.0 + 1.0 got {result:#x}, expected {fp32_to_bits(2.0):#x}"
 ```
 
-- [ ] **Step 2: 建 Makefile 目标**
+- [ ] **Step 2: 确认 cocotb Makefile 能识别 Fp16OpsTestHarness**
 
-Modify `test/cocotb_tests/Makefile` (若 TOPLEVEL 需扩展, 看现有格式; 初期可直接 CLI 调用).
+```bash
+cat /root/gaojian/working/pllu-chip/test/cocotb_tests/Makefile
+```
 
-实际上看现有 Makefile 已支持 `TOPLEVEL=<name>`, 直接用:
+验证 `VERILOG_SOURCES = $(PWD)/../../rtl/gen/$(TOPLEVEL).v` 这行存在 — 传 `TOPLEVEL=Fp16OpsTestHarness` 会自动找 `gen/Fp16OpsTestHarness.v`. 若 Makefile 里有 per-TOPLEVEL 特殊处理 (如 `ifeq ($(TOPLEVEL),PlluFullSimTop)`), 检查是否需要为新 harness 加分支 — 纯组合逻辑无需 LiteDRAM / EXTRA_ARGS, 大概率不需要改 Makefile.
+
+若需改, 在 `ifeq ($(TOPLEVEL),PlluFullSimTop)` 之后加:
+```makefile
+ifeq ($(TOPLEVEL),Fp16OpsTestHarness)
+# 纯组合, 无特殊需求
+endif
+```
+并单独 commit Makefile 改动.
 
 - [ ] **Step 3: 运行 smoke test**
 
@@ -473,23 +507,87 @@ git commit -m "test(fp16ops): add failing bit-exact fp32_to_fp16 tests (RNE + su
 **Files:**
 - Modify: `rtl/src/main/scala/pllu/Fp16Ops.scala` line 414-471
 
-- [ ] **Step 1: 备份旧实现 (保留 git history)**
+- [ ] **Step 1: Read 旧 fp32_to_fp16 取变量声明**
 
-旧代码见 `docs/superpowers/specs/2026-04-17-fp32-rne-rounding-design.md` "v3 之前的 Fp16Ops" 或 git `HEAD:rtl/src/main/scala/pllu/Fp16Ops.scala`.
+```bash
+sed -n '414,471p' rtl/src/main/scala/pllu/Fp16Ops.scala
+```
 
-- [ ] **Step 2: 用 spec v3 Module 1 的 Scala 代码替换 fp32_to_fp16**
+记下函数签名和顶部变量 (`s`, `e`, `m`, `sig24`) 的声明方式, 保持不变.
 
-按 spec v3 Line 58-163 实现:
-- 四路径 Mux: normal / subnormal / overflow / tiny
-- subnormal: `eff_shift = shift - 2`, 统一 mantissa 在 `shifted[11:2]`
-- 统一 RNE: `round_up = G && (R || S || LSB)`
-- 输出合成含 round-overflow / subnormal→normal carry
+- [ ] **Step 2: Edit 整个 fp32_to_fp16 函数体**
 
-完整 Scala 实现参考 spec v3 §"模块 1". 注意:
-- `fp16_exp_raw` 必须用 SInt(10 bits) 保持负值.
-- `sig32 = U(0, 8 bits) @@ sig24` 把 sig24 扩成 32-bit 避免越界.
-- `eff_shift` 5-bit unsigned, 范围 [12, 26].
-- `mask_low` 32-bit 掩码, 用 `((U(1, 32 bits) |<< eff_shift) - U(1))(31 downto 0)`.
+用 Edit 工具把 `rtl/src/main/scala/pllu/Fp16Ops.scala` 里 `def fp32_to_fp16(a: Bits): Bits = { ... }` 整个函数替换. 新实现按 spec v3 §"模块 1" line 58-163:
+
+函数骨架:
+```scala
+def fp32_to_fp16(a: Bits): Bits = {
+  val result = Bits(16 bits)
+  val s = fp32_sign(a)
+  val e = fp32_exp(a)
+  val m = fp32_man(a)
+  val sig24 = U(1, 1 bits) @@ m                         // 24 bit
+
+  val fp16_exp_raw = (e.asSInt - S(112, 10 bits)).resize(10)  // 10-bit signed
+
+  val overflow  = fp16_exp_raw >= S(31, 10 bits)
+  val normal    = fp16_exp_raw >= S(1, 10 bits) && !overflow
+  val subnormal = fp16_exp_raw <= S(0, 10 bits) && fp16_exp_raw >= S(-14, 10 bits)
+  val tiny      = fp16_exp_raw < S(-14, 10 bits)
+
+  // Normal path extraction
+  val norm_man = sig24(22 downto 13).asUInt
+  val norm_G   = sig24(12)
+  val norm_R   = sig24(11)
+  val norm_S   = sig24(10 downto 0).orR
+
+  // Subnormal path extraction
+  val shift = (S(14, 6 bits) - fp16_exp_raw).asUInt.resize(5)
+  val sig32 = U(0, 8 bits) @@ sig24
+  val eff_shift = (shift - U(2, 5 bits)).resize(5)
+  val shifted = (sig32 |>> eff_shift).resize(32)
+  val sub_man = shifted(11 downto 2).asUInt
+  val sub_G   = shifted(1)
+  val sub_R   = shifted(0)
+  val mask_low = ((U(1, 32 bits) |<< eff_shift) - U(1))(31 downto 0)
+  val sub_S   = (sig32 & mask_low).orR
+
+  // 4-way Mux
+  val resultMan = UInt(10 bits)
+  val G, R, S   = Bool()
+  val resultExp = SInt(10 bits)
+  when (normal) {
+    resultMan := norm_man; G := norm_G; R := norm_R; S := norm_S
+    resultExp := fp16_exp_raw
+  } .elsewhen (subnormal) {
+    resultMan := sub_man;  G := sub_G;  R := sub_R;  S := sub_S
+    resultExp := S(0, 10 bits)
+  } .elsewhen (overflow) {
+    resultMan := U(0, 10 bits); G := False; R := False; S := False
+    resultExp := S(31, 10 bits)
+  } .otherwise {
+    resultMan := U(0, 10 bits); G := False; R := False; S := sig24.orR
+    resultExp := S(0, 10 bits)
+  }
+
+  val round_up = G && (R || S || resultMan(0))
+  val man_plus = resultMan.resize(11) + round_up.asUInt.resize(11)
+  val man_carry = man_plus(10)
+  val final_exp = resultExp + man_carry.asUInt.resize(10).asSInt
+  val final_man = Mux(man_carry, U(0, 10 bits), man_plus(9 downto 0))
+
+  when (fp32_isNaN(a))      { result := B"16'h7E00" }
+  .elsewhen (fp32_isInf(a)) { result := s ## B"5'b11111" ## B"10'b0000000000" }
+  .elsewhen (fp32_isZero(a)){ result := s ## B(0, 15 bits) }
+  .elsewhen (final_exp >= S(31, 10 bits)) { result := s ## B"5'b11111" ## B"10'b0000000000" }
+  .elsewhen (final_exp === S(0, 10 bits)) { result := s ## B(0, 5 bits) ## final_man.asBits }
+  .elsewhen (final_exp > S(0, 10 bits))   { result := s ## final_exp(4 downto 0).asBits ## final_man.asBits }
+  .otherwise                              { result := s ## B(0, 15 bits) }
+  result
+}
+```
+
+**注意**: `resize(32)` 不允许 `sig32 |>> eff_shift` 直接返回可能不是 32 bit 的结果 — SpinalHDL 的 `|>>` 保持原位宽, 故 `sig32 |>> eff_shift` 已经是 32 bit, 无需 resize (上面代码的 `.resize(32)` 可删).
 
 - [ ] **Step 3: 重新生成 Verilog**
 
@@ -690,11 +788,17 @@ def fp32NormalizedToSubnormal(
 
 保留 NaN/Inf/Zero 分支 (不变). 核心步骤:
 - Step 2: 对齐, small_27 = small_aligned | sticky_align (注入)
-- Step 3: eff_sub=True 时 `man_sum = large_27 - small_27 - 0` (因为 sticky 已经注入 bit[0] 由加/减自然吸收, **不需要额外 borrow**)
+- Step 3: eff_sub=True 时 `man_sum = large_27 - small_27` (sticky 已注入 small_27[0], 减法自然吸收)
 
-等等, spec v3 line 215 `man_sum := large_27.resize(28) - small_27.resize(28)`. 核心 idea: small_27[0] |= sticky_align 让 small_27 整体略大于 truncated small, 减法自然吸收 (borrow 1 bit). 这和 spec v2 reviewer 担心的 borrow 语义本质一致 — 但经手算 (spec v3 §"正确性") 已验证.
-
-**注意 (实施风险)**: 手算 tie 场景 (`a=1.0, b=2^-24 同号减`) 验证通过, 但更多场景需要在 Step 3 测试 pass 后才能完全确信. 若某些 tie 测试 FAIL, 回退到显式 borrow 方案.
+**实施风险 + 决策点**:
+- **主方案**: sticky OR-注入到 small_27[0], 减法无额外 borrow (spec v3 line 215). 手算 tie (`a=1.0, b=2^-24`) 已验证, 大概率足够.
+- **fallback (显式 borrow)**: 若 tie 测试有 > 10% FAIL 率或任一 cancellation vector FAIL, 切换. 修改为:
+  ```scala
+  val borrow = sticky_align.asUInt.resize(28)
+  when (eff_sub) { man_sum := large_27.resize(28) - small_aligned.resize(28) - borrow }
+  ```
+  (注意: 用 `small_aligned` 而非 `small_27`, 因后者已注入 sticky.)
+- **决策触发**: Task 7 Step 4 测试后, 若 `test_fp32_add_ties` PASS 率 < 90%, 或 `test_fp32_add_cancellation` 任一 FAIL → 切 fallback.
 
 - Step 4: 归一化 (含 sticky_shift), clz48
 - Step 5: RNE, `S_bit = normalized[0] || sticky_align || sticky_shift`
@@ -990,7 +1094,7 @@ git commit -m "test(fp16ops): add fp16_add/fp16_mul random bit-exact via fp32 pa
 - [ ] **Step 1: 跑所有 Fp16Ops cocotb 测试**
 
 ```bash
-cd test/cocotb_tests
+cd /root/gaojian/working/pllu-chip/test/cocotb_tests
 ALL_TESTS="test_smoke_fp32_add_one_plus_one
 test_fp32_to_fp16_random_normal test_fp32_to_fp16_random_subnormal test_fp32_to_fp16_ties test_fp32_to_fp16_boundary test_fp32_to_fp16_special
 test_fp32_add_random_normal test_fp32_add_random_subnormal test_fp32_add_ties test_fp32_add_cancellation test_fp32_add_exp_diff_boundary test_fp32_add_special
@@ -1016,8 +1120,9 @@ Expected: `PASS=20 FAIL=0`.
 - [ ] **Step 2: Icarus 交叉验证**
 
 ```bash
+cd /root/gaojian/working/pllu-chip/test/cocotb_tests
 for tc in test_fp32_to_fp16_ties test_fp32_add_ties test_fp32_mul_ties; do
-  make SIM=icarus TOPLEVEL=Fp16OpsTestHarness MODULE=test_fp16ops_rne TESTCASE=$tc 2>&1 | grep -E "TESTS|FAIL" | tail
+  make SIM=icarus TOPLEVEL=Fp16OpsTestHarness MODULE=test_fp16ops_rne TESTCASE=$tc 2>&1 | grep -E "TESTS|FAIL" | tail -5
 done
 ```
 
@@ -1031,18 +1136,38 @@ Expected: 3 个 PASS. Icarus 和 Verilator 一致.
 
 - [ ] **Step 1: 跑受影响模块**
 
-ReduceUnit, VecAlu, LutUnit, MacArrayV2 都用 `Fp16Ops.fp32_*`:
+ReduceUnit, VecAlu, LutUnit, MacArrayV2 都用 `Fp16Ops.fp32_*`. 使用显式 `(TOPLEVEL, MODULE)` 映射避免 sed 陷阱:
 
 ```bash
-cd test/cocotb_tests
-for mod in ReduceUnit VecAlu LutUnit MacArrayV2; do
-  for sim in verilator icarus; do
-    make SIM=$sim TOPLEVEL=$mod MODULE=test_$(echo $mod | sed 's/\([A-Z]\)/_\l\1/g; s/^_//' | tr 'A-Z' 'a-z') 2>&1 | tail -5 | grep TESTS
-  done
-done
+cd /root/gaojian/working/pllu-chip/test/cocotb_tests
+# 先确认实际测试文件存在:
+ls test_reduce_unit.py test_vec_alu.py test_lut_unit.py test_mac_array_v2.py 2>&1 | head
 ```
 
-Expected: 每个 `TESTS=N PASS=N FAIL=0`.
+若某些文件名不同 (例如 `test_vec.py` 而非 `test_vec_alu.py`), 调整下列 pairs:
+
+```bash
+cd /root/gaojian/working/pllu-chip/test/cocotb_tests
+declare -a PAIRS=(
+  "ReduceUnit:test_reduce_unit"
+  "VecAlu:test_vec_alu"
+  "LutUnit:test_lut_unit"
+  "MacArrayV2:test_mac_array_v2"
+)
+FAIL_COUNT=0
+for pair in "${PAIRS[@]}"; do
+  toplevel="${pair%%:*}"
+  module="${pair##*:}"
+  for sim in verilator icarus; do
+    out=$(make SIM=$sim TOPLEVEL=$toplevel MODULE=$module 2>&1 | grep -E "TESTS=")
+    echo "$toplevel $sim: $out"
+    echo "$out" | grep -q "FAIL=0" || FAIL_COUNT=$((FAIL_COUNT+1))
+  done
+done
+echo "Total FAIL: $FAIL_COUNT"
+```
+
+Expected: 每个 `TESTS=N PASS=N FAIL=0`, `FAIL_COUNT=0`.
 
 **若 golden 更新**: 每个 FAIL 的 test case 单独审查:
 1. 提取 RTL 输入
@@ -1060,7 +1185,10 @@ Expected: 每个 `TESTS=N PASS=N FAIL=0`.
 # numpy: np.float16(np.float32([0.125, 0.25, 0.5]).sum()) = 0x3B01 ✓
 ```
 
-上限 5 个 cocotb golden 更新.
+**硬约束**: cocotb golden 更新 ≤ 5 个. 若超过 5 个:
+- STOP, 不继续 Task 13.
+- 回到 `superpowers:systematic-debugging` skill 重新排查 RNE 实现; 大概率是 Task 5/7/9 某个函数仍有 subtle bug.
+- 重跑 Chunk 2-4 单元测试, 逐个函数定位.
 
 - [ ] **Step 2: 若有 golden 更新, commit 对应 fix**
 
@@ -1087,6 +1215,11 @@ Expected: `1793+ passed, 40 skipped` (允许 ≤ 2 golden 更新).
 
 每个失败测试: 确认是 fp16_add/fp16_mul 相关且新 RTL = numpy (参考 Task 12). 更新 Python 侧 golden 并留证据.
 
+**硬约束**: Python sim golden 更新 ≤ 2 个. 若超过 2 个:
+- STOP.
+- 检查 Python sim 是否有自己的 fp emulation (spec 已确认无, 但 defensive check): `grep -rE "def fp32|def fp16" sim/`.
+- 若 Python sim 基于 numpy 而 >2 个 FAIL, 说明 RTL 实现仍有 bug, 回 Task 5/7/9 定位.
+
 - [ ] **Step 3: Commit (如有 golden 更新)**
 
 ```bash
@@ -1102,12 +1235,24 @@ git commit -m "test(sim): update golden for RNE compliance (see devlog step82)"
 
 - [ ] **Step 1: 重新生成 Python sim ref npz**
 
+先确认 script CLI + 编译目录是否可复用:
 ```bash
+cd /root/gaojian/working/pllu-chip
 unset PYTHONPATH && source compiler/.venv311/bin/activate
+python scripts/dump_python_sim_q_mac.py --help 2>&1 | head -20
+ls /tmp/q_mac_ref_bpt3q8mx/compiled/model.pllu 2>/dev/null && echo "REUSE" || echo "REBUILD"
+```
+
+若 `REUSE`: 直接跑
+```bash
 python scripts/dump_python_sim_q_mac.py --compiled-dir /tmp/q_mac_ref_bpt3q8mx/compiled --out /tmp/q_mac_ref.npz 2>&1 | tail -10
 ```
 
-(若之前的编译目录不在, 去掉 `--compiled-dir` 重新编.)
+若 `REBUILD`: 先编译 pythia-70m, 再跑 (去掉 `--compiled-dir`):
+```bash
+python scripts/dump_python_sim_q_mac.py --out /tmp/q_mac_ref.npz 2>&1 | tail -10
+```
+(脚本内部会自动创建 tmp 目录编译模型.)
 
 - [ ] **Step 2: 跑 cocotb fullsim 1 layer**
 
