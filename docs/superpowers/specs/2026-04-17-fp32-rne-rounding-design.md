@@ -3,352 +3,369 @@
 **日期**: 2026-04-17  
 **作者**: Claude (RT-FULL-15 Phase 4)  
 **相关**: Step 79-81 (Phase 1-3 调查), `devlog/findings/step81-rt-full-15-phase3-findings.md`  
-**Revision**: v2 (应用 spec-document-reviewer 反馈, 修正算法细节)
+**Revision**: v3 (应用 2 轮 spec-review, 修正位宽/边界/sticky 对齐)
 
 ## 背景
 
 `rtl/src/main/scala/pllu/Fp16Ops.scala` 自研 FP32 原语在 pythia-70m fullsim 暴露 5% 精度损失。Phase 3 定位根因:
 
-1. **`fp32_to_fp16` 过早 FTZ**: fp32 biased exponent e=102 (值 ∈ [2^-25, 2^-24)) 直接 flush 到 0; 正确应输出 fp16 subnormal bit 1 (且 value > 2^-25 时).
-2. **所有 FP32 算子缺 sticky bit**: 仅用 guard bit 做 round-half-up, 未实现 IEEE 754 RNE (round-to-nearest-even).
+1. **`fp32_to_fp16` 过早 FTZ**: fp32 biased exponent e=102 (值 ∈ [2^-25, 2^-24)) 直接 flush 到 0; 正确应在 sig24 顶位作 guard, 通过 RNE 正确 round 到 fp16 subnormal bit 1.
+2. **所有 FP32 算子缺 sticky bit**: 仅用 guard bit 做 round-half-up, 未实现 IEEE 754 RNE.
 3. **`fp32_add` 对 subnormal 结果 FTZ**: `final_exp <= 0` 直接归零, 应支持 fp32 subnormal 输出.
-4. **`fp32_add` 减法时 sticky-OR-inject 语义错**: 当前 `small_final = small_aligned | sticky_align` 做法在有效减法中会给出错误 borrow.
 
-实测影响: fullsim layer 0 pllu0 正常, 其余 45/64 PLLU 的本地 `REDUCE_OP SUM(x²)` 丢 1-2 ulp, 累加至 global sum ratio=0.9499, hidden state max_diff=5.34.
+实测影响: fullsim layer 0 pllu0 正常, 其余 45/64 PLLU 丢 1-2 ulp, global sum ratio=0.9499, hidden max_diff=5.34.
 
 ## 目标
 
-1. `Fp16Ops.fp32_to_fp16` / `fp32_add` / `fp32_mul` 符合 IEEE 754 binary32/binary16 RNE 语义, bit-exact 等于 numpy (`np.float32` 运算 + `.astype(np.float16)`).
-2. fullsim layer 0 单层回归: pc=144 R11 从 1441 → 1517 (match ref), hidden state max_diff 从 5.34 显著下降.
-3. 不破坏现有 1795 Python sim tests + cocotb 双仿真套件 (最多 2 个 golden 需手动更新且有明确依据).
+1. `Fp16Ops.fp32_to_fp16` / `fp32_add` / `fp32_mul` 符合 IEEE 754 binary32/binary16 RNE 语义, bit-exact 等于 numpy.
+2. fullsim layer 0: pc=144 R11 → 1517, hidden max_diff 从 5.34 显著下降.
+3. 回归影响可控 (golden 更新 ≤ 2 Python, ≤ 5 cocotb, 每项留证据).
 
 ## 非目标
 
-- 不修 `fp16_add`/`fp16_mul`/`fp16_to_fp32` 的实现架构 (但通过 fp32_* 自动变正确, **仍纳入测试**, 见 Issue 9 覆盖).
-- 不修 `fp32_sub` (= `fp32_add(a, -b)`) / `fp32_gt` (纯比较).
-- 不引入外部 Verilog IP.
-- 不改变算子延迟 (保持组合逻辑, 不加 pipeline 级).
+- 不修 `fp16_add`/`fp16_mul`/`fp16_to_fp32` 架构 (但纳入 bit-exact 测试)
+- 不引入外部 Verilog IP
+- 不改变算子延迟 (保持组合逻辑)
+
+---
 
 ## IEEE 754 RNE 基础
 
-对待舍入结果的位布局 `[result_bits | G | R | S]`:
-- **G (guard)**: 结果 LSB 下一位
-- **R (round)**: 再下一位  
-- **S (sticky)**: 剩余所有低位 OR
+对待舍入结果位布局 `[result_bits | G | R | S]`:
+- **G**: 结果 LSB 下一位
+- **R**: 再下一位
+- **S**: 剩余所有低位 OR
 
-**RNE 条件**: `round_up = G && (R || S || result_bits.LSB)`.
-
-精确 tie (G=1, R=0, S=0) 时仅在 LSB=1 进位 → round-to-even.
+**RNE 进位**: `round_up = G && (R || S || result_LSB)`. 精确 tie (G=1, R=0, S=0) 仅在 LSB=1 进位 → round-to-even.
 
 ---
 
 ## 模块 1: `fp32_to_fp16` 重写
 
-**输入**: `a: Bits(32)`. **输出**: `Bits(16)`.
+### 路径分段
 
-### 位图 (统一 path)
+根据 `fp16_exp_raw = e - 112` (6-bit signed) 四段:
 
-源: `sig24 = 1 ## m[22:0]` (24 bit, 含 implicit leading 1)  
-目标 fp16: 10-bit mantissa
-
-对任意 fp16_exp_raw = `e - 112` (int, signed):
-
-| fp16_exp_raw | 路径 | 位图映射 |
+| fp16_exp_raw | 路径 | 输出 |
 |---|---|---|
-| ≥ 31 | overflow → Inf | — |
-| ∈ [1, 30] | normal | `sig24[22:13]` = mantissa(10), `sig24[12]` = G, `sig24[11]` = R, `sig24[10:0].orR` = S |
-| ∈ [-10, 0] | subnormal | shift = `1 - fp16_exp_raw` ∈ [1, 11], 对 sig24 右移 shift 位, 取顶 10 位为 mantissa |
-| ≤ -11 | deep underflow | mantissa = 0, G = 0, R = 0, S = `sig24.orR` |
+| ≥ 31 | overflow | Inf |
+| [1, 30] | normal | `sig24[22:13]` = mantissa, `sig24[12]`=G, `sig24[11]`=R, `sig24[10:0].orR`=S |
+| [-14, 0] | subnormal (统一) | 见下 |
+| ≤ -15 | 保险丝 underflow | mantissa=0, G=0, R=0, S=sig24.orR |
 
-### subnormal path 详细 (fp16_exp_raw ∈ [-10, 0])
+**关键修正 (v3)**: 取消 v2 的 "fp16_exp_raw ≤ -11 deep underflow" 特例. 只要 fp16_exp_raw ∈ [-14, 0] 都走统一 subnormal path; 通过变宽 shift 自然处理边界.  
+当 fp16_exp_raw = -15 即 fp32 biased exp = 97, 值 < 2^-30, 远低于 fp16 最小 subnormal (= 2^-24); 这时 G 位也全是 0, RNE 输出 0. 为降低 barrel shifter 位宽, -15 以下直接保险丝归零.
 
-**关键修正 (reviewer Issue 5)**: `fp16_exp_raw = -10` (即 fp32 e=102, 值 ∈ [2^-25, 2^-24)) 必须归入此路径, 不是单独分支.
+### Subnormal path 位图 (统一处理 fp16_exp_raw ∈ [-14, 0])
 
-设 `shift = 1 - fp16_exp_raw` ∈ [1, 11]. 对 `sig24` (24 bit) 右移 shift 位, 被移出的低 `shift` 位进入 sticky.
-
-位图:
+**核心 shift 量**:
 ```
-sig24 = [b23 b22 b21 ... b1 b0]             (bit 23 = implicit 1)
-shift 右移后保留高 (24 - shift) 位, 需要从中取:
-  - result_man[9:0] = top 10 bits
-  - G = next bit
-  - R = next bit
-  - S = (all remaining bits below R) OR (被 shift 丢弃的 bits)
+shift = 14 - fp16_exp_raw      (range: [14, 28])
 ```
 
-当 shift ≤ 12: `sig24 >> shift` 后高 (24 - shift) 位可填满 result_man + G + R, 低位 OR + 丢弃位 OR = sticky.
+对 `sig24` 右移 shift 位 (含填 0). sig24 本身 24-bit, 隐含 1 在 bit[23]. 右移 shift 位后:
+- **mantissa**: 输出位置 = sig24 在 bit[shift+9 .. shift] 区 (10 位)
+- **G**: sig24[shift - 1]
+- **R**: sig24[shift - 2]
+- **S**: OR of sig24[shift - 3 .. 0]
 
-当 shift > 12: result_man 部分位已经是 0. 特别地, **shift = 11 对应 fp16_exp_raw = -10**, 此时:
-- `sig24 >> 11` = 13 bit 有效
-- result_man = top 10 = `sig24[23:14]` = `[1, 0, 0, ..., 0]` 仅顶位 = 1 若 sig24 顶位 (implicit) 为 1
-- 更严格: result_man = 0 (mantissa 10 位) — 因为 `sig24[23:14]` 右对齐后进入 result_man 时, 顶位 1 实际对应 shift 后的 bit[12] 位置, 这不在 result_man 里
+当 shift > 24, `sig24[shift-1]` 是越界位 (= 0). shift = 25 时 G=0, R=sig24[23]=implicit 1=1, S=sig24[22:0].orR. RNE: `0 && (...)` = 0 → result 0. ✓
 
-让我用**具体的 Scala 实现**避免歧义:
+### Scala 实现 (参考, 最终由实施者调整)
 
 ```scala
-// 方案: 把 sig24 扩到 27 bit 左填充 3 个 0 用于 GRS 对齐, 再动态 shift
-val sig27 = sig24 @@ U(0, 3 bits)              // [sig24 | 000]; bit[26] = implicit 1
+// 共享变量
+val fp16_exp_raw = (e.asSInt - S(112, 10 bits)).resize(10)  // 10-bit signed
 
-// shift 范围 [1, 11]; 最大 shift 时 sig27 >> 14 将 sig24 最高位放到 bit[12]
-val total_shift = shift + U(3, 4 bits)          // 对齐到 GRS 位 (bit[2:0])
-val shifted = (sig27 |>> total_shift.resize(5))  // 27 bit, 动态右移
+val overflow   = fp16_exp_raw >= S(31, 10 bits)
+val normal     = fp16_exp_raw >= S(1, 10 bits) && !overflow
+val subnormal  = fp16_exp_raw <= S(0, 10 bits) && fp16_exp_raw >= S(-14, 10 bits)
+val tiny       = fp16_exp_raw < S(-14, 10 bits)   // 保险丝 underflow
 
-val result_man = shifted(12 downto 3).asUInt    // 10 bit mantissa
-val G_bit      = shifted(2)
-val R_bit      = shifted(1)
+// --- normal path ---
+val norm_man = sig24(22 downto 13).asUInt       // 10 bit
+val norm_G   = sig24(12)
+val norm_R   = sig24(11)
+val norm_S   = sig24(10 downto 0).orR
+val norm_exp = fp16_exp_raw(4 downto 0).asBits  // 5-bit normal exp
 
-// sticky 有两源: shifted 最低位 bit[0]; 被右移丢弃的 sig27 低 total_shift 位
-val shift_mask = (U(1, 27 bits) |<< total_shift.resize(5)) - U(1)  // mask 低 total_shift 位
-val lost_bits  = (sig27 & shift_mask).orR
-val S_bit      = shifted(0) || lost_bits
-val result_exp = S(0, 10 bits)   // subnormal 指数固定为 0
-```
+// --- subnormal path (fp16_exp_raw ∈ [-14, 0]) ---
+// shift ∈ [14, 28]. 用 5-bit unsigned 即可覆盖.
+val shift = (S(14, 6 bits) - fp16_exp_raw).asUInt.resize(5)  // [14, 28]
 
-### deep underflow path (fp16_exp_raw ≤ -11)
+// 把 sig24 扩到 32-bit (高位填 0) 避免越界访问后自动为 0
+val sig32 = U(0, 8 bits) @@ sig24               // 32 bit, sig24 在 [23:0]
 
-总 shift ≥ 15, `sig24` 整个有效数被推入 sticky 区. 位图:
-```
-result_man = 0
-G = sig24[23]   (隐含 1 — 在值 = 2^-26 至 2^-25 区)
-R = sig24[22]   (第一位 mantissa)
-S = sig24[21:0].orR
-```
+// 右移 (shift - 2) 位 — 让 G/R 对齐到 bit[1:0], mantissa 在 bit[11:2]
+// 若 shift < 2 不会发生 (subnormal 下 shift ≥ 14), 无需边界
+val eff_shift = (shift - U(2, 5 bits)).resize(5)  // [12, 26]
+val shifted = sig32 |>> eff_shift                 // 32 bit
 
-**关键修正 (reviewer Issue 5)**: 原 spec v1 令 G=R=0 是错的. G 必须是 sig24 的 bit[23] (即原 fp16 LSB 的 1/2 位置). 让我详算边界:
+val sub_man = shifted(11 downto 2).asUInt        // 10 bit
+val sub_G   = shifted(1)
+val sub_R   = shifted(0)
+// sticky = OR of bits below R, 即 sig32 的低 eff_shift 位 (被 shift 丢弃)
+val mask_low = ((U(1, 32 bits) |<< eff_shift) - U(1))(31 downto 0)
+val sub_S   = (sig32 & mask_low).orR
 
-- fp16 subnormal bit 1 = 2^-24. 
-- G = 位于 2^-25 处 (即 fp16 LSB / 2).
-- sig24 以 fp32 值 * 2^(exp+24) 对齐; 当 fp16_exp_raw = -11 (fp32 e=101, 值 ∈ [2^-26, 2^-25)), sig24 最高位 (implicit 1) 对应 fp32 值中 2^-26 位置.
-- fp16 LSB = 2^-24 对应 sig24 的 bit[25] (超出 sig24 范围, 即 result = 0).
-- G = 2^-25 = sig24 bit[24] (也超出) → G = 0.
-- 但 fp32 值 = 2^-26 对应 sig24 bit[23] = implicit 1. 此值 < 2^-25 (G 位下限), 全部进入 S.
+// --- 多路 Mux 选择 G/R/S ---
+val resultMan = UInt(10 bits)
+val G, R, S   = Bool()
+val resultExp = SInt(10 bits)
 
-所以 **fp16_exp_raw ≤ -11**:
-- result_man = 0, G = 0, R = 0, S = `sig24.orR`
-- RNE: `round_up = 0 && (0 || S || 0) = 0` → 结果 = +0
+when (normal) {
+  resultMan := norm_man;  G := norm_G;  R := norm_R;  S := norm_S
+  resultExp := fp16_exp_raw
+} .elsewhen (subnormal) {
+  resultMan := sub_man;   G := sub_G;   R := sub_R;   S := sub_S
+  resultExp := S(0, 10 bits)   // subnormal exp = 0
+} .elsewhen (overflow) {
+  resultMan := 0;         G := False;   R := False;   S := False
+  resultExp := S(31, 10 bits)
+} .otherwise { // tiny
+  resultMan := 0;         G := False;   R := False;   S := sig24.orR
+  resultExp := S(0, 10 bits)
+}
 
-这对 fp32 值 < 2^-25 确实总是 round to 0, 没问题. **v1 spec 的 "fp16_exp_raw < -9 全 FTZ G=R=0" 是在 fp16_exp_raw = -10 时错**, 必须移到 subnormal path (shift=11) 正确处理.
-
-### 统一 RNE 舍入
-
-```scala
-val round_up = G_bit && (R_bit || S_bit || result_man(0))
-val man_plus = result_man.resize(11) + round_up.asUInt.resize(11)
+// --- 统一 RNE ---
+val round_up  = G && (R || S || resultMan(0))
+val man_plus  = resultMan.resize(11) + round_up.asUInt.resize(11)
 val man_carry = man_plus(10)
-val final_exp_pre = Mux(fp16_exp_raw > 0 && fp16_exp_raw < 31,
-                        fp16_exp_raw,
-                        Mux(fp16_exp_raw >= 31, S(31, 10 bits), S(0, 10 bits)))
-val final_exp = final_exp_pre + man_carry.asUInt.resize(10).asSInt
+val final_exp = resultExp + man_carry.asUInt.resize(10).asSInt
 val final_man = Mux(man_carry, U(0, 10 bits), man_plus(9 downto 0))
+
+// --- 输出合成 (含 round-overflow, subnormal→normal carry) ---
+when (fp32_isNaN(a))   { result := B"16'h7E00" }
+.elsewhen (fp32_isInf(a)) { result := s ## B"5'b11111" ## B"10'b0" }
+.elsewhen (fp32_isZero(a)) { result := s ## B(0, 15 bits) }
+.elsewhen (final_exp >= S(31)) { result := s ## B"5'b11111" ## B"10'b0" }    // Inf
+.elsewhen (final_exp === S(0)) { result := s ## B(0, 5 bits) ## final_man.asBits }  // subnormal 或 ±0
+.elsewhen (final_exp > S(0))   { result := s ## final_exp(4 downto 0).asBits ## final_man.asBits }  // normal
+.otherwise                     { result := s ## B(0, 15 bits) }              // 保险丝 underflow
 ```
 
-### 输出合成
+### 正确性验证 (手算)
 
-```scala
-when (final_exp >= S(31))           { result := s ## B"5'b11111" ## B"10'b0" }     // Inf (含 round-overflow)
-.elsewhen (final_exp === S(0))      { result := s ## B(0, 5 bits) ## final_man.asBits }  // subnormal 或 ±0
-.elsewhen (final_exp > S(0))        { result := s ## final_exp(4 downto 0).asBits ## final_man.asBits }  // normal
-.otherwise                          { result := s ## B(0, 15 bits) }                // deep underflow → ±0
-```
-
-### 正确性论证
-
-- **overflow-after-round**: `fp16_exp_raw = 30` 且 mantissa = 全1 + round_up → man_carry = 1 → final_exp = 31 → 归入 Inf 分支 ✓
-- **subnormal-to-normal carry**: `fp16_exp_raw = 0` 且 man mantissa = 0b1111111111 + round_up → man_carry = 1 → final_exp = 1 → normal 分支输出 exp=1, mantissa=0 ✓ (即 fp16 最小 normal)
-- **精确 tie at 2^-25** (fp32 bits=0x33000000, e=102, m=0): fp16_exp_raw=-10, shift=11, sig27 >> 14: result_man=0, G_bit=sig27[12]=sig24[9]=0, R_bit=0, S_bit=0 → round_up=0 → 结果 +0 ✓ (IEEE tie-to-even: LSB=0 → stay)
-- **略大于 tie at 1.5*2^-25** (fp32 bits=0x33400000): fp16_exp_raw=-10, shift=11, total_shift=14, sig27 >> 14 后顶部位置 (原 sig24 bit[23]=1, bit[22]=1) 可用二进制展开一一核对. 预期 result_man=0, G=1, S=1, round_up=1 → mantissa = 1 → 结果 = 5.96e-8 ✓
+| 输入 fp32 | e | fp16_exp_raw | shift | 期望 | 验算 |
+|---|---|---|---|---|---|
+| 2^-25 精确 (0x33000000) | 102 | -10 | 24 | 0 (tie-to-even) | eff_shift=22; sig32>>22: bit[1]=sig24[23]=1, bit[0]=sig24[22]=0. G=1, R=0, S=sig24[21:0].orR=0, LSB=0. round_up=0. ✓ |
+| 1.5×2^-25 (0x33400000) | 102 | -10 | 24 | fp16 bit 1 | eff_shift=22; bit[1]=sig24[23]=1, bit[0]=sig24[22]=1. G=1, R=1. round_up=1. final_man=1. ✓ |
+| 2^-26 (0x32800000) | 101 | -11 | 25 | 0 | eff_shift=23; sig32>>23: bit[1]=sig24[24]=0 (越界), bit[0]=sig24[23]=1. G=0, R=1. round_up=0. ✓ |
+| 2^-14 (0x38800000, fp16 最小 normal) | 113 | 1 | — | fp16 exp=1 mant=0 | 走 normal path, norm_man=sig24[22:13]=0. resultExp=1. ✓ |
+| fp16_exp_raw=30 mant=全1 round_up | — | 30 | — | Inf | man_carry=1, final_exp=31 → overflow 分支. ✓ |
 
 ---
 
 ## 模块 2: `fp32_add` 重写
 
-**输入**: `a, b: Bits(32)`. **输出**: `Bits(32)`.
+### 关键架构决策 (v3 修正 P0-C)
 
-### 特殊值 (保持)
+sticky_align 不再 OR-inject 到 small_aligned 最低位 (会在 cancellation 左移时丢权重). 改为:
 
-NaN 输入 → 输出 canonical qNaN `0x7FC00000`.  
-Inf + Inf 同号 → 同号 Inf; 反号 → NaN.  
-Zero + x → x (sign 按 IEEE 规则).
+**扩展操作数到 27-bit 并在最低位保留 "sticky 标记":**
+- large_27 = large_full ## 000 (27 bit, GRS 槽位全 0)
+- small_27 = (small_full ## 000) >> exp_diff 的 27-bit 结果, 然后**最低位 OR sticky_from_align**
 
-### 核心步骤
+这个注入使得 small_27 数值上严格 ≥ truncated small, 至多差 1 ulp of bit[0]. 对加法/减法的影响都在 bit[0] 下方, 归一化后进入最终 RNE 的 S 位, 正好是 IEEE 754 要求的语义.
 
-**Step 1: swap 使 large_exp ≥ small_exp** (保持).
+### Step 1: 特殊值 (保持)
 
-**Step 2: 对齐 (严格修正 reviewer Issue 1/2)**
+NaN → canonical qNaN `0x7FC00000`. Inf+Inf 同号→Inf, 反号→qNaN. ±0 等 IEEE 规则.
 
-**要点**: `sticky_align` 作为独立信号, 不再 OR-inject 到 small_aligned 最低位.
+### Step 2: swap + 对齐 (27-bit + sticky)
 
 ```scala
-val large_full = U(1, 1 bits) @@ large_man       // 24 bit
-val small_full = U(1, 1 bits) @@ small_man
-val exp_diff = (large_exp - small_exp).resize(8)  // 0..254
+// swap 使 large_exp >= small_exp (同 v2)
+val a_full = U(1) @@ a_man  // 24 bit
+val b_full = U(1) @@ b_man
+val swap = (b_exp > a_exp) || (b_exp === a_exp && b_full > a_full)
+val large_sign = Mux(swap, b_sign, a_sign)
+val small_sign = Mux(swap, a_sign, b_sign)
+val large_exp  = Mux(swap, b_exp, a_exp)
+val small_exp  = Mux(swap, a_exp, b_exp)
+val large_full = Mux(swap, b_full, a_full)
+val small_full = Mux(swap, a_full, b_full)
+val exp_diff   = (large_exp - small_exp).resize(8)    // 0..254
 
-// 扩到 26 bit (24 mantissa + 2 GRS 位) 用于加减; sticky 单独保存
-val large_ext = large_full @@ U(0, 2 bits)       // 26 bit
-val small_ext = small_full @@ U(0, 2 bits)       // 26 bit
+val large_27 = large_full @@ U(0, 3 bits)              // 27 bit
+val small_27_pre = small_full @@ U(0, 3 bits)
 
-val small_aligned = UInt(26 bits)
-val sticky_align = Bool()
-when (exp_diff >= 26) {
+val small_aligned = UInt(27 bits)
+val sticky_align  = Bool()
+when (exp_diff >= U(27, 8 bits)) {
   small_aligned := 0
-  sticky_align  := small_ext.orR                  // 全部被移出 → sticky
+  sticky_align  := small_27_pre.orR
 } .otherwise {
-  small_aligned := (small_ext |>> exp_diff.resize(5))
-  val lost_mask = (U(1, 27 bits) |<< exp_diff.resize(5)) - U(1)
-  sticky_align  := (small_ext.resize(27) & lost_mask)(25 downto 0).orR  // 被移出位 OR
+  small_aligned := small_27_pre |>> exp_diff.resize(5)
+  val mask = ((U(1, 28 bits) |<< exp_diff.resize(5)) - U(1)).resize(27)
+  sticky_align  := (small_27_pre & mask).orR
 }
+
+// 注入 sticky_align 到 small_27 最低位 (见上方架构决策)
+val small_27 = small_aligned | sticky_align.asUInt.resize(27)
 ```
 
-**Step 3: 有效加减 (含 borrow-for-sticky, reviewer Issue 2)**
+### Step 3: 有效加/减
 
 ```scala
-val man_sum = UInt(27 bits)    // 多一位防溢出
+val eff_sub = (large_sign =/= small_sign)
+val man_sum = UInt(28 bits)                            // 多 1 bit 防加法溢出
 when (eff_sub) {
-  // 真正的 small 值 = small_aligned + epsilon (sticky_align = 1 说明有非零丢位)
-  // 减法时应减去 (small_aligned + epsilon), 即: result = large_ext - small_aligned - borrow
-  val borrow = sticky_align.asUInt.resize(27)
-  man_sum := large_ext.resize(27) - small_aligned.resize(27) - borrow
+  man_sum := large_27.resize(28) - small_27.resize(28)
 } .otherwise {
-  man_sum := large_ext.resize(27) + small_aligned.resize(27)
+  man_sum := large_27.resize(28) + small_27.resize(28)
 }
+val res_sign = large_sign
 ```
 
-**Step 4: 归一化 (含对 sticky 的正确处理, reviewer Issue 1)**
-
-关键: 左移 (cancellation 时) 会把原本在低位的 sticky_align 推离 G/R 位. 必须把 sticky 独立跟踪.
+### Step 4: 归一化 (含 sticky_from_shift)
 
 ```scala
-val lz = clz48(man_sum.resize(48))
-val msb_pos = U(47, 6 bits) - lz.resize(6)         // 在 48 bit 坐标中最高 1 位置
+val man_sum_ext = man_sum.resize(48)                  // 用 48-bit CLZ
+val lz = CountLeadingZeros48(man_sum_ext)             // 0..48
+val msb_pos = U(47, 6 bits) - lz.resize(6)            // 在 48-bit 坐标中
 
-// man_sum[25] 是 "large_ext 的隐含位" 位置. 归一化目标: 最高 1 放到 bit[25]
-val shift_right = msb_pos > 25
-val shift_left  = msb_pos < 25
-val right_shift = (msb_pos - 25).resize(5)         // 有效仅在 shift_right 时
-val left_shift  = (U(25, 6 bits) - msb_pos).resize(5)
-
-val normalized = UInt(27 bits)
+// 归一化目标: 最高 1 放到 bit[26] of normalized (= 27-bit 位置, implicit 1 位置)
+// 若加法溢出到 bit[27], 右移 1; 否则左移至 bit[26]
+val normalized = UInt(28 bits)
 val sticky_shift = Bool()
-when (shift_right) {
-  // 右移 K 位, 丢弃低 K 位 → 合并到 sticky
-  val shift_mask = (U(1, 27 bits) |<< right_shift) - U(1)
-  normalized := man_sum |>> right_shift
-  sticky_shift := (man_sum & shift_mask).orR
-} .elsewhen (shift_left) {
-  // 左移 K 位, 低位补 0, 不丢位
-  normalized := man_sum |<< left_shift
-  sticky_shift := False
+val res_exp_raw = SInt(10 bits)
+
+when (msb_pos > U(26, 6 bits)) {
+  val shift_r = (msb_pos - U(26, 6 bits)).resize(5)
+  normalized := man_sum |>> shift_r
+  val mask_r = ((U(1, 28 bits) |<< shift_r) - U(1))
+  sticky_shift := (man_sum & mask_r).orR
+  res_exp_raw := large_exp.resize(10).asSInt + shift_r.resize(10).asSInt
+} .elsewhen (msb_pos < U(26, 6 bits)) {
+  val shift_l = (U(26, 6 bits) - msb_pos).resize(5)
+  normalized := man_sum |<< shift_l
+  sticky_shift := False                               // 左移不丢位
+  res_exp_raw := large_exp.resize(10).asSInt - shift_l.resize(10).asSInt
 } .otherwise {
   normalized := man_sum
   sticky_shift := False
+  res_exp_raw := large_exp.resize(10).asSInt
 }
-
-val res_exp_raw = large_exp.resize(10).asSInt + msb_pos.resize(10).asSInt - S(25, 10 bits)
 ```
 
-**Step 5: 提取 G/R/S + RNE**
+### Step 5: RNE (normal 路径)
+
+normalized 格式 (28 bit): `[overflow(1) | implicit(1) | mantissa(23) | G | R | S_combined]` = `bit[27:0]`.
+
+实际上 `man_sum` 29-bit 视野下, 归一化后 bit[26] = implicit 1 (正常), bit[25:3] = mantissa 23 bit, bit[2] = G, bit[1] = R, bit[0] = 加法/减法遗留的最低位.
+
+**sticky 合成**: `S_bit = normalized[0] || sticky_align || sticky_shift`
+
+- `normalized[0]`: 加/减后最低位 (包括 sticky_align 注入到 small_27[0] 后传播的效果)
+- `sticky_align`: 对齐阶段原始 sticky
+- `sticky_shift`: 归一化右移新产生的 sticky
+
+**为什么三项 OR 不重复**: sticky_align 已经通过 small_27[0] 注入 man_sum[0], 但归一化左移时 man_sum[0] 会被推离 bit[0], 此时要靠 sticky_align 的显式变量补回 (sticky_shift 左移下为 False, 不冲突). 归一化右移时, 原 bit[0] 保留或进入 sticky_shift.
 
 ```scala
-// normalized 格式: [1 | mantissa(23) | G | R]     (bit[26]=implicit, bit[25:3]=mantissa, bit[2]=G, bit[1]=R)
-// 等等 — 重新校对:
-// large_ext = [24 bit mantissa | 00]  (26 bit). man_sum 是 27 bit (有可能进位到 bit[26]).
-// 归一化后, msb 在 bit[25] (如果没加法溢出) 或 bit[26] (如果加法进位). 
-// 让我标准化: 归一化目标 MSB 在 bit[24] of normalized, 即 mantissa 占 bit[24:2], G=bit[1], S=bit[0].
-
-// 实际上按上面代码 normalized 是 27 bit. msb_pos 目标 = 25. 
-// 故 normalized[25] = implicit 1, normalized[24:2] = mantissa (23 bit), normalized[1] = G, normalized[0] = R?
-// 不对 — mantissa 23 位用掉 normalized[24:2] (23 bit), 剩 normalized[1:0] 两位即 G, R.
-// 但我们有额外 sticky_align 和 sticky_shift 要合并.
-
-val result_man = normalized(24 downto 2)           // 23 bit
-val G_bit = normalized(1)
-val R_bit = normalized(0)
-val S_bit = sticky_align || sticky_shift
+val result_man = normalized(25 downto 3).asUInt       // 23 bit
+val G_bit = normalized(2)
+val R_bit = normalized(1)
+val S_bit = normalized(0) || sticky_align || sticky_shift
 
 val round_up = G_bit && (R_bit || S_bit || result_man(0))
 val man_plus = result_man.resize(24) + round_up.asUInt.resize(24)
 val man_carry = man_plus(23)
 val final_exp = res_exp_raw + man_carry.asUInt.resize(10).asSInt
-val final_man_pre = Mux(man_carry, U(0, 23 bits), man_plus(22 downto 0))
+val final_man = Mux(man_carry, U(0, 23 bits), man_plus(22 downto 0))
 ```
 
-**Step 6: 输出合成 (含 fp32 subnormal, reviewer Issue 7)**
+### Step 6: 输出合成 (含 fp32 subnormal)
+
+**关键边界 (v3 修正 P0-D)**: final_exp 对应 fp32 biased exp. fp32 subnormal exp=0, mantissa 非零. `final_exp < 1` 时应进 subnormal 路径, 直到 final_exp ≥ -22 (对应最小 subnormal 2^-126 = bit_raw 1, mantissa 需要右移 1-final_exp = 23 位; 最深 subnormal = 2^-149 对应 final_exp = -149).
 
 ```scala
-when (final_exp >= S(255, 10 bits))          { result := res_sign ## B"8'hFF" ## B(0, 23 bits) }  // Inf
-.elsewhen (final_exp >= S(1, 10 bits))       { result := res_sign ## final_exp(7 downto 0).asBits ## final_man_pre.asBits }  // normal
-.elsewhen (final_exp >= S(-23, 10 bits))     {
-  // fp32 subnormal 输出 路径: 二次 RNE
-  // 把 [1 ## final_man_pre] 右移 (1 - final_exp) 位, 重新提取 GRS + RNE
-  val sub_shift = (S(1, 10 bits) - final_exp).asUInt.resize(5)   // 1..24
-  val sub_sig = U(1, 1 bits) @@ final_man_pre                    // 24 bit
-  val sub_sig_ext = sub_sig @@ U(0, 2 bits)                       // 26 bit, 留 2 位 GRS
-  val sub_shifted = (sub_sig_ext |>> sub_shift)                   // 右移后
-  val sub_mask = (U(1, 26 bits) |<< sub_shift) - U(1)
-  val sub_lost = (sub_sig_ext & sub_mask).orR
-  val sub_man = sub_shifted(24 downto 2).asUInt                   // 23 bit
-  val sub_G = sub_shifted(1)
-  val sub_R = sub_shifted(0)
-  val sub_S = sub_lost
-  val sub_round_up = sub_G && (sub_R || sub_S || sub_man(0))
-  val sub_man_plus = sub_man.resize(24) + sub_round_up.asUInt.resize(24)
-  val sub_man_carry = sub_man_plus(23)
-  val sub_final_exp = Mux(sub_man_carry, B(1, 8 bits), B(0, 8 bits))
-  val sub_final_man = Mux(sub_man_carry, U(0, 23 bits), sub_man_plus(22 downto 0))
-  result := res_sign ## sub_final_exp ## sub_final_man.asBits
-}
-.otherwise                                    { result := res_sign ## B(0, 31 bits) }  // 真 underflow
+when (final_exp >= S(255, 10 bits))     { result := res_sign ## B"8'hFF" ## B(0, 23 bits) }    // Inf
+.elsewhen (final_exp >= S(1, 10 bits))  { result := res_sign ## final_exp(7 downto 0).asBits ## final_man.asBits }  // normal
+.elsewhen (final_exp >= S(-149, 10 bits)) { result := fp32NormalizedToSubnormal(... final_man, final_exp, res_sign) }
+.otherwise                              { result := res_sign ## B(0, 31 bits) }               // underflow → 0
 ```
 
-### 正确性论证
+### 辅助函数 `fp32NormalizedToSubnormal`
 
-- **同号加, 无 sticky 丢失**: sticky_align 正确捕获对齐丢位, 归一化右移时 sticky_shift 独立累积. 两者 OR 进 S_bit.
-- **cancellation (eff_sub, 归一化左移)**: left_shift 不产生新 sticky (补 0); sticky_align 继续保留; 若 left_shift 把原 G/R 位推离 bit[1:0] 也无妨, 因为新的 bit[1:0] 填 0, 实际结果的 G/R 就是 0, 配合 sticky_align 做最终 RNE — 数学等价.
-- **eff_sub 的 borrow**: small_full 实际大于 small_aligned, 减法前需 borrow. 这样 `man_sum = large - small_true` 精确. 注: borrow 最多 1 (因为 sticky 代表的 epsilon < 1 ulp_small).
-- **subnormal 输出** (e.g. `1.0 - (1.0 - 2^-126)`): 经 cancellation 得接近 0 但非 0 的 fp32, final_exp 可能为 -22..0, 二次 RNE 路径覆盖.
-- **underflow to zero**: final_exp < -23 → 一定 round to 0 (IEEE 754 规定最小 subnormal = 2^-149, 对应 final_exp = -126 + 23 = -103? 重新计算边界) — 注: fp32 最小 subnormal = 2^-149, 最大 subnormal = 2^-126 * (1 - 2^-23). 边界应为 `final_exp >= -126 - 23 = -149`? 需重新审视 subnormal 范围.
+接受已归一化的 mantissa (含 implicit 1) 和 exp, 把 mantissa 右移 (1-exp) 位, 对丢弃位做 RNE, 合成 fp32 subnormal 或进位到最小 normal.
 
-**修正边界**: fp32 subnormal 产出要求 final_exp ∈ [-126-23, 0] = [-149, 0]. 上面 spec `final_exp >= -23` 太严; 应改 `final_exp >= -149`. 实际会更复杂, 实现时按 IEEE 754 严格写. 这里 spec 简化表达.
+```scala
+// 签名
+def fp32NormalizedToSubnormal(
+    implicit_man: UInt,   // 1 + 23-bit (=24 bit total), 归一化后 bit[23]=1
+    final_exp:    SInt,   // 10-bit signed, 范围 [-149, 0]
+    sign:         Bool,
+    existing_sticky: Bool  // 上游已积累的 sticky (sticky_align || sticky_shift)
+): Bits = { // 32 bits
+  val shift = (S(1, 10 bits) - final_exp).asUInt.resize(8)  // 范围 [1, 150], 需 8-bit
+  // 饱和: shift ≥ 24 时 mantissa 全落入 sticky
+  val safe_shift = Mux(shift > U(26, 8 bits), U(26, 5 bits), shift.resize(5))
+  val sig_ext = implicit_man @@ U(0, 2 bits)                 // 26 bit, 留 GRS
+  val shifted = sig_ext |>> safe_shift
+  val mask = ((U(1, 27 bits) |<< safe_shift) - U(1))(25 downto 0)
+  val lost = (sig_ext & mask).orR
+
+  val sub_man = shifted(24 downto 2).asUInt
+  val sub_G = shifted(1)
+  val sub_R = shifted(0)
+  val sub_S = lost || existing_sticky ||
+              (shift > U(26, 8 bits)) && sig_ext.orR   // 过度 shift 仍需 sticky
+  val sub_round_up = sub_G && (sub_R || sub_S || sub_man(0))
+  val sub_man_plus = sub_man.resize(24) + sub_round_up.asUInt.resize(24)
+  val sub_carry = sub_man_plus(23)
+  // subnormal→normal carry: sub_carry=1 时 mantissa 变 0, exp 从 0 升到 1
+  val out_exp = Mux(sub_carry, B(1, 8 bits), B(0, 8 bits))
+  val out_man = Mux(sub_carry, U(0, 23 bits), sub_man_plus(22 downto 0))
+  sign ## out_exp ## out_man.asBits
+}
+```
+
+### 正确性 (手算示例)
+
+- **同号加大 + 极小 sticky**: a=1.0 (fp32 exp=127, man=0), b=2^-50. exp_diff=50 ≥ 27 → small_aligned=0, sticky_align=1. small_27 = 1. man_sum = large_27 + 1 = 0x4000001. 归一化: msb_pos=26, 无 shift. normalized[0]=1, S_bit=1. G=0, R=0. round_up=0 && (...)=0. result = 1.0 (正确, sticky 不改变 a 本身).
+- **减极小 sticky (v1 bug 场景)**: a=1.0, b=2^-50, eff_sub=True. small_27=1. man_sum = 0x4000000 - 1 = 0x3FFFFFF. 归一化: msb_pos=25 (MSB 从 bit[25]), shift_l=1. normalized = 0x7FFFFFE. G=bit[2]=1, R=bit[1]=1, S=normalized[0] || sticky_align || sticky_shift = 0 || 1 || 0 = 1. round_up = 1 && (1 || 1 || LSB) = 1. man_plus = result_man + 1. 但 result_man 当前 = 0x7FFFFE / 4 = mantissa 23-bit 全 1. man_plus 溢出, man_carry=1, final_man=0, final_exp += 1 恢复. res_exp_raw = 127 - 1 = 126. final_exp = 127. 结果 = 1.0 - epsilon 本应略小于 1.0, 但 RNE 精度仅 fp32 1 ulp = 2^-23. 2^-50 << 2^-23 → round to 1.0. ✓
+- **精确 tie (round-to-even)**: a=1.0, b=2^-24. eff_sub=True. exp_diff=24. small_27_pre = b_full ## 000 = 0x4000000. small_27_pre >> 24 = 4 (in 27-bit: 0x00000004). sticky_align = 丢弃位 = 0 (b_full 低位 0). man_sum = 0x4000000 - 4 = 0x3FFFFFC. MSB at bit[25], shift_l=1. normalized = 0x7FFFFF8. result_man = normalized[25:3] = 0xFFFFFF (23 bit 全 1). G=bit[2]=0, R=bit[1]=0, S=0. round_up = 0. final_exp = 126, mantissa 全 1 → 2^1 × (2-2^-23) / 2 = 1 - 2^-24. ✓ (精确结果).
 
 ---
 
 ## 模块 3: `fp32_mul` 重写
 
-**输入**: `a, b: Bits(32)`. **输出**: `Bits(32)`.
+### Step 1: 特殊值 (保持)
 
-### 核心步骤
-
-**Step 1: 特殊值** (保持): NaN → qNaN; a_inf * b (b≠0,NaN) → Inf; a_inf * 0 → NaN; a/b_zero → 符号零.
-
-**Step 2: 乘法**
+### Step 2: 有效数乘法
 
 ```scala
-val a_full = U(1, 1 bits) @@ a_man                 // 24 bit
-val b_full = U(1, 1 bits) @@ b_man
-val product = a_full * b_full                      // 48 bit
+val a_full = U(1) @@ a_man       // 24 bit
+val b_full = U(1) @@ b_man
+val product = a_full * b_full    // 48 bit
 val res_sign = a_sign ^ b_sign
-val res_exp_raw = a_exp.resize(10).asSInt + b_exp.resize(10).asSInt - S(127, 10 bits)
+val res_exp_raw = a_exp.asSInt.resize(10) + b_exp.asSInt.resize(10) - S(127, 10 bits)
 ```
 
-**Step 3: 归一化**
+### Step 3: 归一化
 
-product MSB 在 bit[47] (若 a_full, b_full ≥ 1.5 × 1.5) 或 bit[46].
+product[47:46] ∈ {01, 10, 11}:
+- prod[47]=1: no adjust
+- prod[47]=0, prod[46]=1: shift left 1
+- (两者均 0 仅当 a 或 b = 0, 已在特殊值排除)
 
 ```scala
 val prod_msb = product(47)
-val prod_norm = Mux(prod_msb, product, product |<< 1)
-val final_exp_raw = res_exp_raw + prod_msb.asUInt.resize(10).asSInt
+val prod_norm = Mux(prod_msb, product, (product |<< 1)(47 downto 0))
+val final_exp_raw = res_exp_raw + prod_msb.asUInt.resize(10).asSInt   // 10-bit signed
 ```
 
-**Step 4: 提取 G/R/S + RNE (normal 路径)**
+### Step 4: RNE (normal 路径)
 
-位图: `prod_norm = [1 | mantissa(23) | G | R | S_22_bits]`
+位图: `prod_norm[47:46] = 1_[mantissa top]`, `prod_norm[46:24] = mantissa(23 bit)`, `prod_norm[23] = G`, `prod_norm[22] = R`, `prod_norm[21:0] = sticky_22_bits`.
 
 ```scala
-val result_man = prod_norm(46 downto 24).asUInt    // 23 bit
+val result_man = prod_norm(46 downto 24).asUInt
 val G_bit = prod_norm(23)
 val R_bit = prod_norm(22)
-val S_bit = prod_norm(21 downto 0).orR             // 22 bit OR
+val S_bit = prod_norm(21 downto 0).orR
 
 val round_up = G_bit && (R_bit || S_bit || result_man(0))
 val man_plus = result_man.resize(24) + round_up.asUInt.resize(24)
@@ -357,147 +374,195 @@ val final_exp = final_exp_raw + man_carry.asUInt.resize(10).asSInt
 val final_man = Mux(man_carry, U(0, 23 bits), man_plus(22 downto 0))
 ```
 
-**Step 5: 输出合成 (含 subnormal 路径, reviewer Issue 6)**
+### Step 5: 输出合成 (含 subnormal)
+
+同 fp32_add Step 6, 调用 `fp32NormalizedToSubnormal(U(1) @@ final_man, final_exp, res_sign, existing_sticky = False)`:
+- fp32_mul 的 sticky 已全部被 S_bit 捕获进 round_up, existing_sticky=False.
 
 ```scala
-when (final_exp >= S(255))          { result := res_sign ## B"8'hFF" ## B(0, 23 bits) }
-.elsewhen (final_exp >= S(1))       { result := res_sign ## final_exp(7:0).asBits ## final_man.asBits }
-.elsewhen (final_exp >= S(-149))    {
-  // fp32 subnormal: 把 [1 ## final_man] 右移 (1 - final_exp) 位, 丢弃位全进 sticky, 二次 RNE
-  // 具体实现同 fp32_add Step 6 subnormal 分支 — 可抽出辅助函数 `fp32NormalizedToSubnormal`
-  // 此处略.
-}
-.otherwise                          { result := res_sign ## B(0, 31 bits) }  // underflow → 0
+when (final_exp >= S(255, 10 bits))       { result := res_sign ## B"8'hFF" ## B(0, 23 bits) }
+.elsewhen (final_exp >= S(1, 10 bits))    { result := res_sign ## final_exp(7 downto 0).asBits ## final_man.asBits }
+.elsewhen (final_exp >= S(-149, 10 bits)) { result := fp32NormalizedToSubnormal(U(1) @@ final_man, final_exp, res_sign, False) }
+.otherwise                                { result := res_sign ## B(0, 31 bits) }
 ```
-
-### 正确性论证
-
-- **product[47:46] 边界**: 24×24 乘积 MSB 必在 [46, 47], 无需考虑 [45] 或 [48].
-- **prod_msb=0 左移 1 位**: prod_norm = `product << 1`, 最低位填 0. 原 product[0] 移到 prod_norm[1] = R. product[21:0] 全部保留在 prod_norm[22:1]. Sticky 覆盖完整 — 无遗漏.
-- **prod_msb=1**: prod_norm = product 不动. G=bit[23], R=bit[22], S=bit[21:0].orR. 正确.
-- **subnormal 乘法** (e.g. 2^-100 * 2^-100 = 2^-200): final_exp_raw = -200 + 127 = -73. 进入 subnormal 路径, 右移 74 位 → 几乎全部推入 sticky → result ≈ 0 但可能 round 到最小 subnormal.
 
 ---
 
 ## 模块 4: 不改实现 (但纳入测试)
 
-- `fp32_sub`: `fp32_add(a, -b)`, 复用新 fp32_add.
+- `fp32_sub = fp32_add(a, -b)`: 保持.
 - `fp32_gt`: 无舍入.
-- `fp16_add`, `fp16_mul`: 内部 `fp32_to_fp16(fp32_op(fp16_to_fp32(a), fp16_to_fp32(b)))` — **必须在 test harness 中 bit-exact 验证** (reviewer Issue 9).
-- `fp16_to_fp32`: 无损扩精度, 保持.
+- `fp16_add`, `fp16_mul`: 内部 `fp32_to_fp16(fp32_op(fp16_to_fp32(a), fp16_to_fp32(b)))`, 自动 bit-exact — **仍在 test harness 验证**.
+- `fp16_to_fp32`: 无损扩精度.
 
 ---
 
 ## 验证
 
-### 单元测试: 新增 `test/cocotb_tests/test_fp16ops_rne.py`
+### BlackBox wrapper
 
-**BlackBox wrapper** (`rtl/src/main/scala/pllu/test/Fp16OpsTestHarness.scala`):
+`rtl/src/main/scala/pllu/test/Fp16OpsTestHarness.scala`:
 ```scala
 case class Fp16OpsTestHarness() extends Component {
   val io = new Bundle {
-    val a32, b32       = in  Bits(32 bits)
-    val a16, b16       = in  Bits(16 bits)
-    val sum32, prod32  = out Bits(32 bits)
-    val sub32          = out Bits(32 bits)
-    val a32_to_fp16    = out Bits(16 bits)
-    val sum16, prod16  = out Bits(16 bits)
+    val a32, b32     = in  Bits(32 bits)
+    val a16, b16     = in  Bits(16 bits)
+    val sum32, prod32, sub32 = out Bits(32 bits)
+    val a32_to_fp16  = out Bits(16 bits)
+    val sum16, prod16 = out Bits(16 bits)
   }
   io.sum32       := Fp16Ops.fp32_add(io.a32, io.b32)
   io.prod32      := Fp16Ops.fp32_mul(io.a32, io.b32)
   io.sub32       := Fp16Ops.fp32_sub(io.a32, io.b32)
   io.a32_to_fp16 := Fp16Ops.fp32_to_fp16(io.a32)
-  io.sum16       := Fp16Ops.fp16_add(io.a16, io.b16)    // 验证自动受益
+  io.sum16       := Fp16Ops.fp16_add(io.a16, io.b16)
   io.prod16      := Fp16Ops.fp16_mul(io.a16, io.b16)
 }
 ```
 
-### 验证覆盖 (reviewer Issue 10: tie cases 必须定向)
+### 测试覆盖
 
-| 类别 | 样本量 | 来源 |
+| 类别 | 样本量 | 构造方法 |
 |---|---|---|
-| 均匀随机 normal fp32 | 10000 | 两输入随机指数 ∈ [1, 254], mantissa 随机 |
-| 均匀随机 subnormal | 2000 | 输入 exp = 0, mantissa 非零 |
-| ±0, ±Inf, NaN | 所有组合 (9 × 9 = 81) | 枚举 |
-| 极值 | 64 | 最小/最大 normal, 最小/最大 subnormal |
-| RNE tie vectors (定向) | 5000 | 构造 `G=1, R=0, S=0` 组合 (见下) |
-| exp_diff 边界 (fp32_add) | 扫描 | exp_diff ∈ {0, 1, 2, 23, 24, 25, 26, 27, 254} 各 100 样本 |
-| fp16_exp_raw 边界 (fp32_to_fp16) | 扫描 | fp16_exp_raw ∈ {-12, -11, -10, -9, -1, 0, 1, 30, 31} 各 100 样本 |
-| cancellation (fp32_add) | 扫描 | `(1 + k*2^-23) - 1`, k ∈ [1, 10000] |
-| fp32_mul subnormal 产出 | 500 | a_exp + b_exp - 127 ∈ [-149, 0] 的构造 |
-| fp16 路径覆盖 (Issue 9) | 5000 | fp16_add/mul 随机 + tie |
+| 均匀随机 normal fp32 | 10000 | exp ∈ [1, 254] 均匀, mantissa 均匀 |
+| 随机 subnormal fp32 | 2000 | exp = 0, mantissa 非零 |
+| ±0, ±Inf, NaN 组合 | 81 | 枚举 (3 种 × 3 种 × 9 =... 略, 见 Python) |
+| 极值 | 64 | (±minNormal, ±maxNormal, ±minSubnormal, ±maxSubnormal) 两两 |
+| RNE tie vectors (定向) | 5000 | 见下 |
+| exp_diff 边界 | 扫描 | {0, 1, 2, 23, 24, 25, 26, 27, 254} × 100 随机 |
+| fp16_exp_raw 边界 | 扫描 | {-16, -15, -14, -13, -12, -11, -10, -9, -1, 0, 1, 30, 31, 32} × 100 |
+| cancellation | 扫描 | `a - (a - k*ulp)` for k ∈ [1, 10000] |
+| fp32_mul subnormal 产出 | 500 | 构造 a, b 使 a_exp + b_exp - 127 ∈ [-149, 0] |
+| fp16 路径交叉验证 | 5000 | fp16 随机 + tie |
 
-**RNE tie case 定向构造**:
+### RNE tie vectors 可运行构造 (Python)
+
 ```python
-# fp32_to_fp16 tie: sig24[12]=1, sig24[11:0]=0
-for exp in range(-15, 32):
-    for lsb in [0, 1]:
-        mantissa = (lsb << 13) | 0x1000   # bit[13]=lsb, bit[12]=G=1, bit[11:0]=0
-        # 构造 fp32 raw, 送入 DUT, 期望:
-        #   lsb=0 → round to even (stay)
-        #   lsb=1 → round up
+def make_fp32(sign: int, exp: int, mantissa: int) -> int:
+    """sign ∈ {0,1}, exp ∈ [0,255] biased, mantissa ∈ [0, 2^23). 返回 32-bit raw."""
+    return (sign << 31) | ((exp & 0xFF) << 23) | (mantissa & 0x7FFFFF)
 
-# fp32_add tie: a 与 b 对齐后精确 G=1, R=0, S=0
-# 简单构造: a = 1.0, b = 2^-24 (exp_diff=23, 对齐后 small_aligned=0.5 于 bit[1], G=1, R=S=0)
-# LSB=0 → stay; 令 a mantissa LSB=1 可触发 "round-to-even stay"
+def fp32_bits_to_float(raw: int) -> float:
+    import struct
+    return struct.unpack('<f', struct.pack('<I', raw & 0xFFFFFFFF))[0]
+
+# --- fp32_to_fp16 tie: 对 fp16 mantissa LSB 位置 G=1 R=S=0 ---
+# fp16 normal path: G = fp32 mantissa bit[12], R/S = bit[11:0]. tie: mantissa = (lsb << 13) | (1 << 12) | 0
+# fp32 exp = fp16_exp + 112
+tie_vectors_to_fp16 = []
+for fp16_exp in range(-14, 31):
+    fp32_exp = fp16_exp + 112
+    if fp32_exp < 0 or fp32_exp > 254:
+        continue
+    for lsb in (0, 1):
+        # Normal range: fp16_exp ∈ [1, 30]
+        if fp16_exp >= 1:
+            mantissa = (lsb << 13) | (1 << 12)
+            tie_vectors_to_fp16.append(make_fp32(0, fp32_exp, mantissa))
+        else:
+            # Subnormal: shift = 14 - fp16_exp, G position in fp32 mantissa depends
+            shift = 14 - fp16_exp
+            # G is at sig24 bit[shift-1] = fp32 mantissa bit[shift-1-1] = bit[shift-2]
+            # (因 sig24[23] = implicit 1 = fp32 mantissa bit[22] + 1)
+            # 更准确: sig24[k] = fp32 mantissa bit[k-1] for k < 23; sig24[23] = implicit 1
+            g_pos_in_mant = shift - 2
+            if 0 <= g_pos_in_mant < 23:
+                mantissa = (lsb << (g_pos_in_mant + 1)) | (1 << g_pos_in_mant)
+                tie_vectors_to_fp16.append(make_fp32(0, fp32_exp, mantissa))
+
+# --- fp32_add tie: exp_diff = 24, small 只有 implicit 1 恰好 = 0.5 ulp of large ---
+tie_vectors_add = []
+for exp_large in range(24, 255 - 1):  # 保证 exp_small >= 0
+    a_raw = make_fp32(0, exp_large, 0)      # large = 1.0 * 2^(exp_large-127), mantissa=0
+    b_raw = make_fp32(0, exp_large - 24, 0) # b = 2^(exp_large-127-24), mantissa=0 → 对齐后正好在 large 的 G 位
+    # G=1, R=0, S=0, LSB(large)=0 → tie → round-to-even → stay at large
+    tie_vectors_add.append((a_raw, b_raw))
+    # 变体: LSB(large)=1
+    a_raw_odd = make_fp32(0, exp_large, 1)
+    tie_vectors_add.append((a_raw_odd, b_raw))
+
+# --- fp32_mul tie: product[23]=1, [22:0]=0 ---
+tie_vectors_mul = []
+# 最简: a=1.0, b = 1 + 2^-22 (mantissa bit[1]=1). product = 1.0 * (1 + 2^-22), mantissa bit[1]=1, [22:0] 高位
+# 严格构造需 product[23:0] = 0x800000. 即 a_man * b_man (24-bit multiply) 产出特定模式.
+# 简化: 随机 a, 构造 b = round(0x800000 / a_full) 反推
+for _ in range(100):
+    a_man = random.randint(1, 2**23 - 1)
+    a_full = (1 << 23) | a_man
+    # 要求 a_full * b_full 的低 24 位 = 0x800000
+    # → b_full = 0x800000 * inv(a_full) mod 2^24, 若 a_full 奇数则唯一解
+    if a_full % 2 == 0:
+        continue
+    inv_a = pow(a_full, -1, 1 << 24)
+    b_full_low = (0x800000 * inv_a) & 0xFFFFFF
+    if b_full_low >= (1 << 23):  # 合法 b_full (top bit = 1)
+        b_man = b_full_low & 0x7FFFFF
+        tie_vectors_mul.append((make_fp32(0, 127, a_man), make_fp32(0, 127, b_man)))
 ```
 
-**NaN 比对 (reviewer Issue 8)**:
+### NaN 比对 (v3 确定单一约定)
+
+RTL 约定: **所有 NaN 输入输出 canonical qNaN `0x7FC00000`**. 测试对 ref 使用:
 ```python
-if np.isnan(ref):
-    assert is_fp32_nan(rtl), f"RTL produced non-NaN for NaN ref: rtl={rtl:x}"
-    continue  # 不比对 payload
+ref_float = ...  # numpy 结果
+if math.isnan(ref_float):
+    assert rtl_raw == 0x7FC00000, f"RTL should emit canonical qNaN, got {rtl_raw:x}"
+else:
+    assert rtl_raw == fp32_to_bits(ref_float)
 ```
 
-约定 RTL NaN payload = canonical qNaN `0x7FC00000`; 测试放宽为 "只要 rtl 是某种 NaN 即 pass".
+即: NaN 时 bit-exact 要求 RTL = canonical qNaN (不比 ref payload 因 numpy 可能用不同 payload).
 
 ### 回归
 
-1. **cocotb 单模块**: ReduceUnit / VecAlu / LutUnit / MacArrayV2 全部 Verilator + Icarus 跑. 预期 all pass. **量化阈值 (reviewer Issue 13)**: 若有 golden 值更新, 每个必须在 commit message / findings 中给出: (a) 具体样本输入, (b) 旧 RTL 输出, (c) 新 RTL 输出, (d) numpy 参考, (e) 说明新值更符合 RNE. 可接受更新 ≤ 5 个.
-2. **Python sim 全量**: `pytest sim/test/ -v` (1795 tests). 预期 pass ≥ 1793 (最多 2 golden 更新, 理由同上).
-3. **fullsim layer 0** (`test_pythia_70m_single_token` FULLSIM_MAX_LAYERS=1): 
-   - pc=144 R11 → 1517 (bit-exact)
-   - pc=1219 packed L1 bit-exact ref
-   - hidden state max_diff: 从 5.34 → 期望 < 0.1 (fp16 量化底噪水平)
+1. **cocotb 单模块**: ReduceUnit / VecAlu / LutUnit / MacArrayV2 全部 Verilator + Icarus. 预期 pass. Golden 更新上限 5 个, 每个留证据 (旧/新 bit pattern + numpy 参考 + 理由).
+2. **Python sim 全量**: `pytest sim/test/ -v` (1795 tests). 预期 pass ≥ 1793, 最多 2 golden 更新.
+3. **fullsim layer 0**: pc=144 R11 → 1517 bit-exact; hidden max_diff 从 5.34 → < 0.1.
 
-### Python sim (reviewer Issue 14)
+### Python sim 审查 (Issue 14)
 
-审查确认 `sim/reduce.py` / `sim/vec.py` 全部基于 `np.float32` / `np.float16`, **无自研 fp emulation**. numpy 是 IEEE 754 RNE 合规, 自动作为 golden 参考. 无需同步修改.
+`sim/reduce.py` / `sim/vec.py` 全基于 `np.float32`/`np.float16`, 无自研 emulation. numpy 默认 IEEE 754 RNE. 无需同步.
 
 ---
 
-## 风险
+## 风险与时序
 
-### 时序 (reviewer Issue 12)
+### 时序评估
 
-修正后关键路径估算:
-- `fp32_add` 整条: ~5-7 级 barrel shifter (26-bit) + 5 级 26-bit OR tree + 3 级 48-bit CLZ + 2 级 27-bit 加法 + 24-bit RNE 加法. 比现有实现增加 ~20% 门延.
-- `fp32_to_fp16`: ~4 级 27-bit barrel shifter + 3 级 27-bit OR tree + 11-bit RNE 加法. 相对较轻.
-- `fp32_mul`: 24x24 乘法器 (28nm 已有 DSP IP 可用) + 22-bit OR tree + 24-bit RNE 加法. 乘法器主导, 其他可忽略.
+修正后 fp32_add 关键路径估算 (28nm 500MHz = 2ns cycle, 预算 ~200 门延):
 
-28nm 500MHz (2ns cycle) 下, 单周期组合路径预算 ~200 门延. 修正后的 fp32_add 粗估 ~120-150 门延, 应可收敛. **若综合发现 Fmax < 500MHz**:
-- 方案 a: 把对齐+sticky 切出单独 pipeline stage (+1 cycle), 需改 VecAlu / ReduceUnit 状态机.
-- 方案 b: 只在 REDUCE 的 FP32 树上精确 RNE, 其他路径保留 round-half-up (妥协方案).
+- swap + 对齐 barrel shifter (5-bit shift, 27-bit 宽): ~5 级
+- 27-bit OR tree (sticky_align): ~5 级
+- 28-bit 加减法: ~5 级
+- 48-bit CLZ tree: ~6 级
+- 归一化 barrel shifter (5-bit shift, 28-bit 宽): ~5 级
+- 28-bit OR tree (sticky_shift): ~5 级
+- 24-bit RNE 加法: ~5 级
+- subnormal 分支 (仅触发时): +15 级
 
-时序修复 **超出本 spec 范围**, 作为后续 timing-closure task 处理.
+**合计 ~35-50 级**, 保守估计 100-150 门延. 28nm 500MHz 应可收敛, 接近 timing budget 上限.
 
-### 回归 (Python sim + cocotb)
+**如果 out-of-context synth 发现 Fmax < 500MHz (slack < 10%)**:
+- 方案 a: 对齐阶段切 pipeline (+1 cycle), ReduceUnit/VecAlu 状态机从 1-cycle-combinational 改 2-cycle (需审核 seqGrant 时序).
+- 方案 b: 只对 REDUCE 的 FP32 SUM 树用 RNE, 其他算子 (fp32_mul 在 MAC) 保留 round-half-up (风险: fp32_mul 精度缺失, 但 MAC 链里多次 add/mul 的随机误差对齐可能比 systematic bias 危害小).
 
-- `fp16_add`/`fp16_mul` 修后结果可能有微差 (原 G-only 有偏, 新 RNE 无偏). 1795 Python sim tests 预期 ≤ 2 golden 更新. 量化阈值见上.
-- cocotb MacArrayV2 / VecAlu 相关 test 可能需同样 golden 更新. 每次更新必须留证据链.
+**时序修复超出本 spec 范围**, 单独作为 timing closure task.
 
-### subnormal 输出的实现复杂度
+### 回归
 
-fp32_add 和 fp32_mul 的 subnormal 输出路径 (final_exp < 1) 是最复杂的, 建议:
-- 抽出辅助函数 `def normalizeToSubnormal(full_sig: UInt, final_exp: SInt): (UInt, UInt)` 复用.
-- 单独针对 subnormal 产出场景做 500+ vector 测试.
+- fp16 路径 (fp16_add/fp16_mul) 结果微变: 1795 Python sim tests 最多 2 golden 更新. 更新需证据: 旧 raw, 新 raw, numpy ref, 理由说明.
+- 同样标准适用 cocotb MacArrayV2 / VecAlu 测试 (golden 更新上限 5).
+
+### subnormal 输出复杂度
+
+`fp32NormalizedToSubnormal` 辅助函数统一 fp32_add 和 fp32_mul 的 subnormal 输出, 减少重复. 单独 500+ vector 针对 final_exp ∈ [-149, 0] 范围测试.
 
 ---
 
 ## 交付
 
-1. `rtl/src/main/scala/pllu/Fp16Ops.scala`: 三个函数重写 + 可选辅助函数.
-2. `rtl/src/main/scala/pllu/test/Fp16OpsTestHarness.scala`: 新增 BlackBox wrapper.
-3. `test/cocotb_tests/test_fp16ops_rne.py`: 20000+ 样本 bit-exact 测试.
-4. `devlog/findings/step82-fp32-rne-fix.md`: 实施记录, 回归数据, 精度前后对比, 任何 golden 更新的证据链.
-5. `PROGRESS.md`: RT-FULL-15 从 P1 → 已完成, 记录 Phase 4.
+1. `rtl/src/main/scala/pllu/Fp16Ops.scala`: 三个函数重写 + `fp32NormalizedToSubnormal` 辅助.
+2. `rtl/src/main/scala/pllu/test/Fp16OpsTestHarness.scala`: BlackBox wrapper (新文件).
+3. `test/cocotb_tests/test_fp16ops_rne.py`: 22000+ 样本 bit-exact 测试 + tie vectors.
+4. `devlog/findings/step82-fp32-rne-fix.md`: 实施记录, 回归数据, 精度前后对比, golden 更新证据链.
+5. `PROGRESS.md`: RT-FULL-15 完成.
