@@ -236,13 +236,13 @@ class Pllu:
         )
         if output_fp32 and result is not None:
             value = result[0]
+            # RTL WRITE_BACK 写 1 L1 word (16 字节): FP32 标量在 lane0，其余置零。
+            vec = np.zeros(4, dtype=np.float32)
             if isinstance(value, np.ndarray):
-                arr = np.asarray(value, dtype=np.float32)
-                self.l1.write_block(src_addr, arr.tobytes())
+                vec[0] = np.float32(value.flat[0])
             else:
-                vec = np.zeros(8, dtype=np.float32)
                 vec[0] = np.float32(value)
-                self.l1.write_block(src_addr, vec.tobytes())
+            self.l1.write_block(src_addr, vec.tobytes())
             return None
         return result
 

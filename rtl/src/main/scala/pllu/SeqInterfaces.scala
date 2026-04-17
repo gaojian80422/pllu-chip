@@ -54,6 +54,7 @@ case class ReduceInterface(cfg: PlluConfig) extends Bundle {
   val dstReg    = out UInt(4 bits)
   val result    = in  Bits(32 bits)
   val done      = in  Bool()
+  val skipRegWrite = in Bool()        // outputFp32ToL1 时抑制 Sequencer regfile 写回
 }
 
 case class PqInterface() extends Bundle {

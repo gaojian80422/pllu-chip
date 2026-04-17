@@ -113,7 +113,7 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
   }
   val vhState = RegInit(VecFp16State.IDLE)
   object ReduceState extends SpinalEnum {
-    val IDLE, READ, COMPUTE = newElement()
+    val IDLE, READ, READ_HI, COMPUTE, WRITE_BACK = newElement()
   }
   val reduceState = RegInit(ReduceState.IDLE)
   object LutState extends SpinalEnum {
@@ -168,7 +168,12 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
   val reduceOpReg = Reg(UInt(3 bits)) init(0)
   val reduceLengthReg = Reg(UInt(4 bits)) init(0)
   val reduceFp32AccumReg = Reg(Bool()) init(False)
+  val reduceInputFp32Reg      = Reg(Bool()) init(False)
+  val reduceOutputFp32ToL1Reg = Reg(Bool()) init(False)
   val reduceInputReg = Reg(Bits(128 bits)) init(0)
+  val reduceInputHiReg        = Reg(Bits(128 bits)) init(0)
+  val reduceResultFp32Reg     = Reg(Bits(32 bits)) init(0)
+  val reduceWritebackDone     = Reg(Bool()) init(False)
   val lutInAddrReg = Reg(UInt(16 bits)) init(0)
   val lutOutAddrReg = Reg(UInt(16 bits)) init(0)
   val lutCountReg = Reg(UInt(8 bits)) init(0)
@@ -215,6 +220,7 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
   val vecFp16WriteDone = Reg(Bool()) init(False)
   val reduceStartPulse = Reg(Bool()) init(False)
   val reduceReadGrantPrev = RegNext((reduceState === ReduceState.READ) && l1Sram.io.macGrant) init(False)
+  val reduceReadHiGrantPrev = RegNext((reduceState === ReduceState.READ_HI) && l1Sram.io.macGrant) init(False)
   val lutExecStart = Reg(Bool()) init(False)
   val lutWriteDone = Reg(Bool()) init(False)
   val lutReadGrantPrev = RegNext((lutState === LutState.READ) && l1Sram.io.macGrant) init(False)
@@ -301,8 +307,10 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
       }
     }
     is(VecFp32State.WRITE_LO) {
-      // 等 slot 6 且 Sequencer 无 L1 操作
-      when(l1Sram.io.slotCounter === 6 && !seq.io.l1.writeWord && !seq.io.l1.writeVec && !seq.io.l1.readWord && !seq.io.l1.readVec) {
+      // 等 slot 6 且 Sequencer 无 L1 操作 且 L1 授予写入权限
+      // RT-FULL-13 修复: 必须检查 seqGrant，否则 DMA 抢占 slot 6 时
+      // 写入不被 L1 接受但状态机照常推进，导致 FP32 结果丢失
+      when(l1Sram.io.slotCounter === 6 && !seq.io.l1.writeWord && !seq.io.l1.writeVec && !seq.io.l1.readWord && !seq.io.l1.readVec && l1Sram.io.seqGrant) {
         // FP16 输出模式只写 1 个 word, 不需要 WRITE_HI
         when(vfOutputFp32) {
           vfState := VecFp32State.WRITE_HI
@@ -312,7 +320,7 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
       }
     }
     is(VecFp32State.WRITE_HI) {
-      when(l1Sram.io.slotCounter === 6 && !seq.io.l1.writeWord && !seq.io.l1.writeVec && !seq.io.l1.readWord && !seq.io.l1.readVec) {
+      when(l1Sram.io.slotCounter === 6 && !seq.io.l1.writeWord && !seq.io.l1.writeVec && !seq.io.l1.readWord && !seq.io.l1.readVec && l1Sram.io.seqGrant) {
         vfState := VecFp32State.IDLE
       }
     }
@@ -320,10 +328,13 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
 
   // REDUCE / LUT dispatch: 不依赖 vfState，独立于 VEC 状态
   when(seq.io.reduce.start) {
-    reduceSrcAddrReg := seq.io.reduce.srcAddr
-    reduceOpReg := seq.io.reduce.op
-    reduceLengthReg := seq.io.reduce.length
-    reduceFp32AccumReg := seq.io.reduce.fp32Accum
+    reduceSrcAddrReg        := seq.io.reduce.srcAddr
+    reduceOpReg             := seq.io.reduce.op
+    reduceLengthReg         := seq.io.reduce.length
+    reduceFp32AccumReg      := seq.io.reduce.fp32Accum
+    reduceInputFp32Reg      := seq.io.reduce.inputFp32
+    reduceOutputFp32ToL1Reg := seq.io.reduce.outputFp32ToL1
+    reduceWritebackDone     := False
     reduceState := ReduceState.READ
   }
   when(seq.io.lut.exec) {
@@ -371,14 +382,34 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
     is(ReduceState.READ) {
       when(reduceReadGrantPrev) {
         reduceInputReg := l1Sram.io.macRdData
+        when(reduceInputFp32Reg) {
+          reduceState := ReduceState.READ_HI
+        } otherwise {
+          reduceStartPulse := True
+          reduceState := ReduceState.COMPUTE
+        }
+      }
+    }
+    is(ReduceState.READ_HI) {
+      when(reduceReadHiGrantPrev) {
+        reduceInputHiReg := l1Sram.io.macRdData
         reduceStartPulse := True
         reduceState := ReduceState.COMPUTE
       }
     }
     is(ReduceState.COMPUTE) {
       when(reduceUnit.io.done) {
-        reduceState := ReduceState.IDLE
+        reduceResultFp32Reg := reduceUnit.io.result_fp32
+        when(reduceOutputFp32ToL1Reg) {
+          reduceState := ReduceState.WRITE_BACK
+        } otherwise {
+          reduceState := ReduceState.IDLE
+        }
       }
+    }
+    is(ReduceState.WRITE_BACK) {
+      // state 跳转与 writebackDone 置位在 seqWrVec 路径之后处理，
+      // 因为 reduceWrGrantPrev 依赖下面定义的 reduceWrActive。
     }
   }
 
@@ -761,7 +792,8 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
                        ((macFp16State === MacFp16State.WEIGHT_REQ) && macFp16WeightSlot)
   l1Sram.io.macRdReq  := macQuantStart || macArray.io.busy || macFp16ReadReq ||
                          (vfState === VecFp32State.READ) || (vhState === VecFp16State.READ) ||
-                         (reduceState === ReduceState.READ) || (lutState === LutState.READ) ||
+                         (reduceState === ReduceState.READ) || (reduceState === ReduceState.READ_HI) ||
+                         (lutState === LutState.READ) ||
                          (lutLoadState === LutLoadState.READ_BLOCK) ||
                          (lutVecState === LutVecState.READ_BLOCK)
   val macAddrMux = UInt(cfg.l1AddrWidth bits)
@@ -807,6 +839,9 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
   }
   when(reduceState === ReduceState.READ) {
     l1Sram.io.macRdAddr := reduceSrcAddrReg.resize(cfg.l1AddrWidth)
+  }
+  when(reduceState === ReduceState.READ_HI) {
+    l1Sram.io.macRdAddr := (reduceSrcAddrReg + 16).resize(cfg.l1AddrWidth)
   }
   when(lutState === LutState.READ) {
     l1Sram.io.macRdAddr := lutInAddrReg.resize(cfg.l1AddrWidth)
@@ -924,10 +959,15 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
                        (l1Sram.io.slotCounter === 6) &&
                        !seq.io.l1.writeWord && !seq.io.l1.writeVec && !seq.io.l1.readWord && !seq.io.l1.readVec &&
                        !vecFp32WrActive && !macWrActive && !vecFp16WrActive && !lutVecWrActive
+  val reduceWrActive = (reduceState === ReduceState.WRITE_BACK) &&
+                       (l1Sram.io.slotCounter === 6) &&
+                       !seq.io.l1.writeWord && !seq.io.l1.writeVec && !seq.io.l1.readWord && !seq.io.l1.readVec &&
+                       !vecFp32WrActive && !macWrActive && !vecFp16WrActive && !lutVecWrActive && !lutWrWordActive && !lutWrVecActive
   val macWriteGrantPrev = RegNext(macWrActive && l1Sram.io.seqGrant) init(False)
   val lutVecWriteGrantPrev = RegNext(lutVecWrActive && l1Sram.io.seqGrant) init(False)
   val lutWriteWordGrantPrev = RegNext(lutWrWordActive && l1Sram.io.seqGrant) init(False)
   val lutWriteVecGrantPrev = RegNext(lutWrVecActive && l1Sram.io.seqGrant) init(False)
+  val reduceWrGrantPrev = RegNext(reduceWrActive && l1Sram.io.seqGrant) init(False)
   val lutLoadWords = lutLoadBlockReg.subdivideIn(16 bits)
   val lutLoadLaneSel = UInt(3 bits)
   lutLoadLaneSel := (lutLoadLaneStartReg + lutLoadLaneIdxReg.resize(3)).resized
@@ -982,10 +1022,16 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
   reduceUnit.io.length     := reduceLengthReg
   reduceUnit.io.fp32_accum := reduceFp32AccumReg
   reduceUnit.io.in_data    := reduceInputReg
+  reduceUnit.io.inputFp32  := reduceInputFp32Reg
+  reduceUnit.io.outputFp32 := reduceOutputFp32ToL1Reg
+  reduceUnit.io.in_data_hi := reduceInputHiReg
 
   // Reduce结果 → Sequencer
+  // done 信号: outputFp32ToL1 时延迟到 WRITE_BACK 完成
+  // skipRegWrite: outputFp32ToL1 时结果在 L1 中, 抑制 Sequencer regfile 写回
   seq.io.reduce.result := reduceUnit.io.result
-  seq.io.reduce.done   := reduceUnit.io.done
+  seq.io.reduce.done   := Mux(reduceOutputFp32ToL1Reg, reduceWritebackDone, reduceUnit.io.done)
+  seq.io.reduce.skipRegWrite := reduceOutputFp32ToL1Reg
 
   // ==========================================================================
   // Sequencer → PriorityQueue 连线
@@ -1053,7 +1099,7 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
   // Sequencer端口 (slot 6)
   l1Sram.io.seqRdReq    := seq.io.l1.readWord || seq.io.l1.readVec
   l1Sram.io.seqWrReq    := seq.io.l1.writeWord || lutWrWordActive
-  l1Sram.io.seqWrVec    := seq.io.l1.writeVec || vecFp32WrActive || macWrActive || vecFp16WrActive || lutVecWrActive || lutWrVecActive
+  l1Sram.io.seqWrVec    := seq.io.l1.writeVec || vecFp32WrActive || macWrActive || vecFp16WrActive || lutVecWrActive || lutWrVecActive || reduceWrActive
   l1Sram.io.seqAddr     := seq.io.l1.addr.resize(cfg.l1AddrWidth)
   l1Sram.io.seqWrData   := seq.io.l1.wdata.asBits
   l1Sram.io.seqWrVecData := seq.io.l1.vecWr128
@@ -1086,6 +1132,9 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
   } .elsewhen(lutWrVecActive) {
     l1Sram.io.seqAddr      := lutOutAddrReg.resize(cfg.l1AddrWidth)
     l1Sram.io.seqWrVecData := B(0, 96 bits) ## lutResultFp32Reg
+  } .elsewhen(reduceWrActive) {
+    l1Sram.io.seqAddr      := reduceSrcAddrReg.resize(cfg.l1AddrWidth)
+    l1Sram.io.seqWrVecData := B(0, 96 bits) ## reduceResultFp32Reg
   }
 
   when(macWriteGrantPrev) {
@@ -1107,6 +1156,11 @@ case class PlluUnit(cfg: PlluConfig, plluId: Int) extends Component {
   when(lutWriteWordGrantPrev || lutWriteVecGrantPrev) {
     lutState := LutState.IDLE
     lutWriteDone := True
+  }
+  // REDUCE WRITE_BACK 完成: grant 延 1 拍后置位 writebackDone 并返回 IDLE
+  when(reduceWrGrantPrev) {
+    reduceWritebackDone := True
+    reduceState := ReduceState.IDLE
   }
 
   // Sequencer L1读数据返回

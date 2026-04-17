@@ -507,17 +507,19 @@ case class Sequencer(cfg: PlluConfig) extends Component {
       is(7) { // LUT_EXEC / REDUCE_OP 等待
         when(io.lut.done) { stallWait := 0 }
         when(io.reduce.done) {
-          regFile.io.wen   := True
-          regFile.io.waddr := reduceDstReg
-          regFile.io.wdata := Mux(reduceIsArgOp,
-            io.reduce.result(31 downto 16).asSInt,
-            io.reduce.result(15 downto 0).asSInt
-          )
-          when(reduceIsArgOp) {
-            argWritePending := True
-            argWriteAddr    := (reduceDstReg + 1).resize(4)
-            argWriteData    := io.reduce.result(15 downto 0).asSInt
-            flushNext       := True
+          when(!io.reduce.skipRegWrite) {
+            regFile.io.wen   := True
+            regFile.io.waddr := reduceDstReg
+            regFile.io.wdata := Mux(reduceIsArgOp,
+              io.reduce.result(31 downto 16).asSInt,
+              io.reduce.result(15 downto 0).asSInt
+            )
+            when(reduceIsArgOp) {
+              argWritePending := True
+              argWriteAddr    := (reduceDstReg + 1).resize(4)
+              argWriteData    := io.reduce.result(15 downto 0).asSInt
+              flushNext       := True
+            }
           }
           stallWait := 0
         }

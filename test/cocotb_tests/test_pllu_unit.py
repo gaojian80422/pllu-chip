@@ -1798,3 +1798,410 @@ async def test_mac_fp16_k64_repro(dut):
     diff = np.abs(rtl.astype(np.float32) - py.astype(np.float32))
     dut._log.info(f"k=64 max|diff| = {diff.max()}")
     assert diff.max() < 2.0, f"k=64 RTL vs Python max diff {diff.max()}"
+
+
+# ==================== VEC FP32 (0,1) / (1,1) 路径测试 ====================
+# RT-FULL-13b: attention score×V 累加路径验证
+
+
+async def _read_l1_block_fp32(dut, byte_addr: int, num_fp32: int) -> np.ndarray:
+    """读 num_fp32 个 FP32 值 — 直接访问 L1 SRAM 内存, 不经过 debug 端口。"""
+    import struct
+    raw = bytearray()
+    word_start = byte_addr >> 4
+    byte_offset = byte_addr & 0xF
+    assert byte_offset == 0, "仅支持 16B 对齐"
+    mem = dut.l1Sram.mem
+    words_needed = (num_fp32 * 4 + 15) // 16
+    for w in range(word_start, word_start + words_needed):
+        val = int(mem[w].value)
+        raw.extend(val.to_bytes(16, 'little'))
+    return np.frombuffer(bytes(raw[:num_fp32 * 4]), dtype=np.float32).copy()
+
+
+@cocotb.test()
+async def test_vec_scale_fp16_input_fp32_output(dut):
+    """RT-FULL-13b: VEC SCALE (input_fp32=0, output_fp32=1)
+
+    attention 中 V × weight → FP32 累加器的关键操作。
+    SCALE: result[lane] = A[lane] × B[0]，FP16 输入 → FP32 输出。
+    验证: 8 个 FP16 值 × FP16 标量 → 8 个 FP32 值正确写回 L1 (2 words)。
+    """
+    import numpy as np
+    await reset_dut(dut)
+
+    rng = np.random.default_rng(0x0113)
+    # A: 8 FP16 values at L1 word 16 (byte 256)
+    a_fp16 = rng.uniform(-2.0, 2.0, size=8).astype(np.float16)
+    a_bytes = a_fp16.tobytes()
+    a128 = int.from_bytes(a_bytes, "little")
+    await _write_l1_block_via_debug(dut, 256, a128)
+
+    # B: scalar 1.5 broadcast at L1 word 18 (byte 288)
+    b_fp16 = np.array([1.5, 0, 0, 0, 0, 0, 0, 0], dtype=np.float16)
+    b128 = int.from_bytes(b_fp16.tobytes(), "little")
+    await _write_l1_block_via_debug(dut, 288, b128)
+
+    # 目标: L1 word 32-33 (byte 512-543): FP32 输出 = 2 个 128-bit words
+    sentinel = (0xDEAD << 112) | (0xBEEF << 96)
+    await _write_l1_block_via_debug(dut, 512, sentinel)
+    await _write_l1_block_via_debug(dut, 528, sentinel)
+
+    # VEC_OP SCALE: imm = 14(SCALE) | (0<<4) | (0<<12) | (1<<13) = 0x200E
+    # dst=R3=32 (word), src1=R2=16 (A), src2=R4=18 (B)
+    program = [
+        make_inst(Opcode.LOAD_IMM, dst=2, imm=16),   # R2 = 16 (A addr)
+        make_inst(Opcode.LOAD_IMM, dst=4, imm=18),   # R4 = 18 (B addr)
+        make_inst(Opcode.LOAD_IMM, dst=3, imm=32),   # R3 = 32 (dst addr)
+        make_inst(Opcode.VEC_OP, dst=3, src1=2, src2=4, imm=0x200E),
+        make_inst(Opcode.HALT),
+    ]
+    await load_program(dut, program)
+    await start_and_wait(dut, max_cycles=2000)
+
+    # 读回 FP32 结果: word 32 (lanes 0-3) + word 33 (lanes 4-7)
+    rtl_fp32 = await _read_l1_block_fp32(dut, 512, 8)
+
+    # 探针: 直接读 PlluUnit 的 vecResultHi/Lo 寄存器和 VecAlu 内部状态
+    # 探针: 寄存器 + 直接 SRAM 读取
+    try:
+        import struct
+        vr_lo = int(dut.vecResultLo.value)
+        vr_hi = int(dut.vecResultHi.value)
+        lo_bytes = vr_lo.to_bytes(16, 'little')
+        hi_bytes = vr_hi.to_bytes(16, 'little')
+        lo_vals = struct.unpack('<4f', lo_bytes)
+        hi_vals = struct.unpack('<4f', hi_bytes)
+        dut._log.info(f"vecResultLo FP32: {list(lo_vals)}")
+        dut._log.info(f"vecResultHi FP32: {list(hi_vals)}")
+
+        # 直接读 L1 SRAM 内存 (word 32 = WRITE_LO, word 33 = WRITE_HI)
+        mem = dut.l1Sram.mem
+        for w in [32, 33]:
+            raw = int(mem[w].value)
+            raw_bytes = raw.to_bytes(16, 'little')
+            fp32s = struct.unpack('<4f', raw_bytes)
+            dut._log.info(f"L1 SRAM word {w} raw: {hex(raw)} FP32: {list(fp32s)}")
+    except Exception as e:
+        dut._log.warning(f"probe failed: {e}")
+    py_ref = (a_fp16.astype(np.float32) * np.float32(np.float16(1.5)))
+
+    dut._log.info(f"VEC SCALE (0,1) RTL: {rtl_fp32.tolist()}")
+    dut._log.info(f"VEC SCALE (0,1) PY : {py_ref.tolist()}")
+    diff = np.abs(rtl_fp32 - py_ref)
+    dut._log.info(f"VEC SCALE (0,1) max|diff| = {diff.max()}")
+
+    assert diff.max() < 1e-3, (
+        f"SCALE (0,1) mismatch: max_diff={diff.max()}\n"
+        f"  RTL={rtl_fp32.tolist()}\n  PY ={py_ref.tolist()}")
+
+
+@cocotb.test()
+async def test_vec_add_fp32_input_fp32_output(dut):
+    """RT-FULL-13b: VEC ADD (input_fp32=1, output_fp32=1)
+
+    attention 中 acc += temp 的关键操作。
+    ADD: result[lane] = A[lane] + B[lane]，FP32 输入 → FP32 输出。
+    验证: 8 个 FP32 值 + 8 个 FP32 值 → 8 个 FP32 值正确写回 L1。
+    """
+    import numpy as np
+    await reset_dut(dut)
+
+    rng = np.random.default_rng(0x1301)
+    a_fp32 = rng.uniform(-2.0, 2.0, size=8).astype(np.float32)
+    b_fp32 = rng.uniform(-2.0, 2.0, size=8).astype(np.float32)
+
+    # A: L1 word 16-17 (byte 256-287)
+    a_bytes = a_fp32.tobytes()
+    await _write_l1_block_via_debug(dut, 256, int.from_bytes(a_bytes[:16], "little"))
+    await _write_l1_block_via_debug(dut, 272, int.from_bytes(a_bytes[16:], "little"))
+
+    # B: L1 word 20-21 (byte 320-351)
+    b_bytes = b_fp32.tobytes()
+    await _write_l1_block_via_debug(dut, 320, int.from_bytes(b_bytes[:16], "little"))
+    await _write_l1_block_via_debug(dut, 336, int.from_bytes(b_bytes[16:], "little"))
+
+    # 目标: L1 word 32-33 (byte 512-543)
+    sentinel = 0xCAFEBABE
+    await _write_l1_block_via_debug(dut, 512, sentinel)
+    await _write_l1_block_via_debug(dut, 528, sentinel)
+
+    # VEC_OP ADD: imm = 0(ADD) | (0<<4) | (1<<12) | (1<<13) = 0x3000
+    # dst=R3=32, src1=R2=16 (A), src2=R4=20 (B)
+    program = [
+        make_inst(Opcode.LOAD_IMM, dst=2, imm=16),   # R2 = 16 (A addr)
+        make_inst(Opcode.LOAD_IMM, dst=4, imm=20),   # R4 = 20 (B addr)
+        make_inst(Opcode.LOAD_IMM, dst=3, imm=32),   # R3 = 32 (dst addr)
+        make_inst(Opcode.VEC_OP, dst=3, src1=2, src2=4, imm=0x3000),
+        make_inst(Opcode.HALT),
+    ]
+    await load_program(dut, program)
+    await start_and_wait(dut, max_cycles=2000)
+
+    rtl_fp32 = await _read_l1_block_fp32(dut, 512, 8)
+    py_ref = a_fp32 + b_fp32
+
+    dut._log.info(f"VEC ADD (1,1) RTL: {rtl_fp32.tolist()}")
+    dut._log.info(f"VEC ADD (1,1) PY : {py_ref.tolist()}")
+    diff = np.abs(rtl_fp32 - py_ref)
+    dut._log.info(f"VEC ADD (1,1) max|diff| = {diff.max()}")
+
+    assert diff.max() < 1e-3, (
+        f"ADD (1,1) mismatch: max_diff={diff.max()}\n"
+        f"  RTL={rtl_fp32.tolist()}\n  PY ={py_ref.tolist()}")
+
+
+# ==================== REDUCE FP32 测试 (RT-FULL-12b) ====================
+# inputFp32: L1 读 8×FP32 (2 words), outputFp32ToL1: 结果 FP32 写回 L1[srcAddr]
+
+
+def _reduce_imm(op: int, length: int, fp32_accum: bool = False,
+                input_fp32: bool = False, output_fp32_to_l1: bool = False) -> int:
+    """REDUCE_OP imm 编码:
+       imm[2:0]=op, imm[6:3]=length, imm[7]=fp32_accum,
+       imm[8]=inputFp32, imm[9]=outputFp32ToL1
+    """
+    return ((op & 0x7)
+            | ((length & 0xF) << 3)
+            | (int(fp32_accum) << 7)
+            | (int(input_fp32) << 8)
+            | (int(output_fp32_to_l1) << 9))
+
+
+async def _write_8_fp32_to_l1(dut, byte_addr: int, vals_fp32):
+    """写 8 个 FP32 值到 L1 (2 words, byte_addr + [0, 16])."""
+    import numpy as np
+    arr = np.asarray(vals_fp32, dtype=np.float32)
+    assert arr.size == 8
+    lo128 = int.from_bytes(arr[:4].tobytes(), "little")
+    hi128 = int.from_bytes(arr[4:].tobytes(), "little")
+    await _write_l1_block_via_debug(dut, byte_addr, lo128)
+    await _write_l1_block_via_debug(dut, byte_addr + 16, hi128)
+
+
+@cocotb.test()
+async def test_reduce_sum_fp32_in_fp32_out(dut):
+    """REDUCE SUM: inputFp32=1, outputFp32ToL1=1 — FP32 标量写回 L1[srcAddr]."""
+    import numpy as np
+    await reset_dut(dut)
+
+    rng = np.random.default_rng(0x12b1)
+    vals = rng.uniform(-2.0, 2.0, size=8).astype(np.float32)
+
+    # srcAddr = L1 word 16 (byte 256), 2 words 数据
+    await _write_8_fp32_to_l1(dut, 256, vals)
+
+    # imm: op=0(SUM), length=8, inputFp32=1, outputFp32ToL1=1
+    imm = _reduce_imm(op=0, length=8, input_fp32=True, output_fp32_to_l1=True)
+    program = [
+        make_inst(Opcode.LOAD_IMM, dst=2, imm=16),  # R2 = word 16 (= byte 256)
+        make_inst(Opcode.REDUCE_OP, dst=4, src1=2, imm=imm),
+        make_inst(Opcode.HALT),
+    ]
+    await load_program(dut, program)
+    await start_and_wait(dut, max_cycles=2000)
+    assert int(dut.io_halted.value) == 1, "REDUCE SUM FP32 未 HALT"
+
+    # 读回 L1[256] 第一个 FP32
+    result_fp32 = await _read_l1_block_fp32(dut, 256, 4)
+    rtl_sum = float(result_fp32[0])
+    py_sum = float(np.sum(vals.astype(np.float32)))
+    dut._log.info(f"REDUCE SUM FP32: RTL={rtl_sum} PY={py_sum}")
+    assert abs(rtl_sum - py_sum) < 1e-3, f"SUM mismatch RTL={rtl_sum} PY={py_sum}"
+
+
+@cocotb.test()
+async def test_reduce_max_fp32_in_fp32_out(dut):
+    """REDUCE MAX: inputFp32=1, outputFp32ToL1=1 — FP32 最大值写回 L1."""
+    import numpy as np
+    await reset_dut(dut)
+
+    rng = np.random.default_rng(0x12b2)
+    vals = rng.uniform(-5.0, 5.0, size=8).astype(np.float32)
+
+    await _write_8_fp32_to_l1(dut, 256, vals)
+
+    imm = _reduce_imm(op=1, length=8, input_fp32=True, output_fp32_to_l1=True)
+    program = [
+        make_inst(Opcode.LOAD_IMM, dst=2, imm=16),
+        make_inst(Opcode.REDUCE_OP, dst=4, src1=2, imm=imm),
+        make_inst(Opcode.HALT),
+    ]
+    await load_program(dut, program)
+    await start_and_wait(dut, max_cycles=2000)
+
+    result_fp32 = await _read_l1_block_fp32(dut, 256, 4)
+    rtl_max = float(result_fp32[0])
+    py_max = float(vals.max())
+    dut._log.info(f"REDUCE MAX FP32: RTL={rtl_max} PY={py_max}")
+    assert abs(rtl_max - py_max) < 1e-6, f"MAX mismatch RTL={rtl_max} PY={py_max}"
+
+
+@cocotb.test()
+async def test_reduce_min_fp32_in_fp32_out(dut):
+    """REDUCE MIN: inputFp32=1, outputFp32ToL1=1 — FP32 最小值写回 L1."""
+    import numpy as np
+    await reset_dut(dut)
+
+    rng = np.random.default_rng(0x12b3)
+    vals = rng.uniform(-5.0, 5.0, size=8).astype(np.float32)
+
+    await _write_8_fp32_to_l1(dut, 256, vals)
+
+    imm = _reduce_imm(op=2, length=8, input_fp32=True, output_fp32_to_l1=True)
+    program = [
+        make_inst(Opcode.LOAD_IMM, dst=2, imm=16),
+        make_inst(Opcode.REDUCE_OP, dst=4, src1=2, imm=imm),
+        make_inst(Opcode.HALT),
+    ]
+    await load_program(dut, program)
+    await start_and_wait(dut, max_cycles=2000)
+
+    result_fp32 = await _read_l1_block_fp32(dut, 256, 4)
+    rtl_min = float(result_fp32[0])
+    py_min = float(vals.min())
+    dut._log.info(f"REDUCE MIN FP32: RTL={rtl_min} PY={py_min}")
+    assert abs(rtl_min - py_min) < 1e-6, f"MIN mismatch RTL={rtl_min} PY={py_min}"
+
+
+@cocotb.test()
+async def test_reduce_argmax_fp32_in(dut):
+    """REDUCE ARGMAX: inputFp32=1, outputFp32ToL1=0 — 寄存器写回 index+FP16 value."""
+    import numpy as np
+    await reset_dut(dut)
+
+    # 构造已知索引的 max: lane 5 = 10.0, 其余 -5.0~5.0
+    rng = np.random.default_rng(0x12b4)
+    vals = rng.uniform(-5.0, 5.0, size=8).astype(np.float32)
+    vals[5] = 10.0
+
+    await _write_8_fp32_to_l1(dut, 256, vals)
+
+    imm = _reduce_imm(op=3, length=8, input_fp32=True, output_fp32_to_l1=False)
+    program = [
+        make_inst(Opcode.LOAD_IMM, dst=2, imm=16),
+        make_inst(Opcode.REDUCE_OP, dst=4, src1=2, imm=imm),
+        make_inst(Opcode.HALT),
+    ]
+    await load_program(dut, program)
+    await start_and_wait(dut, max_cycles=2000)
+
+    # ARGMAX: result[15:0] = FP16 value, result[31:16] = index
+    # regfile 写 reduceIsArgOp ? result[31:16] : result[15:0] 到 R4,
+    # 然后写 result[15:0] 到 R5 (argWritePending = True)
+    r4 = await read_debug_reg_sync(dut, 4)
+    r5 = await read_debug_reg_sync(dut, 5)
+    idx = r4 & 0xFFFF
+    val_fp16 = np.frombuffer(np.uint16(r5 & 0xFFFF).tobytes(), dtype=np.float16)[0]
+    dut._log.info(f"ARGMAX FP32: R4(idx)={idx}, R5(val_fp16)={val_fp16}")
+    assert idx == 5, f"ARGMAX idx expect 5 got {idx}"
+    assert abs(float(val_fp16) - 10.0) < 0.1, f"ARGMAX value expect ~10.0 got {val_fp16}"
+
+
+@cocotb.test()
+async def test_reduce_sum_fp32_in_fp16_out(dut):
+    """REDUCE SUM: inputFp32=1, outputFp32ToL1=0 — 寄存器 FP16 结果."""
+    import numpy as np
+    await reset_dut(dut)
+
+    # 用小幅度避免 FP16 溢出
+    rng = np.random.default_rng(0x12b5)
+    vals = rng.uniform(-0.5, 0.5, size=8).astype(np.float32)
+
+    await _write_8_fp32_to_l1(dut, 256, vals)
+
+    imm = _reduce_imm(op=0, length=8, input_fp32=True, output_fp32_to_l1=False)
+    program = [
+        make_inst(Opcode.LOAD_IMM, dst=2, imm=16),
+        make_inst(Opcode.REDUCE_OP, dst=4, src1=2, imm=imm),
+        make_inst(Opcode.HALT),
+    ]
+    await load_program(dut, program)
+    await start_and_wait(dut, max_cycles=2000)
+
+    r4 = await read_debug_reg_sync(dut, 4)
+    val_fp16 = np.frombuffer(np.uint16(r4 & 0xFFFF).tobytes(), dtype=np.float16)[0]
+    py_sum = float(np.sum(vals))
+    dut._log.info(f"SUM FP32→FP16: R4={val_fp16} PY={py_sum}")
+    assert abs(float(val_fp16) - py_sum) < 0.02, f"SUM FP16 mismatch {val_fp16} vs {py_sum}"
+
+
+@cocotb.test()
+async def test_reduce_sum_fp16_in_fp32_out(dut):
+    """REDUCE SUM: inputFp32=0, outputFp32ToL1=1, fp32_accum=1 — FP16 输入→FP32 写回."""
+    import numpy as np
+    await reset_dut(dut)
+
+    rng = np.random.default_rng(0x12b6)
+    vals_fp16 = rng.uniform(-1.0, 1.0, size=8).astype(np.float16)
+
+    # 仅写 1 word (8×FP16 = 16 字节)
+    data128 = int.from_bytes(vals_fp16.tobytes(), "little")
+    await _write_l1_block_via_debug(dut, 256, data128)
+
+    imm = _reduce_imm(op=0, length=8, fp32_accum=True,
+                     input_fp32=False, output_fp32_to_l1=True)
+    program = [
+        make_inst(Opcode.LOAD_IMM, dst=2, imm=16),
+        make_inst(Opcode.REDUCE_OP, dst=4, src1=2, imm=imm),
+        make_inst(Opcode.HALT),
+    ]
+    await load_program(dut, program)
+    await start_and_wait(dut, max_cycles=2000)
+
+    result_fp32 = await _read_l1_block_fp32(dut, 256, 4)
+    rtl_sum = float(result_fp32[0])
+    py_sum = float(np.sum(vals_fp16.astype(np.float32)))
+    dut._log.info(f"SUM FP16→FP32: RTL={rtl_sum} PY={py_sum}")
+    assert abs(rtl_sum - py_sum) < 1e-2, f"SUM mismatch {rtl_sum} vs {py_sum}"
+
+
+@cocotb.test()
+async def test_reduce_max_fp32_in_fp16_out(dut):
+    """REDUCE MAX: inputFp32=1, outputFp32ToL1=0 — FP32 MAX 树→fp32_to_fp16→寄存器."""
+    import numpy as np
+    await reset_dut(dut)
+
+    rng = np.random.default_rng(0x12b7)
+    vals = rng.uniform(-3.0, 3.0, size=8).astype(np.float32)
+
+    await _write_8_fp32_to_l1(dut, 256, vals)
+
+    imm = _reduce_imm(op=1, length=8, input_fp32=True, output_fp32_to_l1=False)
+    program = [
+        make_inst(Opcode.LOAD_IMM, dst=2, imm=16),
+        make_inst(Opcode.REDUCE_OP, dst=4, src1=2, imm=imm),
+        make_inst(Opcode.HALT),
+    ]
+    await load_program(dut, program)
+    await start_and_wait(dut, max_cycles=2000)
+
+    r4 = await read_debug_reg_sync(dut, 4)
+    val_fp16 = np.frombuffer(np.uint16(r4 & 0xFFFF).tobytes(), dtype=np.float16)[0]
+    py_max = float(vals.max())
+    dut._log.info(f"MAX FP32→FP16: R4={val_fp16} PY={py_max}")
+    assert abs(float(val_fp16) - py_max) < 0.01, f"MAX FP16 mismatch {val_fp16} vs {py_max}"
+
+
+@cocotb.test()
+async def test_reduce_prefix_sum_fp32_in(dut):
+    """REDUCE PREFIX_SUM: inputFp32=1 — 反馈总线 FP16 前缀和 (只验证 halt)."""
+    import numpy as np
+    await reset_dut(dut)
+
+    # 简单递增: 0.0, 0.1, 0.2, ..., 0.7 — 前缀和可预期
+    vals = np.array([0.1 * i for i in range(8)], dtype=np.float32)
+    await _write_8_fp32_to_l1(dut, 256, vals)
+
+    imm = _reduce_imm(op=5, length=8, input_fp32=True, output_fp32_to_l1=False)
+    program = [
+        make_inst(Opcode.LOAD_IMM, dst=2, imm=16),
+        make_inst(Opcode.REDUCE_OP, dst=4, src1=2, imm=imm),
+        make_inst(Opcode.HALT),
+    ]
+    await load_program(dut, program)
+    await start_and_wait(dut, max_cycles=2000)
+
+    # PREFIX_SUM 结果通过 prefix_out/反馈总线,此测试仅验证不卡死 (halted)
+    assert int(dut.io_halted.value) == 1, "PREFIX_SUM FP32 未 HALT"
+    dut._log.info("PREFIX_SUM FP32 HALT OK (value path via feedback bus, not L1)")

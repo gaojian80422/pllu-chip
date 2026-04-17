@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : Sequencer
-// Git hash  : 9e85d43443263bd87d77332e1620e29cb7bca2e3
+// Git hash  : 1e0de71b9f920cddfcfc5f85ce6369edba4fcb24
 
 `timescale 1ns/1ps
 
@@ -75,6 +75,7 @@ module Sequencer (
   output reg  [3:0]    io_reduce_dstReg,
   input  wire [31:0]   io_reduce_result,
   input  wire          io_reduce_done,
+  input  wire          io_reduce_skipRegWrite,
   output reg           io_pq_push,
   output reg           io_pq_pop,
   output reg           io_pq_reset,
@@ -251,7 +252,7 @@ module Sequencer (
   wire       [15:0]   _zz_io_wdata;
   wire       [15:0]   _zz_io_wdata_1;
   wire       [1:0]    _zz__zz_4;
-  wire       [15:0]   _zz_when_Sequencer_l590;
+  wire       [15:0]   _zz_when_Sequencer_l592;
   wire       [15:0]   _zz__zz_io_l1_addr;
   wire       [15:0]   _zz__zz_io_l1_addr_1;
   wire       [15:0]   _zz__zz_io_l1_addr_1_1;
@@ -356,14 +357,15 @@ module Sequencer (
   wire                when_Sequencer_l458;
   wire                when_Sequencer_l469;
   wire                when_Sequencer_l480;
-  wire                when_Sequencer_l528;
+  wire                when_Sequencer_l510;
+  wire                when_Sequencer_l530;
   wire       [3:0]    _zz_4;
   wire       [11:0]   _zz_ras_0;
-  wire                when_Sequencer_l569;
-  wire                when_Sequencer_l588;
+  wire                when_Sequencer_l571;
   wire                when_Sequencer_l590;
-  wire                when_Sequencer_l610;
-  wire                when_Sequencer_l617;
+  wire                when_Sequencer_l592;
+  wire                when_Sequencer_l612;
+  wire                when_Sequencer_l619;
   wire       [15:0]   _zz_io_l1_addr;
   wire       [15:0]   _zz_io_l1_addr_1;
   wire       [15:0]   _zz_io_l1_addr_2;
@@ -372,14 +374,14 @@ module Sequencer (
   wire       [15:0]   _zz_io_l1_addr_5;
   wire       [15:0]   _zz_sp;
   wire       [15:0]   _zz_io_l1_addr_6;
-  wire                when_Sequencer_l717;
+  wire                when_Sequencer_l719;
   wire       [22:0]   _zz_io_l2_addr;
-  wire                when_Sequencer_l937;
-  wire                when_Sequencer_l945;
-  wire                when_Sequencer_l950;
-  wire                when_Sequencer_l951;
-  wire                when_Sequencer_l988;
-  wire                when_Sequencer_l997;
+  wire                when_Sequencer_l939;
+  wire                when_Sequencer_l947;
+  wire                when_Sequencer_l952;
+  wire                when_Sequencer_l953;
+  wire                when_Sequencer_l990;
+  wire                when_Sequencer_l999;
   reg [31:0] iram [0:4095];
 
   assign _zz_immSext = decoder_io_decoded_imm;
@@ -390,7 +392,7 @@ module Sequencer (
   assign _zz_io_wdata = io_reduce_result[31 : 16];
   assign _zz_io_wdata_1 = io_reduce_result[15 : 0];
   assign _zz__zz_4 = rasPtr[1:0];
-  assign _zz_when_Sequencer_l590 = ($signed(regFile_io_rdata2) - $signed(16'h0001));
+  assign _zz_when_Sequencer_l592 = ($signed(regFile_io_rdata2) - $signed(16'h0001));
   assign _zz__zz_io_l1_addr = (src1Val + _zz__zz_io_l1_addr_1);
   assign _zz__zz_io_l1_addr_1 = {2'd0, decoder_io_decoded_imm};
   assign _zz__zz_io_l1_addr_1_1 = ($signed(src1Val) + $signed(src2Val));
@@ -572,7 +574,7 @@ module Sequencer (
   assign isStalled = (((stallWait != 3'b000) || l1LoadPending) || l1StorePending);
   always @(*) begin
     io_mac_start = 1'b0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isMacStart) begin
         io_mac_start = 1'b1;
       end
@@ -584,7 +586,7 @@ module Sequencer (
   assign io_mac_outputMode = macOutputModeReg;
   always @(*) begin
     io_mac_weightAddr = 16'h0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isMacStart) begin
         io_mac_weightAddr = (src1Val <<< 4);
       end
@@ -593,7 +595,7 @@ module Sequencer (
 
   always @(*) begin
     io_mac_inputAddr = 16'h0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isMacStart) begin
         io_mac_inputAddr = (src2Val <<< 4);
       end
@@ -602,7 +604,7 @@ module Sequencer (
 
   always @(*) begin
     io_mac_kCount = 14'h0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isMacStart) begin
         io_mac_kCount = decoder_io_decoded_imm;
       end
@@ -613,7 +615,7 @@ module Sequencer (
   assign io_mac_scaleAddr = 16'h0;
   always @(*) begin
     io_vec_start = 1'b0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isVecOp) begin
         io_vec_start = 1'b1;
       end
@@ -622,7 +624,7 @@ module Sequencer (
 
   always @(*) begin
     io_vec_opcode = 4'b0000;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isVecOp) begin
         io_vec_opcode = decoder_io_decoded_imm[3 : 0];
       end
@@ -631,7 +633,7 @@ module Sequencer (
 
   always @(*) begin
     io_vec_laneMask = 8'h0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isVecOp) begin
         io_vec_laneMask = decoder_io_decoded_imm[11 : 4];
       end
@@ -640,7 +642,7 @@ module Sequencer (
 
   always @(*) begin
     io_vec_inputFp32 = 1'b0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isVecOp) begin
         io_vec_inputFp32 = decoder_io_decoded_imm[12];
       end
@@ -649,7 +651,7 @@ module Sequencer (
 
   always @(*) begin
     io_vec_outputFp32 = 1'b0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isVecOp) begin
         io_vec_outputFp32 = decoder_io_decoded_imm[13];
       end
@@ -658,7 +660,7 @@ module Sequencer (
 
   always @(*) begin
     io_vec_outAddr = 16'h0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isVecOp) begin
         io_vec_outAddr = (dstVal <<< 4);
       end
@@ -667,7 +669,7 @@ module Sequencer (
 
   always @(*) begin
     io_vec_aAddr = 16'h0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isVecOp) begin
         io_vec_aAddr = (src1Val <<< 4);
       end
@@ -676,7 +678,7 @@ module Sequencer (
 
   always @(*) begin
     io_vec_bAddr = 16'h0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isVecOp) begin
         io_vec_bAddr = (src2Val <<< 4);
       end
@@ -685,7 +687,7 @@ module Sequencer (
 
   always @(*) begin
     io_lut_exec = 1'b0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isLutExec) begin
         io_lut_exec = 1'b1;
       end
@@ -695,7 +697,7 @@ module Sequencer (
   assign io_lut_load = 1'b0;
   always @(*) begin
     io_lut_inAddr = 16'h0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isLutExec) begin
         io_lut_inAddr = (src1Val <<< 4);
       end
@@ -704,7 +706,7 @@ module Sequencer (
 
   always @(*) begin
     io_lut_outAddr = 16'h0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isLutExec) begin
         io_lut_outAddr = (dstVal <<< 4);
       end
@@ -713,7 +715,7 @@ module Sequencer (
 
   always @(*) begin
     io_lut_count = 8'h0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isLutExec) begin
         io_lut_count = decoder_io_decoded_imm[7 : 0];
       end
@@ -722,7 +724,7 @@ module Sequencer (
 
   always @(*) begin
     io_lut_inputFp32 = 1'b0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isLutExec) begin
         io_lut_inputFp32 = decoder_io_decoded_imm[8];
       end
@@ -731,7 +733,7 @@ module Sequencer (
 
   always @(*) begin
     io_lut_outputFp32 = 1'b0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isLutExec) begin
         io_lut_outputFp32 = decoder_io_decoded_imm[9];
       end
@@ -742,7 +744,7 @@ module Sequencer (
   assign io_lut_loadCount = 8'h0;
   always @(*) begin
     io_reduce_start = 1'b0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isReduceOp) begin
         io_reduce_start = 1'b1;
       end
@@ -751,7 +753,7 @@ module Sequencer (
 
   always @(*) begin
     io_reduce_op = 3'b000;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isReduceOp) begin
         io_reduce_op = decoder_io_decoded_imm[2 : 0];
       end
@@ -760,7 +762,7 @@ module Sequencer (
 
   always @(*) begin
     io_reduce_length = 4'b0000;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isReduceOp) begin
         io_reduce_length = decoder_io_decoded_imm[6 : 3];
       end
@@ -769,7 +771,7 @@ module Sequencer (
 
   always @(*) begin
     io_reduce_fp32Accum = 1'b0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isReduceOp) begin
         io_reduce_fp32Accum = decoder_io_decoded_imm[7];
       end
@@ -778,7 +780,7 @@ module Sequencer (
 
   always @(*) begin
     io_reduce_inputFp32 = 1'b0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isReduceOp) begin
         io_reduce_inputFp32 = decoder_io_decoded_imm[8];
       end
@@ -787,7 +789,7 @@ module Sequencer (
 
   always @(*) begin
     io_reduce_outputFp32ToL1 = 1'b0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isReduceOp) begin
         io_reduce_outputFp32ToL1 = decoder_io_decoded_imm[9];
       end
@@ -796,7 +798,7 @@ module Sequencer (
 
   always @(*) begin
     io_reduce_srcAddr = 16'h0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isReduceOp) begin
         io_reduce_srcAddr = (src1Val <<< 4);
       end
@@ -805,7 +807,7 @@ module Sequencer (
 
   always @(*) begin
     io_reduce_dstReg = 4'b0000;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isReduceOp) begin
         io_reduce_dstReg = decoder_io_decoded_dst;
       end
@@ -814,7 +816,7 @@ module Sequencer (
 
   always @(*) begin
     io_pq_push = 1'b0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isPqPush) begin
         io_pq_push = 1'b1;
       end
@@ -823,7 +825,7 @@ module Sequencer (
 
   always @(*) begin
     io_pq_pop = 1'b0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isPqPop) begin
         io_pq_pop = 1'b1;
       end
@@ -832,7 +834,7 @@ module Sequencer (
 
   always @(*) begin
     io_pq_reset = 1'b0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isPqReset) begin
         io_pq_reset = 1'b1;
       end
@@ -841,7 +843,7 @@ module Sequencer (
 
   always @(*) begin
     io_pq_pushAddr = 16'h0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isPqPush) begin
         io_pq_pushAddr = (src1Val <<< 4);
       end
@@ -850,7 +852,7 @@ module Sequencer (
 
   always @(*) begin
     io_pq_pushIndex = 16'h0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isPqPush) begin
         io_pq_pushIndex = src1Val;
       end
@@ -859,7 +861,7 @@ module Sequencer (
 
   always @(*) begin
     io_pq_resetK = 3'b000;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isPqReset) begin
         io_pq_resetK = decoder_io_decoded_imm[2 : 0];
       end
@@ -868,7 +870,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_req = 1'b0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isDmaReq) begin
         io_dma_req = 1'b1;
       end
@@ -877,7 +879,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_req2d = 1'b0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isDmaReq2d) begin
         io_dma_req2d = 1'b1;
       end
@@ -887,7 +889,7 @@ module Sequencer (
   assign io_dma_waitDma = waitDmaLatched;
   always @(*) begin
     io_dma_swap = 1'b0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isSwapBuffer) begin
         io_dma_swap = 1'b1;
       end
@@ -896,7 +898,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_srcOffset = 20'h0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isDmaReq) begin
         io_dma_srcOffset = ({4'd0,src1Val} <<< 3'd4);
       end
@@ -908,7 +910,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_dstAddr = 20'h0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isDmaReq) begin
         io_dma_dstAddr = ({4'd0,src2Val} <<< 3'd4);
       end
@@ -920,7 +922,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_length = 10'h0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isDmaReq) begin
         io_dma_length = decoder_io_decoded_imm[9 : 0];
       end
@@ -929,7 +931,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_baseSel = 2'b00;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isDmaReq) begin
         io_dma_baseSel = decoder_io_decoded_imm[11 : 10];
       end
@@ -938,7 +940,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_direction = 2'b00;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isDmaReq) begin
         io_dma_direction = decoder_io_decoded_imm[13 : 12];
       end
@@ -947,7 +949,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_dst2dVal = 16'h0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isDmaReq2d) begin
         io_dma_dst2dVal = dstVal;
       end
@@ -956,7 +958,7 @@ module Sequencer (
 
   always @(*) begin
     io_dma_imm2d = 14'h0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isDmaReq2d) begin
         io_dma_imm2d = decoder_io_decoded_imm;
       end
@@ -972,7 +974,7 @@ module Sequencer (
         end
       end
     end
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isLoadL1) begin
         io_l1_readWord = 1'b1;
       end
@@ -992,7 +994,7 @@ module Sequencer (
         io_l1_writeWord = 1'b1;
       end
     end
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isStoreL1) begin
         io_l1_writeWord = 1'b1;
       end
@@ -1023,7 +1025,7 @@ module Sequencer (
         end
       endcase
     end
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isLoadL1V) begin
         io_l1_readVec = 1'b1;
       end
@@ -1067,7 +1069,7 @@ module Sequencer (
         end
       endcase
     end
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isLoadL1) begin
         io_l1_addr = _zz_io_l1_addr;
       end
@@ -1099,7 +1101,7 @@ module Sequencer (
         io_l1_wdata = l1StoreDataReg;
       end
     end
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isStoreL1) begin
         io_l1_wdata = src2Val;
       end
@@ -1130,7 +1132,7 @@ module Sequencer (
   assign io_sync_waitDone = waitDoneLatched;
   always @(*) begin
     io_sync_waitDoneMask = 4'b0000;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isWaitDone) begin
         io_sync_waitDoneMask = decoder_io_decoded_imm[3 : 0];
       end
@@ -1140,7 +1142,7 @@ module Sequencer (
   assign io_sync_waitMsg = waitMsgLatched;
   always @(*) begin
     io_sync_waitMsgType = 3'b000;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isWaitMsg) begin
         io_sync_waitMsgType = decoder_io_decoded_imm[2 : 0];
       end
@@ -1150,7 +1152,7 @@ module Sequencer (
   assign io_sync_barrier = barrierLatched;
   always @(*) begin
     io_sync_barrierImm = 14'h0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isBarrier) begin
         io_sync_barrierImm = decoder_io_decoded_imm;
       end
@@ -1159,7 +1161,7 @@ module Sequencer (
 
   always @(*) begin
     io_msgSend_send = 1'b0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isSendMsg) begin
         io_msgSend_send = 1'b1;
       end
@@ -1168,7 +1170,7 @@ module Sequencer (
 
   always @(*) begin
     io_msgSend_srcAddr = 16'h0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isSendMsg) begin
         io_msgSend_srcAddr = (src1Val <<< 4);
       end
@@ -1177,7 +1179,7 @@ module Sequencer (
 
   always @(*) begin
     io_msgSend_length = 16'h0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isSendMsg) begin
         io_msgSend_length = (src2Val <<< 4);
       end
@@ -1186,7 +1188,7 @@ module Sequencer (
 
   always @(*) begin
     io_msgSend_target = 6'h0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isSendMsg) begin
         io_msgSend_target = decoder_io_decoded_imm[5 : 0];
       end
@@ -1195,7 +1197,7 @@ module Sequencer (
 
   always @(*) begin
     io_msgSend_msgType = 3'b000;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isSendMsg) begin
         io_msgSend_msgType = decoder_io_decoded_imm[8 : 6];
       end
@@ -1213,7 +1215,7 @@ module Sequencer (
         end
       endcase
     end
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isL2LoadV) begin
         io_l2_req = 1'b1;
       end
@@ -1231,7 +1233,7 @@ module Sequencer (
         end
       endcase
     end
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isL2LoadV) begin
         io_l2_wr = 1'b0;
       end
@@ -1249,7 +1251,7 @@ module Sequencer (
         end
       endcase
     end
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isL2LoadV) begin
         io_l2_addr = _zz_io_l2_addr;
       end
@@ -1271,7 +1273,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_setRoute = 1'b0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isSetRoute) begin
         io_config_setRoute = 1'b1;
       end
@@ -1280,7 +1282,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_setLut = 1'b0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isSetLut) begin
         io_config_setLut = 1'b1;
       end
@@ -1289,7 +1291,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_setPrec = 1'b0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isSetPrec) begin
         io_config_setPrec = 1'b1;
       end
@@ -1298,7 +1300,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_configMsg = 1'b0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isConfigMsg) begin
         io_config_configMsg = 1'b1;
       end
@@ -1307,7 +1309,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_macSetScale = 1'b0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isMacSetScale) begin
         io_config_macSetScale = 1'b1;
       end
@@ -1316,7 +1318,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_routeVal = 8'h0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isSetRoute) begin
         io_config_routeVal = _zz_io_config_routeVal[7:0];
       end
@@ -1325,7 +1327,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_lutAddr = 16'h0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isSetLut) begin
         io_config_lutAddr = (src1Val <<< 4);
       end
@@ -1334,7 +1336,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_lutCount = 14'h0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isSetLut) begin
         io_config_lutCount = decoder_io_decoded_imm;
       end
@@ -1343,7 +1345,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_precVal = 2'b00;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isSetPrec) begin
         io_config_precVal = decoder_io_decoded_imm[1 : 0];
       end
@@ -1352,7 +1354,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_msgConfig = 16'h0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isConfigMsg) begin
         io_config_msgConfig = src1Val;
       end
@@ -1361,7 +1363,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_msgEntry = 3'b000;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isConfigMsg) begin
         io_config_msgEntry = decoder_io_decoded_imm[2 : 0];
       end
@@ -1370,7 +1372,7 @@ module Sequencer (
 
   always @(*) begin
     io_config_scaleAddr = 16'h0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isMacSetScale) begin
         io_config_scaleAddr = (src1Val <<< 4);
       end
@@ -1379,7 +1381,7 @@ module Sequencer (
 
   always @(*) begin
     loopStack_io_push = 1'b0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isLoopStart) begin
         loopStack_io_push = 1'b1;
       end
@@ -1388,9 +1390,9 @@ module Sequencer (
 
   always @(*) begin
     loopStack_io_pop = 1'b0;
-    if(when_Sequencer_l528) begin
-      if(when_Sequencer_l588) begin
-        if(!when_Sequencer_l590) begin
+    if(when_Sequencer_l530) begin
+      if(when_Sequencer_l590) begin
+        if(!when_Sequencer_l592) begin
           loopStack_io_pop = 1'b1;
         end
       end
@@ -1399,9 +1401,9 @@ module Sequencer (
 
   always @(*) begin
     loopStack_io_decr = 1'b0;
-    if(when_Sequencer_l528) begin
-      if(when_Sequencer_l588) begin
-        if(when_Sequencer_l590) begin
+    if(when_Sequencer_l530) begin
+      if(when_Sequencer_l590) begin
+        if(when_Sequencer_l592) begin
           loopStack_io_decr = 1'b1;
         end
       end
@@ -1410,7 +1412,7 @@ module Sequencer (
 
   always @(*) begin
     loopStack_io_pushPc = 12'h0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isLoopStart) begin
         loopStack_io_pushPc = (pc + 12'h001);
       end
@@ -1419,7 +1421,7 @@ module Sequencer (
 
   always @(*) begin
     loopStack_io_pushCount = 14'h0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isLoopStart) begin
         loopStack_io_pushCount = decoder_io_decoded_imm;
       end
@@ -1437,32 +1439,34 @@ module Sequencer (
       case(stallWait)
         3'b111 : begin
           if(io_reduce_done) begin
-            regFile_io_wen = 1'b1;
+            if(when_Sequencer_l510) begin
+              regFile_io_wen = 1'b1;
+            end
           end
         end
         default : begin
         end
       endcase
     end
-    if(when_Sequencer_l528) begin
-      if(when_Sequencer_l588) begin
-        if(when_Sequencer_l590) begin
+    if(when_Sequencer_l530) begin
+      if(when_Sequencer_l590) begin
+        if(when_Sequencer_l592) begin
           regFile_io_wen = 1'b1;
         end else begin
           regFile_io_wen = 1'b1;
         end
       end
-      if(when_Sequencer_l610) begin
+      if(when_Sequencer_l612) begin
         regFile_io_wen = 1'b1;
       end
-      if(when_Sequencer_l617) begin
+      if(when_Sequencer_l619) begin
         regFile_io_wen = 1'b1;
       end
     end
     if(argWritePending) begin
       regFile_io_wen = 1'b1;
     end
-    if(when_Sequencer_l937) begin
+    if(when_Sequencer_l939) begin
       regFile_io_wen = 1'b1;
     end
   end
@@ -1478,32 +1482,34 @@ module Sequencer (
       case(stallWait)
         3'b111 : begin
           if(io_reduce_done) begin
-            regFile_io_waddr = reduceDstReg;
+            if(when_Sequencer_l510) begin
+              regFile_io_waddr = reduceDstReg;
+            end
           end
         end
         default : begin
         end
       endcase
     end
-    if(when_Sequencer_l528) begin
-      if(when_Sequencer_l588) begin
-        if(when_Sequencer_l590) begin
+    if(when_Sequencer_l530) begin
+      if(when_Sequencer_l590) begin
+        if(when_Sequencer_l592) begin
           regFile_io_waddr = loopStack_io_topReg;
         end else begin
           regFile_io_waddr = loopStack_io_topReg;
         end
       end
-      if(when_Sequencer_l610) begin
+      if(when_Sequencer_l612) begin
         regFile_io_waddr = decoder_io_decoded_dst;
       end
-      if(when_Sequencer_l617) begin
+      if(when_Sequencer_l619) begin
         regFile_io_waddr = loopStack_io_regAddr;
       end
     end
     if(argWritePending) begin
       regFile_io_waddr = argWriteAddr;
     end
-    if(when_Sequencer_l937) begin
+    if(when_Sequencer_l939) begin
       regFile_io_waddr = io_debugRegAddr;
     end
   end
@@ -1519,32 +1525,34 @@ module Sequencer (
       case(stallWait)
         3'b111 : begin
           if(io_reduce_done) begin
-            regFile_io_wdata = (reduceIsArgOp ? _zz_io_wdata : _zz_io_wdata_1);
+            if(when_Sequencer_l510) begin
+              regFile_io_wdata = (reduceIsArgOp ? _zz_io_wdata : _zz_io_wdata_1);
+            end
           end
         end
         default : begin
         end
       endcase
     end
-    if(when_Sequencer_l528) begin
-      if(when_Sequencer_l588) begin
-        if(when_Sequencer_l590) begin
+    if(when_Sequencer_l530) begin
+      if(when_Sequencer_l590) begin
+        if(when_Sequencer_l592) begin
           regFile_io_wdata = ($signed(regFile_io_rdata2) - $signed(16'h0001));
         end else begin
           regFile_io_wdata = 16'h0;
         end
       end
-      if(when_Sequencer_l610) begin
+      if(when_Sequencer_l612) begin
         regFile_io_wdata = regWriteData;
       end
-      if(when_Sequencer_l617) begin
+      if(when_Sequencer_l619) begin
         regFile_io_wdata = loopStack_io_regData;
       end
     end
     if(argWritePending) begin
       regFile_io_wdata = argWriteData;
     end
-    if(when_Sequencer_l937) begin
+    if(when_Sequencer_l939) begin
       regFile_io_wdata = io_debugRegData;
     end
   end
@@ -1576,7 +1584,7 @@ module Sequencer (
     if(when_Sequencer_l272) begin
       nextPc = (pc + 12'h001);
     end
-    if(when_Sequencer_l988) begin
+    if(when_Sequencer_l990) begin
       if(decoder_io_decoded_isCall) begin
         nextPc = decoder_io_decoded_imm[11:0];
       end else begin
@@ -1587,7 +1595,7 @@ module Sequencer (
         end
       end
     end else begin
-      if(when_Sequencer_l997) begin
+      if(when_Sequencer_l999) begin
         nextPc = loopStack_io_topPc;
       end
     end
@@ -1700,7 +1708,7 @@ module Sequencer (
   assign branchOffset = immSext[12:0];
   always @(*) begin
     branchTaken = 1'b0;
-    if(when_Sequencer_l528) begin
+    if(when_Sequencer_l530) begin
       if(decoder_io_decoded_isCall) begin
         if(!rasFull) begin
           branchTaken = 1'b1;
@@ -1715,7 +1723,7 @@ module Sequencer (
         branchTaken = 1'b1;
       end
       if(decoder_io_decoded_isBranchIf) begin
-        if(when_Sequencer_l569) begin
+        if(when_Sequencer_l571) begin
           branchTaken = 1'b1;
         end
       end
@@ -1724,9 +1732,9 @@ module Sequencer (
 
   always @(*) begin
     loopJumpBack = 1'b0;
-    if(when_Sequencer_l528) begin
-      if(when_Sequencer_l588) begin
-        if(when_Sequencer_l590) begin
+    if(when_Sequencer_l530) begin
+      if(when_Sequencer_l590) begin
+        if(when_Sequencer_l592) begin
           loopJumpBack = 1'b1;
         end
       end
@@ -1738,14 +1746,15 @@ module Sequencer (
   assign when_Sequencer_l458 = ((io_sync_computeDone & stallWaitMask) == stallWaitMask);
   assign when_Sequencer_l469 = ((! l2ReqReg) && l2PendingL1Write);
   assign when_Sequencer_l480 = ((l2WrReg && (! l2WrDataLatched)) && (! l2WrReadPending));
-  assign when_Sequencer_l528 = ((((running && (! haltedReg)) && deValid) && (! flushNext)) && (! isStalled));
+  assign when_Sequencer_l510 = (! io_reduce_skipRegWrite);
+  assign when_Sequencer_l530 = ((((running && (! haltedReg)) && deValid) && (! flushNext)) && (! isStalled));
   assign _zz_4 = ({3'd0,1'b1} <<< _zz__zz_4);
   assign _zz_ras_0 = (pc + 12'h001);
-  assign when_Sequencer_l569 = ($signed(src1Val) != $signed(16'h0));
-  assign when_Sequencer_l588 = (decoder_io_decoded_isLoopEnd && (! loopStack_io_empty));
-  assign when_Sequencer_l590 = ($signed(16'h0) < $signed(_zz_when_Sequencer_l590));
-  assign when_Sequencer_l610 = (((((((decoder_io_decoded_regWriteEn && (! decoder_io_decoded_isLoopEnd)) && (! argWritePending)) && (! decoder_io_decoded_isLoadL1)) && (! decoder_io_decoded_isLoadL1R)) && (! decoder_io_decoded_isLoadL1V)) && (! decoder_io_decoded_isPop)) && (! decoder_io_decoded_isReduceOp));
-  assign when_Sequencer_l617 = (loopStack_io_regWen && decoder_io_decoded_isLoopStart);
+  assign when_Sequencer_l571 = ($signed(src1Val) != $signed(16'h0));
+  assign when_Sequencer_l590 = (decoder_io_decoded_isLoopEnd && (! loopStack_io_empty));
+  assign when_Sequencer_l592 = ($signed(16'h0) < $signed(_zz_when_Sequencer_l592));
+  assign when_Sequencer_l612 = (((((((decoder_io_decoded_regWriteEn && (! decoder_io_decoded_isLoopEnd)) && (! argWritePending)) && (! decoder_io_decoded_isLoadL1)) && (! decoder_io_decoded_isLoadL1R)) && (! decoder_io_decoded_isLoadL1V)) && (! decoder_io_decoded_isPop)) && (! decoder_io_decoded_isReduceOp));
+  assign when_Sequencer_l619 = (loopStack_io_regWen && decoder_io_decoded_isLoopStart);
   assign _zz_io_l1_addr = (_zz__zz_io_l1_addr <<< 1);
   assign _zz_io_l1_addr_1 = (_zz__zz_io_l1_addr_1_1 <<< 1);
   assign _zz_io_l1_addr_2 = (_zz__zz_io_l1_addr_2 <<< 1);
@@ -1754,14 +1763,14 @@ module Sequencer (
   assign _zz_io_l1_addr_5 = (sp <<< 1);
   assign _zz_sp = (sp - 16'h0001);
   assign _zz_io_l1_addr_6 = (_zz_sp <<< 1);
-  assign when_Sequencer_l717 = (macModeReg == 2'b10);
+  assign when_Sequencer_l719 = (macModeReg == 2'b10);
   assign _zz_io_l2_addr = (_zz__zz_io_l2_addr <<< 4);
-  assign when_Sequencer_l937 = (io_debugRegWr && ((! running) || haltedReg));
-  assign when_Sequencer_l945 = ((io_stop && running) && (! isStalled));
-  assign when_Sequencer_l950 = ((running && (! haltedReg)) && (! isStalled));
-  assign when_Sequencer_l951 = (deValid && (! flushNext));
-  assign when_Sequencer_l988 = (((((running && (! haltedReg)) && deValid) && (! flushNext)) && (! isStalled)) && branchTaken);
-  assign when_Sequencer_l997 = ((((running && (! haltedReg)) && deValid) && (! flushNext)) && loopJumpBack);
+  assign when_Sequencer_l939 = (io_debugRegWr && ((! running) || haltedReg));
+  assign when_Sequencer_l947 = ((io_stop && running) && (! isStalled));
+  assign when_Sequencer_l952 = ((running && (! haltedReg)) && (! isStalled));
+  assign when_Sequencer_l953 = (deValid && (! flushNext));
+  assign when_Sequencer_l990 = (((((running && (! haltedReg)) && deValid) && (! flushNext)) && (! isStalled)) && branchTaken);
+  assign when_Sequencer_l999 = ((((running && (! haltedReg)) && deValid) && (! flushNext)) && loopJumpBack);
   always @(posedge clk or posedge reset) begin
     if(reset) begin
       ras_0 <= 12'h0;
@@ -1917,11 +1926,13 @@ module Sequencer (
               stallWait <= 3'b000;
             end
             if(io_reduce_done) begin
-              if(reduceIsArgOp) begin
-                argWritePending <= 1'b1;
-                argWriteAddr <= (reduceDstReg + 4'b0001);
-                argWriteData <= io_reduce_result[15 : 0];
-                flushNext <= 1'b1;
+              if(when_Sequencer_l510) begin
+                if(reduceIsArgOp) begin
+                  argWritePending <= 1'b1;
+                  argWriteAddr <= (reduceDstReg + 4'b0001);
+                  argWriteData <= io_reduce_result[15 : 0];
+                  flushNext <= 1'b1;
+                end
               end
               stallWait <= 3'b000;
             end
@@ -1930,7 +1941,7 @@ module Sequencer (
           end
         endcase
       end
-      if(when_Sequencer_l528) begin
+      if(when_Sequencer_l530) begin
         if(decoder_io_decoded_isHalt) begin
           haltedReg <= 1'b1;
           if(decoder_io_decoded_isReserved) begin
@@ -2017,7 +2028,7 @@ module Sequencer (
           l1LoadGrantPend <= io_l1_seqGrant;
         end
         if(decoder_io_decoded_isMacStart) begin
-          if(when_Sequencer_l717) begin
+          if(when_Sequencer_l719) begin
             stallWait <= 3'b010;
             stallWaitMask <= 4'b0001;
           end
@@ -2082,11 +2093,11 @@ module Sequencer (
       if(argWritePending) begin
         argWritePending <= 1'b0;
       end
-      if(when_Sequencer_l945) begin
+      if(when_Sequencer_l947) begin
         haltedReg <= 1'b1;
       end
-      if(when_Sequencer_l950) begin
-        if(when_Sequencer_l951) begin
+      if(when_Sequencer_l952) begin
+        if(when_Sequencer_l953) begin
           pc <= (pc + 12'h001);
           if(branchTaken) begin
             if(decoder_io_decoded_isCall) begin

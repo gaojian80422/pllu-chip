@@ -135,6 +135,7 @@ opcode  助记符              语义
                               imm[7:0]=count, imm[8]=input_fp32, imm[9]=output_fp32
 001100  REDUCE_OP dst,src1,imm  归约: 结果→R[dst](+R[dst+1]含索引), 输入L1[R[src1]×16]
                               imm[2:0]=操作码(见§3.4), imm[6:3]=输入长度(1-8), imm[7]=fp32累积
+                              imm[8]=inputFp32(1=L1 读 2 words/8×FP32), imm[9]=outputFp32ToL1(1=FP32 写回 L1[srcAddr])
 001101  PQ_PUSH   src1      优先队列推入: {value=L1[R[src1]×16], index=R[src1]}
 001110  PQ_POP    dst       优先队列弹出: R[dst]=value, R[dst+1]=index
 001111  PQ_RESET  imm       优先队列重置: imm[2:0]=k编码值(0-7)，实际k=编码值+1(1-8)
@@ -144,7 +145,7 @@ opcode  助记符              语义
                               [1:0]=MAC_in源, [3:2]=VEC_in源, [5:4]=LUT_in源, [7:6]=Reduce_in源
                               每2bit: 00=MAC_out, 01=VEC_out, 10=LUT_out, 11=Reduce_out
 010001  SET_LUT    src1,imm LUT表加载: 从L1[R[src1]×16]加载数据
-                            数据格式: range_min(4B FP32) + range_max(4B FP32) + imm个FP16条目
+                            数据格式: range_min(4B FP32) + range_max(4B FP32) + inv_range(4B FP32) + imm个FP16条目
                             查表时: idx = clamp((input - range_min) * inv_range, 0, 1) × (imm-1)
                             输出 = lerp(table[floor(idx)], table[ceil(idx)], frac(idx))
                             inv_range = 1/(range_max - range_min), 由软件预计算后随表数据一起加载
@@ -227,10 +228,12 @@ opcode  助记符              语义
 ### 3.4 Reduce操作码与精度控制
 
 ```
-imm[2:0] = op_code    操作码
-imm[6:3] = length     操作的元素数量 (1-8)
-imm[7]   = fp32_accum 累积精度 (0=FP16, 1=FP32累积后截断FP16输出)
-imm[13:8]             保留
+imm[2:0] = op_code        操作码
+imm[6:3] = length         操作的元素数量 (1-8)
+imm[7]   = fp32_accum     累积精度 (0=FP16, 1=FP32累积后截断FP16输出)
+imm[8]   = inputFp32      FP32 输入模式 (1=L1 读 2 words / 8×FP32, 0=1 word / 8×FP16)
+imm[9]   = outputFp32ToL1 结果写回 (1=FP32 标量写回 L1[srcAddr] 16 字节, 0=写 regfile)
+imm[13:10]                保留
 
 操作码:
 000 SUM       R[dst] = sum(input[0:N-1])
@@ -247,6 +250,19 @@ fp32_accum 模式 (imm[7]=1):
   SUM/PREFIX_SUM: FP16输入 → FP32累加器 → 截断FP16输出
   MAX/MIN/ARGMAX/ARGMIN: 忽略此位 (无累积，精度不受影响)
   建议: RMSNorm sum(x²) 和 Softmax sum(exp) 始终使用 FP32 模式
+
+inputFp32 模式 (imm[8]=1):
+  从 L1[srcAddr] 和 L1[srcAddr+16] 读取 8×FP32 元素 (2 words, 32 字节)
+  全运算走 FP32 路径 (不论 fp32_accum). SUM/PREFIX_SUM 用 FP32 加法树,
+  MAX/MIN/ARGMAX/ARGMIN 用独立的 FP32 比较树 (fp32_gt)
+  输入为 FP32 时 fp32_accum 位冗余 (始终 FP32 算术)
+
+outputFp32ToL1 模式 (imm[9]=1):
+  标量结果 (SUM/MAX/MIN) 以 FP32 格式写回 L1[srcAddr] 第 1 个 word (16 字节)
+  lane 0 = FP32 标量值, lane 1-3 = 0. 不写 regfile (skipRegWrite)
+  用于 attention score FP32 累加: Q·K → REDUCE SUM 写 L1, 后续 VEC 读 FP32 继续累加
+  PREFIX_SUM 不支持 (结果走反馈总线, 非 L1)
+  ARGMAX/ARGMIN + outputFp32ToL1 不推荐 (index 语义上非 FP32)
 ```
 
 ---
@@ -313,7 +329,7 @@ fb_in                 I     128
 
 内部:
   256 × FP16 查表存储
-  range_min, range_max, inv_range: 3个FP16寄存器(SET_LUT时从数据头部加载)
+  range_min, range_max, inv_range: 3个FP32寄存器(SET_LUT时从数据头部加载)
   归一化逻辑: (x - range_min) × inv_range → [0,1]
   线性插值: 1个FP16乘法器 + 1个FP16加法器
   延迟: 2周期(归一化+查表 | 插值)
