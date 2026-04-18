@@ -15,6 +15,7 @@
 - OI-RTL-1: DDR PHY CDC 集成 (大工程)
 - RT-FULL-8: per-layer driver 下沉到 RISC-V 固件 (大工程)
 - RT-FULL-9: fullSim 仿真速度慢 (~84 cycles/sec, 大工程)
+- **RT-HALT-1** (Step 91 新发现): 1-layer fullsim 在 rel#14 @ cycle 225009 后 75k+ cycle PLLU 仍不 halt (PCs=[964,961,957,957,957,961]), `wait_all_halted` 不返回, 阻塞 Step 90 runtime 验证 + 单层 max_diff 取值。FFN-down / hidden writeback 阶段缺 probe。需加 probe 定位是"已 halt 但信号不识别"还是"最后阶段未完成"。
 - **RT-REG-TIMEOUT** (Step 85): Verilator 与 pythia-70m fullsim 并行时 4 个大模块 300s timeout, CPU 争抢所致, 非功能 bug。
 
 ### P3 — 观察
@@ -26,6 +27,7 @@
 
 ## 已完成
 
+- **Step 91: fullsim 1-layer smoke (Step 90 runtime 验证 pending)** — wall 2:25h kill (接近 2:30h 预算)。14 个 barrier 全释放 (rel#14 @ cycle 225009, 与 Step 85 bit-exact 同位置, 证明 Step 90 未改 RTL workload), 但 rel#14 后 75k+ cycle PLLU 仍不 halt, `wait_all_halted` 未返回, **layer 0 max_diff 未取到**。探针数据与 Step 85 post-fix 完全一致 (pc=1219 packed sum bit-exact 9e-5, pc=247 pre-Q OK, attention nonzero 480/512)。发现新 P2 RT-HALT-1。Step 90 是否大突破仍悬, 需 FFN 路径 probe + 加速后重测。详见 `devlog/findings/step91-fullsim-1layer-after-fixture-fix.md`。
 - **Step 90: RT-FIXTURE-1 静态修复** — `prepare_rtl_fixture.py` per-layer ref capture 从 `pos_idx == len-1` 改为 `pos_idx == 0`, 与 RTL init_tile (R2=0, 空 KV cache) 对齐。Python ref 侧原在 KV cache 已填 pos 0..N-2 的状态捕获, 导致 hidden state 比对失准 — 可能是 Step 78 起 max_diff=5.34 长期不变的主因。Step 69/70 早已记录此错位。Runtime 验证 (Step 91 fullsim 1-layer smoke) pending。详见 `devlog/findings/step90-rt-fixture-1-investigation.md`。
 - **Step 89: RT-TEST-1 修复** — `_debug_read_l1_word32` (`test_pllu_unit.py:1549`) 根因非"地址自增", 而是采样时序 race: L1Sram.mem.readSync 只在 slot 7 命中的下一拍送上 sramRdData, slot 1+ 默认 sramAddr=0 覆写为 mem[0] 残留 (读 word 0 时残留 = 正确值, 掩盖 bug)。修 cocotb helper 推进到 slotCounter==7 再等 1 拍采样 + 新增 3 个回归 case。Icarus test_pllu_unit 49/49, Python sim 1816 passed。详见 `devlog/findings/step89-rt-test-1-fix.md`。
 - **Step 88: RT-ICARUS-XINIT 修复** — Icarus 'X' 初值导致 ~29 case 在 `to_unsigned()` 抛 ValueError, 全 T 类 (测试侧), 无 R 类。`test_reduce_unit(_extended)::reset_reduce` 补驱动; `test_l1_sram::debug_read_128` 加 `_safe_unsigned_bits` X→0 掩蔽。Icarus 15/15 + 16/16 + 13/13 全绿, Verilator 同步无回归。test_dma_controller 的 Icarus-only case 被 Step 87 顺带覆盖。详见 `devlog/findings/step88-rt-icarus-xinit-fix.md`。
@@ -54,7 +56,7 @@
 
 ## 下一步
 
-1. **Step 91 结果** (子代理运行中, ~2h): FULLSIM_MAX_LAYERS=1 smoke 验证 Step 90 fixture 对齐修复对 max_diff 的影响。若大幅下降 → 重新评估 RT-FULL-* 残余偏差归因; 若无变化 → 仍有其他 RTL/编译器 bug 待查。
-2. RT-REG-TIMEOUT (P2 infra): 改 `run_cocotb_all.py` 控制并发或调 timeout。
-3. 大工程选型 (OI-RTL-1 / RT-FULL-8 / RT-FULL-9) — 需用户拍板优先级。
-4. pythia-70m fullsim 全层 max_diff 取值 (阻于 RT-FULL-9 / fullsim 速度)。
+1. **RT-HALT-1 (P2 新, 阻 Step 90 验证)**: 加 FFN-down / hidden writeback 阶段 cocotb probe, 定位是 "已 halt 但 probe 不识别" 还是 "rel#14 后主循环未完成"。小改 cocotb 辅助, 可子代理完成。
+2. 解决 RT-HALT-1 后重跑 Step 91 smoke 取 layer 0 max_diff, 正式验证 Step 90 效果。
+3. RT-REG-TIMEOUT (P2 infra): 改 `run_cocotb_all.py` 控制并发或调 timeout。
+4. 大工程选型 (OI-RTL-1 / RT-FULL-8 / RT-FULL-9) — 需用户拍板优先级。
