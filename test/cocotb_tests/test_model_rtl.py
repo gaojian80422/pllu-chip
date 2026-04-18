@@ -875,21 +875,51 @@ async def wait_all_halted(dut, num_pllus: int, max_cycles: int = 2_000_000,
     cocotb 事件系统自动唤醒执行。相比 step 62 的 per-cycle 串行设计,
     64-PLLU fullSim 吞吐提升显著。
 
-    Stuck detection: 若连续 stuck_window cycles 内所有 PLLU 的 pc 快照未变化，
-    dump 全 64 PLLU 状态 + BarrierTree 状态并 raise RuntimeError。
+    Stuck detection (RT-HALT-1 增强, Step 92):
+      1) 精确 stuck: 所有 PLLU 的 pc 严格未变化 ≥ stuck_window cycles → raise.
+      2) 窄循环 stuck: 所有 PLLU pc 都落在 max_pc_seen 附近的 ±narrow_window 区间,
+         且 max_pc 在 narrow_stall_window cycles 内无推进 → raise (诊断"黏在某个
+         loop 里"场景, 比如 Step 91 观察到的 pc=957..964 4-iter FFN-down loop).
+      3) 周期性 detailed dump: 每 dump_interval cycles 按 (pc, stall, waitDma,
+         barrierLatched) 分组 dump 全 PLLU 状态, 快速诊断 halt 卡点.
+    环境变量 RT_HALT_DEBUG=1 → 每 progress_report_interval cycles 额外打印分组快照.
     """
-    report_interval = 50000       # 每 50K cycles 报告一次
-    halt_check_interval = 5000    # 批量推进 (L1 probe 在 FallingEdge 独立运行)
-    stuck_window = 200000         # 连续 200K cycles PC 未变 → 判定 stuck
+    report_interval = 50000        # 每 50K cycles 报告一次
+    halt_check_interval = 5000     # 批量推进 (L1 probe 在 FallingEdge 独立运行)
+    stuck_window = 200000          # 精确 PC 无变化窗口
+    narrow_window = 32             # PC 窗口视为"窄循环"的跨度
+    narrow_stall_window = 150000   # 窄循环内 max_pc 无推进窗口
+    dump_interval = 100000         # 周期性详细 dump 间隔
+    debug_mode = bool(os.environ.get("RT_HALT_DEBUG", "0") != "0")
     cycle = 0
     clk = dut.clk
 
-    # stuck 检测: 记录上次 PC 快照
     def _pc_snapshot():
         return tuple(int(_pllu(dut, i).seq.pc.value) for i in range(num_pllus))
 
+    def _count_stalled():
+        n_stalled = 0
+        n_wait_dma = 0
+        n_bar_latched = 0
+        for i in range(num_pllus):
+            seq = _pllu(dut, i).seq
+            try:
+                if int(seq.stallWait.value) != 0:
+                    n_stalled += 1
+                if int(seq.waitDmaLatched.value):
+                    n_wait_dma += 1
+                if int(seq.barrierLatched.value):
+                    n_bar_latched += 1
+            except AttributeError:
+                pass
+        return n_stalled, n_wait_dma, n_bar_latched
+
     last_snap = None
     last_snap_cycle = 0
+    # 窄循环 stuck 检测: 跟踪 max_pc 跃变
+    max_pc_seen = 0
+    last_max_pc_advance_cycle = 0
+    last_dump_cycle = 0
 
     while cycle < max_cycles:
         # 批量推进 halt_check_interval 个时钟
@@ -906,14 +936,23 @@ async def wait_all_halted(dut, num_pllus: int, max_cycles: int = 2_000_000,
             cocotb.log.info(f"  all {num_pllus} PLLUs halted at cycle ~{cycle}")
             return cycle
 
-        # stuck detection: PC 快照
         snap = _pc_snapshot()
+        cur_max_pc = max(snap)
+        cur_min_pc = min(snap)
+        pc_spread = cur_max_pc - cur_min_pc
+
+        # 更新 max_pc 推进时间戳 (只在 max_pc 真正跃变时刷新)
+        if cur_max_pc > max_pc_seen:
+            max_pc_seen = cur_max_pc
+            last_max_pc_advance_cycle = cycle
+
+        # 精确 stuck 检测
         if snap != last_snap:
             last_snap = snap
             last_snap_cycle = cycle
         elif cycle - last_snap_cycle >= stuck_window:
             cocotb.log.error(
-                f"STUCK at cycle {cycle}: PC snapshot unchanged for "
+                f"STUCK (exact) at cycle {cycle}: PC snapshot unchanged for "
                 f"{cycle - last_snap_cycle} cycles")
             _dump_all_pllu_state(dut, num_pllus, label=f"STUCK@cycle{cycle}")
             if barrier_service is not None:
@@ -925,7 +964,46 @@ async def wait_all_halted(dut, num_pllus: int, max_cycles: int = 2_000_000,
                     cocotb.log.error(f"  [release_log] last 8 events:")
                     for evt in barrier_service.release_log[-8:]:
                         cocotb.log.error(f"    {evt}")
-            raise RuntimeError(f"PLLUs stuck at cycle {cycle}")
+            raise RuntimeError(f"PLLUs stuck (exact) at cycle {cycle}")
+
+        # 窄循环 stuck 检测 (RT-HALT-1): pc 范围 <= narrow_window 且 max_pc
+        # 在 narrow_stall_window cycles 内未推进 → 可能卡在 hot loop 或死锁.
+        if (pc_spread <= narrow_window
+                and cycle - last_max_pc_advance_cycle >= narrow_stall_window):
+            cocotb.log.error(
+                f"STUCK (narrow loop) at cycle {cycle}: all PCs in "
+                f"[{cur_min_pc}..{cur_max_pc}] (spread={pc_spread} <= "
+                f"{narrow_window}), max_pc unchanged for "
+                f"{cycle - last_max_pc_advance_cycle} cycles (>= "
+                f"{narrow_stall_window})")
+            _dump_all_pllu_state(dut, num_pllus,
+                                 label=f"NARROW_STUCK@cycle{cycle}")
+            if barrier_service is not None:
+                cocotb.log.error(
+                    f"  [barrier_service] req_count={barrier_service.req_count} "
+                    f"release_count={barrier_service.release_count} "
+                    f"refreshes={len(barrier_service.refresh_events)}")
+                if barrier_service.release_log:
+                    cocotb.log.error(f"  [release_log] last 8 events:")
+                    for evt in barrier_service.release_log[-8:]:
+                        cocotb.log.error(f"    {evt}")
+            raise RuntimeError(
+                f"PLLUs stuck (narrow loop [{cur_min_pc}..{cur_max_pc}]) "
+                f"at cycle {cycle}")
+
+        # 周期性详细 dump (独立于 report_interval, 更低频)
+        if cycle - last_dump_cycle >= dump_interval:
+            last_dump_cycle = cycle
+            n_stalled, n_wait_dma, n_bar_latched = _count_stalled()
+            cocotb.log.info(
+                f"  [DETAILED cycle {cycle}] pc_range=[{cur_min_pc},{cur_max_pc}] "
+                f"spread={pc_spread} max_seen={max_pc_seen} "
+                f"stalled={n_stalled}/{num_pllus} "
+                f"waitDma={n_wait_dma}/{num_pllus} "
+                f"barLatched={n_bar_latched}/{num_pllus}")
+            if debug_mode:
+                _dump_all_pllu_state(dut, num_pllus,
+                                     label=f"PROGRESS@cycle{cycle}")
 
         # 周期性进度报告
         if cycle % report_interval == 0:
@@ -937,9 +1015,13 @@ async def wait_all_halted(dut, num_pllus: int, max_cycles: int = 2_000_000,
                 extra = (f" bar_req={barrier_service.req_count}"
                          f" bar_rel={barrier_service.release_count}"
                          f" refresh={len(barrier_service.refresh_events)}")
+            n_stalled, n_wait_dma, n_bar_latched = _count_stalled()
             cocotb.log.info(
                 f"  cycle {cycle}: {n_halted}/{num_pllus} halted, "
-                f"PCs=[{pcs[0]},{pcs[1]},{pcs[2]},{pcs[3]},{pcs[4]},{pcs[5]}]{extra}")
+                f"PCs=[{pcs[0]},{pcs[1]},{pcs[2]},{pcs[3]},{pcs[4]},{pcs[5]}]"
+                f" pc_range=[{cur_min_pc},{cur_max_pc}] max_seen={max_pc_seen} "
+                f"stall={n_stalled} waitDma={n_wait_dma} barLatched={n_bar_latched}"
+                f"{extra}")
 
     # 超时诊断
     _dump_all_pllu_state(dut, num_pllus, label=f"TIMEOUT@cycle{cycle}")

@@ -15,7 +15,6 @@
 - OI-RTL-1: DDR PHY CDC 集成 (大工程)
 - RT-FULL-8: per-layer driver 下沉到 RISC-V 固件 (大工程)
 - RT-FULL-9: fullSim 仿真速度慢 (~84 cycles/sec, 大工程)
-- **RT-HALT-1** (Step 91 新发现): 1-layer fullsim 在 rel#14 @ cycle 225009 后 75k+ cycle PLLU 仍不 halt (PCs=[964,961,957,957,957,961]), `wait_all_halted` 不返回, 阻塞 Step 90 runtime 验证 + 单层 max_diff 取值。FFN-down / hidden writeback 阶段缺 probe。需加 probe 定位是"已 halt 但信号不识别"还是"最后阶段未完成"。
 - **RT-REG-TIMEOUT** (Step 85): Verilator 与 pythia-70m fullsim 并行时 4 个大模块 300s timeout, CPU 争抢所致, 非功能 bug。
 
 ### P3 — 观察
@@ -23,10 +22,12 @@
 - R13-R15 loop counter ABI: Python sim LOOP_START 写回 regfile, RTL 用 SeqLoopStack 不写, 比对工具有噪音
 - R14 不一致 (RTL=32768 ref=491520): LOOP_START ABI 差异, 与 hidden state 误差无关
 - **RT-VENV-DOC** (Step 85): `.venv311` 无 cocotb, `.venv312` 有但 `sim_build_fullsim/Vtop` 按 3.10 链接, 故 fullsim 必须系统 3.10; `run_cocotb_all.py` 用 venv312 跑非 fullsim。docs/test_guide.md 未提及此分歧。
-- **RT-FIXTURE-1 (降级)** (Step 90 静态修复): prepare_rtl_fixture.py pos_idx 从 len-1 改为 0, 与 RTL init_tile pos=0 对齐。等 Step 91 fullsim 1-layer smoke 验证 max_diff 变化决定关闭或重升 P2。
+- **RT-FIXTURE-1 (降级)** (Step 90 静态修复): prepare_rtl_fixture.py pos_idx 从 len-1 改为 0, 与 RTL init_tile pos=0 对齐。runtime 验证阻于 RT-FULL-9 (fullsim 2h+/层)。
+- **RT-HALT-1 (关闭)** (Step 92 诊断): pc=957-964 是 FFN-down K-tile 硬件循环 (`LOOP_START imm=4` × 64 PLLU L2Bridge.arb 串行化 ~75-100k cycle), HALT 在 pc=1089, 程序结构合法。非 bug, 真瓶颈是 RT-FULL-9 仿真速度。cocotb `wait_all_halted` 加窄循环 stuck 检测 + max_pc 进度跟踪 + `RT_HALT_DEBUG=1` 环境变量, 未来 stuck 场景可精准定位。
 
 ## 已完成
 
+- **Step 92: RT-HALT-1 诊断 + cocotb probe 加强 (关闭 RT-HALT-1)** — 反编译 `iram.bin` 确认 pc=953-969 是 FFN-down K-tile 硬件循环 (`LOOP_START imm=4`, 64 PLLU × 32 lane / 8-lane-MAC = 4 K-tiles, 每 iter 2 次 L2→L1 DMA + MAC + L2_STORE, L2Bridge.arb 串行化 ~75-100k cycle), 唯一 HALT 在 pc=1089。非 bug, Step 91 的 2:25h kill 其实只跑到 pc=964 — 真正阻塞是 **RT-FULL-9 fullsim 速度** (~84 cycles/sec × 325k+ cycle 单层 = 1h+)。`test_model_rtl.py::wait_all_halted` 增强: 窄循环 stuck 检测 (`max(PC)-min(PC)≤32` 且 `max_pc_seen` 150k cycle 无推进 → raise) + max_pc 进度 + `RT_HALT_DEBUG=1` 详细 dump (+92/-10 行)。RT-HALT-1 关闭, RT-FULL-9 升为重点。详见 `devlog/findings/step92-rt-halt-1-fix.md`。
 - **Step 91: fullsim 1-layer smoke (Step 90 runtime 验证 pending)** — wall 2:25h kill (接近 2:30h 预算)。14 个 barrier 全释放 (rel#14 @ cycle 225009, 与 Step 85 bit-exact 同位置, 证明 Step 90 未改 RTL workload), 但 rel#14 后 75k+ cycle PLLU 仍不 halt, `wait_all_halted` 未返回, **layer 0 max_diff 未取到**。探针数据与 Step 85 post-fix 完全一致 (pc=1219 packed sum bit-exact 9e-5, pc=247 pre-Q OK, attention nonzero 480/512)。发现新 P2 RT-HALT-1。Step 90 是否大突破仍悬, 需 FFN 路径 probe + 加速后重测。详见 `devlog/findings/step91-fullsim-1layer-after-fixture-fix.md`。
 - **Step 90: RT-FIXTURE-1 静态修复** — `prepare_rtl_fixture.py` per-layer ref capture 从 `pos_idx == len-1` 改为 `pos_idx == 0`, 与 RTL init_tile (R2=0, 空 KV cache) 对齐。Python ref 侧原在 KV cache 已填 pos 0..N-2 的状态捕获, 导致 hidden state 比对失准 — 可能是 Step 78 起 max_diff=5.34 长期不变的主因。Step 69/70 早已记录此错位。Runtime 验证 (Step 91 fullsim 1-layer smoke) pending。详见 `devlog/findings/step90-rt-fixture-1-investigation.md`。
 - **Step 89: RT-TEST-1 修复** — `_debug_read_l1_word32` (`test_pllu_unit.py:1549`) 根因非"地址自增", 而是采样时序 race: L1Sram.mem.readSync 只在 slot 7 命中的下一拍送上 sramRdData, slot 1+ 默认 sramAddr=0 覆写为 mem[0] 残留 (读 word 0 时残留 = 正确值, 掩盖 bug)。修 cocotb helper 推进到 slotCounter==7 再等 1 拍采样 + 新增 3 个回归 case。Icarus test_pllu_unit 49/49, Python sim 1816 passed。详见 `devlog/findings/step89-rt-test-1-fix.md`。
@@ -56,7 +57,7 @@
 
 ## 下一步
 
-1. **RT-HALT-1 (P2 新, 阻 Step 90 验证)**: 加 FFN-down / hidden writeback 阶段 cocotb probe, 定位是 "已 halt 但 probe 不识别" 还是 "rel#14 后主循环未完成"。小改 cocotb 辅助, 可子代理完成。
-2. 解决 RT-HALT-1 后重跑 Step 91 smoke 取 layer 0 max_diff, 正式验证 Step 90 效果。
+1. **RT-FULL-9 (P2 升主要阻塞)**: fullsim ~84 cycles/sec × 325k+ cycle/层 = 1h+ 单层, 阻塞所有 fullsim 调试迭代 (Step 90/91/未来 max_diff 取值)。方向候选: Verilator -O3 / thread / 关 VCD; cocotb Python-side overhead 优化; 短 workload 冒烟替代 (如 tiny-4 单 token)。需用户拍板调研深度。
+2. 解决 RT-FULL-9 后重跑 smoke 取 layer 0 max_diff, 正式验证 Step 90 效果。
 3. RT-REG-TIMEOUT (P2 infra): 改 `run_cocotb_all.py` 控制并发或调 timeout。
-4. 大工程选型 (OI-RTL-1 / RT-FULL-8 / RT-FULL-9) — 需用户拍板优先级。
+4. 大工程 OI-RTL-1 / RT-FULL-8 选型待拍板。
