@@ -554,58 +554,86 @@ object Fp16Ops {
     result
   }
 
-  /** FP32 乘法 (纯组合逻辑) */
+  /** FP32 乘法, IEEE 754 round-to-nearest-even.
+    *
+    * 修正 v3:
+    *   - 正确的 G/R/S 提取 + RNE (G=prod_norm[23], R=prod_norm[22], S=prod_norm[21:0].orR)
+    *   - subnormal 输入: implicit bit = 0, eff_exp = 1
+    *   - subnormal 输出: 复用 fp32NormalizedToSubnormal
+    *   - 去 FTZ, 支持 final_exp ∈ [-149, 0]
+    *   - clz48 统一归一化 (鲁棒处理 subnormal × subnormal / subnormal × normal)
+    */
   def fp32_mul(a: Bits, b: Bits): Bits = {
     val result = Bits(32 bits)
     val a_sign = fp32_sign(a); val b_sign = fp32_sign(b)
-    val a_exp = fp32_exp(a);   val b_exp = fp32_exp(b)
-    val a_man = fp32_man(a);   val b_man = fp32_man(b)
+    val a_exp  = fp32_exp(a);  val b_exp  = fp32_exp(b)
+    val a_man  = fp32_man(a);  val b_man  = fp32_man(b)
+    val a_is_zero = fp32_isZero(a); val b_is_zero = fp32_isZero(b)
+    val a_is_inf  = fp32_isInf(a);  val b_is_inf  = fp32_isInf(b)
+    val a_is_nan  = fp32_isNaN(a);  val b_is_nan  = fp32_isNaN(b)
+    val a_is_sub  = (a_exp === 0) && (a_man =/= 0)
+    val b_is_sub  = (b_exp === 0) && (b_man =/= 0)
+
     val res_sign = a_sign ^ b_sign
 
-    when (fp32_isNaN(a) || fp32_isNaN(b)) {
-      result := B"32'h7FC00000"  // quiet NaN
-    } .elsewhen ((fp32_isInf(a) && fp32_isZero(b)) || (fp32_isZero(a) && fp32_isInf(b))) {
-      result := B"32'h7FC00000"  // 0 * inf = NaN
-    } .elsewhen (fp32_isInf(a) || fp32_isInf(b)) {
-      result := res_sign ## B"8'hFF" ## B(0, 23 bits)  // inf
-    } .elsewhen (fp32_isZero(a) || fp32_isZero(b)) {
-      result := res_sign ## B(0, 31 bits)  // zero
+    when (a_is_nan || b_is_nan) {
+      result := B"32'h7FC00000"
+    } .elsewhen ((a_is_inf && b_is_zero) || (a_is_zero && b_is_inf)) {
+      result := B"32'h7FC00000"                         // inf × 0 = NaN
+    } .elsewhen (a_is_inf || b_is_inf) {
+      result := res_sign ## B"8'hFF" ## B(0, 23 bits)
+    } .elsewhen (a_is_zero || b_is_zero) {
+      result := res_sign ## B(0, 31 bits)
     } .otherwise {
-      val a_full = (U(1, 1 bits) @@ a_man)  // 24 bits
-      val b_full = (U(1, 1 bits) @@ b_man)  // 24 bits
-      val product = (a_full * b_full)        // 48 bits
+      // 处理 subnormal 输入: implicit=0, 等效 exp = 1 (IEEE 754)
+      val a_full    = Mux(a_is_sub, U(0, 1 bits) @@ a_man, U(1, 1 bits) @@ a_man)  // 24 bit
+      val b_full    = Mux(b_is_sub, U(0, 1 bits) @@ b_man, U(1, 1 bits) @@ b_man)
+      val a_eff_exp = Mux(a_is_sub, U(1, 8 bits), a_exp)
+      val b_eff_exp = Mux(b_is_sub, U(1, 8 bits), b_exp)
 
-      val prod_msb = product(47)
+      val product = (a_full * b_full).resize(48)        // 48 bit, [0, 2^48)
 
-      // exp_sum = a_exp + b_exp - 127 + prod_msb
-      val exp_sum = (a_exp.resize(10).asSInt + b_exp.resize(10).asSInt -
-                     S(127, 10 bits) + prod_msb.asUInt.resize(10).asSInt)
+      // 用 clz48 统一归一化: 找 product 的 MSB 位置
+      // product 不为 0 (a_full/b_full 都非零, 否则已在 is_zero 分支)
+      val lz = clz48(product)                           // 0..47 (product != 0 时)
+      // msb_pos = 47 - lz; 要把 MSB 移到 bit[47]: shift_l = lz
+      val shift_l = lz.resize(6)
+      val prod_normalized = (product |<< shift_l).resize(48)
+      // 两个 implicit-1 normal 相乘: a ∈ [1,2), b ∈ [1,2), product ∈ [1,4). 若 bit47=1
+      // (product ≥ 2), 结果指数 = a_exp + b_exp - 127 + 1. 若 bit46=1 (product ∈ [1,2)),
+      // 结果指数 = a_exp + b_exp - 127. 一般, final_exp = a_exp + b_exp - 127 + (msb_pos - 46)
+      //                                              = a_eff_exp + b_eff_exp - 126 - lz.
+      val res_exp_base = a_eff_exp.resize(10).asSInt +
+                         b_eff_exp.resize(10).asSInt - S(126, 10 bits)
+      val final_exp = res_exp_base - shift_l.resize(10).asSInt
 
-      // 归一化尾数
-      val raw_man = UInt(23 bits)
-      val round_bit = Bool()
-      when (prod_msb) {
-        raw_man   := product(46 downto 24)
-        round_bit := product(23)
-      } .otherwise {
-        raw_man   := product(45 downto 23)
-        round_bit := product(22)
-      }
+      // RNE 提取 (prod_normalized[47]=implicit 1, prod_normalized[46:24]=mantissa)
+      val result_man = prod_normalized(46 downto 24)
+      val g_bit      = prod_normalized(23)
+      val r_bit      = prod_normalized(22)
+      val sticky_bit = prod_normalized(21 downto 0).orR
 
-      // 舍入
-      val man_plus  = (raw_man.resize(24) + round_bit.asUInt.resize(24))
+      val round_up = g_bit && (r_bit || sticky_bit || result_man(0))
+      val man_plus = result_man.resize(24) + round_up.asUInt.resize(24)
       val man_carry = man_plus(23)
-      val final_exp = (exp_sum + man_carry.asUInt.resize(10).asSInt)
-      val final_man = UInt(23 bits)
-      when (man_carry) { final_man := 0 }
-      .otherwise       { final_man := man_plus(22 downto 0) }
+      val final_exp_rounded = final_exp + man_carry.asUInt.resize(10).asSInt
+      val final_man = Mux(man_carry, U(0, 23 bits), man_plus(22 downto 0))
 
-      when (final_exp >= 255) {
-        result := res_sign ## B"8'hFF" ## B(0, 23 bits)  // overflow → inf
-      } .elsewhen (final_exp <= 0) {
-        result := res_sign ## B(0, 31 bits)  // underflow → zero
+      when (final_exp_rounded >= S(255, 10 bits)) {
+        result := res_sign ## B"8'hFF" ## B(0, 23 bits)   // overflow → Inf
+      } .elsewhen (final_exp_rounded >= S(1, 10 bits)) {
+        result := res_sign ## final_exp_rounded(7 downto 0).asBits ## final_man.asBits
+      } .elsewhen (final_exp >= S(-149, 10 bits)) {
+        // subnormal 输出: 用 pre-round 24-bit normalized mantissa + pre-round exp +
+        // 低位 sticky, 让 fp32NormalizedToSubnormal 单次 RNE 避免双重舍入.
+        result := fp32NormalizedToSubnormal(
+          prod_normalized(47 downto 24),
+          final_exp,
+          res_sign,
+          prod_normalized(23 downto 0).orR
+        )
       } .otherwise {
-        result := res_sign ## final_exp(7 downto 0).asBits ## final_man.asBits
+        result := res_sign ## B(0, 31 bits)               // underflow → ±0
       }
     }
     result
