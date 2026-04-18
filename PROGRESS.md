@@ -8,23 +8,28 @@
 
 ### P1 — 当前阻塞
 
-（无）
+(无 — RT-FULL-15 Phase 4 已修复, 见 Step 82)
 
 ### P2 — 遗留
 
 - OI-RTL-1: DDR PHY CDC 集成
 - RT-FULL-8: per-layer driver 下沉到 RISC-V 固件
-- RT-FULL-9: fullSim 仿真速度慢 (~55 cycles/sec)
+- RT-FULL-9: fullSim 仿真速度慢 (~84 cycles/sec)
 - RT-FIXTURE-1: prepare_rtl_fixture.py pos_idx=4 vs RTL pos=0 不对齐待确认
 - RT-TEST-1: `_debug_read_l1_word32` 读 128-bit L1 word 高位字节时地址自增 bug
 
 ### P3 — 观察
 
 - R13-R15 loop counter ABI: Python sim LOOP_START 写回 regfile, RTL 用 SeqLoopStack 不写, 比对工具有噪音
-- R14 不一致 (RTL=32768 ref=491520): 可能与 RT-FULL-12b 或 LOOP ABI 相关
+- R14 不一致 (RTL=32768 ref=491520): LOOP_START ABI 差异, 与 hidden state 误差无关
 
 ## 已完成
 
+- **Step 82: RT-FULL-15 Phase 4 完成** — Fp16Ops IEEE 754 RNE 修复. 重写 `fp32_to_fp16` / `fp32_add` / `fp32_mul` + 新增 `fp32NormalizedToSubnormal` 辅助函数. 关键指标 bit-exact match: pc=144 R11 从 1441 → **1517** (match ref), pc=1219 packed_scalar 64 lanes diff **0/64** (从 45/64), packed sum RTL=ref=0.000090. cocotb Fp16Ops 单元 20/20 + 下游 186/186 全 pass + 零 golden 更新. Python sim 1795/1795 pass. 详见 `devlog/findings/step82-fp32-rne-fix.md`.
+- **Step 81: RT-FULL-15 Phase 3** — pc=143/1198/1219 探针 + 修正 cocotb L2 probe bank 地址 (sectored: `(word_idx>>14)&0x1F`) 定位根因为 `Fp16Ops.fp32_add` 舍入缺 R/S sticky，45/64 PLLU 本地 sum 差 1-2 ulp，累加 ratio=0.9499。排除 L2 路径丢写/读取错误。发现 history `_write_l2` 与 `_read_l2_bytes` 都用 interleaved bank 译码（% 32），与 RTL sectored 不一致（历史只有 pllu0=bank0/word0 恰好 match 掩盖问题）。
+- **Step 80: RT-FULL-15 Phase 2** — pc=130/144/150/182 + scratch 区探针定位根因: global SUM(x²) L2 归约丢失 ~5%（pc=144 R11 ratio=0.9499）; global MAX 路径 MATCH 排除 prescale 候选；rsqrt 下游 ratio 1.0263 与 Phase 1 的 1.0261 完全一致，排除 FP16 exp 归一化。
+- **Step 79: RT-FULL-15 Phase 1** — 定位首次发散 pc=225 + 常数比例 1.0261 = sqrt(20/19)。已排除 LUT 算法本身 (RTL FP32→FP16 trunc vs sim 全 FP32: max 0.1%), CMP_R/loop/inv_range。根因收窄到 RMSNorm global sum(x²) reduce 或 FP16 exp 归一化。
+- **Step 78: RT-FULL-12b fullSim 验证** — FP32 管线修复 VERIFIED (scratch nz 0→24/32, concat nz 11/64→312/512), cocotb fullsim 595k cycles/17 barriers PASS。但 hidden state max_diff=5.3379 未变, 根因归类为新 P1 RT-FULL-15 (早期 pc=247 L1[0] 2% 偏差)。
 - **Step 77: RT-FULL-12b REDUCE FP32 实施** — ReduceUnit 新增 inputFp32/outputFp32/in_data_hi/result_fp32 端口 + FP32 MAX/MIN 树; PlluUnit FSM 扩展 READ_HI + WRITE_BACK; SeqInterfaces/Sequencer skipRegWrite guard。cocotb PlluUnit 46/46 PASS (含 8 个 FP32 新测试), Python sim 1795 passed。
 - **Step 76: RT-FULL-14 fullSim 验证 PASS** — KV STORE SWAP_BUFFER 修复已生效: V DMA nz=8/8, concat 从 0/64→11/64。残余偏差 (max_diff=5.34) 归因于 RT-FULL-12b。
 - **Step 75: RT-FULL-13/14 验证 + KV STORE 双缓冲修复** — cocotb 44/44 PASS。编译器修复 `_lower_kv_store` DMA 前后插入 SWAP_BUFFER。
@@ -39,6 +44,6 @@
 
 ## 下一步
 
-1. fullSim 64-PLLU 重跑, 验证 RT-FULL-12b 解除后 attention max_diff 回到 <1e-2 量级
-2. 调查 pc=234 L1[0] ~embed 级小残差
-3. 全量 cocotb 双仿真回归 (Verilator + Icarus)
+1. **RT-FULL-16** (P3 观察, 非阻塞): pc=235 post-LayerNorm L1[0] 存在非 ratio 类型数值偏差 (例: RTL 0.2015 vs ref 0.2776), 与 fp32 RNE 无关. 独立调查.
+2. **P2 cocotb `_write_l2` bank 地址 interleaved vs sectored 不一致**: Step 81 发现 preload 用 interleaved `% 32`, RTL 是 sectored `[22:18]`. pythia-70m 现有测试通过因数据 < 256KB 都落在 bank 0. 更大模型 / 多 bank 场景会暴露. 统一修.
+3. 全量 cocotb 双仿真回归 (已完成 Verilator, Icarus 只跑了 3 个 tie 测试, 可扩到全量).
