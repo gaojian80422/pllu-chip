@@ -343,11 +343,12 @@ class TestFP32LaneMask:
     """FP32 模式下 lane_mask 的正确性"""
 
     def test_mask_all_zero(self):
+        """mask=0x00 在硬件中等同 0xFF（全启用）"""
         a = _fp32([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0])
         b = _fp32([1.0] * LANES)
         result = vec_execute(VecOp.ADD, a, b, lane_mask=0x00,
                              input_fp32=True, output_fp32=True)
-        np.testing.assert_array_equal(result, _zeros32())
+        np.testing.assert_array_almost_equal(result, a + b, decimal=6)
 
     def test_mask_all_one(self):
         a = _fp32([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0])

@@ -25,9 +25,19 @@ sys.path.insert(0, str(ROOT / "compiler" / "python"))
 Q_MAC_PC = 247  # 经 iram 反汇编确认: 第一个 MAC_START (Q 投影)
 
 # 多点 trace: pc → label, 用于 RT-FULL-6 Step 70 LayerNorm/DMA 上游分叉
+# RT-FULL-15 Phase 2 新增 pc=100/130/144/150/182, 聚焦 RMSNorm global sum/rsqrt 链
+# RT-FULL-15 Phase 3 新增 pc=143 (pre-CALL local sum) / pc=1198 (post-barrier L2 dump)
 TRACE_PCS = {
     10:  "pre_call_reduce",     # REDUCE_OP R11, R6, 192 — 局部 sum
     13:  "post_call_rmsnorm",   # STORE_L1 R11, R0, 2200 — 子程序返回后
+    100: "rms_prescale_branch", # RMSNorm prescale 分支区段 (CMP_R/BRANCH_IF 依赖 global max)
+    130: "rms_prescale_tail",   # prescale case 尾部 / sum prescale 常量写入
+    143: "pre_call_local_sum",  # CALL 1194 — R11 此刻 = pllu0 local sum(x²)×sum_prescale
+    144: "rms_post_global_sum", # L2 global sum(x²) 归约完成 → L1[scratch_vec] 写标量
+    150: "rms_pre_lut",         # SET_LUT(rsqrt) 加载前后
+    182: "rms_post_rsqrt",      # LUT 输出 + normalized rsqrt 归一化位运算完成
+    1198: "post_barrier_l2",    # BARRIER 0x1e10 释放后, 64 PLLU 局部 sum 已写入 L2[input_base..]
+    1219: "pre_tree_reduce",    # L2→L1 packed loop 完成, 准备进入 fp32 tree reduce
     225: "pre_dma_gamma",       # DMA_REQ R7, R4, 1 — pllu0 gamma load
     227: "post_dma_gamma",      # LOAD_IMM R12, 2320 — gamma 应该已在 L1[word 2320]
     231: "pre_dma_bias",        # DMA_REQ R7, R4, 1 — pllu0 bias load
@@ -41,6 +51,22 @@ TRACE_PCS = {
     244: "post_weight_dma",     # SWAP_BUFFER — DMA_WAIT 已通过, weight 应在 L1
     247: "q_mac_start",         # MAC_START R8, R9, 64 — Q 投影计算开始
 }
+
+# RT-FULL-15 Phase 2: _SCRATCH_VEC_BASE = 0x110 VEC slot, 存 RMSNorm global sum/rsqrt 标量
+# byte_addr = slot * 16 = 0x1100, 对应 STORE_L1 imm = 0x110 * 8 = 0x880
+_SCRATCH_BYTE_ADDR = 0x1100
+
+# RT-FULL-15 Phase 3: 64 PLLU 的 local sum(x²) 以 fp16 写入 L2 各 pllu 槽位 lane 0
+# - Python sim: L2_STORE_V 无 DMA base-reg 偏移, 直接写 L2[pllu_id*16]
+# - RTL:        DMA base reg sel=1 = 0x00100000, 写 L2[0x00100000 + pllu_id*16]
+# 两侧数据内容应一致 (64 × fp16), 只是物理 L2 地址不同。
+_L2_INPUT_BASE_SIM = 0x00000000
+_L2_REDUCE_DUMP_BYTES = 64 * 16  # 64 slots × 16B
+
+# 另外也 dump packed scalar 区 L1 slot 346..353 (= byte 0x15A0..0x1620, 160B)
+# — 这是 pllu0 从 L2 读回后重新打包的 64 个 fp16, 对应 pc=1219+ 打包树输入。
+_PACKED_SCALAR_BYTE_ADDR = 0x15A0
+_PACKED_SCALAR_BYTES = 160  # 10 slots × 16B 足够覆盖 64 fp16 lanes
 
 
 def _snapshot_pllu0(tile) -> dict:
@@ -91,7 +117,10 @@ def _maybe_capture_trace(tile, trace_dict, cycle):
     # L1[R12*16..+16] (VEC_OP src2 area, LayerNorm bias/gamma)
     r12_byte = (regs[12] * 16) & 0xFFFF
     l1_r12 = bytes(p0.l1.read_block(r12_byte, 16))
-    trace_dict[pc] = {
+    # RT-FULL-15 Phase 2: _SCRATCH_VEC_BASE 区 (0x1100..+256) — RMSNorm global sum(x²)
+    # 标量、prescale 常量、eps/post_lut 常量等集中在此
+    l1_scratch = bytes(p0.l1.read_block(_SCRATCH_BYTE_ADDR, 256))
+    entry = {
         "label": TRACE_PCS[pc],
         "cycle": cycle,
         "regs": regs,
@@ -100,7 +129,18 @@ def _maybe_capture_trace(tile, trace_dict, cycle):
         "l1_r8": l1_r8,
         "l1_r3": l1_r3,
         "l1_r12": l1_r12,
+        "l1_scratch": l1_scratch,
     }
+    # RT-FULL-15 Phase 3 探针:
+    # - pc=1198 (post-BARRIER): 64 PLLU 已写 L2, dump L2 验证 store 是否完整
+    # - pc=1219 (pre-tree-reduce): L2→L1 packed loop 完成, dump L1 slot 346..353
+    if pc == 1198:
+        entry["l2_reduce"] = bytes(
+            tile.l2.data[_L2_INPUT_BASE_SIM:_L2_INPUT_BASE_SIM + _L2_REDUCE_DUMP_BYTES])
+    if pc == 1219:
+        entry["l1_packed"] = bytes(
+            p0.l1.read_block(_PACKED_SCALAR_BYTE_ADDR, _PACKED_SCALAR_BYTES))
+    trace_dict[pc] = entry
     print(f"[trace] pc={pc:3d} ({TRACE_PCS[pc]}) cycle={cycle} "
           f"R7={regs[7]} R8={regs[8]} R11={regs[11]} R12={regs[12]}",
           file=sys.stderr)
@@ -270,7 +310,7 @@ def main():
     snap = run_and_capture(args.model_id, args.prompt, compiled_dir)
     out_path = Path(args.out)
     save_dict = {
-        "regs": np.array(snap["regs"], dtype=np.uint32),
+        "regs": np.array([v & 0xFFFF for v in snap["regs"]], dtype=np.uint32),
         "l1": np.frombuffer(snap["l1"], dtype=np.uint8),
         "active_buf": np.uint8(snap["active_buf"]),
         "hit_cycle": np.uint32(snap["hit_cycle"]),
@@ -279,12 +319,20 @@ def main():
     trace = snap.get("trace", {})
     for pc, data in trace.items():
         prefix = f"trace_{pc}_"
-        save_dict[prefix + "regs"] = np.array(data["regs"], dtype=np.uint32)
+        # regs 是 16-bit signed; 存为 uint32 前 mask 到 uint16 以便与 RTL 无符号寄存器直接比对
+        save_dict[prefix + "regs"] = np.array(
+            [v & 0xFFFF for v in data["regs"]], dtype=np.uint32)
         save_dict[prefix + "ab"] = np.uint8(data["ab"])
         save_dict[prefix + "l1_0"] = np.frombuffer(data["l1_0"], dtype=np.uint8)
         save_dict[prefix + "l1_r8"] = np.frombuffer(data["l1_r8"], dtype=np.uint8)
         save_dict[prefix + "l1_r3"] = np.frombuffer(data["l1_r3"], dtype=np.uint8)
         save_dict[prefix + "l1_r12"] = np.frombuffer(data["l1_r12"], dtype=np.uint8)
+        if "l1_scratch" in data:
+            save_dict[prefix + "l1_scratch"] = np.frombuffer(data["l1_scratch"], dtype=np.uint8)
+        if "l2_reduce" in data:
+            save_dict[prefix + "l2_reduce"] = np.frombuffer(data["l2_reduce"], dtype=np.uint8)
+        if "l1_packed" in data:
+            save_dict[prefix + "l1_packed"] = np.frombuffer(data["l1_packed"], dtype=np.uint8)
         save_dict[prefix + "cycle"] = np.uint32(data["cycle"])
     np.savez(out_path, **save_dict)
     print(f"[dump] saved snapshot + {len(trace)} trace points to {out_path}")

@@ -148,7 +148,8 @@ class TestEndToEnd:
             WGATE, WUP, INP1, INP2 = 10, 18, 26, 27
             GATE_OUT, ZERO, LUT_SLOT, HIDDEN_OUT = 28, 29, 30, 56
 
-            lut_header = np.array([lut_xmin, lut_xmax], dtype=np.float32).tobytes()
+            lut_inv = np.float32(1.0 / (lut_xmax - lut_xmin))
+            lut_header = np.array([lut_xmin, lut_xmax, lut_inv], dtype=np.float32).tobytes()
             lut_data = lut_header + silu_table.tobytes()
 
             for i, pllu in enumerate(tile.pllus):
@@ -279,7 +280,8 @@ def test_e2e_random_weights_4layer_3rounds():
             WGATE, WUP, INP1, INP2 = 10, 18, 26, 27
             GATE_OUT, ZERO, LUT_SLOT, HIDDEN_OUT = 28, 29, 30, 56
 
-            lut_header = np.array([lut_xmin, lut_xmax], dtype=np.float32).tobytes()
+            lut_inv = np.float32(1.0 / (lut_xmax - lut_xmin))
+            lut_header = np.array([lut_xmin, lut_xmax, lut_inv], dtype=np.float32).tobytes()
             lut_data = lut_header + silu_table.tobytes()
 
             for i, pllu in enumerate(tile.pllus):

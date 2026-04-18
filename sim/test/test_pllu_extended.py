@@ -9,9 +9,10 @@ from sim.lut import make_silu_table, make_exp_table
 
 # ===== 辅助函数 =====
 
-def _vec_imm(opcode: int, lane_mask: int = 0xFF) -> int:
-    """构造 VEC_OP imm 字段: imm = opcode | (lane_mask << 4)"""
-    return opcode | (lane_mask << 4)
+def _vec_imm(opcode: int, lane_mask: int = 0xFF,
+             input_fp32: bool = False, output_fp32: bool = False) -> int:
+    """构造 VEC_OP imm 字段: imm = opcode | (lane_mask << 4) | (input_fp32 << 12) | (output_fp32 << 13)"""
+    return opcode | (lane_mask << 4) | (int(input_fp32) << 12) | (int(output_fp32) << 13)
 
 
 def _reduce_imm(op: int, length: int = 8, fp32_accum: bool = False) -> int:
@@ -119,7 +120,8 @@ class TestComputePipeline:
         # L1 布局: weights@0x000, inputs@0x100, lut_data@0x400, lut_output@0x500
         pllu.l1.write_block(0x000, weights.tobytes())
         pllu.l1.write_block(0x100, inputs.tobytes())
-        header = np.array([x_min, x_max], dtype=np.float32).tobytes()
+        inv_range = np.float32(1.0 / (x_max - x_min))
+        header = np.array([x_min, x_max, inv_range], dtype=np.float32).tobytes()
         pllu.l1.write_block(0x400, header + table.tobytes())
 
         prog = [
@@ -589,3 +591,132 @@ class TestEdgeCases:
         assert pllu.sequencer.regs[4] == 42
         # L1 数据跨 reset 保留 (硬件行为: SRAM 不清零)
         assert bytes(pllu.l1.read_block(0x100, 16)) == bytes([0xAA] * 16)
+
+
+class TestVecFp32Pipeline:
+    """VEC FP32 PLLU 级集成测试 — SCALE(0,1) → ADD(1,1) → MAX(1,0) 完整路径
+
+    RT-FULL-13 回归测试: 验证 FP32 累加路径在 PLLU 级正确工作。
+    """
+
+    def test_scale_fp32_output(self):
+        """SCALE (input_fp32=0, output_fp32=1): FP16 输入 → FP32 输出到 L1"""
+        pllu = Pllu(pllu_id=0)
+        a = np.array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0], dtype=np.float16)
+        b = np.array([0.5, 0, 0, 0, 0, 0, 0, 0], dtype=np.float16)  # SCALE 用 b[0]
+        pllu.l1.write_block(0x100, a.tobytes())
+        pllu.l1.write_block(0x200, b.tobytes())
+
+        # SCALE: R3_addr = SCALE(R1_addr, R2_addr), output_fp32=1
+        imm = _vec_imm(14, output_fp32=True)  # SCALE=14
+        prog = [
+            encode(Instruction(Opcode.LOAD_IMM, dst=1, imm=0x100 // 16)),
+            encode(Instruction(Opcode.LOAD_IMM, dst=2, imm=0x200 // 16)),
+            encode(Instruction(Opcode.LOAD_IMM, dst=3, imm=0x300 // 16)),
+            encode(Instruction(Opcode.VEC_OP, dst=3, src1=1, src2=2, imm=imm)),
+            encode(Instruction(Opcode.HALT)),
+        ]
+        pllu.sequencer.load_program(prog)
+        pllu.sequencer.run()
+
+        # FP32 输出占 32 bytes (2 个 L1 word)
+        result = np.frombuffer(pllu.l1.read_block(0x300, 32), dtype=np.float32)[:8]
+        expected = (a.astype(np.float32) * float(b[0]))
+        np.testing.assert_allclose(result, expected, rtol=1e-3)
+
+    def test_add_fp32_inout(self):
+        """ADD (input_fp32=1, output_fp32=1): FP32 输入 → FP32 输出"""
+        pllu = Pllu(pllu_id=0)
+        a = np.array([1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0], dtype=np.float32)
+        b = np.array([10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 70.0, 80.0], dtype=np.float32)
+        pllu.l1.write_block(0x100, a.tobytes())
+        pllu.l1.write_block(0x200, b.tobytes())
+
+        # ADD: R3_addr = ADD(R1_addr, R2_addr), input_fp32=1, output_fp32=1
+        imm = _vec_imm(0, input_fp32=True, output_fp32=True)  # ADD=0
+        prog = [
+            encode(Instruction(Opcode.LOAD_IMM, dst=1, imm=0x100 // 16)),
+            encode(Instruction(Opcode.LOAD_IMM, dst=2, imm=0x200 // 16)),
+            encode(Instruction(Opcode.LOAD_IMM, dst=3, imm=0x300 // 16)),
+            encode(Instruction(Opcode.VEC_OP, dst=3, src1=1, src2=2, imm=imm)),
+            encode(Instruction(Opcode.HALT)),
+        ]
+        pllu.sequencer.load_program(prog)
+        pllu.sequencer.run()
+
+        result = np.frombuffer(pllu.l1.read_block(0x300, 32), dtype=np.float32)[:8]
+        expected = a + b
+        np.testing.assert_array_equal(result, expected)
+
+    def test_scale_add_max_attention_pipeline(self):
+        """完整 attention V×weight 流程: SCALE(0,1) → ADD(1,1) → MAX(1,0)
+
+        模拟 seq_len=2 的 attention value 计算:
+          acc = V0 * weight[0]              // SCALE (0,1)
+          temp = V1 * weight[1]             // SCALE (0,1)
+          acc = acc + temp                  // ADD (1,1)
+          output = max(acc, acc)            // MAX (1,0) → FP16 downcast
+        """
+        pllu = Pllu(pllu_id=0)
+        rng = np.random.default_rng(42)
+
+        v0 = rng.standard_normal(8).astype(np.float16)
+        v1 = rng.standard_normal(8).astype(np.float16)
+        w0 = np.float16(0.7)
+        w1 = np.float16(0.3)
+
+        # 地址布局:
+        # 0x100: V0 (FP16, 16B)
+        # 0x200: V1 (FP16, 16B)
+        # 0x300: w0 scalar (FP16, 16B) — weight0 放 lane0
+        # 0x310: w1 scalar (FP16, 16B) — weight1 放 lane0
+        # 0x400: FP32 acc slot (FP32, 32B = 2 words)
+        # 0x500: FP32 temp slot (FP32, 32B = 2 words)
+        # 0x600: FP16 output (FP16, 16B)
+
+        pllu.l1.write_block(0x100, v0.tobytes())
+        pllu.l1.write_block(0x200, v1.tobytes())
+        w0_vec = np.zeros(8, dtype=np.float16); w0_vec[0] = w0
+        w1_vec = np.zeros(8, dtype=np.float16); w1_vec[0] = w1
+        pllu.l1.write_block(0x300, w0_vec.tobytes())
+        pllu.l1.write_block(0x310, w1_vec.tobytes())
+
+        scale_imm = _vec_imm(14, output_fp32=True)       # SCALE (0,1)
+        add_imm = _vec_imm(0, input_fp32=True, output_fp32=True)  # ADD (1,1)
+        max_imm = _vec_imm(4, input_fp32=True, output_fp32=False) # MAX (1,0)
+
+        prog = [
+            # Reg setup
+            encode(Instruction(Opcode.LOAD_IMM, dst=3, imm=0x400 // 16)),   # R3 = FP32 acc
+            encode(Instruction(Opcode.LOAD_IMM, dst=4, imm=0x500 // 16)),   # R4 = FP32 temp
+            encode(Instruction(Opcode.LOAD_IMM, dst=5, imm=0x600 // 16)),   # R5 = output
+
+            # Step 1: acc = SCALE(V0, w0) → FP32
+            encode(Instruction(Opcode.LOAD_IMM, dst=1, imm=0x100 // 16)),   # R1 = V0
+            encode(Instruction(Opcode.LOAD_IMM, dst=2, imm=0x300 // 16)),   # R2 = w0 scalar
+            encode(Instruction(Opcode.VEC_OP, dst=3, src1=1, src2=2, imm=scale_imm)),
+
+            # Step 2: temp = SCALE(V1, w1) → FP32
+            encode(Instruction(Opcode.LOAD_IMM, dst=1, imm=0x200 // 16)),   # R1 = V1
+            encode(Instruction(Opcode.LOAD_IMM, dst=2, imm=0x310 // 16)),   # R2 = w1 scalar
+            encode(Instruction(Opcode.VEC_OP, dst=4, src1=1, src2=2, imm=scale_imm)),
+
+            # Step 3: acc = ADD(acc, temp) → FP32
+            encode(Instruction(Opcode.VEC_OP, dst=3, src1=3, src2=4, imm=add_imm)),
+
+            # Step 4: output = MAX(acc, acc) → FP16 downcast
+            encode(Instruction(Opcode.VEC_OP, dst=5, src1=3, src2=3, imm=max_imm)),
+
+            encode(Instruction(Opcode.HALT)),
+        ]
+        pllu.sequencer.load_program(prog)
+        pllu.sequencer.run()
+
+        # 验证 FP32 累加器非零
+        acc_fp32 = np.frombuffer(pllu.l1.read_block(0x400, 32), dtype=np.float32)[:8]
+        assert np.count_nonzero(acc_fp32) > 0, f"FP32 accumulator should be non-zero: {acc_fp32}"
+
+        # 验证最终 FP16 输出
+        result = np.frombuffer(pllu.l1.read_block(0x600, 16), dtype=np.float16)
+        expected = (v0.astype(np.float32) * float(w0) + v1.astype(np.float32) * float(w1)).astype(np.float16)
+        np.testing.assert_allclose(result.astype(np.float32), expected.astype(np.float32), rtol=1e-2)

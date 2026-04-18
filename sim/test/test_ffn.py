@@ -88,7 +88,8 @@ class TestFFN:
 
         # SiLU LUT 数据
         table, x_min, x_max = make_silu_table(256)
-        lut_header = np.array([x_min, x_max], dtype=np.float32).tobytes()
+        lut_inv = np.float32(1.0 / (x_max - x_min))
+        lut_header = np.array([x_min, x_max, lut_inv], dtype=np.float32).tobytes()
         lut_data = lut_header + table.tobytes()  # 8B + 512B = 520B
 
         # 预加载到每个 PLLU 的 L1 DMA 半区
@@ -353,7 +354,8 @@ class TestFFN:
 
         # SiLU LUT 数据
         table, x_min, x_max = make_silu_table(256)
-        lut_header = np.array([x_min, x_max], dtype=np.float32).tobytes()
+        lut_inv = np.float32(1.0 / (x_max - x_min))
+        lut_header = np.array([x_min, x_max, lut_inv], dtype=np.float32).tobytes()
         lut_data = lut_header + table.tobytes()
 
         zero_vec = np.zeros(ELEMS_PER_PLLU, dtype=np.float16)

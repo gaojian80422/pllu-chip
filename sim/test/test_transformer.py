@@ -505,7 +505,8 @@ class TestTransformer:
 
         # SiLU LUT
         table, lut_xmin, lut_xmax = make_silu_table(256)
-        lut_header = np.array([lut_xmin, lut_xmax], dtype=np.float32).tobytes()
+        lut_inv = np.float32(1.0 / (lut_xmax - lut_xmin))
+        lut_header = np.array([lut_xmin, lut_xmax, lut_inv], dtype=np.float32).tobytes()
         lut_data = lut_header + table.tobytes()
 
         zero_vec = np.zeros(ELEMS_PER_PLLU, dtype=np.float16)
@@ -953,7 +954,8 @@ def test_transformer_random_weights_10rounds():
 
         # SiLU LUT
         silu_table, lut_xmin, lut_xmax = make_silu_table(256)
-        lut_header = np.array([lut_xmin, lut_xmax], dtype=np.float32).tobytes()
+        lut_inv = np.float32(1.0 / (lut_xmax - lut_xmin))
+        lut_header = np.array([lut_xmin, lut_xmax, lut_inv], dtype=np.float32).tobytes()
         lut_data = lut_header + silu_table.tobytes()
 
         # NumPy参考: 每PLLU独立 gate/up MAC + SiLU + MUL

@@ -1,7 +1,7 @@
 """PLLU-T1 编译器后端 — LUT 激活函数表生成
 
 根据 hardware_spec.md §4.1b，SET_LUT 指令格式:
-  range_min(4B FP32) + range_max(4B FP32) + 256 个 FP16 条目
+  range_min(4B FP32) + range_max(4B FP32) + inv_range(4B FP32) + 256 个 FP16 条目
 
 本模块在编译期生成这些表，供 pllu_writer 嵌入 .pllu 文件。
 查表逻辑与 sim/lut.py 保持一致。

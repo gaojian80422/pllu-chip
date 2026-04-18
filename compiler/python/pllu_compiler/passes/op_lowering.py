@@ -1118,7 +1118,10 @@ def _lower_kv_store(op, ip, kv_type):
     base_sel = 1
     dma_imm = (length_units & 0x3FF) | ((base_sel & 0x3) << 10) | ((direction & 0x3) << 12)
 
-    kv_body_len = 6 + (1 if src_addr != 0 else 0)
+    # +2 for SWAP_BUFFER before/after DMA (双缓冲: MAC 输出在计算半区,
+    # DMA 读取需要 DMA 半区, 所以先 swap 使计算结果可见于 DMA 侧,
+    # DMA 完成后再 swap 恢复原始 activeBuf 状态)
+    kv_body_len = 8 + (1 if src_addr != 0 else 0)
     writer_guard_len = len(writer_ids) * 3 + (1 if writer_ids else 0)
 
     with ip:
@@ -1132,7 +1135,7 @@ def _lower_kv_store(op, ip, kv_type):
 
         if writer_ids:
             # GQA: 每个 KV 组只保留一个确定 writer，避免组内多个 PLLU 的
-            # 细微数值差异在同一 KV slot 上发生“最后写者覆盖”。
+            # 细微数值差异在同一 KV slot 上发生”最后写者覆盖”。
             for idx, writer_id in enumerate(writer_ids):
                 remaining_checks = (len(writer_ids) - idx - 1) * 3
                 lo.LoadImmOp.build(14, writer_id)
@@ -1148,8 +1151,10 @@ def _lower_kv_store(op, ip, kv_type):
         if src_addr != 0:
             lo.LoadImmOp.build(4, src_addr >> 4)
             src_reg = 4
+        lo.SwapBufferOp.build()                        # 计算半区→DMA可见
         lo.DmaReqOp.build(src_reg, 12, dma_imm)
         lo.DmaWaitOp.build()
+        lo.SwapBufferOp.build()                        # 恢复原始 activeBuf
 
 
 def _lower_kv_load(op, ip, kv_type):

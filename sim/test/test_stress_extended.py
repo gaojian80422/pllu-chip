@@ -166,7 +166,8 @@ class TestAllModulesSimultaneousLoad:
         pllu.l1.write_block(0x110, b_vec.tobytes())
         # LUT table at L1 slot 20
         silu_table, lut_xmin, lut_xmax = make_silu_table(256)
-        lut_header = np.array([lut_xmin, lut_xmax], dtype=np.float32).tobytes()
+        lut_inv = np.float32(1.0 / (lut_xmax - lut_xmin))
+        lut_header = np.array([lut_xmin, lut_xmax, lut_inv], dtype=np.float32).tobytes()
         pllu.l1.write_block(0x200, lut_header + silu_table.tobytes())
 
         prog = [
@@ -267,7 +268,8 @@ class TestBackpressureChain:
 
         # LUT table
         silu_table, lut_xmin, lut_xmax = make_silu_table(256)
-        lut_header = np.array([lut_xmin, lut_xmax], dtype=np.float32).tobytes()
+        lut_inv = np.float32(1.0 / (lut_xmax - lut_xmin))
+        lut_header = np.array([lut_xmin, lut_xmax, lut_inv], dtype=np.float32).tobytes()
         pllu.l1.write_block(0x300, lut_header + silu_table.tobytes())
 
         prog = [
@@ -411,7 +413,8 @@ class TestDataPatterns:
         pllu.l1.write_block(0x110, np.zeros(8, dtype=np.float16).tobytes())
         # LUT table
         silu_table, lut_xmin, lut_xmax = make_silu_table(256)
-        lut_header = np.array([lut_xmin, lut_xmax], dtype=np.float32).tobytes()
+        lut_inv = np.float32(1.0 / (lut_xmax - lut_xmin))
+        lut_header = np.array([lut_xmin, lut_xmax, lut_inv], dtype=np.float32).tobytes()
         pllu.l1.write_block(0x300, lut_header + silu_table.tobytes())
 
         prog = [

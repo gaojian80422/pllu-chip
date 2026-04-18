@@ -289,11 +289,11 @@ class TestLaneMaskAllPatterns:
     """lane_mask: 0x00(全禁), 0xFF(全启), 0x01(单lane), 各种模式"""
 
     def test_mask_0x00_all_disabled(self):
-        """全禁: 所有lane输出0"""
+        """mask=0x00 在硬件/仿真中等同 0xFF（全启用），不表示全禁用"""
         a = np.full(LANES, np.float16(42.0))
         b = np.full(LANES, np.float16(1.0))
         result = vec_execute(VecOp.ADD, a, b, lane_mask=0x00)
-        np.testing.assert_array_equal(result, _zeros())
+        np.testing.assert_array_equal(result, np.full(LANES, np.float16(43.0)))
 
     def test_mask_0xFF_all_enabled(self):
         """全启: 正常计算"""
@@ -400,12 +400,13 @@ class TestLaneMaskAllPatterns:
                                        0x20, 0x40, 0x80, 0xFF,
                                        0x0F, 0xF0, 0x55, 0xAA, 0x33, 0xCC])
     def test_mask_parametrized_add(self, mask):
-        """参数化lane mask与ADD"""
+        """参数化lane mask与ADD (mask=0x00 在硬件中等同 0xFF)"""
         a = np.full(LANES, np.float16(5.0))
         b = np.full(LANES, np.float16(3.0))
         result = vec_execute(VecOp.ADD, a, b, lane_mask=mask)
+        effective = mask if mask != 0 else 0xFF
         for i in range(LANES):
-            if mask & (1 << i):
+            if effective & (1 << i):
                 assert result[i] == np.float16(8.0), f"lane {i} mask={mask:#04x}"
             else:
                 assert result[i] == np.float16(0.0), f"lane {i} mask={mask:#04x}"
