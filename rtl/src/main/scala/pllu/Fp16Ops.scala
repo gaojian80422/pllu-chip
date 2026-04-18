@@ -411,62 +411,95 @@ object Fp16Ops {
   // exp: normal 走 exp - 112；当指数落到 [-24, -15] 时生成 FP16 subnormal
   // man: 保留 round-to-nearest，避免把 subnormal 无条件刷成 0
   // =========================================================================
+  /** FP32 → FP16 转换, IEEE 754 round-to-nearest-even.
+    *
+    * 统一路径处理 normal / subnormal / overflow / 保险丝 underflow.
+    * 对 fp16_exp_raw ∈ [-14, 0] 都走 subnormal 路径, 通过 eff_shift=shift-2
+    * 把 G/R 对齐到 bit[1:0], mantissa 在 bit[11:2].
+    *
+    * 修正 v3: 原实现 e<103 过早 FTZ + round-half-up (无 sticky).
+    * 新实现: G/R/S 完整 RNE, subnormal 统一处理.
+    */
   def fp32_to_fp16(a: Bits): Bits = {
     val result = Bits(16 bits)
-
     val s = fp32_sign(a)
     val e = fp32_exp(a)
     val m = fp32_man(a)
+    val sig24 = (U(1, 1 bits) @@ m)                            // 24 bit, bit[23]=implicit 1
 
-    when (fp32_isNaN(a)) {
-      result := B"16'h7E00"  // quiet NaN
-    } .elsewhen (fp32_isInf(a)) {
-      result := s ## B"5'b11111" ## B"10'b0000000000"
-    } .elsewhen (fp32_isZero(a)) {
-      result := s ## B(0, 15 bits)
+    val fp16_exp_raw = (e.resize(10).asSInt - S(112, 10 bits)).resize(10)  // 10-bit signed
+
+    val overflow  = fp16_exp_raw >= S(31, 10 bits)
+    val normal    = fp16_exp_raw >= S(1, 10 bits) && fp16_exp_raw < S(31, 10 bits)
+    val subnormal = fp16_exp_raw <= S(0, 10 bits) && fp16_exp_raw >= S(-14, 10 bits)
+
+    // Normal path G/R/S
+    val norm_man = sig24(22 downto 13)
+    val norm_G   = sig24(12)
+    val norm_R   = sig24(11)
+    val norm_S   = sig24(10 downto 0).orR
+
+    // Subnormal path: shift = 14 - fp16_exp_raw ∈ [14, 28]
+    //   把 sig24 扩到 32-bit (高位填 0) 避免越界, 右移 (shift-2) 位
+    //   让 mantissa 落 shifted[11:2], G=shifted[1], R=shifted[0], 其余入 S
+    val shift = (S(14, 6 bits) - fp16_exp_raw.resize(6)).asUInt.resize(5)     // [14, 28]
+    val sig32 = U(0, 8 bits) @@ sig24                              // 32 bit
+    val eff_shift = (shift - U(2, 5 bits)).resize(5)               // [12, 26]
+    val shifted = (sig32 |>> eff_shift)                            // 32 bit
+    val sub_man = shifted(11 downto 2)
+    val sub_G   = shifted(1)
+    val sub_R   = shifted(0)
+    val mask_low = ((U(1, 33 bits) |<< eff_shift) - U(1))(31 downto 0)
+    val sub_S   = (sig32 & mask_low).orR
+
+    // 4-way Mux 选 G/R/S/mantissa/resultExp
+    val resultMan = UInt(10 bits)
+    val G         = Bool()
+    val R         = Bool()
+    val sticky    = Bool()
+    val resultExp = SInt(10 bits)
+    when (normal) {
+      resultMan := norm_man
+      G         := norm_G
+      R         := norm_R
+      sticky    := norm_S
+      resultExp := fp16_exp_raw
+    } .elsewhen (subnormal) {
+      resultMan := sub_man
+      G         := sub_G
+      R         := sub_R
+      sticky    := sub_S
+      resultExp := S(0, 10 bits)
+    } .elsewhen (overflow) {
+      resultMan := U(0, 10 bits)
+      G         := False
+      R         := False
+      sticky    := False
+      resultExp := S(31, 10 bits)
     } .otherwise {
-      val fp16_exp_raw = e.resize(10).asSInt - S(112, 10 bits)
-      val sig24 = (U(1, 1 bits) @@ m)  // 24 bits: 1.m
-
-      when (fp16_exp_raw >= 31) {
-        result := s ## B"5'b11111" ## B"10'b0000000000"
-      } .elsewhen (fp16_exp_raw > 0) {
-        val raw_man   = m(22 downto 13)
-        val round_bit = m(12)
-        val man_plus  = raw_man.resize(11) + round_bit.asUInt.resize(11)
-        val man_carry = man_plus(10)
-        val final_exp = fp16_exp_raw + man_carry.asUInt.resize(10).asSInt
-        val final_man = UInt(10 bits)
-        when (man_carry) {
-          final_man := 0
-        } .otherwise {
-          final_man := man_plus(9 downto 0)
-        }
-        when (final_exp >= 31) {
-          result := s ## B"5'b11111" ## B"10'b0000000000"
-        } .otherwise {
-          result := s ## final_exp(4 downto 0).asBits ## final_man.asBits
-        }
-      } .elsewhen (e < 103) {
-        result := s ## B(0, 15 bits)
-      } .otherwise {
-        val subShift = (U(126, 8 bits) - e.resize(8)).resize(5)
-        val subRaw = UInt(10 bits)
-        val subRound = Bool()
-        subRaw := (sig24 |>> subShift).resize(10)
-        when (subShift === 0) {
-          subRound := False
-        } .otherwise {
-          subRound := sig24(subShift - 1)
-        }
-        val subPlus = subRaw.resize(11) + subRound.asUInt.resize(11)
-        when (subPlus >= 1024) {
-          result := s ## B"5'b00001" ## B"10'b0000000000"
-        } .otherwise {
-          result := s ## B"5'b00000" ## subPlus(9 downto 0).asBits
-        }
-      }
+      // 保险丝 underflow: fp16_exp_raw < -14, 值远小于 0.5 × minSubnormal → round to 0
+      resultMan := U(0, 10 bits)
+      G         := False
+      R         := False
+      sticky    := sig24.orR
+      resultExp := S(0, 10 bits)
     }
+
+    // RNE
+    val round_up = G && (R || sticky || resultMan(0))
+    val man_plus = resultMan.resize(11) + round_up.asUInt.resize(11)
+    val man_carry = man_plus(10)
+    val final_exp = resultExp + man_carry.asUInt.resize(10).asSInt
+    val final_man = Mux(man_carry, U(0, 10 bits), man_plus(9 downto 0))
+
+    // 输出合成
+    when (fp32_isNaN(a))       { result := B"16'h7E00" }
+    .elsewhen (fp32_isInf(a))  { result := s ## B"5'b11111" ## B"10'b0000000000" }
+    .elsewhen (fp32_isZero(a)) { result := s ## B(0, 15 bits) }
+    .elsewhen (final_exp >= S(31, 10 bits))      { result := s ## B"5'b11111" ## B"10'b0000000000" }
+    .elsewhen (final_exp === S(0, 10 bits))      { result := s ## B(0, 5 bits) ## final_man.asBits }
+    .elsewhen (final_exp > S(0, 10 bits))        { result := s ## final_exp(4 downto 0).asBits ## final_man.asBits }
+    .otherwise                                   { result := s ## B(0, 15 bits) }
     result
   }
 
