@@ -1547,13 +1547,41 @@ async def _debug_set_l1_addr(dut, addr: int):
 
 
 async def _debug_read_l1_word32(dut, byte_addr: int) -> int:
-    """通过 0x88/0x8C 读 32-bit L1 数据。hold 8 cycle 覆盖一个 slot 周期 + 1 cycle readSync。"""
+    """通过 0x88/0x8C 读 32-bit L1 数据.
+
+    P2 RT-TEST-1 (Step 89) 修复历史:
+      之前实现是 "hold 0x8C 持续 9 个 rising edge 后采样 io_debugRdData". 该实现
+      假设 9 cycles 内 slot 7 必然命中且采样 slot 结束时 sramRdData 仍 stable,
+      但 L1Sram 的 mem.readSync 只在 slot 7 命中后 **下一拍 (slot 0)** settle
+      出 mem[dbg_word] 的值, 再往后的 slot 默认 sramAddr=0 会覆写 sramRdData
+      成 mem[0] 的内容. 读取非 word 0 的 lane 时, 依赖 "采样 slot 恰好对齐到
+      slot 0" 纯属运气 — 9 cycle 的终止 slot 不定, 实测读 word 1 lane 0..2
+      会拿到 word 0 的残留数据 (test_debug_read_l1_word32_cross_word 复现).
+
+    修复: 同步到 l1Sram.slotCounter —
+      1. 写 0x88 设 l1AddrReg = byte_addr.
+      2. 切 debugAddr = 0x8C, WrEn=0 触发 dbgRdReq.
+      3. 等到当前周期 slotCounter == 7 (此时组合 dbgGrant=1, sramAddr latch 为
+         目标 word, 开始 readSync).
+      4. 再等 1 rising edge (slot 0); 在这一拍 sramRdData = mem[目标 word],
+         io_debugRdData 组合 mux 出目标 32-bit lane. 立刻采样.
+      5. 不再继续 hold 0x8C, 避免后续 slot 循环里再次触发 dbgRdReq.
+    """
     await _debug_set_l1_addr(dut, byte_addr)
     dut.io_debugAddr.value = 0x8C
     dut.io_debugWrEn.value = 0
+    # 推进到 slot 7 (debug slot). 一个 slot 周期只有 8 cycles, 所以最多 8 次 rising
+    # edge 足以找到. 保留 9 作为 tripwire 防止无限循环 (例如 slotCounter 信号改名).
     for _ in range(9):
         await RisingEdge(dut.clk)
-    return int(dut.io_debugRdData.value) & 0xFFFFFFFF
+        if int(dut.l1Sram.io_slotCounter.value) == 7:
+            break
+    else:  # pragma: no cover — RTL 契约破坏 fallback
+        raise RuntimeError("_debug_read_l1_word32: slotCounter 未达到 7, RTL 契约变更?")
+    # slot 7 的 rising edge 刚发生; 下一拍 (slot 0) sramRdData 输出目标 word.
+    await RisingEdge(dut.clk)
+    result = int(dut.io_debugRdData.value) & 0xFFFFFFFF
+    return result
 
 
 async def _read_l1_block_fp16(dut, byte_addr: int, num_fp16: int) -> np.ndarray:
@@ -2205,3 +2233,110 @@ async def test_reduce_prefix_sum_fp32_in(dut):
     # PREFIX_SUM 结果通过 prefix_out/反馈总线,此测试仅验证不卡死 (halted)
     assert int(dut.io_halted.value) == 1, "PREFIX_SUM FP32 未 HALT"
     dut._log.info("PREFIX_SUM FP32 HALT OK (value path via feedback bus, not L1)")
+
+
+# ==================== P2 RT-TEST-1: _debug_read_l1_word32 回归测试 ====================
+#
+# 目的 (Step 89): 覆盖 `_debug_read_l1_word32` 读 128-bit L1 word 的 4 个 32-bit lane
+# 与跨 word 场景, 锁死 PlluUnit 0x88/0x8C 调试端口读路径的时序稳定性。
+#
+# RTL 契约 (参考 L1Sram.scala:58-64 + PlluUnit.scala:1358-1373, Step 86 findings):
+#   - 0x88: 写 l1AddrReg = 物理字节地址; 读 = 返回当前 l1AddrReg
+#   - 0x8C: 读触发 L1 dbgRdReq, 返回以 l1AddrReg(3:2) 为 lane 索引的 32-bit slice
+#     (l1AddrReg(3:2) = 0/1/2/3 对应 word 的 [31:0] / [63:32] / [95:64] / [127:96])
+#   - 0x8C: 写触发 32-bit RMW, dbgGrant 当拍 l1AddrReg += 4 (用于块写)
+#   - L1 自由运行 slot counter (0..7), slot 7 是 debug 时隙; mem.readSync 有 1 拍延迟
+#
+# 已知 bug (P2 RT-TEST-1, Step 75 findings 首次观察): _debug_read_l1_word32 hold
+# 0x8C 9 个 rising edge 后采样 io_debugRdData, 但 L1 slot 7 → slot 0 settle 的窗口
+# 是 1 拍瞬态, 之后 sramAddr 可能被其他 requestor 覆写 (MAC/DMA 都可能在 slot 0-6
+# 抢占), sramRdData 随之漂移。9 rising edge 后采样的 io_debugRdData 在某些 slot
+# 对齐下已不是目标 word 的数据。
+#
+# 下列回归用例必须在修复 `_debug_read_l1_word32` 后 GREEN; 修前的现象由诊断
+# 测试 `test_debug_read_l1_word32_high_bytes` 给出明确写/读对照。
+
+@cocotb.test()
+async def test_debug_read_l1_word32_all_lanes_low_word(dut):
+    """P2 RT-TEST-1: 往 word 0 (byte 0..15) 写入 4 个已知 32-bit 值 再读回.
+
+    预期: 读偏移 0/4/8/12 分别得到 0xA0A0A0A0 / 0xB1B1B1B1 / 0xC2C2C2C2 / 0xD3D3D3D3.
+    如果函数地址自增/采样时序有 bug, 高位 lane (offset 8/12) 会读到脏数据或 0。
+    """
+    await reset_dut(dut)
+
+    pattern = [0xA0A0A0A0, 0xB1B1B1B1, 0xC2C2C2C2, 0xD3D3D3D3]
+    base = 0   # word 0 物理地址
+    for i, v in enumerate(pattern):
+        await _debug_write_l1_word32(dut, base + i * 4, v)
+
+    got = []
+    for i in range(4):
+        w = await _debug_read_l1_word32(dut, base + i * 4)
+        got.append(w)
+    dut._log.info(f"RT-TEST-1 low_word got={[hex(x) for x in got]} expect={[hex(x) for x in pattern]}")
+    assert got == pattern, (
+        f"lane read mismatch: got={[hex(x) for x in got]} "
+        f"expect={[hex(x) for x in pattern]}"
+    )
+
+
+@cocotb.test()
+async def test_debug_read_l1_word32_high_bytes(dut):
+    """P2 RT-TEST-1 聚焦: 读 128-bit word 的 "高位字节" (offset 8 / 12, 即 upper 64-bit).
+
+    步骤:
+      1. 写 word 0: lo64 = 0x1111_2222_3333_4444, hi64 = 0xAAAA_BBBB_CCCC_DDDD
+      2. 分别通过 debug port 读 offset 0 / 4 / 8 / 12 的 32-bit lane.
+      3. 校验 lane3 (offset 12) = 0xAAAA_BBBB, lane2 (offset 8) = 0xCCCC_DDDD
+         lane1 (offset 4) = 0x1111_2222, lane0 (offset 0) = 0x3333_4444.
+    """
+    await reset_dut(dut)
+
+    lo64 = 0x1111_2222_3333_4444
+    hi64 = 0xAAAA_BBBB_CCCC_DDDD
+    data128 = (hi64 << 64) | lo64
+    await _write_l1_block_via_debug(dut, 0, data128)
+
+    lane0 = await _debug_read_l1_word32(dut, 0)
+    lane1 = await _debug_read_l1_word32(dut, 4)
+    lane2 = await _debug_read_l1_word32(dut, 8)
+    lane3 = await _debug_read_l1_word32(dut, 12)
+    dut._log.info(
+        f"RT-TEST-1 high_bytes lanes=[{lane0:08x},{lane1:08x},{lane2:08x},{lane3:08x}]"
+    )
+    assert lane0 == 0x33334444, f"lane0 got {lane0:08x}"
+    assert lane1 == 0x11112222, f"lane1 got {lane1:08x}"
+    assert lane2 == 0xCCCCDDDD, f"lane2 (high 64-bit low 32) got {lane2:08x}"
+    assert lane3 == 0xAAAABBBB, f"lane3 (high 64-bit high 32) got {lane3:08x}"
+
+
+@cocotb.test()
+async def test_debug_read_l1_word32_cross_word(dut):
+    """P2 RT-TEST-1: 跨 128-bit word 边界读 — 验证按 byte_addr 切换到下一个 word 时不串数据.
+
+    步骤:
+      1. word_a (byte 0..15): 全 0x0A0A0A0A 填 4 个 lane
+      2. word_b (byte 16..31): 全 0xB5B5B5B5 填 4 个 lane
+      3. 读 offset 0, 4, 8, 12 (应全 0x0A0A0A0A)
+      4. 读 offset 16, 20, 24, 28 (应全 0xB5B5B5B5)
+
+    如果高 word 读回 0x0A0A0A0A 或 0 / 垃圾, 则跨 word 地址切换 bug 成立。
+    """
+    await reset_dut(dut)
+
+    for i in range(4):
+        await _debug_write_l1_word32(dut, i * 4, 0x0A0A0A0A)
+    for i in range(4):
+        await _debug_write_l1_word32(dut, 16 + i * 4, 0xB5B5B5B5)
+
+    low = [await _debug_read_l1_word32(dut, i * 4) for i in range(4)]
+    high = [await _debug_read_l1_word32(dut, 16 + i * 4) for i in range(4)]
+    dut._log.info(f"RT-TEST-1 cross_word low={[hex(x) for x in low]}")
+    dut._log.info(f"RT-TEST-1 cross_word high={[hex(x) for x in high]}")
+    assert all(v == 0x0A0A0A0A for v in low), (
+        f"low word read tainted: {[hex(x) for x in low]}"
+    )
+    assert all(v == 0xB5B5B5B5 for v in high), (
+        f"high word read tainted: {[hex(x) for x in high]}"
+    )
