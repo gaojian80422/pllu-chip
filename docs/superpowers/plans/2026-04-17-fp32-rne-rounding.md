@@ -1295,7 +1295,7 @@ ReduceUnit, VecAlu, LutUnit, MacArrayV2 都用 `Fp16Ops.fp32_*`. 使用显式 `(
 ```bash
 cd /root/gaojian/working/pllu-chip/test/cocotb_tests
 # 先确认实际测试文件存在:
-ls test_reduce_unit.py test_vec_alu.py test_lut_unit.py test_mac_array_v2.py 2>&1 | head
+ls test_reduce_unit.py test_vec_alu.py test_lut_unit.py test_mac_array.py 2>&1 | head
 ```
 
 若某些文件名不同 (例如 `test_vec.py` 而非 `test_vec_alu.py`), 调整下列 pairs:
