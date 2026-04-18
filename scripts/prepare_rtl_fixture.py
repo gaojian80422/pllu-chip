@@ -92,7 +92,7 @@ def prepare_fixture(model_id: str, output_dir: Path, prompt: str,
     ref_hidden_states = []
 
     has_attn_runtime = bool(_has_attention_runtime(meta) and meta.get("num_kv_heads", 0) > 0)
-    ref_layer_hidden_states = []  # 逐层 hidden state (仅第一个 decode position)
+    ref_layer_hidden_states = []  # 逐层 hidden state (pos=0 / first token, 与 RTL init_tile 状态对齐)
 
     total_positions = len(token_ids) + max_tokens - 1
     for pos_idx in range(total_positions):
@@ -103,8 +103,11 @@ def prepare_fixture(model_id: str, output_dir: Path, prompt: str,
 
         embedding = model["embed"][tok].astype(np.float16)
         t0 = time.time()
-        # 第一个 decode position 捕获逐层 hidden state
-        capture = has_attn_runtime and (pos_idx == len(token_ids) - 1)
+        # RTL init_tile 以 pos=0 / token_ids[0] / 空 KV cache 启动 (见下方 prepare_pllu_l1),
+        # 因此 per-layer 参考必须在 pos_idx==0 时捕获, 才能与 RTL 的 num_layers 次执行语义一致。
+        # 历史 bug (RT-FIXTURE-1): 使用 pos_idx == len(token_ids) - 1 会导致 ref 在 KV cache
+        # 已填 pos 0..N-2 的状态下捕获, 与 RTL 空 KV cache 错位, 所有 hidden/max_diff 比对失准。
+        capture = has_attn_runtime and (pos_idx == 0)
         if capture:
             hidden, cycles, _, layer_states = _run_single_token_attention(
                 ref_tile, model, embedding, pos_idx, capture_per_layer=True)
