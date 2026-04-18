@@ -31,7 +31,9 @@ async def reset_dut(dut):
     dut.io_seqWrData.value = 0
     dut.io_seqWrVecData.value = 0
     dut.io_dbgRdReq.value = 0
-    dut.io_dbgRdAddr.value = 0
+    dut.io_dbgWrReq.value = 0
+    dut.io_dbgAddr.value = 0
+    dut.io_dbgWrData.value = 0
     await RisingEdge(dut.clk)
     await RisingEdge(dut.clk)
     dut.reset.value = 0
