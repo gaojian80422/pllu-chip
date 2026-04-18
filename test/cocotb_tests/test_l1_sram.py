@@ -138,15 +138,37 @@ async def debug_write_32(dut, byte_addr, data_32):
     await RisingEdge(dut.clk)   # 下一拍: RMW 写回
 
 
+def _safe_unsigned_bits(logic_array) -> int:
+    """将 LogicArray 安全转为无符号整数，X/Z 位视为 0。
+
+    Icarus 在未写入的 SRAM 条目上保留 'X'; test_debug_write_read_roundtrip
+    只验证被 RMW 写过的两个 32-bit lane, 其余 lane 为 X 不影响测试目标。
+    """
+    try:
+        return logic_array.to_unsigned()
+    except (ValueError, Exception):
+        bits = str(logic_array)
+        result = 0
+        for ch in bits:
+            result <<= 1
+            if ch == '1':
+                result |= 1
+        return result
+
+
 async def debug_read_128(dut, byte_addr):
-    """在 slot 7 发起 Debug 读, 返回完整 128-bit word。"""
+    """在 slot 7 发起 Debug 读, 返回完整 128-bit word。
+
+    Icarus 对未初始化 SRAM 条目返回 'X', 未写入的 lane 会包含 X 位;
+    调用者通常只关心 RMW 显式写入过的 lane, 因此这里 X 视为 0。
+    """
     await advance_to_slot(dut, 7)
     dut.io_dbgRdReq.value = 1
     dut.io_dbgAddr.value = byte_addr
     await RisingEdge(dut.clk)   # slot7: 采样地址
     dut.io_dbgRdReq.value = 0
     await FallingEdge(dut.clk)  # readSync 数据稳定
-    return int(dut.io_dbgRdData.value)
+    return _safe_unsigned_bits(dut.io_dbgRdData.value)
 
 
 # ---------------------------------------------------------------------------

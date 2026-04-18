@@ -64,13 +64,22 @@ def int128_to_array(val: int) -> np.ndarray:
 # ---------------------------------------------------------------------------
 
 async def reset_reduce(dut):
-    """标准复位: 创建时钟 + 5周期复位"""
+    """标准复位: 创建时钟 + 5周期复位
+
+    Icarus 默认 reg 初值 'X', 必须驱动全部输入避免组合逻辑 X 污染
+    （`io_fp32_accum` / `io_inputFp32` / `io_in_data_hi` 在默认 FP16
+    模式下未使用, 但仍需显式驱动）。
+    """
     cocotb.start_soon(Clock(dut.clk, 10, units="ns").start())
     dut.reset.value = 1
     dut.io_start.value = 0
     dut.io_op.value = 0
     dut.io_length.value = 0
     dut.io_in_data.value = 0
+    dut.io_in_data_hi.value = 0
+    dut.io_fp32_accum.value = 0
+    dut.io_inputFp32.value = 0
+    dut.io_outputFp32.value = 0
     for _ in range(5):
         await RisingEdge(dut.clk)
     dut.reset.value = 0
