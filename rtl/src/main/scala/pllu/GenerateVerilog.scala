@@ -4,6 +4,7 @@ import spinal.core._
 import pllu.cdc._
 import pllu.soc._
 import pllu.platform._
+import pllu.test._
 
 object GenerateVerilog extends App {
   val cfg = PlluConfig.asic
@@ -82,4 +83,6 @@ object GenerateVerilog extends App {
   outCfg.generate(PlluFpgaTop(PlluConfig.fpga))
   // PlluAsicTop (asic配置, 64 PLLUs, 8×8 mesh)
   outCfg.generate(PlluAsicTop(PlluConfig.asic))
+  // Fp16OpsTestHarness — 纯组合 harness, 供 cocotb bit-exact 对比 numpy
+  outCfg.generate(Fp16OpsTestHarness())
 }
