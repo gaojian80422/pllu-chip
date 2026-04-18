@@ -784,11 +784,121 @@ def fp32NormalizedToSubnormal(
 }
 ```
 
-- [ ] **Step 2: 重写 fp32_add 按 spec v3 Module 2**
+- [ ] **Step 2: 先 Read 旧 fp32_add 提取特殊值分支**
 
-保留 NaN/Inf/Zero 分支 (不变). 核心步骤:
-- Step 2: 对齐, small_27 = small_aligned | sticky_align (注入)
-- Step 3: eff_sub=True 时 `man_sum = large_27 - small_27` (sticky 已注入 small_27[0], 减法自然吸收)
+```bash
+sed -n '263,405p' rtl/src/main/scala/pllu/Fp16Ops.scala
+```
+
+保留 NaN/Inf/Zero/swap 逻辑不变, 从"对齐"阶段开始替换.
+
+- [ ] **Step 3: Edit fp32_add 函数体**
+
+新函数骨架 (按 spec v3 Module 2):
+```scala
+def fp32_add(a: Bits, b: Bits): Bits = {
+  val result = Bits(32 bits)
+  val a_sign = fp32_sign(a); val b_sign = fp32_sign(b)
+  val a_exp  = fp32_exp(a);  val b_exp  = fp32_exp(b)
+  val a_man  = fp32_man(a);  val b_man  = fp32_man(b)
+  val a_is_zero = fp32_isZero(a); val b_is_zero = fp32_isZero(b)
+  val a_is_inf  = fp32_isInf(a);  val b_is_inf  = fp32_isInf(b)
+  val a_is_nan  = fp32_isNaN(a);  val b_is_nan  = fp32_isNaN(b)
+
+  when (a_is_nan || b_is_nan) { result := B"32'h7FC00000" }
+  .elsewhen (a_is_inf && b_is_inf) {
+    when (a_sign =/= b_sign) { result := B"32'h7FC00000" }
+    .otherwise               { result := a }
+  }
+  .elsewhen (a_is_inf)  { result := a }
+  .elsewhen (b_is_inf)  { result := b }
+  .elsewhen (a_is_zero && b_is_zero) { result := B(0, 32 bits) }
+  .elsewhen (a_is_zero) { result := b }
+  .elsewhen (b_is_zero) { result := a }
+  .otherwise {
+    // swap 使 large_exp >= small_exp
+    val a_full = U(1, 1 bits) @@ a_man
+    val b_full = U(1, 1 bits) @@ b_man
+    val swap = (b_exp > a_exp) || ((b_exp === a_exp) && (b_full > a_full))
+    val large_sign = Mux(swap, b_sign, a_sign)
+    val small_sign = Mux(swap, a_sign, b_sign)
+    val large_exp  = Mux(swap, b_exp,  a_exp)
+    val small_exp  = Mux(swap, a_exp,  b_exp)
+    val large_full = Mux(swap, b_full, a_full)
+    val small_full = Mux(swap, a_full, b_full)
+    val exp_diff   = (large_exp - small_exp).resize(8)
+
+    // 对齐: 27-bit 扩展 + 独立 sticky_align
+    val large_27 = large_full @@ U(0, 3 bits)
+    val small_27_pre = small_full @@ U(0, 3 bits)
+    val small_aligned = UInt(27 bits)
+    val sticky_align  = Bool()
+    when (exp_diff >= U(27, 8 bits)) {
+      small_aligned := 0
+      sticky_align  := small_27_pre.orR
+    } .otherwise {
+      small_aligned := small_27_pre |>> exp_diff.resize(5)
+      val mask = ((U(1, 28 bits) |<< exp_diff.resize(5)) - U(1)).resize(27)
+      sticky_align := (small_27_pre & mask).orR
+    }
+    val small_27 = small_aligned | sticky_align.asUInt.resize(27)
+
+    // 加/减 (28 bit 防溢出)
+    val eff_sub = (large_sign =/= small_sign)
+    val man_sum = UInt(28 bits)
+    when (eff_sub) { man_sum := large_27.resize(28) - small_27.resize(28) }
+    .otherwise     { man_sum := large_27.resize(28) + small_27.resize(28) }
+    val res_sign = large_sign
+
+    when (man_sum === 0) { result := B(0, 32 bits) }
+    .otherwise {
+      // 归一化: 目标 MSB 在 bit[26]
+      val man_sum_ext = man_sum.resize(48)
+      val lz = clz48(man_sum_ext)
+      val msb_pos = (U(47, 6 bits) - lz.resize(6))
+      val normalized = UInt(28 bits)
+      val sticky_shift = Bool()
+      val res_exp_raw = SInt(10 bits)
+      when (msb_pos > U(26, 6 bits)) {
+        val shift_r = (msb_pos - U(26, 6 bits)).resize(5)
+        normalized := man_sum |>> shift_r
+        val mask_r = ((U(1, 28 bits) |<< shift_r) - U(1))
+        sticky_shift := (man_sum & mask_r).orR
+        res_exp_raw  := large_exp.resize(10).asSInt + shift_r.resize(10).asSInt
+      } .elsewhen (msb_pos < U(26, 6 bits)) {
+        val shift_l = (U(26, 6 bits) - msb_pos).resize(5)
+        normalized := man_sum |<< shift_l
+        sticky_shift := False
+        res_exp_raw  := large_exp.resize(10).asSInt - shift_l.resize(10).asSInt
+      } .otherwise {
+        normalized := man_sum
+        sticky_shift := False
+        res_exp_raw  := large_exp.resize(10).asSInt
+      }
+
+      // RNE
+      val result_man = normalized(25 downto 3).asUInt
+      val G_bit = normalized(2)
+      val R_bit = normalized(1)
+      val S_bit = normalized(0) || sticky_align || sticky_shift
+      val round_up = G_bit && (R_bit || S_bit || result_man(0))
+      val man_plus = result_man.resize(24) + round_up.asUInt.resize(24)
+      val man_carry = man_plus(23)
+      val final_exp = res_exp_raw + man_carry.asUInt.resize(10).asSInt
+      val final_man = Mux(man_carry, U(0, 23 bits), man_plus(22 downto 0))
+
+      when (final_exp >= S(255, 10 bits)) { result := res_sign ## B"8'hFF" ## B(0, 23 bits) }
+      .elsewhen (final_exp >= S(1, 10 bits)) { result := res_sign ## final_exp(7 downto 0).asBits ## final_man.asBits }
+      .elsewhen (final_exp >= S(-149, 10 bits)) {
+        result := fp32NormalizedToSubnormal(U(1, 1 bits) @@ final_man, final_exp, res_sign,
+                                            sticky_align || sticky_shift)
+      }
+      .otherwise { result := res_sign ## B(0, 31 bits) }
+    }
+  }
+  result
+}
+```
 
 **实施风险 + 决策点**:
 - **主方案**: sticky OR-注入到 small_27[0], 减法无额外 borrow (spec v3 line 215). 手算 tie (`a=1.0, b=2^-24`) 已验证, 大概率足够.
@@ -975,14 +1085,58 @@ git commit -m "test(fp16ops): add failing bit-exact fp32_mul tests"
 **Files:**
 - Modify: `rtl/src/main/scala/pllu/Fp16Ops.scala` line 506+
 
-- [ ] **Step 1: 按 spec v3 Module 3 重写**
+- [ ] **Step 1a: Read 旧 fp32_mul 特殊值分支**
 
-- NaN/Inf/Zero 分支保持
-- 24×24 乘法 product (48 bit)
-- 归一化: prod_msb=1 不变, 否则左移 1
-- G = prod_norm[23], R = prod_norm[22], S = prod_norm[21:0].orR
-- RNE 加法产生 man_carry
-- Subnormal 路径: 调 `fp32NormalizedToSubnormal(U(1) @@ final_man, final_exp, res_sign, existing_sticky=False)`
+```bash
+sed -n '506,560p' rtl/src/main/scala/pllu/Fp16Ops.scala
+```
+
+保留 NaN/Inf/Zero 分支.
+
+- [ ] **Step 1b: Edit fp32_mul 函数体 (非特殊值部分)**
+
+新骨架:
+```scala
+def fp32_mul(a: Bits, b: Bits): Bits = {
+  val result = Bits(32 bits)
+  // ...(NaN/Inf/Zero 分支保持不变, 从旧实现复制)...
+  .otherwise {
+    val a_sign = fp32_sign(a); val b_sign = fp32_sign(b)
+    val a_exp  = fp32_exp(a);  val b_exp  = fp32_exp(b)
+    val a_man  = fp32_man(a);  val b_man  = fp32_man(b)
+
+    val a_full = U(1, 1 bits) @@ a_man
+    val b_full = U(1, 1 bits) @@ b_man
+    val product = a_full * b_full                // 48 bit
+    val res_sign = a_sign ^ b_sign
+    val res_exp_raw = a_exp.asSInt.resize(10) + b_exp.asSInt.resize(10) - S(127, 10 bits)
+
+    // 归一化
+    val prod_msb = product(47)
+    val prod_norm = Mux(prod_msb, product, (product |<< 1)(47 downto 0))
+    val final_exp_raw = res_exp_raw + prod_msb.asUInt.resize(10).asSInt
+
+    // RNE
+    val result_man = prod_norm(46 downto 24).asUInt
+    val G_bit = prod_norm(23)
+    val R_bit = prod_norm(22)
+    val S_bit = prod_norm(21 downto 0).orR
+    val round_up = G_bit && (R_bit || S_bit || result_man(0))
+    val man_plus = result_man.resize(24) + round_up.asUInt.resize(24)
+    val man_carry = man_plus(23)
+    val final_exp = final_exp_raw + man_carry.asUInt.resize(10).asSInt
+    val final_man = Mux(man_carry, U(0, 23 bits), man_plus(22 downto 0))
+
+    when (final_exp >= S(255, 10 bits))    { result := res_sign ## B"8'hFF" ## B(0, 23 bits) }
+    .elsewhen (final_exp >= S(1, 10 bits)) { result := res_sign ## final_exp(7 downto 0).asBits ## final_man.asBits }
+    .elsewhen (final_exp >= S(-149, 10 bits)) {
+      result := fp32NormalizedToSubnormal(U(1, 1 bits) @@ final_man, final_exp, res_sign, False)
+    }
+    .otherwise                             { result := res_sign ## B(0, 31 bits) }
+  }
+  result
+}
+```
 
 - [ ] **Step 2: 重新生成 Verilog**
 
@@ -1150,9 +1304,17 @@ ls test_reduce_unit.py test_vec_alu.py test_lut_unit.py test_mac_array_v2.py 2>&
 cd /root/gaojian/working/pllu-chip/test/cocotb_tests
 declare -a PAIRS=(
   "ReduceUnit:test_reduce_unit"
+  "ReduceUnit:test_reduce_unit_extended"
   "VecAlu:test_vec_alu"
+  "VecAlu:test_vec_alu_extended"
+  "VecAlu:test_vec_alu_fp32"
+  "VecAlu:test_vec_alu_fp32_extended"
   "LutUnit:test_lut_unit"
-  "MacArrayV2:test_mac_array_v2"
+  "LutUnit:test_lut_unit_extended"
+  "LutUnit:test_lut_unit_fp32"
+  "LutUnit:test_lut_unit_fp32_extended"
+  "MacArrayV2:test_mac_array"
+  "MacArrayV2:test_mac_array_extended"
 )
 FAIL_COUNT=0
 for pair in "${PAIRS[@]}"; do
@@ -1160,7 +1322,7 @@ for pair in "${PAIRS[@]}"; do
   module="${pair##*:}"
   for sim in verilator icarus; do
     out=$(make SIM=$sim TOPLEVEL=$toplevel MODULE=$module 2>&1 | grep -E "TESTS=")
-    echo "$toplevel $sim: $out"
+    echo "$toplevel/$module $sim: $out"
     echo "$out" | grep -q "FAIL=0" || FAIL_COUNT=$((FAIL_COUNT+1))
   done
 done
@@ -1168,6 +1330,8 @@ echo "Total FAIL: $FAIL_COUNT"
 ```
 
 Expected: 每个 `TESTS=N PASS=N FAIL=0`, `FAIL_COUNT=0`.
+
+**注**: MacArrayV2 的 test 实际在 `test_mac_array.py` / `test_mac_array_extended.py` (不是 `test_mac_array_v2.py`, RTL `TOPLEVEL=MacArrayV2` 对应 `gen/MacArrayV2.v`).
 
 **若 golden 更新**: 每个 FAIL 的 test case 单独审查:
 1. 提取 RTL 输入
@@ -1350,16 +1514,30 @@ python -m pytest sim/test/ -v --tb=short 2>&1 | tail -3
 Expected: `1793+ passed`.
 
 ```bash
-cd test/cocotb_tests
-# 跑关键 6 个 cocotb 模块 × 2 仿真器
-for mod in ReduceUnit VecAlu LutUnit MacArrayV2 PlluUnit Fp16OpsTestHarness; do
+cd /root/gaojian/working/pllu-chip/test/cocotb_tests
+# 关键 6 个 cocotb 模块 × 2 仿真器, 用显式 PAIRS 避免 sed 陷阱
+declare -a FINAL_PAIRS=(
+  "ReduceUnit:test_reduce_unit"
+  "VecAlu:test_vec_alu"
+  "LutUnit:test_lut_unit"
+  "MacArrayV2:test_mac_array"
+  "PlluUnit:test_pllu_unit"
+  "Fp16OpsTestHarness:test_fp16ops_rne"
+)
+FAIL_COUNT=0
+for pair in "${FINAL_PAIRS[@]}"; do
+  toplevel="${pair%%:*}"
+  module="${pair##*:}"
   for sim in verilator icarus; do
-    make SIM=$sim TOPLEVEL=$mod MODULE=test_$(echo $mod | sed 's/\([A-Z]\)/_\l\1/g; s/^_//' | tr 'A-Z' 'a-z') 2>&1 | grep TESTS | tail
+    out=$(make SIM=$sim TOPLEVEL=$toplevel MODULE=$module 2>&1 | grep -E "TESTS=")
+    echo "$toplevel/$module $sim: $out"
+    echo "$out" | grep -q "FAIL=0" || FAIL_COUNT=$((FAIL_COUNT+1))
   done
 done
+echo "Final FAIL: $FAIL_COUNT"
 ```
 
-Expected: 全 PASS.
+Expected: `Final FAIL: 0`.
 
 - [ ] **Step 2: Git push**
 
