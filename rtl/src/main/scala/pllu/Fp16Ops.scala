@@ -249,156 +249,175 @@ object Fp16Ops {
   }
 
   // =========================================================================
-  // FP32 加法 (纯组合逻辑)
+  // FP32 subnormal 输出辅助: 把"已归一化"的 fp32 → subnormal raw bits
+  // =========================================================================
+  /** 把"已归一化"的 fp32 (implicit_man ∈ [2^23, 2^24), exp ≤ 0) 转为 fp32 subnormal 输出.
+    *
+    * 用于 fp32_add / fp32_mul 的 subnormal 输出分支. 内部做二次 RNE.
+    *
+    * @param implicit_man 24-bit, bit[23] = implicit 1
+    * @param final_exp    10-bit signed, ≤ 0 时走此路径 (正常值范围 [-149, 0])
+    * @param sign         结果符号
+    * @param existing_sticky 上游积累的 sticky (来自对齐 / 归一化)
+    */
+  def fp32NormalizedToSubnormal(
+      implicit_man: UInt,
+      final_exp: SInt,
+      sign: Bool,
+      existing_sticky: Bool
+  ): Bits = {
+    val result = Bits(32 bits)
+    val shift = (S(1, 10 bits) - final_exp).asUInt.resize(8)         // ∈ [1, 150]
+    val safe_shift = Mux(shift > U(26, 8 bits), U(26, 5 bits), shift.resize(5))
+
+    val sig_ext = (implicit_man @@ U(0, 2 bits)).resize(26)          // 26 bit, bit[25]=implicit 1
+    val shifted = (sig_ext |>> safe_shift).resize(26)
+    val mask    = ((U(1, 27 bits) |<< safe_shift) - U(1))(25 downto 0)
+    val lost    = (sig_ext & mask).orR
+
+    val sub_man = shifted(24 downto 2)
+    val sub_G   = shifted(1)
+    val sub_R   = shifted(0)
+    // 饱和 shift > 26 时 implicit 1 完全落入 sticky
+    val shift_sat_sticky = (shift > U(26, 8 bits)) && sig_ext.orR
+    val sub_sticky = lost || existing_sticky || shift_sat_sticky
+
+    val sub_round_up = sub_G && (sub_R || sub_sticky || sub_man(0))
+    val sub_man_plus = sub_man.resize(24) + sub_round_up.asUInt.resize(24)
+    val sub_carry    = sub_man_plus(23)
+    // 若 carry: mantissa=0, exp 从 0 升到 1 (subnormal→normal)
+    val out_exp = Mux(sub_carry, B(1, 8 bits), B(0, 8 bits))
+    val out_man = Mux(sub_carry, U(0, 23 bits), sub_man_plus(22 downto 0))
+    result := sign ## out_exp ## out_man.asBits
+    result
+  }
+
+  // =========================================================================
+  // FP32 加法 (纯组合逻辑, IEEE 754 RNE)
   //
-  // 步骤:
-  //   1. 特殊值 (NaN, Inf, Zero)
-  //   2. 比较指数, swap 使 large 是较大指数
-  //   3. 将 small 尾数右移 exp_diff 位对齐
-  //   4. 根据符号做有效加法或有效减法
-  //   5. 归一化 (前导零计数 + 左移)
-  //   6. 舍入
-  //   7. 溢出/下溢检查
+  // 修正 v3:
+  //   - sticky_align 独立追踪, 注入 small_27[0] 使减法自然吸收 borrow
+  //   - 归一化后 S = normalized[0] || sticky_align || sticky_shift
+  //   - RNE: round_up = G && (R || S || LSB)
+  //   - 支持 fp32 subnormal 输出 (final_exp ∈ [-149, 0])
   // =========================================================================
   def fp32_add(a: Bits, b: Bits): Bits = {
     val result = Bits(32 bits)
+    val a_sign = fp32_sign(a); val b_sign = fp32_sign(b)
+    val a_exp  = fp32_exp(a);  val b_exp  = fp32_exp(b)
+    val a_man  = fp32_man(a);  val b_man  = fp32_man(b)
+    val a_is_zero = fp32_isZero(a); val b_is_zero = fp32_isZero(b)
+    val a_is_inf  = fp32_isInf(a);  val b_is_inf  = fp32_isInf(b)
+    val a_is_nan  = fp32_isNaN(a);  val b_is_nan  = fp32_isNaN(b)
 
-    val a_sign = fp32_sign(a)
-    val b_sign = fp32_sign(b)
-    val a_exp  = fp32_exp(a)
-    val b_exp  = fp32_exp(b)
-    val a_man  = fp32_man(a)
-    val b_man  = fp32_man(b)
-
-    val a_is_zero = fp32_isZero(a)
-    val b_is_zero = fp32_isZero(b)
-    val a_is_inf  = fp32_isInf(a)
-    val b_is_inf  = fp32_isInf(b)
-    val a_is_nan  = fp32_isNaN(a)
-    val b_is_nan  = fp32_isNaN(b)
-
-    when (a_is_nan || b_is_nan) {
-      // quiet NaN
-      result := B"32'h7FC00000"
-    } .elsewhen (a_is_inf && b_is_inf) {
-      when (a_sign =/= b_sign) {
-        result := B"32'h7FC00000"  // inf + (-inf) = NaN
-      } .otherwise {
-        result := a
-      }
-    } .elsewhen (a_is_inf) {
-      result := a
-    } .elsewhen (b_is_inf) {
-      result := b
-    } .elsewhen (a_is_zero && b_is_zero) {
-      result := B(0, 32 bits)
-    } .elsewhen (a_is_zero) {
-      result := b
-    } .elsewhen (b_is_zero) {
-      result := a
-    } .otherwise {
-      // 带隐含位的尾数 (24 bits: 1.mmmmmmmmmmmmmmmmmmmmmmm)
-      val a_full = (U(1, 1 bits) @@ a_man)  // 24 bits
-      val b_full = (U(1, 1 bits) @@ b_man)  // 24 bits
-
-      // 确定哪个指数更大, swap 保证 large_exp >= small_exp
-      val swap = (b_exp > a_exp) || ((b_exp === a_exp) && (b_full > a_full))
-
+    when (a_is_nan || b_is_nan) { result := B"32'h7FC00000" }
+    .elsewhen (a_is_inf && b_is_inf) {
+      when (a_sign =/= b_sign) { result := B"32'h7FC00000" }
+      .otherwise               { result := a }
+    }
+    .elsewhen (a_is_inf)  { result := a }
+    .elsewhen (b_is_inf)  { result := b }
+    .elsewhen (a_is_zero && b_is_zero) {
+      // IEEE 754 RNE: -0 + -0 = -0, 其他组合 = +0
+      result := (a_sign && b_sign) ## B(0, 31 bits)
+    }
+    .elsewhen (a_is_zero) { result := b }
+    .elsewhen (b_is_zero) { result := a }
+    .otherwise {
+      // Subnormal: implicit bit = 0, effective biased exp = 1
+      val a_is_sub = (a_exp === U(0, 8 bits))
+      val b_is_sub = (b_exp === U(0, 8 bits))
+      val a_implicit = Mux(a_is_sub, U(0, 1 bits), U(1, 1 bits))
+      val b_implicit = Mux(b_is_sub, U(0, 1 bits), U(1, 1 bits))
+      val a_eff_exp  = Mux(a_is_sub, U(1, 8 bits), a_exp)
+      val b_eff_exp  = Mux(b_is_sub, U(1, 8 bits), b_exp)
+      val a_full = a_implicit @@ a_man          // 24 bit
+      val b_full = b_implicit @@ b_man
+      val swap   = (b_eff_exp > a_eff_exp) || ((b_eff_exp === a_eff_exp) && (b_full > a_full))
       val large_sign = Mux(swap, b_sign, a_sign)
       val small_sign = Mux(swap, a_sign, b_sign)
-      val large_exp  = Mux(swap, b_exp,  a_exp)
-      val small_exp  = Mux(swap, a_exp,  b_exp)
-      val large_man  = Mux(swap, b_full, a_full)
-      val small_man  = Mux(swap, a_full, b_full)
+      val large_exp  = Mux(swap, b_eff_exp, a_eff_exp)
+      val small_exp  = Mux(swap, a_eff_exp, b_eff_exp)
+      val large_full = Mux(swap, b_full, a_full)
+      val small_full = Mux(swap, a_full, b_full)
+      val exp_diff   = (large_exp - small_exp).resize(8)
 
-      val exp_diff = (large_exp - small_exp).resize(8)  // 0~254
-
-      // 扩展到 26 bits: 24 bit mantissa + 2 guard bits
-      // 格式: [25] = 隐含位, [24:2] = mantissa, [1:0] = guard bits
-      val large_ext = (large_man @@ U(0, 2 bits))  // 26 bits
-      val small_ext = (small_man @@ U(0, 2 bits))  // 26 bits
-
-      // 对齐: small_ext >> exp_diff
-      val small_aligned = UInt(26 bits)
-      when (exp_diff >= 26) {
+      // 对齐到 27-bit, 独立 sticky_align
+      val large_27      = large_full @@ U(0, 3 bits)                 // 27 bit
+      val small_27_pre  = small_full @@ U(0, 3 bits)
+      val small_aligned = UInt(27 bits)
+      val sticky_align  = Bool()
+      when (exp_diff >= U(27, 8 bits)) {
         small_aligned := 0
+        sticky_align  := small_27_pre.orR
       } .otherwise {
-        small_aligned := small_ext |>> exp_diff
+        small_aligned := (small_27_pre |>> exp_diff.resize(5))
+        val mask = (((U(1, 28 bits) |<< exp_diff.resize(5)) - U(1))(26 downto 0))
+        sticky_align := (small_27_pre & mask).orR
       }
+      // 注入 sticky 到 bit[0], 让减法/加法自然吸收
+      val small_27 = small_aligned | sticky_align.asUInt.resize(27)
 
-      // 有效加法 vs 有效减法
+      // 加/减
       val eff_sub = (large_sign =/= small_sign)
-
-      // 尾数运算 (27 bits 防溢出)
-      val man_sum = UInt(27 bits)
-      when (eff_sub) {
-        man_sum := large_ext.resize(27) - small_aligned.resize(27)
-      } .otherwise {
-        man_sum := large_ext.resize(27) + small_aligned.resize(27)
-      }
-
+      val man_sum = UInt(28 bits)
+      when (eff_sub) { man_sum := large_27.resize(28) - small_27.resize(28) }
+      .otherwise     { man_sum := large_27.resize(28) + small_27.resize(28) }
       val res_sign = large_sign
 
-      when (man_sum === 0) {
-        result := B(0, 32 bits)
-      } .otherwise {
-        // 归一化
-        // 正常情况: 隐含位在 bit[25] (对应 large_ext 的 bit[25])
-        // 加法溢出: bit[26] = 1
-        // 减法: 可能需要左移
-
-        // 扩展 man_sum 到 48 bits 用于 clz48
-        val man_sum_ext = man_sum.resize(48)
-        val lz = clz48(man_sum_ext)
-
-        // man_sum 是 27 bits, 最高有效位最多在 bit[26]
-        // clz48 中前导零 = 48 - 27 + (27 bits 中的前导零) = 21 + clz_in_27
-        // 所以最高位1在 bit[47 - lz] 对应 man_sum 的 bit[47 - lz]
-        // 正常隐含位在 bit[25], 我们要把最高位1移到 bit[25]
-        // msb_pos = 47 - lz (在 48-bit 坐标中)
-        // shift = msb_pos - 25
-
-        val msb_pos = UInt(6 bits)
-        msb_pos := (U(47, 6 bits) - lz.resize(6))
-
-        val res_exp = SInt(10 bits)
-        res_exp := large_exp.resize(10).asSInt + msb_pos.resize(10).asSInt - S(25, 10 bits)
-
-        // 归一化移位: 使最高位1在 bit[25]
-        // 如果 msb_pos > 25: 右移 (msb_pos - 25)
-        // 如果 msb_pos < 25: 左移 (25 - msb_pos)
-        // 如果 msb_pos == 25: 不移
-        val normalized = UInt(27 bits)
-        when (msb_pos > 25) {
-          normalized := man_sum |>> (msb_pos - 25).resize(5)
-        } .elsewhen (msb_pos < 25) {
-          normalized := man_sum |<< (U(25, 6 bits) - msb_pos).resize(5)
+      when (man_sum === U(0, 28 bits)) { result := B(0, 32 bits) }
+      .otherwise {
+        // 归一化: 目标 MSB 在 bit[26]
+        val man_sum_48 = man_sum.resize(48)
+        val lz = clz48(man_sum_48)                                   // 0..48
+        val msb_pos = (U(47, 6 bits) - lz.resize(6))                 // 0..47
+        val normalized   = UInt(28 bits)
+        val sticky_shift = Bool()
+        val res_exp_raw  = SInt(10 bits)
+        when (msb_pos > U(26, 6 bits)) {
+          val shift_r = (msb_pos - U(26, 6 bits)).resize(5)
+          normalized   := (man_sum |>> shift_r).resize(28)
+          val mask_r   = ((U(1, 29 bits) |<< shift_r) - U(1))(27 downto 0)
+          sticky_shift := (man_sum & mask_r).orR
+          res_exp_raw  := large_exp.resize(10).asSInt + shift_r.resize(10).asSInt
+        } .elsewhen (msb_pos < U(26, 6 bits)) {
+          val shift_l = (U(26, 6 bits) - msb_pos).resize(5)
+          normalized   := (man_sum |<< shift_l).resize(28)
+          sticky_shift := False
+          res_exp_raw  := large_exp.resize(10).asSInt - shift_l.resize(10).asSInt
         } .otherwise {
-          normalized := man_sum
+          normalized   := man_sum
+          sticky_shift := False
+          res_exp_raw  := large_exp.resize(10).asSInt
         }
 
-        // 提取尾数: normalized[24:2] (去掉 bit[25] 隐含位, 去掉 [1:0] guard bits)
-        val raw_man = normalized(24 downto 2)
-        val round_bit = normalized(1)
+        // RNE: [bit26 = implicit 1] [bit25:3 = mantissa 23] [bit2 = G] [bit1 = R] [bit0 = residual]
+        val result_man = normalized(25 downto 3)
+        val g_bit      = normalized(2)
+        val r_bit      = normalized(1)
+        val sticky_bit = normalized(0) || sticky_align || sticky_shift
 
-        // 舍入
-        val man_plus = raw_man.resize(24) + round_bit.asUInt.resize(24)
+        val round_up  = g_bit && (r_bit || sticky_bit || result_man(0))
+        val man_plus  = result_man.resize(24) + round_up.asUInt.resize(24)
         val man_carry = man_plus(23)
-        val final_exp = res_exp + man_carry.asUInt.resize(10).asSInt
-        val final_man = UInt(23 bits)
-        when (man_carry) {
-          final_man := 0
-        } .otherwise {
-          final_man := man_plus(22 downto 0)
-        }
+        val final_exp = res_exp_raw + man_carry.asUInt.resize(10).asSInt
+        val final_man = Mux(man_carry, U(0, 23 bits), man_plus(22 downto 0))
 
-        when (final_exp >= 255) {
-          result := res_sign ## B"8'b11111111" ## B(0, 23 bits)
-        } .elsewhen (final_exp <= 0) {
-          result := res_sign ## B(0, 31 bits)
-        } .otherwise {
+        when (final_exp >= S(255, 10 bits)) {
+          result := res_sign ## B"8'hFF" ## B(0, 23 bits)
+        }
+        .elsewhen (final_exp >= S(1, 10 bits)) {
           result := res_sign ## final_exp(7 downto 0).asBits ## final_man.asBits
         }
+        .elsewhen (final_exp >= S(-149, 10 bits)) {
+          result := fp32NormalizedToSubnormal(
+            U(1, 1 bits) @@ final_man,
+            final_exp,
+            res_sign,
+            sticky_align || sticky_shift
+          )
+        }
+        .otherwise { result := res_sign ## B(0, 31 bits) }
       }
     }
     result

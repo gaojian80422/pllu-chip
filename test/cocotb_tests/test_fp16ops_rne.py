@@ -197,3 +197,28 @@ async def test_fp32_add_special(dut):
     for a in specials:
         for b in specials:
             await _check_fp32_add(dut, a, b, "special")
+
+
+# ---------------------------------------------------------------------------
+# fp32_sub bit-exact 验证 (sub = add + 翻转 b 符号)
+# ---------------------------------------------------------------------------
+
+@cocotb.test()
+async def test_fp32_sub_random(dut):
+    """2000 随机 normal 对, bit-exact vs numpy fp32 减法."""
+    rng = random.Random(0x50B0001)
+    for _ in range(2000):
+        a = random_normal_fp32(rng)
+        b = random_normal_fp32(rng)
+        dut.a32.value = a
+        dut.b32.value = b
+        dut.a16.value = 0
+        dut.b16.value = 0
+        await Timer(1, unit='ns')
+        rtl = int(dut.sub32.value)
+        exp_f = np.float32(bits_to_fp32(a)) - np.float32(bits_to_fp32(b))
+        exp = CANONICAL_QNAN_FP32 if np.isnan(exp_f) else fp32_to_bits(float(exp_f))
+        if is_fp32_nan(exp):
+            assert is_fp32_nan(rtl), f"sub a={a:#x} b={b:#x}: expected NaN, got {rtl:#x}"
+        else:
+            assert rtl == exp, f"sub a={a:#x} b={b:#x}: RTL={rtl:#x} ref={exp:#x}"
