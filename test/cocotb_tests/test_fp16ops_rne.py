@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', 'test', '
 from test_fp16ops_helpers import (
     fp32_to_bits, bits_to_fp32, make_fp32, CANONICAL_QNAN_FP32,
     is_fp32_nan,
-    fp16_to_bits, is_fp16_nan, CANONICAL_QNAN_FP16,
+    fp16_to_bits, bits_to_fp16, is_fp16_nan, CANONICAL_QNAN_FP16,
     random_normal_fp32, random_subnormal_fp32, tie_vectors_fp32_to_fp16,
     tie_vectors_fp32_add, tie_vectors_fp32_mul,
 )
@@ -298,3 +298,51 @@ async def test_fp32_mul_special(dut):
     for a in specials:
         for b in specials:
             await _check_fp32_mul(dut, a, b, "special")
+
+
+# ---------------------------------------------------------------------------
+# Task 10: fp16_add / fp16_mul 交叉验证 (通过 fp32_* 自动受益)
+# ---------------------------------------------------------------------------
+
+@cocotb.test()
+async def test_fp16_add_random(dut):
+    rng = random.Random(0xF1600001)
+    for _ in range(3000):
+        a16 = rng.randint(0, 0xFFFF)
+        b16 = rng.randint(0, 0xFFFF)
+        dut.a32.value = 0
+        dut.b32.value = 0
+        dut.a16.value = a16
+        dut.b16.value = b16
+        await Timer(1, unit='ns')
+        rtl = int(dut.sum16.value)
+        a_f = np.float16(bits_to_fp16(a16))
+        b_f = np.float16(bits_to_fp16(b16))
+        result = a_f + b_f
+        if np.isnan(result):
+            assert is_fp16_nan(rtl), f"fp16_add a={a16:#x} b={b16:#x} → NaN, got {rtl:#x}"
+        else:
+            exp = fp16_to_bits(result)
+            assert rtl == exp, f"fp16_add a={a16:#x} b={b16:#x}: RTL={rtl:#x} ref={exp:#x}"
+
+
+@cocotb.test()
+async def test_fp16_mul_random(dut):
+    rng = random.Random(0xF1600002)
+    for _ in range(3000):
+        a16 = rng.randint(0, 0xFFFF)
+        b16 = rng.randint(0, 0xFFFF)
+        dut.a32.value = 0
+        dut.b32.value = 0
+        dut.a16.value = a16
+        dut.b16.value = b16
+        await Timer(1, unit='ns')
+        rtl = int(dut.prod16.value)
+        a_f = np.float16(bits_to_fp16(a16))
+        b_f = np.float16(bits_to_fp16(b16))
+        result = a_f * b_f
+        if np.isnan(result):
+            assert is_fp16_nan(rtl)
+        else:
+            exp = fp16_to_bits(result)
+            assert rtl == exp, f"fp16_mul a={a16:#x} b={b16:#x}: RTL={rtl:#x} ref={exp:#x}"
