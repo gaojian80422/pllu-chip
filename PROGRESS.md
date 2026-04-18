@@ -8,23 +8,30 @@
 
 ### P1 — 当前阻塞
 
-(无 — RT-FULL-15 Phase 4 已修复, 见 Step 82)
+(无)
 
 ### P2 — 遗留
 
-- OI-RTL-1: DDR PHY CDC 集成
-- RT-FULL-8: per-layer driver 下沉到 RISC-V 固件
-- RT-FULL-9: fullSim 仿真速度慢 (~84 cycles/sec)
-- RT-FIXTURE-1: prepare_rtl_fixture.py pos_idx=4 vs RTL pos=0 不对齐待确认
-- RT-TEST-1: `_debug_read_l1_word32` 读 128-bit L1 word 高位字节时地址自增 bug
+- OI-RTL-1: DDR PHY CDC 集成 (大工程)
+- RT-FULL-8: per-layer driver 下沉到 RISC-V 固件 (大工程)
+- RT-FULL-9: fullSim 仿真速度慢 (~84 cycles/sec, 大工程)
+- **RT-REG-TIMEOUT** (Step 85): Verilator 与 pythia-70m fullsim 并行时 4 个大模块 300s timeout, CPU 争抢所致, 非功能 bug。
 
 ### P3 — 观察
 
 - R13-R15 loop counter ABI: Python sim LOOP_START 写回 regfile, RTL 用 SeqLoopStack 不写, 比对工具有噪音
 - R14 不一致 (RTL=32768 ref=491520): LOOP_START ABI 差异, 与 hidden state 误差无关
+- **RT-VENV-DOC** (Step 85): `.venv311` 无 cocotb, `.venv312` 有但 `sim_build_fullsim/Vtop` 按 3.10 链接, 故 fullsim 必须系统 3.10; `run_cocotb_all.py` 用 venv312 跑非 fullsim。docs/test_guide.md 未提及此分歧。
+- **RT-FIXTURE-1 (降级)** (Step 90 静态修复): prepare_rtl_fixture.py pos_idx 从 len-1 改为 0, 与 RTL init_tile pos=0 对齐。等 Step 91 fullsim 1-layer smoke 验证 max_diff 变化决定关闭或重升 P2。
 
 ## 已完成
 
+- **Step 90: RT-FIXTURE-1 静态修复** — `prepare_rtl_fixture.py` per-layer ref capture 从 `pos_idx == len-1` 改为 `pos_idx == 0`, 与 RTL init_tile (R2=0, 空 KV cache) 对齐。Python ref 侧原在 KV cache 已填 pos 0..N-2 的状态捕获, 导致 hidden state 比对失准 — 可能是 Step 78 起 max_diff=5.34 长期不变的主因。Step 69/70 早已记录此错位。Runtime 验证 (Step 91 fullsim 1-layer smoke) pending。详见 `devlog/findings/step90-rt-fixture-1-investigation.md`。
+- **Step 89: RT-TEST-1 修复** — `_debug_read_l1_word32` (`test_pllu_unit.py:1549`) 根因非"地址自增", 而是采样时序 race: L1Sram.mem.readSync 只在 slot 7 命中的下一拍送上 sramRdData, slot 1+ 默认 sramAddr=0 覆写为 mem[0] 残留 (读 word 0 时残留 = 正确值, 掩盖 bug)。修 cocotb helper 推进到 slotCounter==7 再等 1 拍采样 + 新增 3 个回归 case。Icarus test_pllu_unit 49/49, Python sim 1816 passed。详见 `devlog/findings/step89-rt-test-1-fix.md`。
+- **Step 88: RT-ICARUS-XINIT 修复** — Icarus 'X' 初值导致 ~29 case 在 `to_unsigned()` 抛 ValueError, 全 T 类 (测试侧), 无 R 类。`test_reduce_unit(_extended)::reset_reduce` 补驱动; `test_l1_sram::debug_read_128` 加 `_safe_unsigned_bits` X→0 掩蔽。Icarus 15/15 + 16/16 + 13/13 全绿, Verilator 同步无回归。test_dma_controller 的 Icarus-only case 被 Step 87 顺带覆盖。详见 `devlog/findings/step88-rt-icarus-xinit-fix.md`。
+- **Step 87: RT-REG-SHARED 修复** — 跨 Verilator + Icarus 共享回归 11/11 case RED → GREEN, 全 C 类 (测试未同步 RTL 演进): BarrierTree self-reset, DmaRequestArbiter reqPulse, DmaController 外部 baseAddr API 改动, Sequencer L2_LOAD_V 两阶段 stall, PlluL2Bridge readGrantPending 额外 clock。5 模块 67 tests 双仿真 100% PASS。无 B 类 RTL bug。详见 `devlog/findings/step87-rt-reg-shared-fix.md`。
+- **Step 86: RT-TESTPORT-1 修复** — `test_l1_sram_extended.py::reset_dut()` 从过期 `io_dbgRdAddr` 改为当前契约 `io_dbgAddr` + `io_dbgWrReq` + `io_dbgWrData` (4 行)。Verilator + Icarus 从 0/8 → 8/8 PASS, P1 清除。详见 `devlog/findings/step86-rt-testport-1-fix.md`。
+- **Step 85: Icarus 全量回归 + pythia-70m bank sectored 冒烟** — Icarus `run_cocotb_all.py --sim icarus` 跑 81 模块/737 tests, **72/81 模块 PASS, 688/737 tests PASS**; Verilator 对照后分类出 P1 `RT-TESTPORT-1` + P2 `RT-ICARUS-XINIT` / `RT-REG-SHARED` / `RT-REG-TIMEOUT` + P3 `RT-VENV-DOC`。pythia-70m 1-layer 冒烟跑到 250k cycle / 14 barrier 时手动 kill (单层需 >2h), 所有探针 bit-exact 与 Step 82 post-RNE-fix 一致, **bank sectored 修复未引入回归**; 意外发现 attention concat nonzero 312/512 → **480/512** (Step 79-83 修复叠加的正向效应)。详见 `devlog/findings/step85-icarus-regression-and-pythia-sectored.md`。
 - **Step 84: `test_multiple_lut_ops_get_distinct_addresses` 修复** — pre-existing bug (Step 83 暴露)。根因: 测试文件漏 import `RmsNormOp` + `RmsNormOp.build()` 未传必填参数。修复: `compiler/tests/pytest/test_l1_allocation_extended.py` 补 import + 参数 `hidden_dim=896, eps=1e-5, num_pllus=64`。`RmsNormOp` dialect / 注册 / l1_allocation pass 均正常, 无需新增 Op。编译器 1059 passed, sim 1816 passed, 无回归。详见 `devlog/findings/step84-rmsnormop-nameerror-fix.md`。
 - **Step 83a: RT-FULL-16 调查 — cocotb 探针采样 artifact (非 bug, 关闭)** — pc=235 post-LayerNorm L1[0] 偏差根因定位为探针时序: 8/8 lane bit-exact 满足 `RTL = ref − bias`, 说明读到 gamma MUL 后、beta VEC_ADD writeback 前的中间值; L1-PROBE 确认 `mem[0]` 在 pc=236 stall 期间才写回; pc=247 pre-q final dump 与 ref 完全一致。无需改 RTL/编译器/sim, 只需推迟探针或删 pc=235 trace 点。详见 `devlog/findings/step83-rt-full-16-investigation.md`。
 - **Step 83b: cocotb L2 bank 地址 sectored 修正 (TDD)** — Step 81 发现的 P2 bug (interleaved `% 32` vs RTL sectored `(word_idx>>14)&0x1F`) 修复。新增 `test/cocotb_tests/l2_bank_addressing.py` 共享纯函数 + 21 个 Python 单元测试; `test_model_rtl.py` 的 `_write_l2` / `_write_l2_block` / `_read_l2_bytes` 切换到 sectored。Python 回归 1784 passed, 40 skipped; bank 单测 21/21。pythia-70m 现有 cocotb 通过不受影响 (数据 <256KB 两种译码行为等价)。详见 `devlog/findings/step83-cocotb-bank-sectored-fix.md`。
@@ -41,11 +48,13 @@
 - **Step 73a: LUT header / VEC mask 修复** — sim 测试 1792 passed (原 15 failed)。SET_LUT header 12B 对齐 + VEC mask=0=0xFF 语义修正。
 - Python 非模型全量: 1795 passed, 40 skipped
 - 模型 E2E 回归: 7 passed
-- RTL cocotb 双仿真: Verilator 81/81, Icarus 81/81
+- RTL cocotb 双仿真: ~~Verilator 81/81, Icarus 81/81~~ **过期** — Step 85 实测 Verilator 69/81 (含 4 个并行 timeout), Icarus 72/81, 详见 Step 85 findings
 - TinyLlama raw short prompt: "Hello"→",", "largest planet:"→"Jup", CPU 对齐
 - Step 40–72 详情见 DONE.md
 
 ## 下一步
 
-1. Step 83a/b/84 入库 (4 个新 findings + `l2_bank_addressing` 共享模块 + 21 个 bank 单测 + `test_model_rtl.py` / `test_l1_allocation_extended.py` 修改)。
-2. 全量 cocotb 双仿真回归 (已完成 Verilator, Icarus 只跑了 3 个 tie 测试, 可扩到全量); bank sectored 修复后建议跑一次 pythia-70m fullsim 回归确认无回退。
+1. **Step 91 结果** (子代理运行中, ~2h): FULLSIM_MAX_LAYERS=1 smoke 验证 Step 90 fixture 对齐修复对 max_diff 的影响。若大幅下降 → 重新评估 RT-FULL-* 残余偏差归因; 若无变化 → 仍有其他 RTL/编译器 bug 待查。
+2. RT-REG-TIMEOUT (P2 infra): 改 `run_cocotb_all.py` 控制并发或调 timeout。
+3. 大工程选型 (OI-RTL-1 / RT-FULL-8 / RT-FULL-9) — 需用户拍板优先级。
+4. pythia-70m fullsim 全层 max_diff 取值 (阻于 RT-FULL-9 / fullsim 速度)。
