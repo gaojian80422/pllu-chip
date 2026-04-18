@@ -22,6 +22,7 @@ from test_fp16ops_helpers import (
     is_fp32_nan,
     fp16_to_bits, is_fp16_nan, CANONICAL_QNAN_FP16,
     random_normal_fp32, random_subnormal_fp32, tie_vectors_fp32_to_fp16,
+    tie_vectors_fp32_add,
 )
 
 
@@ -115,3 +116,84 @@ async def test_fp32_to_fp16_special(dut):
     ]
     for a in specials:
         await _check_fp32_to_fp16(dut, a, "special")
+
+
+# ---------------------------------------------------------------------------
+# fp32_add bit-exact 验证 (testing-first: 旧实现有 G-only round + subnormal FTZ bug)
+# ---------------------------------------------------------------------------
+
+def _expected_fp32_add(a: int, b: int) -> int:
+    a_f = np.float32(bits_to_fp32(a))
+    b_f = np.float32(bits_to_fp32(b))
+    result = a_f + b_f
+    if np.isnan(result):
+        return CANONICAL_QNAN_FP32
+    return fp32_to_bits(float(result))
+
+
+async def _check_fp32_add(dut, a: int, b: int, label: str = ""):
+    dut.a32.value = a
+    dut.b32.value = b
+    dut.a16.value = 0
+    dut.b16.value = 0
+    await Timer(1, unit='ns')
+    rtl = int(dut.sum32.value)
+    exp = _expected_fp32_add(a, b)
+    if is_fp32_nan(exp):
+        assert is_fp32_nan(rtl), f"{label} a={a:#x} b={b:#x}: expected NaN, got {rtl:#x}"
+    else:
+        assert rtl == exp, f"{label} a={a:#x} b={b:#x}: RTL={rtl:#x} ref={exp:#x}"
+
+
+@cocotb.test()
+async def test_fp32_add_random_normal(dut):
+    rng = random.Random(0xADD00001)
+    for _ in range(5000):
+        a = random_normal_fp32(rng)
+        b = random_normal_fp32(rng)
+        await _check_fp32_add(dut, a, b, "rand")
+
+
+@cocotb.test()
+async def test_fp32_add_random_subnormal(dut):
+    rng = random.Random(0xADD00002)
+    for _ in range(500):
+        a = random_subnormal_fp32(rng)
+        b = random_subnormal_fp32(rng)
+        await _check_fp32_add(dut, a, b, "rand_sub")
+
+
+@cocotb.test()
+async def test_fp32_add_ties(dut):
+    for (a, b) in tie_vectors_fp32_add():
+        await _check_fp32_add(dut, a, b, "tie")
+
+
+@cocotb.test()
+async def test_fp32_add_cancellation(dut):
+    """cancellation: 1.0 + 负数接近 -1 的 k ulp 微偏, 测 sticky 丢失."""
+    base = make_fp32(0, 127, 0)  # 1.0
+    for k in range(1, 500):
+        b = make_fp32(1, 127, k & 0x7FFFFF)
+        await _check_fp32_add(dut, base, b, f"cancel_{k}")
+
+
+@cocotb.test()
+async def test_fp32_add_exp_diff_boundary(dut):
+    """exp_diff ∈ {0, 1, 2, 23, 24, 25, 26, 27, 254} 扫描."""
+    rng = random.Random(0xEDB00001)
+    for diff in (0, 1, 2, 23, 24, 25, 26, 27, 254):
+        for _ in range(50):
+            exp_large = rng.randint(max(1, diff), 254)
+            exp_small = max(0, exp_large - diff)
+            a = make_fp32(0, exp_large, rng.randint(0, 0x7FFFFF))
+            b = make_fp32(0, exp_small, rng.randint(0, 0x7FFFFF))
+            await _check_fp32_add(dut, a, b, f"diff_{diff}")
+
+
+@cocotb.test()
+async def test_fp32_add_special(dut):
+    specials = [0x00000000, 0x80000000, 0x7F800000, 0xFF800000, 0x7FC00000]
+    for a in specials:
+        for b in specials:
+            await _check_fp32_add(dut, a, b, "special")
