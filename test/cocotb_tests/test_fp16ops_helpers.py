@@ -72,15 +72,20 @@ def tie_vectors_fp32_to_fp16() -> Iterable[int]:
             yield make_fp32(0, fp32_exp, mantissa)
             yield make_fp32(1, fp32_exp, mantissa)
 
-    # Subnormal tie: G 位在 sig24 bit[shift-1], 对应 fp32 mantissa bit[shift-2]
+    # Subnormal tie: G 位在 sig24[shift-1] = mantissa[shift-1] (shift<=23 时),
+    #                LSB 位在 sig24[shift] = mantissa[shift] (shift<23 时).
+    # 构造 mantissa[shift-1]=1, mantissa[shift]=lsb, 其余=0.
     for fp16_exp_raw in range(-14, 1):
         fp32_exp = fp16_exp_raw + 112
         shift = 14 - fp16_exp_raw
-        g_pos = shift - 2
-        if 0 <= g_pos < 23:
-            for lsb in (0, 1):
-                mantissa = (lsb << (g_pos + 1)) | (1 << g_pos)
-                yield make_fp32(0, fp32_exp, mantissa)
+        g_pos = shift - 1
+        lsb_pos = shift
+        # 需要 g_pos ∈ [0, 22] 且 lsb_pos ∈ [0, 22] 才能全在 mantissa 内
+        if not (0 <= g_pos < 23 and 0 <= lsb_pos < 23):
+            continue
+        for lsb in (0, 1):
+            mantissa = (lsb << lsb_pos) | (1 << g_pos)
+            yield make_fp32(0, fp32_exp, mantissa)
 
 
 def tie_vectors_fp32_add() -> Iterable[tuple[int, int]]:
@@ -95,15 +100,29 @@ def tie_vectors_fp32_add() -> Iterable[tuple[int, int]]:
 
 
 def tie_vectors_fp32_mul() -> Iterable[tuple[int, int]]:
-    """fp32_mul RNE tie: a_full * b_full 低 24 位 = 0x800000 (G=1, R=S=0)."""
-    rng = random.Random(0xDEADBEEF)
-    for _ in range(200):
-        a_man = rng.randint(1, (1 << 23) - 1) | 1
-        a_full = (1 << 23) | a_man
-        if a_full % 2 == 0:
+    """fp32_mul RNE tie: product[47]=1, product[23]=1, product[22:0]=0 (G=1, R=S=0).
+
+    构造: a_full = 0xC00000 (3 × 2^22), b_full = 2 × odd_b, odd_b 奇数.
+    product = 3 × 2^23 × odd_b. 低 23 位 = 0, bit[23] = odd_b mod 2 = 1.
+    要 prod_msb = product[47] = 1, 即 odd_b ≥ ceil(2^24 / 3) 取奇数 ≥ 0x555557.
+    """
+    a_full = 0xC00000                     # 3 × 2^22
+    a_man = a_full - (1 << 23)            # 0x400000
+    count = 0
+    for odd_b in range(0x555557, 1 << 23, 2):
+        b_full = 2 * odd_b
+        if not ((1 << 23) <= b_full < (1 << 24)):
             continue
-        inv_a = pow(a_full, -1, 1 << 24)
-        b_full = (0x800000 * inv_a) & 0xFFFFFF
-        if b_full >= (1 << 23):
-            b_man = b_full & 0x7FFFFF
-            yield (make_fp32(0, 127, a_man), make_fp32(0, 127, b_man))
+        b_man = b_full - (1 << 23)
+        product = a_full * b_full
+        # Sanity check: tie 条件
+        if ((product >> 47) & 1) != 1:
+            continue
+        if ((product >> 23) & 1) != 1:
+            continue
+        if (product & 0x7FFFFF) != 0:
+            continue
+        yield (make_fp32(0, 127, a_man), make_fp32(0, 127, b_man))
+        count += 1
+        if count >= 100:
+            break
