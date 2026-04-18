@@ -9,7 +9,7 @@
 import pytest
 from mlir.ir import Context, Location, InsertionPoint, Module, IntegerAttr, IntegerType
 from pllu import register_pllu_dialects
-from pllu.dialects.pllu_high import TiledGemmOp, ElementwiseOp, ActivationOp
+from pllu.dialects.pllu_high import TiledGemmOp, ElementwiseOp, ActivationOp, RmsNormOp
 from pllu_compiler.core.l1_layout import L1Layout
 
 
@@ -153,7 +153,7 @@ class TestNonGemmOps:
         with _make_ctx(), Location.unknown():
             mod = Module.create()
             with InsertionPoint(mod.body):
-                RmsNormOp.build()
+                RmsNormOp.build(hidden_dim=896, eps=1e-5, num_pllus=64)
                 ActivationOp.build("silu")
         result = l1_allocation_pass(mod, layout)
         ops = list(result.body.operations)
