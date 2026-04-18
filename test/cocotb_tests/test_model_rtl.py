@@ -32,6 +32,17 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+# 共享 L2 sectored bank 地址译码 (与 RTL L2Sram.scala 匹配, 见模块 docstring)
+_COCOTB_HELPER_DIR = str(Path(__file__).resolve().parent)
+if _COCOTB_HELPER_DIR not in sys.path:
+    sys.path.insert(0, _COCOTB_HELPER_DIR)
+from l2_bank_addressing import (  # noqa: E402
+    L2_N_BANKS,
+    L2_WORDS_PER_BANK,
+    decode_l2_word_addr,
+    iter_l2_symbol_writes,
+)
+
 NUM_PLLUS = 64
 VENV_PYTHON = ROOT / "compiler" / ".venv311" / "bin" / "python"
 
@@ -57,15 +68,11 @@ def _write_mem(mem, offset_words, data: bytes):
 
 
 # L2Sram 用 byte-wide symbol 实现 (32 banks, 每 bank 16 symbols × 16384 words)
-# 地址映射: byte_addr → bank_idx = (byte_addr >> 4) % N_BANKS
-#           word_in_bank = (byte_addr >> 4) // N_BANKS
-#           symbol = byte_addr & 0xF
-L2_N_BANKS = 32
-L2_WORDS_PER_BANK = 16384  # 8MB / 32 banks / 16 bytes
+# 地址映射参见 l2_bank_addressing 模块 (sectored, 与 RTL L2Sram.scala 对齐)。
 
 
 def _write_l2(dut, byte_offset: int, data: bytes):
-    """写入 L2Sram 内部存储 (bank-aware, symbol-level)。只写非零 128-bit words。"""
+    """写入 L2Sram 内部存储 (bank-aware, symbol-level, sectored)。跳过全零 128-bit words。"""
     l2 = dut.socCore.l2Sram_1
     # 缓存 bank mem 引用，避免重复 getattr
     bank_mems = {}
@@ -73,18 +80,16 @@ def _write_l2(dut, byte_offset: int, data: bytes):
         for s in range(16):
             bank_mems[(b, s)] = getattr(l2, f"banks_{b}_mem_symbol{s}")
 
+    last_word_key = None
     written = 0
-    for word_start in range(0, len(data), 16):
-        chunk = data[word_start:word_start + 16]
-        if chunk == bytes(len(chunk)):
-            continue  # 跳过全零 word
-        addr_base = byte_offset + word_start
-        word_idx = addr_base >> 4
-        bank_idx = word_idx % L2_N_BANKS
-        word_in_bank = word_idx // L2_N_BANKS
-        for s, byte_val in enumerate(chunk):
-            bank_mems[(bank_idx, s)][word_in_bank].value = byte_val
-        written += 1
+    for bank_idx, word_in_bank, sym, byte_val in iter_l2_symbol_writes(
+        byte_offset, data, skip_zero_words=True,
+    ):
+        bank_mems[(bank_idx, sym)][word_in_bank].value = byte_val
+        word_key = (bank_idx, word_in_bank)
+        if word_key != last_word_key:
+            written += 1
+            last_word_key = word_key
 
     cocotb.log.info(f"  L2: wrote {written} non-zero 128-bit words")
 
@@ -111,18 +116,15 @@ def _read_l1_compute(dut, pllu_id: int, logical_byte_addr: int, size_bytes: int)
 
 
 def _write_l2_block(dut, byte_offset: int, data: bytes):
-    """写入 L2Sram (bank-aware)。小块写入 — barrier refresh 用。"""
+    """写入 L2Sram (bank-aware, sectored)。小块写入 — barrier refresh 用。
+
+    与 _write_l2 的区别: 不跳过全零 word (barrier refresh 需要确保零值也落盘)。
+    """
     l2 = dut.socCore.l2Sram_1
-    for word_start in range(0, len(data), 16):
-        chunk = data[word_start:word_start + 16]
-        if len(chunk) < 16:
-            chunk = chunk + bytes(16 - len(chunk))
-        addr_base = byte_offset + word_start
-        word_idx = addr_base >> 4
-        bank_idx = word_idx % L2_N_BANKS
-        word_in_bank = word_idx // L2_N_BANKS
-        for s, byte_val in enumerate(chunk):
-            getattr(l2, f"banks_{bank_idx}_mem_symbol{s}")[word_in_bank].value = byte_val
+    for bank_idx, word_in_bank, sym, byte_val in iter_l2_symbol_writes(
+        byte_offset, data, skip_zero_words=False,
+    ):
+        getattr(l2, f"banks_{bank_idx}_mem_symbol{sym}")[word_in_bank].value = byte_val
 
 
 # ── DUT 控制 ──
@@ -350,8 +352,9 @@ def _dump_all_pllu_state(dut, num_pllus: int, label: str = "STUCK"):
 
 
 async def _multi_pc_trace_probe(dut, pllu_id=0,
-                                trace_pcs=(10, 13, 225, 227, 231, 233,
-                                           234, 235, 237, 239, 240, 242, 244, 247),
+                                trace_pcs=(10, 13, 130, 143, 144, 150, 182,
+                                           225, 227, 231, 233, 234, 235, 237,
+                                           239, 240, 242, 244, 247, 1198, 1219),
                                 ref_npz: str | None = None, max_cycles=200000):
     """RT-FULL-6 Step 70: 多点 trace 探针 — 监听 pllu0 PC, 命中 trace_pcs 中
     任意值则 dump regs + L1[0..16] + L1[R8*16..+128] + L1[R3*2..+128].
@@ -402,6 +405,24 @@ async def _multi_pc_trace_probe(dut, pllu_id=0,
         phys = logical_byte ^ (ab << 15)
         return _read_l1_phys(phys, nbytes)
 
+    def _read_l2_bytes(byte_offset: int, nbytes: int) -> bytes:
+        """读 L2Sram (sectored: bank = byteAddr[22:18], inner = byteAddr[17:4])。
+
+        权威定义参见 rtl/src/main/scala/pllu/L2Sram.scala (toBankIdx/toBankWordAddr)
+        与 test/cocotb_tests/l2_bank_addressing.py::decode_l2_word_addr 共享译码,
+        确保 _write_l2 / _write_l2_block / _read_l2_bytes 三者一致。
+        """
+        l2dut = dut.socCore.l2Sram_1
+        raw = bytearray()
+        word_start = byte_offset >> 4
+        nwords = (nbytes + 15) // 16
+        for w in range(word_start, word_start + nwords):
+            bank_idx, word_in_bank = decode_l2_word_addr(w)
+            for s in range(16):
+                mem = getattr(l2dut, f"banks_{bank_idx}_mem_symbol{s}")
+                raw.append(int(mem[word_in_bank].value) & 0xFF)
+        return bytes(raw[:nbytes])
+
     for _ in range(max_cycles):
         await RisingEdge(clk)
         try:
@@ -425,15 +446,47 @@ async def _multi_pc_trace_probe(dut, pllu_id=0,
         l1_r8 = _read_l1_compute_local(r8_byte, 128, ab)
         l1_r3 = _read_l1_compute_local(r3_byte & ~0xF, 128, ab)
         l1_r12 = _read_l1_compute_local(r12_byte, 16, ab)
+        # RT-FULL-15 Phase 2: _SCRATCH_VEC_BASE (slot 0x110 = byte 0x1100) 区
+        # RMSNorm global sum/rsqrt 标量 + prescale 常量集中在此 256B
+        l1_scratch = _read_l1_compute_local(0x1100, 256, ab)
         # 直接读物理 word 2320 = byte 37120 (LayerNorm gamma/bias 槽位)
         l1_phys_2320 = _read_l1_phys(2320 * 16, 16)
         cocotb.log.info(
             f"    [trace pc={pc}] raw_phys_word_2320 "
             f"= {[round(float(x),4) for x in np.frombuffer(l1_phys_2320, dtype=np.float16)]}")
-        captured[pc] = {
+        # scratch lane0 (global sum/rsqrt 标量) 打印
+        scratch_fp16 = np.frombuffer(l1_scratch[:16], dtype=np.float16)
+        cocotb.log.info(
+            f"    [trace pc={pc}] l1_scratch_slot_0x110 "
+            f"fp16={[round(float(x),6) for x in scratch_fp16]}")
+        entry = {
             "regs": regs, "ab": ab,
             "l1_0": l1_0, "l1_r8": l1_r8, "l1_r3": l1_r3, "l1_r12": l1_r12,
+            "l1_scratch": l1_scratch,
         }
+        # RT-FULL-15 Phase 3 探针:
+        # - pc=1198 (post-BARRIER 0x1e10): dump L2[0..+64*16]
+        #   L2_STORE_V 直接用 src1+imm, 不过 plluDmaBaseRegs — RTL 与 Python sim
+        #   都写到 L2[pllu_id*16] 原始地址.
+        # - pc=1219 (pre-tree-reduce): dump L1 slot 346..353 = byte 0x15A0..+160
+        if pc == 1198:
+            l2_reduce = _read_l2_bytes(0x00000000, 64 * 16)
+            entry["l2_reduce"] = l2_reduce
+            lane0_bytes = b"".join(l2_reduce[i * 16:i * 16 + 2] for i in range(64))
+            lane0 = np.frombuffer(lane0_bytes, dtype=np.float16)
+            cocotb.log.info(
+                f"    [trace pc=1198] L2 lane0 (64 pllu local sums) "
+                f"first8_fp16={[round(float(x), 7) for x in lane0[:8]]} "
+                f"last4={[round(float(x), 7) for x in lane0[-4:]]}")
+        if pc == 1219:
+            l1_packed = _read_l1_compute_local(0x15A0, 160, ab)
+            entry["l1_packed"] = l1_packed
+            packed_fp = np.frombuffer(l1_packed[:128], dtype=np.float16)
+            cocotb.log.info(
+                f"    [trace pc=1219] L1 packed[slot 346..353] "
+                f"first8_fp16={[round(float(x), 7) for x in packed_fp[:8]]} "
+                f"last4={[round(float(x), 7) for x in packed_fp[60:64]]}")
+        captured[pc] = entry
         cocotb.log.warning(
             f"[trace] pc={pc:3d} ab={ab} R7={regs[7]} R8={regs[8]} "
             f"R11={regs[11]} R12={regs[12]}")
@@ -459,17 +512,23 @@ async def _multi_pc_trace_probe(dut, pllu_id=0,
         ref_l1_r8 = bytes(ref[prefix + "l1_r8"])
         ref_l1_r3 = bytes(ref[prefix + "l1_r3"])
         ref_l1_r12 = bytes(ref[prefix + "l1_r12"]) if (prefix + "l1_r12") in ref else None
+        ref_l1_scratch = bytes(ref[prefix + "l1_scratch"]) if (prefix + "l1_scratch") in ref else None
 
         reg_diff = [i for i in range(16) if rtl["regs"][i] != ref_regs[i]]
         l1_0_match = (rtl["l1_0"] == ref_l1_0)
         l1_r8_match = (rtl["l1_r8"] == ref_l1_r8)
         l1_r3_match = (rtl["l1_r3"] == ref_l1_r3)
         l1_r12_match = (rtl["l1_r12"] == ref_l1_r12) if ref_l1_r12 is not None else True
+        l1_scratch_match = (
+            rtl.get("l1_scratch") == ref_l1_scratch) if ref_l1_scratch is not None else True
 
-        marker = "OK" if (not reg_diff and l1_0_match and l1_r8_match and l1_r3_match and l1_r12_match) else "DIFF"
+        marker = "OK" if (not reg_diff and l1_0_match and l1_r8_match and l1_r3_match
+                          and l1_r12_match and l1_scratch_match) else "DIFF"
         cocotb.log.warning(
             f"[trace] pc={pc:3d} {marker}  ab(rtl/ref)={rtl['ab']}/{ref_ab}  "
-            f"reg_diff={reg_diff}  L1[0]={l1_0_match} L1[R8]={l1_r8_match} L1[R3]={l1_r3_match} L1[R12]={l1_r12_match}")
+            f"reg_diff={reg_diff}  L1[0]={l1_0_match} L1[R8]={l1_r8_match} "
+            f"L1[R3]={l1_r3_match} L1[R12]={l1_r12_match} "
+            f"L1[scratch]={l1_scratch_match}")
         if reg_diff:
             for i in reg_diff:
                 cocotb.log.warning(
@@ -510,6 +569,60 @@ async def _multi_pc_trace_probe(dut, pllu_id=0,
                 f"    L1[R12={rtl['regs'][12]}*16] RTL={[round(float(x),4) for x in rtl_fp]}")
             cocotb.log.warning(
                 f"    L1[R12={rtl['regs'][12]}*16] ref={[round(float(x),4) for x in ref_fp]}")
+        if ref_l1_scratch is not None and not l1_scratch_match:
+            # l1_scratch 长度 256B = 128 fp16, 只打印 slot 0x110..0x118 (8 slots × 8 lanes)
+            rtl_fp = np.frombuffer(rtl["l1_scratch"], dtype=np.float16)
+            ref_fp = np.frombuffer(ref_l1_scratch, dtype=np.float16)
+            # slot 0x110 lane 0 即 global sum/rsqrt scalar
+            cocotb.log.warning(
+                f"    L1[scratch slot0x110 lane0] RTL={float(rtl_fp[0]):.6f} "
+                f"ref={float(ref_fp[0]):.6f} "
+                f"diff={float(rtl_fp[0]) - float(ref_fp[0]):+.6f}")
+            # 列出前 16 lane 差异
+            diff_idxs = [i for i in range(min(len(rtl_fp), len(ref_fp)))
+                         if rtl["l1_scratch"][i * 2:i * 2 + 2] != ref_l1_scratch[i * 2:i * 2 + 2]]
+            cocotb.log.warning(
+                f"    L1[scratch] {len(diff_idxs)}/128 fp16 lanes differ, "
+                f"first8 idx={diff_idxs[:8]}")
+        # RT-FULL-15 Phase 3: L2 64-slot local sum dump 差异
+        if (prefix + "l2_reduce") in ref and "l2_reduce" in rtl:
+            rtl_l2 = bytes(rtl["l2_reduce"])
+            ref_l2 = bytes(ref[prefix + "l2_reduce"])
+            rtl_lane0 = np.frombuffer(
+                b"".join(rtl_l2[i * 16:i * 16 + 2] for i in range(64)), dtype=np.float16)
+            ref_lane0 = np.frombuffer(
+                b"".join(ref_l2[i * 16:i * 16 + 2] for i in range(64)), dtype=np.float16)
+            diff_pllu = [i for i in range(64)
+                         if rtl_l2[i * 16:i * 16 + 2] != ref_l2[i * 16:i * 16 + 2]]
+            cocotb.log.warning(
+                f"    L2[64 pllu local sums] diff={len(diff_pllu)}/64 slots, "
+                f"sum(RTL)={float(np.sum(rtl_lane0.astype(np.float32))):.6f} "
+                f"sum(ref)={float(np.sum(ref_lane0.astype(np.float32))):.6f}")
+            if diff_pllu:
+                for pllu_id_diff in diff_pllu[:8]:
+                    cocotb.log.warning(
+                        f"      L2[pllu{pllu_id_diff:2d}] RTL={float(rtl_lane0[pllu_id_diff]):.7e} "
+                        f"ref={float(ref_lane0[pllu_id_diff]):.7e}")
+        if (prefix + "l1_packed") in ref and "l1_packed" in rtl:
+            rtl_pk = bytes(rtl["l1_packed"])
+            ref_pk = bytes(ref[prefix + "l1_packed"])
+            rtl_fp = np.frombuffer(rtl_pk[:128], dtype=np.float16)  # 64 fp16 = 128B
+            ref_fp = np.frombuffer(ref_pk[:128], dtype=np.float16)
+            diff_lane = [i for i in range(64)
+                         if rtl_pk[i * 2:i * 2 + 2] != ref_pk[i * 2:i * 2 + 2]]
+            cocotb.log.warning(
+                f"    L1[packed_scalar 64 lanes] diff={len(diff_lane)}/64, "
+                f"sum(RTL)={float(np.sum(rtl_fp.astype(np.float32))):.6f} "
+                f"sum(ref)={float(np.sum(ref_fp.astype(np.float32))):.6f}")
+            if diff_lane:
+                for lane_id in diff_lane[:8]:
+                    cocotb.log.warning(
+                        f"      packed[{lane_id:2d}] RTL={float(rtl_fp[lane_id]):.7e} "
+                        f"ref={float(ref_fp[lane_id]):.7e}")
+            for i in diff_idxs[:4]:
+                cocotb.log.warning(
+                    f"      lane[{i}] slot={0x110 + i // 8:#x} ofs={i % 8}  "
+                    f"RTL={float(rtl_fp[i]):.6f}  ref={float(ref_fp[i]):.6f}")
 
 
 async def _pre_q_mac_probe(dut, pllu_id=0, target_pc=247,
@@ -1283,6 +1396,26 @@ class BarrierRefreshService:
                 r14_fp16 = np.frombuffer(r14, dtype=np.float16).tolist()
                 cocotb.log.info(
                     f"    [scale@0x0110 8xFP16] vals={[round(x,4) for x in r14_fp16]}")
+                # V DMA 目标诊断: v_dma_slot_base=0x116, 8 chunks
+                # DMA 侧 (compute 地址 = dma_visible = 0x116^0x800=0x916)
+                for vc in range(min(2, 8)):  # 只看前 2 chunks
+                    dma_slot = 0x116 + vc
+                    comp_slot = dma_slot ^ 0x800  # _dma_visible_slot
+                    v_comp = _read_l1_compute(self.dut, 0, comp_slot * 16, 16)
+                    v_fp16 = np.frombuffer(v_comp, dtype=np.float16).tolist()
+                    nz_v = int(np.count_nonzero(v_fp16))
+                    cocotb.log.info(
+                        f"    [v_dma compute@0x{comp_slot:04x} (dma@0x{dma_slot:04x})] "
+                        f"nz={nz_v}/8 vals={[round(x,4) for x in v_fp16]}")
+                # 全 scratch 区域: 0x110-0x130 (DMA + compute 双侧)
+                for probe_base, label in [(0x110, "compute"), (0x110 ^ 0x800, "dma_vis")]:
+                    full = _read_l1_compute(self.dut, 0, probe_base * 16, 4 * 16)
+                    full_fp16 = np.frombuffer(full, dtype=np.float16)
+                    nz_f = int(np.count_nonzero(full_fp16))
+                    cocotb.log.info(
+                        f"    [scratch_full@0x{probe_base:04x} ({label})] "
+                        f"nz={nz_f}/{len(full_fp16)} "
+                        f"first8={[round(x,4) for x in full_fp16[:8].tolist()]}")
         if not heads:
             return
         full_vec = np.concatenate(heads).astype(np.float16)
