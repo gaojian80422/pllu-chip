@@ -203,25 +203,32 @@ async def test_vs_python_sim(dut):
         ref.tick()
 
     # 此时 Python ref 应处于 release_countdown 阶段
-    # 继续 tick 直到 Python 释放
+    # 继续 tick 直到 Python 释放 (同时观察 RTL 是否也释放)
+    # 注意: RTL 有 self-reset 机制 (released 保持 ~8 cycle 后自动清零),
+    #       所以必须在 released 生效窗口内检查, 不能无限制等待。
     py_released = ref.is_released()
+    rtl_released_observed = int(dut.io_released.value) == 1
     remaining_ticks = 0
     while not py_released and remaining_ticks < 20:
         ref.tick()
         remaining_ticks += 1
         await RisingEdge(dut.clk)
         py_released = ref.is_released()
+        # 在每个周期捕捉 RTL released 上升 — 即便 RTL 随后 self-reset 归零, 也算一致
+        if int(dut.io_released.value) == 1:
+            rtl_released_observed = True
 
     assert py_released, "Python 参考应已释放"
 
-    # 多等几个周期让 RTL 也完成
-    for _ in range(10):
+    # RTL 的 released 与 Python 的 countdown 步调略差几拍,
+    # 再等几个周期确保 RTL 的释放脉冲已被观测到 (self-reset 前).
+    for _ in range(8):
         await RisingEdge(dut.clk)
+        if int(dut.io_released.value) == 1:
+            rtl_released_observed = True
 
-    await FallingEdge(dut.clk)
-    rtl_released = int(dut.io_released.value)
-    assert rtl_released == 1, \
-        f"RTL released={rtl_released}, Python released={py_released} — 应一致"
+    assert rtl_released_observed, \
+        f"RTL 应至少有一个周期 released=1 (观察窗口内未见), Python released={py_released}"
 
     # 两者都不应超时
     assert ref.error_barrier_timeout is False, "Python 不应超时"

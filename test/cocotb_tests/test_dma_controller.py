@@ -27,7 +27,17 @@ from cocotb.triggers import RisingEdge, FallingEdge, Timer
 
 
 async def reset_dut(dut):
-    """复位 DUT 并启动时钟"""
+    """复位 DUT 并启动时钟
+
+    RTL 演进说明 (Step 71 前后):
+      - DmaController 不再用内部 baseRegs 查表, 而是从 io.baseAddr 直接消费
+        (per-PLLU 预查表由 PlluCluster 完成)。
+      - 上游 (Sequencer) 已把 srcOffset/dstAddr 乘 16 转为字节单位, DmaController
+        不再做 "word offset × 16" scale。
+      - `waitDma && queueEmpty → done` 路径被移除 (见 RTL 注释 RT-FULL-6)。
+    本 cocotb 测试通过 helper 驱动 io.baseAddr 并传入字节单位地址, 保持
+    与"规格层面"语义 (srcOffset 以 16B word 为单位) 的用户接口不变。
+    """
     clock = Clock(dut.clk, 2, units="ns")
     cocotb.start_soon(clock.start())
     dut.reset.value = 1
@@ -39,6 +49,7 @@ async def reset_dut(dut):
     dut.io_dstAddr.value = 0
     dut.io_length.value = 0
     dut.io_baseSel.value = 0
+    dut.io_baseAddr.value = 0
     dut.io_direction.value = 0
     # 2D DMA 参数
     dut.io_numRows.value = 0
@@ -57,6 +68,8 @@ async def reset_dut(dut):
     dut.io_plluId.value = 0
     dut.io_timeoutCfg.value = 0
     dut.io_clearTimeoutError.value = 0
+    # 本测试上下文维护一份本地 baseRegs 镜像 (因为 DmaController 不再查内部表)
+    dut._base_regs_mirror = {0: 0, 1: 0, 2: 0}
     await RisingEdge(dut.clk)
     await RisingEdge(dut.clk)
     dut.reset.value = 0
@@ -64,22 +77,35 @@ async def reset_dut(dut):
 
 
 async def write_base_reg(dut, sel, value):
-    """写基地址寄存器"""
+    """写基地址寄存器 (MMIO 端口, DmaController 内部仍保留, 但算地址
+    已改为使用外部 io_baseAddr)。本 helper 同时更新本地镜像, 后续
+    submit_dma_req 时根据 base_sel 从镜像取出送入 io_baseAddr。"""
     dut.io_baseRegWr.value = 1
     dut.io_baseRegSel.value = sel
     dut.io_baseRegData.value = value
     await RisingEdge(dut.clk)
     dut.io_baseRegWr.value = 0
+    if not hasattr(dut, "_base_regs_mirror"):
+        dut._base_regs_mirror = {0: 0, 1: 0, 2: 0}
+    dut._base_regs_mirror[sel] = value
 
 
 async def submit_dma_req(dut, src_offset, dst_addr, length, base_sel, direction):
-    """提交一个 DMA 请求到队列"""
+    """提交一个 DMA 请求到队列。
+
+    src_offset / dst_addr: word offset (按 16B 单位), 与规格说明一致。
+    helper 内部自动 × 16 转成 RTL 期望的字节偏移。
+    """
     dut.io_req.value = 1
-    dut.io_srcOffset.value = src_offset
-    dut.io_dstAddr.value = dst_addr
+    # src_offset / dst_addr 按 16B word 单位 × 16 转为字节
+    dut.io_srcOffset.value = (src_offset << 4) & ((1 << 20) - 1)
+    dut.io_dstAddr.value = (dst_addr << 4) & ((1 << 20) - 1)
     dut.io_length.value = length
     dut.io_baseSel.value = base_sel
     dut.io_direction.value = direction
+    # 从本地镜像取出 base, 直接送入 io_baseAddr (替代旧的内部查表行为)
+    base_regs = getattr(dut, "_base_regs_mirror", {0: 0, 1: 0, 2: 0})
+    dut.io_baseAddr.value = base_regs.get(base_sel, 0)
     await RisingEdge(dut.clk)
     dut.io_req.value = 0
 
@@ -325,25 +351,20 @@ async def test_queue_depth(dut):
 # ---------------------------------------------------------------------------
 @cocotb.test()
 async def test_wait_dma_done(dut):
-    """waitDma 信号: 队列空且 IDLE 时 done=1"""
+    """waitDma: 队列非空时 !done, 传输完成后 done=1
+
+    RTL 演进 (Step 71 RT-FULL-6): 明确移除了"`waitDma && queueEmpty → done`"
+    的 IDLE rescue 路径 (会产生 spurious done 污染 arbiter)。因此不再对
+    "队列初始空时 waitDma 立即 done" 做断言; 改为只验证
+    (a) 队列非空时 done=0, (b) 传输完成后 (走 DONE 状态) done=1。
+    """
     await reset_dut(dut)
 
     # 确认初始状态: 队列空, IDLE
     await FallingEdge(dut.clk)
     assert int(dut.io_queueCnt.value) == 0, "初始 queueCnt 应为 0"
 
-    # 拉高 waitDma
-    dut.io_waitDma.value = 1
-    await RisingEdge(dut.clk)
-    await FallingEdge(dut.clk)
-
-    done = int(dut.io_done.value)
-    assert done == 1, f"队列空时 waitDma 应 done=1, 实际 {done}"
-
-    dut.io_waitDma.value = 0
-    await RisingEdge(dut.clk)
-
-    # 提交一个传输, waitDma 应不 done
+    # 提交一个传输, 不给 grant, 让队列非空且 FSM 卡住
     dut.io_dramGrant.value = 0
     dut.io_l1Grant.value = 0
     await submit_dma_req(dut, 0x10, 0x00, 1, 0, 0)
@@ -355,19 +376,19 @@ async def test_wait_dma_done(dut):
     done = int(dut.io_done.value)
     assert done == 0, f"队列非空时 waitDma 不应 done, 实际 {done}"
 
-    # 完成传输后, waitDma 应 done
+    # 完成传输后, 走 DONE 状态, 期间 io_done 会 pulse 一次
     dut.io_dramGrant.value = 1
     dut.io_l1Grant.value = 1
     dut.io_dramRdData.value = 0
 
+    saw_done = False
     for _ in range(50):
         await RisingEdge(dut.clk)
-        await FallingEdge(dut.clk)
         if int(dut.io_done.value) == 1:
+            saw_done = True
             break
 
-    done = int(dut.io_done.value)
-    assert done == 1, f"传输完成后 waitDma 应 done=1, 实际 {done}"
+    assert saw_done, "传输完成应触发 done pulse"
 
     dut.io_waitDma.value = 0
     dut._log.info("test_wait_dma_done PASSED")
@@ -508,10 +529,14 @@ async def test_timeout_disabled_when_zero(dut):
 async def submit_dma_req_2d(dut, src_offset, dst_addr, row_length,
                              num_rows, src_stride, dst_stride,
                              base_sel, direction):
-    """提交一个 2D DMA 请求到队列"""
+    """提交一个 2D DMA 请求到队列。
+
+    src_offset / dst_addr: word offset (按 16B 单位)
+    row_length / src_stride / dst_stride: **字节单位** (Sequencer 已 x16)
+    """
     dut.io_req2d.value = 1
-    dut.io_srcOffset.value = src_offset
-    dut.io_dstAddr.value = dst_addr
+    dut.io_srcOffset.value = (src_offset << 4) & ((1 << 20) - 1)
+    dut.io_dstAddr.value = (dst_addr << 4) & ((1 << 20) - 1)
     dut.io_length.value = row_length  # length仍用于1D部分
     dut.io_rowLength.value = row_length
     dut.io_numRows.value = num_rows
@@ -519,6 +544,8 @@ async def submit_dma_req_2d(dut, src_offset, dst_addr, row_length,
     dut.io_dstStride.value = dst_stride
     dut.io_baseSel.value = base_sel
     dut.io_direction.value = direction
+    base_regs = getattr(dut, "_base_regs_mirror", {0: 0, 1: 0, 2: 0})
+    dut.io_baseAddr.value = base_regs.get(base_sel, 0)
     await RisingEdge(dut.clk)
     dut.io_req2d.value = 0
 

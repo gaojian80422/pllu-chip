@@ -96,23 +96,35 @@ async def test_2d_param_passthrough(dut):
 
 @cocotb.test()
 async def test_single_pllu_repeated_requests(dut):
-    """PLLU 2 连续 5 次请求, 每次参数不同, 验证透传"""
+    """PLLU 2 连续 5 次请求, 每次参数不同, 验证透传
+
+    注: RTL 的 io_outReq 是 1-cycle pulse (reqPulse = anyReq && !lastSelValid),
+    只在 pending 首次成立后的 1 个周期为 1, 之后 lastSelValid=1 令脉冲归零。
+    每轮 set_pllu_req → await 2 cycle 窗口内必然捕捉到一个 outReq=1 cycle。
+    """
     await reset_dut(dut)
 
     for i in range(5):
         set_pllu_req(dut, 2, src=i * 0x10, dst=i * 0x20, length=i + 1,
                      base=i % 4, direction=i % 4)
-        await RisingEdge(dut.clk)
-        await RisingEdge(dut.clk)
+        # 在 req 建立后的 2-cycle 窗口内捕捉 outReq=1 脉冲
+        observed_req = False
+        for _ in range(2):
+            await RisingEdge(dut.clk)
+            if int(dut.io_outReq.value) == 1:
+                observed_req = True
+                # 在 pulse 当拍验证参数透传
+                assert int(dut.io_outSrcOfs.value) == i * 0x10
+                assert int(dut.io_outDstAddr.value) == i * 0x20
+                assert int(dut.io_outLen.value) == i + 1
+                break
+        assert observed_req, f"第 {i} 轮未观测到 outReq=1 pulse"
 
-        assert int(dut.io_outReq.value) == 1
-        assert int(dut.io_outSrcOfs.value) == i * 0x10
-        assert int(dut.io_outDstAddr.value) == i * 0x20
-        assert int(dut.io_outLen.value) == i + 1
-
-        # done 完成
-        await pulse_done(dut)
+        # done 之前先 clear plluReq, 避免 pending 被 pulse_done 清后又因 plluReq=1
+        # 立即重新置 1, 导致下一轮 lastSelValid 没机会归零 -> reqPulse 丢失。
         clear_pllu_req(dut, 2)
+        await pulse_done(dut)
+        # 再多等 1 个周期让 lastSelValid 跟随 anyReq 归零
         await RisingEdge(dut.clk)
 
     dut._log.info("test_single_pllu_repeated_requests PASSED (5 rounds)")

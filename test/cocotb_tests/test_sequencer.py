@@ -625,10 +625,13 @@ async def test_l2_load_v_stalls(dut):
         await RisingEdge(dut.clk)
     assert int(dut.io_stalled.value) == 1, "Should still be stalled"
 
-    # 注入 io_l2_done=1 释放 stall
+    # 注入 io_l2_done=1 释放 L2 端, 然后 sequencer 进入"L1 写 pending"阶段,
+    # 需要 l1_seqGrant=1 才能把 L2 读回数据写进 L1 并退出 stall。
     dut.io_l2_done.value = 1
     await RisingEdge(dut.clk)
     dut.io_l2_done.value = 0
+    # 给 L1 grant 让 sequencer 完成 pending L1 vector write
+    dut.io_l1_seqGrant.value = 1
 
     # 等待 HALT 执行完
     for _ in range(20):
@@ -639,6 +642,7 @@ async def test_l2_load_v_stalls(dut):
     # 验证: halted=1, stalled=0
     assert int(dut.io_halted.value) == 1, "Should be halted after l2_done"
     assert int(dut.io_stalled.value) == 0, "Should not be stalled after release"
+    dut.io_l1_seqGrant.value = 0
 
 
 @cocotb.test()
@@ -777,13 +781,23 @@ async def test_l2_store_v_data_guard(dut):
         "L2 req should be 0 when l2WrDataLatched=0 (no l1_seqGrant given)"
 
     # 给 l1_seqGrant 让数据锁存
+    # RTL 时序 (stallWait=5 内部状态机):
+    #   cycle A: seqGrant sampled=1 → l2WrReadPending <= True
+    #   cycle B: pending=True → l2WrDataReg <= vecRd128, l2WrDataLatched <= True,
+    #            pending <= False
+    #   cycle C: l2_req = l2ReqReg && l2WrDataLatched = 1
+    # 加上 cocotb `.value` 到下一拍才 sample 的 1-cycle 延迟, 至少等 4 个 RisingEdge
     dut.io_l1_seqGrant.value = 1
-    await RisingEdge(dut.clk)
-    await RisingEdge(dut.clk)
+    observed_req = False
+    for _ in range(6):
+        await RisingEdge(dut.clk)
+        if int(dut.io_l2_req.value) == 1:
+            observed_req = True
+            break
 
     # 现在 l2_req 应该变为 1
-    assert int(dut.io_l2_req.value) == 1, \
-        "L2 req should be 1 after l2WrDataLatched via l1_seqGrant"
+    assert observed_req, \
+        "L2 req should become 1 after l2WrDataLatched via l1_seqGrant"
 
     # 注入 l2_done 释放
     dut.io_l2_done.value = 1

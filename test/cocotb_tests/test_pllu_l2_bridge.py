@@ -149,6 +149,9 @@ async def test_grant_routing(dut):
     # 撤销
     dut.io_l2Grant.value = 0
     dut.io_plluReq_2.value = 0
+    # cocotb .value 到下一拍 posedge 才 sample, 且 readGrantPending
+    # 寄存器需要多 1 个周期才能归零, 所以等 2 个 RisingEdge
+    await RisingEdge(dut.clk)
     await RisingEdge(dut.clk)
 
     # grant撤销后所有plluGrant应为0
