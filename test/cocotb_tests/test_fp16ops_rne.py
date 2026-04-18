@@ -9,15 +9,19 @@
 cocotb 访问: dut.a32 / dut.sum32 / dut.a32_to_fp16 等.
 """
 import os
+import random
 import sys
 
 import cocotb
+import numpy as np
 from cocotb.triggers import Timer
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', '..', 'test', 'cocotb_tests'))
 from test_fp16ops_helpers import (
     fp32_to_bits, bits_to_fp32, make_fp32, CANONICAL_QNAN_FP32,
     is_fp32_nan,
+    fp16_to_bits, is_fp16_nan, CANONICAL_QNAN_FP16,
+    random_normal_fp32, random_subnormal_fp32, tie_vectors_fp32_to_fp16,
 )
 
 
@@ -31,3 +35,83 @@ async def test_smoke_fp32_add_one_plus_one(dut):
     await Timer(1, unit='ns')
     result = int(dut.sum32.value)
     assert result == fp32_to_bits(2.0), f"1.0 + 1.0 got {result:#x}, expected {fp32_to_bits(2.0):#x}"
+
+
+# ---------------------------------------------------------------------------
+# fp32_to_fp16 bit-exact 验证 (testing-first: 旧实现有 RNE + subnormal FTZ bug)
+# ---------------------------------------------------------------------------
+
+def _expected_fp32_to_fp16(fp32_raw: int) -> int:
+    """numpy 参考: fp32 raw → fp16 raw (IEEE 754 RNE)."""
+    as_f = bits_to_fp32(fp32_raw)
+    if np.isnan(as_f):
+        return CANONICAL_QNAN_FP16
+    return fp16_to_bits(np.float16(as_f))
+
+
+async def _check_fp32_to_fp16(dut, fp32_raw: int, label: str = ""):
+    dut.a32.value = fp32_raw
+    dut.b32.value = 0
+    dut.a16.value = 0
+    dut.b16.value = 0
+    await Timer(1, unit='ns')
+    rtl = int(dut.a32_to_fp16.value)
+    exp = _expected_fp32_to_fp16(fp32_raw)
+    if is_fp16_nan(exp):
+        assert is_fp16_nan(rtl), f"{label} a={fp32_raw:#010x}: expected NaN, got {rtl:#06x}"
+    else:
+        assert rtl == exp, f"{label} a={fp32_raw:#010x}: RTL={rtl:#06x} ref={exp:#06x}"
+
+
+@cocotb.test()
+async def test_fp32_to_fp16_random_normal(dut):
+    rng = random.Random(0xBEEF0001)
+    for _ in range(2000):
+        a = random_normal_fp32(rng)
+        await _check_fp32_to_fp16(dut, a, "rand_normal")
+
+
+@cocotb.test()
+async def test_fp32_to_fp16_random_subnormal(dut):
+    rng = random.Random(0xBEEF0002)
+    for _ in range(500):
+        a = random_subnormal_fp32(rng)
+        await _check_fp32_to_fp16(dut, a, "rand_subnormal")
+
+
+@cocotb.test()
+async def test_fp32_to_fp16_ties(dut):
+    for a in tie_vectors_fp32_to_fp16():
+        await _check_fp32_to_fp16(dut, a, "tie")
+
+
+@cocotb.test()
+async def test_fp32_to_fp16_boundary(dut):
+    """边界扫描 fp16_exp_raw ∈ {-16..32}."""
+    cases = []
+    for fp16_exp in range(-16, 33):
+        fp32_exp = fp16_exp + 112
+        if 0 <= fp32_exp <= 255:
+            for man in (0, 1, 0x400000, 0x7FFFFF):
+                cases.append(make_fp32(0, fp32_exp, man))
+                cases.append(make_fp32(1, fp32_exp, man))
+    for a in cases:
+        await _check_fp32_to_fp16(dut, a, "boundary")
+
+
+@cocotb.test()
+async def test_fp32_to_fp16_special(dut):
+    specials = [
+        0x00000000,  # +0
+        0x80000000,  # -0
+        0x7F800000,  # +Inf
+        0xFF800000,  # -Inf
+        0x7FC00000,  # qNaN
+        0x7FA00000,  # sNaN
+        0x7F7FFFFF,  # max normal
+        0x00800000,  # min normal
+        0x007FFFFF,  # max subnormal
+        0x00000001,  # min subnormal
+    ]
+    for a in specials:
+        await _check_fp32_to_fp16(dut, a, "special")
