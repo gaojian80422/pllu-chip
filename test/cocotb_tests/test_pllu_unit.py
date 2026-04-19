@@ -2340,3 +2340,197 @@ async def test_debug_read_l1_word32_cross_word(dut):
     assert all(v == 0xB5B5B5B5 for v in high), (
         f"high word read tainted: {[hex(x) for x in high]}"
     )
+
+
+# ==================== Step 99 / RT-FFN-5: SiLU + MUL writeback 复现 ====================
+#
+# 目的: 在 PlluUnit 级直接驱动与 Step 95 pc=1028 同形态的 SiLU 分解指令序列
+# (backup→LUT→MUL→copy-back), 验证 L1[R12=3*16] 是否复现 fullsim 观察到的
+# 全 fp16 1.0 = 0x3C00×8 饱和 pattern。如果 RTL 在单元级仍能正确产生 SiLU
+# 结果, 说明 H3 "VEC_MUL writeback 竞争 / MUX 错误" 在无 DMA / 无多 PLLU
+# barrier 的隔离环境中不成立, 根因需要扩展到更上层 (多 PLLU + L2 + DMA
+# 组合); 反之若 RTL 单元级产出 1.0×8 饱和, 即可锁定 PlluUnit / VecAlu /
+# Sequencer 内部某条写回路径的 MUX bug, 类似 Step 74 VecFp32 WRITE 状态机
+# 漏检 seqGrant 的剖面。
+#
+# Python sim baseline: sim/test/test_ffn_silu_mul.py::test_silu_decompose_normal_gate
+# 已证明同一指令序列在 Python sim 产出正确 SiLU (max_err < 0.02) 且不饱和。
+#
+# 程序 = Step 95 反汇编 pc=992..1027 + HALT 替代 pc=1028 BARRIER
+#   pc=992-1002 : 4×(LOAD_IMM R12 + LOAD_IMM R7 + VEC_MAX R12,R7,R7)
+#                 把 output[0..3] 备份到 scratch[272..275]
+#   pc=1003-1005: SET_LUT + LUT_EXEC 32 lane 就地 sigmoid(output)
+#   pc=1008-1017: 4×VEC_MUL scratch[272+i] = scratch[272+i] * output[i]
+#                  (= gate * sigmoid(gate) = SiLU(gate))
+#   pc=1018-1027: 4×(LOAD_IMM R12 + LOAD_IMM R7 + VEC_MAX R7,R7)
+#                 copy-back scratch[272+i] -> output[i]
+#   HALT
+
+_STEP99_LUT_SLOT = 1891
+_STEP99_SCRATCH_BASE = 272  # 与 op_lowering.py _SCRATCH_VEC_BASE 一致
+
+
+def _build_step99_silu_mul_program():
+    """Step 95 pc=992..1027 指令序列 + HALT (对应 sim/test/test_ffn_silu_mul.py
+    的 _build_silu_decompose_program, 逐条对齐)."""
+    return [
+        # R4 = _SCRATCH_BASE
+        make_inst(Opcode.LOAD_IMM, dst=4, imm=_STEP99_SCRATCH_BASE),
+        # R6 = _SCRATCH_BASE (backup chunk 0 目标)
+        make_inst(Opcode.LOAD_IMM, dst=6, imm=_STEP99_SCRATCH_BASE),
+        # R5 = 0 (output base slot)
+        make_inst(Opcode.LOAD_IMM, dst=5, imm=0),
+        # backup chunk 0: scratch[272] <- output[0]
+        make_inst(Opcode.VEC_OP, dst=6, src1=5, src2=5, imm=4),   # MAX=copy
+        # backup chunk 1..3: scratch[273..275] <- output[1..3]
+        make_inst(Opcode.LOAD_IMM, dst=12, imm=_STEP99_SCRATCH_BASE + 1),
+        make_inst(Opcode.LOAD_IMM, dst=7, imm=1),
+        make_inst(Opcode.VEC_OP, dst=12, src1=7, src2=7, imm=4),
+        make_inst(Opcode.LOAD_IMM, dst=12, imm=_STEP99_SCRATCH_BASE + 2),
+        make_inst(Opcode.LOAD_IMM, dst=7, imm=2),
+        make_inst(Opcode.VEC_OP, dst=12, src1=7, src2=7, imm=4),
+        make_inst(Opcode.LOAD_IMM, dst=12, imm=_STEP99_SCRATCH_BASE + 3),
+        make_inst(Opcode.LOAD_IMM, dst=7, imm=3),
+        make_inst(Opcode.VEC_OP, dst=12, src1=7, src2=7, imm=4),
+
+        # SET_LUT + LUT_EXEC 就地覆盖 output[0..3]
+        make_inst(Opcode.LOAD_IMM, dst=12, imm=_STEP99_LUT_SLOT),
+        make_inst(Opcode.SET_LUT, src1=12, imm=256),
+        make_inst(Opcode.LOAD_IMM, dst=5, imm=0),
+        make_inst(Opcode.LUT_EXEC, dst=5, src1=5, imm=32),
+        make_inst(Opcode.NOP),  # 1 拍流水对齐 (LutUnit exec_done = RegNext)
+
+        # MUL chunk 0: scratch[272] = scratch[272] * output[0]
+        make_inst(Opcode.LOAD_IMM, dst=6, imm=_STEP99_SCRATCH_BASE),
+        make_inst(Opcode.VEC_OP, dst=6, src1=6, src2=5, imm=2),  # MUL
+        # MUL chunk 1..3
+        make_inst(Opcode.LOAD_IMM, dst=12, imm=_STEP99_SCRATCH_BASE + 1),
+        make_inst(Opcode.LOAD_IMM, dst=7, imm=1),
+        make_inst(Opcode.VEC_OP, dst=12, src1=12, src2=7, imm=2),
+        make_inst(Opcode.LOAD_IMM, dst=12, imm=_STEP99_SCRATCH_BASE + 2),
+        make_inst(Opcode.LOAD_IMM, dst=7, imm=2),
+        make_inst(Opcode.VEC_OP, dst=12, src1=12, src2=7, imm=2),
+        make_inst(Opcode.LOAD_IMM, dst=12, imm=_STEP99_SCRATCH_BASE + 3),
+        make_inst(Opcode.LOAD_IMM, dst=7, imm=3),
+        make_inst(Opcode.VEC_OP, dst=12, src1=12, src2=7, imm=2),
+
+        # copy-back scratch -> output via VEC_MAX
+        make_inst(Opcode.LOAD_IMM, dst=5, imm=0),
+        make_inst(Opcode.LOAD_IMM, dst=6, imm=_STEP99_SCRATCH_BASE),
+        make_inst(Opcode.VEC_OP, dst=5, src1=6, src2=6, imm=4),
+        make_inst(Opcode.LOAD_IMM, dst=12, imm=1),
+        make_inst(Opcode.LOAD_IMM, dst=7, imm=_STEP99_SCRATCH_BASE + 1),
+        make_inst(Opcode.VEC_OP, dst=12, src1=7, src2=7, imm=4),
+        make_inst(Opcode.LOAD_IMM, dst=12, imm=2),
+        make_inst(Opcode.LOAD_IMM, dst=7, imm=_STEP99_SCRATCH_BASE + 2),
+        make_inst(Opcode.VEC_OP, dst=12, src1=7, src2=7, imm=4),
+        # 关键目标: output slot 3 = SiLU(gate[24..32])
+        make_inst(Opcode.LOAD_IMM, dst=12, imm=3),
+        make_inst(Opcode.LOAD_IMM, dst=7, imm=_STEP99_SCRATCH_BASE + 3),
+        make_inst(Opcode.VEC_OP, dst=12, src1=7, src2=7, imm=4),
+
+        make_inst(Opcode.HALT),
+    ]
+
+
+def _make_sigmoid_lut_bytes() -> bytes:
+    """构造 SET_LUT 读到的 L1 数据块:
+      offset 0..3   : range_min   (FP32)
+      offset 4..7   : range_max   (FP32)
+      offset 8..11  : inv_range   (FP32, RTL 在 SET_LUT 时不会预计算, 由
+                                   编译器或 bootloader 写入; sim/lut.py 自己
+                                   会重算, 此字段保留是冗余但无害)
+      offset 12.... : 256 × FP16 sigmoid(x) 表 (x 线性采样 [-12, 12])
+    总字节 = 12 + 512 = 524 bytes.
+    注: 与 sim/test/test_ffn_silu_mul.py::_prepare_lut 生成一致.
+    """
+    xs = np.linspace(-12.0, 12.0, 256, dtype=np.float64)
+    ys = (1.0 / (1.0 + np.exp(-xs))).astype(np.float16)
+    header = np.array([-12.0, 12.0, 1.0 / 24.0], dtype=np.float32).tobytes()
+    return header + ys.tobytes()
+
+
+async def _preload_lut_into_l1(dut, slot_idx: int, lut_bytes: bytes):
+    """把 sigmoid LUT 数据写入 L1 slot=slot_idx 起始的连续 16B words.
+    每 word 16 bytes = 4 × 32-bit lane, 用 _debug_write_l1_word32 逐 lane 写."""
+    byte_base = slot_idx * 16
+    # 补齐到 4 字节倍数以便 word32 写
+    pad = (-len(lut_bytes)) & 3
+    buf = lut_bytes + (b"\x00" * pad)
+    for off in range(0, len(buf), 4):
+        word = int.from_bytes(buf[off:off + 4], "little")
+        await _debug_write_l1_word32(dut, byte_base + off, word)
+
+
+def _silu_fp16_ref(gate32: np.ndarray) -> np.ndarray:
+    """numpy 参考: SiLU(x) = x * sigmoid(x), 返回 fp16"""
+    g = gate32.astype(np.float32)
+    return (g / (1.0 + np.exp(-g))).astype(np.float16)
+
+
+@cocotb.test()
+async def test_ffn_silu_mul_writeback_saturation_repro(dut):
+    """RT-FFN-5 (Step 99): 在 PlluUnit 级复现 Step 95 pc=1028 "L1[R12=3*16]
+    全 fp16 1.0 饱和" 异常, 验证 / 排除 H3 writeback 竞争.
+
+    预期:
+      - RTL 正确: output slot 3 ≈ SiLU(gate[24:32]) (|diff| < 0.05),
+        H3 在单元级排除, 全 1.0 现象需要 fullsim 多 PLLU/DMA 环境复现.
+      - RTL 有 bug: output slot 3 = [1.0]×8 (0x3C00×8), H3 成立, 需在
+        PlluUnit FSM / VecAlu MUX 路径里找 writeback 漏检信号.
+    """
+    await reset_dut(dut)
+
+    # 1) 预置 sigmoid LUT (slot 1891, 524 bytes)
+    lut_bytes = _make_sigmoid_lut_bytes()
+    await _preload_lut_into_l1(dut, _STEP99_LUT_SLOT, lut_bytes)
+
+    # 2) 预置 gate 32 lane 到 output slot 0..3 (byte 0..63).
+    #    与 sim/test/test_ffn_silu_mul.py::test_silu_decompose_normal_gate 一致:
+    #    seed=42 的正态随机 + 前 8 lane 用 Step 95 pc=971 观察值覆盖.
+    gate = np.random.default_rng(42).standard_normal(32).astype(np.float16)
+    gate[0:8] = np.array(
+        [1.21, 0.6055, 0.4734, -0.0629,
+         -0.2429, -0.0566, -0.0445, -0.2705], dtype=np.float16,
+    )
+    # 4 slots × 16 bytes, 每 slot = 8 × FP16 = 128-bit
+    for s in range(4):
+        chunk = gate[s * 8:(s + 1) * 8]
+        block = _pack_fp16_block(chunk)
+        await _write_l1_block_via_debug(dut, s * 16, block)
+
+    # 3) 加载微程序 + 启动
+    program = _build_step99_silu_mul_program()
+    await load_program(dut, program)
+    # 指令数约 41, 每条最坏 ~10 cycle (VEC/LUT 都 1-2 cycle, L1 RMW 8 cycle slot);
+    # 加 LUT 流水 1 拍, 给足 5000 cycle 余量.
+    await start_and_wait(dut, max_cycles=8000)
+
+    # 4) 读回 output 0..3 (SiLU(gate)) — 重点关注 slot 3 = L1[R12=3*16]
+    rtl_out = await _read_l1_block_fp16(dut, 0, 32)
+    ref = _silu_fp16_ref(gate)
+    slot3_rtl = rtl_out[24:32]
+    slot3_ref = ref[24:32]
+
+    dut._log.info(f"RT-FFN-5 gate[24:32]  = {gate[24:32].tolist()}")
+    dut._log.info(f"RT-FFN-5 slot3 RTL    = {slot3_rtl.tolist()}")
+    dut._log.info(f"RT-FFN-5 slot3 numpy  = {slot3_ref.tolist()}")
+    max_diff = float(np.max(np.abs(
+        slot3_rtl.astype(np.float32) - slot3_ref.astype(np.float32))))
+    dut._log.info(f"RT-FFN-5 slot3 max|diff| = {max_diff:.4f}")
+
+    # 诊断断言 1: 不应出现 Step 95 fullsim 的 [1.0]×8 0x3C00 全饱和
+    all_one = np.all(slot3_rtl == np.float16(1.0))
+    assert not all_one, (
+        f"*** H3 复现 ***  slot 3 全 fp16 1.0 = 0x3C00×8 饱和 pattern, "
+        f"PlluUnit 单元级即可观测到 writeback 竞争 / MUX 错误. "
+        f"slot3={slot3_rtl.tolist()} gate[24:32]={gate[24:32].tolist()}"
+    )
+
+    # 诊断断言 2: SiLU 查表 + MUL 分解精度 (tol 0.05 ≈ LUT 插值 + fp16 累积)
+    assert max_diff < 0.05, (
+        f"slot3 与 numpy SiLU 参考偏差 {max_diff:.4f} 超过 0.05 (LUT 插值 + fp16 "
+        f"噪声容忍上限). slot3_rtl={slot3_rtl.tolist()} "
+        f"slot3_ref={slot3_ref.tolist()}"
+    )
+    dut._log.info("test_ffn_silu_mul_writeback_saturation_repro PASSED — H3 单元级排除")
