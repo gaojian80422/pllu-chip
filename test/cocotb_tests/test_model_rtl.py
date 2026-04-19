@@ -354,11 +354,18 @@ def _dump_all_pllu_state(dut, num_pllus: int, label: str = "STUCK"):
 async def _multi_pc_trace_probe(dut, pllu_id=0,
                                 trace_pcs=(10, 13, 130, 143, 144, 150, 182,
                                            225, 227, 231, 233, 234, 235, 237,
-                                           239, 240, 242, 244, 247, 1198, 1219),
-                                ref_npz: str | None = None, max_cycles=200000):
+                                           239, 240, 242, 244, 247, 1198, 1219,
+                                           # RT-FFN-1 (Step 95) FFN + residual
+                                           # 探针: pc=710..1088 各算子阶段 1-2 点.
+                                           713, 727, 858, 942, 950, 963,
+                                           971, 1028, 1062, 1078, 1088),
+                                ref_npz: str | None = None, max_cycles=700000):
     """RT-FULL-6 Step 70: 多点 trace 探针 — 监听 pllu0 PC, 命中 trace_pcs 中
     任意值则 dump regs + L1[0..16] + L1[R8*16..+128] + L1[R3*2..+128].
     每个 pc 只采集一次. 全部命中后, 与 Python sim 参考 npz 做差异打印.
+
+    RT-FFN-1 (Step 95): max_cycles 从 200k → 700k 以覆盖 FFN + residual 路径
+    (pc=1088 在 Step 93 实测出现在 cycle ~590k, 700k 给余量).
     """
     pllu = _pllu(dut, pllu_id)
     pc_sig = pllu.seq.pc
@@ -1725,7 +1732,7 @@ async def test_smoke_signal_paths(dut):
 
 # ── 模型测试 ──
 
-@cocotb.test(timeout_time=7200, timeout_unit="sec")
+@cocotb.test(timeout_time=25200, timeout_unit="sec")  # 7h (RT-FFN-1 Step 95)
 async def test_pythia_70m_single_token(dut):
     """Pythia-70m: 单 token RTL vs Python sim 对齐
 
@@ -1777,9 +1784,10 @@ async def test_pythia_70m_single_token(dut):
             _pre_q_mac_probe(dut, pllu_id=0, target_pc=247,
                              ref_npz=pre_q_ref, max_cycles=200000))
         # RT-FULL-6 Step 70: 多点 trace 探针 (LayerNorm + DMA 上游)
+        # RT-FFN-1 (Step 95): max_cycles 扩到 700k 覆盖 FFN + residual (pc=1088)
         trace_task = cocotb.start_soon(
             _multi_pc_trace_probe(dut, pllu_id=0,
-                                  ref_npz=pre_q_ref, max_cycles=200000))
+                                  ref_npz=pre_q_ref, max_cycles=700000))
 
         # 环境变量控制层数 (快速调试: FULLSIM_MAX_LAYERS=1)
         max_layers_env = os.environ.get("FULLSIM_MAX_LAYERS")

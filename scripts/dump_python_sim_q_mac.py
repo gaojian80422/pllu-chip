@@ -50,6 +50,21 @@ TRACE_PCS = {
     242: "pre_weight_dma",      # DMA_REQ R7, R8, 512 — Q weight L2→L1
     244: "post_weight_dma",     # SWAP_BUFFER — DMA_WAIT 已通过, weight 应在 L1
     247: "q_mac_start",         # MAC_START R8, R9, 64 — Q 投影计算开始
+    # RT-FFN-1 (Step 95) 新增 FFN + residual 探针:
+    # 覆盖 pc=710..1089, 每个算子阶段 1-2 点. 目的: 在 layer 0 max_diff=7.29
+    # 的首发散 pc 定位到具体阶段 (post-attn RMSNorm / FFN-gate/up / SiLU /
+    # FFN-down / residual).
+    713: "post_attn_o_proj",       # attention O-projection + residual add 完成后首指令
+    727: "ffn_pre_rmsnorm_gsum",   # post-attn RMSNorm: pre-CALL 1090 (global sum)
+    858: "ffn_pre_rmsnorm_gsum2",  # post-attn RMSNorm: pre-CALL 1194 (global sum x2)
+    942: "ffn_post_rmsnorm",       # post-attn RMSNorm gamma/bias 加载后, VEC_OP 最终
+    950: "ffn_barrier_entry",      # BARRIER 512 前, FFN 入口 hidden
+    963: "ffn_gate_up_mac0",       # FFN-gate/up LOOP iter 0 第一次 MAC_START
+    971: "ffn_gate_up_done",       # LOOP 4 iter 完成, gate/up 累积结果 pre-SiLU
+    1028: "ffn_mid_barrier",       # BARRIER 2048 前, SiLU(gate) * up 完成
+    1062: "ffn_down_final_mac",    # FFN-down 最终 MAC_START (MAC_CONFIG 22)
+    1078: "ffn_post_residual",     # post-FFN residual add + writeback, pre 最终 BARRIER
+    1088: "ffn_pre_halt",          # BARRIER 512 前最后一指令 (pre-HALT layer 0 state)
 }
 
 # RT-FULL-15 Phase 2: _SCRATCH_VEC_BASE = 0x110 VEC slot, 存 RMSNorm global sum/rsqrt 标量
@@ -224,21 +239,23 @@ def run_and_capture(model_id: str, prompt: str,
     snapshot = None
     rel236_holder = {"taken": False}
     trace = {}  # pc → snapshot dict
-    max_cycles = 500_000
+    # RT-FFN-1 (Step 95): Python sim 单层 Pythia-70m 典型 ~3000-5000 cycles
+    # 跑到 HALT. 扩到 200k 即可覆盖到 pc=1088 (FFN + residual + writeback).
+    max_cycles = 200_000
 
     for cycle in range(max_cycles):
         # 执行前检测 pllu0 pc=236 (BARRIER 512 之后, pre-refresh)
         _snapshot_pllu0_at_barrier_236(tile, rel236_holder)
-        # 多点 trace 捕获 (LayerNorm + DMA 上游路径)
+        # 多点 trace 捕获 (LayerNorm + DMA 上游路径 + RT-FFN-1 FFN/residual)
         _maybe_capture_trace(tile, trace, cycle)
-        # 执行前检测 pllu0 pc=247 (Q MAC_START)
+        # 执行前检测 pllu0 pc=247 (Q MAC_START): 捕获 snapshot, 但不 break
+        # (继续跑让 FFN 探针也能命中 pc=713..1088).
         if (not pllus[0].sequencer.halted
                 and not pllus[0].sequencer.stalled
                 and pllus[0].sequencer.pc == Q_MAC_PC
                 and snapshot is None):
             snapshot = _snapshot_pllu0(tile)
             snapshot["hit_cycle"] = cycle
-            snapshot["trace"] = trace
             print(f"[dump] hit Q MAC_START at cycle={cycle}, "
                   f"regs R2..R12={snapshot['regs'][2:13]}", file=sys.stderr)
             if rel236_holder["taken"]:
@@ -247,6 +264,12 @@ def run_and_capture(model_id: str, prompt: str,
                       f"{[round(float(x),4) for x in pre]}", file=sys.stderr)
                 print(f"[dump] pre-refresh regs R2..R12={rel236_holder['regs'][2:13]}",
                       file=sys.stderr)
+
+        # RT-FFN-1: 所有 TRACE_PCS 已捕获 → 提前 break (效率)
+        if snapshot is not None and len(trace) == len(TRACE_PCS):
+            print(f"[dump] all {len(TRACE_PCS)} trace points captured by cycle={cycle}",
+                  file=sys.stderr)
+            snapshot["trace"] = trace
             break
 
         all_halted = True
@@ -294,6 +317,16 @@ def run_and_capture(model_id: str, prompt: str,
     if snapshot is None:
         raise RuntimeError(
             f"未能在 {max_cycles} cycles 内捕获 pllu0 pc=={Q_MAC_PC}")
+    # RT-FFN-1: 如果因 all_halted 或 max_cycles 退出 (而非 trace 全采集 break),
+    # 也要把当前 trace 挂上. Python sim 单层应 < 10k cycles 走完,
+    # 未命中的 pc 可能是微程序从未到达该 pc (例如 pc=1198/1219 是 subroutine 池,
+    # 仅在被 CALL 时命中).
+    if "trace" not in snapshot:
+        snapshot["trace"] = trace
+    missing = [pc for pc in TRACE_PCS.keys() if pc not in trace]
+    if missing:
+        print(f"[dump] WARNING: {len(missing)} trace points MISSED: {sorted(missing)}",
+              file=sys.stderr)
     return snapshot
 
 

@@ -10,12 +10,17 @@
 
 (无)
 
+### P1 — 当前阻塞
+
+- **RT-FFN-2** (Step 95 新发现): attention post-QK 段 (pc=300..713) 是 probe 盲区, layer 0 max_diff=7.29 的首次发散点未定位。Step 95 11 个 FFN probe 证实发散早在 pc=713 已存在, 要再跑一次 fullsim (4-5h) 把 probe 扩到 pc=300..713 才能缩窄。
+
 ### P2 — 遗留
 
 - OI-RTL-1: DDR PHY CDC 集成 (大工程)
 - RT-FULL-8: per-layer driver 下沉到 RISC-V 固件 (大工程)
 - RT-FULL-9: fullSim 仿真速度慢 (~84 cycles/sec, 大工程; Verilator -O3/thread 历史经验效果反差)
-- **RT-FFN-1** (Step 93 新发现): layer 0 hidden state max_diff=7.2871 (mean 0.533, 512/512 lane mismatch), RTL 行为 bit-exact Step 85/91 但 ref 对齐后真实误差暴露。根因在 FFN + residual 路径 (pc=710..1050 盲区, 无 probe)。下一步需重现 Step 79-82 在 RMSNorm 用的探针方法, 给 FFN 阶段加 L1/L2 probe 定位首次发散 pc。
+- **RT-FFN-3** (Step 95 新发现): pc=942 post-RMSNorm2 scratch slot0x110 lane0 RTL=276 vs ref=30.14 (~9× 偏大), global SUM(x²) 数值放大源。可能是 RT-FFN-2 的下游效果或独立 bug, 独立验证。
+- **RT-FFN-4** (Step 95 新发现): pc=1028 L1[R12=3*16] = 全 1.0 × 8 lane (vs ref 各种负值), SiLU(gate)×up 饱和或 VEC_MUL 竞争。可在小 workload (如 tiny-4) 复现, 不依赖完整 fullsim。
 - **RT-REG-TIMEOUT** (Step 85): Verilator 与 pythia-70m fullsim 并行时 4 个大模块 300s timeout, CPU 争抢所致, 非功能 bug。
 
 ### P3 — 观察
@@ -28,6 +33,7 @@
 
 ## 已完成
 
+- **Step 95: RT-FFN-1 FFN probe + fullsim (定位首次发散 pc=713)** — 反汇编 pc=710..1088 后选 11 个 probe (post-attn + residual / RMSNorm2 三阶段 / FFN-gate-up / SiLU*up / FFN-down / final writeback), 跑一次完整 fullsim (4:41h / cycle 595k / HALT / PASS / max_diff=7.29 与 Step 93 一致)。关键发现: **pc=713 已发散** (L1[0] RTL vs ref 都小但不同), 首次发散点在 pc=300..713 attention 后半盲区 (RT-FFN-2); **pc=942 scratch=276 vs 30.14 (~9×)** post-RMSNorm2 global SUM 放大 (RT-FFN-3); **pc=1028 L1[R12=3*16] 全 1.0** SiLU*up 饱和 (RT-FFN-4)。Step 94 narrow_stall=400k **零误报** — Step 94 方向 C 修复经实跑验证。RT-FFN-1 关闭。详见 `devlog/findings/step95-rt-ffn-1-probe-results.md`。
 - **Step 94: narrow-loop stuck 检测 subroutine 锁死修复 (TDD)** — Step 92 用 `max_pc_seen` 作 liveness, 但遇到 CALL subroutine (pc=1215+) 后主程序合法 tight loop (pc<1215) 无法刷新 → Step 93 误报。方向 C 修复: 改用 `barrier_service.release_count` 推进作 cluster 级 liveness 信号 (barrier = 64 PLLU 同步事件, 推进即前进), 不依赖程序布局。阈值 `narrow_stall_window=400000` (从 Step 93 禁用值 5000000 恢复, = Step 93 实测最长 bar_rel 无推进段 200k 的 2×)。抽 `check_narrow_stall_legacy/new` 纯函数, 6 单元测试 PASS (legacy 复现误报、new 不误报、真死锁仍检出)。详见 `devlog/findings/step94-narrow-stall-subroutine-bug-fix.md`。
 - **Step 93: pythia-70m 1-layer fullsim HALT + max_diff 取值** — wall **4:41h** (16894s), cycle 595000 natural HALT @ pc=1089, bar_rel=17。**layer 0 max_diff = 7.2871** (mean 0.533, 512/512 lane mismatch), 对比 Step 78 基线 5.3379 **反增 +36.5%** — Step 90 ref 对齐让数字有意义但不减 RTL 误差, Step 78 的 5.34 是 "ref 错位 + RTL 累积误差" 巧合抵消。所有历史探针 (pc=247/1219/concat/scratch) 维持 Step 85/91 bit-exact。RT-FIXTURE-1 关闭, 新阻塞 RT-FFN-1 (FFN + residual 路径 pc=710..1050 盲区)。Step 92 narrow_stall_window 被永久禁用 (subroutine 池 pc=1215 锁死 max_pc_seen bug, 后续可改), stuck_window=200000 兜底保留。详见 `devlog/findings/step93-fullsim-1layer-halt-max-diff.md`。
 - **Step 92: RT-HALT-1 诊断 + cocotb probe 加强 (关闭 RT-HALT-1)** — 反编译 `iram.bin` 确认 pc=953-969 是 FFN-down K-tile 硬件循环 (`LOOP_START imm=4`, 64 PLLU × 32 lane / 8-lane-MAC = 4 K-tiles, 每 iter 2 次 L2→L1 DMA + MAC + L2_STORE, L2Bridge.arb 串行化 ~75-100k cycle), 唯一 HALT 在 pc=1089。非 bug, Step 91 的 2:25h kill 其实只跑到 pc=964 — 真正阻塞是 **RT-FULL-9 fullsim 速度** (~84 cycles/sec × 325k+ cycle 单层 = 1h+)。`test_model_rtl.py::wait_all_halted` 增强: 窄循环 stuck 检测 (`max(PC)-min(PC)≤32` 且 `max_pc_seen` 150k cycle 无推进 → raise) + max_pc 进度 + `RT_HALT_DEBUG=1` 详细 dump (+92/-10 行)。RT-HALT-1 关闭, RT-FULL-9 升为重点。详见 `devlog/findings/step92-rt-halt-1-fix.md`。
@@ -60,7 +66,7 @@
 
 ## 下一步
 
-1. **RT-FFN-1 (主线)**: 给 FFN + residual 路径 (pc=710..1050) 加 cocotb L1/L2 probe (参考 Step 79-82 在 RMSNorm 阶段用的 pc-stop + scratch 区探针手法), 定位 max_diff=7.29 的首次发散 pc, 缩窄到具体算子 (RMSNorm post-attention / FFN-gate MUL / FFN-down MAC / residual ADD)。单次仿真仍 4-5h wall, 但有 RT_HALT_DEBUG 探针可一次性抓多个阶段。
-2. RT-REG-TIMEOUT (infra 小改): `run_cocotb_all.py` 控制并发或调 timeout, 可子代理完成。
-3. 修 Step 92 narrow-loop 检测 bug (max_pc_seen 被早期 subroutine 池锁死), 让 stuck 检测对有 subroutine 的程序也能工作, 不阻塞主线。
+1. **RT-FFN-2 (P1 主线)**: 再跑 fullsim (4-5h), 加 pc=300..713 区间 5-8 个 probe (attention value MAC / O-proj / residual / pre-RMSNorm2), 定位首次发散点。
+2. **RT-FFN-4** 可独立在 tiny-4 小 workload 复现 pc=1028 全 1.0 饱和, 不依赖 fullsim, 可并行子代理处理。
+3. RT-REG-TIMEOUT (infra 小改): `run_cocotb_all.py` 控制并发或调 timeout。
 4. 大工程 OI-RTL-1 / RT-FULL-8 / RT-FULL-9 选型待拍板。
