@@ -20,7 +20,8 @@
 - RT-FULL-8: per-layer driver 下沉到 RISC-V 固件 (大工程)
 - RT-FULL-9: fullSim 仿真速度慢 (~84 cycles/sec, 大工程; Verilator -O3/thread 历史经验效果反差)
 - **RT-FFN-3** (Step 95 新发现): pc=942 post-RMSNorm2 scratch slot0x110 lane0 RTL=276 vs ref=30.14 (~9× 偏大), global SUM(x²) 数值放大源。可能是 RT-FFN-2 的下游效果或独立 bug, 独立验证。
-- **RT-FFN-4** (Step 95 新发现): pc=1028 L1[R12=3*16] = 全 1.0 × 8 lane (vs ref 各种负值), SiLU(gate)×up 饱和或 VEC_MUL 竞争。可在小 workload (如 tiny-4) 复现, 不依赖完整 fullsim。
+- **RT-FFN-4 (待 PlluUnit 复现)** (Step 97 诊断进展): H1 SiLU LUT / H2 Fp16Ops 1.0 clip / H4 编译器 lowering / H5 probe 位置 全部排除。Python sim 同 iram (md5=3d019673) 产出正确 SiLU 值。0x3C00×8 = 16 字节恒定 pattern 指向 **H3 writeback 竞争 / MUX 错误** (类 Step 74 VecFp32 WRITE 漏检 seqGrant), 需 PlluUnit cocotb 驱动复现 (下一 Step RT-FFN-5)。
+- **FFN-TEMPLATE-1** (Step 97 副产品, P2): `compiler/python/pllu_compiler/frontend/onnx_importer.py:293-347` **无条件生成 SwiGLU 模板** (SiLU + gate*up + down), 但 pythia (GPT-NeoX 架构) 应走 **GELU + 单 fc1/fc2**。Python sim 和 RTL 都跑错误模板, 对比 ref 一致但整体 max_diff=7.29 可能主要由此放大, 与 RT-FFN-2/3/4 叠加。非 pc=1028 全 1.0 直接根因。
 - **RT-REG-TIMEOUT** (Step 85): Verilator 与 pythia-70m fullsim 并行时 4 个大模块 300s timeout, CPU 争抢所致, 非功能 bug。
 
 ### P3 — 观察
@@ -33,6 +34,7 @@
 
 ## 已完成
 
+- **Step 97: RT-FFN-4 假设排除 + SwiGLU 模板异常发现** — Python sim baseline (`sim/test/test_ffn_silu_mul.py` 3 tests PASS) 严格复现 pc=992..1027 指令序列, 输出与 Step 95 ref bit-exact 一致。5 个假设里 H1/H2/H4/H5 全排除 (SiLU LUT 非饱和 / Fp16Ops 无 1.0 clip 路径 / 编译器 lowering 正确 / probe 位置无误); **H3 writeback 竞争 / MUX 错误**最可能, 0x3C00×8 恒定 pattern 类 Step 74 VecFp32 WRITE 漏检 seqGrant。需 PlluUnit cocotb 驱动复现 (RT-FFN-5)。**副产品发现 FFN-TEMPLATE-1** (P2): onnx_importer 无条件生成 SwiGLU 但 pythia 应走 GELU+fc1/fc2, 可能是 max_diff=7.29 的主要放大源。详见 `devlog/findings/step97-rt-ffn-4-silu-mul-saturation.md`。
 - **Step 95: RT-FFN-1 FFN probe + fullsim (定位首次发散 pc=713)** — 反汇编 pc=710..1088 后选 11 个 probe (post-attn + residual / RMSNorm2 三阶段 / FFN-gate-up / SiLU*up / FFN-down / final writeback), 跑一次完整 fullsim (4:41h / cycle 595k / HALT / PASS / max_diff=7.29 与 Step 93 一致)。关键发现: **pc=713 已发散** (L1[0] RTL vs ref 都小但不同), 首次发散点在 pc=300..713 attention 后半盲区 (RT-FFN-2); **pc=942 scratch=276 vs 30.14 (~9×)** post-RMSNorm2 global SUM 放大 (RT-FFN-3); **pc=1028 L1[R12=3*16] 全 1.0** SiLU*up 饱和 (RT-FFN-4)。Step 94 narrow_stall=400k **零误报** — Step 94 方向 C 修复经实跑验证。RT-FFN-1 关闭。详见 `devlog/findings/step95-rt-ffn-1-probe-results.md`。
 - **Step 94: narrow-loop stuck 检测 subroutine 锁死修复 (TDD)** — Step 92 用 `max_pc_seen` 作 liveness, 但遇到 CALL subroutine (pc=1215+) 后主程序合法 tight loop (pc<1215) 无法刷新 → Step 93 误报。方向 C 修复: 改用 `barrier_service.release_count` 推进作 cluster 级 liveness 信号 (barrier = 64 PLLU 同步事件, 推进即前进), 不依赖程序布局。阈值 `narrow_stall_window=400000` (从 Step 93 禁用值 5000000 恢复, = Step 93 实测最长 bar_rel 无推进段 200k 的 2×)。抽 `check_narrow_stall_legacy/new` 纯函数, 6 单元测试 PASS (legacy 复现误报、new 不误报、真死锁仍检出)。详见 `devlog/findings/step94-narrow-stall-subroutine-bug-fix.md`。
 - **Step 93: pythia-70m 1-layer fullsim HALT + max_diff 取值** — wall **4:41h** (16894s), cycle 595000 natural HALT @ pc=1089, bar_rel=17。**layer 0 max_diff = 7.2871** (mean 0.533, 512/512 lane mismatch), 对比 Step 78 基线 5.3379 **反增 +36.5%** — Step 90 ref 对齐让数字有意义但不减 RTL 误差, Step 78 的 5.34 是 "ref 错位 + RTL 累积误差" 巧合抵消。所有历史探针 (pc=247/1219/concat/scratch) 维持 Step 85/91 bit-exact。RT-FIXTURE-1 关闭, 新阻塞 RT-FFN-1 (FFN + residual 路径 pc=710..1050 盲区)。Step 92 narrow_stall_window 被永久禁用 (subroutine 池 pc=1215 锁死 max_pc_seen bug, 后续可改), stuck_window=200000 兜底保留。详见 `devlog/findings/step93-fullsim-1layer-halt-max-diff.md`。
