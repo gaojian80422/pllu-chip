@@ -42,9 +42,11 @@ _FFN_GATE_RE = re.compile(r'mlp\.gate_proj\.weight$')
 _FFN_UP_RE = re.compile(r'mlp\.up_proj\.weight$')
 _FFN_DOWN_RE = re.compile(r'mlp\.down_proj\.weight$')
 
-# 单层 FFN（无 gate）：如 fc1/fc2
-_FFN_FC1_RE = re.compile(r'mlp\.fc1\.weight$')
-_FFN_FC2_RE = re.compile(r'mlp\.fc2\.weight$')
+# 单层 FFN（无 gate）：
+#   通用 fc1/fc2 (GPT-2, Phi, BERT 变体)
+#   GPT-NeoX/Pythia 专属 dense_h_to_4h / dense_4h_to_h (HuggingFace 官方命名)
+_FFN_FC1_RE = re.compile(r'mlp\.(?:fc1|dense_h_to_4h)\.weight$')
+_FFN_FC2_RE = re.compile(r'mlp\.(?:fc2|dense_4h_to_h)\.weight$')
 
 # 每 PLLU 处理的 hidden_dim 份额（64 个 PLLU 分担）
 _NUM_PLLUS = 64
@@ -101,6 +103,38 @@ class OnnxImporter:
             if opset.domain in ("", "ai.onnx"):
                 return opset.version
         return 0
+
+    # ----------------------------------------------------------
+    # FFN 类型检测（SwiGLU vs GELU）
+    # ----------------------------------------------------------
+
+    def detect_ffn_type(self) -> str:
+        """按权重命名推断 FFN 类型
+
+        返回 "swiglu" 或 "gelu":
+          - SwiGLU (LLaMA/Qwen/Mistral/TinyLlama): 见到 gate_proj 或 up_proj + down_proj
+              y = down(SiLU(gate(x)) * up(x))   — 3 个投影 + silu + elementwise mul
+          - GELU (GPT-NeoX/Pythia, GPT-2, Phi 变体): 只见 fc1/fc2 或 dense_h_to_4h/dense_4h_to_h
+              y = fc2(GELU(fc1(x)))             — 2 个投影 + gelu (无 mul)
+
+        检测优先级:
+          1. 任何层找到 gate_proj/up_proj   → swiglu
+          2. 任何层找到 fc1/fc2 或 dense_h_to_4h/dense_4h_to_h → gelu
+          3. 都未见                          → swiglu (保留旧行为, 向后兼容合成测试模型)
+        """
+        has_gate = False
+        has_fc = False
+        for name in self._init_meta.keys():
+            if _FFN_GATE_RE.search(name) or _FFN_UP_RE.search(name):
+                has_gate = True
+            if _FFN_FC1_RE.search(name) or _FFN_FC2_RE.search(name):
+                has_fc = True
+
+        if has_gate:
+            return "swiglu"
+        if has_fc:
+            return "gelu"
+        return "swiglu"   # 兜底: 旧行为
 
     # ----------------------------------------------------------
     # 模型配置检测
@@ -290,16 +324,23 @@ class OnnxImporter:
     # IR 生成
     # ----------------------------------------------------------
 
-    def generate_pllu_high_ir(self, header: CompilerHeader) -> str:
+    def generate_pllu_high_ir(self, header: CompilerHeader,
+                              ffn_type: str | None = None) -> str:
         """根据检测到的模型配置生成 PlluHigh IR 文本
 
         生成模板化的 decoder-only Transformer IR：
-          layer_loop → [rms_norm → q/k/v/o gemm → rope → softmax
-                        → 残差 → rms_norm → gate/up gemm → silu
-                        → gate*up → down gemm → 残差 → barrier]
+          layer_loop → [rms_norm → q/k/v/o gemm → rope → softmax → 残差
+                        → rms_norm → FFN(SwiGLU 或 GELU) → 残差 → barrier]
+
+        FFN 模板分为两种 (由 detect_ffn_type 推断, 可用 ffn_type 参数显式覆盖):
+          - SwiGLU (LLaMA/Qwen/Mistral):
+              gate_gemm + up_gemm + silu + elementwise mul + down_gemm
+          - GELU (GPT-NeoX/Pythia/GPT-2):
+              fc1_gemm + gelu + fc2_gemm   (无 elementwise mul, 只 2 个投影)
 
         参数:
-            header: detect_model_config() 返回的配置
+            header:   detect_model_config() 返回的配置
+            ffn_type: "swiglu" | "gelu" | None (None=自动检测)
 
         返回:
             合法的 PlluHigh IR 文本（可被 lowering pass 处理）
@@ -317,9 +358,42 @@ class OnnxImporter:
         norm_eps = 1e-5
         l2_base = _L2_TEMP_BASE
 
+        # 自动检测 FFN 类型（显式参数优先）
+        if ffn_type is None:
+            ffn_type = self.detect_ffn_type()
+        ffn_type = ffn_type.lower()
+        if ffn_type not in ("swiglu", "gelu"):
+            raise ValueError(
+                f"ffn_type 必须是 'swiglu' 或 'gelu', 实际 {ffn_type!r}"
+            )
+
+        # FFN 子图 (两种模板二选一)
+        if ffn_type == "swiglu":
+            # SwiGLU: gate + up + SiLU + mul + down (3 个投影)
+            ffn_lines = [
+                f"    // --- FFN sublayer (SwiGLU) ---",
+                f"    pllu_high.rms_norm {hidden_dim}, {norm_eps}, {_NUM_PLLUS}, {l2_base}",
+                f"    pllu_high.gemm {local_dim}, {ffn_dim}, 1, 2     // gate 投影",
+                f"    pllu_high.gemm {local_dim}, {ffn_dim}, 1, 2     // up 投影",
+                f"    pllu_high.activation \"silu\"",
+                f"    pllu_high.elementwise \"mul\"                    // gate * up",
+                f"    pllu_high.gemm {local_dim}, {hidden_dim}, 1, 2  // down 投影",
+                f"    pllu_high.elementwise \"add\"                    // 残差",
+            ]
+        else:  # gelu
+            # GELU: fc1 + GELU + fc2 (2 个投影, 无 elementwise mul)
+            ffn_lines = [
+                f"    // --- FFN sublayer (GELU) ---",
+                f"    pllu_high.rms_norm {hidden_dim}, {norm_eps}, {_NUM_PLLUS}, {l2_base}",
+                f"    pllu_high.gemm {local_dim}, {ffn_dim}, 1, 2     // fc1 投影 (h → 4h)",
+                f"    pllu_high.activation \"gelu\"",
+                f"    pllu_high.gemm {local_dim}, {hidden_dim}, 1, 2  // fc2 投影 (4h → h)",
+                f"    pllu_high.elementwise \"add\"                    // 残差",
+            ]
+
         # 拼装 IR body（每层的指令模板）
         body_lines = [
-            f"    // ---- Transformer decode: {num_layers} 层 ----",
+            f"    // ---- Transformer decode: {num_layers} 层 ({ffn_type.upper()}) ----",
             f"    pllu_high.layer_loop {num_layers}",
             f"",
             f"    // --- Attention sublayer ---",
@@ -332,19 +406,14 @@ class OnnxImporter:
             f"    pllu_high.gemm {local_dim}, {hidden_dim}, 1, 2  // O 投影",
             f"    pllu_high.elementwise \"add\"                    // 残差",
             f"",
-            f"    // --- FFN sublayer (SwiGLU) ---",
-            f"    pllu_high.rms_norm {hidden_dim}, {norm_eps}, {_NUM_PLLUS}, {l2_base}",
-            f"    pllu_high.gemm {local_dim}, {ffn_dim}, 1, 2     // gate 投影",
-            f"    pllu_high.gemm {local_dim}, {ffn_dim}, 1, 2     // up 投影",
-            f"    pllu_high.activation \"silu\"",
-            f"    pllu_high.elementwise \"mul\"                    // gate * up",
-            f"    pllu_high.gemm {local_dim}, {hidden_dim}, 1, 2  // down 投影",
-            f"    pllu_high.elementwise \"add\"                    // 残差",
+        ]
+        body_lines.extend(ffn_lines)
+        body_lines.extend([
             f"",
             f"    // --- 层间同步 ---",
             f"    pllu_high.barrier 0",
             f"    pllu_high.swap_buffer",
-        ]
+        ])
 
         # 最终 norm + halt
         body_lines += [
