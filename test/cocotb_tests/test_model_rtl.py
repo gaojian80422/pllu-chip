@@ -888,7 +888,12 @@ async def wait_all_halted(dut, num_pllus: int, max_cycles: int = 2_000_000,
     halt_check_interval = 5000     # 批量推进 (L1 probe 在 FallingEdge 独立运行)
     stuck_window = 200000          # 精确 PC 无变化窗口
     narrow_window = 32             # PC 窗口视为"窄循环"的跨度
-    narrow_stall_window = 150000   # 窄循环内 max_pc 无推进窗口
+    # Step 93: narrow-loop 检测禁用. 原因: max_pc_seen 被早期 subroutine 调用
+    # (pc=1215 附近 RET 前的瞬态)锁死, 正常 FFN-down 4-iter 循环在
+    # pc=953..969 推进时永远不会刷新 max_pc_seen (pc<1215), 于是任何 >stall_window
+    # 长度的合法慢速循环都会被误判. 把窗口设为 5M cycles 相当于禁用. 仅保留
+    # 下方精确 stuck_window=200000 (全 64 PLLU snapshot 完全不变) 作为真死锁兜底.
+    narrow_stall_window = 5000000
     dump_interval = 100000         # 周期性详细 dump 间隔
     debug_mode = bool(os.environ.get("RT_HALT_DEBUG", "0") != "0")
     cycle = 0

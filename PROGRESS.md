@@ -14,7 +14,8 @@
 
 - OI-RTL-1: DDR PHY CDC 集成 (大工程)
 - RT-FULL-8: per-layer driver 下沉到 RISC-V 固件 (大工程)
-- RT-FULL-9: fullSim 仿真速度慢 (~84 cycles/sec, 大工程)
+- RT-FULL-9: fullSim 仿真速度慢 (~84 cycles/sec, 大工程; Verilator -O3/thread 历史经验效果反差)
+- **RT-FFN-1** (Step 93 新发现): layer 0 hidden state max_diff=7.2871 (mean 0.533, 512/512 lane mismatch), RTL 行为 bit-exact Step 85/91 但 ref 对齐后真实误差暴露。根因在 FFN + residual 路径 (pc=710..1050 盲区, 无 probe)。下一步需重现 Step 79-82 在 RMSNorm 用的探针方法, 给 FFN 阶段加 L1/L2 probe 定位首次发散 pc。
 - **RT-REG-TIMEOUT** (Step 85): Verilator 与 pythia-70m fullsim 并行时 4 个大模块 300s timeout, CPU 争抢所致, 非功能 bug。
 
 ### P3 — 观察
@@ -22,11 +23,12 @@
 - R13-R15 loop counter ABI: Python sim LOOP_START 写回 regfile, RTL 用 SeqLoopStack 不写, 比对工具有噪音
 - R14 不一致 (RTL=32768 ref=491520): LOOP_START ABI 差异, 与 hidden state 误差无关
 - **RT-VENV-DOC** (Step 85): `.venv311` 无 cocotb, `.venv312` 有但 `sim_build_fullsim/Vtop` 按 3.10 链接, 故 fullsim 必须系统 3.10; `run_cocotb_all.py` 用 venv312 跑非 fullsim。docs/test_guide.md 未提及此分歧。
-- **RT-FIXTURE-1 (降级)** (Step 90 静态修复): prepare_rtl_fixture.py pos_idx 从 len-1 改为 0, 与 RTL init_tile pos=0 对齐。runtime 验证阻于 RT-FULL-9 (fullsim 2h+/层)。
-- **RT-HALT-1 (关闭)** (Step 92 诊断): pc=957-964 是 FFN-down K-tile 硬件循环 (`LOOP_START imm=4` × 64 PLLU L2Bridge.arb 串行化 ~75-100k cycle), HALT 在 pc=1089, 程序结构合法。非 bug, 真瓶颈是 RT-FULL-9 仿真速度。cocotb `wait_all_halted` 加窄循环 stuck 检测 + max_pc 进度跟踪 + `RT_HALT_DEBUG=1` 环境变量, 未来 stuck 场景可精准定位。
+- **RT-FIXTURE-1 (关闭)** (Step 93 验证): ref 定义与 RTL 对齐到位, 作为降 max_diff 手段无效 (max_diff 5.34 → 7.29, +36.5%, Step 78 的 5.34 是 "ref 错位 + RTL 误差" 巧合抵消), 真实偏差在 RTL/编译器 FFN + residual 路径 (pc=710..1050 盲区)。
+- **RT-HALT-1 (关闭)** (Step 92 诊断): pc=957-964 是 FFN-down K-tile 硬件循环 (`LOOP_START imm=4` × 64 PLLU L2Bridge.arb 串行化 ~75-100k cycle), HALT 在 pc=1089, 程序结构合法。非 bug, 真瓶颈是 RT-FULL-9 仿真速度。Step 92 windows 阈值: narrow_stall 被 Step 93 永久禁用 (subroutine 池 pc=1215 锁死 max_pc_seen), stuck_window=200000 保留兜底。
 
 ## 已完成
 
+- **Step 93: pythia-70m 1-layer fullsim HALT + max_diff 取值** — wall **4:41h** (16894s), cycle 595000 natural HALT @ pc=1089, bar_rel=17。**layer 0 max_diff = 7.2871** (mean 0.533, 512/512 lane mismatch), 对比 Step 78 基线 5.3379 **反增 +36.5%** — Step 90 ref 对齐让数字有意义但不减 RTL 误差, Step 78 的 5.34 是 "ref 错位 + RTL 累积误差" 巧合抵消。所有历史探针 (pc=247/1219/concat/scratch) 维持 Step 85/91 bit-exact。RT-FIXTURE-1 关闭, 新阻塞 RT-FFN-1 (FFN + residual 路径 pc=710..1050 盲区)。Step 92 narrow_stall_window 被永久禁用 (subroutine 池 pc=1215 锁死 max_pc_seen bug, 后续可改), stuck_window=200000 兜底保留。详见 `devlog/findings/step93-fullsim-1layer-halt-max-diff.md`。
 - **Step 92: RT-HALT-1 诊断 + cocotb probe 加强 (关闭 RT-HALT-1)** — 反编译 `iram.bin` 确认 pc=953-969 是 FFN-down K-tile 硬件循环 (`LOOP_START imm=4`, 64 PLLU × 32 lane / 8-lane-MAC = 4 K-tiles, 每 iter 2 次 L2→L1 DMA + MAC + L2_STORE, L2Bridge.arb 串行化 ~75-100k cycle), 唯一 HALT 在 pc=1089。非 bug, Step 91 的 2:25h kill 其实只跑到 pc=964 — 真正阻塞是 **RT-FULL-9 fullsim 速度** (~84 cycles/sec × 325k+ cycle 单层 = 1h+)。`test_model_rtl.py::wait_all_halted` 增强: 窄循环 stuck 检测 (`max(PC)-min(PC)≤32` 且 `max_pc_seen` 150k cycle 无推进 → raise) + max_pc 进度 + `RT_HALT_DEBUG=1` 详细 dump (+92/-10 行)。RT-HALT-1 关闭, RT-FULL-9 升为重点。详见 `devlog/findings/step92-rt-halt-1-fix.md`。
 - **Step 91: fullsim 1-layer smoke (Step 90 runtime 验证 pending)** — wall 2:25h kill (接近 2:30h 预算)。14 个 barrier 全释放 (rel#14 @ cycle 225009, 与 Step 85 bit-exact 同位置, 证明 Step 90 未改 RTL workload), 但 rel#14 后 75k+ cycle PLLU 仍不 halt, `wait_all_halted` 未返回, **layer 0 max_diff 未取到**。探针数据与 Step 85 post-fix 完全一致 (pc=1219 packed sum bit-exact 9e-5, pc=247 pre-Q OK, attention nonzero 480/512)。发现新 P2 RT-HALT-1。Step 90 是否大突破仍悬, 需 FFN 路径 probe + 加速后重测。详见 `devlog/findings/step91-fullsim-1layer-after-fixture-fix.md`。
 - **Step 90: RT-FIXTURE-1 静态修复** — `prepare_rtl_fixture.py` per-layer ref capture 从 `pos_idx == len-1` 改为 `pos_idx == 0`, 与 RTL init_tile (R2=0, 空 KV cache) 对齐。Python ref 侧原在 KV cache 已填 pos 0..N-2 的状态捕获, 导致 hidden state 比对失准 — 可能是 Step 78 起 max_diff=5.34 长期不变的主因。Step 69/70 早已记录此错位。Runtime 验证 (Step 91 fullsim 1-layer smoke) pending。详见 `devlog/findings/step90-rt-fixture-1-investigation.md`。
@@ -57,7 +59,7 @@
 
 ## 下一步
 
-1. **RT-FULL-9 (P2 升主要阻塞)**: fullsim ~84 cycles/sec × 325k+ cycle/层 = 1h+ 单层, 阻塞所有 fullsim 调试迭代 (Step 90/91/未来 max_diff 取值)。方向候选: Verilator -O3 / thread / 关 VCD; cocotb Python-side overhead 优化; 短 workload 冒烟替代 (如 tiny-4 单 token)。需用户拍板调研深度。
-2. 解决 RT-FULL-9 后重跑 smoke 取 layer 0 max_diff, 正式验证 Step 90 效果。
-3. RT-REG-TIMEOUT (P2 infra): 改 `run_cocotb_all.py` 控制并发或调 timeout。
-4. 大工程 OI-RTL-1 / RT-FULL-8 选型待拍板。
+1. **RT-FFN-1 (主线)**: 给 FFN + residual 路径 (pc=710..1050) 加 cocotb L1/L2 probe (参考 Step 79-82 在 RMSNorm 阶段用的 pc-stop + scratch 区探针手法), 定位 max_diff=7.29 的首次发散 pc, 缩窄到具体算子 (RMSNorm post-attention / FFN-gate MUL / FFN-down MAC / residual ADD)。单次仿真仍 4-5h wall, 但有 RT_HALT_DEBUG 探针可一次性抓多个阶段。
+2. RT-REG-TIMEOUT (infra 小改): `run_cocotb_all.py` 控制并发或调 timeout, 可子代理完成。
+3. 修 Step 92 narrow-loop 检测 bug (max_pc_seen 被早期 subroutine 池锁死), 让 stuck 检测对有 subroutine 的程序也能工作, 不阻塞主线。
+4. 大工程 OI-RTL-1 / RT-FULL-8 / RT-FULL-9 选型待拍板。
