@@ -134,3 +134,40 @@
 - docs/hardware_spec.md: SET_LUT 格式描述更新
 - 8 个测试文件 12 处 header 打包同步更新
 - 数据格式: 旧 516B (4+512) → 新 520B (8+512), L1 slot 数不变 (33)
+
+## 64-PLLU fullSim 收尾 + BUG 清零 (Step 73–101, 2026-04-16 ~ 2026-04-19)
+
+### Step 73–82: fullSim bring-up + FP16 RNE 修复
+- Step 73a: LUT header 12B 对齐 + VEC mask=0=0xFF 语义修正 (sim 1792/1795 passed)
+- Step 73b: RT-FULL-12 fullSim VEC (0,1) 修复验证 PASS
+- Step 74: RT-FULL-13 根因修复 — VecFp32 WRITE 漏检 seqGrant, DMA 抢占 slot 6
+- Step 75: KV STORE 双缓冲修复 (DMA 前后插 SWAP_BUFFER)
+- Step 76: RT-FULL-14 fullSim 验证 PASS — V DMA nz=8/8, concat 0→11/64
+- Step 77: RT-FULL-12b REDUCE FP32 实施 (ReduceUnit FP32 端口 + PlluUnit FSM READ_HI/WRITE_BACK)
+- Step 78: RT-FULL-12b fullSim 验证 — FP32 scratch 0→24/32, concat 11→312/512, max_diff=5.34 基线
+- Step 79: RT-FULL-15 Phase 1 — 定位 pc=225 + ratio 1.0261 = sqrt(20/19)
+- Step 80: RT-FULL-15 Phase 2 — global SUM(x²) L2 归约丢失 ~5% (pc=144 R11 ratio=0.9499)
+- Step 81: RT-FULL-15 Phase 3 — Fp16Ops.fp32_add 舍入缺 R/S sticky + cocotb L2 probe bank 地址 sectored
+- Step 82: RT-FULL-15 Phase 4 — Fp16Ops IEEE 754 RNE 修复 (fp32_to_fp16/fp32_add/fp32_mul 全重写), pc=144 R11 1441→1517 match ref
+
+### Step 83–101: 系统化 BUG 清零
+- Step 83a: RT-FULL-16 关闭 (探针时序 artifact, 非 bug)
+- Step 83b: cocotb L2 bank sectored 修正 (TDD, 21 单测), interleaved %32 → (word_idx>>14)&0x1F
+- Step 84: test_multiple_lut_ops_get_distinct_addresses 修复 (补 RmsNormOp import + 参数)
+- Step 85: Icarus 全量回归 + pythia-70m bank sectored 冒烟 — 72/81 模块 / 688/737 tests
+- Step 86: RT-TESTPORT-1 修复 — test_l1_sram_extended io_dbgRdAddr → io_dbgAddr (8/8 → 8/8 PASS)
+- Step 87: RT-REG-SHARED 修复 — 5 模块 11 case 跨仿真器同步 RTL 演进 (BarrierTree/DmaArbiter/DmaController/PlluL2Bridge/Sequencer)
+- Step 88: RT-ICARUS-XINIT 修复 — ~29 case T 类 (测试侧补驱动 + X→0 掩蔽)
+- Step 89: RT-TEST-1 修复 — _debug_read_l1_word32 slot 对齐 (非地址自增, 是采样时序 race)
+- Step 90: RT-FIXTURE-1 静态修复 — per-layer ref capture pos_idx len-1 → 0 对齐 RTL init_tile
+- Step 91: fullsim 1-layer smoke pending runtime (2:25h kill 未 halt)
+- Step 92: RT-HALT-1 关闭 (pc=953-969 合法 FFN K-tile loop) + cocotb probe 加强
+- Step 93: pythia-70m 1-layer fullsim HALT + max_diff=7.2871 取值 (Step 78 的 5.34 是 ref 错位巧合抵消的伪指标, RT-FIXTURE-1 关闭)
+- Step 94: narrow-loop stuck subroutine 锁死修复 (方向 C: barrier liveness, TDD 6 单测)
+- Step 95: RT-FFN-1 FFN probe + fullsim — 11 probe 定位 pc=713 已发散, pc=942 SUM 9× 偏大 (RT-FFN-3), pc=1028 0x3C00×8 饱和 (RT-FFN-4)
+- Step 96: attention 后半 probe 设置 + fullsim 启动 (子代理因 token 退出 subprocess 被 kill)
+- Step 97: RT-FFN-4 假设排除 (H1/H2/H4/H5 排除, H3 最可能) + FFN-TEMPLATE-1 发现
+- Step 98: FFN-TEMPLATE-1 修复 — onnx_importer 架构检测 SwiGLU vs GELU (对 pythia fullsim 无影响, fullsim 走 linalg 路径)
+- Step 99: RT-FFN-5 PlluUnit 单元级 H3 排除 — RTL SiLU max|diff|=0.001, 未复现 0x3C00×8, 根因在 64-PLLU+DMA+L2 组合
+- Step 100: RT-FFN-6 方向 A attention 后半 + pc=1008..1028 probe 叠加 + nohup detach fullsim (运行中)
+- Step 101: RT-REG-TIMEOUT 修复 — run_cocotb_all.py 大模块 timeout 300s → 900s + --timeout/--large-timeout argparse
