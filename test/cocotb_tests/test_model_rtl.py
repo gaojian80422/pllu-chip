@@ -875,25 +875,32 @@ async def wait_all_halted(dut, num_pllus: int, max_cycles: int = 2_000_000,
     cocotb 事件系统自动唤醒执行。相比 step 62 的 per-cycle 串行设计,
     64-PLLU fullSim 吞吐提升显著。
 
-    Stuck detection (RT-HALT-1 增强, Step 92):
+    Stuck detection (RT-HALT-1 增强, Step 92 → Step 94 修复):
       1) 精确 stuck: 所有 PLLU 的 pc 严格未变化 ≥ stuck_window cycles → raise.
-      2) 窄循环 stuck: 所有 PLLU pc 都落在 max_pc_seen 附近的 ±narrow_window 区间,
-         且 max_pc 在 narrow_stall_window cycles 内无推进 → raise (诊断"黏在某个
-         loop 里"场景, 比如 Step 91 观察到的 pc=957..964 4-iter FFN-down loop).
+      2) 窄循环 stuck (Step 94 重新启用): pc_spread <= narrow_window 且
+         barrier release count (bar_rel) 在 narrow_stall_window cycles 内无推进
+         → raise. barrier 推进作为集群 liveness signal (方向 C), 不依赖程序布局,
+         避免 Step 93 发现的 max_pc_seen 被 subroutine 池 (pc=1215+) 锁死问题
+         — 合法 tight loop 即使 max_pc_seen 不变, 只要 barrier 继续 release
+         就证明集群整体在前进, 不是死锁.
       3) 周期性 detailed dump: 每 dump_interval cycles 按 (pc, stall, waitDma,
          barrierLatched) 分组 dump 全 PLLU 状态, 快速诊断 halt 卡点.
     环境变量 RT_HALT_DEBUG=1 → 每 progress_report_interval cycles 额外打印分组快照.
+
+    纯函数等价实现: `sim/test/test_narrow_stall_logic.py::check_narrow_stall_new`
+    (附带场景测试验证 legacy 逻辑在 subroutine 布局下误报, 新逻辑不误报).
     """
     report_interval = 50000        # 每 50K cycles 报告一次
     halt_check_interval = 5000     # 批量推进 (L1 probe 在 FallingEdge 独立运行)
     stuck_window = 200000          # 精确 PC 无变化窗口
     narrow_window = 32             # PC 窗口视为"窄循环"的跨度
-    # Step 93: narrow-loop 检测禁用. 原因: max_pc_seen 被早期 subroutine 调用
-    # (pc=1215 附近 RET 前的瞬态)锁死, 正常 FFN-down 4-iter 循环在
-    # pc=953..969 推进时永远不会刷新 max_pc_seen (pc<1215), 于是任何 >stall_window
-    # 长度的合法慢速循环都会被误判. 把窗口设为 5M cycles 相当于禁用. 仅保留
-    # 下方精确 stuck_window=200000 (全 64 PLLU snapshot 完全不变) 作为真死锁兜底.
-    narrow_stall_window = 5000000
+    # Step 94: 窄循环 liveness 从 max_pc_seen 改为 bar_rel. 阈值选 400000:
+    #   - Step 93 1-layer fullsim 实测 rel#14→rel#15 间隔 ~184504 cycles
+    #     (FFN-down 4-iter K-tile + post-loop VEC/SILU/LUT). 400k 给 ~2x 余量.
+    #   - 若后续更大模型/更深循环出现 >400k 单 barrier 间隔, 需再评估.
+    #   - 若 barrier_service=None (如单 PLLU smoke), 自动退化为禁用, 只靠
+    #     stuck_window 兜底.
+    narrow_stall_window = 400000
     dump_interval = 100000         # 周期性详细 dump 间隔
     debug_mode = bool(os.environ.get("RT_HALT_DEBUG", "0") != "0")
     cycle = 0
@@ -921,9 +928,13 @@ async def wait_all_halted(dut, num_pllus: int, max_cycles: int = 2_000_000,
 
     last_snap = None
     last_snap_cycle = 0
-    # 窄循环 stuck 检测: 跟踪 max_pc 跃变
+    # 窄循环 stuck 检测: 用 bar_rel 推进作为 liveness (Step 94 方向 C).
+    # max_pc_seen 仍保留用于信息性 dump, 但不再作为 liveness judge.
     max_pc_seen = 0
     last_max_pc_advance_cycle = 0
+    last_bar_rel_seen = (barrier_service.release_count
+                         if barrier_service is not None else 0)
+    last_bar_rel_advance_cycle = 0
     last_dump_cycle = 0
 
     while cycle < max_cycles:
@@ -946,10 +957,17 @@ async def wait_all_halted(dut, num_pllus: int, max_cycles: int = 2_000_000,
         cur_min_pc = min(snap)
         pc_spread = cur_max_pc - cur_min_pc
 
-        # 更新 max_pc 推进时间戳 (只在 max_pc 真正跃变时刷新)
+        # 更新 max_pc 推进时间戳 (只在 max_pc 真正跃变时刷新, 仅信息性)
         if cur_max_pc > max_pc_seen:
             max_pc_seen = cur_max_pc
             last_max_pc_advance_cycle = cycle
+
+        # Step 94: bar_rel 推进作为窄循环检测的 liveness signal.
+        if barrier_service is not None:
+            cur_bar_rel = barrier_service.release_count
+            if cur_bar_rel > last_bar_rel_seen:
+                last_bar_rel_seen = cur_bar_rel
+                last_bar_rel_advance_cycle = cycle
 
         # 精确 stuck 检测
         if snap != last_snap:
@@ -971,30 +989,32 @@ async def wait_all_halted(dut, num_pllus: int, max_cycles: int = 2_000_000,
                         cocotb.log.error(f"    {evt}")
             raise RuntimeError(f"PLLUs stuck (exact) at cycle {cycle}")
 
-        # 窄循环 stuck 检测 (RT-HALT-1): pc 范围 <= narrow_window 且 max_pc
-        # 在 narrow_stall_window cycles 内未推进 → 可能卡在 hot loop 或死锁.
-        if (pc_spread <= narrow_window
-                and cycle - last_max_pc_advance_cycle >= narrow_stall_window):
+        # Step 94: 窄循环 stuck 检测 - pc 范围 <= narrow_window 且 bar_rel
+        # 在 narrow_stall_window cycles 内未推进 → 集群 liveness 缺失, 判定 stuck.
+        # barrier_service 未启用时自动跳过 (此情况只靠 stuck_window 兜底).
+        if (barrier_service is not None
+                and pc_spread <= narrow_window
+                and cycle - last_bar_rel_advance_cycle >= narrow_stall_window):
             cocotb.log.error(
-                f"STUCK (narrow loop) at cycle {cycle}: all PCs in "
-                f"[{cur_min_pc}..{cur_max_pc}] (spread={pc_spread} <= "
-                f"{narrow_window}), max_pc unchanged for "
-                f"{cycle - last_max_pc_advance_cycle} cycles (>= "
-                f"{narrow_stall_window})")
+                f"STUCK (narrow loop, bar_rel-liveness) at cycle {cycle}: "
+                f"all PCs in [{cur_min_pc}..{cur_max_pc}] (spread={pc_spread} "
+                f"<= {narrow_window}), bar_rel unchanged for "
+                f"{cycle - last_bar_rel_advance_cycle} cycles (>= "
+                f"{narrow_stall_window}), last_bar_rel={last_bar_rel_seen}, "
+                f"max_pc_seen={max_pc_seen} (informational)")
             _dump_all_pllu_state(dut, num_pllus,
                                  label=f"NARROW_STUCK@cycle{cycle}")
-            if barrier_service is not None:
-                cocotb.log.error(
-                    f"  [barrier_service] req_count={barrier_service.req_count} "
-                    f"release_count={barrier_service.release_count} "
-                    f"refreshes={len(barrier_service.refresh_events)}")
-                if barrier_service.release_log:
-                    cocotb.log.error(f"  [release_log] last 8 events:")
-                    for evt in barrier_service.release_log[-8:]:
-                        cocotb.log.error(f"    {evt}")
+            cocotb.log.error(
+                f"  [barrier_service] req_count={barrier_service.req_count} "
+                f"release_count={barrier_service.release_count} "
+                f"refreshes={len(barrier_service.refresh_events)}")
+            if barrier_service.release_log:
+                cocotb.log.error(f"  [release_log] last 8 events:")
+                for evt in barrier_service.release_log[-8:]:
+                    cocotb.log.error(f"    {evt}")
             raise RuntimeError(
-                f"PLLUs stuck (narrow loop [{cur_min_pc}..{cur_max_pc}]) "
-                f"at cycle {cycle}")
+                f"PLLUs stuck (narrow loop [{cur_min_pc}..{cur_max_pc}], "
+                f"bar_rel={last_bar_rel_seen}) at cycle {cycle}")
 
         # 周期性详细 dump (独立于 report_interval, 更低频)
         if cycle - last_dump_cycle >= dump_interval:
