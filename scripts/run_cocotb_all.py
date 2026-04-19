@@ -103,11 +103,24 @@ MODULES = [
 ]
 
 COCOTB_DIR = Path(__file__).resolve().parent.parent / "test" / "cocotb_tests"
-TIMEOUT = 300  # 秒
+DEFAULT_TIMEOUT = 300  # 秒 — 小/中等模块
+# Step 85 RT-REG-TIMEOUT: 大 RTL 模块 (整 PLLU / 整 cluster / 整 sim top) 在外部 CPU
+# 压力 (如并行 pythia fullsim) 下 300s 不够。单独放宽到 900s。Step 101 Direction C。
+LARGE_MODULE_TIMEOUTS = {
+    "test_pllu_cluster": 900,
+    "test_pllu_cluster_extended": 900,
+    "test_pllu_unit": 900,
+    "test_pllu_unit_extended": 900,
+    "test_sim_top_extended": 900,
+}
 
 
-def run_one(mod: str, top: str, sim: str) -> tuple[int, int, bool]:
-    """运行单个模块测试，返回 (pass_count, fail_count, timed_out)"""
+def _timeout_for(mod: str, default: int, overrides: dict[str, int]) -> int:
+    return overrides.get(mod, default)
+
+
+def run_one(mod: str, top: str, sim: str, timeout: int) -> tuple[int, int, bool, int]:
+    """运行单个模块测试，返回 (pass_count, fail_count, timed_out, timeout_used)"""
     for f in ["sim_build", "results.xml"]:
         p = COCOTB_DIR / f
         if p.exists():
@@ -119,23 +132,39 @@ def run_one(mod: str, top: str, sim: str) -> tuple[int, int, bool]:
     try:
         r = subprocess.run(
             ["make", f"SIM={sim}", f"TOPLEVEL={top}", f"MODULE={mod}"],
-            capture_output=True, text=True, timeout=TIMEOUT, cwd=COCOTB_DIR,
+            capture_output=True, text=True, timeout=timeout, cwd=COCOTB_DIR,
         )
         out = r.stdout + r.stderr
         m = re.search(r"TESTS=(\d+)\s+PASS=(\d+)\s+FAIL=(\d+)", out)
         if m:
-            return int(m.group(2)), int(m.group(3)), False
-        return 0, 1, False
+            return int(m.group(2)), int(m.group(3)), False, timeout
+        return 0, 1, False, timeout
     except subprocess.TimeoutExpired:
-        return 0, 0, True
+        return 0, 0, True, timeout
 
 
 def main():
-    parser = argparse.ArgumentParser(description="RTL cocotb 全量测试")
+    parser = argparse.ArgumentParser(
+        description="RTL cocotb 全量测试",
+        epilog=(
+            "Timeout 策略: 默认 300s/模块; 大模块 (pllu_cluster, pllu_unit, "
+            "sim_top_extended 及其 _extended) 自动放宽到 900s (Step 101)。用 "
+            "--timeout N 覆盖小模块默认, --large-timeout N 覆盖大模块默认。"
+        ),
+    )
     parser.add_argument("--sim", choices=["verilator", "icarus", "both"],
                         default="both", help="仿真器（默认 both）")
     parser.add_argument("--module", help="只跑指定模块（如 test_sequencer）")
+    parser.add_argument("--timeout", type=int, default=DEFAULT_TIMEOUT,
+                        help=f"小/中模块 timeout 秒 (默认 {DEFAULT_TIMEOUT})")
+    parser.add_argument("--large-timeout", type=int, default=None,
+                        help="大模块 timeout 秒覆盖 (默认见 LARGE_MODULE_TIMEOUTS)")
     args = parser.parse_args()
+
+    large_overrides = dict(LARGE_MODULE_TIMEOUTS)
+    if args.large_timeout is not None:
+        for k in large_overrides:
+            large_overrides[k] = args.large_timeout
 
     sims = ["verilator", "icarus"] if args.sim == "both" else [args.sim]
 
@@ -157,14 +186,15 @@ def main():
         failures = []
 
         for mod, top in modules:
-            p, f, timeout = run_one(mod, top, sim)
+            t_used = _timeout_for(mod, args.timeout, large_overrides)
+            p, f, timed_out, t_actual = run_one(mod, top, sim, t_used)
             total_p += p
             total_f += f
 
-            if timeout:
+            if timed_out:
                 mod_fail += 1
-                failures.append(f"{mod}(timeout)")
-                print(f"  TMOUT {mod:30s} ({top}) >{TIMEOUT}s")
+                failures.append(f"{mod}(timeout>{t_actual}s)")
+                print(f"  TMOUT {mod:30s} ({top}) >{t_actual}s")
             elif f == 0:
                 mod_pass += 1
                 print(f"  PASS  {mod:30s} ({top}) {p} tests")
