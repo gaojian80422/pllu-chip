@@ -358,7 +358,36 @@ async def _multi_pc_trace_probe(dut, pllu_id=0,
                                            # RT-FFN-1 (Step 95) FFN + residual
                                            # 探针: pc=710..1088 各算子阶段 1-2 点.
                                            713, 727, 858, 942, 950, 963,
-                                           971, 1028, 1062, 1078, 1088),
+                                           971, 1028, 1062, 1078, 1088,
+                                           # RT-FFN-2 (Step 96) attention 后半 probe
+                                           # 盲区 pc=300..713 插 7 个关键阶段采点:
+                                           #  310  = V MAC SWAP_BUFFER (V-MAC 入口)
+                                           #  342  = BARRIER 7683 (V MAC first head 完成)
+                                           #  501  = REDUCE_OP softmax denom (softmax 核心)
+                                           #  624  = 单 seq iter 末最后 head 累加 (attn_out
+                                           #         × V 累加, pre branch-183 回跳)
+                                           #  694  = BARRIER 7684 (多头 concat 完成, pre O-proj)
+                                           #  705  = MAC_START R8, R9, 64 (O-proj Wo × attn_out)
+                                           #  712  = BARRIER 7426 (O-proj 完成, pre-residual)
+                                           310, 342, 501, 624, 694, 705, 712,
+                                           # RT-FFN-6 (Step 100) FFN-MUL 细粒度 probe
+                                           # pc=1008..1027 SiLU(gate)*up 段 (见 Step 95
+                                           # 反汇编 pc=992..1028). Step 99 PlluUnit
+                                           # 已排除单元级 H3, 定位到 fullsim 多 PLLU +
+                                           # DMA + L2 组合. 8 个 pc 覆盖 4 个 VEC_MUL +
+                                           # 4 个 copy-back, 重点观察 chunk 3 (scratch
+                                           # slot 275 → output slot 3) 被 0x3C00×8 污
+                                           # 染的阶段:
+                                           # 1008 = 1st VEC_MUL (chunk 0) R6 ×= R5
+                                           # 1011 = 2nd VEC_MUL (chunk 1) scratch[273]
+                                           # 1014 = 3rd VEC_MUL (chunk 2) scratch[274]
+                                           # 1017 = 4th VEC_MUL (chunk 3) scratch[275]
+                                           # 1018 = copy-back entry (VEC_OP R5,R6,R6,4)
+                                           # 1021 = chunk 1 copy-back
+                                           # 1024 = chunk 2 copy-back
+                                           # 1027 = chunk 3 copy-back (LAST — 写 L1[R12=3*16])
+                                           1008, 1011, 1014, 1017,
+                                           1018, 1021, 1024, 1027),
                                 ref_npz: str | None = None, max_cycles=700000):
     """RT-FULL-6 Step 70: 多点 trace 探针 — 监听 pllu0 PC, 命中 trace_pcs 中
     任意值则 dump regs + L1[0..16] + L1[R8*16..+128] + L1[R3*2..+128].
@@ -366,6 +395,9 @@ async def _multi_pc_trace_probe(dut, pllu_id=0,
 
     RT-FFN-1 (Step 95): max_cycles 从 200k → 700k 以覆盖 FFN + residual 路径
     (pc=1088 在 Step 93 实测出现在 cycle ~590k, 700k 给余量).
+
+    RT-FFN-2 (Step 96): 新增 7 个 attn 后半 pc (310/342/501/624/694/705/712),
+    首次发散应在 pc=713 之前, 这 7 个点覆盖 V MAC / softmax / concat / O-proj.
     """
     pllu = _pllu(dut, pllu_id)
     pc_sig = pllu.seq.pc

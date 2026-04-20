@@ -65,6 +65,26 @@ TRACE_PCS = {
     1062: "ffn_down_final_mac",    # FFN-down 最终 MAC_START (MAC_CONFIG 22)
     1078: "ffn_post_residual",     # post-FFN residual add + writeback, pre 最终 BARRIER
     1088: "ffn_pre_halt",          # BARRIER 512 前最后一指令 (pre-HALT layer 0 state)
+    # RT-FFN-2 (Step 96) attention 后半 probe: pc=300..713 盲区分 7 个采点
+    310: "attn_v_mac_swap",        # V MAC 入口 SWAP_BUFFER (V-MAC start)
+    342: "attn_v_mac_barrier",     # BARRIER 7683: V MAC first head 完成
+    501: "attn_softmax_reduce",    # REDUCE_OP R4, R12, 960 (softmax denom)
+    624: "attn_head_acc_tail",     # 单 seq iter 末最后 head 累加 (pre branch-183)
+    694: "attn_concat_barrier",    # BARRIER 7684: 多头 concat 完成 (pre O-proj)
+    705: "attn_o_proj_mac",        # MAC_START R8, R9, 64 (O-proj Wo × attn_out)
+    712: "attn_o_proj_done",       # BARRIER 7426: O-proj 完成 (pre-residual)
+    # RT-FFN-6 (Step 100) FFN-MUL 细粒度 probe: pc=1008..1027 的 4 个 VEC_MUL +
+    # 4 个 copy-back. Step 95 实测 pc=1028 chunk 3 (L1[R12=3*16]) = 0x3C00×8
+    # 饱和. Step 99 PlluUnit 单元级复现 PASS, H3 单元级排除, 根因必在多 PLLU +
+    # DMA + L2 组合. 这 8 个细粒度采点逐阶段定位何时 chunk 3 被污染.
+    1008: "ffn_mul_chunk0",        # 1st VEC_MUL (chunk 0): R6 ×= R5 (sigmoid)
+    1011: "ffn_mul_chunk1",        # 2nd VEC_MUL (chunk 1): scratch[273] × sigmoid[1]
+    1014: "ffn_mul_chunk2",        # 3rd VEC_MUL (chunk 2): scratch[274] × sigmoid[2]
+    1017: "ffn_mul_chunk3",        # 4th VEC_MUL (chunk 3): scratch[275] × sigmoid[3]
+    1018: "ffn_copyback_entry",    # copy-back 入口 VEC_OP R5,R6,R6,4
+    1021: "ffn_copyback_chunk1",   # chunk 1 copy-back
+    1024: "ffn_copyback_chunk2",   # chunk 2 copy-back
+    1027: "ffn_copyback_chunk3",   # chunk 3 copy-back (LAST — 写 L1[R12=3*16])
 }
 
 # RT-FULL-15 Phase 2: _SCRATCH_VEC_BASE = 0x110 VEC slot, 存 RMSNorm global sum/rsqrt 标量

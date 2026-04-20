@@ -2,18 +2,18 @@
 
 ## 当前阶段
 
-64-PLLU fullSim 模型级验证。所有"小 BUG" 已清零 (Step 83-101 一轮系统化修复), 当前焦点: layer 0 max_diff=7.2871 的三个残余精度 BUG 定位 (RT-FFN-2/3/4)。Step 100 fullsim 跑中 (pid 27852, cycle ~150k/595k, 预计 ~17:30 UTC 完成)。
+64-PLLU fullSim 模型级验证。所有"小 BUG" 已清零 (Step 83-101), Step 100 fullsim 4:41h 完成, max_diff=7.2871。**RT-FFN-2 首次发散 pc 缩窄到 pc=310..342 (V MAC first head)**, RT-FFN-3/4 疑为其下游。
 
 ## 活跃问题
 
 ### P1 — 当前阻塞
 
-- **RT-FFN-2**: attention post-QK 段 (pc=300..713) 首次发散点未定位。Step 95 确认发散在 pc=713 前已存在, Step 100 fullsim 扩探针到 pc=310/342/501/624/694/705/712, 数据待拿。
+- **RT-FFN-2**: V MAC first head 阶段首次发散, pc=310 bit-exact → pc=342 L1[0] 每 lane 偏差 0.1-0.3 量级 (非 ULP)。关键指令: pc=322 V DMA / pc=326 attn_weights DMA / pc=335 MAC_START / pc=341 VEC_OP。根因候选 Top 3: H1 MAC FP16 writeback 竞争 (类 Step 74 VecFp32 seqGrant 漏检的 FP16 版本) / H2 DMA 读错 / H3 VEC_OP opcode=0 竞争。需下一次 fullsim 加 pc=322/326/335/341 细粒度 probe 定位。
 
-### P2 — 遗留 BUG
+### P2 — 遗留 BUG (可能 RT-FFN-2 下游)
 
-- **RT-FFN-3**: pc=942 post-RMSNorm2 scratch slot0x110 lane0 RTL=276 vs ref=30.14 (~9× 偏大), global SUM(x²) 数值放大源。可能是 RT-FFN-2 下游或独立 bug, 独立验证。
-- **RT-FFN-4 (scope 扩大)**: pc=1028 L1[R12=3*16] 全 1.0 × 8 lane, PlluUnit 单元级 Step 99 已排除 H3, 根因必在 64-PLLU + DMA + L2 + barrier 组合。Step 100 同时在取 pc=1008..1028 细粒度 probe 数据。
+- **RT-FFN-3**: pc=942 scratch 276 vs 30.14 9× 偏大, RMSNorm2 global SUM 放大。Step 100 确认 FFN input L1[0] 在 pc=1008 还 bit-exact, 但 scratch 从 pc=501 起就脏 — 可能是 RT-FFN-2 的 attention output 错误直接传到 scratch 累加。RT-FFN-2 解决后优先验证是否自动关闭。
+- **RT-FFN-4**: pc=1028 L1[R12=3*16] 全 1.0 饱和, Step 99 PlluUnit 单元级排除 H3。Step 100 观察 VEC_MUL 从 chunk 1 起偏离, 但 FFN input 仍 bit-exact, 推断是 attention output 错值输入 VEC_MUL 的自然结果 (非独立 bug)。RT-FFN-2 解决后验证。
 
 ### P2 — 遗留大工程 (BUG 清零后再开)
 
@@ -36,8 +36,11 @@
 
 ## 下一步 (先 BUG 后别的)
 
-1. **等 Step 100 fullsim 完成** (~17:30 UTC), 主代理接力分析 7 attention probe + 8 FFN-MUL probe 数据, 填 step96/step100 findings, 入库。
-2. **RT-FFN-2 首次发散 pc 定位**: 基于 Step 100 新 probe 数据, 缩窄到具体算子 (V MAC / softmax / concat / O-proj / residual)。可能需要改 RTL — 届时停下来问用户。
-3. **RT-FFN-4 scope 验证**: Step 100 pc=1008..1028 细粒度 probe 定位 0x3C00×8 精确发生时机 (哪次 VEC_MUL / copy-back / DMA 抢占)。
-4. **RT-FFN-3 独立验证**: 取决于 RT-FFN-2 结果 — 若 RT-FFN-2 解决后 scratch 恢复正常, RT-FFN-3 自动关闭; 否则独立追踪 global SUM(x²) 9× 偏大。
-5. 三个 FFN BUG 全部解决后, 再起大工程: OI-RTL-1 / RT-FULL-8 / RT-FULL-9 选型待拍板。
+1. **Step 102 RT-FFN-2 细粒度定位**: 再跑 fullsim (4-5h), 加 pc=322 / pc=326 / pc=335 / pc=341 四个 probe 缩窄到具体指令:
+   - pc=322 后 L1[V_tile] 对比 → 若错 = DMA 读错 (H2)
+   - pc=326 后 L1[attn_weights] 对比 → 若错 = DMA 读错 (H2)
+   - pc=335 后 scratch MAC 输出对比 → 若输入 OK 但输出错 = MAC 竞争 (H1)
+   - pc=341 前/后 slot 2320 对比 → 若 MAC 输出 OK 但 VEC 后错 = VEC_OP 竞争 (H3)
+2. 根据 Step 102 结果, 确定修 RTL 哪一段 (L2Bridge/DmaController / MacArray FP16 / VecAlu opcode=0), 停下来问用户。
+3. RT-FFN-2 修复后重跑 fullsim 看 max_diff 变化 + 自动验证 RT-FFN-3/4 是否下游。
+4. 三个 FFN BUG 清零后, 起大工程选型: OI-RTL-1 / RT-FULL-8 / RT-FULL-9。
