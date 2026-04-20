@@ -85,6 +85,12 @@ TRACE_PCS = {
     1021: "ffn_copyback_chunk1",   # chunk 1 copy-back
     1024: "ffn_copyback_chunk2",   # chunk 2 copy-back
     1027: "ffn_copyback_chunk3",   # chunk 3 copy-back (LAST — 写 L1[R12=3*16])
+    # RT-FFN-2 (Step 102) V MAC 细粒度 probe: pc=310..342 盲区
+    # Step 100 定位 pc=310 全 bit-exact → pc=342 L1[0] 首发散, 中间 4 关键点:
+    324: "attn_v_tile_dma_done",      # V tile 13320B L2→L1 DMA_WAIT 后 (SWAP_BUFFER)
+    328: "attn_weights_dma_done",     # attn_weights 11328B DMA_WAIT 后 (MOVE R11,R12)
+    340: "attn_v_mac_done",           # V × attn_weights MAC_START 完成后 (LOAD_IMM R12,2320)
+    341: "attn_v_mac_pre_vecop",      # pre VEC_OP R5,R5,R12,0 (slot 2320 MAC 输出快照)
 }
 
 # RT-FULL-15 Phase 2: _SCRATCH_VEC_BASE = 0x110 VEC slot, 存 RMSNorm global sum/rsqrt 标量

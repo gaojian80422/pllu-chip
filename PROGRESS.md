@@ -8,7 +8,11 @@
 
 ### P1 — 当前阻塞
 
-- **RT-FFN-2**: V MAC first head 阶段首次发散, pc=310 bit-exact → pc=342 L1[0] 每 lane 偏差 0.1-0.3 量级 (非 ULP)。关键指令: pc=322 V DMA / pc=326 attn_weights DMA / pc=335 MAC_START / pc=341 VEC_OP。根因候选 Top 3: H1 MAC FP16 writeback 竞争 (类 Step 74 VecFp32 seqGrant 漏检的 FP16 版本) / H2 DMA 读错 / H3 VEC_OP opcode=0 竞争。需下一次 fullsim 加 pc=322/326/335/341 细粒度 probe 定位。
+- **RT-FFN-2 (根因定位 H1)**: Step 102 4 细粒度 probe 判定:
+  - pc=324 V DMA 后 / pc=328 attn_weights DMA 后: L1[0] ✅ bit-exact → **H2 DMA 读错 排除**
+  - **pc=340 MAC 完成后: L1[0] ❌ 首次发散** → **pc=335 MAC_START FP16 MAC writeback 竞争确认**
+  - pc=341/342 L1[0] 与 pc=340 完全一致 → H3 VEC_OP 竞争 排除
+  - 根因类 Step 74 VecFp32 WRITE seqGrant 漏检, 但本次是 FP16 版本。候选修复: `MacArrayV2.scala` / `PlluUnit.scala` FP16 MAC writeback FSM / `Sequencer.scala` MAC_START 指令 WRITE 路径 arbitration。**需用户授权改 RTL**。
 
 ### P2 — 遗留 BUG (可能 RT-FFN-2 下游)
 
@@ -36,11 +40,6 @@
 
 ## 下一步 (先 BUG 后别的)
 
-1. **Step 102 RT-FFN-2 细粒度定位**: 再跑 fullsim (4-5h), 加 pc=322 / pc=326 / pc=335 / pc=341 四个 probe 缩窄到具体指令:
-   - pc=322 后 L1[V_tile] 对比 → 若错 = DMA 读错 (H2)
-   - pc=326 后 L1[attn_weights] 对比 → 若错 = DMA 读错 (H2)
-   - pc=335 后 scratch MAC 输出对比 → 若输入 OK 但输出错 = MAC 竞争 (H1)
-   - pc=341 前/后 slot 2320 对比 → 若 MAC 输出 OK 但 VEC 后错 = VEC_OP 竞争 (H3)
-2. 根据 Step 102 结果, 确定修 RTL 哪一段 (L2Bridge/DmaController / MacArray FP16 / VecAlu opcode=0), 停下来问用户。
-3. RT-FFN-2 修复后重跑 fullsim 看 max_diff 变化 + 自动验证 RT-FFN-3/4 是否下游。
-4. 三个 FFN BUG 清零后, 起大工程选型: OI-RTL-1 / RT-FULL-8 / RT-FULL-9。
+1. **Step 103 改 RTL 修 H1 MAC FP16 writeback 竞争** (需用户授权): 参考 Step 74 VecFp32 修复 pattern, 定位 `MacArrayV2.scala` / `PlluUnit.scala` FP16 MAC writeback FSM / `Sequencer.scala` MAC_START WRITE 路径 arbitration 漏检 seqGrant 的地方。先在 cocotb 单元级复现 (V MAC + 辅助 DMA 并发场景), 单元级绿后再跑 fullsim 验证 max_diff 下降。
+2. RT-FFN-2 修复后重跑 fullsim 验证 RT-FFN-3/4 是否自动合并 (推断是下游表现)。
+3. 三个 FFN BUG 清零后, 起大工程选型: OI-RTL-1 / RT-FULL-8 / RT-FULL-9。

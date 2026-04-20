@@ -387,7 +387,19 @@ async def _multi_pc_trace_probe(dut, pllu_id=0,
                                            # 1024 = chunk 2 copy-back
                                            # 1027 = chunk 3 copy-back (LAST — 写 L1[R12=3*16])
                                            1008, 1011, 1014, 1017,
-                                           1018, 1021, 1024, 1027),
+                                           1018, 1021, 1024, 1027,
+                                           # RT-FFN-2 (Step 102) V MAC 细粒度 probe:
+                                           # Step 100 定位 pc=310 OK / pc=342 L1[0] 首发散,
+                                           # 盲区 pc=310..342 插 4 个关键阶段:
+                                           #  324 = SWAP_BUFFER (V tile DMA_WAIT 后) —
+                                           #        pc=322 `DMA_REQ R5,R12,13320` 结果应已到 L1
+                                           #  328 = MOVE R11,R12 (attn_weights DMA_WAIT 后) —
+                                           #        pc=326 `DMA_REQ R12,R9,11328` 结果应已到 L1
+                                           #  340 = LOAD_IMM R12,2320 (MAC_START 后 5 指令) —
+                                           #        pc=335 `MAC_START R8,R9,64` FP16 MAC 应完成
+                                           #  341 = VEC_OP R5,R5,R12,0 (pre-执行采样) —
+                                           #        slot 2320 状态 (MAC 输出 / VEC_OP 输入)
+                                           324, 328, 340, 341),
                                 ref_npz: str | None = None, max_cycles=700000):
     """RT-FULL-6 Step 70: 多点 trace 探针 — 监听 pllu0 PC, 命中 trace_pcs 中
     任意值则 dump regs + L1[0..16] + L1[R8*16..+128] + L1[R3*2..+128].
