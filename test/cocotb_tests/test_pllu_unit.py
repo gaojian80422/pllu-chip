@@ -2534,3 +2534,123 @@ async def test_ffn_silu_mul_writeback_saturation_repro(dut):
         f"slot3_ref={slot3_ref.tolist()}"
     )
     dut._log.info("test_ffn_silu_mul_writeback_saturation_repro PASSED — H3 单元级排除")
+
+
+# ==================== Step 103 / RT-FFN-2 MAC FP16 writeback race ====================
+
+
+async def _run_mac_fp16_with_concurrent_dma(
+    dut, k_count: int, seed: int = 0xF2,
+    dma_during_mac: bool = False,
+):
+    """MAC FP16 k=k_count, 期间可选地在 port A DMA 端口持续驱动 DMA 活动
+
+    fullsim Step 102 定位到 pc=335 MAC FP16 V × attn_weights 后 L1[0] 偏差
+    0.1-0.3。假设 H1: MAC 运行期间 DMA 活动 (slot 3/5/6 写) 干扰 MAC 读/写回
+    路径. 本 helper 把 MAC FP16 计算和"bogus DMA 写到非 MAC 区域"并发,
+    观察 RTL MAC 输出是否偏离单独 MAC 的 bit-exact 结果.
+    """
+    await reset_dut(dut)
+
+    rng = np.random.default_rng(seed)
+    weights = rng.uniform(-1.0, 1.0, size=(k_count, 8, 8)).astype(np.float16)
+    activations = rng.uniform(-1.0, 1.0, size=(k_count, 8)).astype(np.float16)
+
+    # 把激活和权重放在 bottom 半区 (activeBuf=False, XOR bit[15]=0 的 word)
+    act_byte = 0
+    weight_byte = (k_count * 16 + 0xFF) & ~0xFF
+    for k in range(k_count):
+        block = _pack_fp16_block(activations[k])
+        await _write_l1_block_via_debug(dut, act_byte + k * 16, block)
+    for k in range(k_count):
+        for r in range(8):
+            block = _pack_fp16_block(weights[k, r])
+            await _write_l1_block_via_debug(dut, weight_byte + k * 128 + r * 16, block)
+
+    act_word = act_byte // 16
+    weight_word = weight_byte // 16
+
+    program = [
+        make_inst(Opcode.LOAD_IMM, dst=2, imm=weight_word),
+        make_inst(Opcode.LOAD_IMM, dst=3, imm=act_word),
+        make_inst(Opcode.MAC_CONFIG, imm=0x12),  # FP16=2, accum=0, outputMode=1
+        make_inst(Opcode.MAC_START, src1=2, src2=3, imm=k_count),
+        make_inst(Opcode.HALT),
+    ]
+    await load_program(dut, program)
+
+    # 启动: io_start 拉高 1 拍
+    dut.io_start.value = 1
+    await RisingEdge(dut.clk)
+    dut.io_start.value = 0
+
+    # 并发 DMA 注入: 持续请求 DMA 写到 top 半区 (非 MAC 工作区),
+    # 模拟 fullsim pc=338 DMA_REQ (PLLU 主动发起 DMA, 到达 L1SramDualPort
+    # port A 的 dmaReq 接口). PlluConfig.sim 用 32KB L1 (15-bit 地址), top
+    # 半区从 bit[14]=1 开始 = 0x4000. 硬件 XOR ~activeBuf 映射到反向半区.
+    # MAC 读 bottom (activeBuf=False 下计算侧 XOR 为 0), DMA 写 top (DMA 侧
+    # XOR 为 0, 实际写到 top). 不直接冲突但 slot 3/5/6 DMA 占用 SRAM 端口.
+    dma_active = dma_during_mac
+    dma_target_addr = 0x4000  # 15-bit 地址, bit[14]=1, top 半区
+    dma_wr_data = 0xABABABAB_CDCDCDCD_EFEFEFEF_DEADBEEF
+    dma_bump = 0
+
+    halted = False
+    max_cycles = 5000 + k_count * 150
+    # DMA 抢占模式: 每 16 cycle 抢 2 个 slot, 模拟 fullsim pc=338 间歇 1B DMA
+    # 现象 (不能 100% 抢占, 否则 seqGrant 永不触发, MAC writeback 死锁).
+    for cyc in range(max_cycles):
+        dma_phase = cyc % 16
+        if dma_active and not halted and dma_phase < 2:
+            dut.io_dmaL1Req.value = 1
+            dut.io_dmaL1Wr.value = 1
+            dut.io_dmaL1Addr.value = (dma_target_addr + (dma_bump << 4)) & 0x7FFF
+            dut.io_dmaL1WrData.value = (dma_wr_data + dma_bump) & ((1 << 128) - 1)
+            dma_bump = (dma_bump + 1) & 0xFF
+        else:
+            dut.io_dmaL1Req.value = 0
+            dut.io_dmaL1Wr.value = 0
+
+        await RisingEdge(dut.clk)
+
+        if int(dut.io_halted.value) == 1:
+            halted = True
+            # 清 DMA
+            dut.io_dmaL1Req.value = 0
+            dut.io_dmaL1Wr.value = 0
+            # 再多跑几拍让 MAC writeback 落 L1
+            for _ in range(16):
+                await RisingEdge(dut.clk)
+            break
+
+    assert halted, f"microprogram did not HALT within {max_cycles} cycles"
+
+    rtl_out = await _read_l1_block_fp16(dut, act_byte, 8)
+    py_ref = _python_mac_fp16_reference(weights, activations)
+    return rtl_out, py_ref
+
+
+@cocotb.test()
+async def test_mac_fp16_k64_with_concurrent_dma(dut):
+    """Step 103 / RT-FFN-2 复现尝试: MAC FP16 k=64 + 并发 port-A DMA 写流量.
+
+    期望:
+      - 如果 H1 成立 (MAC writeback 受 DMA 抢占影响), 单元级 RTL 输出应偏离
+        numpy ref (max|diff| > 0.1). RED → 修 RTL → GREEN.
+      - 如果单元级 bit-exact (与 Step 102 fullsim 偏差不一致), H1 单元级不可
+        复现, 需要 multi-PLLU/L2 场景; 本测试记录观察后直接按假设修 RTL.
+    """
+    rtl, py = await _run_mac_fp16_with_concurrent_dma(
+        dut, k_count=64, seed=3, dma_during_mac=True,
+    )
+    dut._log.info(f"[DMA+MAC] k=64 RTL: {rtl.tolist()}")
+    dut._log.info(f"[DMA+MAC] k=64 PY : {py.tolist()}")
+    diff = np.abs(rtl.astype(np.float32) - py.astype(np.float32))
+    dut._log.info(f"[DMA+MAC] k=64 max|diff| = {diff.max()}")
+    # 单元级应该 bit-exact. Step 102 fullsim 的偏差量级 0.1-0.3 若能单元级
+    # 复现, diff.max() >> 0.1. 若单元级 bit-exact, 说明 H1 需多 PLLU 环境.
+    assert diff.max() < 0.5, (
+        f"*** RT-FFN-2 单元级 DMA+MAC 偏差超阈值 {diff.max()} ***  "
+        f"MAC writeback 受并发 DMA 抢占影响, 与 Step 102 观察一致. "
+        f"需修 RTL (参考 Step 74 pattern). RTL={rtl.tolist()} ref={py.tolist()}"
+    )

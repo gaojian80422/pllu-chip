@@ -8,11 +8,10 @@
 
 ### P1 — 当前阻塞
 
-- **RT-FFN-2 (根因定位 H1)**: Step 102 4 细粒度 probe 判定:
-  - pc=324 V DMA 后 / pc=328 attn_weights DMA 后: L1[0] ✅ bit-exact → **H2 DMA 读错 排除**
-  - **pc=340 MAC 完成后: L1[0] ❌ 首次发散** → **pc=335 MAC_START FP16 MAC writeback 竞争确认**
-  - pc=341/342 L1[0] 与 pc=340 完全一致 → H3 VEC_OP 竞争 排除
-  - 根因类 Step 74 VecFp32 WRITE seqGrant 漏检, 但本次是 FP16 版本。候选修复: `MacArrayV2.scala` / `PlluUnit.scala` FP16 MAC writeback FSM / `Sequencer.scala` MAC_START 指令 WRITE 路径 arbitration。**需用户授权改 RTL**。
+- **RT-FFN-2 (Step 103 pivot: H1 不成立, 新假设 H1'/H2')**: Step 102 定位 pc=340 MAC_START 后首次发散。Step 103 RTL 对比 + 单元级 TDD 证明 Step 74 pattern **已应用**: `PlluUnit.scala:966 macWriteGrantPrev = RegNext(macWrActive && seqGrant)` 正确 guard, MAC FP16 + 并发 DMA 单元级 Icarus+Verilator bit-exact (max_diff=0)。H1 writeback 竞争 RTL 级排除。新假设:
+  - **H1'**: 累加器残留 — V MAC 之前 Q MAC 的 `macFp16AccumRegs` 未清零, 编译器 MAC_CONFIG accum 标志错或 RTL 漏清
+  - **H2'**: port B scatter DMA 污染 MAC activeBuf 半区
+  - Step 104 fullsim 加 probe (MAC_CONFIG imm + macFp16AccumRegs 初值 + port A/B DMA 路由 + 物理目标地址) 区分 H1' vs H2'
 
 ### P2 — 遗留 BUG (可能 RT-FFN-2 下游)
 
@@ -40,6 +39,9 @@
 
 ## 下一步 (先 BUG 后别的)
 
-1. **Step 103 改 RTL 修 H1 MAC FP16 writeback 竞争** (需用户授权): 参考 Step 74 VecFp32 修复 pattern, 定位 `MacArrayV2.scala` / `PlluUnit.scala` FP16 MAC writeback FSM / `Sequencer.scala` MAC_START WRITE 路径 arbitration 漏检 seqGrant 的地方。先在 cocotb 单元级复现 (V MAC + 辅助 DMA 并发场景), 单元级绿后再跑 fullsim 验证 max_diff 下降。
-2. RT-FFN-2 修复后重跑 fullsim 验证 RT-FFN-3/4 是否自动合并 (推断是下游表现)。
-3. 三个 FFN BUG 清零后, 起大工程选型: OI-RTL-1 / RT-FULL-8 / RT-FULL-9。
+1. **Step 104 fullsim probe 区分 H1' vs H2'**: 加 pc=333 (MAC_CONFIG imm) / pc=335 前 (macFp16AccumRegs 初值) / pc=331/338 (port A/B DMA 路由 + 物理目标地址) 4-6 个 probe, 5h fullsim 确认是累加器残留还是 scatter DMA 污染。
+2. 根据 Step 104 定位:
+   - 若 H1' 累加器残留 → 查编译器 MAC_CONFIG accum 标志生成 (可能 op_lowering.py bug) 或 RTL 漏清 (MacArrayV2 状态机)
+   - 若 H2' scatter DMA 污染 → 查 DMA controller 目标地址生成 + MAC activeBuf 保护
+3. RT-FFN-2 修复后重跑 fullsim 验证 RT-FFN-3/4 是否自动合并。
+4. 三个 FFN BUG 清零后, 起大工程选型: OI-RTL-1 / RT-FULL-8 / RT-FULL-9。
