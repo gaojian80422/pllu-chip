@@ -91,6 +91,20 @@ TRACE_PCS = {
     328: "attn_weights_dma_done",     # attn_weights 11328B DMA_WAIT 后 (MOVE R11,R12)
     340: "attn_v_mac_done",           # V × attn_weights MAC_START 完成后 (LOAD_IMM R12,2320)
     341: "attn_v_mac_pre_vecop",      # pre VEC_OP R5,R5,R12,0 (slot 2320 MAC 输出快照)
+    # RT-FFN-2 (Step 104) H1' 累加器残留 vs H2' scatter DMA 污染 判定 probe:
+    # Python sim 只能提供 L1 baseline (RTL 特有信号 macFp16AccumRegs /
+    # Sequencer.macAccumReg 仅在 RTL probe 读出). 但 L1[R12 (attn_weights)] 基线
+    # 仍然有价值, 用来对比 Step 103 排除后残留的 L1 侧污染可能.
+    332: "attn_pre_mac_config",       # pc=331 DMA_REQ (1B) 完成后, MAC_CONFIG 前 L1 baseline
+    333: "attn_post_mac_config",      # MAC_CONFIG 后 1 指令, Sequencer macModeReg 应 = FP16
+    334: "attn_pre_mac_start",        # MAC_START 前一指令, macFp16AccumRegs 应全 0
+    # RT-FFN-2 (Step 107) H6 验证 phys-half 1 L1[0..128] 捕获点:
+    # Step 106 锁定 RTL pc=334 phys1 L1[0..16] = Python sim pc=310 stale 数据.
+    # 在 softmax 计算前/DMA后/最后 VEC_OP 后 3 点捕获 phys1 baseline, 判定 attn_weights
+    # 写入路径何时分歧。
+    280: "attn_softmax_pre",           # softmax 开始前 phys1 baseline
+    326: "attn_weights_dma_post",      # attn_weights DMA_REQ 后 (pc=326 `DMA_REQ R12,R9,11328`)
+    330: "attn_weights_vec_post",      # softmax 最后 VEC_OP 写回 attn_weights 后
 }
 
 # RT-FULL-15 Phase 2: _SCRATCH_VEC_BASE = 0x110 VEC slot, 存 RMSNorm global sum/rsqrt 标量
@@ -161,6 +175,11 @@ def _maybe_capture_trace(tile, trace_dict, cycle):
     # RT-FULL-15 Phase 2: _SCRATCH_VEC_BASE 区 (0x1100..+256) — RMSNorm global sum(x²)
     # 标量、prescale 常量、eps/post_lut 常量等集中在此
     l1_scratch = bytes(p0.l1.read_block(_SCRATCH_BYTE_ADDR, 256))
+    # RT-FFN-2 (Step 107) H6 验证: 直接读 **物理** L1 半区 0/1 的 L1[0..128]
+    # 不走 read_block 的 activeBuf XOR. Python sim 的 `p0.l1.data` 就是 64KB
+    # 物理 SRAM (低 32KB = half 0, 高 32KB = half 1).
+    l1_phys0_first128 = bytes(p0.l1.data[0x0000:0x0080])
+    l1_phys1_first128 = bytes(p0.l1.data[0x8000:0x8080])
     entry = {
         "label": TRACE_PCS[pc],
         "cycle": cycle,
@@ -171,6 +190,9 @@ def _maybe_capture_trace(tile, trace_dict, cycle):
         "l1_r3": l1_r3,
         "l1_r12": l1_r12,
         "l1_scratch": l1_scratch,
+        # Step 107 H6 字段
+        "l1_phys0_first128": l1_phys0_first128,
+        "l1_phys1_first128": l1_phys1_first128,
     }
     # RT-FULL-15 Phase 3 探针:
     # - pc=1198 (post-BARRIER): 64 PLLU 已写 L2, dump L2 验证 store 是否完整
@@ -388,6 +410,13 @@ def main():
         save_dict[prefix + "l1_r12"] = np.frombuffer(data["l1_r12"], dtype=np.uint8)
         if "l1_scratch" in data:
             save_dict[prefix + "l1_scratch"] = np.frombuffer(data["l1_scratch"], dtype=np.uint8)
+        # RT-FFN-2 (Step 107) H6 验证字段
+        if "l1_phys0_first128" in data:
+            save_dict[prefix + "l1_phys0_first128"] = np.frombuffer(
+                data["l1_phys0_first128"], dtype=np.uint8)
+        if "l1_phys1_first128" in data:
+            save_dict[prefix + "l1_phys1_first128"] = np.frombuffer(
+                data["l1_phys1_first128"], dtype=np.uint8)
         if "l2_reduce" in data:
             save_dict[prefix + "l2_reduce"] = np.frombuffer(data["l2_reduce"], dtype=np.uint8)
         if "l1_packed" in data:

@@ -2654,3 +2654,93 @@ async def test_mac_fp16_k64_with_concurrent_dma(dut):
         f"MAC writeback 受并发 DMA 抢占影响, 与 Step 102 观察一致. "
         f"需修 RTL (参考 Step 74 pattern). RTL={rtl.tolist()} ref={py.tolist()}"
     )
+
+
+# ==================== RT-FFN-2 (Step 108) SWAP_BUFFER timing 测试 ====================
+
+@cocotb.test()
+async def test_swap_buffer_during_vec_stall(dut):
+    """RT-FFN-2 (Step 108) — SWAP_BUFFER 在 VEC_OP stall 期间是否立即生效
+
+    根因假设 HA (Phase 3, step106 finding): RTL Sequencer 的
+    `when(running && !haltedReg && deValid && !flushNext && !isStalled)` guard
+    阻塞 SWAP_BUFFER 在 stall 期间执行, 导致 activeBuf 翻转延迟到 VEC_OP 完成后.
+    fullsim 观察到 pc=310 SWAP_BUFFER 的 activeBuf 翻转延迟 ~400 cycle, 与 pc=324
+    attn_weights DMA 的 port B XOR ~activeBuf 半区选择错位, 最终 MAC 读 stale
+    数据产生 layer 0 max_diff=7.29.
+
+    Python sim 无 cycle-accurate stall, SWAP 立即生效, 两侧 activeBuf 演化不同步。
+
+    微程序: LOAD_IMM R2, 0 → LOAD_IMM R3, 16 → VEC_OP → SWAP_BUFFER → NOP × 5 → HALT
+    检查: 从 SWAP_BUFFER 到 HALT 之间 activeBuf 是否成功从 0 翻转到 1.
+
+    预期 (假设通过): activeBuf 在 HALT 前翻到 1 (SWAP 生效).
+    若失败 (当前 RTL): activeBuf 保持 0 或翻转延迟异常大 → 印证 HA 假设。
+    """
+    await reset_dut(dut)
+
+    program = [
+        # 初始化 VEC 寻址寄存器
+        make_inst(Opcode.LOAD_IMM, dst=2, imm=0),     # R2=0
+        make_inst(Opcode.LOAD_IMM, dst=3, imm=16),    # R3=16
+        # VEC_OP: 触发 stallWait=6 (模拟 fullsim pc=309 pattern)
+        make_inst(Opcode.VEC_OP, dst=4, src1=2, src2=3, imm=0),
+        # SWAP_BUFFER: 紧跟 VEC_OP, 应触发 activeBuf 翻转
+        make_inst(Opcode.SWAP_BUFFER),
+        # NOP 给翻转时间
+        make_inst(Opcode.NOP),
+        make_inst(Opcode.NOP),
+        make_inst(Opcode.NOP),
+        make_inst(Opcode.NOP),
+        make_inst(Opcode.NOP),
+        make_inst(Opcode.HALT),
+    ]
+    await load_program(dut, program)
+
+    # 初始 activeBuf 应为 0
+    initial_ab = int(dut.l1Sram.activeBuf.value)
+    assert initial_ab == 0, f"初始 activeBuf 应为 0, 实际 {initial_ab}"
+
+    # 启动并监听 activeBuf 是否翻转到 1
+    dut.io_start.value = 1
+    await RisingEdge(dut.clk)
+    dut.io_start.value = 0
+
+    ab_trace = []  # [(cycle, pc, ab)]
+    ab_flipped_at_cycle = None
+    for cycle in range(300):
+        await RisingEdge(dut.clk)
+        try:
+            pc = int(dut.seq.pc.value)
+            ab = int(dut.l1Sram.activeBuf.value)
+            ab_trace.append((cycle, pc, ab))
+            if ab == 1 and ab_flipped_at_cycle is None:
+                ab_flipped_at_cycle = cycle
+        except Exception:
+            pass
+        if int(dut.io_halted.value) == 1:
+            break
+
+    halted = int(dut.io_halted.value)
+    final_ab = int(dut.l1Sram.activeBuf.value)
+
+    # 诊断打印 — 最前 20 个 (cycle, pc, ab) 观测
+    dut._log.info(f"[SWAP timing] first 20 obs: {ab_trace[:20]}")
+    dut._log.info(f"[SWAP timing] halted={halted} final_ab={final_ab} "
+                  f"ab_flipped_at_cycle={ab_flipped_at_cycle}")
+
+    assert halted == 1, f"程序应 HALT, 实际 halted={halted}"
+    assert final_ab == 1, (
+        f"*** RT-FFN-2 SWAP 延迟/未生效 bug ***  "
+        f"SWAP_BUFFER 紧跟 VEC_OP 后执行, activeBuf 应翻为 1, 实际 {final_ab}. "
+        f"根因: Sequencer.scala:530 的 `!isStalled` guard 阻塞 SWAP 在 VEC "
+        f"stall 期间执行. 修复: 把 SWAP_BUFFER 驱动 io.dma.swap 从 l530 guard "
+        f"外置. trace: {ab_trace[:30]}"
+    )
+    # 强要求: activeBuf 翻转应在 VEC done 后不晚于 5 cycle.
+    # VEC stall 通常 ~5 cycle, SWAP fire 后 next cycle ab 翻. 总延迟 <10 cycle.
+    assert ab_flipped_at_cycle is not None and ab_flipped_at_cycle < 30, (
+        f"SWAP 过度延迟: ab_flipped_at_cycle={ab_flipped_at_cycle} "
+        f"(应 <30). trace: {ab_trace[:40]}"
+    )
+    dut._log.info("test_swap_buffer_during_vec_stall PASSED")

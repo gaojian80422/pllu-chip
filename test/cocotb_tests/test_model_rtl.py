@@ -351,6 +351,123 @@ def _dump_all_pllu_state(dut, num_pllus: int, label: str = "STUCK"):
     cocotb.log.error(f"==== end {label} dump ====")
 
 
+async def _dma_write_event_monitor(dut, pllu_id=0, pc_window=(240, 345),
+                                   max_cycles=700000, max_events=4000):
+    """RT-FFN-2 (Step 111 v5): raw L1 portA write event 监视器.
+
+    Step 110 v4 验证 HZ-B/HZ-C 排除 (L2[0]=[0.2776] 正确). HZ-A 强烈支持
+    但缺直接证据 (value diff probe 漏写入相同值的事件). v5 切换到 raw write
+    event monitor: 每 cycle 检查 L1SramDualPort.portA_wrEn=1, 触发则 dump
+    (pc, ab, portA_addr, portA_wrData[:16]). 这能 100% 确证 phys1 word 0
+    是否被 DMA 写入 (即使写入值 == 旧值).
+
+    portA_addr 是 12-bit word index (4096 words = 64KB / 16B). word 0..2047
+    = phys 0, word 2048..4095 = phys 1.
+    """
+    pllu = _pllu(dut, pllu_id)
+    pc_sig = pllu.seq.pc
+    clk = dut.clk
+    try:
+        # portA: MAC/VEC/Sequencer/DMA-arbiter 共享端口写
+        wrA_en_sig = pllu.l1Sram.portA_wrEn
+        wrA_addr_sig = pllu.l1Sram.portA_addr
+        wrA_data_sig = pllu.l1Sram.portA_wrData
+        ab_sig = pllu.l1Sram.activeBuf
+    except AttributeError as e:
+        cocotb.log.warning(f"[l1-wr] L1 portA 信号不可达, 监听放弃: {e}")
+        return
+    # portB: scatter DMA 专用端口
+    try:
+        wrB_req_sig = pllu.l1Sram.io_dmaB_req
+        wrB_wr_sig = pllu.l1Sram.io_dmaB_wr
+        wrB_addr_sig = pllu.l1Sram.portB_wordAddr  # 经 mapAddr 映射后的 word addr
+        wrB_data_sig = pllu.l1Sram.io_dmaB_wrData
+        portb_avail = True
+    except AttributeError as e:
+        cocotb.log.warning(f"[l1-wr] L1 portB scatter 信号不可达 ({e}), 仅监听 portA")
+        portb_avail = False
+
+    # L2 word 0 (sectored bank 0 word 0)
+    l2dut = dut.socCore.l2Sram_1
+    try:
+        l2_bank0_syms = [getattr(l2dut, f"banks_0_mem_symbol{s}") for s in range(16)]
+    except AttributeError as e:
+        cocotb.log.warning(f"[l1-wr] L2 bank 信号不可达, L2 dump 跳过: {e}")
+        l2_bank0_syms = None
+
+    events = 0
+    l2_dumped = False
+    for _ in range(max_cycles):
+        await RisingEdge(clk)
+        try:
+            pc = int(pc_sig.value)
+        except Exception:
+            continue
+        if not (pc_window[0] <= pc <= pc_window[1]):
+            continue
+        try:
+            ab = int(ab_sig.value)
+        except Exception:
+            continue
+        if l2_bank0_syms is not None and 320 <= pc <= 330 and not l2_dumped:
+            try:
+                l2_bytes = bytes(int(sym[0].value) & 0xFF for sym in l2_bank0_syms)
+                fp16 = np.frombuffer(l2_bytes, dtype=np.float16)
+                cocotb.log.warning(
+                    f"[l2-dump] pc={pc} L2[0..16] (bank 0 word 0) "
+                    f"fp16={[round(float(x), 4) for x in fp16]}"
+                )
+                l2_dumped = True
+            except Exception as e:
+                cocotb.log.warning(f"[l2-dump] failed: {e}")
+        # 检查 port A write
+        try:
+            wrA_en = int(wrA_en_sig.value)
+        except Exception:
+            wrA_en = 0
+        if wrA_en:
+            try:
+                wrA_addr = int(wrA_addr_sig.value) & 0xFFF
+                wrA_data = int(wrA_data_sig.value) & ((1 << 128) - 1)
+                if wrA_addr < 16 or 2048 <= wrA_addr < 2064:
+                    half = "phys1" if wrA_addr >= 2048 else "phys0"
+                    word_idx = wrA_addr - 2048 if wrA_addr >= 2048 else wrA_addr
+                    fp16 = np.frombuffer(wrA_data.to_bytes(16, "little"), dtype=np.float16)
+                    cocotb.log.warning(
+                        f"[l1-wr] portA pc={pc} ab={ab} {half}[word {word_idx}] ← "
+                        f"fp16={[round(float(x), 4) for x in fp16]}"
+                    )
+                    events += 1
+            except Exception:
+                pass
+        # 检查 port B (scatter DMA) write
+        if portb_avail:
+            try:
+                wrB_req = int(wrB_req_sig.value)
+                wrB_wr = int(wrB_wr_sig.value)
+            except Exception:
+                wrB_req = wrB_wr = 0
+            if wrB_req and wrB_wr:
+                try:
+                    wrB_addr = int(wrB_addr_sig.value) & 0xFFF
+                    wrB_data = int(wrB_data_sig.value) & ((1 << 128) - 1)
+                    if wrB_addr < 16 or 2048 <= wrB_addr < 2064:
+                        half = "phys1" if wrB_addr >= 2048 else "phys0"
+                        word_idx = wrB_addr - 2048 if wrB_addr >= 2048 else wrB_addr
+                        fp16 = np.frombuffer(wrB_data.to_bytes(16, "little"), dtype=np.float16)
+                        cocotb.log.warning(
+                            f"[l1-wr] portB pc={pc} ab={ab} {half}[word {word_idx}] ← "
+                            f"fp16={[round(float(x), 4) for x in fp16]}"
+                        )
+                        events += 1
+                except Exception:
+                    pass
+        if events >= max_events:
+            cocotb.log.warning(f"[l1-wr] reached max_events={max_events}, stopping")
+            return
+    cocotb.log.warning(f"[l1-wr] captured {events} raw write events in pc_window={pc_window}")
+
+
 async def _multi_pc_trace_probe(dut, pllu_id=0,
                                 trace_pcs=(10, 13, 130, 143, 144, 150, 182,
                                            225, 227, 231, 233, 234, 235, 237,
@@ -399,7 +516,34 @@ async def _multi_pc_trace_probe(dut, pllu_id=0,
                                            #        pc=335 `MAC_START R8,R9,64` FP16 MAC 应完成
                                            #  341 = VEC_OP R5,R5,R12,0 (pre-执行采样) —
                                            #        slot 2320 状态 (MAC 输出 / VEC_OP 输入)
-                                           324, 328, 340, 341),
+                                           324, 328, 340, 341,
+                                           # RT-FFN-2 (Step 104) H1' 累加器残留 vs H2' scatter DMA
+                                           # 污染 判定 probe. Step 103 证明 H1 writeback 竞争
+                                           # RTL 级不成立. 本组 probe 聚焦 pc=335 MAC_START
+                                           # 前后的 MAC 内部状态:
+                                           #  332 = 前 (V × attn_weights) pc=331 DMA_REQ 完成前:
+                                           #        baseline L1[DMA dst=attn_weights tile 底]
+                                           #  333 = LOAD_L1 R12,R3,66 (MAC_CONFIG imm 载入点后
+                                           #        第 1 指令) — dump Sequencer macModeReg /
+                                           #        macAccumReg / macOutputModeReg 判定 MAC_CONFIG
+                                           #        是否按预期设置
+                                           #  334 = MAC_CONFIG 之后 MAC_START 之前 —
+                                           #        dump macFp16AccumRegs(0..7) 若非 0 则 H1'
+                                           #        (累加器残留, 编译器 accum bit 错或 RTL
+                                           #        clear 条件错). Step 103 已确认 RTL
+                                           #        `when(!seq.io.mac.accum) { clear }` 存在,
+                                           #        故若 mode/accum=FP16+clear 但 accumRegs
+                                           #        非 0 → Fp16Start 时点错位
+                                           332, 333, 334,
+                                           # RT-FFN-2 (Step 107) H6 phys-half 1 验证 probe:
+                                           # 根因锁定 (Step 106): RTL pc=334 L1[0] = Python sim
+                                           # pc=310 phys1 残留, attn_weights 未写入 phys1 L1[0..16].
+                                           # 在 softmax 前/中/后 捕获 **phys1 L1[0..128]** (不走
+                                           # activeBuf XOR) 区分 H6a 地址/H6b 值/H6c 时序:
+                                           #  280 = softmax 开始前 phys1 baseline
+                                           #  326 = attn_weights DMA/VEC_OP 区段
+                                           #  330 = softmax 最后 VEC_OP 写回后
+                                           280, 326, 330),
                                 ref_npz: str | None = None, max_cycles=700000):
     """RT-FULL-6 Step 70: 多点 trace 探针 — 监听 pllu0 PC, 命中 trace_pcs 中
     任意值则 dump regs + L1[0..16] + L1[R8*16..+128] + L1[R3*2..+128].
@@ -502,6 +646,11 @@ async def _multi_pc_trace_probe(dut, pllu_id=0,
         l1_scratch = _read_l1_compute_local(0x1100, 256, ab)
         # 直接读物理 word 2320 = byte 37120 (LayerNorm gamma/bias 槽位)
         l1_phys_2320 = _read_l1_phys(2320 * 16, 16)
+        # RT-FFN-2 (Step 107) H6 验证: 捕获 **phys-half 0 和 phys-half 1** 的 L1[0..128]
+        # (不走 activeBuf XOR). Step 106 根因锁定需要对比 RTL phys1 L1[0..128] 与 Python
+        # sim ref, 判定 attn_weights 是否实际写入 phys1 L1 MAC 读取区。
+        l1_phys0_first128 = _read_l1_phys(0x0000, 128)
+        l1_phys1_first128 = _read_l1_phys(0x8000, 128)
         cocotb.log.info(
             f"    [trace pc={pc}] raw_phys_word_2320 "
             f"= {[round(float(x),4) for x in np.frombuffer(l1_phys_2320, dtype=np.float16)]}")
@@ -514,7 +663,87 @@ async def _multi_pc_trace_probe(dut, pllu_id=0,
             "regs": regs, "ab": ab,
             "l1_0": l1_0, "l1_r8": l1_r8, "l1_r3": l1_r3, "l1_r12": l1_r12,
             "l1_scratch": l1_scratch,
+            # RT-FFN-2 (Step 107) H6 验证字段
+            "l1_phys0_first128": l1_phys0_first128,
+            "l1_phys1_first128": l1_phys1_first128,
         }
+        # Step 107 H6 核心观察: 在 pc=280/310/326/330/334 直接打印 phys1 L1[0..8] fp16,
+        # 与 Python sim ref 对比以区分 attn_weights 写入路径何时分歧
+        if pc in (280, 310, 326, 330, 334):
+            phys1_head = np.frombuffer(l1_phys1_first128[:16], dtype=np.float16)
+            phys0_head = np.frombuffer(l1_phys0_first128[:16], dtype=np.float16)
+            cocotb.log.warning(
+                f"[trace pc={pc}] phys1 L1[0..8] fp16="
+                f"{[round(float(x),4) for x in phys1_head]}"
+            )
+            cocotb.log.warning(
+                f"[trace pc={pc}] phys0 L1[0..8] fp16="
+                f"{[round(float(x),4) for x in phys0_head]}"
+            )
+        # RT-FFN-2 (Step 104) MAC 内部状态 probe — 仅 pc=332/333/334 需要
+        # 目的:
+        #   H1' 判定: pc=334 macFp16AccumRegs(0..7) 应全 0 (V × attn_weights 是
+        #     独立 MAC, 不应 accumulate). 若非 0 → 累加器残留 (可能是 Fp16Start
+        #     条件 / accum bit 路径问题).
+        #   MAC_CONFIG 比对: pc=333 Sequencer macModeReg/macAccumReg/macOutputModeReg
+        #     是 MAC_CONFIG imm 解码后的持久寄存器. Step 102 反汇编 pc=332 是
+        #     MAC_CONFIG, 故 pc=333 应读到 mode=2 (FP16), accum=0, outputMode=按
+        #     编译器 mac_imm 生成. 与编译器 _lower_tiled_gemm 的
+        #     `mac_imm = PRECISION_TO_MAC_IMM[FP16] | (accum<<2) | (last_k<<4)`
+        #     比对.
+        if pc in (332, 333, 334):
+            try:
+                # Sequencer 侧 MAC_CONFIG 持久寄存器 (Sequencer.scala L115-118)
+                mac_mode = int(pllu.seq.macModeReg.value)
+                mac_accum = int(pllu.seq.macAccumReg.value)
+                mac_outmode = int(pllu.seq.macOutputModeReg.value)
+                entry["mac_mode"] = mac_mode
+                entry["mac_accum"] = mac_accum
+                entry["mac_outmode"] = mac_outmode
+                cocotb.log.warning(
+                    f"[trace pc={pc}] Sequencer macConfig: "
+                    f"mode={mac_mode} accum={mac_accum} outMode={mac_outmode}"
+                )
+            except Exception as e:
+                cocotb.log.warning(
+                    f"[trace pc={pc}] Sequencer MAC reg access failed: {e}")
+            try:
+                # PlluUnit 侧 FP16 MAC 累加器 (PlluUnit.scala L163)
+                # macFp16AccumRegs 是 SpinalHDL Vec(Reg(Bits(32 bits)), 8),
+                # Verilator 展开为 macFp16AccumRegs_0 .. macFp16AccumRegs_7
+                accum_regs = []
+                for i in range(8):
+                    try:
+                        v = int(getattr(pllu, f"macFp16AccumRegs_{i}").value)
+                    except Exception:
+                        v = -1  # 信号不可达
+                    accum_regs.append(v)
+                entry["mac_fp16_accum"] = accum_regs
+                any_nonzero = any(v not in (0, -1) for v in accum_regs)
+                marker = "NON-ZERO (H1' SUSPECT)" if any_nonzero else "zero"
+                cocotb.log.warning(
+                    f"[trace pc={pc}] macFp16AccumRegs[0..7] = "
+                    f"{[hex(v) if v >= 0 else 'N/A' for v in accum_regs]} "
+                    f"→ {marker}"
+                )
+            except Exception as e:
+                cocotb.log.warning(
+                    f"[trace pc={pc}] macFp16AccumRegs access failed: {e}")
+            try:
+                # PlluUnit 侧 MAC FSM 关键寄存器
+                mac_pllu_mode = int(pllu.macModeReg.value)
+                mac_pllu_kcount = int(pllu.macFp16KCountReg.value)
+                mac_pllu_write_en = int(pllu.macWriteEnableReg.value)
+                entry["mac_pllu_mode"] = mac_pllu_mode
+                entry["mac_pllu_kcount"] = mac_pllu_kcount
+                entry["mac_pllu_write_en"] = mac_pllu_write_en
+                cocotb.log.warning(
+                    f"[trace pc={pc}] PlluUnit mac: mode={mac_pllu_mode} "
+                    f"kCount={mac_pllu_kcount} writeEnable={mac_pllu_write_en}"
+                )
+            except Exception as e:
+                cocotb.log.warning(
+                    f"[trace pc={pc}] PlluUnit MAC reg access failed: {e}")
         # RT-FULL-15 Phase 3 探针:
         # - pc=1198 (post-BARRIER 0x1e10): dump L2[0..+64*16]
         #   L2_STORE_V 直接用 src1+imm, 不过 plluDmaBaseRegs — RTL 与 Python sim
@@ -564,6 +793,9 @@ async def _multi_pc_trace_probe(dut, pllu_id=0,
         ref_l1_r3 = bytes(ref[prefix + "l1_r3"])
         ref_l1_r12 = bytes(ref[prefix + "l1_r12"]) if (prefix + "l1_r12") in ref else None
         ref_l1_scratch = bytes(ref[prefix + "l1_scratch"]) if (prefix + "l1_scratch") in ref else None
+        # RT-FFN-2 (Step 107) H6 验证: phys0 / phys1 对比
+        ref_phys0 = bytes(ref[prefix + "l1_phys0_first128"]) if (prefix + "l1_phys0_first128") in ref else None
+        ref_phys1 = bytes(ref[prefix + "l1_phys1_first128"]) if (prefix + "l1_phys1_first128") in ref else None
 
         reg_diff = [i for i in range(16) if rtl["regs"][i] != ref_regs[i]]
         l1_0_match = (rtl["l1_0"] == ref_l1_0)
@@ -572,14 +804,33 @@ async def _multi_pc_trace_probe(dut, pllu_id=0,
         l1_r12_match = (rtl["l1_r12"] == ref_l1_r12) if ref_l1_r12 is not None else True
         l1_scratch_match = (
             rtl.get("l1_scratch") == ref_l1_scratch) if ref_l1_scratch is not None else True
+        phys0_match = (rtl.get("l1_phys0_first128") == ref_phys0) if ref_phys0 is not None else True
+        phys1_match = (rtl.get("l1_phys1_first128") == ref_phys1) if ref_phys1 is not None else True
 
         marker = "OK" if (not reg_diff and l1_0_match and l1_r8_match and l1_r3_match
-                          and l1_r12_match and l1_scratch_match) else "DIFF"
+                          and l1_r12_match and l1_scratch_match
+                          and phys0_match and phys1_match) else "DIFF"
         cocotb.log.warning(
             f"[trace] pc={pc:3d} {marker}  ab(rtl/ref)={rtl['ab']}/{ref_ab}  "
             f"reg_diff={reg_diff}  L1[0]={l1_0_match} L1[R8]={l1_r8_match} "
             f"L1[R3]={l1_r3_match} L1[R12]={l1_r12_match} "
-            f"L1[scratch]={l1_scratch_match}")
+            f"L1[scratch]={l1_scratch_match} "
+            f"phys0[0..128]={phys0_match} phys1[0..128]={phys1_match}")
+        # H6 诊断: 若 phys0 或 phys1 不一致, 打印 first8 FP16
+        if ref_phys0 is not None and not phys0_match:
+            rtl_fp = np.frombuffer(rtl["l1_phys0_first128"][:16], dtype=np.float16)
+            ref_fp = np.frombuffer(ref_phys0[:16], dtype=np.float16)
+            cocotb.log.warning(
+                f"    phys0 L1[0..8] RTL={[round(float(x),4) for x in rtl_fp]}")
+            cocotb.log.warning(
+                f"    phys0 L1[0..8] ref={[round(float(x),4) for x in ref_fp]}")
+        if ref_phys1 is not None and not phys1_match:
+            rtl_fp = np.frombuffer(rtl["l1_phys1_first128"][:16], dtype=np.float16)
+            ref_fp = np.frombuffer(ref_phys1[:16], dtype=np.float16)
+            cocotb.log.warning(
+                f"    phys1 L1[0..8] RTL={[round(float(x),4) for x in rtl_fp]}")
+            cocotb.log.warning(
+                f"    phys1 L1[0..8] ref={[round(float(x),4) for x in ref_fp]}")
         if reg_diff:
             for i in reg_diff:
                 cocotb.log.warning(
@@ -1832,6 +2083,17 @@ async def test_pythia_70m_single_token(dut):
         trace_task = cocotb.start_soon(
             _multi_pc_trace_probe(dut, pllu_id=0,
                                   ref_npz=pre_q_ref, max_cycles=700000))
+        # RT-FFN-2 (Step 109) DMA write event monitor: 证据缺口 — Step 108 测试
+        # 证伪了 SWAP guard 假设 (HA). 现在 dump pllu0 在 pc=280..345 (V MAC 区)
+        # 的每个 DMA L1 写事件 (req && wr), 看 attn_weights DMA (pc=324) 实际写
+        # 到哪个物理地址, 区分:
+        #   (a) DMA 写丢失 — 完全无事件
+        #   (b) DMA 写错地址 — phys 不是预期
+        #   (c) DMA 完成但数据源错 — phys 正确但 data != [0.2776,...]
+        dma_task = cocotb.start_soon(
+            _dma_write_event_monitor(dut, pllu_id=0,
+                                     pc_window=(280, 345),
+                                     max_cycles=700000))
 
         # 环境变量控制层数 (快速调试: FULLSIM_MAX_LAYERS=1)
         max_layers_env = os.environ.get("FULLSIM_MAX_LAYERS")
@@ -1897,6 +2159,10 @@ async def test_pythia_70m_single_token(dut):
                 pass
             try:
                 trace_task.kill()
+            except Exception:
+                pass
+            try:
+                dma_task.kill()
             except Exception:
                 pass
 

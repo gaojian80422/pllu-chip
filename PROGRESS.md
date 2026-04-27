@@ -2,16 +2,18 @@
 
 ## 当前阶段
 
-64-PLLU fullSim 模型级验证。所有"小 BUG" 已清零 (Step 83-101), Step 100 fullsim 4:41h 完成, max_diff=7.2871。**RT-FFN-2 首次发散 pc 缩窄到 pc=310..342 (V MAC first head)**, RT-FFN-3/4 疑为其下游。
+64-PLLU fullSim 模型级验证。所有"小 BUG" 已清零 (Step 83-101)。**Step 111 raw L1 write event probe (portA + portB) 锁定 HJ 新根因**: pc=324 `DMA_REQ R12,R9,11328` (direction=L2→L1) 在 RTL 实际走 **portB scatter** 路径, 写 phys1 word 0..10+ 的数据**等于 phys 0 baseline 对应 word**, 而不是 L2[0..16]=`[0.2776, ...]`. 即 DMA 实际执行了 **L1 phys0 → L1 phys1 self-copy**, L2 attn_weights 数据从未被使用。
 
 ## 活跃问题
 
 ### P1 — 当前阻塞
 
-- **RT-FFN-2 (Step 103 pivot: H1 不成立, 新假设 H1'/H2')**: Step 102 定位 pc=340 MAC_START 后首次发散。Step 103 RTL 对比 + 单元级 TDD 证明 Step 74 pattern **已应用**: `PlluUnit.scala:966 macWriteGrantPrev = RegNext(macWrActive && seqGrant)` 正确 guard, MAC FP16 + 并发 DMA 单元级 Icarus+Verilator bit-exact (max_diff=0)。H1 writeback 竞争 RTL 级排除。新假设:
-  - **H1'**: 累加器残留 — V MAC 之前 Q MAC 的 `macFp16AccumRegs` 未清零, 编译器 MAC_CONFIG accum 标志错或 RTL 漏清
-  - **H2'**: port B scatter DMA 污染 MAC activeBuf 半区
-  - Step 104 fullsim 加 probe (MAC_CONFIG imm + macFp16AccumRegs 初值 + port A/B DMA 路由 + 物理目标地址) 区分 H1' vs H2'
+- **RT-FFN-2 (Step 111: HJ 新根因 — portB self-copy bug)**:
+  - **决定性证据 (raw write event probe)**: pc=328 portB 写 phys1 word 0..10+, 数据 = phys 0 baseline 对应 word (e.g., phys1 w0 ← `[-0.0665, ...]`, phys1 w1 ← `[2.9141, ...]`). L2[0..16]=`[0.2776, ...]` 数据**从未**被写入 phys1
+  - **HJ 新根因**: pc=324 normal DMA_REQ direction=L2→L1 实际经 portB scatter 路径执行 L1 phys0 → L1 phys1 self-copy, **L2 source 被忽略**
+  - 排除累计 (10): H1/H1'/H2/H3/H4/H5/H6-HA/HZ-A/HZ-B/HZ-C
+  - 触发 Phase 4.5 iron law 仍生效, 不盲目改 RTL
+  - 推测: scatter DMA 路径可能被 attention K/V remap host scaffolding (BARRIER 触发) 误用为 self-copy 操作
 
 ### P2 — 遗留 BUG (可能 RT-FFN-2 下游)
 
@@ -39,9 +41,8 @@
 
 ## 下一步 (先 BUG 后别的)
 
-1. **Step 104 fullsim probe 区分 H1' vs H2'**: 加 pc=333 (MAC_CONFIG imm) / pc=335 前 (macFp16AccumRegs 初值) / pc=331/338 (port A/B DMA 路由 + 物理目标地址) 4-6 个 probe, 5h fullsim 确认是累加器残留还是 scatter DMA 污染。
-2. 根据 Step 104 定位:
-   - 若 H1' 累加器残留 → 查编译器 MAC_CONFIG accum 标志生成 (可能 op_lowering.py bug) 或 RTL 漏清 (MacArrayV2 状态机)
-   - 若 H2' scatter DMA 污染 → 查 DMA controller 目标地址生成 + MAC activeBuf 保护
-3. RT-FFN-2 修复后重跑 fullsim 验证 RT-FFN-3/4 是否自动合并。
-4. 三个 FFN BUG 清零后, 起大工程选型: OI-RTL-1 / RT-FULL-8 / RT-FULL-9。
+1. **Step 112 验证 HJ + 定位 portB 路由源**: 监听 pllus_0 的 io_dmaScatter* signals (driver 端), 确定 portB write 来自哪个 module (DmaController vs scatter dispatcher vs host scaffolding). 同时 probe pc=326..328 区间 PlluCluster 内的 portB read source (mem[portB_wordAddr-on-read]). 1h fullsim.
+2. **Step 112 alt**: 审 PlluCluster.scala 的 scatter DMA 路径 + DmaRequestArbiter, 静态找哪个路径会把 L1 phys 0 当作 portB write source.
+3. TDD 单元测试 `test_swap_buffer_during_vec_stall` 保留作为回归。
+4. RT-FFN-2 修复后重跑 fullsim 验证 RT-FFN-3/4 是否自动合并。
+5. 三个 FFN BUG 清零后, 起大工程选型: OI-RTL-1 / RT-FULL-8 / RT-FULL-9。
