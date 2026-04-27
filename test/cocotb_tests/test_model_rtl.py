@@ -351,6 +351,88 @@ def _dump_all_pllu_state(dut, num_pllus: int, label: str = "STUCK"):
     cocotb.log.error(f"==== end {label} dump ====")
 
 
+async def _dma_ctrl_internal_monitor(dut, pllu_id=0, pc_window=(240, 345),
+                                     max_cycles=700000, max_events=2000):
+    """RT-FFN-2 (Step 113): DmaController + L2 bus cycle-level probe.
+
+    Step 111 锁定 portB DMA 写 phys1 的数据 = phys 0 baseline (不是 L2[0]).
+    Step 112 静态审未找到 obvious bug. 本 step 监听 DmaController internals
+    在 V MAC region 每 cycle dump:
+      - state (DmaState enum)
+      - readDataBuf (write data 源头, 应 = L2 read result)
+      - l2AddrReg (L2 read addr)
+      - readPhase
+
+    + L2Sram bus level:
+      - l2Sram.io_dmaAddr (本 cycle 选中的 ch addr)
+      - l2Sram.io_dmaRdData (本 cycle bus data, 1 cycle 滞后)
+      - l2ArbPtr (arbiter pointer)
+
+    pllu 0 由 ch 0 处理, ctrl 实例 = `dut.socCore.dmaController_4`.
+    """
+    pllu = _pllu(dut, pllu_id)
+    pc_sig = pllu.seq.pc
+    clk = dut.clk
+    try:
+        ctrl = dut.socCore.dmaController_4
+        rdbuf_sig = ctrl.readDataBuf
+        l2addr_sig = ctrl.l2AddrReg
+        state_sig = ctrl.state_3  # SpinalHDL enum, Verilator names it state_3
+        readphase_sig = ctrl.readPhase
+    except AttributeError as e:
+        cocotb.log.warning(f"[dma-int] DmaController 信号不可达: {e}")
+        return
+    try:
+        l2dut = dut.socCore.l2Sram_1
+        bus_addr_sig = l2dut.io_dmaAddr
+        bus_data_sig = l2dut.io_dmaRdData
+    except AttributeError as e:
+        cocotb.log.warning(f"[dma-int] L2 bus 信号不可达: {e}")
+        bus_addr_sig = bus_data_sig = None
+    last_state = None
+    last_rdbuf = None
+    events = 0
+    for _ in range(max_cycles):
+        await RisingEdge(clk)
+        try:
+            pc = int(pc_sig.value)
+        except Exception:
+            continue
+        if not (pc_window[0] <= pc <= pc_window[1]):
+            continue
+        try:
+            state = int(state_sig.value)
+            rdbuf = int(rdbuf_sig.value) & ((1 << 128) - 1)
+            l2addr = int(l2addr_sig.value)
+            readphase = int(readphase_sig.value)
+        except Exception:
+            continue
+        # 仅在 state 变化或 readDataBuf 变化时 log (减少 noise)
+        if state == last_state and rdbuf == last_rdbuf:
+            continue
+        rdbuf_fp16 = np.frombuffer(rdbuf.to_bytes(16, "little"), dtype=np.float16)
+        bus_info = ""
+        if bus_addr_sig is not None:
+            try:
+                bus_addr = int(bus_addr_sig.value)
+                bus_data = int(bus_data_sig.value) & ((1 << 128) - 1)
+                bus_data_fp16 = np.frombuffer(bus_data.to_bytes(16, "little"), dtype=np.float16)
+                bus_info = (f" l2bus[addr=0x{bus_addr:06x}]={[round(float(x),4) for x in bus_data_fp16]}")
+            except Exception:
+                pass
+        cocotb.log.warning(
+            f"[dma-int] pc={pc} state={state} rp={readphase} "
+            f"l2addr=0x{l2addr:06x} rdbuf={[round(float(x),4) for x in rdbuf_fp16]}{bus_info}"
+        )
+        last_state = state
+        last_rdbuf = rdbuf
+        events += 1
+        if events >= max_events:
+            cocotb.log.warning(f"[dma-int] reached max_events={max_events}, stopping")
+            return
+    cocotb.log.warning(f"[dma-int] captured {events} state/data changes in pc_window={pc_window}")
+
+
 async def _dma_write_event_monitor(dut, pllu_id=0, pc_window=(240, 345),
                                    max_cycles=700000, max_events=4000):
     """RT-FFN-2 (Step 111 v5): raw L1 portA write event 监视器.
@@ -2094,6 +2176,15 @@ async def test_pythia_70m_single_token(dut):
             _dma_write_event_monitor(dut, pllu_id=0,
                                      pc_window=(280, 345),
                                      max_cycles=700000))
+        # Step 113: DmaController internal cycle-level probe
+        # 缩窄到 V MAC region 的 DMA 区 (pc=320..332), 即 attn_weights DMA + DMA_WAIT
+        # 大窗口 (e.g., 240..345) 会在 layer setup DMA 触发千个事件耗光 max_events,
+        # 而 V MAC region 在 cycle 110k 附近, 更晚才到.
+        dma_int_task = cocotb.start_soon(
+            _dma_ctrl_internal_monitor(dut, pllu_id=0,
+                                       pc_window=(320, 332),
+                                       max_cycles=700000,
+                                       max_events=5000))
 
         # 环境变量控制层数 (快速调试: FULLSIM_MAX_LAYERS=1)
         max_layers_env = os.environ.get("FULLSIM_MAX_LAYERS")
@@ -2163,6 +2254,10 @@ async def test_pythia_70m_single_token(dut):
                 pass
             try:
                 dma_task.kill()
+            except Exception:
+                pass
+            try:
+                dma_int_task.kill()
             except Exception:
                 pass
 
