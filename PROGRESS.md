@@ -8,11 +8,13 @@
 
 ### P1 — 当前阻塞
 
-- **RT-FFN-2 (Step 113: HJ-D 真正根因 — DMA L2 bus race)**:
-  - **决定性证据 (cycle-level dma-int probe)**: cycle 220682 ns ctrl 0 state=WAIT_DATA, l2addr=0x020000 (ctrl 0 自己), 但 l2bus addr=0x0000a0 (round-robin 别 ch), data=`[-0.0665, ...]`. ctrl 0 锁存到 readDataBuf 的是别 ch 的 data
-  - **HJ-D 根因**: PlluSocCore.scala:710 `allDmaControllers(ch).io.l2RdData := l2Sram.io.dmaRdData` broadcast 共享, ctrl 0 在 grant cycle 后 1 拍 WAIT_DATA 锁存 dmaRdData, 但**该拍 readSync 输出反映的是后到 selected ch 的 addr** (L2Sram readSync 多 cycle latency 与 round-robin selCh 切换 race)
-  - 排除累计 (11): H1/H1'/H2/H3/H4/H5/H6-HA/HZ-A/HZ-B/HZ-C/HJ-A
-  - **修复方案**: PlluSocCore l2RdData broadcast 加 ch gate, 或 DmaController WAIT_DATA 等 2-cycle 锁存 (取决于 readSync 实际 latency)
+- **RT-FFN-2 (Step 114: HJ-D 修正, HJ-D7 DMA_WAIT 错位推定)**:
+  - Step 114 静态审 L2Sram readSync (1-cycle latency, 多 bank 用 dmaRdBankIdx RegNext 正确锁存) — **没有 bus race**. Step 113 finding 误读 probe label.
+  - SeqRegFile + Sequencer forwarding (`Sequencer.scala:247-249, 326-328`) 排除 RAW hazard.
+  - 实测 ctrl 0 在 V MAC region 处理 desc src=0x020000, **R12=0 但 srcOffset≠0**, 说明这 desc 不是 pllu 0 pc=324 那个, 而是更早 backlog desc.
+  - **HJ-D7 推定**: pllu 0 在 layer setup 入队多条 DMA, ch 0 ctrl 顺序处理, V MAC region 仍在处理 backlog. `DMA_WAIT` 不区分 desc id (Sequencer.scala stallWait=1 解 stall 用 `io.dma.done`), 用 backlog desc 的 done 提前放行 pc=325, sequencer 推进到 V MAC 阶段时 pc=324 desc 还没执行.
+  - 排除累计 (12): + HJ-D-bus-race / HJ-D3-RAW
+  - **修复方案候选**: (a) DMA_WAIT 加 desc-id 跟踪, 等到自己发的 desc 完成才放行. (b) DmaController plluDone 仅在 desc.plluId 匹配时 fire 给该 pllu (检查现有实现是否有此保护). (c) 编译器生成 BARRIER 隔离, 防 backlog 跨阶段.
 
 ### P2 — 遗留 BUG (可能 RT-FFN-2 下游)
 
@@ -40,8 +42,8 @@
 
 ## 下一步 (先 BUG 后别的)
 
-1. **Step 114 静态审 L2Sram readSync latency**: `rtl/src/main/scala/pllu/L2Sram.scala`, 确认 dmaRdData 是 1-cycle 还是 2-cycle latency. 如 2-cycle, ctrl WAIT_DATA 下一拍锁存就 race.
-2. **Step 115 修复 (RTL 改动)**: PlluSocCore.scala 加 grant cycle 锁存 selCh 1 拍, 用锁存值 gate l2RdData broadcast (only allow 给 grant 后 1 拍的 ctrl). 或 DmaController 加额外 1-cycle wait 在 WAIT_DATA 后再锁存.
-3. **Step 116 单元回归**: 在 `test_pllu_unit.py` 加 `test_dma_l2_bus_no_race` 模拟多 ctrl 同时 L2 read, 验证 readDataBuf 锁存 ctrl 自己 addr 的 data.
-4. RT-FFN-2 修复后重跑 fullsim 验证 max_diff < 0.5 (理想 0) 且 RT-FFN-3/4 自动合并。
+1. **Step 115 验证 HJ-D7**: 加 probe 监听 ctrl 0 desc.plluId + plluDone(0) 信号. fullsim 看 pc=322/325 DMA_WAIT 解 stall 时 ctrl 0 处理的是哪个 pllu desc, 是否与 pllu 0 当前 desc 错配.
+2. **Step 115 alt**: 静态审 DmaController io.done 与 arbiter plluDone 路由, 看是否按 desc.plluId 区分 fire.
+3. **Step 116 RTL 修复**: 若 HJ-D7 确认, DMA_WAIT 改为 desc-id-跟踪 (Sequencer 锁存自己发的 desc 数, 完成同数才放行). 或 plluDone 严格按 desc.plluId 路由.
+4. RT-FFN-2 修复后重跑 fullsim 验证 max_diff < 0.5 且 RT-FFN-3/4 自动合并。
 5. 三个 FFN BUG 清零后, 起大工程选型: OI-RTL-1 / RT-FULL-8 / RT-FULL-9。
