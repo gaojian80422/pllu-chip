@@ -41,9 +41,20 @@ case class RoundRobinArbiter(numPorts: Int = 4) extends Component {
   val anyReq = io.req.reduce(_ || _)
 
   // 锁存获胜者 (防止 done 期间 selId 变化)
-  val winId = Reg(UInt(arbBits bits)) init(0)
-  when(anyReq && !io.done) {
-    winId := selId
+  // RT-FFN-2 (Step 119) HJ-D8 修复:
+  //   旧逻辑: when(anyReq && !io.done) { winId := selId } —
+  //     ctrl 处理 desc 多 cycle 期间, 别 pllu 新 req 导致 selId 切换,
+  //     winId 跟着变. ctrl done 时 plluDone 路由用 winId, 可能 ≠ ctrl
+  //     curDesc.plluId, done 误路由到错 pllu, 该 pllu DMA_WAIT 误解 stall.
+  //   新逻辑: granted reg 锁定 winId, grant cycle 后到 done 前不变.
+  val winId   = Reg(UInt(arbBits bits)) init(0)
+  val granted = Reg(Bool()) init(False)
+  when(anyReq && !granted) {
+    winId   := selId
+    granted := True
+  }
+  when(io.done) {
+    granted := False
   }
 
   // done 上升沿更新 rrPtr

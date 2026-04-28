@@ -8,13 +8,12 @@
 
 ### P1 — 当前阻塞
 
-- **RT-FFN-2 (Step 118: HJ-D8 候选 — RoundRobinArbiter winId 与 desc.plluId 不一致)**:
-  - 静态审 PlluCluster scatter 路径透传 + PlluSocCore scatter driver — 无 mux conflict / broadcast bug
-  - **RoundRobinArbiter.scala:44-47** `when(anyReq && !io.done) { winId := selId }` — winId 持续跟随 selId 变化
-  - **DmaArbiter.scala:122** `plluDone(i) := io.outDone && (arb.winId === U(i))` — done 路由用动态 winId, **可能与 curDesc.plluId 不一致**
-  - **HJ-D8**: ctrl 处理 pllu A desc 期间 (多 cycle), arb selId 因别 pllu req 切换, winId 跟着变. ctrl io.done fire 时 plluDone 路由到错 pllu B, B 误收 done, DMA_WAIT 误解 stall.
-  - 排除累计 (14): + HJ-D7-spurious-done
-  - **修复方案**: RoundRobinArbiter winId 改为 grant cycle 锁存一次, done 前不变 (而不是持续跟 selId)
+- **RT-FFN-2 (Step 120: HJ-D8 修复无效, 当前调试方向耗尽)**:
+  - Step 119 实施 RoundRobinArbiter winId grant-once 锁存修复 + 1h fullsim
+  - 实测 max_diff=7.2871 与 baseline 完全相同, **HJ-D8 证伪**
+  - 排除累计 (15): + HJ-D8-winId-mismatch
+  - 已实施 2 次 RTL 修复 (Step 116 dmaOutstanding + Step 119 winId-once) **全保留** (semantically correct)
+  - **当前调试方法耗尽**: 假设-修复-验证循环 15 次失败. 需要新视角 (Python sim 自身正确性 / 编译器 attention lowering / Pythia-70m numpy reference / V MAC + attention context 单元测试)
 
 ### P2 — 遗留 BUG (可能 RT-FFN-2 下游)
 
@@ -42,7 +41,8 @@
 
 ## 下一步 (先 BUG 后别的)
 
-1. **Step 119 实施 HJ-D8 修复**: 改 `RoundRobinArbiter.scala` winId 锁存逻辑 — grant cycle 锁存 selId 一次, done 前不变 (用 granted reg flag). 重生 Verilog + 跑 fullsim 验证 max_diff.
-2. **Step 119 alt 验证 HJ-D8**: probe `dmaController_4.curDesc_plluId` 与 `dmaArbiter_X.arb.winId` 在 V MAC region 时序对齐, 看是否真不一致.
-3. RT-FFN-2 修复后重跑 fullsim 验证 max_diff < 0.5 且 RT-FFN-3/4 自动合并。
-4. 三个 FFN BUG 清零后, 起大工程选型: OI-RTL-1 / RT-FULL-8 / RT-FULL-9。
+1. **Step 121 新视角 A**: 跑 Pythia-70m single layer numpy reference (用 transformers 库), 对比 Python sim 输出. 若 Python sim 偏离 numpy, RT-FFN-2 是 sim bug 不是 RTL bug.
+2. **Step 121 alt B**: 审编译器 attention lowering — `compiler/python/pllu_compiler/passes/op_lowering.py` 中 attention V MAC 区是否有 RTL/sim 行为不一致的硬件假设.
+3. **Step 121 alt C**: 把 fullsim V MAC entry 时 pllu0 L1 完整 snapshot 倒出, 在 PlluUnit 单元级 replay V MAC 序列 (pc=310..342), 比对输出与 fullsim 一致. 缩窄 bug 在 PlluUnit 内 vs SoC 多 PLLU 交互.
+4. RT-FFN-2 修复后重跑 fullsim 验证 max_diff < 0.5 且 RT-FFN-3/4 自动合并。
+5. 三个 FFN BUG 清零后, 起大工程选型: OI-RTL-1 / RT-FULL-8 / RT-FULL-9。

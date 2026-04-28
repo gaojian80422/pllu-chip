@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : PlluSimTopModelSim
-// Git hash  : dac6dea5634375cfbf8cb2add5311cec80cfa4c5
+// Git hash  : 6e7d3dc7e6cdba9f8c7f1411bcbf65ca12d7394d
 
 `timescale 1ns/1ps
 
@@ -14143,11 +14143,12 @@ module RoundRobinArbiter (
   wire                when_RoundRobinArbiter_l36_3;
   wire                anyReq;
   reg        [1:0]    winId;
-  wire                when_RoundRobinArbiter_l45;
+  reg                 granted;
+  wire                when_RoundRobinArbiter_l52;
   reg                 donePrev;
   wire                doneRise;
   wire       [2:0]    _zz_rrPtr;
-  wire                when_RoundRobinArbiter_l54;
+  wire                when_RoundRobinArbiter_l65;
 
   assign _zz__zz_selId = (_zz__zz_selId_1 % 3'b100);
   assign _zz__zz_selId_2 = (_zz__zz_selId_3 + {1'b0,3'b011});
@@ -14231,10 +14232,10 @@ module RoundRobinArbiter (
   assign _zz_selId_3 = _zz__zz_selId_3_1[1:0];
   assign when_RoundRobinArbiter_l36_3 = _zz_when_RoundRobinArbiter_l36_3;
   assign anyReq = (((io_req_0 || io_req_1) || io_req_2) || io_req_3);
-  assign when_RoundRobinArbiter_l45 = (anyReq && (! io_done));
+  assign when_RoundRobinArbiter_l52 = (anyReq && (! granted));
   assign doneRise = (io_done && (! donePrev));
   assign _zz_rrPtr = (_zz__zz_rrPtr + 3'b001);
-  assign when_RoundRobinArbiter_l54 = (3'b100 <= _zz_rrPtr);
+  assign when_RoundRobinArbiter_l65 = (3'b100 <= _zz_rrPtr);
   assign io_selId = selId;
   assign io_winId = winId;
   assign io_anyReq = anyReq;
@@ -14242,14 +14243,19 @@ module RoundRobinArbiter (
     if(inReset) begin
       rrPtr <= 2'b00;
       winId <= 2'b00;
+      granted <= 1'b0;
       donePrev <= 1'b0;
     end else begin
-      if(when_RoundRobinArbiter_l45) begin
+      if(when_RoundRobinArbiter_l52) begin
         winId <= selId;
+        granted <= 1'b1;
+      end
+      if(io_done) begin
+        granted <= 1'b0;
       end
       donePrev <= io_done;
       if(doneRise) begin
-        if(when_RoundRobinArbiter_l54) begin
+        if(when_RoundRobinArbiter_l65) begin
           rrPtr <= 2'b00;
         end else begin
           rrPtr <= _zz_rrPtr[1:0];
