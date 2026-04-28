@@ -8,13 +8,12 @@
 
 ### P1 — 当前阻塞
 
-- **RT-FFN-2 (Step 114: HJ-D 修正, HJ-D7 DMA_WAIT 错位推定)**:
-  - Step 114 静态审 L2Sram readSync (1-cycle latency, 多 bank 用 dmaRdBankIdx RegNext 正确锁存) — **没有 bus race**. Step 113 finding 误读 probe label.
-  - SeqRegFile + Sequencer forwarding (`Sequencer.scala:247-249, 326-328`) 排除 RAW hazard.
-  - 实测 ctrl 0 在 V MAC region 处理 desc src=0x020000, **R12=0 但 srcOffset≠0**, 说明这 desc 不是 pllu 0 pc=324 那个, 而是更早 backlog desc.
-  - **HJ-D7 推定**: pllu 0 在 layer setup 入队多条 DMA, ch 0 ctrl 顺序处理, V MAC region 仍在处理 backlog. `DMA_WAIT` 不区分 desc id (Sequencer.scala stallWait=1 解 stall 用 `io.dma.done`), 用 backlog desc 的 done 提前放行 pc=325, sequencer 推进到 V MAC 阶段时 pc=324 desc 还没执行.
-  - 排除累计 (12): + HJ-D-bus-race / HJ-D3-RAW
-  - **修复方案候选**: (a) DMA_WAIT 加 desc-id 跟踪, 等到自己发的 desc 完成才放行. (b) DmaController plluDone 仅在 desc.plluId 匹配时 fire 给该 pllu (检查现有实现是否有此保护). (c) 编译器生成 BARRIER 隔离, 防 backlog 跨阶段.
+- **RT-FFN-2 (Step 117: HJ-D7 修复无效, 证伪)**:
+  - Step 116 实施 dmaOutstanding counter (Sequencer.scala) + DMA_WAIT 等 outstanding==0 才解 stall. RTL 重生 + sim_build_fullsim 重建 + 1h fullsim.
+  - 实测 max_diff=7.2871 **与 baseline 完全相同**. HJ-D7 证伪.
+  - 排除累计 (13): + HJ-D7-DMA-WAIT-spurious
+  - **fix 保留**: dmaOutstanding counter 是 semantically correct 改进, 即使不影响 RT-FFN-2.
+  - **新方向**: ctrl 0 处理的 src=0x020000 desc 可能是别 pllu 的 desc, 但 portB scatterReq 路由错把写入到 pllu 0 (HJ-D8 候选). 需 probe desc.plluId + scatterReq routing.
 
 ### P2 — 遗留 BUG (可能 RT-FFN-2 下游)
 
@@ -42,8 +41,8 @@
 
 ## 下一步 (先 BUG 后别的)
 
-1. **Step 115 验证 HJ-D7**: 加 probe 监听 ctrl 0 desc.plluId + plluDone(0) 信号. fullsim 看 pc=322/325 DMA_WAIT 解 stall 时 ctrl 0 处理的是哪个 pllu desc, 是否与 pllu 0 当前 desc 错配.
-2. **Step 115 alt**: 静态审 DmaController io.done 与 arbiter plluDone 路由, 看是否按 desc.plluId 区分 fire.
-3. **Step 116 RTL 修复**: 若 HJ-D7 确认, DMA_WAIT 改为 desc-id-跟踪 (Sequencer 锁存自己发的 desc 数, 完成同数才放行). 或 plluDone 严格按 desc.plluId 路由.
+1. **Step 118 重新定位**: probe ctrl 0 desc.plluId (curDesc.plluId 信号) 在 V MAC region 实际值, 区分 ctrl 0 处理的是 pllu 0 自己的 desc 还是别 pllu 的 desc.
+2. **Step 118 alt**: 监听 PlluFullSimTop 的 plluCluster_1.io_dmaScatterReq_0 (pllu 0 的 scatterReq input), 与 ctrl 0/1/2/3 的 portB write 时序对齐, 看 pllu 0 phys1 的 portB write 来自哪个 ctrl 处理的哪个 pllu desc.
+3. **HJ-D8 候选**: PlluCluster scatter 路径 broadcast scatterWr/Addr/WrData 给所有 16 PLLUs, scatterReq 用 localPlluId guard 但若多 ctrl 同时 fire 可能 mux conflict.
 4. RT-FFN-2 修复后重跑 fullsim 验证 max_diff < 0.5 且 RT-FFN-3/4 自动合并。
 5. 三个 FFN BUG 清零后, 起大工程选型: OI-RTL-1 / RT-FULL-8 / RT-FULL-9。

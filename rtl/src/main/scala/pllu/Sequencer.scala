@@ -86,6 +86,13 @@ case class Sequencer(cfg: PlluConfig) extends Component {
   val waitMsgLatched  = Reg(Bool()) init False
   val barrierLatched  = Reg(Bool()) init False
 
+  // RT-FFN-2 (Step 116) HJ-D7 修复: outstanding DMA desc counter.
+  // 旧 DMA_WAIT 解 stall 用单 io.dma.done 脉冲, 不区分 specific desc id.
+  // 当 pllu 在 layer setup 入队多条 DMA 后才到 DMA_WAIT, 收到的 done 是
+  // backlog 的, 提前放行, 后续 sequencer 读到 stale L1 数据 (RT-FFN-2 根因).
+  // 修复: 维护 outstanding count, DMA_WAIT 等 count==0 才放行.
+  val dmaOutstanding = Reg(UInt(4 bits)) init(0)  // 4-bit 够 16 个 backlog
+
   // L2操作锁存寄存器 (stall期间保持请求信号稳定)
   val l2ReqReg         = Reg(Bool()) init(False)
   val l2WrReg          = Reg(Bool()) init(False)
@@ -301,11 +308,27 @@ case class Sequencer(cfg: PlluConfig) extends Component {
     macModeReg       := 0
     macAccumReg      := False
     macOutputModeReg := False
+    dmaOutstanding   := 0
   }
 
   // ==================== Decode 阶段 ====================
   decoder.io.inst := fetchedInst
   val d = decoder.io.decoded
+
+  // RT-FFN-2 (Step 116) HJ-D7 fix: dmaOutstanding 增减逻辑 (须在 d 定义之后)
+  // 时机:
+  //   - DMA_REQ / DMA_REQ_2D 在 normal execute path (running && !haltedReg && deValid && !flushNext && !isStalled) 时 +1
+  //   - io.dma.done 任何时刻 -1 (done 是 plluDone(self) 单脉冲, arbiter 已按 desc.plluId 路由)
+  // 同 cycle 既 +1 又 -1 -> 持平
+  val dmaReqExec = running && !haltedReg && deValid && !flushNext && !isStalled &&
+                   (d.isDmaReq || d.isDmaReq2d)
+  when(dmaReqExec && io.dma.done) {
+    dmaOutstanding := dmaOutstanding  // hold
+  } elsewhen(dmaReqExec) {
+    dmaOutstanding := dmaOutstanding + 1
+  } elsewhen(io.dma.done && dmaOutstanding =/= 0) {
+    dmaOutstanding := dmaOutstanding - 1
+  }
 
   // ==================== 14-bit 符号扩展 ====================
   val immSext = SInt(cfg.regWidth bits)
@@ -454,7 +477,11 @@ case class Sequencer(cfg: PlluConfig) extends Component {
       l1LoadGrantPend  := False
     }
     switch(stallWait) {
-      is(1) { when(io.dma.done) { stallWait := 0; waitDmaLatched := False } }
+      // RT-FFN-2 (Step 116) HJ-D7 fix: 等 dmaOutstanding == 0 才放行.
+      // 注意: dmaOutstanding 在本 cycle 已 -1 (io.dma.done 时), 比较的是更新后值.
+      // 用 dmaOutstanding === 0 || (dmaOutstanding === 1 && io.dma.done) 等价
+      // (前者覆盖纯 wait 情况, 后者覆盖最后 1 个 done 同 cycle).
+      is(1) { when(dmaOutstanding === 0 || (dmaOutstanding === 1 && io.dma.done)) { stallWait := 0; waitDmaLatched := False } }
       is(2) { when((io.sync.computeDone & stallWaitMask) === stallWaitMask) { stallWait := 0; waitDoneLatched := False } }
       is(3) { when(io.sync.msgArrived) { stallWait := 0; waitMsgLatched := False } }
       is(4) { when(io.sync.barrierReleased) { stallWait := 0; barrierLatched := False } }
