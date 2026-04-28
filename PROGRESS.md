@@ -8,12 +8,13 @@
 
 ### P1 — 当前阻塞
 
-- **RT-FFN-2 (Step 120: HJ-D8 修复无效, 当前调试方向耗尽)**:
-  - Step 119 实施 RoundRobinArbiter winId grant-once 锁存修复 + 1h fullsim
-  - 实测 max_diff=7.2871 与 baseline 完全相同, **HJ-D8 证伪**
-  - 排除累计 (15): + HJ-D8-winId-mismatch
-  - 已实施 2 次 RTL 修复 (Step 116 dmaOutstanding + Step 119 winId-once) **全保留** (semantically correct)
-  - **当前调试方法耗尽**: 假设-修复-验证循环 15 次失败. 需要新视角 (Python sim 自身正确性 / 编译器 attention lowering / Pythia-70m numpy reference / V MAC + attention context 单元测试)
+- **RT-FFN-2 (Step 121: PARADIGM SHIFT — Python sim 自身偏离 HF numpy)**:
+  - HF Pythia-70m CPU fp32 layer 0 vs Python sim ref_hidden_layer_0: **max_diff=3.48, cos=0.398, norm 差 2x**
+  - 之前 12+ 步调试**根基假设错位**: Python sim 不是 golden!
+  - RT-FFN-2 max_diff=7.29 = (Python sim 自身偏离) + (RTL 偏离), 不全是 RTL bug
+  - RTL vs HF first 5 |diff| 估 ~0.55, 可能 RTL 实际无 bug 或 bug 远小于 7.29
+  - 已实施 2 次 RTL fix (dmaOutstanding + winId-once) 与 RT-FFN-2 无关, 保留作 semantically correct 改进
+  - **下一步必须**: (1) RTL vs HF numpy 完整对比 (2) 修 Python sim 让其与 HF 对齐 (3) 改 fullsim ref 用 HF numpy
 
 ### P2 — 遗留 BUG (可能 RT-FFN-2 下游)
 
@@ -41,8 +42,7 @@
 
 ## 下一步 (先 BUG 后别的)
 
-1. **Step 121 新视角 A**: 跑 Pythia-70m single layer numpy reference (用 transformers 库), 对比 Python sim 输出. 若 Python sim 偏离 numpy, RT-FFN-2 是 sim bug 不是 RTL bug.
-2. **Step 121 alt B**: 审编译器 attention lowering — `compiler/python/pllu_compiler/passes/op_lowering.py` 中 attention V MAC 区是否有 RTL/sim 行为不一致的硬件假设.
-3. **Step 121 alt C**: 把 fullsim V MAC entry 时 pllu0 L1 完整 snapshot 倒出, 在 PlluUnit 单元级 replay V MAC 序列 (pc=310..342), 比对输出与 fullsim 一致. 缩窄 bug 在 PlluUnit 内 vs SoC 多 PLLU 交互.
-4. RT-FFN-2 修复后重跑 fullsim 验证 max_diff < 0.5 且 RT-FFN-3/4 自动合并。
-5. 三个 FFN BUG 清零后, 起大工程选型: OI-RTL-1 / RT-FULL-8 / RT-FULL-9。
+1. **Step 122 完整 RTL vs HF numpy 对比**: 抓 RTL fullsim layer 0 全 512 hidden state, 算 max_diff vs HF Pythia-70m CPU fp32. 若 < 1.0 (合理量化噪声), **RT-FFN-2 关闭** (不是 bug).
+2. **Step 123 修 Python sim 与 HF 对齐**: cos=0.40 表明 Python sim attention 实现与 HF 严重不一致 — 排查 RoPE / attention mask / softmax / KV cache. 修后 fullsim ref 自动准, RT-FFN-2 max_diff 可能消失.
+3. **Step 124 切 fullsim ref 到 HF numpy**: 改 `prepare_rtl_fixture.py` 用 HF transformers 跑 layer-by-layer 作 ref, 替代 Python sim ref.
+4. RT-FFN-2 重新评估完成后, 起大工程选型: OI-RTL-1 / RT-FULL-8 / RT-FULL-9。
