@@ -2219,6 +2219,11 @@ async def test_pythia_70m_single_token(dut):
                 # 逐层比较
                 if layer in ref_layer_hidden:
                     rtl_hidden = read_hidden_state(dut, num_pllus, meta["hidden_dim"])
+                    # Step 122: dump RTL layer hidden state 到 /tmp 让外部脚本可对比
+                    # HF numpy reference (绕过 Python sim ref)
+                    np.save(f"/tmp/rtl_layer_{layer}_hidden.npy", rtl_hidden)
+                    cocotb.log.info(
+                        f"  [layer {layer}] dumped RTL hidden to /tmp/rtl_layer_{layer}_hidden.npy")
                     ref_h = ref_layer_hidden[layer]
                     if np.array_equal(rtl_hidden, ref_h):
                         cocotb.log.info(f"  [layer {layer}] hidden state MATCH!")
