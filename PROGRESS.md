@@ -8,12 +8,13 @@
 
 ### P1 — 当前阻塞
 
-- **RT-FFN-2 (Step 117: HJ-D7 修复无效, 证伪)**:
-  - Step 116 实施 dmaOutstanding counter (Sequencer.scala) + DMA_WAIT 等 outstanding==0 才解 stall. RTL 重生 + sim_build_fullsim 重建 + 1h fullsim.
-  - 实测 max_diff=7.2871 **与 baseline 完全相同**. HJ-D7 证伪.
-  - 排除累计 (13): + HJ-D7-DMA-WAIT-spurious
-  - **fix 保留**: dmaOutstanding counter 是 semantically correct 改进, 即使不影响 RT-FFN-2.
-  - **新方向**: ctrl 0 处理的 src=0x020000 desc 可能是别 pllu 的 desc, 但 portB scatterReq 路由错把写入到 pllu 0 (HJ-D8 候选). 需 probe desc.plluId + scatterReq routing.
+- **RT-FFN-2 (Step 118: HJ-D8 候选 — RoundRobinArbiter winId 与 desc.plluId 不一致)**:
+  - 静态审 PlluCluster scatter 路径透传 + PlluSocCore scatter driver — 无 mux conflict / broadcast bug
+  - **RoundRobinArbiter.scala:44-47** `when(anyReq && !io.done) { winId := selId }` — winId 持续跟随 selId 变化
+  - **DmaArbiter.scala:122** `plluDone(i) := io.outDone && (arb.winId === U(i))` — done 路由用动态 winId, **可能与 curDesc.plluId 不一致**
+  - **HJ-D8**: ctrl 处理 pllu A desc 期间 (多 cycle), arb selId 因别 pllu req 切换, winId 跟着变. ctrl io.done fire 时 plluDone 路由到错 pllu B, B 误收 done, DMA_WAIT 误解 stall.
+  - 排除累计 (14): + HJ-D7-spurious-done
+  - **修复方案**: RoundRobinArbiter winId 改为 grant cycle 锁存一次, done 前不变 (而不是持续跟 selId)
 
 ### P2 — 遗留 BUG (可能 RT-FFN-2 下游)
 
@@ -41,8 +42,7 @@
 
 ## 下一步 (先 BUG 后别的)
 
-1. **Step 118 重新定位**: probe ctrl 0 desc.plluId (curDesc.plluId 信号) 在 V MAC region 实际值, 区分 ctrl 0 处理的是 pllu 0 自己的 desc 还是别 pllu 的 desc.
-2. **Step 118 alt**: 监听 PlluFullSimTop 的 plluCluster_1.io_dmaScatterReq_0 (pllu 0 的 scatterReq input), 与 ctrl 0/1/2/3 的 portB write 时序对齐, 看 pllu 0 phys1 的 portB write 来自哪个 ctrl 处理的哪个 pllu desc.
-3. **HJ-D8 候选**: PlluCluster scatter 路径 broadcast scatterWr/Addr/WrData 给所有 16 PLLUs, scatterReq 用 localPlluId guard 但若多 ctrl 同时 fire 可能 mux conflict.
-4. RT-FFN-2 修复后重跑 fullsim 验证 max_diff < 0.5 且 RT-FFN-3/4 自动合并。
-5. 三个 FFN BUG 清零后, 起大工程选型: OI-RTL-1 / RT-FULL-8 / RT-FULL-9。
+1. **Step 119 实施 HJ-D8 修复**: 改 `RoundRobinArbiter.scala` winId 锁存逻辑 — grant cycle 锁存 selId 一次, done 前不变 (用 granted reg flag). 重生 Verilog + 跑 fullsim 验证 max_diff.
+2. **Step 119 alt 验证 HJ-D8**: probe `dmaController_4.curDesc_plluId` 与 `dmaArbiter_X.arb.winId` 在 V MAC region 时序对齐, 看是否真不一致.
+3. RT-FFN-2 修复后重跑 fullsim 验证 max_diff < 0.5 且 RT-FFN-3/4 自动合并。
+4. 三个 FFN BUG 清零后, 起大工程选型: OI-RTL-1 / RT-FULL-8 / RT-FULL-9。
