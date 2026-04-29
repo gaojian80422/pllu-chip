@@ -19,7 +19,9 @@
     - FFN_up cos=0.99965 (修正 col-shard layout 后, Step 124 误判)
     - **sim 3480 vs HF (FFN_down + O_proj) cos=0.531, sim_norm=16.71 vs HF=8.83 (1.89×)**
     - sim 3495 = sim 3480 + embed 验证 final +x 正确, broken 在 mlp+attn 这一步
-  - **下一步 Step 126**: 抓 sim FFN_down 输出独立 dump 比对 (H125-C); 看 sim 3480 - HF (mlp+O) 的 diff vector 是否 = 某个错加项 (LN2 / attn_concat / 残留 buffer); 静态审 .pllu 末尾 elementwise add src buffer 选择.
+  - **Step 126 cycle-tick dump 锁定 broken 在 FFN_down GEMM (.pllu PC 1025-1064)**: sim FFN_down + bias norm=15.83 vs HF=5.93 (大 2.67×, cos=0.45). 不能由任何 HF tensor 线性组合解释. 候选根因: K-tile 累加多次 / cross-PLLU mesh reduce 错位 (但 weight 加载 bit-exact).
+  - **下一步 Step 127**: 在 LOOP body (PC 1037-1058) 内层 cycle 抓 R5/R8/R9 寄存器 + L1[2320-2330] dump, 锁定 K-tile reduce 行为.
+  - 静态审 lowering GemmOp(m=512, k=2048, n=1) 的 K-tile 配置, 对比 attention Q@K^T (PASS) 找差异.
 
 ### P2 — 已知伴生 (RT-SIM-1 下游)
 
