@@ -46,6 +46,7 @@
 
 - **RT-FFN-3 / RT-FFN-4**: 推断都是 RT-SIM-1 broken 微程序的下游表现, RT-SIM-1 解决后验证是否自动关闭。
 - **RT-FFN-2 (历史)**: max_diff=7.29 vs sim ref, Step 121-122 证伪为 sim ref broken, 关闭。已实施的 2 次 RTL fix (Sequencer dmaOutstanding + RoundRobinArbiter winId-once) 是 semantically correct 改进, 保留。
+- **RT-FULLSIM-HANG (Step 138 新立)**: fullsim cocotb test_pythia_70m_single_token 修复后 .pllu 跑 4h+ hang 在 PC 1042-1051 FFN_down 区, stall=64/64 waitDma=60/64 deadlock. baseline (修前) 50min 完成, 4× 慢 + hang. 不影响 RT-SIM-1 sim 层验证 (Step 139 final logits cos=1.0 strict argmax match True). 候选根因: FFN_down K-tile loop DMA wait 死锁 / L2Sram 多 PLLU 同步 race / RoundRobinArbiter race. P2 单独调查.
 
 ### P2 — 遗留大工程 (BUG 清零后再开)
 
