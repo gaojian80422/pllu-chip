@@ -12,8 +12,9 @@
   - sim 5-token 输出 garbage ":ical notes and:" vs HF "the capital of the country"
   - sim layer 0 vs HF cos=0.27 (~正交), RTL 跑同 .pllu cos=0.034
   - 三者 norm 完全不同 (RTL=4.22 / HF=8.86 / Sim=20.10)
-  - broken 可能在: compiler attention/RoPE lowering / .pllu 微程序 / sim PLLU emulator
-  - **下一步**: Step 123 单 op 隔离, 用 HF 中间 tensor 作输入对比每 op 输出, 锁定 broken op
+  - **Step 123 静态审 compiler lowering PASS**: parallel_residual 数学正确 / fused QKV per-head 拆分正确 / partial RoPE rope_dim=16 正确 / attention_full 序列合理. broken 不在 lowering 高层结构.
+  - broken 在 op 内部微程序: LayerNorm/RoPE/Softmax 数值稳定性 / elementwise add buffer 选择 / mesh refresh 写回 region.
+  - **下一步**: Step 124 compiler 改造在每 op 末插 STORE_L1 dump → sim 跑后 op-level 对比 HF numpy hook tensors, 锁定 broken op (~1d 工程).
 
 ### P2 — 已知伴生 (RT-SIM-1 下游)
 
@@ -41,7 +42,7 @@
 
 ## 下一步 (先 BUG 后别的)
 
-1. **Step 123 RT-SIM-1 单 op 隔离定位**: 用 HF Pythia-70m 各层中间 tensor 作输入, 单独跑 sim 的 LayerNorm / Q/K/V proj / RoPE / attention / softmax / O proj / +residual / LN2 / FFN_in / GeLU / FFN_out / +residual, 每 op 输出对比 HF — 锁定 broken op.
-2. **Step 124 修 broken op**: 候选位置 `compiler/python/pllu_compiler/passes/op_lowering.py` (RoPE/attention) / `scripts/compile_model.py` (model lowering) / `sim/` (PLLU emulation).
-3. **Step 125 用 HF numpy 作 ref 重跑 fullsim**: 修 `prepare_rtl_fixture.py` 用 HF transformers per-layer 输出作 ref, fullsim test max_diff 应 < 1.0.
-4. RT-SIM-1 关闭后, 起大工程选型: OI-RTL-1 / RT-FULL-8 / RT-FULL-9。
+1. **Step 124 compiler 改 op 边界 dump 工具**: compiler lowering 在每 PlluHigh op 末插 STORE_L1 到独立 debug region (L1[0x4000+op_idx*16]), sim 跑完 dump 各 region. 同时用 HF transformers forward hooks 抓 layer 0 LN1/Q/K/V/RoPE_Q/RoPE_K/Q@K^T/softmax/@V/O/LN2/FFN_up/GeLU/FFN_down 中间 tensor. 比对 cos<0.99 锁定 broken op. 工程量 ~1d.
+2. **Step 125 修 broken op**: 候选 `linalg_to_pllu_high.py` op-specific lowering / `compiler/python/pllu_compiler/passes/` 中各 op pass / `sim/` PLLU emulation 算子.
+3. **Step 126 用 HF numpy 作 fullsim ref**: 修 `prepare_rtl_fixture.py` 用 HF per-layer 输出作 ref, fullsim test max_diff 应 < 1.0.
+4. RT-SIM-1 关闭后, 起大工程选型: OI-RTL-1 / RT-FULL-8 / RT-FULL-9.
