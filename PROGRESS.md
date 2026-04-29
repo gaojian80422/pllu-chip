@@ -23,8 +23,13 @@
   - **Step 127 LOOP body 静态审**: PC 1037-1058 共 3 次 MAC_START (mode 2/6/22), 总 K-tile=256=2048 K-elements per PLLU. 多 hypothesis (no-reduce / partial K range) 都不 fit (cos<0.25).
   - **Step 128 cross-PLLU L1 dump**: cyc 3434 全 PLLU L1[0..8] = ffn[0..7] (PLLU 0 first 8).
   - **Step 129 修正 broadcast 假设**: cyc 3434 的 identical 是 *正常* broadcast.
-  - **Step 130 锁定真正根因** (PLLU 0 trace + numpy 复现): sim FFN_down 用的 activation **是 sim FFN_up output (pre-GeLU)**, 不是 GeLU(FFN_up). sim activation 与 HF FFN_up cos 接近 1.0 (norm 62 vs 74), 与 HF gelu cos=0.376 (norm 5.8). **sim Pythia GeLU = `x * gelu_gate(x)` 实现, 但 .pllu 微程序的 VEC_OP MUL 未覆盖全 32 elements col-shard, 或 input_refresh src_addr=0x0000 没指向 GeLU 输出区**.
-  - **修复方向 Step 131**: (A) 修 .pllu 微程序 GeLU 覆盖全 32 elements (B) GeLU 后插 STORE_L1 to L1[0] (C) sim configure_input_refresh src_addr 改 (D) ActivationOp lowering 直接写 L1[0]. 累计 RT-SIM-1 调试 ~9h.
+  - **Step 130 锁定根因细节**: sim FFN_down 用 pre-GeLU FFN_up 作 activation, GeLU LUT 实际加载错 (rsqrt 而不是 gelu_gate).
+  - **Step 131 修复 compiler LUT 分配 bug**: 两处修复:
+    - `l1_allocation.py`: SoftmaxOp 单独分支占 2 个 LUT slot (exp + recip), 之前与 RmsNorm 共享 lut_index +1 导致后续偏移 -1.
+    - `op_lowering.py:1963/2139`: SoftmaxOp 内部 exp/recip SET_LUT 改用 `softmax_op` 的 `lut_addr` / `lut_addr_2` attribute.
+  - **Step 131 验证**: 修后重 compile Pythia, 5 个 SET_LUT addr 全部正确 (rsqrt/exp/recip/rsqrt/gelu_gate). sim layer 0 vs HF cos 从 0.27 → **0.65**, norm 20.10 → 11.37. LN1/LN2/FFN_down 全 cos > 0.999.
+  - **Step 131 暴露下游 broken**: attention output (sim attn_concat) cos vs HF V_concat = -0.008 (norm 15.95 vs 10.40). 之前 LUT 错位时 softmax garbage 让 attention ≈ V single-token 是假象; 修后 softmax 真工作暴露 online softmax / fp16 数值实现 bug. O proj 自身计算 cos=1.0 (sim attn_concat @ W_O + b_O 正确).
+  - **下一步 Step 132**: 调试 fused attention online softmax 实现, 候选: query prescale / FP16 sum_exp 溢出 / online correction 错位 / KV cache 写入位置.
 
 ### P2 — 已知伴生 (RT-SIM-1 下游)
 

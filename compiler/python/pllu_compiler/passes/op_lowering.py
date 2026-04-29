@@ -1960,7 +1960,8 @@ def _lower_fused_attention(qk_op, softmax_op, value_op, ip):
         # ==================== PROLOGUE ====================
 
         # SET_LUT: exp 表 (layer 内第 2 个 SET_LUT)
-        lut_addr = _get_l1(qk_op, "lut_addr", _LAYOUT.lut_start)
+        # 从 softmax_op 读 lut_addr (l1_allocation 为 SoftmaxOp 分配 exp slot 在 lut_addr)
+        lut_addr = _get_l1(softmax_op, "lut_addr", _LAYOUT.lut_start)
         lut_slot = lut_addr >> 4
         lo.LoadImmOp.build(12, lut_slot)
         lo.SetLutOp.build(12, 256)
@@ -2136,7 +2137,11 @@ def _lower_fused_attention(qk_op, softmax_op, value_op, ip):
 
         # ==================== EPILOGUE ====================
         # SET_LUT: reciprocal 表 (layer 内第 3 个 SET_LUT)
-        lo.LoadImmOp.build(12, lut_slot)
+        # 用 SoftmaxOp 第 2 个 LUT slot (l1.lut_addr_2), 与 prepare_pllu_l1
+        # 加载的 reciprocal LUT data 对齐
+        lut_addr_recip = _get_l1(softmax_op, "lut_addr_2", _LAYOUT.lut_start)
+        lut_slot_recip = lut_addr_recip >> 4
+        lo.LoadImmOp.build(12, lut_slot_recip)
         lo.SetLutOp.build(12, 256)
 
         # 将 FP32 sum_exp 标量降到 FP16 scratch，再复用现有 reciprocal 路径

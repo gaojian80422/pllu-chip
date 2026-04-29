@@ -49,7 +49,15 @@ def l1_allocation_pass(module: Module, layout: L1Layout | None = None) -> Module
                 op.attributes["l1.lut_addr"] = _i32_attr(layout.lut_addr_for(lut_index))
                 lut_index += 1
 
-            elif SoftmaxOp.isa(op) or RmsNormOp.isa(op) or LayerNormOp.isa(op):
+            elif SoftmaxOp.isa(op):
+                # Softmax 内部 lower 为 exp + reciprocal 两次 SET_LUT, 占两个 LUT slot
+                op.attributes["l1.input_addr"] = _i32_attr(layout.output_start)
+                op.attributes["l1.output_addr"] = _i32_attr(layout.output_start)
+                op.attributes["l1.lut_addr"] = _i32_attr(layout.lut_addr_for(lut_index))
+                op.attributes["l1.lut_addr_2"] = _i32_attr(layout.lut_addr_for(lut_index + 1))
+                lut_index += 2
+
+            elif RmsNormOp.isa(op) or LayerNormOp.isa(op):
                 op.attributes["l1.input_addr"] = _i32_attr(layout.output_start)
                 op.attributes["l1.output_addr"] = _i32_attr(layout.output_start)
                 op.attributes["l1.lut_addr"] = _i32_attr(layout.lut_addr_for(lut_index))
