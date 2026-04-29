@@ -1259,7 +1259,7 @@ def dry_run(tile: Tile, model: dict) -> tuple:
 
 def generate(model_dir: str, prompt: str, max_tokens: int,
              tokenizer_name: str = None, verbose: bool = False,
-             chat: bool = False) -> list:
+             chat: bool = False, return_logits: bool = False):
     """主推理循环。
 
     Args:
@@ -1269,9 +1269,13 @@ def generate(model_dir: str, prompt: str, max_tokens: int,
         tokenizer_name: HuggingFace tokenizer 名称 (可选)
         verbose: 是否打印详细信息
         chat: 是否使用聊天模板格式化输入
+        return_logits: True 时同时返回每步 logits (fp32 ndarray list),
+            供 e2e regression test 计算 cos / top-K 用; 默认 False 只返回 tokens
 
     Returns:
-        生成的 token ID 列表
+        默认: 生成的 token ID 列表 (list[int])
+        return_logits=True: (token_ids, logits_per_step) 元组,
+            其中 logits_per_step 是 list[np.ndarray(vocab_size,)] (fp32)
     """
     # 1. 加载
     print(f"[inference] 加载编译产物: {model_dir}")
@@ -1347,6 +1351,7 @@ def generate(model_dir: str, prompt: str, max_tokens: int,
     print(f"\n[PLLU] 开始推理 (prefill {num_prompt} tokens, "
           f"最大输出 {max_tokens} tokens)")
     generated_tokens = []
+    generated_logits: list = []  # 仅 return_logits=True 时填充
     next_token = None
 
     total_prefill_cycles = 0
@@ -1412,6 +1417,9 @@ def generate(model_dir: str, prompt: str, max_tokens: int,
         # 输出 token: prefill 最后一步 + 每个 decode 步
         if pos >= num_prompt - 1:
             generated_tokens.append(next_token)
+            if return_logits:
+                # 拷贝 fp32 logits 防止后续步覆盖
+                generated_logits.append(logits.astype(np.float32).copy())
             if tokenizer:
                 text = tokenizer.decode([next_token], skip_special_tokens=True)
             else:
@@ -1438,6 +1446,8 @@ def generate(model_dir: str, prompt: str, max_tokens: int,
           f"decode {len(generated_tokens)} tokens ({total_decode_cycles} cycles)")
     print(f"[PLLU] 总耗时: {total_time:.1f}s")
 
+    if return_logits:
+        return generated_tokens, generated_logits
     return generated_tokens
 
 
