@@ -124,7 +124,11 @@ def _emit_attention_full_ops(params: dict):
     load.attributes["shard_units"] = _i32_attr(act_shard_units)
     SwapBufferHighOp.build()
     RopeOp.build(head_dim=hd, rope_dim=rd)
-    SwapBufferHighOp.build()
+    # Step 141: 不要在 K RoPE 之后再 Swap. K InputLoad 把 K_h 写到 DMA 半区
+    # (phys 0x8000), Swap 后 RoPE 在计算半区原地修改 phys 0x8000. 此时
+    # active_buf=1, K KV-store 内部 SWAP 把 active_buf 翻回 0, DmaReq is_dma=True
+    # 读 phys 0x8000 = K_h_rot. 多余的 Swap 会让 K KV-store 读到 phys 0x0000
+    # (K_proj_local_shard 残值, 仅 kv_dim/num_pllus 个有效元素).
     num_q_heads = params["num_heads"]
     k_store = DmaStoreResultOp.build(
         src_addr=0, dst_offset=0,
@@ -1786,9 +1790,11 @@ def linalg_to_pllu_high(linalg_module: ir.Module,
                             SwapBufferHighOp.build()
                             rd = params.get("rope_dim", hd)
                             RopeOp.build(head_dim=hd, rope_dim=rd)
-                            # SWAP: 旋转后的 K 在计算半区,
-                            # DmaStoreResultOp 需要从 DMA 半区读
-                            SwapBufferHighOp.build()
+                            # Step 141: 不再插入 K RoPE 之后的 Swap. RoPE 在计算半区
+                            # 原地改写 phys 0x8000, K KV-store 的内部 SWAP 已经把
+                            # active_buf 翻回 K InputLoad 时的初始 parity, 直接 DMA
+                            # 读 phys 0x8000 = K_h_rot. 多一个 Swap 会让 KV-store
+                            # 读到 K_proj_local_shard 残值.
                             num_q_heads = params["num_heads"]
                             k_store = DmaStoreResultOp.build(
                                 src_addr=0, dst_offset=0,
