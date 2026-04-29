@@ -28,9 +28,10 @@
 
 ### P2 — 已知遗留
 
-- **RT-FFN-3 / RT-FFN-4**: 推断 RT-SIM-1 下游, RT-SIM-1 已闭环, 待 RT-FULLSIM-HANG 解决后通过 fullsim 验证自动消失。
-- **RT-FFN-2 (历史)**: max_diff=7.29 vs sim ref, Step 121-122 证伪为 sim ref broken, 关闭。
-- **RT-FULLSIM-HANG (Step 138 新立)**: fullsim cocotb test_pythia_70m_single_token 修复后 .pllu 跑 4h+ hang 在 PC 1042-1051 FFN_down 区, stall=64/64 waitDma=60/64 deadlock. baseline (修前) 50min 完成. RTL 层独立 bug, 不影响 sim 层验证. 候选根因: FFN_down K-tile DMA wait 死锁 / L2Sram 多 PLLU 同步 race / RoundRobinArbiter race.
+- ~~**RT-FFN-3 / RT-FFN-4**~~: 推断 RT-RTL-FP16 同源, 待 Step 148 一并验证。
+- ~~**RT-FFN-2 (历史)**~~: max_diff 7.29 → **3.50** (Step 147, 减半改善), RTL vs HF cos 0.034 → **0.536** (改善 16×). 残留 = RT-RTL-FP16 (新立).
+- ~~**RT-FULLSIM-HANG (Step 138)**~~: ✅ Step 146 关闭 (commit 296b5070). L1Sram slot 6 starvation guard fix. fullsim 50min PASS, cocotb L1Sram 13/13 + L1SramDualPort 4/4 PASS, sim/test 1825 passed.
+- **RT-RTL-FP16 (Step 147 新立, P1)**: RTL 跑修复后 .pllu, vs HF cos=0.536 但 sim 跑同 .pllu cos=1.0. RTL FP16 算术与 Python sim 不严格 bit-exact. 候选: MAC FP16 RNE 边界 / VEC LUT 内插值精度 / mesh broadcast latency 累加偏差. 修后 RT-FFN-2/3/4 应一并关闭.
 - ~~**e2e_model_regression strict greedy threshold 过严**~~ — Step 144 已调宽 (cos > 0.95 OR HF top-1 ∈ sim top-5), Pythia/SmolLM2-135M/360M/Qwen2.5-0.5B/Qwen2.5-0.5B-Instruct 全 PASS, 加 sanity test 防 garbage 通过.
 
 ### P2 — 遗留大工程 (BUG 清零后再开)
