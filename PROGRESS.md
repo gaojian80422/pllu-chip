@@ -29,8 +29,9 @@
     - `op_lowering.py:1963/2139`: SoftmaxOp 内部 exp/recip SET_LUT 改用 `softmax_op` 的 `lut_addr` / `lut_addr_2` attribute.
   - **Step 131 验证**: 修后重 compile Pythia, 5 个 SET_LUT addr 全部正确 (rsqrt/exp/recip/rsqrt/gelu_gate). sim layer 0 vs HF cos 从 0.27 → **0.65**, norm 20.10 → 11.37. LN1/LN2/FFN_down 全 cos > 0.999.
   - **Step 131 暴露下游 broken**: attention output (sim attn_concat) cos vs HF V_concat = -0.008 (norm 15.95 vs 10.40). 之前 LUT 错位时 softmax garbage 让 attention ≈ V single-token 是假象; 修后 softmax 真工作暴露 online softmax / fp16 数值实现 bug. O proj 自身计算 cos=1.0 (sim attn_concat @ W_O + b_O 正确).
-  - **Step 132-133 attention 残留 bug 锁定 V proj systematic shard bug**: 直接 dump KV cache V token 0 各 head, 发现每 head V[0..7] match HF V_h[0..7], **每 head V[8..63] 全部 = 同一 garbage `[2.914, 0.694, 1.020, ...]`**. 即每 head 8 PLLU 中只第 1 个 PLLU (head leader) 算对 V proj, 其余 7 PLLU 写同一份错值. 候选根因: V_remap gather src_addr 错 / V proj GEMM 写入 L1 位置错 / mesh broadcast 让组内非 leader PLLU 接同 leader 的数据.
-  - **累计 RT-SIM-1 ~12h**, layer 0 cos 0.27 → 0.65. V proj systematic shard bug 需 cycle-by-cycle trace 各 PLLU 的 V proj 输出 + W slice 加载, ~3-5h 新会话工作量.
+  - **Step 132-133 attention 残留 bug 锁定 V proj systematic shard bug**: KV cache 每 head V[0..7] match HF, 每 head V[8..63] 全是同 garbage.
+  - **Step 134 锁定根因层级**: V_REMAP barrier 时 dump 64 PLLU L1[0..16], PLLU i (i=0..7) 持 HF V[head i, 0..7] (head-shard 而非 row-shard). 验证 `_pack_pllu_dram_weights` PLLU 1 DRAM V_W slice = HF V_W[8..16] bit-exact (row-shard 正确). **broken 在 DMA + GEMM lowering 层**: sim PLLU 1 GEMM 实际拉的是 V_W[64..72] 而非自己 DRAM 的 V_W[8..16].
+  - **累计 RT-SIM-1 ~13h**, layer 0 cos 0.27 → 0.65. V proj systematic shard bug 已锁定到 GEMM weight DMA 加载层, 需新会话直接 trace V proj GEMM PLLU 1 的 DMA req 看实际 base/offset, 修复 lowering / dma_insertion. ~2-3h 工作量.
 
 ### P2 — 已知伴生 (RT-SIM-1 下游)
 
