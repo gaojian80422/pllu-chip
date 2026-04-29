@@ -2124,14 +2124,23 @@ async def test_pythia_70m_single_token(dut):
 
     await reset_dut(dut)
 
-    with tempfile.TemporaryDirectory() as tmp:
-        fixture_dir = Path(tmp) / "fixture"
-        cocotb.log.info("generating fixture for Pythia-70m...")
-        generate_fixture(
-            "EleutherAI/pythia-70m",
-            prompt="The capital of France is",
-            max_tokens=1,
-            output_dir=fixture_dir)
+    # Step 138: 支持 RTL_FIXTURE_DIR 环境变量复用已生成 fixture (避免重复 compile)
+    import contextlib as _contextlib
+    _preexisting = os.environ.get("RTL_FIXTURE_DIR")
+    _ctx = (_contextlib.nullcontext(_preexisting) if _preexisting
+            else tempfile.TemporaryDirectory())
+    with _ctx as tmp:
+        if _preexisting:
+            fixture_dir = Path(tmp)
+            cocotb.log.info(f"reusing fixture from {fixture_dir} (RTL_FIXTURE_DIR)")
+        else:
+            fixture_dir = Path(tmp) / "fixture"
+            cocotb.log.info("generating fixture for Pythia-70m...")
+            generate_fixture(
+                "EleutherAI/pythia-70m",
+                prompt="The capital of France is",
+                max_tokens=1,
+                output_dir=fixture_dir)
         fixture = load_fixture(fixture_dir)
         meta = fixture["meta"]
         num_pllus = meta["num_pllus"]

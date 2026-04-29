@@ -12,7 +12,8 @@
   1. **Step 131** (commit 35cb2035): LUT 分配偏移 (SoftmaxOp 占 2 slot, exp/recip 用 lut_addr/lut_addr_2). cos 0.27 → 0.65.
   2. **Step 136** (本次): V path InputLoad 之后加 SwapBufferHighOp, 解决 dual-buffer active_buf 同步问题. cos 0.65 → 0.999.
 - 残留 5-token 输出非完美是 6 层 fp16 量化噪声累积, 非 algorithmic bug.
-- **Step 137 验证**: sim/test/ 1825 passed (无 regression). e2e_model_regression Pythia 修前 0/3 garbage → 修后 1/3 match. SmolLM2 修前 0/3 → 修后 0/3 但 token quality 改善. e2e test 期望 100% strict greedy match, baseline 已 fail, 修后 sim 质量改善但仍不严格 match (fp16 量化噪声 + greedy token 灵敏度).
+- **Step 137 验证**: sim/test/ 1825 passed (无 regression). e2e_model_regression Pythia 修前 0/3 garbage → 修后 1/3 match. SmolLM2 修前 0/3 → 修后 0/3 但 token quality 改善.
+- **Step 139 多层漂移分析**: Pythia (gpt_neox parallel residual MHA) **修复完全生效** — final logits cos=1.0, sim top-1='the'=HF top-1, **strict argmax match True**. SmolLM2-135M (llama sequential residual GQA) 仍 broken — 中间 layer cos 负 (sign error), final logits cos=0.78 strict argmax False. RT-SIM-1 修复 target Pythia 路径成功, llama/GQA 路径需 Step 140+ 单独调查.
 
 ### P0 — 历史调研路径 (RT-SIM-1):
   - sim 5-token 输出 garbage ":ical notes and:" vs HF "the capital of the country"
