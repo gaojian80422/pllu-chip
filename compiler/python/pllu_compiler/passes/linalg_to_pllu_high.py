@@ -143,6 +143,11 @@ def _emit_attention_full_ops(params: dict):
     )
     load.attributes["use_pllu_shard_offset"] = _i32_attr(1)
     load.attributes["shard_units"] = _i32_attr(act_shard_units)
+    # V InputLoad 写 DMA 半区. K path 之后 active_buf 状态使 V InputLoad 写
+    # 与 V DmaStoreResult internal Swap 之后读不在同一物理半区, 导致 KV
+    # cache V 大部分被旧 L1 残留覆盖. 加 SwapBuffer 同步 buffer state, 让
+    # DmaStoreResult 内部 Swap 之后能读到 V InputLoad 写的位置.
+    SwapBufferHighOp.build()
     v_store = DmaStoreResultOp.build(
         src_addr=0, dst_offset=0,
         size=head_size, base_sel=1, kv_store=2,

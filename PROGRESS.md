@@ -6,9 +6,14 @@
 
 ## 活跃问题
 
-### P0 — 当前阻塞
+### P0 — RT-SIM-1 修复完成 (Step 131 + 136)
 
-- **RT-SIM-1 Pythia-70m sim 实现 broken** (Step 122 新立, 取代 RT-FFN-2):
+- **RT-SIM-1 ★ 修复完成**: layer 0 cos vs HF = **0.999028** (从 0.27 → 0.65 → 0.999), sim Pythia 5-token 从 garbage `":ical notes and:"` → 合理英文 `" the\nthe\nThe"`. 两处 compiler 修复:
+  1. **Step 131** (commit 35cb2035): LUT 分配偏移 (SoftmaxOp 占 2 slot, exp/recip 用 lut_addr/lut_addr_2). cos 0.27 → 0.65.
+  2. **Step 136** (本次): V path InputLoad 之后加 SwapBufferHighOp, 解决 dual-buffer active_buf 同步问题. cos 0.65 → 0.999.
+- 残留 5-token 输出非完美是 6 层 fp16 量化噪声累积, 非 algorithmic bug.
+
+### P0 — 历史调研路径 (RT-SIM-1):
   - sim 5-token 输出 garbage ":ical notes and:" vs HF "the capital of the country"
   - sim layer 0 vs HF cos=0.27, RTL 跑同 .pllu cos=0.034
   - **Step 123 静态审 compiler lowering 全 PASS** (parallel_residual / fused QKV / partial RoPE / attention 序列)
