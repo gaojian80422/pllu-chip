@@ -879,3 +879,51 @@ Step 63 删除 `PlluL2Bridge` 中的 `RoundRobinArbiter` 使 `l1Sram_4` 变成 `
 直接用组合 selId 路由, 不引入 winId**, 保留 DmaRequestArbiter 的语义不变。
 **启示**: 通用仲裁器文档要显式注明 done 的时序假设 (脉冲 or level),
 使用方要核对匹配。
+
+## RT-SIM-1 dual-buffer parity 系列 bug — 锁定方法论
+
+64-PLLU 系统 + 双缓冲 (compute/DMA 半区 XOR active_buf) 协议, attention 路径
+跨 InputLoad / DmaStoreResult / SwapBuffer / RoPE 多步, 任一步 active_buf parity
+错位都让数据写到 / 读到错半区. 这种 bug 在 single-token 时不显 (single-token
+softmax weight=1.0 让 attention output ≈ V single, K cache 错也不显), 必须
+multi-token prefill 暴露.
+
+**调试模式**:
+1. 先 sim 多 token + HF reference 比对 final logits cos / strict argmax
+2. 用 `output_hidden_states=True` 抓 HF per-layer hidden, 找第一个 cos 跳水的 layer
+3. 直接 dump KV cache vs HF `past_key_values` 锁定 K/V 写入是否对
+4. cycle-tick + monkey-patch trace `active_buf` 在关键 PC 的值
+5. 静态审 helper / inline 路径 SwapBuffer 配对, 发现两路径不同步 (Pythia
+   parallel residual 用 `_emit_attention_full_ops`, llama sequential residual
+   用 inline 分支, 二者 V/K SwapBuffer 添加/删除必须对称同步)
+
+**fix pattern**: K 路径与 V 路径有不对称的 RoPE / Swap 配对.
+- V InputLoad 之后**加** SwapBuffer (Step 136/140) — V 无 RoPE, 需补充 swap 让
+  KV-store 内部 SWAP 后 DMA 读到 InputLoad 写的半区
+- K RoPE 之后**删** SwapBuffer (Step 141) — K RoPE 已让 buffer parity 正确, 多
+  一个 swap 让 KV-store DMA 读错半区
+
+K/V 二路径修复方向相反, 但根因相同 (DMA buffer parity vs KV-store 内部 SWAP 配对).
+
+## Helper 与 Inline 双路径必须对称同步
+
+`compiler/python/pllu_compiler/passes/linalg_to_pllu_high.py` 同一 attention
+lowering 在两个分支:
+- `_emit_attention_full_ops` (helper, parallel_residual / Pythia 路径)
+- inline `if op_type == "attention_full"` (sequential residual / Llama / Qwen 路径)
+
+Step 136 V SwapBuffer 修复只在 helper, Step 140 才发现 inline 同步 missing.
+**结论**: 重复的 lowering 序列应该 refactor 出 single helper, inline 直接调用.
+当前 inline 路径有特殊处理 (sequential residual elementwise add), 但 attention
+内部的 K/V/Q/RoPE/store 序列应共用 helper. 防止此后再加修复时漏掉一边.
+
+## "single-token cos=1.0 是假象" 教训
+
+调试 attention 时 single-token 验证不充分:
+- single-token softmax weight=1.0, attention output ≈ V single, K cache 内容不
+  影响输出
+- single-token 通过 ≠ multi-token 通过
+
+**必测**: 至少 5-token prompt prefill + final logits strict argmax match HF.
+Step 136 测 single-token cos=0.999 误以为 RT-SIM-1 完整修复, 后来 Step 139 发现
+multi-token 才 0.78 cos, Step 141 才完整闭环.
