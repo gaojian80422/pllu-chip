@@ -21,8 +21,9 @@
     - sim 3495 = sim 3480 + embed 验证 final +x 正确, broken 在 mlp+attn 这一步
   - **Step 126 cycle-tick dump 锁定 broken 在 FFN_down GEMM (.pllu PC 1025-1064)**: sim FFN_down + bias norm=15.83 vs HF=5.93 (大 2.67×, cos=0.45). 不能由任何 HF tensor 线性组合解释. 候选根因: K-tile 累加多次 / cross-PLLU mesh reduce 错位 (但 weight 加载 bit-exact).
   - **Step 127 LOOP body 静态审**: PC 1037-1058 共 3 次 MAC_START (mode 2/6/22), 总 K-tile=256=2048 K-elements per PLLU. 多 hypothesis (no-reduce / partial K range) 都不 fit (cos<0.25).
-  - **Step 128 锁定根因**: monkey-patch MAC.compute hook + cross-PLLU L1 dump 验证, **FFN_down GEMM 起始 (cyc 3434) 时 64 PLLU L1[0..8] 全 identical = PLLU 0 的 col-shard first 8**. 即 sim 在 BARRIER 0x0800 + DMA_REQ 路径让每 PLLU 都拉同一 L2 slice (PLLU 0 的 32 elements), 而非 own ffn col-shard / 全 ffn=2048 broadcast. 每 PLLU 用 ffn[0..31] × 256 K-tile = 错值累加. 累计 RT-SIM-1 调试 ~7h.
-  - **下一步 Step 129 修复方向**: (A) 改 sim DMA_REQ base 用 pllu_id 作 offset; (B) 改 compiler lowering DMA pattern; (C) `_refresh_input_broadcast` 实际做 broadcast 而非 gather.
+  - **Step 128 cross-PLLU L1 dump**: cyc 3434 全 PLLU L1[0..8] = ffn[0..7] (PLLU 0 first 8).
+  - **Step 129 修正 broadcast 假设**: cyc 3434 的 identical 是 *正常* broadcast (each PLLU 持 full ffn=2048 经 BARRIER 0x0800 + DMA_REQ direction=2). broken 在 GEMM 计算内部 — sim PLLU 0 first 8 = [0.121, -0.050, ...] 与 HF FFN_down 任何 8-window 都不匹配 (best cos 0.87 at offset 142, ratio inconsistent). 候选根因: weight slice 加载错位 / accum reset 错 / activation 偏移 / cross-PLLU mesh exchange 错. 累计 RT-SIM-1 调试 ~8h.
+  - **下一步 Step 130+**: monkey-patch sim DmaController + MacArray 加 trace, 用 numpy 复现 sim FFN_down 计算锁定 weight/accum/activation 哪一处错.
 
 ### P2 — 已知伴生 (RT-SIM-1 下游)
 
