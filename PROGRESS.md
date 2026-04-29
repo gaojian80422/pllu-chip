@@ -30,8 +30,9 @@
   - **Step 131 验证**: 修后重 compile Pythia, 5 个 SET_LUT addr 全部正确 (rsqrt/exp/recip/rsqrt/gelu_gate). sim layer 0 vs HF cos 从 0.27 → **0.65**, norm 20.10 → 11.37. LN1/LN2/FFN_down 全 cos > 0.999.
   - **Step 131 暴露下游 broken**: attention output (sim attn_concat) cos vs HF V_concat = -0.008 (norm 15.95 vs 10.40). 之前 LUT 错位时 softmax garbage 让 attention ≈ V single-token 是假象; 修后 softmax 真工作暴露 online softmax / fp16 数值实现 bug. O proj 自身计算 cos=1.0 (sim attn_concat @ W_O + b_O 正确).
   - **Step 132-133 attention 残留 bug 锁定 V proj systematic shard bug**: KV cache 每 head V[0..7] match HF, 每 head V[8..63] 全是同 garbage.
-  - **Step 134 锁定根因层级**: V_REMAP barrier 时 dump 64 PLLU L1[0..16], PLLU i (i=0..7) 持 HF V[head i, 0..7] (head-shard 而非 row-shard). 验证 `_pack_pllu_dram_weights` PLLU 1 DRAM V_W slice = HF V_W[8..16] bit-exact (row-shard 正确). **broken 在 DMA + GEMM lowering 层**: sim PLLU 1 GEMM 实际拉的是 V_W[64..72] 而非自己 DRAM 的 V_W[8..16].
-  - **累计 RT-SIM-1 ~13h**, layer 0 cos 0.27 → 0.65. V proj systematic shard bug 已锁定到 GEMM weight DMA 加载层, 需新会话直接 trace V proj GEMM PLLU 1 的 DMA req 看实际 base/offset, 修复 lowering / dma_insertion. ~2-3h 工作量.
+  - **Step 134 误判修正 (Step 135)**: PLLU 1 V proj output 实测 = `[-0.915, 0.656, ...]` ≈ HF V[head 0, 8..15] = `[-0.899, 0.572, ...]` (fp16 量化范围内, 不是 HF V[head 1, 0..7] = `[-0.917, 0.580, ...]` 数值相近误判). V proj GEMM **实际正确**, weight 加载 ✓ DRAM bit-exact, mac.compute 输出 ≈ 期望.
+  - **Step 135 真 broken 在 V_REMAP 后链路**: KV cache head 0 V[8..15] = `[2.914, 0.694, ...]` 不是任何 HF tensor 直接对应, 跨 head 重复. 候选: InputLoad 实际只写 first 16 bytes / _remap 写 head_buf 位置错 / DmaStoreResult 只写 first 16 bytes.
+  - **累计 RT-SIM-1 ~14h**, layer 0 cos 0.27 → 0.65. broken 在 V_REMAP 后 InputLoad/DmaStoreResult 链路. Step 136 trace PLLU 0 L1 变化 + 直接读 L2 head_buf + KV cache 写入地址.
 
 ### P2 — 已知伴生 (RT-SIM-1 下游)
 
