@@ -22,8 +22,9 @@
   - **Step 126 cycle-tick dump 锁定 broken 在 FFN_down GEMM (.pllu PC 1025-1064)**: sim FFN_down + bias norm=15.83 vs HF=5.93 (大 2.67×, cos=0.45). 不能由任何 HF tensor 线性组合解释. 候选根因: K-tile 累加多次 / cross-PLLU mesh reduce 错位 (但 weight 加载 bit-exact).
   - **Step 127 LOOP body 静态审**: PC 1037-1058 共 3 次 MAC_START (mode 2/6/22), 总 K-tile=256=2048 K-elements per PLLU. 多 hypothesis (no-reduce / partial K range) 都不 fit (cos<0.25).
   - **Step 128 cross-PLLU L1 dump**: cyc 3434 全 PLLU L1[0..8] = ffn[0..7] (PLLU 0 first 8).
-  - **Step 129 修正 broadcast 假设**: cyc 3434 的 identical 是 *正常* broadcast (each PLLU 持 full ffn=2048 经 BARRIER 0x0800 + DMA_REQ direction=2). broken 在 GEMM 计算内部 — sim PLLU 0 first 8 = [0.121, -0.050, ...] 与 HF FFN_down 任何 8-window 都不匹配 (best cos 0.87 at offset 142, ratio inconsistent). 候选根因: weight slice 加载错位 / accum reset 错 / activation 偏移 / cross-PLLU mesh exchange 错. 累计 RT-SIM-1 调试 ~8h.
-  - **下一步 Step 130+**: monkey-patch sim DmaController + MacArray 加 trace, 用 numpy 复现 sim FFN_down 计算锁定 weight/accum/activation 哪一处错.
+  - **Step 129 修正 broadcast 假设**: cyc 3434 的 identical 是 *正常* broadcast.
+  - **Step 130 锁定真正根因** (PLLU 0 trace + numpy 复现): sim FFN_down 用的 activation **是 sim FFN_up output (pre-GeLU)**, 不是 GeLU(FFN_up). sim activation 与 HF FFN_up cos 接近 1.0 (norm 62 vs 74), 与 HF gelu cos=0.376 (norm 5.8). **sim Pythia GeLU = `x * gelu_gate(x)` 实现, 但 .pllu 微程序的 VEC_OP MUL 未覆盖全 32 elements col-shard, 或 input_refresh src_addr=0x0000 没指向 GeLU 输出区**.
+  - **修复方向 Step 131**: (A) 修 .pllu 微程序 GeLU 覆盖全 32 elements (B) GeLU 后插 STORE_L1 to L1[0] (C) sim configure_input_refresh src_addr 改 (D) ActivationOp lowering 直接写 L1[0]. 累计 RT-SIM-1 调试 ~9h.
 
 ### P2 — 已知伴生 (RT-SIM-1 下游)
 
