@@ -14,6 +14,7 @@
 - 残留 5-token 输出非完美是 6 层 fp16 量化噪声累积, 非 algorithmic bug.
 - **Step 137 验证**: sim/test/ 1825 passed (无 regression). e2e_model_regression Pythia 修前 0/3 garbage → 修后 1/3 match. SmolLM2 修前 0/3 → 修后 0/3 但 token quality 改善.
 - **Step 139 多层漂移分析**: Pythia (gpt_neox parallel residual MHA) **修复完全生效** — final logits cos=1.0, sim top-1='the'=HF top-1, **strict argmax match True**. SmolLM2-135M (llama sequential residual GQA) 仍 broken — 中间 layer cos 负 (sign error), final logits cos=0.78 strict argmax False. RT-SIM-1 修复 target Pythia 路径成功, llama/GQA 路径需 Step 140+ 单独调查.
+- **Step 140 sequential residual / GQA inline V SwapBuffer 修复 (部分)**: 锁定 inline `attention_full` lowering (line 1751+) 与 helper `_emit_attention_full_ops` 不同步, 缺少 Step 136 V InputLoad 后的 SwapBufferHighOp. 修复 +4 行 @ line 1810. SmolLM2 单 token (pos=0) layer 0 cos 0.84 → **1.0** (attn_concat / after_o / after_res2 全 cos=1.0). Pythia 未回归 (final cos=1.0 strict match True 保持). sim/test/ 1825 passed. **P1 残留**: 多 token prefill 反而 worse (final cos 0.78 → -0.58), layer 8-10 sign flip 与 V SwapBuffer 无关, 另有独立 bug, Step 141+ 调查。
 
 ### P0 — 历史调研路径 (RT-SIM-1):
   - sim 5-token 输出 garbage ":ical notes and:" vs HF "the capital of the country"

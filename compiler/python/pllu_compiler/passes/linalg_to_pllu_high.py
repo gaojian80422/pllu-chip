@@ -1807,6 +1807,10 @@ def linalg_to_pllu_high(linalg_module: ir.Module,
                             )
                             load.attributes["use_pllu_shard_offset"] = _i32_attr(1)
                             load.attributes["shard_units"] = _i32_attr(act_shard_units)
+                            # Step 140: V InputLoad 写 DMA 半区, V DmaStoreResult 内部
+                            # SWAP+DMA+SWAP 期望读 compute 半区 (V_h). 必须先 SwapBuffer
+                            # 把 V_h 翻到 compute 半区. 同 _emit_attention_full_ops (Step 136).
+                            SwapBufferHighOp.build()
                             v_store = DmaStoreResultOp.build(
                                 src_addr=0, dst_offset=0,
                                 size=head_size, base_sel=1, kv_store=2,
