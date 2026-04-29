@@ -10,11 +10,16 @@
 
 - **RT-SIM-1 Pythia-70m sim 实现 broken** (Step 122 新立, 取代 RT-FFN-2):
   - sim 5-token 输出 garbage ":ical notes and:" vs HF "the capital of the country"
-  - sim layer 0 vs HF cos=0.27 (~正交), RTL 跑同 .pllu cos=0.034
-  - 三者 norm 完全不同 (RTL=4.22 / HF=8.86 / Sim=20.10)
-  - **Step 123 静态审 compiler lowering PASS**: parallel_residual 数学正确 / fused QKV per-head 拆分正确 / partial RoPE rope_dim=16 正确 / attention_full 序列合理. broken 不在 lowering 高层结构.
-  - broken 在 op 内部微程序: LayerNorm/RoPE/Softmax 数值稳定性 / elementwise add buffer 选择 / mesh refresh 写回 region.
-  - **下一步**: Step 124 compiler 改造在每 op 末插 STORE_L1 dump → sim 跑后 op-level 对比 HF numpy hook tensors, 锁定 broken op (~1d 工程).
+  - sim layer 0 vs HF cos=0.27, RTL 跑同 .pllu cos=0.034
+  - **Step 123 静态审 compiler lowering 全 PASS** (parallel_residual / fused QKV / partial RoPE / attention 序列)
+  - **Step 124 op-level dump 工具**: 18 个 BARRIER snapshot, attention 全段 cos > 0.998
+  - **Step 125 锁定 broken 在 final merge** (sim cyc 3480 — elementwise add `mlp_out + attn_out`):
+    - 所有 weight bit-exact (gamma/beta/W/b 全 PASS)
+    - LN1/Q/K/V/attn/O proj/LN2 全 cos > 0.998
+    - FFN_up cos=0.99965 (修正 col-shard layout 后, Step 124 误判)
+    - **sim 3480 vs HF (FFN_down + O_proj) cos=0.531, sim_norm=16.71 vs HF=8.83 (1.89×)**
+    - sim 3495 = sim 3480 + embed 验证 final +x 正确, broken 在 mlp+attn 这一步
+  - **下一步 Step 126**: 抓 sim FFN_down 输出独立 dump 比对 (H125-C); 看 sim 3480 - HF (mlp+O) 的 diff vector 是否 = 某个错加项 (LN2 / attn_concat / 残留 buffer); 静态审 .pllu 末尾 elementwise add src buffer 选择.
 
 ### P2 — 已知伴生 (RT-SIM-1 下游)
 
