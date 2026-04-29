@@ -127,13 +127,30 @@ case class L1Sram(cfg: PlluConfig) extends Component {
   // MAC: slot 0/1/2/4, req 有效时 grant
   macGrantReg := macSlot && io.macRdReq
 
+  // ── slot 6 starvation guard (HJ-D9 fix, Step 146) ──
+  // 防止 DMA 持续抢占 slot 6 致 Seq (macWriteback/vecFp16/lutWrite/reduceWrite) 永不 grant 死锁。
+  val seqAnyReq = io.seqRdReq || io.seqWrReq || io.seqWrVec
+  val starveThreshold = U(4, 4 bits)
+  val seqStarveCnt = Reg(UInt(4 bits)) init(0)
+  val seqForcePrio = seqStarveCnt >= starveThreshold
+
   // DMA write: slot 3/5
-  // DMA read/write + Seq: slot 6 (DMA 优先)
-  val dmaInSharedSlot = sharedSlot && io.dmaReq
+  // DMA read/write + Seq: slot 6 (DMA 默认优先, 但 starvation guard 可反转)
+  val dmaInSharedSlot = sharedSlot && io.dmaReq && !seqForcePrio
   dmaGrantReg := (dmaWrSlot && io.dmaReq && io.dmaWr) || dmaInSharedSlot
 
-  // Sequencer: slot 6, DMA 不请求时
-  seqGrantReg := sharedSlot && !io.dmaReq && (io.seqRdReq || io.seqWrReq || io.seqWrVec)
+  // Sequencer: slot 6, DMA 不请求 OR starvation guard 触发
+  seqGrantReg := sharedSlot && seqAnyReq && (!io.dmaReq || seqForcePrio)
+
+  when(sharedSlot) {
+    when(seqGrantReg) {
+      seqStarveCnt := 0
+    } elsewhen(seqAnyReq && io.dmaReq) {
+      when(seqStarveCnt =/= seqStarveCnt.maxValue) {
+        seqStarveCnt := seqStarveCnt + 1
+      }
+    }
+  }
 
   // Debug: slot 7 (RMW pending 时抑制, 防止地址被劫持返回脏数据)
   dbgGrantReg := dbgSlot && (io.dbgRdReq || io.dbgWrReq) &&

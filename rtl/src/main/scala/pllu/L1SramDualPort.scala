@@ -102,11 +102,32 @@ case class L1SramDualPort(cfg: PlluConfig) extends Component {
   val dbgSlot    = slotCounter === 7
 
   val macGrantReg = macSlot && io.macRdReq
-  val dmaInSharedSlot = sharedSlot && io.dmaReq
+
+  // ── slot 6 starvation guard (HJ-D9 fix, Step 146) ──
+  // 当 64 PLLU 同时跑 DMA scatter + MAC writeback 时, slot 6 上 DMA 持续抢占,
+  // Seq 通道 (含 macWriteback/vecFp16/lutWrite/reduceWrite) 永不 grant, 死锁。
+  // 解决: 计数 Seq req 在 sharedSlot 被 DMA 抢占的次数, 达到阈值后强制让 Seq 优先一次。
+  val seqAnyReq = io.seqRdReq || io.seqWrReq || io.seqWrVec
+  val starveThreshold = U(4, 4 bits)
+  val seqStarveCnt = Reg(UInt(4 bits)) init(0)
+  val seqForcePrio = seqStarveCnt >= starveThreshold
+
+  val dmaInSharedSlot = sharedSlot && io.dmaReq && !seqForcePrio
   val dmaGrantReg = (dmaWrSlot && io.dmaReq && io.dmaWr) || dmaInSharedSlot
-  val seqGrantReg = sharedSlot && !io.dmaReq && (io.seqRdReq || io.seqWrReq || io.seqWrVec)
+  val seqGrantReg = sharedSlot && seqAnyReq && (!io.dmaReq || seqForcePrio)
   val dbgGrantReg = dbgSlot && (io.dbgRdReq || io.dbgWrReq) &&
     !seqRmwPending && !dbgRmwPending
+
+  // 计数器更新: Seq req 但被 DMA 抢占时累加, Seq grant 时清零。
+  when(sharedSlot) {
+    when(seqGrantReg) {
+      seqStarveCnt := 0
+    } elsewhen(seqAnyReq && io.dmaReq) {
+      when(seqStarveCnt =/= seqStarveCnt.maxValue) {
+        seqStarveCnt := seqStarveCnt + 1
+      }
+    }
+  }
 
   io.macGrant := macGrantReg
   io.dmaGrant := dmaGrantReg

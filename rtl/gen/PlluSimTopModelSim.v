@@ -1,6 +1,6 @@
 // Generator : SpinalHDL v1.12.0    git head : 1aa7d7b5732f11cca2dd83bacc2a4cb92ca8e5c9
 // Component : PlluSimTopModelSim
-// Git hash  : 6e7d3dc7e6cdba9f8c7f1411bcbf65ca12d7394d
+// Git hash  : 758dfe67ef6d05e74e3dca48adadc5b7286c4545
 
 `timescale 1ns/1ps
 
@@ -62246,10 +62246,16 @@ module L1SramDualPort (
   wire                sharedSlot;
   wire                dbgSlot;
   wire                macGrantReg;
+  wire                seqAnyReq;
+  wire       [3:0]    starveThreshold;
+  reg        [3:0]    seqStarveCnt;
+  wire                seqForcePrio;
   wire                dmaInSharedSlot;
   wire                dmaGrantReg;
   wire                seqGrantReg;
   wire                dbgGrantReg;
+  wire                when_L1SramDualPort_l126;
+  wire                when_L1SramDualPort_l125;
   reg        [11:0]   portA_addr;
   reg                 portA_wrEn;
   reg        [127:0]  portA_wrData;
@@ -62260,21 +62266,21 @@ module L1SramDualPort (
   reg        [11:0]   seqRmwAddr;
   reg        [2:0]    seqRmwSlice;
   reg        [15:0]   seqRmwData;
-  wire                when_L1SramDualPort_l148;
+  wire                when_L1SramDualPort_l169;
   reg        [15:0]   _zz_seqRmwAddr;
   reg        [127:0]  _zz_portA_wrData;
   reg        [11:0]   dbgRmwAddr;
   reg        [1:0]    dbgRmwSlice;
   reg        [31:0]   dbgRmwData;
-  wire                when_L1SramDualPort_l174;
+  wire                when_L1SramDualPort_l195;
   reg        [127:0]  _zz_portA_wrData_1;
-  wire                when_L1SramDualPort_l197;
+  wire                when_L1SramDualPort_l218;
   reg        [15:0]   _zz_portA_addr_3;
   reg        [2:0]    seqSliceIdx;
   wire       [11:0]   portB_wordAddr;
   reg        [15:0]   _zz_portB_wordAddr;
   wire                _zz_io_dmaB_rdData;
-  wire                when_L1SramDualPort_l223;
+  wire                when_L1SramDualPort_l244;
   reg                 io_dmaB_req_regNext;
   reg [127:0] mem [0:4095];
 
@@ -62318,7 +62324,7 @@ module L1SramDualPort (
 
   always @(*) begin
     _zz_1 = 1'b0;
-    if(when_L1SramDualPort_l223) begin
+    if(when_L1SramDualPort_l244) begin
       _zz_1 = 1'b1;
     end
   end
@@ -62337,10 +62343,15 @@ module L1SramDualPort (
   assign sharedSlot = (slotCounter == 3'b110);
   assign dbgSlot = (slotCounter == 3'b111);
   assign macGrantReg = (macSlot && io_macRdReq);
-  assign dmaInSharedSlot = (sharedSlot && io_dmaReq);
+  assign seqAnyReq = ((io_seqRdReq || io_seqWrReq) || io_seqWrVec);
+  assign starveThreshold = 4'b0100;
+  assign seqForcePrio = (starveThreshold <= seqStarveCnt);
+  assign dmaInSharedSlot = ((sharedSlot && io_dmaReq) && (! seqForcePrio));
   assign dmaGrantReg = (((dmaWrSlot && io_dmaReq) && io_dmaWr) || dmaInSharedSlot);
-  assign seqGrantReg = ((sharedSlot && (! io_dmaReq)) && ((io_seqRdReq || io_seqWrReq) || io_seqWrVec));
+  assign seqGrantReg = ((sharedSlot && seqAnyReq) && ((! io_dmaReq) || seqForcePrio));
   assign dbgGrantReg = (((dbgSlot && (io_dbgRdReq || io_dbgWrReq)) && (! seqRmwPending)) && (! dbgRmwPending));
+  assign when_L1SramDualPort_l126 = (seqStarveCnt != 4'b1111);
+  assign when_L1SramDualPort_l125 = (seqAnyReq && io_dmaReq);
   assign io_macGrant = macGrantReg;
   assign io_dmaGrant = dmaGrantReg;
   assign io_seqGrant = seqGrantReg;
@@ -62368,7 +62379,7 @@ module L1SramDualPort (
     if(dbgRmwPending) begin
       portA_addr = dbgRmwAddr;
     end
-    if(when_L1SramDualPort_l197) begin
+    if(when_L1SramDualPort_l218) begin
       portA_addr = _zz_portA_addr_3[15 : 4];
     end
   end
@@ -62388,7 +62399,7 @@ module L1SramDualPort (
     if(dbgRmwPending) begin
       portA_wrEn = 1'b1;
     end
-    if(when_L1SramDualPort_l197) begin
+    if(when_L1SramDualPort_l218) begin
       portA_wrEn = 1'b1;
     end
   end
@@ -62408,7 +62419,7 @@ module L1SramDualPort (
     if(dbgRmwPending) begin
       portA_wrData = _zz_portA_wrData_1;
     end
-    if(when_L1SramDualPort_l197) begin
+    if(when_L1SramDualPort_l218) begin
       portA_wrData = io_seqWrVecData;
     end
   end
@@ -62429,7 +62440,7 @@ module L1SramDualPort (
   end
 
   assign portA_rdData = mem_spinal_port0;
-  assign when_L1SramDualPort_l148 = (seqGrantReg && io_seqWrReq);
+  assign when_L1SramDualPort_l169 = (seqGrantReg && io_seqWrReq);
   always @(*) begin
     _zz_seqRmwAddr = io_seqAddr;
     _zz_seqRmwAddr[15] = (io_seqAddr[15] ^ activeBuf);
@@ -62465,7 +62476,7 @@ module L1SramDualPort (
     endcase
   end
 
-  assign when_L1SramDualPort_l174 = (dbgGrantReg && io_dbgWrReq);
+  assign when_L1SramDualPort_l195 = (dbgGrantReg && io_dbgWrReq);
   always @(*) begin
     _zz_portA_wrData_1 = portA_rdData;
     case(dbgRmwSlice)
@@ -62484,7 +62495,7 @@ module L1SramDualPort (
     endcase
   end
 
-  assign when_L1SramDualPort_l197 = (io_seqWrVec && seqGrantReg);
+  assign when_L1SramDualPort_l218 = (io_seqWrVec && seqGrantReg);
   always @(*) begin
     _zz_portA_addr_3 = io_seqAddr;
     _zz_portA_addr_3[15] = (io_seqAddr[15] ^ activeBuf);
@@ -62503,7 +62514,7 @@ module L1SramDualPort (
   assign portB_wordAddr = _zz_portB_wordAddr[15 : 4];
   assign _zz_io_dmaB_rdData = (io_dmaB_req && (! io_dmaB_wr));
   assign io_dmaB_rdData = mem_spinal_port2;
-  assign when_L1SramDualPort_l223 = (io_dmaB_req && io_dmaB_wr);
+  assign when_L1SramDualPort_l244 = (io_dmaB_req && io_dmaB_wr);
   assign io_dmaB_grant = io_dmaB_req_regNext;
   always @(posedge clk or posedge inReset) begin
     if(inReset) begin
@@ -62511,19 +62522,31 @@ module L1SramDualPort (
       activeBuf <= 1'b0;
       seqRmwPending <= 1'b0;
       dbgRmwPending <= 1'b0;
+      seqStarveCnt <= 4'b0000;
       io_dmaB_req_regNext <= 1'b0;
     end else begin
       slotCounter <= (slotCounter + 3'b001);
       if(io_swap) begin
         activeBuf <= (! activeBuf);
       end
-      if(when_L1SramDualPort_l148) begin
+      if(sharedSlot) begin
+        if(seqGrantReg) begin
+          seqStarveCnt <= 4'b0000;
+        end else begin
+          if(when_L1SramDualPort_l125) begin
+            if(when_L1SramDualPort_l126) begin
+              seqStarveCnt <= (seqStarveCnt + 4'b0001);
+            end
+          end
+        end
+      end
+      if(when_L1SramDualPort_l169) begin
         seqRmwPending <= 1'b1;
       end
       if(seqRmwPending) begin
         seqRmwPending <= 1'b0;
       end
-      if(when_L1SramDualPort_l174) begin
+      if(when_L1SramDualPort_l195) begin
         dbgRmwPending <= 1'b1;
       end
       if(dbgRmwPending) begin
@@ -62534,12 +62557,12 @@ module L1SramDualPort (
   end
 
   always @(posedge clk) begin
-    if(when_L1SramDualPort_l148) begin
+    if(when_L1SramDualPort_l169) begin
       seqRmwAddr <= _zz_seqRmwAddr[15 : 4];
       seqRmwSlice <= io_seqAddr[3 : 1];
       seqRmwData <= io_seqWrData;
     end
-    if(when_L1SramDualPort_l174) begin
+    if(when_L1SramDualPort_l195) begin
       dbgRmwAddr <= io_dbgAddr[15 : 4];
       dbgRmwSlice <= io_dbgAddr[3 : 2];
       dbgRmwData <= io_dbgWrData;
