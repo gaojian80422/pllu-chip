@@ -78,7 +78,13 @@ case class Sequencer(cfg: PlluConfig) extends Component {
   val stallWaitMask = Reg(Bits(4 bits)) init(0)  // WAIT_DONE的掩码
   val l1LoadPending = Reg(Bool()) init(False)
   val l1StorePending = Reg(Bool()) init(False)
-  val isStalled     = stallWait =/= 0 || l1LoadPending || l1StorePending
+  // RT-RTL-FP16 (Step 155) RAW hazard stall — 1 cycle bubble.
+  // rawHazardWire 是组合 wire (含 hazard hit 判定 + 上一拍未消化标志),
+  // 让 isStalled 当前 cycle 直接看到 hazard, 阻止 deValid 推进.
+  val stallRawHazardReg = Reg(Bool()) init(False)
+  val rawHazardWire = Bool()  // 在 RAW Hazard Check 块赋值 (single-driver)
+  val isStalled     = stallWait =/= 0 || l1LoadPending || l1StorePending ||
+                      stallRawHazardReg || rawHazardWire
 
   // 同步信号锁存寄存器 (stall期间保持请求信号稳定)
   val waitDmaLatched  = Reg(Bool()) init False
@@ -92,6 +98,14 @@ case class Sequencer(cfg: PlluConfig) extends Component {
   // backlog 的, 提前放行, 后续 sequencer 读到 stale L1 数据 (RT-FFN-2 根因).
   // 修复: 维护 outstanding count, DMA_WAIT 等 count==0 才放行.
   val dmaOutstanding = Reg(UInt(4 bits)) init(0)  // 4-bit 够 16 个 backlog
+
+  // RT-RTL-FP16 (Step 155) RAW dependency check.
+  // 锁存最近 1 个写方向 DMA (DRAM→L1 dir==0, L2→L1 dir==2) 的 dst word range.
+  // 当 DMA_WAIT 解 stall 后下一 cycle 的指令读 L1 + word overlap 时, 强制 1-cycle bubble,
+  // 让 mem.write commit 完全可见, 避免 mem.readSync 拿 stale data (Step 148 root cause).
+  val lastDmaWriteValid  = Reg(Bool()) init(False)
+  val lastDmaWriteWordLo = Reg(UInt(16 bits)) init(0)
+  val lastDmaWriteWordHi = Reg(UInt(16 bits)) init(0)
 
   // L2操作锁存寄存器 (stall期间保持请求信号稳定)
   val l2ReqReg         = Reg(Bool()) init(False)
@@ -309,6 +323,8 @@ case class Sequencer(cfg: PlluConfig) extends Component {
     macAccumReg      := False
     macOutputModeReg := False
     dmaOutstanding   := 0
+    lastDmaWriteValid := False
+    stallRawHazardReg := False
   }
 
   // ==================== Decode 阶段 ====================
@@ -349,6 +365,39 @@ case class Sequencer(cfg: PlluConfig) extends Component {
   val src1Val = Mux(wbPrevEn && (d.src1 === wbPrevAddr), wbPrevData, src1ValRaw)
   val src2Val = Mux(wbPrevEn && (d.src2 === wbPrevAddr), wbPrevData, src2ValRaw)
   val dstVal  = Mux(wbPrevEn && (d.dst  === wbPrevAddr), wbPrevData, dstValRaw)
+
+  // ==================== RT-RTL-FP16 (Step 155) RAW Hazard Check ====================
+  // 当前 deValid 指令若读 L1 + 读 word 落在最近 DMA 写 range, 强制 1-cycle bubble.
+  // readsL1Direct: 通过 mac/lut/reduce port 立即触发 mem.readSync 的 op
+  //   (VEC_OP/MAC_START/LUT_EXEC/REDUCE_OP).
+  //   LOAD_L1*/POP 走 stallWait + l1LoadPending 两阶段 pipeline, 数据 latch 在 grant 之后,
+  //   不会 race, 但仍然 track 以保险.
+  // 仅当 deValid && !其它 stall 时才计算 (避免 in-stall 状态误触发).
+  val readsL1Direct = d.isVecOp || d.isMacStart || d.isLutExec || d.isReduceOp ||
+                      d.isLoadL1 || d.isLoadL1R || d.isLoadL1V || d.isPop
+  val rawReadWord1 = src1Val.asUInt.resize(16)
+  val rawReadWord2 = src2Val.asUInt.resize(16)
+  val rawInRange1 = lastDmaWriteValid &&
+                    rawReadWord1 >= lastDmaWriteWordLo &&
+                    rawReadWord1 <= lastDmaWriteWordHi
+  val rawInRange2 = lastDmaWriteValid &&
+                    rawReadWord2 >= lastDmaWriteWordLo &&
+                    rawReadWord2 <= lastDmaWriteWordHi
+  // 仅在 deValid 且非其它 stall 状态时, 让 hazard 阻止 commit.
+  // 不依赖 isStalled (递归), 用 raw 各 stall 源.
+  val noOtherStall = (stallWait === 0) && !l1LoadPending && !l1StorePending && !stallRawHazardReg
+  rawHazardWire := running && !haltedReg && deValid && !flushNext && noOtherStall &&
+                   readsL1Direct && (rawInRange1 || rawInRange2)
+
+  // 当 rawHazardWire fire 时: 锁存 stallRawHazardReg, 下一 cycle 由 reg 维持 stall;
+  // 同时清 lastDmaWriteValid 防止重复 stall.
+  // stallRawHazardReg 在第二 cycle 自清 (1 cycle bubble 完毕).
+  when(rawHazardWire) {
+    stallRawHazardReg := True
+    lastDmaWriteValid := False
+  } elsewhen(stallRawHazardReg) {
+    stallRawHazardReg := False
+  }
 
   // ==================== ALU ====================
   val aluResult = SInt(cfg.regWidth bits)
@@ -862,6 +911,17 @@ case class Sequencer(cfg: PlluConfig) extends Component {
       io.dma.length    := d.imm(9 downto 0)
       io.dma.baseSel   := d.imm(11 downto 10)
       io.dma.direction := d.imm(13 downto 12)
+      // RT-RTL-FP16 (Step 155): 写方向 DMA (DRAM→L1 dir==0, L2→L1 dir==2) 锁存 dst word range.
+      // dstAddr 字段 src2Val 已是 word index (Sequencer 内部 <<4 才转字节给 DmaController).
+      val dirIsWriteToL1 = (d.imm(13 downto 12) === U"2'b00") ||
+                           (d.imm(13 downto 12) === U"2'b10")
+      when(dirIsWriteToL1) {
+        val dstWord = src2Val.asUInt.resize(16)
+        val lenWord = d.imm(9 downto 0).resize(16)
+        lastDmaWriteValid  := True
+        lastDmaWriteWordLo := dstWord
+        lastDmaWriteWordHi := (dstWord + lenWord - 1).resize(16)
+      }
     }
 
     // DMA_REQ_2D
@@ -876,6 +936,8 @@ case class Sequencer(cfg: PlluConfig) extends Component {
     // SWAP_BUFFER
     when(d.isSwapBuffer) {
       io.dma.swap := True
+      // RT-RTL-FP16 (Step 155): swap 后旧 phys 不再有效, 清 RAW track
+      lastDmaWriteValid := False
     }
 
     // DMA_WAIT: 挂起PC直到DMA完成
