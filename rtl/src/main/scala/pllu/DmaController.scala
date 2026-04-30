@@ -152,6 +152,7 @@ case class DmaController(cfg: PlluConfig) extends Component {
   // ===========================================================================
   object DmaState extends SpinalEnum {
     val IDLE, DISPATCH_READ, DISPATCH_SETUP, TRANSFER, WAIT_DATA, DONE,
+        DONE_WAIT_COMMIT,
         SETUP_2D, ROW_TRANSFER, ROW_WAIT_DATA, ROW_CHECK = newElement()
   }
 
@@ -632,8 +633,29 @@ case class DmaController(cfg: PlluConfig) extends Component {
     }
 
     is(DmaState.DONE) {
-      io.done := True   // 单周期done脉冲
-      // 回到 IDLE, 检查队列
+      // RT-RTL-FP16 (Step 151) surgical fix:
+      //   仅对 L1 写方向 (DRAM→L1=0, L2→L1=2) 加 1 cycle WAIT_COMMIT pad,
+      //   保证 L1Sram mem.write 在 io.done 脉冲之前 1 cycle 完成 commit,
+      //   避免 sequencer DMA_WAIT 解 stall 后立刻读 L1 取到 stale 数据.
+      //   读方向 (L1→DRAM=1, L1→L2=3) 不需要 pad: 它们读 L1, 不写 L1,
+      //   保持单 cycle done 脉冲, 不影响 dmaOutstanding decrement timing,
+      //   不破坏 Step 146 L1Sram slot 6 starvation guard 时序平衡.
+      //   Step 149 (revert) 的失败原因: ALL directions 加 pad 让 dmaOutstanding
+      //   decrement 全面延后, 与 starvation guard 累加节奏冲突触发新 hang.
+      val isWriteToL1 = curDesc.direction === U"2'b00" || curDesc.direction === U"2'b10"
+      when(isWriteToL1) {
+        // 写方向: 推迟 1 cycle 让 mem.write commit 完全可见后再发 done 脉冲
+        state := DmaState.DONE_WAIT_COMMIT
+      } otherwise {
+        io.done := True   // 读方向: 维持原单周期 done 脉冲
+        state := DmaState.IDLE
+      }
+    }
+
+    is(DmaState.DONE_WAIT_COMMIT) {
+      // 1 cycle pad 后发单周期 done 脉冲, 保持 io.done 单 cycle 语义
+      // (RoundRobinArbiter doneRise 边沿检测 + Sequencer dmaOutstanding-1 都依赖单脉冲)
+      io.done := True
       state := DmaState.IDLE
     }
   }
@@ -670,10 +692,11 @@ case class DmaController(cfg: PlluConfig) extends Component {
     // wrPtr 和 rdPtr 范围 (dmaQueueDepth 为 2^n 时由位宽保证)
     // 若非 2^n 需: assert(wrPtr < U(dmaQueueDepth, wrPtr.getWidth+1 bits).resize(wrPtr.getWidth))
 
-    // P2: done 脉冲只在 DONE 状态或 IDLE+waitDma+queueEmpty 时产生
+    // P2: done 脉冲只在 DONE/DONE_WAIT_COMMIT 状态或 IDLE+waitDma+queueEmpty 时产生
     // 确保不会在传输中途误发 done
     when(io.done) {
-      assert(state === DmaState.DONE || (state === DmaState.IDLE && io.waitDma && queueEmpty))
+      assert(state === DmaState.DONE || state === DmaState.DONE_WAIT_COMMIT ||
+             (state === DmaState.IDLE && io.waitDma && queueEmpty))
     }
 
     // P2: 队列非空时 FSM 不应长期停留在 IDLE (活性暗示)
