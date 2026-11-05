@@ -459,11 +459,26 @@ async def test_vs_sim_fibonacci(dut):
 
 @cocotb.test()
 async def test_dma_wait_stalls_pc(dut):
-    """DMA_WAIT 阻塞 PC 直到 dma_done 到达"""
+    """DMA_WAIT 阻塞 PC 直到 outstanding DMA 全部完成 (dma_done 到达)
+
+    RTL 语义 (Step 116/117, commit 122a37a "Sequencer 加 dmaOutstanding counter"):
+      - DMA_REQ / DMA_REQ_2D 执行时 dmaOutstanding +1
+      - io.dma.done 脉冲时 dmaOutstanding -1
+      - DMA_WAIT 解 stall 条件: dmaOutstanding === 0
+                                  或 (dmaOutstanding === 1 && io.dma.done)
+    因此必须先执行一条 DMA_REQ 把 outstanding 抬到 1, DMA_WAIT 才会真正卡住;
+    若 outstanding 恒为 0 (纯 wait), DMA_WAIT 立即放行。
+    旧版测试从未发过 DMA_REQ, 等的是 "任意 io.dma.done 脉冲" 的旧语义,
+    自 Step 116 起即失效 (历史上一直记为 pre-existing fail)。
+    """
     await reset_dut(dut)
-    # 微程序: NOP, DMA_WAIT, LOAD_IMM R3 99, HALT
+    # 微程序: LOAD_IMM R5/R6, DMA_REQ (outstanding -> 1), DMA_WAIT,
+    #         LOAD_IMM R3 99, HALT
+    # R3 保留给 stall 期间的断言 (stall 时必须还是 0)
     prog = [
-        make_inst(Opcode.NOP),
+        make_inst(Opcode.LOAD_IMM, dst=5, imm=0x10),
+        make_inst(Opcode.LOAD_IMM, dst=6, imm=0x20),
+        make_inst(Opcode.DMA_REQ, src1=5, src2=6, imm=16),
         make_inst(Opcode.DMA_WAIT),
         make_inst(Opcode.LOAD_IMM, dst=3, imm=99),
         make_inst(Opcode.HALT),
