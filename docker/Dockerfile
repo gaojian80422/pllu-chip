@@ -1,0 +1,96 @@
+# PLLU-T1 开发环境镜像
+#
+# 版本来源: docker/versions.toml (唯一真源, 改版本请同时改那里)
+#
+# 构建:
+#   docker build -f docker/Dockerfile -t pllu-chip:env-20261105 .
+#   (国内拉基础镜像慢时: docker pull docker.m.daocloud.io/library/debian:13-slim \
+#                          && docker tag docker.m.daocloud.io/library/debian:13-slim debian:13-slim)
+#
+# 运行 (按项目约定: 只挂载工程目录, venv 就在工程目录内):
+#   docker run -it --rm \
+#     -v /root/gaojian/pllu-chip:/workspace/pllu-chip \
+#     -w /workspace/pllu-chip \
+#     pllu-chip:env-20261105 bash
+#
+# 进去之后:
+#   unset PYTHONPATH
+#   source compiler/.venv312/bin/activate
+#   python -m pytest sim/test/ -q
+#   python -m pytest compiler/tests/pytest/ -q -m "not e2e"
+#   cd test/cocotb_tests && make TOPLEVEL=Sequencer MODULE=test_sequencer SIM=verilator
+
+FROM debian:13-slim
+
+# ---------------- 版本参数 (与 docker/versions.toml 保持一致) ----------------
+ARG PYTHON_VERSION=3.12.11
+ARG PYTHON_PREFIX=/opt/python3.12
+ARG MLIR_PY_VERSION=22.1.8
+ARG CONDA_CHANNEL=https://mirrors.ustc.edu.cn/anaconda/cloud/conda-forge/linux-64
+ARG PIP_INDEX_URL=https://repo.huaweicloud.com/repository/pypi/simple
+ARG TORCH_CPU_WHEEL_URL=https://mirrors.aliyun.com/pytorch-wheels/cpu/torch-2.12.1%2Bcpu-cp312-cp312-manylinux_2_28_x86_64.whl
+ARG TORCH_MLIR_VERSION=20261101
+ARG TRANSFORMERS_VERSION=5.7.0
+ARG COCOTB_VERSION=1.9.2
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    LANG=C.UTF-8 \
+    LC_ALL=C.UTF-8 \
+    PYTHONUNBUFFERED=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PIP_INDEX_URL=${PIP_INDEX_URL}
+
+WORKDIR /workspace/pllu-chip
+
+# ---------------- 1. 国内 APT 源 + 系统依赖 ----------------
+COPY docker/apt-sources.list /etc/apt/sources.list
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        build-essential pkg-config cmake ninja-build git curl wget ca-certificates \
+        zlib1g-dev libssl-dev libbz2-dev libreadline-dev libsqlite3-dev libffi-dev \
+        liblzma-dev uuid-dev libgdbm-dev \
+        python3 python3-venv python3-dev \
+        llvm-19 llvm-19-dev clang-19 lld-19 libmlir-19-dev mlir-19-tools pybind11-dev \
+        verilator iverilog yosys gcc-riscv64-unknown-elf \
+        zstd unzip \
+    && rm -rf /var/lib/apt/lists/*
+
+# ---------------- 2. Python 3.12.11 (源码编译, shared) ----------------
+RUN set -eux; \
+    cd /tmp; \
+    curl -fsSL --retry 3 -o py.tgz "https://repo.huaweicloud.com/python/${PYTHON_VERSION}/Python-${PYTHON_VERSION}.tgz"; \
+    tar xf py.tgz; cd "Python-${PYTHON_VERSION}"; \
+    ./configure --prefix="${PYTHON_PREFIX}" --with-ensurepip=install --enable-shared \
+                LDFLAGS="-Wl,-rpath,${PYTHON_PREFIX}/lib"; \
+    make -j"$(nproc)"; make install; \
+    cd /tmp; rm -rf "Python-${PYTHON_VERSION}" py.tgz; \
+    "${PYTHON_PREFIX}/bin/python3.12" --version
+
+# ---------------- 3. MLIR Python bindings 22.x (conda-forge) ----------------
+COPY docker/install_mlir_python.sh /usr/local/bin/install_mlir_python.sh
+RUN chmod +x /usr/local/bin/install_mlir_python.sh
+
+# ---------------- 4. 工程 + venv (venv 落在工程目录内) ----------------
+COPY . /workspace/pllu-chip
+# 排除宿主机 venv / build 产物, 镜像内重新生成
+RUN rm -rf /workspace/pllu-chip/compiler/.venv312 /workspace/pllu-chip/compiler/build \
+    && "${PYTHON_PREFIX}/bin/python3.12" -m venv /workspace/pllu-chip/compiler/.venv312 \
+    && . /workspace/pllu-chip/compiler/.venv312/bin/activate \
+    && pip install -U pip setuptools wheel \
+    && pip install numpy==2.5.4 scipy==1.18.1 pytest==9.2.0 pytest-cov==7.1.0 \
+                   onnx==1.23.2 cocotb=="${COCOTB_VERSION}" pybind11==3.1.0 \
+    && pip install "${TORCH_CPU_WHEEL_URL}" \
+    && pip install "torch-mlir==${TORCH_MLIR_VERSION}" "transformers==${TRANSFORMERS_VERSION}" \
+    && pip install -e . -e ./compiler --no-deps \
+    && python /usr/local/bin/install_mlir_python.sh /workspace/pllu-chip/compiler/.venv312 \
+    && python /workspace/pllu-chip/docker/patch_torch_mlir_nonpersistent_buffers.py
+
+# ---------------- 5. 冒烟验证 ----------------
+RUN set -eux; \
+    . /workspace/pllu-chip/compiler/.venv312/bin/activate; \
+    cd /workspace/pllu-chip; \
+    unset PYTHONPATH; \
+    python -m pytest sim/test/ -q -p no:cacheprovider; \
+    python -m pytest compiler/tests/pytest/ -q -p no:cacheprovider -m "not e2e"
+
+WORKDIR /workspace/pllu-chip
+CMD ["/bin/bash"]

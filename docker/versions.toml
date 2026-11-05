@@ -1,0 +1,133 @@
+# PLLU-T1 开发环境版本锁定表
+#
+# 用途:
+#   1) 记录当前容器 (debian-plluchip) 里实际可用的全部工具链版本
+#   2) 作为 docker/Dockerfile 的唯一版本来源 (Dockerfile 通过 ARG 引用本文件里的值)
+#   3) 复现/排障时的基线: "以前能跑通" 的环境到底是哪些版本
+#
+# 历史依据 (仓库内可查):
+#   - devlog/findings/mlir-compiler-findings.md:60      mlir-python-bindings 22.0 (mlir-wheels)
+#   - devlog/findings/step155-rt-rtl-fp16-sequencer-raw-check.md:9-11  cocotb 2.0.1 / Verilator 5.047 / Icarus 12.0
+#   - devlog/findings/step91-fullsim-1layer-after-fixture-fix.md:17-19  Verilator 5.047 / torch 2.12 / transformers 4.x
+#   - docs/superpowers/plans/2026-03-23-mlir-pass-refactor-step0-1.md:9    LLVM/MLIR 19.1.1 + mlir-python-bindings 22.0 + Python 3.12
+#   - CLAUDE.md:87-91                                   Python 3.11 venv / MLIR 19.1.1 / onnx 1.20+ / torch 2.12+ / transformers 4.40+
+#
+# 注意: 本表是 "当前容器实测可用" 的版本, 与历史环境有两处刻意差异, 原因见 [notes]。
+
+[meta]
+name = "pllu-chip-dev-env"
+updated = "2026-11-05"
+container = "debian-plluchip"
+image = "pllu-chip:env-20261105"
+
+# ---------------------------------------------------------------- 基础系统
+[system]
+distribution = "debian"
+release = "trixie"          # Debian 13, 当前 stable
+arch = "amd64"
+kernel = "5.10.0-105-generic"
+
+# ---------------------------------------------------------------- APT 包
+# 国内源: repo.huaweicloud.com (见 docker/apt-sources.list)
+[apt]
+build-essential = "12.12"
+ca-certificates = "20250419+deb13u1"
+cmake = "3.31.6-2"
+curl = "8.14.1-2+deb13u7"
+git = "1:2.47.3-0+deb13u1"
+iverilog = "12.0-2+b1"
+ninja-build = "1.12.1-1"
+pkg-config = "1.8.1-4"
+python3 = "3.13.5-1"        # 系统 python (仅用于系统脚本; 工程不用)
+unzip = "6.0-29+deb13u1"
+verilator = "5.032-1+b2"
+wget = "1.25.0-2"
+zstd = "1.5.7+dfsg-1"
+yosys = "0.52-2"
+gcc-riscv64-unknown-elf = "14.2.0+19"
+
+# LLVM / MLIR (C++ dialect 构建用; Python 侧用 mlir-python-bindings, 见 [mlir])
+[apt.llvm]
+llvm-19 = "1:19.1.7-3+b1"
+llvm-19-dev = "1:19.1.7-3+b1"
+clang-19 = "1:19.1.7-3+b1"
+lld-19 = "1:19.1.7-3+b1"
+libmlir-19-dev = "1:19.1.7-3+b1"
+mlir-19-tools = "1:19.1.7-3+b1"
+pybind11-dev = "2.13.6-2"
+
+# ---------------------------------------------------------------- Python 解释器
+# 源码编译 (华为云 python 镜像), 开启 --enable-shared 以便 cocotb 找 libpython
+[python]
+version = "3.12.11"
+prefix = "/opt/python3.12"
+source = "https://repo.huaweicloud.com/python/3.12.11/Python-3.12.11.tgz"
+shared = true
+venv_path = "compiler/.venv312"
+venv_workspace = "/workspace/pllu-chip"
+
+# ---------------------------------------------------------------- venv 内 pip 包
+# pip 源: https://repo.huaweicloud.com/repository/pypi/simple
+[pip]
+pip = "26.3"
+setuptools = "84.2.1"
+wheel = "0.48.0"
+numpy = "2.5.4"
+scipy = "1.18.1"
+pytest = "9.2.0"
+pytest-cov = "7.1.0"
+onnx = "1.23.2"
+protobuf = "7.36.2"
+cocotb = "1.9.2"
+find_libpython = "0.5.1"
+pybind11 = "3.1.0"
+torch = "2.12.1+cpu"
+torch_mlir = "20261101"
+transformers = "5.7.0"
+huggingface_hub = "1.33.0"
+tokenizers = "0.22.2"
+safetensors = "0.8.0"
+accelerate = null            # 未安装
+
+# torch CPU wheel 来自阿里云 PyTorch 镜像 (非 PyPI, PyPI 的 linux wheel 带 CUDA)
+[pip.extra_index]
+torch_cpu_wheels = "https://mirrors.aliyun.com/pytorch-wheels/cpu/"
+
+# ---------------------------------------------------------------- MLIR Python bindings
+# 必须 22.x: 项目代码假设 op.attributes 迭代产出属性名字符串,
+# 该行为由 MLIR 22 的 "Mapping.register(ir.OpAttributeMap)" 提供;
+# MLIR 17~21 迭代产出 NamedAttribute 对象 -> 项目代码 AttributeError。
+# 详见 devlog/findings/mlir-compiler-findings.md:60 与本目录 Dockerfile 注释。
+[mlir]
+python_bindings = "22.1.8"
+binding_source = "conda-forge"
+binding_channel = "https://mirrors.ustc.edu.cn/anaconda/cloud/conda-forge/linux-64"
+packages = [
+    "mlir-python-bindings-22.1.8-py312hbdeb43e_0.conda",
+    "libmlir22-22.1.8-h7148c6a_1.conda",
+    "libllvm22-22.1.8-h474f4eb_3.conda",
+    "libxml2-16-2.15.4-hf3af7cc_1.conda",
+    "libiconv-1.18-h3b78370_2.conda",
+    "icu-78.3-py312h14c7f5c_2.conda",
+]
+install_prefix = "compiler/.venv312/lib"
+
+# ---------------------------------------------------------------- 兼容补丁
+# 见 docker/patch_torch_mlir_nonpersistent_buffers.py
+[patches]
+torch_mlir_nonpersistent_buffers = "docker/patch_torch_mlir_nonpersistent_buffers.py"
+
+# ---------------------------------------------------------------- 说明
+[notes]
+"MLIR 22 vs 19" = "Python bindings 必须是 22.x; apt 的 LLVM/MLIR 19.1.7 只用于 C++ dialect (compiler/build) 构建, 两者可共存"
+"cocotb 1.9.2" = "cocotb 2.x 要求 Verilator >= 5.036, Debian 只有 5.032, 故锁 1.9.2 (历史环境用 2.0.1 + 自编 Verilator 5.047)"
+"transformers 5.7.0" = "transformers 4.46+ 在 Qwen2 RoPE 里用 torch.autocast, torch.export 会转成 torch-mlir 不支持的 wrap_with_autocast HOP; 5.x 改用 maybe_autocast 规避"
+"torch-mlir 补丁" = "torch-mlir 2026-08-03 之后 (#4658) 强制从 ExportedProgram.state_dict 取 buffer, 而 HF 模型的 rotary.inv_freq 是 persistent=False (在 prog.constants 里), 会报 'Could not find state mapping for buffer'; 补丁回退到 prog.constants"
+"torch 版本" = "历史 devlog 记录 torch 2.12 (CPU nightly); 本环境用正式版 2.12.1+cpu"
+"python 版本" = "历史最终用 3.11 (torch-mlir 当时无 3.12 wheel); 现在 torch-mlir 有 cp312 wheel, 故用 3.12"
+"verilator 版本" = "历史 5.047 devel (源码编译); Debian trixie 只有 5.032, cocotb 1.9.2 下功能一致"
+
+# ---------------------------------------------------------------- 已知遗留
+[known_issues]
+"sim/test/test_physical_extended.py::test_cdc_primitives_exist_in_rtl" = "测试内硬编码 /root/gaojian/working/pllu-chip 路径; 容器内已建软链 /root/gaojian/working/pllu-chip -> /workspace/pllu-chip"
+"sim/sequencer.py DMA_WAIT 语义" = "Python sim 无 dmaOutstanding counter, 与 RTL (Step 116) 释放时机存在差异, 详见 devlog/findings/sequencer-dma-wait-test-sync.md"

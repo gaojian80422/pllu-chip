@@ -1,0 +1,5 @@
+# Debian 13 (trixie) 国内源 — 华为云
+# 用途: docker/Dockerfile 构建期与容器运行期均使用该源
+deb http://repo.huaweicloud.com/debian trixie main contrib non-free non-free-firmware
+deb http://repo.huaweicloud.com/debian trixie-updates main contrib non-free non-free-firmware
+deb http://repo.huaweicloud.com/debian-security trixie-security main contrib non-free non-free-firmware

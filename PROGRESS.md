@@ -20,8 +20,9 @@
 ## 当前绿态
 
 - sim/test/ **1825 passed**, 40 skipped, 0 regressions
-- compiler 单元测试全通过
-- RTL cocotb 单模块全 PASS (Sequencer / DmaController / L1Sram / L1SramDualPort / VecAlu / MacArrayV2 / SeqRegFile / PlluUnit)
+- compiler/tests/pytest/ **1121 passed**, 0 failed (`-m "not e2e"`), 33 skipped
+- RTL cocotb 单模块全 PASS (Sequencer 28/28 双仿真 / DmaController 19/19 / L1Sram 13/13 / VecAlu / MacArrayV2 / SeqRegFile / PlluUnit)
+- 开发环境已容器化: `docker/versions.toml` (版本锁定) + `docker/Dockerfile` (可复现镜像), 镜像 `pllu-chip:env-20261105`
 - fullsim cocotb test_pythia_70m_single_token PASS (~50min, max_diff=3.50 stable)
 - 4 个 attention 架构 strict argmax match HF (Pythia/SmolLM2/Qwen/TinyLlama)
 - e2e_model_regression 5/6 PASS (cos>0.95 + top-5 contains)

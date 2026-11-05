@@ -84,13 +84,17 @@ PROGRESS.md 是状态快照，不是 devlog 副本。
 
 - **仿真器/测试**: Python 3.10+, numpy, pytest
 - **RTL**: SpinalHDL (Scala 2.12, sbt), Verilator, cocotb, SymbiYosys
-- **编译器**: Python 3.11 (venv: `compiler/.venv311/`), LLVM/MLIR 19.1.1
-  - MLIR Python bindings: `mlir-python-bindings` (预编译 wheel, mlir-wheels 社区项目)
+- **编译器**: Python 3.12 (venv: `compiler/.venv312/`), LLVM/MLIR 19.1.1
+  - MLIR Python bindings: `mlir-python-bindings` **22.x** (预编译 wheel, mlir-wheels 社区项目)
   - MLIR C++ Dialect: TableGen/ODS + pybind11, CMake 构建 (`compiler/build/`)
   - 前端依赖: onnx 1.20+ (opset 25), torch 2.12+ (CPU nightly), torch-mlir (nightly)
-  - HuggingFace: transformers 4.40+ (真实模型 E2E 测试)
-  - 编译器测试: `python -m pytest compiler/tests/pytest/ -v` (需先 `source compiler/.venv311/bin/activate`)
-  - **注意**: 激活 venv 前需 `unset PYTHONPATH` 以避免系统 3.10 site-packages 干扰
+  - HuggingFace: transformers 5.x (真实模型 E2E 测试)
+  - 编译器测试: `python -m pytest compiler/tests/pytest/ -v` (需先 `source compiler/.venv312/bin/activate`)
+  - **注意**: 激活 venv 前需 `unset PYTHONPATH` 以避免系统 site-packages 干扰
+- **环境版本锁定**: `docker/versions.toml` (唯一真源) + `docker/Dockerfile` (可复现镜像)
+  - MLIR Python bindings 必须 22.x: 项目代码假设 `op.attributes` 迭代产出属性名字符串,
+    该语义仅 MLIR 22 提供 (17~21 产出 NamedAttribute 对象)
+  - 容器化开发: `docker run -it -v <工程目录>:/workspace/pllu-chip pllu-chip:env-20261105 bash`
 
 ## 架构速览
 
@@ -130,12 +134,12 @@ PROGRESS.md 是状态快照，不是 devlog 副本。
 
 ## 运行测试
 
-**统一环境：Python 3.11 venv**（sim + compiler + cocotb 全部使用同一环境）
+**统一环境：Python 3.12 venv**（sim + compiler + cocotb 全部使用同一环境）
 
 ```bash
 # 激活环境（所有测试前必须执行）
-unset PYTHONPATH  # 避免系统 3.10 site-packages 干扰
-source compiler/.venv311/bin/activate
+unset PYTHONPATH  # 避免系统 site-packages 干扰
+source compiler/.venv312/bin/activate
 
 # 仿真器 + 编译器测试（1807 tests）
 python -m pytest sim/test/ compiler/tests/pytest/ -v
@@ -152,6 +156,8 @@ cd compiler/build
 cmake .. -G Ninja -DMLIR_DIR=/usr/lib/llvm-19/lib/cmake/mlir -DLLVM_DIR=/usr/lib/llvm-19/lib/cmake/llvm -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
 ninja
 ```
+
+环境版本以 `docker/versions.toml` 为准；容器化开发见 `docker/Dockerfile`。
 
 详见 docs/test_guide.md 获取完整命令参考(随机种子、RTL双仿真器映射表、形式验证、静态检查、覆盖率收集)
 
