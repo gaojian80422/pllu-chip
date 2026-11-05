@@ -211,10 +211,11 @@ class TestCdcCrossingPointsIdentified:
     def test_cdc_primitives_exist_in_rtl(self):
         """验证RTL中CDC原语对应的Verilog文件存在"""
         from pathlib import Path
-        rtl_gen = Path("/root/gaojian/working/pllu-chip/rtl/gen")
+        # 相对工程根目录解析 (sim/test/ -> 工程根), 不能硬编码开发机绝对路径
+        rtl_gen = Path(__file__).resolve().parents[2] / "rtl" / "gen"
         for prim in self.CDC_PRIMITIVES:
             vfile = rtl_gen / f"{prim}.v"
-            assert vfile.exists(), f"CDC原语 {prim}.v 不存在于 rtl/gen/"
+            assert vfile.exists(), f"CDC原语 {prim}.v 不存在于 {rtl_gen}/"
 
     def test_cdc_usage_points_documented(self):
         """CDC使用点文档化(已知的使用关系)

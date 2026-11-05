@@ -129,5 +129,6 @@ torch_mlir_nonpersistent_buffers = "docker/patch_torch_mlir_nonpersistent_buffer
 
 # ---------------------------------------------------------------- 已知遗留
 [known_issues]
-"sim/test/test_physical_extended.py::test_cdc_primitives_exist_in_rtl" = "测试内硬编码 /root/gaojian/working/pllu-chip 路径; 容器内已建软链 /root/gaojian/working/pllu-chip -> /workspace/pllu-chip"
-"sim/sequencer.py DMA_WAIT 语义" = "Python sim 无 dmaOutstanding counter, 与 RTL (Step 116) 释放时机存在差异, 详见 devlog/findings/sequencer-dma-wait-test-sync.md"
+"sim/RTL DMA_WAIT 语义" = "Python sim 无 dmaOutstanding counter, 与 RTL (Step 116) 释放时机存在差异, 详见 devlog/findings/sequencer-dma-wait-test-sync.md"
+"e2e 慢用例" = "compiler/tests/pytest/test_e2e_model_regression.py 等标记 e2e 的用例需下载/编译真实模型, 单轮 10+ 分钟, 默认不跑 (-m 'not e2e')"
+"fullsim (PlluFullSimTop)" = "历史用系统 Python 3.10 预编译的 sim_build_fullsim/Vtop; 容器内无 3.10, fullsim 需重新构建"

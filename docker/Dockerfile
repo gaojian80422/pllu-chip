@@ -20,7 +20,12 @@
 #   python -m pytest compiler/tests/pytest/ -q -m "not e2e"
 #   cd test/cocotb_tests && make TOPLEVEL=Sequencer MODULE=test_sequencer SIM=verilator
 
-FROM debian:13-slim
+# 基础镜像: 默认官方 debian:13-slim;
+# 国内拉 Docker Hub 慢时可覆盖:
+#   docker pull docker.m.daocloud.io/library/debian:13-slim
+#   docker tag docker.m.daocloud.io/library/debian:13-slim debian:13-slim
+ARG BASE_IMAGE=debian:13-slim
+FROM ${BASE_IMAGE}
 
 # ---------------- 版本参数 (与 docker/versions.toml 保持一致) ----------------
 ARG PYTHON_VERSION=3.12.11
@@ -44,7 +49,8 @@ WORKDIR /workspace/pllu-chip
 
 # ---------------- 1. 国内 APT 源 + 系统依赖 ----------------
 COPY docker/apt-sources.list /etc/apt/sources.list
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN rm -f /etc/apt/sources.list.d/debian.sources /etc/apt/sources.list.d/*.list \
+    && apt-get update && apt-get install -y --no-install-recommends \
         build-essential pkg-config cmake ninja-build git curl wget ca-certificates \
         zlib1g-dev libssl-dev libbz2-dev libreadline-dev libsqlite3-dev libffi-dev \
         liblzma-dev uuid-dev libgdbm-dev \
@@ -65,26 +71,34 @@ RUN set -eux; \
     cd /tmp; rm -rf "Python-${PYTHON_VERSION}" py.tgz; \
     "${PYTHON_PREFIX}/bin/python3.12" --version
 
-# ---------------- 3. MLIR Python bindings 22.x (conda-forge) ----------------
+# ---------------- 3. 辅助脚本 (MLIR bindings 安装 + torch-mlir 兼容补丁) ----------------
 COPY docker/install_mlir_python.sh /usr/local/bin/install_mlir_python.sh
-RUN chmod +x /usr/local/bin/install_mlir_python.sh
+COPY docker/patch_torch_mlir_nonpersistent_buffers.py /usr/local/bin/patch_torch_mlir_nonpersistent_buffers.py
+RUN chmod +x /usr/local/bin/install_mlir_python.sh /usr/local/bin/patch_torch_mlir_nonpersistent_buffers.py
 
-# ---------------- 4. 工程 + venv (venv 落在工程目录内) ----------------
+# ---------------- 4. venv + 依赖 (先于源码, 便于改代码时命中缓存) ----------------
+# venv 落在工程目录内: /workspace/pllu-chip/compiler/.venv312
+# (与宿主机挂载路径一致, 挂载工程目录后 venv 路径不变)
+RUN set -eux; \
+    mkdir -p /workspace/pllu-chip/compiler; \
+    "${PYTHON_PREFIX}/bin/python3.12" -m venv /workspace/pllu-chip/compiler/.venv312; \
+    . /workspace/pllu-chip/compiler/.venv312/bin/activate; \
+    pip install -U pip setuptools wheel; \
+    pip install numpy==2.5.4 scipy==1.18.1 pytest==9.2.0 pytest-cov==7.1.0 \
+                   onnx==1.23.2 cocotb=="${COCOTB_VERSION}" pybind11==3.1.0; \
+    pip install "${TORCH_CPU_WHEEL_URL}"; \
+    pip install "torch-mlir==${TORCH_MLIR_VERSION}" "transformers==${TRANSFORMERS_VERSION}"; \
+    bash /usr/local/bin/install_mlir_python.sh /workspace/pllu-chip/compiler/.venv312; \
+    python /usr/local/bin/patch_torch_mlir_nonpersistent_buffers.py
+
+# ---------------- 5. 工程源码 + editable 安装 ----------------
 COPY . /workspace/pllu-chip
-# 排除宿主机 venv / build 产物, 镜像内重新生成
-RUN rm -rf /workspace/pllu-chip/compiler/.venv312 /workspace/pllu-chip/compiler/build \
-    && "${PYTHON_PREFIX}/bin/python3.12" -m venv /workspace/pllu-chip/compiler/.venv312 \
-    && . /workspace/pllu-chip/compiler/.venv312/bin/activate \
-    && pip install -U pip setuptools wheel \
-    && pip install numpy==2.5.4 scipy==1.18.1 pytest==9.2.0 pytest-cov==7.1.0 \
-                   onnx==1.23.2 cocotb=="${COCOTB_VERSION}" pybind11==3.1.0 \
-    && pip install "${TORCH_CPU_WHEEL_URL}" \
-    && pip install "torch-mlir==${TORCH_MLIR_VERSION}" "transformers==${TRANSFORMERS_VERSION}" \
-    && pip install -e . -e ./compiler --no-deps \
-    && python /usr/local/bin/install_mlir_python.sh /workspace/pllu-chip/compiler/.venv312 \
-    && python /workspace/pllu-chip/docker/patch_torch_mlir_nonpersistent_buffers.py
+RUN set -eux; \
+    . /workspace/pllu-chip/compiler/.venv312/bin/activate; \
+    cd /workspace/pllu-chip; \
+    pip install -e . -e ./compiler --no-deps
 
-# ---------------- 5. 冒烟验证 ----------------
+# ---------------- 6. 冒烟验证 ----------------
 RUN set -eux; \
     . /workspace/pllu-chip/compiler/.venv312/bin/activate; \
     cd /workspace/pllu-chip; \
