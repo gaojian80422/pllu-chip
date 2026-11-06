@@ -125,6 +125,14 @@ RUN set -eux; \
 # (放在最后设置, 避免改动它导致前面重装依赖的层失效)
 ENV HF_HOME=/workspace/pllu-chip/models
 
+# 兜底: ssh 登录 shell 不继承镜像 ENV (sshd/PAM 会重置环境变量),
+# 用软链让默认缓存路径 (~/.cache/huggingface) 也指向 <repo>/models,
+# 再用 profile.d 保证 login shell 拿到 HF_HOME
+RUN set -eux; \
+    rm -rf /root/.cache/huggingface; \
+    ln -s /workspace/pllu-chip/models /root/.cache/huggingface; \
+    printf 'export HF_HOME=/workspace/pllu-chip/models\n' > /etc/profile.d/pllu-env.sh
+
 # ---------------- 7. 冒烟验证 ----------------
 RUN set -eux; \
     . /workspace/pllu-chip/compiler/.venv312/bin/activate; \
