@@ -32,3 +32,6 @@ test/cocotb_tests/results.xml
 
 # 临时交接文档 (不入库)
 HANDOFF_*.md
+
+# 本地模型权重 (5GB+, 通过挂载提供, 不进镜像)
+models/

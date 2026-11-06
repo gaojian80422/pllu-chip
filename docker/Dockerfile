@@ -46,8 +46,7 @@ ENV DEBIAN_FRONTEND=noninteractive \
     LC_ALL=C.UTF-8 \
     PYTHONUNBUFFERED=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
-    PIP_INDEX_URL=${PIP_INDEX_URL} \
-    HF_HOME=/workspace/pllu-chip/models
+    PIP_INDEX_URL=${PIP_INDEX_URL}
 
 WORKDIR /workspace/pllu-chip
 
@@ -120,7 +119,13 @@ RUN set -eux; \
     cd /workspace/pllu-chip; \
     pip install -e . -e ./compiler --no-deps
 
-# ---------------- 6. 冒烟验证 ----------------
+# ---------------- 6. 模型权重目录 (放在工程目录内, 随挂载进容器) ----------------
+# HF_HOME 指向 <repo>/models -> HF 缓存落在 models/hub/models--<org>--<name>/
+# 测试/脚本继续用 hub id (如 "Qwen/Qwen2.5-0.5B"), 无需改任何代码
+# (放在最后设置, 避免改动它导致前面重装依赖的层失效)
+ENV HF_HOME=/workspace/pllu-chip/models
+
+# ---------------- 7. 冒烟验证 ----------------
 RUN set -eux; \
     . /workspace/pllu-chip/compiler/.venv312/bin/activate; \
     cd /workspace/pllu-chip; \
