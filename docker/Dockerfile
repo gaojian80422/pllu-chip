@@ -8,10 +8,13 @@
 #                          && docker tag docker.m.daocloud.io/library/debian:13-slim debian:13-slim)
 #
 # 运行 (按项目约定: 只挂载工程目录, venv 就在工程目录内):
-#   docker run -it --rm \
+#   docker run -it --rm --network=host \
 #     -v /root/gaojian/pllu-chip:/workspace/pllu-chip \
 #     -w /workspace/pllu-chip \
-#     pllu-chip:env-20261105 bash
+#     pllu-chip:env-20261106 bash -c '/usr/sbin/sshd && exec bash'
+#
+# SSH: 端口 2222, root / 123
+#   ssh -p 2222 root@<host>
 #
 # 进去之后:
 #   unset PYTHONPATH
@@ -57,8 +60,26 @@ RUN rm -f /etc/apt/sources.list.d/debian.sources /etc/apt/sources.list.d/*.list 
         python3 python3-venv python3-dev \
         llvm-19 llvm-19-dev clang-19 lld-19 libmlir-19-dev mlir-19-tools pybind11-dev \
         verilator iverilog yosys gcc-riscv64-unknown-elf \
+        openssh-server \
         zstd unzip \
     && rm -rf /var/lib/apt/lists/*
+
+# ---------------- 1b. SSH 服务 (端口 2222, 允许 root 密码登录) ----------------
+# 内网开发容器专用: root 密码固定 123, sshd 监听 2222 (避开宿主机 22)
+# 运行期用 `--network=host`, 或 -p 2222:2222
+ARG SSH_PORT=2222
+ARG ROOT_PASSWORD=123
+RUN set -eux; \
+    printf 'Port %s\nPermitRootLogin yes\nPasswordAuthentication yes\n' "${SSH_PORT}" \
+        > /etc/ssh/sshd_config.d/10-pllu.conf; \
+    sed -i -E "s/^[#[:space:]]*Port[[:space:]]+.*/Port ${SSH_PORT}/; \
+               s/^[#[:space:]]*PermitRootLogin[[:space:]]+.*/PermitRootLogin yes/; \
+               s/^[#[:space:]]*PasswordAuthentication[[:space:]]+.*/PasswordAuthentication yes/" \
+        /etc/ssh/sshd_config; \
+    echo "root:${ROOT_PASSWORD}" | chpasswd; \
+    ssh-keygen -A; \
+    mkdir -p /var/run/sshd; \
+    sshd -t
 
 # ---------------- 2. Python 3.12.11 (源码编译, shared) ----------------
 RUN set -eux; \

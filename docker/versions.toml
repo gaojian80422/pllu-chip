@@ -16,9 +16,9 @@
 
 [meta]
 name = "pllu-chip-dev-env"
-updated = "2026-11-05"
+updated = "2026-11-06"
 container = "debian-plluchip"
-image = "pllu-chip:env-20261105"
+image = "pllu-chip:env-20261106"
 
 # ---------------------------------------------------------------- 基础系统
 [system]
@@ -45,6 +45,15 @@ wget = "1.25.0-2"
 zstd = "1.5.7+dfsg-1"
 yosys = "0.52-2"
 gcc-riscv64-unknown-elf = "14.2.0+19"
+openssh-server = "10.0p2-7+deb13u4"
+
+# ---------------------------------------------------------------- SSH (内网开发容器)
+[ssh]
+port = 2222
+permit_root_login = "yes"
+password_authentication = "yes"
+root_password = "123"
+note = "宿主机用 --network=host 启动容器; sshd 由容器启动命令拉起 (/usr/sbin/sshd)"
 
 # LLVM / MLIR (C++ dialect 构建用; Python 侧用 mlir-python-bindings, 见 [mlir])
 [apt.llvm]
@@ -126,6 +135,7 @@ torch_mlir_nonpersistent_buffers = "docker/patch_torch_mlir_nonpersistent_buffer
 "torch 版本" = "历史 devlog 记录 torch 2.12 (CPU nightly); 本环境用正式版 2.12.1+cpu"
 "python 版本" = "历史最终用 3.11 (torch-mlir 当时无 3.12 wheel); 现在 torch-mlir 有 cp312 wheel, 故用 3.12"
 "verilator 版本" = "历史 5.047 devel (源码编译); Debian trixie 只有 5.032, cocotb 1.9.2 下功能一致"
+"ssh 端口 2222" = "避开宿主机 22; root 密码固定 123, 仅限内网开发环境, 不要暴露到公网"
 
 # ---------------------------------------------------------------- 已知遗留
 [known_issues]
