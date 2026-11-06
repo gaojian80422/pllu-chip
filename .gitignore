@@ -43,3 +43,6 @@ compiler/.venv311/
 regression_results/
 test_results.xml
 test_output.log
+
+# 本地模型权重 (HF 缓存布局, 由 HF_HOME=/workspace/pllu-chip/models 指定)
+models/

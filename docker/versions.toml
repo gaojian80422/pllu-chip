@@ -55,6 +55,16 @@ password_authentication = "yes"
 root_password = "123"
 note = "宿主机用 --network=host 启动容器; sshd 由容器启动命令拉起 (/usr/sbin/sshd)"
 
+# ---------------------------------------------------------------- 模型权重
+# 模型放工程目录内 <repo>/models/ (随工程目录一起挂进容器, 不用额外挂载)
+# HF_HOME 指向该目录 -> HF 缓存落在 models/hub/models--<org>--<name>/...
+# -> 测试/脚本里用 hub id (如 "Qwen/Qwen2.5-0.5B") 即可, **无需改任何代码**
+[huggingface]
+hf_home = "/workspace/pllu-chip/models"
+hub_cache_layout = "models/hub/models--<org>--<name>/snapshots/<commit>/..."
+download = "HF_HOME=<repo>/models python scripts/download_hf_weights.py <model_id> ... "
+offline = "设 HF_HUB_OFFLINE=1 可强制离线 (缺模型时直接报错而不是联网下载)"
+
 # LLVM / MLIR (C++ dialect 构建用; Python 侧用 mlir-python-bindings, 见 [mlir])
 [apt.llvm]
 llvm-19 = "1:19.1.7-3+b1"
